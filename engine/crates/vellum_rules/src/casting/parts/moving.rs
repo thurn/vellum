@@ -6,7 +6,7 @@
 use vellum_kernel::reference::{Graveyard, Hand};
 
 use crate::bitboard::Bitboard;
-use crate::card::{Behavior, Castings, CostAction, CostPart, Face, Measure};
+use crate::card::{Behavior, CastingKind, Castings, CostAction, CostPart, Face, Measure};
 use crate::fixed::Full;
 use crate::game::{Game, life};
 use crate::ids::Seat;
@@ -337,37 +337,59 @@ fn subsets_fit<L: Layout>(
             })
 }
 
-/// Has the source of the ability on top of the stack remember what the creature its cost
-/// returns, among `objects`, is attacking, where the ability puts its source onto the
+/// Has the object that the spell or ability on top of the stack puts onto the battlefield
+/// attacking remember what the creature its cost returns, among `objects`, is attacking. Read
+/// before the creature moves, since it is a new object in its owner's hand with no combat role
+/// (see CR 400.7).
+///
+/// For an ability, that is its source in its owner's hand, which the ability puts onto the
 /// battlefield attacking the same one (see [CR 702.49c]): "The creature put onto the
 /// battlefield with the ninjutsu ability enters attacking the same player, planeswalker, or
-/// battle as the creature that was returned to its owner's hand." Read before the creature
-/// moves, since it is a new object in its owner's hand with no combat role (see CR 400.7).
+/// battle as the creature that was returned to its owner's hand."
+///
+/// For a permanent spell cast for its sneak cost, it is the spell itself (see [CR 702.190b]):
+/// "A permanent spell whose sneak cost was paid enters the battlefield tapped and attacking
+/// (see rule 506.3a). It will be attacking the same player, planeswalker, or battle as the
+/// creature that was returned to its owner’s hand to pay the sneak cost of the spell that
+/// became that permanent."
 ///
 /// [CR 702.49c]: https://yawgatog.com/resources/magic-rules/#R70249c
+/// [CR 702.190b]: https://yawgatog.com/resources/magic-rules/#R702190b
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the casting options of the face the spell is cast with"
+)]
 fn remember_attacked<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     objects: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     let entry = top(s);
-    let Some(source) = entry.source() else {
+    let enters_attacking = if let Some(spell) = entry.spell() {
+        let face = t.def(entry.card()).face(entry.face());
+        let sneak =
+            !face.is_instant_or_sorcery() && entry.costs().kinds(face).contains(CastingKind::Sneak);
+        sneak.then_some(spell.slot)
+    } else {
+        let ninjutsu = entry.ability_in(t).is_some_and(|ability| {
+            matches!(ability.body(), Behavior::Data(effect) if effect.enters_attacking_what_cost_attacked())
+        });
+        entry
+            .source()
+            .filter(|source| ninjutsu && s.object(source.slot).zone() == Zone::Hand)
+            .map(|source| source.slot)
+    };
+    let Some(enters) = enters_attacking else {
         return Ok(());
     };
-    let enters_attacking = entry.ability_in(t).is_some_and(|ability| {
-        matches!(ability.body(), Behavior::Data(effect) if effect.enters_attacking_what_cost_attacked())
-    });
-    if !enters_attacking || s.object(source.slot).zone() != Zone::Hand {
-        return Ok(());
-    }
-    // Ninjutsu returns one creature, and no cost that enters attacking returns more.
+    // Ninjutsu and sneak return one creature, and no cost that enters attacking returns more.
     let target = objects
         .sole()
         .and_then(|slot| s.object(slot).attack_target());
     match target {
-        Some(target) => s.remember_cost_attacked(source.slot, target),
+        Some(target) => s.remember_cost_attacked(enters, target),
         None => Ok(()),
     }
 }
@@ -397,7 +419,7 @@ pub(crate) fn pay_with_all<L: Layout>(
             crate::actions::sacrifice::sacrifice_all(&mut game, permanents)
         }
         (CostAction::ReturnToHand, Zone::Battlefield) => {
-            if t.can(Capability::Ninjutsu) {
+            if t.can_either(Capability::Ninjutsu, Capability::SneakWindow) {
                 remember_attacked(game.state, t, objects)?;
             }
             // See CR 400.3: "it goes to its owner's corresponding zone."

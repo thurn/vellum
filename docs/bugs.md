@@ -36,6 +36,18 @@ fixed in the same session. Newest first.
   more general one, each exhaustive `match` that listed it in an arm apart from
   the general one needs a pattern on the new field, not a deleted line.
 
+- **A sorcery with sneak was offered in the declare blockers step, but clicking
+  it said it could not be cast.** While sneak's window was being written, the
+  priority options (`cast_options` in `vellum_rules/src/casting/legal.rs`)
+  offered the sneak cast of Donatello's Technique outside sorcery timing, but
+  `refusal` in `casting/legal/refusal.rs`, which explains to a player why a
+  clicked card can't be cast, rebuilt the ways to cast it without the window and
+  refused it for timing. The two reread the same rules in two places. Both now
+  call the window's own functions in `casting/legal/window.rs`. Prevention: the
+  state check "a card offered at priority was also refused", which every
+  generated scenario runs, found it on the sneak recipe the scenario generator
+  now plays (`window_recipes` in `vellum_cards/src/derive/recipe.rs`).
+
 - **A target filter comparing a stat against `StatValue::Amount` passed
   `CardDef::check()` and compared against 0.** When `Filter::Stat` replaced the
   narrow stat filters, `Scope::filter` in `vellum_card/src/check/scope.rs`

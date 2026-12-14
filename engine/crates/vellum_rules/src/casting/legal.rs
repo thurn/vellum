@@ -39,6 +39,7 @@ mod refusal;
 pub(super) mod special;
 pub(crate) mod split_second;
 mod ways;
+mod window;
 
 use activation::activation_options;
 pub use activation::pointless;
@@ -403,11 +404,15 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
             }) || (special && special::in_time(s, t, now, slot, def, from))
         })
     });
+    // Sneak lifts its spell's timing in its caster's declare blockers step (see CR 702.190a).
+    let sneak = !SEARCH && from == From::Priority && window::open(s, t, player);
+    let late = window::cards(sneak, s, t, cards & !timely, from);
     let cards = if !SEARCH && free_rule && from == From::Priority {
         timely | free_at_instant_speed(s, t, player, cards & !timely)
     } else {
         timely
     };
+    let cards = cards | late;
     // Each card cast during a search leaves its own place in the library.
     let cards = if SEARCH { cards } else { collapse(s, cards) };
     let shared_ways = Ways::shared(s, t, from);
@@ -419,7 +424,7 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
         // The ordinary filter checked timing for single-face cards without special casts.
         // A card admitted only by free flash still needs a timing check for a plain cast.
         let timing_checked =
-            !special && def.faces.len() == 1 && (!free_rule || timely.contains(slot));
+            !special && def.faces.len() == 1 && (!(free_rule || sneak) || timely.contains(slot));
         let from = ways.from(from);
         let in_own_hand = || {
             let object = s.object(slot);
@@ -470,6 +475,9 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
                 }
             } else if ways.foretold() {
                 foretold_options(s, t, now, slot, f, ways, from, out)?;
+            }
+            if sneak && ways.plain && !ways.alternative {
+                window::options(s, t, now, slot, f, face, ways, &in_own_hand, out)?;
             }
             if free_rule || ways.has_extra() {
                 if free_rule && ways.may_be_free() {

@@ -273,7 +273,9 @@ pub(super) fn open_recipe(def: &'static CardDef, place: Place, recipe: Recipe) -
             step,
             through_damage,
         } => {
-            let (turn, label) = if attacker == P0 {
+            let (turn, label) = if let CombatAction::CastWith(_) = action {
+                (TURN, "cast with an unblocked attacker")
+            } else if attacker == P0 {
                 (TURN, "target an attacker on your turn")
             } else {
                 (LAST_TURN, "target an attacker on the opponent's turn")
@@ -287,6 +289,12 @@ pub(super) fn open_recipe(def: &'static CardDef, place: Place, recipe: Recipe) -
             let action = match action {
                 CombatAction::Cast => Action::cast(P0, source),
                 CombatAction::Activate(index) => Action::activate(P0, source, index),
+                CombatAction::CastWith(index) => Action::Cast {
+                    player: P0,
+                    card: source,
+                    face: vellum_engine::card::FaceIx::FRONT,
+                    costs: vellum_engine::card::Castings::only(index),
+                },
             };
             out.stimuli.extend([
                 Stimulus::PassUntil(turn, step),

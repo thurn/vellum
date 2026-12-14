@@ -16,7 +16,9 @@
 use crate::bitboard::Bitboard;
 use vellum_card::definition::Shape;
 
-use crate::card::{Ability, AbilityKind, CastingOption, Face, FaceIx, OptionTrigger, Stop};
+use crate::card::{
+    Ability, AbilityKind, CastingKind, CastingOption, Face, FaceIx, OptionTrigger, Stop,
+};
 use crate::casting;
 use crate::chance;
 use crate::decision::{Answers, Choice, Decision, Outcome, StallReason};
@@ -716,15 +718,14 @@ pub(super) fn enter_battlefield<L: Layout>(
     }
     how.kicked = casting::times_kicked(s, t, spell.slot);
     let gift = casting::gift::promised(s, t, spell.slot);
-    event::move_batch(
-        s,
-        t,
-        sink,
-        Bitboard::single(spell.slot),
-        Zone::Battlefield,
-        Reason::Resolve,
-        how,
-    )?;
+    if t.can(Capability::SneakWindow) && how.paid.contains(CastingKind::Sneak) {
+        crate::zones::sneak_entry(s, spell, entry.controller(), &mut how);
+    }
+    let entered = Bitboard::single(spell.slot);
+    event::move_batch(s, t, sink, entered, Zone::Battlefield, Reason::Resolve, how)?;
+    if how.attacking.is_some() {
+        crate::zones::leave_noncreatures(&mut Game::new(s, t, sink), entered)?;
+    }
     if s.has_prevention_shields()
         && let Some(permanent) = s.permanent_at(spell.slot)
     {

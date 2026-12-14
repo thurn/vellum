@@ -200,6 +200,9 @@ pub enum Memo<L: Layout = Small> {
     /// that was attacking this player, so the ability puts the card onto the battlefield
     /// attacking the same one, as ninjutsu does (see CR 702.49c). Written as the cost is paid,
     /// only in a game with [`crate::Capability::Ninjutsu`]; ends as the card leaves the hand.
+    /// A permanent spell cast for its sneak cost remembers it too, on the stack, so it enters
+    /// attacking the same one (see CR 702.190b), in a game with
+    /// [`crate::Capability::SneakWindow`]; it ends as the spell leaves the stack.
     CostAttackedPlayer(Seat),
     /// As [`Memo::CostAttackedPlayer`], of a returned creature that was attacking this
     /// planeswalker. It names the planeswalker by a [`Link`], so a planeswalker that has left
@@ -369,6 +372,8 @@ impl<L: Layout> Memo<L> {
 
     /// Whether an object in `zone` may remember it: one in [`Memo::zone`], and for the memo
     /// of a spell cast face down that turns face up as it is used, a spell on the stack too.
+    /// A spell cast for its sneak cost remembers what the creature it returned was attacking,
+    /// as a card in hand does for ninjutsu.
     #[inline]
     pub(super) fn held_in(self, zone: Zone) -> bool {
         zone == self.zone()
@@ -380,6 +385,8 @@ impl<L: Layout> Memo<L> {
                     | Memo::CastFrom(_)
                     | Memo::Kicked(_)
                     | Memo::GiftTo(_)
+                    | Memo::CostAttackedPlayer(_)
+                    | Memo::CostAttackedPlaneswalker(_)
             ) && zone == Zone::Stack)
     }
 

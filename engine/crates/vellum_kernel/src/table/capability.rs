@@ -507,7 +507,8 @@ pub enum Capability {
     /// condition before it offers the cast. No face sets it yet.
     CastConditions,
     /// A face has sneak, so the declare-blockers step offers the casting options that return
-    /// an unblocked attacker to its owner's hand. No face sets it yet.
+    /// an unblocked attacker to its owner's hand, and the spell remembers what that creature
+    /// was attacking.
     SneakWindow,
 }
 

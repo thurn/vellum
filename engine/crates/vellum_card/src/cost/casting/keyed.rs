@@ -34,7 +34,7 @@ pub enum CostKeyword {
     /// means “Any time you could cast an instant during your declare blockers step, you may cast
     /// this spell by paying [cost] and returning an unblocked creature you control to its owner’s
     /// hand rather than paying this spell’s mana cost.”" Donatello's Technique and Foot Ninjas have
-    /// it. No cast is offered for it until casting offers its window ([`CostKeyword::window`]).
+    /// it. Its cast is offered only in its window ([`CostKeyword::window`]).
     Sneak,
     /// Jump-start ([CR 702.133a](https://yawgatog.com/resources/magic-rules/#R702133a)):
     /// "“Jump-start” means “You may cast this card from your graveyard if the resulting spell is an

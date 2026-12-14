@@ -132,13 +132,28 @@ pub(super) fn option_sets<'a, const GRAVEYARD: bool>(
     in_own_hand: impl Fn() -> bool + 'a,
     meets_condition: impl Fn(&crate::card::Condition) -> bool + 'a,
 ) -> impl Iterator<Item = Castings> + 'a {
-    option_sets_for::<GRAVEYARD, false>(face, alternative, in_own_hand, meets_condition)
+    option_sets_for::<GRAVEYARD, false, false>(face, alternative, in_own_hand, meets_condition)
+}
+
+/// The sets of [`option_sets`] that pay a keyword's cost that may be paid only in its own
+/// window, as sneak's in its caster's declare blockers step ([`super::keyed::window_open`]),
+/// and only those: the ordinary sets never include it.
+pub(super) fn window_sets<'a>(
+    face: &'a Face,
+    in_own_hand: impl Fn() -> bool + 'a,
+    meets_condition: impl Fn(&crate::card::Condition) -> bool + 'a,
+) -> impl Iterator<Item = Castings> + 'a {
+    option_sets_for::<false, false, true>(face, false, in_own_hand, meets_condition)
 }
 
 /// [`option_sets`], with `FORETOLD` saying whether the card is cast under a foretold
-/// permission ([`foretold_sets`]): a const, so that the sets of other casts compile without it.
-#[allow(clippy::too_many_lines, reason = "one arm per casting option")]
-fn option_sets_for<'a, const GRAVEYARD: bool, const FORETOLD: bool>(
+/// permission ([`foretold_sets`]) and `WINDOW` whether in a keyword's window
+/// ([`window_sets`]): consts, so that the sets of other casts compile without them.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm for each casting option, so that every option is decided in one place"
+)]
+fn option_sets_for<'a, const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool>(
     face: &'a Face,
     alternative: bool,
     in_own_hand: impl Fn() -> bool + 'a,
@@ -148,6 +163,7 @@ fn option_sets_for<'a, const GRAVEYARD: bool, const FORETOLD: bool>(
         if costs.is_empty() {
             return !GRAVEYARD
                 && !FORETOLD
+                && !WINDOW
                 && !face.is_prototyped()
                 && !face.is_bestowed()
                 && (face.has_mana_cost || alternative)
@@ -158,6 +174,7 @@ fn option_sets_for<'a, const GRAVEYARD: bool, const FORETOLD: bool>(
         let mut bestowed = false;
         let mut from_graveyard = false;
         let mut foretelling = false;
+        let mut windowed = false;
         for option in costs.paid(face) {
             // A face's permission to cast its card from a graveyard using one of its options,
             // as "You may cast this card from your graveyard using its blitz ability.", makes
@@ -199,6 +216,7 @@ fn option_sets_for<'a, const GRAVEYARD: bool, const FORETOLD: bool>(
                         return false;
                     }
                     from_graveyard |= GRAVEYARD;
+                    windowed |= keyword.window().is_some();
                 }
                 // Harmonize casts its card from a graveyard (see CR 702.180a), of any type.
                 CastingOption::Reduced { keyword, .. } if keyword.zone() == Zone::Graveyard => {
@@ -255,6 +273,7 @@ fn option_sets_for<'a, const GRAVEYARD: bool, const FORETOLD: bool>(
         }
         alternatives <= usize::from(!alternative)
             && foretelling == FORETOLD
+            && windowed == WINDOW
             && prototyped == face.is_prototyped()
             && bestowed == face.is_bestowed()
             && from_graveyard == GRAVEYARD

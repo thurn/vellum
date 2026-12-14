@@ -9,7 +9,7 @@ use vellum_scenario::Permanent;
 use super::{DAMAGED_OPPONENT, Witness};
 use crate::{names, props};
 
-/// Web-slinging and sneak with a tapped creature of player 0's to return to hand
+/// Web-slinging with a tapped creature of player 0's to return to hand
 /// (CR 702.188a): with none, the way is not offered.
 const TAPPED_CREATURE: Witness = Witness {
     words: "with a tapped creature",
@@ -176,7 +176,8 @@ pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
             CostKeyword::Spectacle | CostKeyword::Surge => &DAMAGED_OPPONENT,
             CostKeyword::WebSlinging => &TAPPED_CREATURE,
             CostKeyword::JumpStart => &CARD_TO_DISCARD,
-            // Sneak's declare blockers window is not offered yet.
+            // Sneak is cast in its own recipe, in its caster's declare blockers step
+            // (`recipe::window_recipes`).
             CostKeyword::Sneak => continue,
         };
         if !found.iter().any(|&w| std::ptr::eq(w, witness)) {

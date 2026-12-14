@@ -1,9 +1,9 @@
 //! Putting a permanent onto the battlefield attacking what the creature returned to pay its
-//! ability's cost was attacking, as ninjutsu does, and leaving a noncreature permanent that
-//! enters this way out of combat. Permanents that attack players an effect names are
-//! `arrival`'s (see CR 508.4).
+//! ability's or its spell's cost was attacking, as ninjutsu and sneak do, and leaving a
+//! noncreature permanent that enters this way out of combat. Permanents that attack players
+//! an effect names are `arrival`'s (see CR 508.4).
 //!
-//! Implements: CR 506.3a, CR 702.49
+//! Implements: CR 506.3a, CR 702.49, CR 702.190b
 
 use vellum_card::Attacking;
 
@@ -14,6 +14,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
+use crate::replacement::event::Entry;
 use crate::state::{AttackTarget, ObjectRef, State};
 
 /// What a permanent that `controller` puts onto the battlefield with the ability of `source`
@@ -56,8 +57,9 @@ pub(super) fn target<L: Layout>(
     if !combat::in_combat(s.turn().step()) || s.turn().active() != controller {
         return None;
     }
-    // The source is the card in its owner's hand that the ability puts onto the battlefield.
-    // Once it has left, it is a new object that remembers nothing (see CR 400.7).
+    // The source is the card in its owner's hand that the ability puts onto the battlefield,
+    // or the spell cast for its sneak cost. Once it has left, it is a new object that
+    // remembers nothing (see CR 400.7).
     if s.object_ref(source.slot) != source {
         return None;
     }
@@ -88,7 +90,7 @@ pub(super) fn target<L: Layout>(
 /// [CR 506.3a]: https://yawgatog.com/resources/magic-rules/#R5063a
 #[cold]
 #[inline(never)]
-pub(super) fn leave_noncreatures<L: Layout>(
+pub(crate) fn leave_noncreatures<L: Layout>(
     game: &mut Game<'_, L>,
     entered: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
@@ -105,4 +107,26 @@ pub(super) fn leave_noncreatures<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// How a permanent spell cast for its sneak cost enters as it resolves ([CR 702.190b]): "A
+/// permanent spell whose sneak cost was paid enters the battlefield tapped and attacking (see
+/// rule 506.3a). It will be attacking the same player, planeswalker, or battle as the
+/// creature that was returned to its owner’s hand to pay the sneak cost of the spell that
+/// became that permanent." Paying the cost had the spell remember that
+/// ([`State::cost_attacked`]). It was never declared as an attacker, so no ability that
+/// triggers on attacking triggers (see CR 508.4). It enters tapped even when it attacks
+/// nothing, as when the planeswalker has left (see CR 508.4a).
+///
+/// [CR 702.190b]: https://yawgatog.com/resources/magic-rules/#R702190b
+#[cold]
+#[inline(never)]
+pub(crate) fn sneak_entry<L: Layout>(
+    s: &State<L>,
+    spell: ObjectRef<L>,
+    controller: Seat,
+    how: &mut Entry<L>,
+) {
+    how.tapped = true;
+    how.attacking = target(s, Attacking::WhatCostAttacked, spell, controller);
 }

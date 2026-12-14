@@ -1,7 +1,7 @@
 //! The ways to cast a spell that a keyword of `vellum_card`'s `CostKeyword` table names: when
 //! each may be offered, read from the table's condition, zone and window.
 //!
-//! Implements: CR 702.117a, CR 702.133a, CR 702.137a, CR 702.188a
+//! Implements: CR 702.117a, CR 702.133a, CR 702.137a, CR 702.188a, CR 702.190a
 //!
 //! [CR 702.137a](https://yawgatog.com/resources/magic-rules/#R702137a): "“Spectacle [cost]”
 //! means “You may pay [cost] rather than pay this spell’s mana cost if an opponent lost life
@@ -23,10 +23,19 @@
 //! any time it would leave the stack.”" The exile is started as the spell is put on the stack
 //! (`stack::begin_graveyard_cast`).
 //!
-//! Sneak's declare blockers window is not offered yet, so no sneak cast is.
+//! [CR 702.190a](https://yawgatog.com/resources/magic-rules/#R702190a): "“Sneak [cost]” means
+//! “Any time you could cast an instant during your declare blockers step, you may cast this
+//! spell by paying [cost] and returning an unblocked creature you control to its owner’s hand
+//! rather than paying this spell’s mana cost.”" Its window is [`window_open`]; its casts are
+//! offered apart from the ordinary ones (`costs::window_sets`), and the return is a part of
+//! its cost.
 
 use crate::card::{CostKeyword, Face};
-use crate::state::Zone;
+use crate::continuous::rule_change;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::state::{State, TurnStep, Zone};
+use crate::table::GameTable;
 
 /// Whether a face may be cast with `keyword`'s way: `GRAVEYARD` says the card is cast from
 /// its owner's graveyard, `alternative` that another alternative cost is already applied (a
@@ -39,9 +48,6 @@ pub(super) fn offered<const GRAVEYARD: bool>(
     alternative: bool,
     meets_condition: impl Fn(&crate::card::Condition) -> bool,
 ) -> bool {
-    if keyword.window().is_some() {
-        return false;
-    }
     let zone_holds = match keyword.zone() {
         // "if the resulting spell is an instant or sorcery spell"
         Zone::Graveyard => GRAVEYARD && face.is_instant_or_sorcery(),
@@ -57,4 +63,21 @@ pub(super) fn offered<const GRAVEYARD: bool>(
     zone_holds
         && !(alternative && keyword.alternative())
         && keyword.condition().is_none_or(meets_condition)
+}
+
+/// Whether `player` may cast a spell for a cost that only sneak's window allows now: during
+/// their own declare blockers step, "any time you could cast an instant" (CR 702.190a above),
+/// so not while an effect lets them cast spells only as a sorcery. That an unblocked attacker
+/// they control is there to return is checked with the rest of the cost.
+#[cold]
+#[inline(never)]
+pub(super) fn window_open<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    face: &Face,
+) -> bool {
+    player == s.turn().active()
+        && s.turn().step() == TurnStep::DeclareBlockers
+        && !rule_change::cast_only_as_sorcery(s, t, player, face)
 }

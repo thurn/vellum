@@ -512,6 +512,19 @@ fn cost_choice_capabilities(face: &Face) -> Capabilities {
     found
 }
 
+/// The capabilities of a way to cast that a keyword of the `CostKeyword` table names:
+/// jump-start casts its card from a graveyard, as flashback does, and sneak is offered in its
+/// caster's declare blockers step, outside the usual timing of its spell.
+fn keyed_capabilities(keyword: vellum_card::CostKeyword) -> Capabilities {
+    if keyword.zone() == Zone::Graveyard {
+        Capability::GraveyardCasts.bit()
+    } else if keyword.window().is_some() {
+        Capability::SneakWindow.bit()
+    } else {
+        Capabilities::NONE
+    }
+}
+
 /// The capabilities that come from a face's casting options, costs and permissions.
 fn casting_capabilities(face: &Face) -> Capabilities {
     use vellum_card::CastingOption;
@@ -576,10 +589,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
                 | CastingOption::Aftermath => Capability::GraveyardCasts.bit(),
-                // Jump-start casts its card from a graveyard, as flashback does.
-                CastingOption::Keyed { keyword, .. } if keyword.zone() == Zone::Graveyard => {
-                    Capability::GraveyardCasts.bit()
-                }
+                CastingOption::Keyed { keyword, .. } => keyed_capabilities(*keyword),
                 // Miracle asks only of the first card a player draws each turn, so the cards
                 // each player drew this turn are counted.
                 CastingOption::Miracle(_) => {
@@ -608,7 +618,6 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 // A bestowed Aura becomes unattached and stops being bestowed (see CR 702.103f).
                 CastingOption::Bestow(_) => Capability::AttachmentStateChecks.bit(),
                 CastingOption::Foretell(_)
-                | CastingOption::Keyed { .. }
                 | CastingOption::Bargain
                 | CastingOption::Entwine { .. }
                 | CastingOption::Kicker { .. }

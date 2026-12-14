@@ -16,5 +16,5 @@ pub(in crate::casting) fn foretold_sets<'a>(
     face: &'a Face,
     meets_condition: impl Fn(&Condition) -> bool + 'a,
 ) -> Vec<Castings> {
-    super::option_sets_for::<false, true>(face, false, || false, meets_condition).collect()
+    super::option_sets_for::<false, true, false>(face, false, || false, meets_condition).collect()
 }

@@ -5,6 +5,7 @@
 
 mod arrival;
 mod attacking;
+pub(crate) use attacking::{leave_noncreatures, sneak_entry};
 pub(crate) mod command;
 pub mod counters;
 pub mod drawing;

@@ -18,7 +18,7 @@ use super::super::start;
 use super::super::timing::instant_speed;
 use super::activation::activatable;
 use super::ways::{Ways, free_as_instant, free_by_rule};
-use super::{Situation, preparation, refused, special};
+use super::{Situation, preparation, refused, special, window};
 
 /// Keeps in `most` whichever of it and `r` got further through [`refused`]'s checks, which
 /// run in the order of `progress`.
@@ -102,6 +102,13 @@ pub(crate) fn refusal<L: Layout>(
         }
         if ways.foretold() {
             match foretold_refusal(s, t, &now, slot, f, face, ways, from) {
+                None => return Ok(None),
+                Some(r) => keep_furthest(&mut most, r),
+            }
+        }
+        // Sneak's casts, in its caster's declare blockers step (see CR 702.190a).
+        if window::open(s, t, player) && ways.plain && !ways.alternative {
+            match window::refusal(s, t, &now, slot, f, face, ways, in_own_hand) {
                 None => return Ok(None),
                 Some(r) => keep_furthest(&mut most, r),
             }

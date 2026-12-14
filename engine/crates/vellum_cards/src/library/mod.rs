@@ -263,6 +263,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         names::SNUFF_OUT,
         casting::CONDITIONAL_ALTERNATIVE,
     ),
+    ("casting", names::DONATELLOS_TECHNIQUE, casting::SNEAK),
     ("casting", names::SHATTERING_SPREE, casting::REPLICATE),
     ("casting", names::FIERCE_RETRIBUTION, casting::CLEAVE),
     ("copies", names::SYNDIC_OF_TITHES, copies::EXTORT),

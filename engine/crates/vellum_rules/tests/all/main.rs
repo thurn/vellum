@@ -229,6 +229,7 @@ mod shield_counters;
 mod shroud;
 mod signed_pt;
 mod skip_untap;
+mod sneak;
 mod soulbond;
 mod source_durations;
 mod special_actions;

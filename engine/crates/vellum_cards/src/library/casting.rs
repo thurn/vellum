@@ -12,9 +12,11 @@ use crate::{names, props};
 
 mod cast_limit;
 mod harmonize;
+mod sneak;
 
 pub use cast_limit::CAST_MANA_VALUE_LIMIT;
 pub use harmonize::HARMONIZE;
+pub use sneak::SNEAK;
 
 const MALCOLM: &str = names::MALCOLM_ALLURING_SCOUNDREL;
 

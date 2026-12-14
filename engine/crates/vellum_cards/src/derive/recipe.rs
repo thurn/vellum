@@ -129,6 +129,9 @@ enum Recipe {
 enum CombatAction {
     Cast,
     Activate(u8),
+    /// Cast for the face's casting option at this index, as sneak's, which is offered only in
+    /// its caster's declare blockers step with an unblocked attacker to return (CR 702.190a).
+    CastWith(u8),
 }
 
 fn players(whose: Players) -> &'static [Seat] {
@@ -403,6 +406,7 @@ fn recipes(def: &'static CardDef, place: Place) -> Vec<Recipe> {
     let mut recipes = Vec::new();
     if place == Place::Hand {
         named_cost_recipes(face.abilities, &mut recipes);
+        recipes.extend(window_recipes(face));
     }
     for (index, ability) in face.abilities.iter().enumerate() {
         recipes.extend(attacker_target_recipes(place, ability, index));
@@ -636,6 +640,27 @@ fn small_hand(condition: &Condition) -> Option<u8> {
         Comparison::LessThan => count.checked_sub(1),
         _ => None,
     }
+}
+
+/// Cast the face from a hand for each casting option that only its window allows: sneak's, in
+/// player 0's declare blockers step with an unblocked attacker of theirs to return, through
+/// combat damage so that a creature entering attacking deals it.
+fn window_recipes(face: &vellum_card::Face) -> impl Iterator<Item = Recipe> + '_ {
+    face.casting
+        .iter()
+        .enumerate()
+        .filter_map(|(index, option)| match option {
+            vellum_card::CastingOption::Keyed { keyword, .. } if keyword.window().is_some() => {
+                u8::try_from(index).ok()
+            }
+            _ => None,
+        })
+        .map(|index| Recipe::TargetAttacker {
+            attacker: P0,
+            action: CombatAction::CastWith(index),
+            step: TurnStep::DeclareBlockers,
+            through_damage: true,
+        })
 }
 
 /// Try a spell or activated ability that targets an attacker or a blocker during each
