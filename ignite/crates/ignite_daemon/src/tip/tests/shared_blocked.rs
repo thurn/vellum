@@ -64,3 +64,45 @@ fn a_round_past_its_cpu_budget_reports_a_bounded_list_that_names_the_budget() {
     }
     assert_ne!(world.master(), tip);
 }
+
+#[test]
+fn a_displaced_witness_absent_from_its_familys_authoritative_listing_does_not_block_promotion() {
+    let world = World::new();
+    let tip = commit("bbbb001");
+    world.land(&tip);
+    world.work.add_landing("tk.1", &[tip.as_str()], &["src/a"]);
+    let (ctx, mut verifier, store) = recovery(&world);
+    ignite_store::hub::candidate_round::accept_catches(
+        &store.lock().unwrap(),
+        &tip,
+        &[name("unit:removed")],
+    )
+    .unwrap();
+    assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+    world.work.set_checks(&tip, vec![check("ordinary", 'a')]);
+    assert_eq!(verifier.verify(&ctx, &tip).unwrap(), TipOutcome::Verified);
+    assert_eq!(world.master(), tip);
+}
+
+#[test]
+fn a_switched_off_displaced_witness_does_not_block_promotion() {
+    let world = World::new();
+    let tip = commit("bbbb001");
+    world.land(&tip);
+    world.work.add_landing("tk.1", &[tip.as_str()], &["src/a"]);
+    let (ctx, mut verifier, store) = recovery(&world);
+    let off = check("flaky", 'a');
+    ignite_store::hub::candidate_round::accept_catches(
+        &store.lock().unwrap(),
+        &tip,
+        std::slice::from_ref(&off.check),
+    )
+    .unwrap();
+    assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+    world
+        .work
+        .set_checks(&tip, vec![check("ordinary", 'a'), off.clone()]);
+    world.work.switch_off(&tip, &off.check);
+    assert_eq!(verifier.verify(&ctx, &tip).unwrap(), TipOutcome::Verified);
+    assert_eq!(world.master(), tip);
+}

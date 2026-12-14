@@ -127,6 +127,7 @@ impl TipVerifier {
             .map(|check| check.check.clone())
             .collect();
         let authoritative_listings = listing.authoritative_listings;
+        let off: HashSet<CheckName> = listing.off.into_iter().map(|c| c.check).collect();
         let mut exact = regressions.clone();
         exact.extend(self.displaced_catches.iter().cloned());
         let Required {
@@ -445,13 +446,16 @@ impl TipVerifier {
         let mut failed: Vec<&TipCheck> = Vec::new();
         let mut waiting = newly_covered_regressions;
         let mut blocked_here = unlisted.iter().any(|missing| missing.reportable);
-        let listed: HashSet<_> = checks.iter().map(|check| &check.check).collect();
-        for witness in &self.displaced_catches {
-            if !listed.contains(witness) {
-                waiting.push(witness.clone());
-                blocked_here = true;
-            }
-        }
+        let missing = super::promotion::missing_witnesses(
+            &self.displaced_catches,
+            &checks,
+            &off,
+            &unlisted,
+            &explicit_deferred_families,
+            &authoritative_listings,
+        );
+        blocked_here |= !missing.is_empty();
+        waiting.extend(missing);
         let now = ctx.clock.now();
         // The checks only another platform's machines can run, with their families.
         let mut elsewhere: BTreeMap<Os, Vec<(CheckName, String)>> = BTreeMap::new();

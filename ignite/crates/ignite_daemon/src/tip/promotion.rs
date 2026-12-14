@@ -49,6 +49,37 @@ pub(super) fn regression_listings(
     found
 }
 
+/// Displaced gate witnesses that are not in `checks` and have not been accounted for by
+/// being switched off or confirmed absent from an authoritative listing of their family.
+pub(super) fn missing_witnesses(
+    witnesses: &BTreeSet<CheckName>,
+    checks: &[TipCheck],
+    off: &HashSet<CheckName>,
+    unlisted: &[Unlisted],
+    explicit_deferred: &BTreeSet<String>,
+    authoritative_listings: &BTreeMap<String, BTreeSet<CheckName>>,
+) -> Vec<CheckName> {
+    let listed: HashSet<&CheckName> = checks.iter().map(|check| &check.check).collect();
+    let unlisted_families: HashSet<&str> =
+        unlisted.iter().map(|entry| entry.family.as_str()).collect();
+    witnesses
+        .iter()
+        .filter(|witness| {
+            if listed.contains(witness) || off.contains(*witness) {
+                return false;
+            }
+            let family = witness.family();
+            let confirmed_absent = !explicit_deferred.contains(family)
+                && !unlisted_families.contains(family)
+                && authoritative_listings
+                    .get(family)
+                    .is_some_and(|family_checks| !family_checks.contains(*witness));
+            !confirmed_absent
+        })
+        .cloned()
+        .collect()
+}
+
 impl TipVerifier {
     pub(super) fn record_listing(&mut self, listing: &TipSet) {
         self.listed.extend(
