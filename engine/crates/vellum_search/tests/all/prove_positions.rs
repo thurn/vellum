@@ -181,7 +181,10 @@ const HOOF_MANA: [&str; 8] = [
 ];
 
 /// The positions where a win exists.
-#[allow(clippy::too_many_lines, reason = "a table of positions, one entry each")]
+#[allow(
+    clippy::too_many_lines,
+    reason = "a table of positions, one entry each"
+)]
 fn win_positions() -> Vec<Position> {
     let main = Scenario::setup().library(P0, &DEEP).library(P1, &DEEP);
     let seer_vs_guide = main
@@ -356,7 +359,10 @@ fn win_positions() -> Vec<Position> {
 }
 
 /// The positions where no win exists.
-#[allow(clippy::too_many_lines, reason = "a table of positions, one entry each")]
+#[allow(
+    clippy::too_many_lines,
+    reason = "a table of positions, one entry each"
+)]
 fn no_win_positions() -> Vec<Position> {
     let main = Scenario::setup().library(P0, &DEEP).library(P1, &DEEP);
     vec![
