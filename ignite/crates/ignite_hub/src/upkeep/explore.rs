@@ -3,10 +3,14 @@
 
 use rusqlite::Connection;
 
+use ignite_core::config::Os;
+use ignite_core::needs::NEEDS_PREFIX;
 use ignite_core::protocol::hub::ExplorationFind;
 use ignite_core::protocol::tickets::{TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
+
+use crate::routes::dispatch::{Routing, finding_route};
 
 use super::filing::{self, Author, Filed, Filing};
 use super::regressions::OUTPUT_LINES;
@@ -30,6 +34,7 @@ pub fn find(
         find.replay,
         tail(&find.output, OUTPUT_LINES)
     );
+    let (needs, needs_os) = route(conn, family)?;
     let signature = Signature::of_output(family, "found", "", &find.output, &find.host);
     // Two runs of a check on one commit can fail in different ways.
     let evidence = format!("{}:{}@{}", signature.key(), find.replay, find.commit);
@@ -55,18 +60,45 @@ pub fn find(
             ),
             ticket_type: Some(TicketType::Bug),
             priority: Some(2),
-            labels: Some(vec![format!("found-by:{family}")]),
+            labels: Some(
+                std::iter::once(format!("found-by:{family}"))
+                    .chain(needs)
+                    .collect(),
+            ),
+            needs_os: needs_os.map(Some),
             ..TicketFields::default()
         },
         deps: Vec::new(),
         released: false,
         person: false,
+        // A finding is a fact about a commit, and its replay runs on any machine that runs the
+        // family. Until 2026-12-14 every finding was pinned to the Mac whose nightly job found
+        // it, so it waited for that Mac's build slots while other machines sat idle.
+        any_machine: true,
     };
     let filed = filing::file(conn, author, &filing, now)?;
     if ignite_store::hub::audits::policy(conn)?.enabled() {
         ignite_store::hub::findings::discovered(conn, &filed.ticket, &find.check, now)?;
     }
     Ok(filed)
+}
+
+/// Where a finding of `family` can be worked: a `needs:` label for each shared resource its
+/// checks hold that is also a declared capability (the built oracles, say), and the one
+/// operating system it runs on when it names exactly one. A family the hub has no declaration
+/// for goes anywhere.
+fn route(conn: &Connection, family: &str) -> Result<(Vec<String>, Option<Os>)> {
+    let Some(route) = finding_route(conn, family)? else {
+        return Ok((Vec::new(), None));
+    };
+    let capabilities = Routing::load(conn)?.capabilities.names;
+    let needs = route
+        .resources
+        .iter()
+        .filter(|resource| capabilities.contains_key(*resource))
+        .map(|resource| format!("{NEEDS_PREFIX}{resource}"))
+        .collect();
+    Ok((needs, route.platforms.only()))
 }
 
 #[cfg(test)]

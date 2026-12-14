@@ -119,14 +119,62 @@ pub fn publish(conn: &Connection, manifest: &Manifest) -> Result<()> {
             )
         })
         .collect();
-    let json = serde_json::to_string(&declarations)
-        .map_err(|error| StoreError::Invalid(error.to_string()))?;
+    store(conn, KEY, &declarations)?;
+    let routes: BTreeMap<_, _> = manifest
+        .families
+        .iter()
+        .map(|(name, declared)| {
+            let family = &declared.family;
+            let route = FindingRoute {
+                platforms: family.platforms.clone(),
+                resources: family.resources.clone(),
+            };
+            (name, route)
+        })
+        .collect();
+    store(conn, ROUTES_KEY, &routes)
+}
+
+fn store(conn: &Connection, key: &str, value: &impl Serialize) -> Result<()> {
+    let json =
+        serde_json::to_string(value).map_err(|error| StoreError::Invalid(error.to_string()))?;
     conn.execute(
         "INSERT INTO meta (key, value) VALUES (?1, ?2)
          ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE value != excluded.value",
-        params![KEY, json],
+        params![key, json],
     )?;
     Ok(())
+}
+
+const ROUTES_KEY: &str = "finding_routes";
+
+/// Where a ticket about one family's checks can run, from the family's declaration: the
+/// systems it runs on and the shared resources its checks hold. Published for every family,
+/// exploration ones included, which the dispatch snapshot leaves out.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+pub struct FindingRoute {
+    pub platforms: Platforms,
+    #[serde(default)]
+    pub resources: Vec<String>,
+}
+
+/// The published route of `family`, or none before a manifest is published or for a family it
+/// does not declare.
+pub fn finding_route(conn: &Connection, family: &str) -> Result<Option<FindingRoute>> {
+    let raw: Option<String> = conn
+        .query_row(
+            "SELECT value FROM meta WHERE key = ?1",
+            [ROUTES_KEY],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let mut routes: BTreeMap<String, FindingRoute> = raw
+        .as_deref()
+        .map(serde_json::from_str)
+        .transpose()
+        .map_err(|error| StoreError::Invalid(error.to_string()))?
+        .unwrap_or_default();
+    Ok(routes.remove(family))
 }
 
 /// The platforms of each regression family in the published snapshot, by name.

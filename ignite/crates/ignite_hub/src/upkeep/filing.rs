@@ -25,7 +25,8 @@
 //! ([`CHECKS_KEY`]).
 //!
 //! Reports filed by a machine pin the new ticket to that machine unless the filing has its own
-//! machine pin. Tickets that upkeep files on its own can go to any machine.
+//! machine pin or is marked [`Filing::any_machine`]. Tickets that upkeep files on its own can go
+//! to any machine.
 //!
 //! A ticket whose fault upkeep can see clear waits [`SETTLE_SECONDS`] before it is offered. It
 //! starts at `pending_approval` unless its filing marks it as [`Filing::released`]. A later
@@ -188,6 +189,9 @@ pub struct Filing {
     /// ticket gets neither [`HUB_LABEL`] nor the reporting machine's pin, which would offer it
     /// to that machine's workers, and the filing's own labels say who takes it.
     pub person: bool,
+    /// The fault is a fact about a commit, such as an exploration finding, rather than about
+    /// the reporting machine's own state, so the ticket takes no pin to that machine.
+    pub any_machine: bool,
 }
 
 impl Filing {
@@ -618,7 +622,7 @@ fn create(
     now: Timestamp,
 ) -> Operation {
     let mut fields = filing.fields.clone();
-    if let Some(pin) = origin.filter(|_| !filing.person) {
+    if let Some(pin) = origin.filter(|_| !filing.person && !filing.any_machine) {
         let labels = fields.labels.get_or_insert_with(Vec::new);
         if from_labels(labels).machine.is_none() {
             labels.push(pin.to_owned());

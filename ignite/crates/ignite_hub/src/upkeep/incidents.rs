@@ -203,6 +203,7 @@ fn escalate_once(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Res
         deps: Vec::new(),
         released: true,
         person: false,
+        any_machine: false,
     };
     filing::file_with(
         conn,

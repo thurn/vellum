@@ -167,3 +167,81 @@ fn nightly_dispatch_creates_one_bound_ticket_per_active_family_only_when_funded(
         assert_eq!(row.status, Status::Open);
     }
 }
+
+#[test]
+fn a_finding_from_a_fleet_mac_goes_wherever_its_family_can_run() {
+    use std::path::PathBuf;
+
+    use ignite_core::config::{Capabilities, Os};
+    use ignite_core::manifest::Manifest;
+    use ignite_core::protocol::hub::MachineRegister;
+    use ignite_store::hub::fleet;
+
+    use crate::routes::dispatch::{Routing, publish_check_families};
+    use crate::upkeep::filing::Author;
+
+    let now = start().now();
+    let mut conn = hub::open_in_memory().unwrap();
+    let mac = MachineRegister {
+        machine: MachineId::new("m-1").unwrap(),
+        name: "jarvis".to_owned(),
+        os: Os::Macos,
+        cores: 16,
+        memory_mb: 65_536,
+        families: Vec::new(),
+        version: "v".to_owned(),
+    };
+    fleet::register(&conn, &mac, now).unwrap();
+    let family = |name: &str, platforms: &str, resources: &str| {
+        format!(
+            "[family.{name}]\nkind = \"exploration\"\nadapter = \"jsonl\"\n\
+             platforms = {platforms}\nresources = {resources}\nlist = \"list\"\n\
+             run = \"run\"\nnext = \"next\"\ninputs = [\"src/**\"]\n"
+        )
+    };
+    let manifest = [
+        family("replayed", "\"any\"", "[\"oracle\"]"),
+        family("native", "[\"macos\"]", "[]"),
+        family("paired", "[\"linux\", \"macos\"]", "[\"vm\"]"),
+    ]
+    .join("\n");
+    let manifest = Manifest::from_files(&[(PathBuf::from("checks.toml"), manifest)]).unwrap();
+    publish_check_families(&conn, &manifest).unwrap();
+    Routing {
+        capabilities: Capabilities {
+            names: [("oracle".to_owned(), "the built oracles".to_owned())].into(),
+            ..Capabilities::default()
+        },
+        ..Routing::default()
+    }
+    .publish(&conn)
+    .unwrap();
+
+    let author = Author {
+        actor: "daemon-m-1",
+        machine: "m-1",
+    };
+    let mut filed = |name: &str| {
+        let found = find(&mut conn, author, &finding(name, "1", "failed"), now).unwrap();
+        assert_eq!(found.change, Change::Created);
+        found.ticket
+    };
+    let replayed = filed("replayed");
+    let native = filed("native");
+    let paired = filed("paired");
+
+    // No finding is pinned to the Mac that found it. The one that needs the oracles says so,
+    // and only the family that runs on one system names it.
+    let replayed = ticket(&conn, &replayed);
+    assert_eq!(
+        replayed.labels,
+        ["found-by:replayed", "needs:oracle", "hub"]
+    );
+    assert_eq!(replayed.needs_os, None);
+    let native = ticket(&conn, &native);
+    assert_eq!(native.labels, ["found-by:native", "hub"]);
+    assert_eq!(native.needs_os, Some(Os::Macos));
+    let paired = ticket(&conn, &paired);
+    assert_eq!(paired.labels, ["found-by:paired", "hub"]);
+    assert_eq!(paired.needs_os, None);
+}

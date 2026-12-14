@@ -135,6 +135,7 @@ fn file_full(conn: &mut Connection, total: u64, budget: u64, now: Timestamp) -> 
         deps: Vec::new(),
         released: true,
         person: false,
+        any_machine: false,
     };
     filing::file(conn, UPKEEP, &filing, now)
 }

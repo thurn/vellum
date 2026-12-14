@@ -113,6 +113,7 @@ pub fn audit(
         deps: Vec::new(),
         released: false,
         person: false,
+        any_machine: false,
     };
     // The ticket comes first, so a failure to file never leaves caching off with nobody told.
     let filed = filing::file(conn, author, &filing, now)?;
@@ -189,6 +190,7 @@ pub fn tip_waiting(
             deps: Vec::new(),
             released: false,
             person: false,
+            any_machine: false,
         }]
     } else {
         // A slow or silent machine is not a ticket: `justiciar::master_lag` and the landings
@@ -243,6 +245,7 @@ fn unrunnable_filing(report: &TipWaiting, listed: &str) -> Filing {
         deps: Vec::new(),
         released: false,
         person: false,
+        any_machine: false,
     }
 }
 
@@ -476,6 +479,7 @@ fn epic_filing(epic: &str, lines: &[String]) -> Filing {
         deps: Vec::new(),
         released: false,
         person: false,
+        any_machine: false,
     }
 }
 
@@ -589,5 +593,6 @@ fn cycle_filing(cycle: &[String]) -> Filing {
         deps: Vec::new(),
         released: false,
         person: false,
+        any_machine: false,
     }
 }

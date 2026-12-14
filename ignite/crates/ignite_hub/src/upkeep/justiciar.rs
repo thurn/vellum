@@ -139,6 +139,7 @@ pub fn report(
         deps: Vec::new(),
         released: true,
         person: report.person,
+        any_machine: false,
     };
     if report.subject.starts_with("request:") {
         filing::file_or(conn, author, &filing, now, |conn| {
@@ -286,6 +287,7 @@ pub(super) fn file_resource_stall(
         deps: Vec::new(),
         released: true,
         person: false,
+        any_machine: false,
     };
     filing::file(conn, UPKEEP, &filing, now)
 }
@@ -354,6 +356,7 @@ pub(super) fn file_regression_stall(
         deps: Vec::new(),
         released: true,
         person: false,
+        any_machine: false,
     };
     Ok(Some(filing::file(conn, UPKEEP, &filing, now)?))
 }
@@ -430,6 +433,7 @@ pub fn released_repeatedly(
         deps: Vec::new(),
         released: true,
         person: false,
+        any_machine: false,
     };
     // Verification can finish after a release commits, before the justiciar filing.
     filing::file_if_or(

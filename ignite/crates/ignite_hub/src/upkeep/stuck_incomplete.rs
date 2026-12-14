@@ -141,6 +141,7 @@ pub fn incomplete(
             deps: Vec::new(),
             released: false,
             person: false,
+            any_machine: false,
         }
     };
     let filing = if report.holds_tip {
@@ -184,6 +185,7 @@ fn overflow(
         deps: Vec::new(),
         released: false,
         person: false,
+        any_machine: false,
     }
 }
 

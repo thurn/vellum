@@ -169,6 +169,7 @@ fn record(
         deps: Vec::new(),
         released: false,
         person: false,
+        any_machine: false,
     };
     let filed = filing::file(conn, author, &filing, now)?;
     Ok(TipRoundFiled {

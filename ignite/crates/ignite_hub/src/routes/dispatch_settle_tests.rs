@@ -25,6 +25,7 @@ fn unreachable(machine: &str, priority: u8) -> Filing {
         deps: Vec::new(),
         released: true,
         person: false,
+        any_machine: false,
     }
 }
 

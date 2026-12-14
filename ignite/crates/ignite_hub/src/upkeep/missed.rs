@@ -361,6 +361,7 @@ fn file_family(conn: &mut Connection, newest: &TipMiss, now: Timestamp) -> Resul
         deps: Vec::new(),
         released: false,
         person: false,
+        any_machine: false,
     };
     filing::file(conn, filing::UPKEEP, &filing, now)?;
     Ok(())
