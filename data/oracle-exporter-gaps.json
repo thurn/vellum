@@ -1570,5 +1570,29 @@
     "card": "Powder Ganger",
     "scenario": "Squad paid twice makes two token copies of the creature",
     "gap": "XMage asks to order the two token copies' identical enters triggers; Vellum puts them on the stack without asking, so the exporter has no answer to send."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 84",
+    "gap": "The random scenario has a card that makes a random choice among cards in a hand or graveyard holding several cards. The exporter cannot make the oracle choose the same card, so it refuses the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Generated",
+    "scenario": "Generated 84",
+    "gap": "The random scenario has a card that makes a random choice among cards in a hand or graveyard holding several cards. The exporter cannot make the oracle choose the same card, so it refuses the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 23",
+    "gap": "The random scenario casts Unyielding Gatekeeper through a face-down ward payment (casting face 254), which the exporter has no castable face name for, so it refuses the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Baloth Prime",
+    "scenario": "an opponent's land sacrifice does not trigger Baloth Prime",
+    "gap": "The scenario activates Baloth Prime's \"{4}, Sacrifice a land: You gain 2 life.\" The Forge exporter writes an activation's description from its cost and cannot write one for a cost that sacrifices a land, so it refuses the scenario."
   }
 ]
