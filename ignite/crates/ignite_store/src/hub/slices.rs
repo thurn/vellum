@@ -3,7 +3,21 @@
 
 use crate::{Result, StoreError};
 use ignite_core::dispatch::SliceMember;
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
+
+/// The leading ticket of the bundle that `member` joined as a companion.
+pub fn leader_of(conn: &Connection, member: &str) -> Result<Option<String>> {
+    if !conn.table_exists(None, "dispatch_slices")? {
+        return Ok(None);
+    }
+    Ok(conn
+        .query_row(
+            "SELECT leader FROM dispatch_slices WHERE member=?1 AND leader!=member",
+            [member],
+            |r| r.get(0),
+        )
+        .optional()?)
+}
 
 pub fn members(conn: &Connection, leader: &str) -> Result<Vec<SliceMember>> {
     if !conn.table_exists(None, "dispatch_slices")? {

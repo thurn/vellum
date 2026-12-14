@@ -86,6 +86,21 @@ pub(super) fn assign(
     Ok(())
 }
 
+/// A companion lands or is given back only with its leading ticket. Releasing or
+/// closing it alone would leave its bundle row behind, which keeps every other
+/// worker from claiming it and makes the leader's own release or landing fail.
+pub(super) fn refuse_companion(conn: &Connection, id: &str) -> Result<(), Response> {
+    match slices::leader_of(conn, id).map_err(|e| store_failure(&e))? {
+        Some(leader) => Err(conflict(
+            &format!(
+                "{id} is part of the bundle led by {leader}. Release or close {leader} instead."
+            ),
+            None,
+        )),
+        None => Ok(()),
+    }
+}
+
 pub(super) fn release(
     conn: &Connection,
     id: &str,

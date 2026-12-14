@@ -440,6 +440,24 @@ fn only_active_waiters_with_unchanged_inputs_join() {
 }
 
 #[test]
+fn members_of_a_failed_union_each_build_alone_once() {
+    let f = fixture("solo-after-union", false);
+    let plan = |name| f.manager.plan(&tree(), "tests", &names(&[name])).unwrap();
+    let (a, b) = (plan("a"), plan("b"));
+    let queue = |p: &Plan| lock(&f.manager.state).pending.queue(p, false).unwrap();
+    let waiting_b = queue(&b);
+    let failed = f.manager.collect_pending(&a, false).unwrap();
+    failed.publish(&f.manager, &mut lock(&f.manager.state), false);
+    // A later owner neither pulls b into a second union nor does b start one.
+    assert!(f.manager.collect_pending(&a, false).is_none());
+    let _waiting_a = queue(&a);
+    assert!(f.manager.collect_pending(&b, false).is_none());
+    // Once b has built alone, it may lead a union again.
+    drop(waiting_b);
+    assert!(f.manager.collect_pending(&b, false).is_some());
+}
+
+#[test]
 fn cargo_settings_affect_the_stamp_even_outside_a_crates_inputs() {
     let args = names(&["cargo", "test", "-p", "a"]);
     let mut tests = product("cargo test {packages}", &["crate-closure"]);

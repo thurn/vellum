@@ -78,9 +78,9 @@ fn a_single_owner_keeps_its_successor_when_the_switch_is_turned_off() {
     )
     .unwrap();
     assert_eq!(post(&mut db, "/stacks", &req, at(14.)).0, 409);
-    assert_eq!(super::totals(&db).unwrap(), (4., 0.));
+    assert_eq!(super::totals(&db, at(14.)).unwrap(), (4., 0.));
     charge(&db, &ids[1]);
-    assert_eq!(super::totals(&db).unwrap(), (8., 0.));
+    assert_eq!(super::totals(&db, at(14.)).unwrap(), (8., 0.));
 }
 
 #[test]
@@ -109,6 +109,34 @@ fn a_failed_gate_counts_only_the_childs_cpu_and_stops_more_speculation() {
     let (code, reply) = post(&mut db, "/stacks", &new, at(10.));
     assert_eq!(code, 409);
     assert!(reply.to_string().contains("discarded CPU"), "{reply}");
+    // The loss ages out, so one failure does not stop speculation for good.
+    let (code, reply) = post(&mut db, "/stacks", &new, at(10. + 86_400.));
+    assert_eq!(code, 200, "{reply}");
+}
+
+#[test]
+fn a_successor_taken_elsewhere_still_closes_the_landed_parent() {
+    let mut db = open();
+    register(&mut db);
+    adaptive::publish(&db, true).unwrap();
+    let (ids, mut req) = prepare(&mut db);
+    assert_eq!(post(&mut db, "/stacks", &req, at(2.)).0, 200);
+    req["action"] = json!("ready");
+    assert_eq!(post(&mut db, "/stacks", &req, at(3.)).0, 200);
+    db.execute(
+        "UPDATE tickets SET status='closed' WHERE id=?1",
+        [ids[1].as_str()],
+    )
+    .unwrap();
+    let done = landed(ids[0].as_str(), "local_a", "landed");
+    for _ in 0..2 {
+        let (code, reply) = post(&mut db, "/landed", &done, at(12.));
+        assert_eq!(code, 200, "{reply}");
+    }
+    let parent = tickets::load(&db, ids[0].as_str()).unwrap().unwrap();
+    assert_eq!(parent.status, Status::Closed);
+    req["action"] = json!("inspect");
+    assert_eq!(post(&mut db, "/stacks", &req, at(13.)).0, 409);
 }
 
 #[test]

@@ -57,9 +57,10 @@ fn program(word: &str) -> &str {
     name.strip_suffix(".exe").unwrap_or(name)
 }
 
-// Only a command position counts. In particular an argument naming Cargo, and
-// a nested "ignite run -- cargo ..." which acquires its own lock, are not writers
-// in the enclosing command. Shell scripts launched by path are opaque.
+// A direct command counts only when Cargo is the program; inside a shell script
+// see `shell_invokes_cargo`. A nested "ignite run -- cargo ..." acquires its own
+// lock, so it is not a writer in the enclosing command. Shell scripts launched
+// by path are opaque.
 fn invokes_cargo(args: &[String]) -> bool {
     let mut words = args.iter().map(String::as_str).peekable();
     if words.peek().is_some_and(|s| program(s) == "env") {
@@ -75,12 +76,15 @@ fn invokes_cargo(args: &[String]) -> bool {
         return false;
     };
     match program(command) {
-        "cargo" | "cargo-nextest" => true,
+        "cargo" => writes_products(words),
+        "cargo-nextest" => true,
         "sh" | "bash" | "zsh" | "dash" | "cmd" | "pwsh" | "powershell" => {
             while let Some(flag) = words.next() {
+                // A cluster of short options such as `-ec` ends with `c`; a long
+                // option such as `--norc` does not take the script.
                 if flag == "/c"
                     || flag.eq_ignore_ascii_case("-command")
-                    || flag.starts_with('-') && flag.ends_with('c')
+                    || !flag.starts_with("--") && flag.starts_with('-') && flag.ends_with('c')
                 {
                     return words.next().is_some_and(shell_invokes_cargo);
                 }
@@ -115,16 +119,42 @@ fn shell_invokes_cargo(script: &str) -> bool {
             false
         })
         .any(|segment| {
-            let mut rest = segment.split_whitespace().skip_while(|word| {
-                word.contains('=')
-                    || matches!(
-                        program(word),
-                        "env" | "exec" | "time" | "command" | "then" | "do" | "!"
-                    )
-            });
-            rest.next()
-                .is_some_and(|word| matches!(program(word), "cargo" | "cargo-nextest"))
+            // Any word naming Cargo marks a writer, wherever a wrapper such as
+            // `timeout 600`, `if`, `nice` or a quoted assignment puts it. Only a
+            // command that prints its arguments, or a nested `ignite run`, which
+            // takes its own lock, is left out. Locking too often costs a wait;
+            // missing one lets a build replace a test binary while it runs.
+            let mut words = segment.split_whitespace();
+            let first = words
+                .clone()
+                .find(|word| !word.contains('=') && !matches!(*word, "!" | "then" | "do"));
+            if first.is_some_and(|word| matches!(program(word), "echo" | "printf" | "ignite")) {
+                return false;
+            }
+            while let Some(word) = words.next() {
+                match program(word) {
+                    "cargo" => {
+                        return writes_products(words.clone().map(|w| w.trim_matches(['"', '\''])));
+                    }
+                    "cargo-nextest" => return true,
+                    _ => {}
+                }
+            }
+            false
         })
+}
+
+// Subcommands that never build or replace a compiled product share nothing
+// with a running test binary. Anything else, including an unknown alias,
+// takes the lock.
+fn writes_products<'a>(mut args: impl Iterator<Item = &'a str>) -> bool {
+    let subcommand = args.find(|arg| !arg.starts_with('+'));
+    !subcommand.is_some_and(|sub| {
+        matches!(
+            sub,
+            "fmt" | "metadata" | "tree" | "--version" | "-V" | "locate-project" | "pkgid"
+        )
+    })
 }
 
 #[cfg(test)]
@@ -163,16 +193,22 @@ mod tests {
             args(&["env", "RUSTFLAGS=-Copt-level=1", "/bin/cargo", "build"]),
             args(&["sh", "-ec", "cd ignite; cargo nextest run"]),
             args(&["cmd", "/c", "cargo.exe check"]),
+            args(&["bash", "-c", "RUSTFLAGS=\"-C x\" cargo build"]),
+            args(&["bash", "-c", "if cargo test; then echo ok; fi"]),
+            args(&["bash", "-c", "timeout 600 nice cargo +nightly nextest run"]),
+            args(&["bash", "--norc", "-c", "cargo test"]),
         ] {
-            assert!(invokes_cargo(&command));
+            assert!(invokes_cargo(&command), "{command:?}");
         }
         for command in [
+            args(&["cargo", "fmt", "--all"]),
+            args(&["sh", "-c", "cargo metadata --format-version 1"]),
             args(&["echo", "cargo"]),
             args(&["bash", "-c", "echo 'x; cargo' && echo cargo"]),
             args(&["sh", "-c", "ignite run -- cargo test"]),
             args(&["sh", "-c", "python cargo.py"]),
         ] {
-            assert!(!invokes_cargo(&command));
+            assert!(!invokes_cargo(&command), "{command:?}");
         }
     }
 }

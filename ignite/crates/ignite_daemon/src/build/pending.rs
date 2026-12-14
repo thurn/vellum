@@ -2,7 +2,7 @@
 //! delay to gather requests. The owner pays once and the other callers find their
 //! exact stamps after publication. A failed union cannot blame any one package.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::{File, OpenOptions, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -19,6 +19,9 @@ use crate::steps::{self, Activity, Work};
 pub(super) struct Pending {
     requests: Vec<Weak<Waiting>>,
     writers: HashMap<PathBuf, Weak<File>>,
+    /// Requests that were in a failed union. Each builds alone once, so one
+    /// broken package does not fail a fresh union for every later waiter.
+    solo: HashSet<super::Request>,
 }
 
 /// Only the caller keeps this alive while waiting, so a stopped thread or
@@ -70,6 +73,7 @@ impl Pending {
             .filter_map(Weak::upgrade)
             .filter(|other| {
                 other.retry == retry
+                    && !self.solo.contains(&other.plan.request)
                     && other.work == owner
                     && !other.activity.as_ref().is_some_and(|a| a.cancelled())
                     && other.plan.reserve == plan.reserve
@@ -105,7 +109,13 @@ impl BuildManager {
         if !eligible(plan) {
             return None;
         }
-        let mut members = lock(&self.state).pending.candidates(plan, retry);
+        let mut members = {
+            let mut state = lock(&self.state);
+            if state.pending.solo.remove(&plan.request) {
+                return None;
+            }
+            state.pending.candidates(plan, retry)
+        };
         members.sort_by(|a, b| a.request.cmp(&b.request));
         members.dedup_by(|a, b| a.request == b.request && a.hash == b.hash);
         if members.is_empty() {
@@ -183,6 +193,12 @@ pub(super) fn run_group(
 
 impl Group {
     pub(super) fn publish(self, manager: &BuildManager, state: &mut State, built: bool) {
+        if !self.succeeded {
+            state
+                .pending
+                .solo
+                .extend(self.members.iter().map(|plan| plan.request.clone()));
+        }
         for plan in self.members.into_iter().chain([self.combined]) {
             let request = plan.request;
             let change = if built && self.succeeded {

@@ -32,9 +32,13 @@ fn eligible(ticket: &Ticket) -> bool {
 }
 
 // The records uploader can trail the final landing. Include delayed
-// charges in the decision, even after a handoff or a later reversion.
+// charges in the decision, even after a handoff or a later reversion, and
+// count a landed stack's wait as saved once its records show work, even if
+// they arrived after the receipt. Only stacks that ended within the last
+// day count: a refused proposal records nothing, so a window over all
+// history would stop speculation for good after one early loss.
 // This runs on the proposal's read snapshot, before taking a writer.
-fn totals(conn: &Connection) -> Result<(f64, f64), Response> {
+fn totals(conn: &Connection, now: Timestamp) -> Result<(f64, f64), Response> {
     conn.query_row(
         "WITH costs AS (
         SELECT s.*,
@@ -46,10 +50,11 @@ fn totals(conn: &Connection) -> Result<(f64, f64), Response> {
            WHERE r.ticket IN (s.parent,s.child) AND r.tree=s.tree
              AND r.session=s.session AND r.machine=s.machine AND r.class!='land'
              AND r.at>=s.started AND r.at<=s.ended),0)) AS charged
-        FROM dispatch_stack_costs s)
+        FROM dispatch_stack_costs s WHERE julianday(s.ended)>=julianday(?1)-1)
         SELECT coalesce(sum(iif(discarded,charged,0)),0),
-               coalesce(sum(iif(discarded,0,wait_saved_s)),0) FROM costs",
-        [],
+               coalesce(sum(iif(discarded OR charged<=0,0,
+                 max(wait_saved_s,(julianday(ended)-julianday(started))*86400))),0) FROM costs",
+        [now.to_string()],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )
     .map_err(sql_failure)
@@ -108,7 +113,7 @@ fn propose(
     if busy {
         return Err(conflict("Only one successor can run at a time", None));
     }
-    let (discarded, saved) = totals(&tx)?;
+    let (discarded, saved) = totals(&tx, now)?;
     if discarded > saved {
         return Err(conflict(
             "Speculation stopped because discarded CPU exceeded wait saved",
@@ -323,6 +328,24 @@ pub(super) fn finish(
     if parent.status != Status::Closed {
         return Err(conflict("The parent did not close", Some(&parent)));
     }
+    // The parent is already on staging. A successor that an operator closed
+    // or gave to someone else must not make this receipt fail on every retry,
+    // so drop the stack, count the child's work as discarded and free the
+    // worker as an ordinary landing would.
+    let child = load(tx, &next)?;
+    if child.status != Status::Open || child.assignee.as_deref() != Some(landed.session.as_str()) {
+        measure(tx, id, now, true)?;
+        tx.execute("DELETE FROM dispatch_stacks WHERE parent=?1", [id])
+            .map_err(sql_failure)?;
+        free_worker(
+            tx,
+            &landed.machine,
+            &landed.session,
+            Some(&landed.work.files),
+            None,
+        )?;
+        return Ok(false);
+    }
     let tip = landed
         .work
         .commits
@@ -343,10 +366,6 @@ pub(super) fn finish(
         }
     }
     measure(tx, id, now, false)?;
-    let child = load(tx, &next)?;
-    if child.status != Status::Open || child.assignee.as_deref() != Some(landed.session.as_str()) {
-        return Err(conflict("The successor changed owner", Some(&child)));
-    }
     tx.execute(
         "UPDATE dispatch_stacks SET published=?2 WHERE parent=?1",
         params![id, tip.as_str()],

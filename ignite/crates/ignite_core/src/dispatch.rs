@@ -185,6 +185,12 @@ pub fn valid_bundle(
         && files
             .iter()
             .all(|path| actual.iter().any(|m| m.files.contains(path)))
+        // Two commits that touch one file cannot be reverted independently.
+        && actual.iter().enumerate().all(|(i, member)| {
+            actual[..i]
+                .iter()
+                .all(|earlier| member.files.iter().all(|path| !earlier.files.contains(path)))
+        })
 }
 
 pub fn slice_path(path: &str) -> bool {

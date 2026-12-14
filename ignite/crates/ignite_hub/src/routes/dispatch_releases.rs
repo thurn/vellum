@@ -121,6 +121,7 @@ pub(super) fn release(conn: &mut Connection, release: &Release, now: Timestamp) 
         }
     }
     holds(&ticket, &release.session)?;
+    super::slices::refuse_companion(&tx, id)?;
     super::stacks::release(&tx, &ticket, now)?;
     if release.branch.is_none() {
         super::slices::release(&tx, id, release.session.as_str(), now)?;

@@ -114,8 +114,10 @@ fn a_cloud_ask_prefers_a_card_until_its_own_class_exceeds_twice_the_local_cost()
         (201., true, false),
     ] {
         let mut db = cloud_db();
-        finish(&mut db, "m-1", 100.);
-        finish(&mut db, "cloud-test", cpu);
+        for _ in 0..3 {
+            finish(&mut db, "m-1", 100.);
+            finish(&mut db, "cloud-test", cpu);
+        }
         // Both claims have the same creation time. Sibling IDs fix their
         // legacy order without depending on two randomly named epics.
         let ids = file(&mut db, &[("normal", &[], &[]), ("one card", &[], &[])]);
@@ -152,15 +154,25 @@ fn a_cloud_ask_prefers_a_card_until_its_own_class_exceeds_twice_the_local_cost()
 #[test]
 fn rolling_costs_recover_per_class_and_rollback_clears_a_pause() {
     let mut db = cloud_db();
-    finish(&mut db, "m-1", 100.);
-    finish(&mut db, "cloud-expensive", 201.);
+    for machine in ["m-1", "m-1", "m-1", "cloud-expensive", "cloud-expensive"] {
+        finish(&mut db, machine, if machine == "m-1" { 100. } else { 201. });
+    }
     publish(&db, true).unwrap();
     refresh(&mut db, at(239.)).unwrap();
+    let cards = &read(&db).unwrap().classes["cards"];
+    assert!(
+        !cards.cloud.too_expensive(&cards.fleet),
+        "two landings are too few"
+    );
+    finish(&mut db, "cloud-expensive", 201.);
+    refresh(&mut db, at(300.)).unwrap();
     let expensive = read(&db).unwrap();
     let cards = &expensive.classes["cards"];
     assert!(cards.cloud.too_expensive(&cards.fleet));
-    finish(&mut db, "cloud-cheap", 50.);
-    refresh(&mut db, at(305.)).unwrap();
+    for _ in 0..3 {
+        finish(&mut db, "cloud-cheap", 50.);
+    }
+    refresh(&mut db, at(361.)).unwrap();
     let recovered = read(&db).unwrap();
     let cards = &recovered.classes["cards"];
     assert!(!cards.cloud.too_expensive(&cards.fleet));

@@ -597,6 +597,7 @@ fn close(conn: &mut Connection, close: &Close, now: Timestamp) -> Answer {
     let ticket = load(&tx, id)?;
     if !(ticket.status == Status::Closed && ticket.session.as_ref() == Some(&close.session)) {
         holds(&ticket, &close.session)?;
+        slices::refuse_companion(&tx, id)?;
         stacks::release(&tx, &ticket, now)?;
         slices::release(&tx, id, close.session.as_str(), now)?;
         if let Some(refusal) = regressions::worker_close_refusal(&tx, id, close.machine.as_str())

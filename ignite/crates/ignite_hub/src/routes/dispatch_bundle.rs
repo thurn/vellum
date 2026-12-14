@@ -73,9 +73,17 @@ pub(in crate::routes::dispatch) fn propose(
         if files.is_empty() || files.iter().any(|p| !ignite_core::dispatch::slice_path(p)) {
             break;
         }
-        if members.first().is_some_and(|m: &SliceMember| {
-            m.files[0].starts_with("ignite/crates/") != files[0].starts_with("ignite/crates/")
-        }) {
+        // Every member stays on one side of the Ignite source boundary, and no two
+        // members plan the same file, so each commit can be reverted on its own.
+        let ignite = |path: &String| path.starts_with("ignite/crates/");
+        let side = members
+            .first()
+            .map_or_else(|| ignite(&files[0]), |m: &SliceMember| ignite(&m.files[0]));
+        if files.iter().any(|path| ignite(path) != side)
+            || members
+                .iter()
+                .any(|m| m.files.iter().any(|path| files.contains(path)))
+        {
             break;
         }
         members.push(SliceMember {

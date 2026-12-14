@@ -131,6 +131,11 @@ fn legacy_claimants_disabled_policy_checks_only_and_unavailable_siblings_are_sin
 fn a_clean_release_yields_every_companion() {
     let (mut db, ids, request) = planned(2);
     take(&mut db, &request, 2);
+    for path in ["/release", "/close"] {
+        let (code, reply) = post(&mut db, path, &release(ids[1].as_str(), SESSION), at(3.));
+        assert_eq!(code, 409, "{reply}");
+        assert!(reply.to_string().contains("bundle led by"), "{reply}");
+    }
     assert_eq!(
         post(
             &mut db,
@@ -206,4 +211,16 @@ fn a_successor_checks_every_commit_of_its_parent_bundle_and_uses_the_last_one() 
     db.execute("UPDATE tickets SET status='closed',landed=json_set(landed,'$.commits[0]','abc1238') WHERE id=?1",[ids[1].as_str()]).unwrap();
     let (_, reply) = post(&mut db, "/stacks", &stack, at(7.));
     assert_eq!(reply["published"], "abc1238", "{reply}");
+}
+
+#[test]
+fn tasks_that_plan_the_same_file_are_never_bundled() {
+    let (mut db, ids, request) = planned(3);
+    db.execute(
+        "UPDATE tickets SET body='Edit `engine/cards/set/task_0.rs`.' WHERE id=?1",
+        [ids[1].as_str()],
+    )
+    .unwrap();
+    take(&mut db, &request, 1);
+    assert!(slices::members(&db, ids[0].as_str()).unwrap().is_empty());
 }

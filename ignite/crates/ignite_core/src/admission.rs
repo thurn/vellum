@@ -161,11 +161,20 @@ impl LandingCost {
     pub fn per_landing(&self) -> Option<f64> {
         (self.landings > 0 && self.cpu_s > 0.).then(|| self.cpu_s / f64::from(self.landings))
     }
+    /// Whether Cloud landings in a class cost more than twice the CPU of local ones. Each
+    /// side needs [`Self::MIN_LANDINGS`] landings first: one costly retry would otherwise send
+    /// the class back to local workers, and with no new Cloud landings to dilute it the
+    /// decision would last until it left the rolling window.
     pub fn too_expensive(&self, fleet: &Self) -> bool {
-        self.per_landing()
-            .zip(fleet.per_landing())
-            .is_some_and(|(cloud, local)| cloud > 2. * local)
+        self.landings >= Self::MIN_LANDINGS
+            && fleet.landings >= Self::MIN_LANDINGS
+            && self
+                .per_landing()
+                .zip(fleet.per_landing())
+                .is_some_and(|(cloud, local)| cloud > 2. * local)
     }
+
+    pub const MIN_LANDINGS: u32 = 3;
 }
 
 #[cfg(test)]
