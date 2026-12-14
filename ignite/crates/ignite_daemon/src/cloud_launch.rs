@@ -52,7 +52,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use serde::{Deserialize, Serialize};
 
 use ignite_core::cli::cloud::{self, Watch, Watched};
-use ignite_core::cli::{CliApp, TurnEvents};
+use ignite_core::cli::{CliApp, TurnEnd, TurnEvents, UsageSample};
 use ignite_core::config::{CloudPool, Config, Os};
 use ignite_core::fleet::MAX_CLOUD_SESSIONS;
 use ignite_core::ids::{CloudSessionId, MachineId, TicketId};
@@ -61,12 +61,14 @@ use ignite_core::protocol::cloud::{
     CloudSessionRegistered, CloudSessionRelease, CloudSessionReleased, CloudStatus, DEFAULT_TIER,
     OpenCloudSession,
 };
-use ignite_core::protocol::hub::{MachineFree, NextReply, ProviderOffer, Reservation, Room};
+use ignite_core::protocol::hub::{MachineFree, NextReply, Reservation};
 use ignite_core::protocol::tell::told_text;
 use ignite_core::protocol::tickets::TicketDetail;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Clock, Error, Result};
 
+#[path = "cloud_launch_backoff.rs"]
+mod backoff;
 #[path = "cloud_launch_codex.rs"]
 mod codex;
 #[cfg(test)]
@@ -123,6 +125,8 @@ pub trait CloudCli: Send + Sync {
 
 /// Records the cost of a launch or create turn against its ticket.
 pub type Costs = dyn Fn(&TicketId, &TurnEvents) + Send + Sync;
+/// Reports a plan limit observed during a launch or create turn so the hub holds the provider.
+pub type PlanLimitHook = dyn Fn(&str, Option<&str>, &[UsageSample]) + Send + Sync;
 
 /// A session the launcher started and still follows.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -154,6 +158,9 @@ struct State {
     /// Codex launches whose prompt has not been seen admitted yet.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pending: Vec<PendingCodex>,
+    /// Launch failure cooldowns, by cloud provider name.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    provider_backoff: BTreeMap<String, backoff::ProviderBackoff>,
 }
 
 /// The launcher of the machine it runs on.
@@ -167,6 +174,7 @@ pub struct CloudLauncher {
     codex: Option<Arc<dyn CodexCloud>>,
     clock: Arc<dyn Clock>,
     costs: Box<Costs>,
+    on_plan_limit: Option<Box<PlanLimitHook>>,
     state_file: PathBuf,
     state: Mutex<State>,
 }
@@ -182,6 +190,8 @@ pub struct LauncherParts {
     pub codex: Option<Arc<dyn CodexCloud>>,
     pub clock: Arc<dyn Clock>,
     pub costs: Box<Costs>,
+    /// Called when a launch turn hits a plan limit so the daemon can post a hub usage hold.
+    pub on_plan_limit: Option<Box<PlanLimitHook>>,
     /// The Ignite home, which holds [`STATE_FILE`].
     pub home: PathBuf,
 }
@@ -227,6 +237,7 @@ impl CloudLauncher {
             codex: parts.codex,
             clock: parts.clock,
             costs: parts.costs,
+            on_plan_limit: parts.on_plan_limit,
             state_file,
             state: Mutex::new(state),
         })
@@ -252,14 +263,29 @@ impl CloudLauncher {
     pub fn round(&self) -> Result<Option<String>> {
         self.follow()?;
         for _ in 0..MAX_CLOUD_SESSIONS {
-            match self.hub.next(&self.ask())? {
+            let ask = self.ask();
+            if ask
+                .room
+                .as_ref()
+                .is_none_or(|room| room.providers.is_empty())
+            {
+                return Ok(Some(self.backoff_reason(self.now())));
+            }
+            match self.hub.next(&ask)? {
                 NextReply::Reserved(reservation) => {
+                    let provider = CloudProvider::named(reservation.provider.as_deref());
                     let before = self.launched();
                     self.launch(&reservation);
                     // A launch that failed gave its ticket back, and the hub may give the same
-                    // ticket again at once; the next round tries it after a pause instead.
+                    // ticket again at once; back off this provider instead of thrashing every round.
                     if self.launched() <= before {
+                        if let Some(provider) = provider {
+                            self.record_provider_failure(provider.as_str());
+                        }
                         return Ok(None);
+                    }
+                    if let Some(provider) = provider {
+                        self.clear_provider_failure(provider.as_str());
                     }
                 }
                 NextReply::Nothing(reason) => {
@@ -306,57 +332,6 @@ impl CloudLauncher {
         let result = change(&mut state);
         self.save(&state);
         result
-    }
-
-    /// The cloud's ask: from this machine as itself (the hub checks its registration), for one
-    /// ticket the provider's tiers can run. With a Codex client and a driver it can run, it
-    /// offers Codex as well, which the hub gives only manual launches to.
-    fn ask(&self) -> MachineFree {
-        let pool = &self.config.pool;
-        let tiers: Vec<String> = pool
-            .models
-            .get(PROVIDER)
-            .map_or_else(Vec::new, |models| models.keys().cloned().collect());
-        let offer = ProviderOffer {
-            name: PROVIDER.to_owned(),
-            model_ids: tiers
-                .iter()
-                .filter_map(|tier| Some((tier.clone(), pool.model_id(PROVIDER, tier)?)))
-                .collect(),
-            tiers,
-            default_model: crate::clid::health::default_model(&self.config, PROVIDER),
-        };
-        let mut providers = vec![offer];
-        if self.codex.is_some() && self.cloud.codex_driver().is_ok() {
-            providers.push(ProviderOffer {
-                name: CloudProvider::Codex.as_str().to_owned(),
-                tiers: Vec::new(),
-                model_ids: BTreeMap::new(),
-                default_model: None,
-            });
-        }
-        MachineFree {
-            machine: self.machine.clone(),
-            os: self.os,
-            idle_workers: Vec::new(),
-            free_ticket_trees: 1,
-            free_cores: 0.0,
-            admit_cores: None,
-            pressure: None,
-            families: Vec::new(),
-            name: None,
-            justiciar_only: false,
-            master_only: false,
-            explain: true,
-            room: Some(Room {
-                start: 1,
-                providers,
-                memory_pressed: false,
-            }),
-            offers: None,
-            cloud: true,
-            refuse_paths: Vec::new(),
-        }
     }
 
     /// The model a session of `tier` runs: the tier's model, or the provider's default for a
@@ -414,6 +389,12 @@ impl CloudLauncher {
         });
         let events = ignite_core::cli::claude::Claude.read(&output);
         (self.costs)(ticket, &events);
+        if let TurnEnd::PlanLimit { window } =
+            ignite_core::cli::claude::Claude.classify(&events, None)
+            && let Some(on_plan_limit) = &self.on_plan_limit
+        {
+            on_plan_limit(PROVIDER, window.as_deref(), &events.usage);
+        }
         output
     }
 

@@ -9,11 +9,29 @@ use std::collections::BTreeMap;
 
 use super::{invalid, policy};
 use crate::Result;
-use crate::hub::{fleet_settings, meta, results::parse, tip_coverage::native as native_coverage};
+use crate::hub::{
+    fleet, fleet_settings, meta, provider_usage, results::parse,
+    tip_coverage::native as native_coverage,
+};
 
 fn capacity(conn: &Connection) -> Result<bool> {
     let cloud = fleet_settings::settings(conn)?.cloud();
     Ok((cloud.enabled && cloud.max_sessions > 0) || cloud.codex_sessions > 0)
+}
+
+/// Whether the cloud pool can currently accept nightly or cloud-scheduled work: cloud is enabled
+/// in fleet settings, the fleet is not paused, and at least one enabled cloud provider is not on
+/// a usage hold.
+pub fn cloud_available(conn: &Connection, now: Timestamp) -> Result<bool> {
+    if fleet::fleet_pause(conn, now)? != fleet::FleetPause::None {
+        return Ok(false);
+    }
+    let settings = fleet_settings::settings(conn)?;
+    let cloud = settings.cloud();
+    let held = provider_usage::held(conn, &settings, now)?;
+    let claude_ok = cloud.enabled && cloud.max_sessions > 0 && !held.contains_key("claude");
+    let codex_ok = cloud.codex_sessions > 0 && !held.contains_key("codex");
+    Ok(claude_ok || codex_ok)
 }
 
 pub struct Offer {
@@ -91,7 +109,7 @@ pub fn offers(conn: &Connection, now: Timestamp, offset_minutes: i32) -> Result<
         }
         tx.commit()?;
     }
-    if !capacity(conn)? {
+    if !cloud_available(conn, now)? {
         return Ok(Vec::new());
     }
     let mut rows = conn.prepare("SELECT family,commit_sha,limit_s,matrix FROM audit_nights WHERE night=?1 AND ticket IS NULL AND limit_s>=1 ORDER BY family")?;
@@ -335,6 +353,9 @@ pub struct Shortfall {
 /// allowance (1800 CPU seconds) unexecuted. On 2026-12-13 three of the five families ran
 /// almost nothing, and their tickets closed as ordinary work.
 pub fn shortfalls(conn: &Connection, now: Timestamp) -> Result<Vec<Shortfall>> {
+    if !cloud_available(conn, now)? {
+        return Ok(Vec::new());
+    }
     let mut query = conn.prepare(
         "SELECT n.night,n.family,n.commit_sha,n.matrix,n.ticket,n.limit_s,
             total(CASE WHEN r.outcome IS NOT NULL THEN r.cpu_s END),
@@ -342,7 +363,7 @@ pub fn shortfalls(conn: &Connection, now: Timestamp) -> Result<Vec<Shortfall>> {
             count(r.id)-count(r.outcome),
             total(CASE WHEN r.outcome IS NULL THEN r.cpu_s END)
          FROM audit_nights n LEFT JOIN audit_runs r ON r.ticket=n.ticket
-         WHERE n.expires<=?1 AND n.expires>?2 AND n.limit_s>=1
+         WHERE n.expires<=?1 AND n.expires>?2 AND n.limit_s>=1 AND n.ticket IS NOT NULL
          GROUP BY n.night,n.family ORDER BY n.night,n.family",
     )?;
     let rows = query.query_map(

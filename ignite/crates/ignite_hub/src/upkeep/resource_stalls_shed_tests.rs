@@ -246,3 +246,79 @@ fn a_top_epic_p0_waiting_fifteen_minutes_over_the_limit_triggers_a_shed() {
         comments[0].text
     );
 }
+
+#[test]
+fn native_sweep_alert_skips_cloud_during_quota_hold_and_auto_closes_when_recovered() {
+    use ignite_core::ids::Commit;
+    use ignite_core::tipround::native::{Coverage, Request, Schedule};
+    use ignite_store::hub::tip_coverage::native as native_coverage;
+
+    let mut conn = hub::open_in_memory().unwrap();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    let start = at(0);
+    let schedule = Schedule {
+        family: "oracle".into(),
+        platform: Os::Linux,
+        host: Some("cloud".into()),
+        hours: 24,
+        cloud: true,
+    };
+    let coverage = Coverage::new(schedule, start);
+    conn.execute(
+        "INSERT INTO native_coverage(family,platform,active,snapshot) VALUES ('oracle','linux',1,?1)",
+        [serde_json::to_string(&coverage).unwrap()],
+    )
+    .unwrap();
+
+    // 25 hours later, with cloud off (no capacity), no P0 native-sweep alert is filed.
+    let overdue = start.plus_seconds(25. * 3600.);
+    let report = upkeep.pass(&mut conn, overdue).unwrap();
+    assert!(
+        report.tickets_filed.is_empty(),
+        "{:?}",
+        report.tickets_filed
+    );
+
+    // Enable cloud with no usage hold: the overdue cloud sweep files a P0 alert.
+    let fleet = ignite_core::fleet::FleetSettings {
+        cloud: Some(ignite_core::fleet::CloudPolicy {
+            enabled: true,
+            max_sessions: 2,
+            codex_sessions: 0,
+        }),
+        ..ignite_core::fleet::FleetSettings::default()
+    };
+    conn.execute(
+        "INSERT OR REPLACE INTO meta(key,value) VALUES ('fleet',?1)",
+        [serde_json::to_string(&fleet).unwrap()],
+    )
+    .unwrap();
+    let report = upkeep.pass(&mut conn, overdue).unwrap();
+    assert_eq!(report.tickets_filed.len(), 1, "{:?}", report.tickets_filed);
+    let ticket_id = &report.tickets_filed[0];
+
+    // Once the cloud sweep completes and advances `due`, upkeep auto-closes the ticket.
+    let master = Commit::new("a".repeat(40)).unwrap();
+    let job = native_coverage::claim_cloud(&conn, "oracle", &master, overdue)
+        .unwrap()
+        .unwrap();
+    native_coverage::report_cloud(
+        &conn,
+        &Request::Report {
+            family: "oracle".into(),
+            platform: Os::Linux,
+            target: master,
+            attempt: job.attempt,
+            passed: 1,
+            total: 1,
+            failed: None,
+            incomplete: None,
+            missing_manifest: false,
+        },
+        overdue.plus_seconds(60.0),
+    )
+    .unwrap();
+    upkeep.pass(&mut conn, overdue.plus_seconds(120.0)).unwrap();
+    let row = tickets::load(&conn, ticket_id).unwrap().unwrap();
+    assert_eq!(row.status, ignite_core::protocol::tickets::Status::Closed);
+}

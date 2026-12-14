@@ -535,40 +535,73 @@ fn a_codex_plan_limit_blocks_only_codex_until_a_probe_passes() {
     let end = Codex.classify(&events, Some(1));
     effects.ended(&slot, &end, &events);
 
-    assert_eq!(health.hold("codex").unwrap().reason, HoldReason::PlanLimit);
-    assert!(!health.may_start("codex"));
-    assert!(!health.offers("codex"));
     assert!(
-        health.offers("fake"),
-        "the Claude-dialect provider stays eligible"
+        health.hold("codex").is_none(),
+        "Codex plan limits post a hub usage hold instead of a local CLI hold"
     );
+    assert!(health.offers("fake") && health.offers("codex"));
+    let latest = rig
+        .pool
+        .with_database(|conn| plan_usage::latest(conn))
+        .unwrap();
+    assert_eq!(latest.len(), 1);
+    assert_eq!(latest[0].provider, "codex");
+    assert_eq!(latest[0].status, "limit");
+    assert_eq!(latest[0].percent_used, Some(100.0));
+    assert!(rig.hub.justiciar_reports().is_empty());
+}
 
+#[test]
+fn insufficient_credits_posts_usage_hold_probes_hourly_and_files_no_justiciar_ticket() {
+    let rig = rig("credits");
+    let health = Arc::new(rig.health_clone());
+    let effects = HealthEffects {
+        health: health.clone(),
+        ctx: rig.ctx.clone(),
+    };
+    let apps: [(&str, &dyn CliApp); 1] = [("fake", &rig.app)];
+    rig.passing_probe();
+    health.tick(&rig.ctx, &apps);
+    assert!(health.offers("fake"));
+
+    effects.hold(
+        "fake",
+        HoldReason::InsufficientCredits,
+        "Credit balance is too low",
+        None,
+    );
+    assert_eq!(
+        health.hold("fake").unwrap().reason,
+        HoldReason::InsufficientCredits
+    );
+    let latest = rig
+        .pool
+        .with_database(|conn| plan_usage::latest(conn))
+        .unwrap();
+    assert_eq!(latest.len(), 1);
+    assert_eq!(latest[0].provider, "fake");
+    assert_eq!(latest[0].status, "limit");
+    assert_eq!(latest[0].percent_used, Some(100.0));
+
+    // At 5 minutes (ordinary PROBE_EVERY_S), no probe runs yet.
     rig.advance(PROBE_EVERY_S);
+    health.tick(&rig.ctx, &apps);
+    assert_eq!(rig.launcher.scripted.runs().len(), 1);
+
+    // At 1 hour (UNKNOWN_RESET_S), a probe runs; if credits are still exhausted, no P0
+    // justiciar ticket is filed.
+    rig.advance(UNKNOWN_RESET_S - PROBE_EVERY_S);
     rig.launcher.scripted.push(ScriptedTurn {
-        lines: vec![limit.to_owned()],
+        lines: vec![
+            r#"{"type":"result","subtype":"error","is_error":true,"result":"Credit balance is too low"}"#
+                .to_owned(),
+        ],
         exit: Some(1),
         hung: false,
     });
     health.tick(&rig.ctx, &apps);
-    assert_eq!(rig.launcher.scripted.runs().len(), 3);
-    assert!(!health.offers("codex"));
-    assert!(health.offers("fake"));
-    assert!(
-        rig.pool
-            .with_database(|conn| plan_usage::latest(conn))
-            .unwrap()
-            .is_empty()
-    );
-    assert!(rig.hub.metrics_imports().is_empty());
-
-    rig.advance(PROBE_EVERY_S);
-    rig.launcher
-        .scripted
-        .push(ScriptedTurn::clean(vec![ready.to_owned()]));
-    health.tick(&rig.ctx, &apps);
-    assert_eq!(rig.launcher.scripted.runs().len(), 4);
-    assert!(health.hold("codex").is_none());
-    assert!(health.may_start("codex") && health.offers("codex"));
+    assert_eq!(rig.launcher.scripted.runs().len(), 2);
+    assert!(rig.hub.justiciar_reports().is_empty());
 }
 
 #[test]

@@ -193,12 +193,14 @@ impl Health {
         if let Err(error) = self.record_usage(ctx, name, &events.usage, now) {
             eprintln!("ignite: usage of a {name} probe not stored: {error}");
         }
-        self.record_codex_usage(ctx, name, &events, Some(started));
+        let codex_samples = self.record_codex_usage(ctx, name, &events, Some(started));
         let agy_samples = self.record_agy_usage(ctx, name);
-        let limit_samples = if agy_samples.is_empty() {
-            &events.usage
-        } else {
+        let limit_samples = if !agy_samples.is_empty() {
             &agy_samples
+        } else if !codex_samples.is_empty() {
+            &codex_samples
+        } else {
+            &events.usage
         };
         match end {
             TurnEnd::Clean => Probe::Passed,

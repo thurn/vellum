@@ -478,3 +478,38 @@ fn a_funded_matrix_uses_the_same_night_and_cannot_report_a_different_master() {
             .is_empty()
     );
 }
+
+#[test]
+fn nightly_offers_and_shortfalls_skip_when_cloud_is_on_usage_hold() {
+    use crate::hub::provider_usage;
+    use ignite_core::fleet::ProviderSample;
+    use ignite_core::ids::MachineId;
+
+    let db = setup();
+    capacity(&db, true);
+    let t = start();
+    // Put claude on a 48h usage hold (codex_sessions is 0 in capacity()).
+    let sample = ProviderSample {
+        provider: "claude".into(),
+        at: t,
+        machine: MachineId::new("m-1").unwrap(),
+        status: "limit".into(),
+        label: Some("Weekly · all models".into()),
+        percent_used: Some(100.0),
+        resets_at: Some(t.plus_seconds(48. * 3600.).to_string()),
+        note: Some("quota exhausted".into()),
+    };
+    provider_usage::record(&db, &sample).unwrap();
+    assert!(!nightly::cloud_available(&db, t).unwrap());
+    assert!(nightly::offers(&db, t, -480).unwrap().is_empty());
+
+    // After the night expires while still held, no shortfalls are reported.
+    let after = t.plus_seconds(9. * 3600.);
+    assert!(nightly::shortfalls(&db, after).unwrap().is_empty());
+
+    // Even once quota returns later that day, nights that never got a ticket do not file
+    // retroactive shortfall alerts.
+    let recovered = t.plus_seconds(50. * 3600.);
+    assert!(nightly::cloud_available(&db, recovered).unwrap());
+    assert!(nightly::shortfalls(&db, recovered).unwrap().is_empty());
+}

@@ -370,6 +370,11 @@ pub struct MirrorConfig {
     /// The command that copies one artifact, resolved against the hub's repository checkout.
     /// `{file}` in an argument is replaced by the artifact's path and `{name}` by its name.
     pub command: Vec<String>,
+    /// Re-mirror a kept artifact whose `.mirrored-<name>` marker is at least this many hours old,
+    /// keyed by artifact kind (`cloud-target`, `ignite-linux`). Keeps packs whose external bucket
+    /// expires objects by age from disappearing during an idle period when no new pack is built.
+    #[serde(default)]
+    pub refresh_hours: BTreeMap<String, u32>,
 }
 
 impl HubConfig {

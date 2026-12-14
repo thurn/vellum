@@ -78,7 +78,7 @@ pub use probe::{Identify, PASS_KEEPS_S, program_identity};
 /// Whether a CLI dialect reports plan-window usage samples so a `PlanLimit` end posts a
 /// 100% sample instead of putting the provider on a local CLI hold.
 fn reports_plan_usage(dialect: &str) -> bool {
-    matches!(dialect, "claude" | "agy")
+    matches!(dialect, "claude" | "agy" | "codex")
 }
 
 /// The start of the `park_reason` the loop gives a slot that a CLI hold parked (see `end`).
@@ -87,10 +87,14 @@ const HOLD_PARK_PREFIX: &str = "CLI hold (";
 const DECIDE_HOLD_TEXT: &str = " is on a CLI hold (";
 
 /// Whether a probe turn for the app on `hold` is due at `now`, given when the last one ran:
-/// [`PROBE_EVERY_S`] after the later of that and the hold's start.
+/// [`UNKNOWN_RESET_S`] for quota or credit exhaustion, [`PROBE_EVERY_S`] otherwise.
 pub fn probe_due(hold: &Hold, last_probe: Option<Timestamp>, now: Timestamp) -> bool {
+    let interval = match hold.reason {
+        HoldReason::PlanLimit | HoldReason::InsufficientCredits => UNKNOWN_RESET_S,
+        _ => PROBE_EVERY_S,
+    };
     let last = last_probe.map_or(hold.since, |at| at.max(hold.since));
-    now.seconds_since(last) >= PROBE_EVERY_S
+    now.seconds_since(last) >= interval
 }
 
 /// The `park_reason` of a slot parked by `hold`. A slot parked with this reason starts its next
@@ -552,6 +556,12 @@ impl Health {
                 && !usage_holds.contains_key(&row.app)
         }) {
             let hold = hold_of(row, Timestamp::EPOCH);
+            if matches!(
+                hold.reason,
+                HoldReason::PlanLimit | HoldReason::InsufficientCredits
+            ) {
+                continue;
+            }
             let report = if hold.reason == HoldReason::NotLoggedIn {
                 self.sign_in_report(ctx, &hold)
             } else {
@@ -646,7 +656,7 @@ impl Health {
     /// Posts a 100% sample for the Claude window that reached its limit. If the turn names no
     /// window, use its most-used window or default to the five-hour window. Use the reset from
     /// the turn or the latest stored sample if still ahead, otherwise [`UNKNOWN_RESET_S`].
-    fn plan_limit(
+    pub(crate) fn plan_limit(
         &self,
         ctx: &Context,
         provider: &str,

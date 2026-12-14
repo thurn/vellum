@@ -5,7 +5,7 @@ use std::io::BufReader;
 use std::path::{Path, PathBuf};
 
 use ignite_core::cli::codex::{Codex, read_session_usage};
-use ignite_core::cli::{CliApp, TurnEvents};
+use ignite_core::cli::{CliApp, TurnEvents, UsageSample};
 use ignite_core::config::home_dir;
 use ignite_core::time::Timestamp;
 
@@ -19,23 +19,27 @@ impl Health {
         provider: &str,
         events: &TurnEvents,
         started: Option<Timestamp>,
-    ) {
+    ) -> Vec<UsageSample> {
         if ctx.config.cli_dialect(provider) != Codex.name() {
-            return;
+            return Vec::new();
         }
         let (Some(thread), Some(started)) = (events.transcript.as_deref(), started) else {
-            return;
+            return Vec::new();
         };
         let root = std::env::var_os("CODEX_HOME")
             .filter(|path| !path.is_empty())
             .map(PathBuf::from)
             .or_else(|| home_dir(|key| std::env::var_os(key)).map(|home| home.join(".codex")));
-        if let Some(file) = root.and_then(|root| rollout(&root.join("sessions"), thread))
-            && let Some((at, samples)) = read_session_usage(BufReader::new(file), started)
-            && let Err(error) = self.record_usage(ctx, provider, &samples, at)
-        {
+        let Some((at, samples)) = root
+            .and_then(|root| rollout(&root.join("sessions"), thread))
+            .and_then(|file| read_session_usage(BufReader::new(file), started))
+        else {
+            return Vec::new();
+        };
+        if let Err(error) = self.record_usage(ctx, provider, &samples, at) {
             eprintln!("ignite: Codex usage samples not stored: {error}");
         }
+        samples
     }
 }
 

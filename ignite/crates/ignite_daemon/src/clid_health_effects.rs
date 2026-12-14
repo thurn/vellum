@@ -77,10 +77,15 @@ impl Effects for HealthEffects {
         match end {
             TurnEnd::PlanLimit { window } if reports_plan_usage(dialect) => {
                 let agy_samples = self.health.record_agy_usage(&self.ctx, &slot.app);
-                let samples = if agy_samples.is_empty() {
-                    &events.usage
-                } else {
+                let codex_samples = self
+                    .health
+                    .record_codex_usage(&self.ctx, &slot.app, events, slot.since);
+                let samples = if !agy_samples.is_empty() {
                     &agy_samples
+                } else if !codex_samples.is_empty() {
+                    &codex_samples
+                } else {
+                    &events.usage
                 };
                 if let Err(error) =
                     self.health
@@ -148,6 +153,13 @@ impl Effects for HealthEffects {
             .start_hold(app, reason, message, cli_version, now)
         {
             eprintln!("ignite: the {app} CLI hold was not stored: {error}");
+        }
+        if reason == HoldReason::InsufficientCredits
+            && let Err(error) =
+                self.health
+                    .plan_limit(&self.ctx, app, Some("API credits"), &[], now)
+        {
+            eprintln!("ignite: the {app} credit-limit sample was not stored: {error}");
         }
     }
 

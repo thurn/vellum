@@ -81,7 +81,15 @@ pub fn cli_mode(
         .collect();
     let home = base.options.home.root.clone();
     let pool = Arc::new(Pool::new(base.open()?));
-    let cloud = cloud_launcher(base, ctx, machinery, pool.clone()).map(Arc::new);
+    // A probe turn is one short model turn that uses almost no CPU, so it starts without the
+    // scheduler too: on a machine whose cores builds hold, it used to wait minutes for a core
+    // while the app's slots stayed withheld.
+    let health = Arc::new(
+        Health::new(pool.clone(), home.clone(), base.options.hostname.clone()).with_probe_launcher(
+            Arc::new(crate::supervise::Unscheduled(machinery.supervised.clone())),
+        ),
+    );
+    let cloud = cloud_launcher(base, ctx, machinery, pool.clone(), health.clone()).map(Arc::new);
     // Turns start without the scheduler: the CLI program itself uses little CPU, and the
     // builds and checks it asks for take their cores through Ignite's verbs.
     let turns = Arc::new(SupervisedTurns::new(
@@ -91,16 +99,8 @@ pub fn cli_mode(
             home.clone(),
             checkout.clone(),
         ),
-        home.clone(),
+        home,
     ));
-    // A probe turn is one short model turn that uses almost no CPU, so it starts without the
-    // scheduler too: on a machine whose cores builds hold, it used to wait minutes for a core
-    // while the app's slots stayed withheld.
-    let health = Arc::new(
-        Health::new(pool.clone(), home, base.options.hostname.clone()).with_probe_launcher(
-            Arc::new(crate::supervise::Unscheduled(machinery.supervised.clone())),
-        ),
-    );
     let daemon = Arc::new(
         CliDaemon::new(setup, pool, desks.host.clone(), base.clock.clone(), turns)
             .with_effects(Arc::new(HealthEffects {
@@ -135,8 +135,10 @@ fn cloud_launcher(
     ctx: &Context,
     machinery: &Machinery,
     pool: Arc<Pool>,
+    health: Arc<Health>,
 ) -> Option<CloudLauncher> {
     let costs_ctx = ctx.clone();
+    let limit_ctx = ctx.clone();
     let session = ignite_core::ids::SessionId::new(CLOUD_LAUNCH_SESSION).ok()?;
     let costs = move |ticket: &ignite_core::ids::TicketId,
                       events: &ignite_core::cli::TurnEvents| {
@@ -153,6 +155,14 @@ fn cloud_launcher(
             eprintln!("ignite: the cost of a cloud launch turn was not queued: {error}");
         }
     };
+    let on_plan_limit =
+        move |provider: &str, window: Option<&str>, samples: &[ignite_core::cli::UsageSample]| {
+            if let Err(error) =
+                health.plan_limit(&limit_ctx, provider, window, samples, limit_ctx.clock.now())
+            {
+                eprintln!("ignite: the cloud launch plan-limit sample was not stored: {error}");
+            }
+        };
     CloudLauncher::new(
         &base.config,
         &base.options.hostname,
@@ -178,6 +188,7 @@ fn cloud_launcher(
                 }),
             clock: base.clock.clone(),
             costs: Box::new(costs),
+            on_plan_limit: Some(Box::new(on_plan_limit)),
             home: base.options.home.root.clone(),
         },
     )

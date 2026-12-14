@@ -92,10 +92,16 @@ impl Invariant {
     }
 }
 
+/// Subject prefix for overdue native coverage repair alerts (`native-sweep/<platform>/<family>`).
+pub(super) const NATIVE_SWEEP_PREFIX: &str = "native-sweep/";
+
 pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
     let mut filed = Vec::new();
     for row in ignite_store::hub::tip_coverage::native::active(conn)? {
         if !row.repair(now) {
+            continue;
+        }
+        if row.schedule.cloud && !ignite_store::hub::audits::nightly::cloud_available(conn, now)? {
             continue;
         }
         let family = &row.schedule.family;
@@ -103,7 +109,7 @@ pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
         let host = row.schedule.host.as_deref().unwrap_or("no eligible host");
         filed.push(justiciar::file_resource_stall(
             conn,
-            &format!("native-sweep/{platform}/{family}"),
+            &format!("{NATIVE_SWEEP_PREFIX}{platform}/{family}"),
             row.due.millis().to_string(),
             format!("Restore {family} coverage on {platform}"),
             format!("The scheduled checks of `{family}` on {platform} are at least a day overdue. The assigned host is {host}. {} of {} checks passed. The last report was {}. Restore the host or its capacity and verify a full sweep on master. If the required platform remains offline, record an explicit operator waiver before closing this ticket.",row.passed,row.total,row.failure.as_deref().unwrap_or("unavailable")),

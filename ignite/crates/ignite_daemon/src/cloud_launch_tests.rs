@@ -250,6 +250,7 @@ impl Rig {
                 costs: Box::new(move |ticket: &TicketId, events: &TurnEvents| {
                     lock(&recorded).push((ticket.clone(), events.clone()));
                 }),
+                on_plan_limit: None,
                 home: dir.clone(),
             },
         )
@@ -527,6 +528,7 @@ fn cloud_launch_e2e_a_failed_launch_gives_the_ticket_back_and_a_failing_routine_
         rig.reserve();
         rig.script(n, &format!("{failed}\n"), 1);
         rig.launcher.round().unwrap();
+        rig.clock.advance(600.0);
     }
     assert_eq!(rig.invocations(), 2);
     let released = rig.released();
@@ -555,6 +557,45 @@ fn cloud_launch_e2e_a_failed_launch_gives_the_ticket_back_and_a_failing_routine_
         &format!("Call RemoteTrigger run on {created}")
     );
     assert_eq!(rig.args(5), ["-p", "--cloud", SESSION]);
+    assert_eq!(rig.launcher.followed().len(), 1);
+}
+
+#[test]
+fn cloud_launch_e2e_provider_backoff_stops_thrashing_and_clears_on_success() {
+    let rig = Rig::new("backoff");
+    rig.store_routine();
+    rig.reserve_ticket("T.1");
+    rig.script(1, "not a session", 0);
+    assert_eq!(rig.launcher.round().unwrap(), None);
+    assert_eq!(lock(&rig.hub.asks).len(), 1);
+
+    // 15 seconds later: Claude is still in its 60s backoff, so the hub is not polled.
+    rig.clock.advance(15.0);
+    rig.reserve_ticket("T.2");
+    let note = rig.launcher.round().unwrap().unwrap();
+    assert!(note.contains("launch backoff"), "{note}");
+    assert_eq!(lock(&rig.hub.asks).len(), 1);
+
+    // After 60 seconds total: retries once; a second failure backs off for 300s.
+    rig.clock.advance(45.0);
+    rig.script(2, "still not a session", 0);
+    assert_eq!(rig.launcher.round().unwrap(), None);
+    assert_eq!(lock(&rig.hub.asks).len(), 2);
+
+    rig.clock.advance(60.0);
+    let note = rig.launcher.round().unwrap().unwrap();
+    assert!(note.contains("launch backoff"), "{note}");
+    assert_eq!(lock(&rig.hub.asks).len(), 2);
+
+    // After 300 seconds from the second failure: a successful launch clears backoff.
+    // Two failures on the routine trigger recreating it before launching.
+    rig.clock.advance(240.0);
+    rig.reserve_ticket("T.3");
+    let created = json!({"type": "result", "subtype": "success", "is_error": false,
+                         "result": "trig_02AbCdEfGhIjKlMnOpQrStUv"});
+    rig.script(3, &format!("{created}\n"), 0);
+    rig.script(4, LAUNCH_OUTPUT, 0);
+    rig.launcher.round().unwrap();
     assert_eq!(rig.launcher.followed().len(), 1);
 }
 

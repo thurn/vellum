@@ -230,6 +230,12 @@ pub fn verdict(
                     },
                 );
             }
+            if let Some((platform, family)) = subject
+                .strip_prefix(resource_stalls::NATIVE_SWEEP_PREFIX)
+                .and_then(|rest| rest.split_once('/'))
+            {
+                return native_sweep_verdict(conn, platform, family, world.now);
+            }
             if let Some((name, machine)) = subject.rsplit_once('@')
                 && justiciar::watches(name)
             {
@@ -303,6 +309,7 @@ pub fn settles(fault: &Fault, metadata: &BTreeMap<String, Value>) -> bool {
         category if category == justiciar::LABEL => {
             subject == justiciar::MASTER_LAG_SUBJECT
                 || resource_stalls::Invariant::from_subject(subject).is_some()
+                || subject.starts_with(resource_stalls::NATIVE_SWEEP_PREFIX)
                 || subject
                     .rsplit_once('@')
                     .is_some_and(|(name, _)| justiciar::watches(name))
@@ -314,6 +321,28 @@ pub fn settles(fault: &Fault, metadata: &BTreeMap<String, Value>) -> bool {
 
 fn status_of(conn: &Connection, id: &str) -> Result<Option<Status>> {
     Ok(tickets::load(conn, id)?.map(|ticket| ticket.status))
+}
+
+fn native_sweep_verdict(
+    conn: &Connection,
+    platform: &str,
+    family: &str,
+    now: Timestamp,
+) -> Result<Verdict> {
+    let overdue = ignite_store::hub::tip_coverage::native::active(conn)?
+        .into_iter()
+        .any(|row| {
+            row.schedule.platform.as_str() == platform
+                && row.schedule.family == family
+                && row.repair(now)
+        });
+    Ok(if overdue {
+        Verdict::Present
+    } else {
+        Verdict::ConfirmedClear(format!(
+            "native {family} coverage on {platform} is no longer overdue."
+        ))
+    })
 }
 
 /// A platform wait clears when its required work progresses or its tip is verified. For a

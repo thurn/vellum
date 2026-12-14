@@ -5188,16 +5188,18 @@ setup script, can download them.
   stored.
 - **Mirror.** `[hub.mirror]` gives a public `url` and a `command`
   (`tools/cloud/r2_put.sh {file} {name}`, resolved against the hub's repository
-  checkout). After an upload is stored, and at every upkeep pass for each
-  artifact with no marker file `artifacts/.mirrored-<name>`, the hub runs the
-  command in the background, one artifact at a time. Exit 0 writes the marker. A
-  failure is logged and retried at the next pass. Replacing an artifact deletes
-  its marker, and deleting an artifact deletes its marker too. The script stores
-  the artifact in the R2 bucket as parts `<name>.part-00`, `<name>.part-01`, ...
-  of 256 MiB, then an index `<name>.parts` with one line per part,
-  `<part object name> <bytes>`, written last. A reader fetches
-  `<url>/<name>.parts`, downloads the parts in parallel and joins them in order;
-  a missing index means the artifact is not mirrored.
+  checkout). After an upload is stored, and at every upkeep pass for each for
+  each artifact with no marker file `artifacts/.mirrored-<name>` (or whose
+  marker is older than `[hub.mirror] refresh_hours[kind]`, so kept packs whose
+  external bucket expires objects by age are refreshed before expiry during an
+  idle period), the hub runs the command in the background, one artifact at a
+  time. Exit 0 writes the marker. A failure is logged and retried at the next
+  pass. Replacing an artifact deletes its marker, and deleting an artifact
+  deletes its marker too. The script stores the artifact in the R2 bucket as
+  parts `<name>.part-00`, `<name>.part-01`, ... of 256 MiB, then an index
+  `<name>.parts` with one line per part, `<part object name> <bytes>`, written
+  last. A reader fetches `<url>/<name>.parts`, downloads the parts in parallel
+  and joins them in order; a missing index means the artifact is not mirrored.
 - **Mirror expiry.** Nothing in Ignite deletes an R2 copy. The bucket's
   lifecycle rules do, and they are kept in `tools/cloud/r2_lifecycle.json`.
   After editing that file, apply it from jarvis, where wrangler is logged in:

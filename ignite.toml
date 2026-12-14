@@ -235,10 +235,13 @@ artifact_budget_gb = 16
 # reliably than from the hub's Funnel. `url` is the bucket's public address (no token); `command`
 # stores one artifact as parts plus an index (`tools/cloud/r2_put.sh`) and runs on the hub, with
 # `{file}` and `{name}` filled in, in the repository checkout. The hub reruns it at each upkeep
-# for an artifact without a marker, and R2's lifecycle rule deletes old copies.
+# for an artifact without a marker, and R2's lifecycle rule deletes old copies. `refresh_hours`
+# re-mirrors a kept artifact before its R2 lifecycle rule expires it during an idle period when
+# no new pack is built (`cloud-target` expires at 24h; `ignite-linux` expires at 7d).
 [hub.mirror]
 url = "https://cache.playvellum.com"
 command = ["tools/cloud/r2_put.sh", "{file}", "{name}"]
+refresh_hours = { cloud-target = 18, ignite-linux = 144 }
 
 # The install buttons in the dashboard's settings menu (docs/ignite.md, "Dashboard actions").
 # Each one makes a release build from the newest commit on `staging` on jarvis, where the

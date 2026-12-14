@@ -4,13 +4,13 @@
 //! an artifact without one is run again at the next upkeep. The command runs on a background
 //! thread, one artifact at a time, because an upload of a large artifact takes minutes.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use ignite_core::config::MirrorConfig;
 use ignite_core::protocol::artifacts::artifact_kind;
@@ -30,13 +30,16 @@ pub struct Mirror {
     /// The hub's repository checkout, which a relative program path and the working directory
     /// resolve against.
     root: PathBuf,
+    /// Re-mirror interval per artifact kind, in hours (`[hub.mirror] refresh_hours`).
+    refresh_hours: BTreeMap<String, u32>,
     /// True while the background thread runs; the condition variable wakes [`Mirror::wait`].
     busy: Arc<(Mutex<bool>, Condvar)>,
 }
 
 impl PartialEq for Mirror {
     fn eq(&self, other: &Mirror) -> bool {
-        (&self.command, &self.root) == (&other.command, &other.root)
+        (&self.command, &self.root, &self.refresh_hours)
+            == (&other.command, &other.root, &other.refresh_hours)
     }
 }
 
@@ -47,6 +50,7 @@ impl Mirror {
         Mirror {
             command: config.command.clone(),
             root: root.to_owned(),
+            refresh_hours: config.refresh_hours.clone(),
             busy: Arc::default(),
         }
     }
@@ -70,7 +74,7 @@ impl Mirror {
         let dir = dir.to_owned();
         thread::spawn(move || {
             let mut tried = BTreeSet::new();
-            while let Some(name) = Mirror::next(&dir, &tried) {
+            while let Some(name) = mirror.next(&dir, &tried) {
                 mirror.run(&dir, &name);
                 tried.insert(name);
             }
@@ -99,18 +103,39 @@ impl Mirror {
         }
     }
 
-    /// The newest artifact in `dir` with no marker that is not in `tried`.
-    fn next(dir: &Path, tried: &BTreeSet<String>) -> Option<String> {
+    /// Whether `name` needs mirroring: it has no marker, or its kind has a `refresh_hours`
+    /// threshold and the marker is at least that old.
+    fn needs_mirror(&self, dir: &Path, name: &str, kind: &str, now: SystemTime) -> bool {
+        let path = dir.join(marker(name));
+        let Ok(metadata) = fs::metadata(&path) else {
+            return true;
+        };
+        let Some(&hours) = self.refresh_hours.get(kind).filter(|&&h| h > 0) else {
+            return false;
+        };
+        let max_age = Duration::from_hours(u64::from(hours));
+        metadata
+            .modified()
+            .ok()
+            .and_then(|modified| now.duration_since(modified).ok())
+            .is_some_and(|age| age >= max_age)
+    }
+
+    /// The newest artifact in `dir` with no fresh marker that is not in `tried`.
+    fn next(&self, dir: &Path, tried: &BTreeSet<String>) -> Option<String> {
+        let now = SystemTime::now();
         let mut pending: Vec<(SystemTime, String)> = fs::read_dir(dir)
             .ok()?
             .filter_map(Result::ok)
             .filter_map(|entry| {
                 let name = entry.file_name().to_string_lossy().into_owned();
-                artifact_kind(&name)?;
+                let kind = artifact_kind(&name)?;
+                if tried.contains(&name) || !self.needs_mirror(dir, &name, kind, now) {
+                    return None;
+                }
                 let modified = entry.metadata().ok()?.modified().ok()?;
                 Some((modified, name))
             })
-            .filter(|(_, name)| !tried.contains(name) && !dir.join(marker(name)).exists())
             .collect();
         pending.sort();
         pending.pop().map(|(_, name)| name)

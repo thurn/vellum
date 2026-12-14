@@ -296,6 +296,7 @@ fn mirror_script(dir: &std::path::Path) -> MirrorConfig {
             "{file}".to_owned(),
             "{name}".to_owned(),
         ],
+        refresh_hours: std::collections::BTreeMap::new(),
     }
 }
 
@@ -348,6 +349,40 @@ fn a_failing_mirror_command_leaves_no_marker_and_runs_again_at_upkeep() {
     files.wait_for_mirror();
     assert_eq!(calls(&dir).len(), 2);
     assert!(store.join(".mirrored-oracles-abc.tar.zst").exists());
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn a_stale_mirror_marker_is_refreshed_before_expiry() {
+    let dir = temp("mirror-refresh");
+    let store = dir.join("artifacts");
+    let mut mirror = mirror_script(&dir);
+    mirror.refresh_hours.insert("cloud-target".to_owned(), 18);
+    let files = ArtifactFiles::new(store.clone(), 1_000).with_mirror(&mirror, &dir);
+    let name = "cloud-target-abc.tar.zst";
+    files.write(name, &mut &b"x"[..], Some(1)).unwrap();
+    files.wait_for_mirror();
+    assert_eq!(calls(&dir).len(), 1);
+    // A fresh marker is not re-mirrored.
+    files.mirror_pending();
+    files.wait_for_mirror();
+    assert_eq!(calls(&dir).len(), 1);
+    // Once the marker is older than `refresh_hours`, upkeep re-mirrors the kept pack.
+    let marker = store.join(".mirrored-cloud-target-abc.tar.zst");
+    let old = std::time::SystemTime::now() - std::time::Duration::from_hours(19);
+    fs::File::options()
+        .write(true)
+        .open(&marker)
+        .unwrap()
+        .set_modified(old)
+        .unwrap();
+    files.mirror_pending();
+    files.wait_for_mirror();
+    assert_eq!(calls(&dir).len(), 2);
+    // The refreshed marker is fresh again, so a follow-up upkeep does nothing.
+    files.mirror_pending();
+    files.wait_for_mirror();
+    assert_eq!(calls(&dir).len(), 2);
     let _ = fs::remove_dir_all(dir);
 }
 

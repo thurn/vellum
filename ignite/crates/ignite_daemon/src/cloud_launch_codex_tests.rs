@@ -152,6 +152,7 @@ impl Rig {
                 codex: codex.clone().map(|codex| codex as Arc<dyn CodexCloud>),
                 clock: clock.clone(),
                 costs: Box::new(|_: &TicketId, _: &ignite_core::cli::TurnEvents| {}),
+                on_plan_limit: None,
                 home: dir.clone(),
             },
         )
