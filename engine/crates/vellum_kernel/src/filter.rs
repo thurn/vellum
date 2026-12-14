@@ -5,8 +5,8 @@
 
 mod combined;
 
-use vellum_card::definition::Shape;
 pub use vellum_card::Filter;
+use vellum_card::definition::Shape;
 use vellum_card::{
     CardDef, ChosenKind, Colors, Comparison, Face, FaceIx, Keywords, Players, Stat, StatValue,
     Words,

@@ -5,7 +5,7 @@
 
 use vellum_card::{Objects, Recipients, Stat, Subtype, Words};
 
-use super::{is_for, Evaluate, Filter};
+use super::{Evaluate, Filter, is_for};
 use crate::ids::{Seat, SlotId as _};
 use crate::layout::Layout;
 use crate::query::zone_characteristics::SoFar;

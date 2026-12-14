@@ -17,7 +17,7 @@ use crate::facade::scratch::Scratch;
 use crate::facade::state::{Zone, ZoneKey};
 use crate::facade::zone::Place;
 use crate::facade::{
-    apply, CardTable, DecisionKind, GameTable, Opt, Profile, Replay, Seat, Slot, State,
+    CardTable, DecisionKind, GameTable, Opt, Profile, Replay, Seat, Slot, State, apply,
 };
 use vellum_kernel::format::Format;
 
@@ -307,7 +307,7 @@ fn a_static_ability_affects_the_permanents_of_the_chosen_color() {
 #[test]
 fn chosen_player_filter_and_chosen_type_target_spec() {
     use crate::facade::replacement::event::Sink;
-    use vellum_card::prelude::{card, creature, destroy, target, Cost, TargetKind, TargetSpec};
+    use vellum_card::prelude::{Cost, TargetKind, TargetSpec, card, creature, destroy, target};
     use vellum_rules::continuous::layers;
 
     static CHOSEN_LORD: CardDef = card(
