@@ -261,24 +261,37 @@ fn line(
         ..type_style::TITLE
     };
     let band_y = top + heading.line * height;
+    let half = (heading.band * height / 2.0).max(style.size * style.line_height) + space::S;
+    let meets_band = |panel: kit_base::geometry::Rect| {
+        panel.y < band_y + half && panel.y + panel.height > band_y - half
+    };
     let log_right = input.log_open.then(|| {
         let shared = input.view.is_some_and(|view| view.shared.is_some());
         match crate::hud::log::Layout::for_table(input.profile, input.window, true, shared) {
             Some(crate::hud::log::Layout::Column { panel, .. }) => {
-                let half =
-                    (heading.band * height / 2.0).max(style.size * style.line_height) + space::S;
-                (panel.y < band_y + half && panel.y + panel.height > band_y - half)
-                    .then_some(panel.x + panel.width + space::M)
+                meets_band(panel).then_some(panel.x + panel.width + space::M)
             }
             _ => None,
         }
     });
+    let inspector_left = input
+        .inspector_panel
+        .filter(|panel| panel.x < safe_left + width / 2.0 && meets_band(*panel))
+        .map(|panel| panel.x + panel.width + space::M);
+    let inspector_right = input
+        .inspector_panel
+        .filter(|panel| panel.x >= safe_left + width / 2.0 && meets_band(*panel))
+        .map(|panel| panel.x - space::M);
     let left = log_right
         .flatten()
-        .map_or(safe_left, |edge| safe_left.max(edge))
+        .into_iter()
+        .chain(inspector_left)
+        .fold(safe_left, f32::max)
         .min(safe_right - size::BUTTON_WIDTH.min(width));
     let right = right
-        .unwrap_or(safe_right)
+        .into_iter()
+        .chain(inspector_right)
+        .fold(safe_right, f32::min)
         .clamp(left + size::BUTTON_WIDTH.min(safe_right - left), safe_right);
     let band_width = (heading.width * width).min((right - left).max(0.0));
     let centre = (safe_left + width / 2.0).clamp(left + band_width / 2.0, right - band_width / 2.0);

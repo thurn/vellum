@@ -47,6 +47,8 @@ pub struct HudIn<'a> {
     pub placement_scene: Option<&'a PlacementScene>,
     /// Bounds of the open desktop game log panel when it has entries, so prompts keep clear of it.
     pub log_panel: Option<Rect>,
+    /// Bounds of the open card inspector float, so centered table prompts keep clear of it.
+    pub inspector_panel: Option<Rect>,
     pub fields: &'a Fields,
     /// Interface font-scale multiplier (`1.0` at 100%).
     pub font_scale: f32,

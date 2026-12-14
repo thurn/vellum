@@ -111,6 +111,8 @@ pub struct ScreenIn<'a> {
     pub placement_scene: Option<&'a PlacementScene>,
     /// Bounds of the open desktop game log panel when it has entries, so prompts keep clear of it.
     pub log_panel: Option<Rect>,
+    /// Bounds of the open card inspector float, so centered table prompts keep clear of it.
+    pub inspector_panel: Option<Rect>,
     /// Interface font-scale multiplier (`1.0` at 100%).
     pub font_scale: f32,
     /// Whether the game log panel is open.
@@ -145,6 +147,7 @@ impl<'a> ScreenIn<'a> {
             spinning: self.spinning,
             placement_scene: self.placement_scene,
             log_panel: self.log_panel,
+            inspector_panel: self.inspector_panel,
             fields: self.fields,
             font_scale: self.font_scale,
             log_open: self.log_open,

@@ -251,7 +251,8 @@ fn clamp_to_area(corner: glam::Vec2, size: Option<glam::Vec2>, area: Rect) -> gl
 }
 
 /// Moves a float's `corner` down below the log toggle (and any controls immediately beneath
-/// it) when the float covers the toggle and still fits in `area`.
+/// it) when the float covers the toggle and still fits in `area`, or right of the toggle when
+/// the box is too tall to fit below it.
 fn clear_of_toggle(
     corner: glam::Vec2,
     size: Option<glam::Vec2>,
@@ -290,10 +291,13 @@ fn clear_of_toggle(
         y = bottom + margin;
     }
     if below + size.y <= area.y + area.height {
-        glam::Vec2::new(corner.x, below)
-    } else {
-        corner
+        return glam::Vec2::new(corner.x, below);
     }
+    let right = toggle.x + toggle.width + margin;
+    if right + size.x <= area.x + area.width {
+        return glam::Vec2::new(right, corner.y);
+    }
+    corner
 }
 
 /// Nudges a laid-out float's `corner` upward inside `area` when its full box (`size`) reaches
@@ -631,4 +635,34 @@ struct Refusal {
     notice_until: Option<u64>,
     /// Whether the word has gone.
     notice_done: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::clear_of_toggle;
+    use kit_ui::input::Rect;
+
+    #[test]
+    fn clear_of_toggle_moves_right_when_too_tall_to_fit_below() {
+        let area = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 1440.0,
+            height: 900.0,
+        };
+        let toggle = Rect {
+            x: 18.0,
+            y: 18.0,
+            width: 44.0,
+            height: 44.0,
+        };
+        let corner = clear_of_toggle(
+            glam::Vec2::new(24.0, 27.0),
+            Some(glam::Vec2::new(230.0, 869.0)),
+            area,
+            Some(toggle),
+            &[],
+        );
+        assert_eq!(corner, glam::Vec2::new(66.0, 27.0));
+    }
 }

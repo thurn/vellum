@@ -57,6 +57,7 @@ impl Client {
         } else {
             None
         };
+        let before = self.layer.float_rect(kit_ui::element::floats::INSPECTOR);
         let faces = self.features.draw_inspector(inspector::Draw {
             layer: &mut self.layer,
             frame: &self.frame,
@@ -70,6 +71,9 @@ impl Client {
             until,
             words: &self.words,
         });
+        if self.layer.float_rect(kit_ui::element::floats::INSPECTOR) != before {
+            self.show_screen();
+        }
         for face in faces.into_iter().flatten() {
             self.show.faces_mut().want_full(face);
         }
