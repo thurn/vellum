@@ -3,8 +3,10 @@
 use ignite_core::ids::{Commit, SessionId, TicketId, TreeId};
 use ignite_core::protocol::hub::StackRequest;
 use ignite_core::traits::{Error, Result};
+use ignite_git::save::Saved;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
+use std::path::Path;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Lease {
@@ -188,6 +190,67 @@ impl super::Trees {
             },
         )?;
         tx.commit().map_err(invalid)
+    }
+
+    /// Ends the stack lease `stack` and leaves its tree an ordinary lease of `ticket` on
+    /// `branch`, for a stack the hub no longer has. Refused when the tree's lease changed.
+    pub(crate) fn end_stack(&self, stack: &Stack, ticket: &TicketId, branch: &str) -> Result<()> {
+        let mut locked = self.lock();
+        let tx = locked
+            .db
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(invalid)?;
+        let req = &stack.request;
+        let changed = tx.execute("UPDATE trees SET ticket=?3,branch=?4 WHERE id=?1 AND state='leased' AND session=?2 AND leased_at=?5 AND branch LIKE 'stack:%'",
+            params![req.tree.as_str(),req.session.as_str(),ticket.as_str(),branch,stack.leased_at]).map_err(invalid)?;
+        if changed != 1 {
+            return Err(Error::Conflict("Another lease now owns this tree".into()));
+        }
+        tx.execute(
+            "DELETE FROM meta WHERE key='continued/'||?1",
+            [req.tree.as_str()],
+        )
+        .map_err(invalid)?;
+        tx.commit().map_err(invalid)
+    }
+
+    /// Saves both tickets' work in the stack's tree, each to its ticket's saved branch: the
+    /// checked-out branch with any edits not committed, and the other branch as it stands.
+    /// A branch that was never created (a stack still starting) is skipped. Refused, saving
+    /// nothing, when neither stack branch is checked out, such as during a stopped replay.
+    pub(crate) fn save_stack(&self, stack: &Stack, path: &Path) -> Result<Vec<(TicketId, Saved)>> {
+        let config = self.config();
+        let current = ignite_git::refs::branch(path)?;
+        let branches = [
+            (&stack.request.parent, &stack.parent_branch),
+            (&stack.child, &stack.child_branch),
+        ];
+        if !branches
+            .iter()
+            .any(|(_, local)| current.as_deref() == Some(local.as_str()))
+        {
+            return Err(Error::Conflict(format!(
+                "Check out {} or {} before giving the stack back.",
+                stack.parent_branch, stack.child_branch
+            )));
+        }
+        let mut saved = Vec::new();
+        for (ticket, local) in branches {
+            let target = config.save_branch(ticket);
+            let done = if current.as_deref() == Some(local.as_str()) {
+                let message = format!("wip: {ticket} saved at release\n\n{}", super::SAVED_TRAILER);
+                Some(ignite_git::save::save(
+                    path,
+                    &config.remote,
+                    &target,
+                    &message,
+                )?)
+            } else {
+                ignite_git::save::save_branch(path, &config.remote, local, &target)?
+            };
+            saved.extend(done.map(|done| (ticket.clone(), done)));
+        }
+        Ok(saved)
     }
 }
 

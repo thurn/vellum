@@ -68,9 +68,16 @@ pub struct StackRequest {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct StackReply {
-    pub child: TicketId,
+    /// The successor; `None` only when `gone` is set.
+    #[serde(default)]
+    pub child: Option<TicketId>,
     pub paused: bool,
     pub published: Option<crate::ids::Commit>,
     pub discarded_cpu_s: f64,
     pub wait_saved_s: f64,
+    /// The hub holds no stack for this parent, worker and commit: the parent was released or
+    /// closed at the hub, or it landed after its successor went elsewhere. Only `inspect` and
+    /// `pause` answer this; the worker then ends its local stack lease.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub gone: bool,
 }

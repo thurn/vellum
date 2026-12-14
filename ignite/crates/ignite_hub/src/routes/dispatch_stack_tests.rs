@@ -136,7 +136,31 @@ fn a_successor_taken_elsewhere_still_closes_the_landed_parent() {
     let parent = tickets::load(&db, ids[0].as_str()).unwrap().unwrap();
     assert_eq!(parent.status, Status::Closed);
     req["action"] = json!("inspect");
+    let (code, reply) = post(&mut db, "/stacks", &req, at(13.));
+    assert_eq!(code, 200, "{reply}");
+    assert_eq!(reply["gone"], true);
+    req["action"] = json!("ready");
     assert_eq!(post(&mut db, "/stacks", &req, at(13.)).0, 409);
+}
+
+#[test]
+fn a_released_parent_leaves_its_worker_a_gone_stack() {
+    let mut db = open();
+    register(&mut db);
+    adaptive::publish(&db, true).unwrap();
+    let (ids, mut req) = prepare(&mut db);
+    assert_eq!(post(&mut db, "/stacks", &req, at(2.)).0, 200);
+    let release = super::super::tests::release(ids[0].as_str(), "local_a");
+    assert_eq!(post(&mut db, "/release", &release, at(3.)).0, 200);
+    let child = tickets::load(&db, ids[1].as_str()).unwrap().unwrap();
+    assert!(child.assignee.is_none());
+    for action in ["inspect", "pause"] {
+        req["action"] = json!(action);
+        let (code, reply) = post(&mut db, "/stacks", &req, at(4.));
+        assert_eq!(code, 200, "{reply}");
+        assert_eq!(reply["gone"], true, "{reply}");
+        assert!(reply["child"].is_null());
+    }
 }
 
 #[test]

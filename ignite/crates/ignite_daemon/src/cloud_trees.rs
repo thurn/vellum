@@ -509,6 +509,21 @@ impl LandTrees for CloudLandTrees {
             "This machine cannot continue an in-tree stack".into(),
         ))
     }
+    fn end_stack(
+        &self,
+        _stack: &crate::trees::continuation::Stack,
+        _ticket: &TicketId,
+        _branch: &str,
+    ) -> Result<()> {
+        Err(Error::Invalid("This machine has no in-tree stack".into()))
+    }
+    fn save_stack(
+        &self,
+        _stack: &crate::trees::continuation::Stack,
+        _path: &Path,
+    ) -> Result<Vec<String>> {
+        Err(Error::Invalid("This machine has no in-tree stack".into()))
+    }
 
     fn ticket_tree(&self, tree: &TreeId) -> Result<Option<TicketTree>> {
         self.inner.ticket_tree(tree)

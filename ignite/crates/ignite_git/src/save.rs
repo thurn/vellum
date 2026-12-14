@@ -38,7 +38,28 @@ pub struct Saved {
 /// earlier session may have rewritten it. A push the remote refuses is [`Error::Conflict`]; a
 /// remote that cannot be reached is [`Error::Unreachable`].
 pub fn save(tree: &Path, remote: &str, branch: &str, message: &str) -> Result<Saved> {
-    let saved = snapshot(tree, branch, message)?;
+    force(tree, remote, snapshot(tree, branch, message)?)
+}
+
+/// Saves the local branch `local`, which need not be checked out, to `branch` on `remote` as
+/// [`save`] does, for a tree that holds two tickets' work on two branches. `None` when the tree
+/// has no such branch.
+pub fn save_branch(tree: &Path, remote: &str, local: &str, branch: &str) -> Result<Option<Saved>> {
+    let name = format!("refs/heads/{local}^{{commit}}");
+    let Ok(at) = cmd::run(tree, ["rev-parse", "--verify", "--quiet", &name]) else {
+        return Ok(None);
+    };
+    let commit = Commit::new(at.trim()).map_err(|e| Error::Invalid(e.to_string()))?;
+    let saved = Saved {
+        commit,
+        branch: branch.to_owned(),
+        uncommitted: Vec::new(),
+    };
+    force(tree, remote, saved).map(Some)
+}
+
+fn force(tree: &Path, remote: &str, saved: Saved) -> Result<Saved> {
+    let branch = saved.branch.as_str();
     let commit = &saved.commit;
     let target = refname::remote_ref(branch);
     let refspec = format!("+{commit}:{target}");

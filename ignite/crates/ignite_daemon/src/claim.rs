@@ -28,6 +28,7 @@ mod finish;
 pub use finish::{CloseVerb, HeldInfo, ReleaseVerb};
 pub(crate) mod off_checks;
 mod parse;
+mod unstack;
 mod watch;
 
 #[cfg(test)]
@@ -38,6 +39,8 @@ mod off_checks_tests;
 mod tests;
 #[cfg(test)]
 mod unlanded_tests;
+#[cfg(test)]
+mod unstack_tests;
 #[cfg(test)]
 mod watch_tests;
 
@@ -184,6 +187,17 @@ pub trait TreeDesk: Send + Sync {
     /// Commits whatever the tree holds as one commit marked as saved at release and pushes it
     /// as the ticket's saved work (`repository.saved`). A failed push is an error and leaves the tree as it was.
     fn save(&self, tree: &TreeId, ticket: &TicketId) -> Result<Saved>;
+    /// Saves both tickets' branches of the stack in its tree, as [`TreeDesk::save`] does for
+    /// one, for a release from a stack whose parent failed.
+    fn save_stack(
+        &self,
+        stack: &crate::trees::continuation::Stack,
+    ) -> Result<Vec<(TicketId, Saved)>> {
+        let _ = stack;
+        Err(ignite_core::traits::Error::Invalid(
+            "This machine has no in-tree stack".into(),
+        ))
+    }
     /// Saves only while the claim is still recoverable and the remote ref has not moved.
     fn save_for_recovery(
         &self,

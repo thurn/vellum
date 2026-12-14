@@ -6,6 +6,7 @@ use super::{
 };
 use crate::trees::continuation::{Lease, Phase, Stack};
 use ignite_core::protocol::hub::{StackAction, StackReply, StackRequest};
+use ignite_core::protocol::tickets::Status;
 use ignite_git::stack::{clean, replay, resume, start};
 use std::fmt::Write;
 
@@ -27,7 +28,8 @@ fn refuse(reason: impl Into<String>) -> Stop {
     stop(Exit::Conflict, &[line("refused", reason)])
 }
 
-fn status(ctx: &Context, s: &Stack, action: StackAction) -> Result<StackReply, Stop> {
+// The hub's answer, or `None` when it no longer has this stack (see `unstack`).
+fn ask(ctx: &Context, s: &Stack, action: StackAction) -> Result<Option<StackReply>, Stop> {
     if ctx.session.as_ref() != Some(&s.request.session)
         || ctx.tree.as_ref() != Some(&s.request.tree)
         || ctx.machine != s.request.machine
@@ -41,10 +43,19 @@ fn status(ctx: &Context, s: &Stack, action: StackAction) -> Result<StackReply, S
             ..s.request.clone()
         })
         .map_err(io)?;
-    if report.child != s.child {
+    if report.gone {
+        return Ok(None);
+    }
+    if report.child.as_ref() != Some(&s.child) {
         return Err(refuse("The successor changed at the hub."));
     }
-    Ok(report)
+    Ok(Some(report))
+}
+
+fn status(ctx: &Context, s: &Stack, action: StackAction) -> Result<StackReply, Stop> {
+    ask(ctx, s, action)?.ok_or_else(|| {
+        refuse("The hub no longer has this stack. Run ignite sync to get the checkout back.")
+    })
 }
 
 impl Landing {
@@ -74,7 +85,9 @@ impl Landing {
             return self.begin(ctx, req, args, lease.bundle);
         };
         let held = self.checkout(ctx, &s)?;
-        let report = status(ctx, &s, StackAction::Inspect)?;
+        let Some(report) = ask(ctx, &s, StackAction::Inspect)? else {
+            return self.unstack(ctx, &held, &s, req.pid);
+        };
         if let Some(published) = report.published {
             // An interrupted asynchronous request can be replayed after
             // its receipt. It must never land the next ticket instead.
@@ -150,7 +163,9 @@ impl Landing {
         if report.paused || report.published.is_some() {
             return Err(refuse("This parent already has a handoff."));
         }
-        let child = report.child;
+        let child = report
+            .child
+            .ok_or_else(|| refuse("The hub named no successor."))?;
         let child_branch = format!("codex/stack/{}/{child}/{at}", held.ticket);
         let mut s = Stack {
             leased_at,
@@ -276,7 +291,11 @@ impl Landing {
         Ok(held)
     }
 
-    pub(super) fn sync_stack(&self, ctx: &Context) -> Result<Option<Reply>, Stop> {
+    pub(super) fn sync_stack(
+        &self,
+        ctx: &Context,
+        caller: Option<u32>,
+    ) -> Result<Option<Reply>, Stop> {
         let lease = self.local(ctx)?;
         let Some(mut s) = lease.stack else {
             return Ok(None);
@@ -288,7 +307,9 @@ impl Landing {
                 "The parent still has an unconfirmed push. Retry ignite sync later.",
             ));
         }
-        let report = status(ctx, &s, StackAction::Inspect)?;
+        let Some(report) = ask(ctx, &s, StackAction::Inspect)? else {
+            return self.unstack(ctx, &held, &s, caller).map(Some);
+        };
         if let Some(published) = report.published {
             self.catch_up(&held, &mut s, published)?;
             return Ok(Some(Reply::text(
@@ -301,7 +322,7 @@ impl Landing {
         }
         if s.phase == Phase::Starting {
             self.open_child(ctx, &held, &mut s, lease.bundle)?;
-            return self.sync_stack(ctx);
+            return self.sync_stack(ctx, caller);
         }
         status(ctx, &s, StackAction::Pause)?;
         let branch = self.trees.branch(&held.path).map_err(io)?;
@@ -319,6 +340,73 @@ impl Landing {
                 s.request.parent, s.parent_branch, s.child_branch
             ),
         )))
+    }
+
+    /// Gives the checkout back when the hub no longer has the stack: the parent was released
+    /// or closed at the hub, or it landed after its successor was closed or reassigned. Until
+    /// this existed, the tree stayed a stack lease that every verb refused.
+    ///
+    /// When the session still holds the parent or the successor at the hub, the tree becomes
+    /// an ordinary lease of that ticket on its branch, and the other branch stays in the
+    /// checkout. When it holds neither, both branches are saved to their tickets' saved
+    /// branches and the tree is freed. Neither path discards a commit or an edit: switching
+    /// branches needs a clean checkout, and the save takes uncommitted edits with it.
+    fn unstack(
+        &self,
+        ctx: &Context,
+        held: &TicketTree,
+        s: &Stack,
+        caller: Option<u32>,
+    ) -> Result<Reply, Stop> {
+        let session = s.request.session.as_str();
+        let mut kept = None;
+        for (ticket, branch) in [
+            (&s.child, &s.child_branch),
+            (&s.request.parent, &s.parent_branch),
+        ] {
+            let detail = ctx.hub.ticket(ticket).map_err(io)?.ticket;
+            if detail.status == Status::InProgress && detail.assignee.as_deref() == Some(session) {
+                kept = Some((ticket, branch));
+                break;
+            }
+        }
+        let parent = &s.request.parent;
+        let Some((ticket, branch)) = kept else {
+            let saved = self.trees.save_stack(s, &held.path).map_err(io)?;
+            let park = ctx.git.tip(&ctx.config.repository.staging).map_err(io)?;
+            self.trees
+                .release_ticket(&held.tree, &park, caller)
+                .map_err(io)?;
+            return Ok(Reply::text(
+                Exit::Success,
+                format!(
+                    "The hub no longer has the stack of {parent}, and you hold neither {parent} nor {}. Their work is saved as {}, and {} is free.",
+                    s.child,
+                    saved.join(" and "),
+                    held.tree
+                ),
+            ));
+        };
+        let current = self
+            .trees
+            .branch(&held.path)
+            .map_err(io)?
+            .ok_or_else(|| refuse(format!("Check out {branch}, then run ignite sync.")))?;
+        if &current != branch {
+            resume(&held.path, &current, branch).map_err(io)?;
+        }
+        self.trees.end_stack(s, ticket, branch).map_err(io)?;
+        let (other, other_branch) = if ticket == parent {
+            (&s.child, &s.child_branch)
+        } else {
+            (parent, &s.parent_branch)
+        };
+        Ok(Reply::text(
+            Exit::Success,
+            format!(
+                "The hub no longer has the stack of {parent}. {ticket} is now an ordinary lease on {branch}, and the work of {other} stays on the local branch {other_branch}."
+            ),
+        ))
     }
 
     fn catch_up(&self, held: &TicketTree, s: &mut Stack, published: Commit) -> Result<(), Stop> {

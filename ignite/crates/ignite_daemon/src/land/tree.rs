@@ -4,9 +4,9 @@ use super::{
     stop,
 };
 impl Landing {
-    pub(super) fn sync(&self, ctx: &Context) -> Reply {
+    pub(super) fn sync(&self, ctx: &Context, caller: Option<u32>) -> Reply {
         let run = || -> Result<Reply, Stop> {
-            if let Some(reply) = self.sync_stack(ctx)? {
+            if let Some(reply) = self.sync_stack(ctx, caller)? {
                 return Ok(reply);
             }
             let held = self.held_tree(ctx, false)?;

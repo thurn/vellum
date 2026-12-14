@@ -424,6 +424,17 @@ impl TreeDesk for FakeTrees {
         })
     }
 
+    fn save_stack(
+        &self,
+        stack: &crate::trees::continuation::Stack,
+    ) -> Result<Vec<(TicketId, Saved)>> {
+        let tree = &stack.request.tree;
+        [&stack.request.parent, &stack.child]
+            .into_iter()
+            .map(|ticket| Ok((ticket.clone(), self.save(tree, ticket)?)))
+            .collect()
+    }
+
     fn save_for_recovery(
         &self,
         tree: &TreeId,

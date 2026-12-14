@@ -56,6 +56,19 @@ pub trait LandTrees: Send + Sync {
         stack: &crate::trees::continuation::Stack,
         bundle: bool,
     ) -> Result<()>;
+    /// Ends the stack lease and leaves the tree an ordinary lease of `ticket` on `branch`.
+    fn end_stack(
+        &self,
+        stack: &crate::trees::continuation::Stack,
+        ticket: &TicketId,
+        branch: &str,
+    ) -> Result<()>;
+    /// Saves both stack branches in `path` to their tickets' saved branches, and names them.
+    fn save_stack(
+        &self,
+        stack: &crate::trees::continuation::Stack,
+        path: &Path,
+    ) -> Result<Vec<String>>;
     /// The ticket tree `tree` and its ticket; `None` when no ticket holds it.
     fn ticket_tree(&self, tree: &TreeId) -> Result<Option<TicketTree>>;
     /// The branch checked out in `path`; `None` for a detached `HEAD`.
@@ -301,6 +314,22 @@ impl LandTrees for MachineTrees {
         bundle: bool,
     ) -> Result<()> {
         self.trees.transfer(from, stack, bundle)
+    }
+    fn end_stack(
+        &self,
+        stack: &crate::trees::continuation::Stack,
+        ticket: &TicketId,
+        branch: &str,
+    ) -> Result<()> {
+        self.trees.end_stack(stack, ticket, branch)
+    }
+    fn save_stack(
+        &self,
+        stack: &crate::trees::continuation::Stack,
+        path: &Path,
+    ) -> Result<Vec<String>> {
+        let saved = self.trees.save_stack(stack, path)?;
+        Ok(saved.into_iter().map(|(_, saved)| saved.branch).collect())
     }
     fn ticket_tree(&self, tree: &TreeId) -> Result<Option<TicketTree>> {
         let status = self.trees.status()?;

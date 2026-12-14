@@ -26,6 +26,8 @@ pub struct TestTrees {
     pub leased: Mutex<Vec<TreeId>>,
     pub released: Mutex<Vec<TreeId>>,
     pub deleted: Mutex<Vec<TicketId>>,
+    /// Each stack branch saved, by ticket: the local branch and the edits saved with it.
+    pub saved: Mutex<HashMap<TicketId, (String, Vec<String>)>>,
     /// What [`LandTrees::ticket_builds_less`] answers.
     pub ticket_builds_less: std::sync::atomic::AtomicBool,
     /// The commit each [`LandTrees::ticket_builds_less`] call took the ticket tree's build to
@@ -60,6 +62,44 @@ impl LandTrees for TestTrees {
             stack: Some(s.clone()),
         };
         Ok(())
+    }
+    fn end_stack(
+        &self,
+        stack: &crate::trees::continuation::Stack,
+        ticket: &TicketId,
+        branch: &str,
+    ) -> Result<()> {
+        *self.continuation.lock().unwrap() = crate::trees::continuation::Lease::default();
+        let mut tickets = self.tickets.lock().unwrap();
+        let held = tickets
+            .get_mut(&stack.request.tree)
+            .expect("a leased stack tree");
+        held.ticket = ticket.clone();
+        held.branch = Some(branch.to_owned());
+        Ok(())
+    }
+    fn save_stack(
+        &self,
+        stack: &crate::trees::continuation::Stack,
+        path: &Path,
+    ) -> Result<Vec<String>> {
+        let edits = self.uncommitted(path)?;
+        let current = self.branch(path)?;
+        let mut saved = self.saved.lock().unwrap();
+        let mut names = Vec::new();
+        for (ticket, local) in [
+            (&stack.request.parent, &stack.parent_branch),
+            (&stack.child, &stack.child_branch),
+        ] {
+            let kept = if current.as_ref() == Some(local) {
+                edits.clone()
+            } else {
+                Vec::new()
+            };
+            saved.insert(ticket.clone(), (local.clone(), kept));
+            names.push(format!("ignite/{ticket}"));
+        }
+        Ok(names)
     }
     fn ticket_tree(&self, tree: &TreeId) -> Result<Option<TicketTree>> {
         Ok(self.tickets.lock().unwrap().get(tree).cloned())

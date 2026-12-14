@@ -170,7 +170,7 @@ impl Verb for SyncVerb {
         if !req.args.is_empty() {
             return Reply::text(Exit::Usage, "usage: ignite sync");
         }
-        self.landing.sync(ctx)
+        self.landing.sync(ctx, req.pid)
     }
 }
 
