@@ -52,6 +52,7 @@ object Native {
     )
     external fun key(app: Long, code: Int, phase: Int, modifiers: Int)
     external fun text(app: Long, text: String)
+    external fun openConsole(app: Long)
     external fun language(app: Long, tag: String)
     /** Whether the player turned system animations off (the animator duration scale is zero). */
     external fun reduceMotion(app: Long, reduced: Boolean)
@@ -76,6 +77,7 @@ object Native {
     const val PHASE_CANCEL = 3
     const val BUTTON_PRIMARY = 0
 
+    const val KEY_ENTER = 36
     const val KEY_BACK = 46
     const val KEY_DOWN = 0
     const val KEY_UP = 2

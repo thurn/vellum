@@ -154,7 +154,14 @@ impl Client {
         let own_due = self.features.prompts.due() && self.show.settled();
         let inspecting = self.features.inspector().needs_frame(self.hovered_slot());
         let opening_pending = self.features.opening.view_pending(&self.show);
-        self.wake = if transitioning
+        let frozen = self.bug_open() || self.console_open();
+        self.wake = if frozen {
+            if transitioning {
+                Wake::Now
+            } else {
+                Wake::Never
+            }
+        } else if transitioning
             || hover_pose_changed
             || self.seen_cards_need_layout(table_now)
             || own_due

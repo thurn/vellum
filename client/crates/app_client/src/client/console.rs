@@ -346,6 +346,14 @@ impl Client {
     /// Catches typed `` ` `` or `~` before any focused text field sees it, and routes all text
     /// and paste input to `LineEditor` while the console is open.
     pub(super) fn console_text(&mut self, event: &DeviceInput) -> bool {
+        if let DeviceInput::Text(TextChange::Replace(words)) = event {
+            if !self.console_open() {
+                return false;
+            }
+            self.features.console_mut().editor.replace_text(words);
+            self.show_screen();
+            return true;
+        }
         if let DeviceInput::Text(TextChange::Insert(words)) = event {
             if self.features.console().suppress_backquote_text && (words == "`" || words == "~") {
                 self.features.console_mut().suppress_backquote_text = false;
@@ -441,6 +449,20 @@ impl Client {
                 .format(&Msg::screen_console_reverse_search(rs.query.clone()))
         });
         let compact = matches!(self.show.table().profile().size_class(), SizeClass::Compact);
+        let live_menu = if compact
+            && state.editor.completion_menu().is_none()
+            && state.editor.reverse_search().is_none()
+        {
+            let set = completer.complete(state.editor.buffer(), state.editor.cursor(), &ctx);
+            (!set.items.is_empty()).then(|| vellum_console::CompletionMenu {
+                replace_start: set.replace.start,
+                current_len: set.replace.len(),
+                items: set.items,
+                selected: None,
+            })
+        } else {
+            None
+        };
         let overlay = view::overlay(
             state,
             &view::ViewInput {
@@ -450,7 +472,7 @@ impl Client {
                 reverse_search_prefix,
                 input_spans,
                 ghost,
-                completion: state.editor.completion_menu(),
+                completion: state.editor.completion_menu().or(live_menu.as_ref()),
             },
         );
         Some(view::compose(under, overlay))
@@ -485,6 +507,7 @@ impl Client {
             self.apply_editor_action(action);
             if self.console_open() {
                 self.show_screen();
+                self.sync_console_text_entry();
             }
         }
         true
@@ -563,24 +586,35 @@ impl Client {
     }
 
     fn pick_console_completion(&mut self, index: usize) {
-        let count = self
+        let registry = self.console_registry();
+        let completer = Completer::new(&registry);
+        let view = self.show.latest().map(|u| u.view.clone());
+        let recordings = self.features.testing_recordings().to_vec();
+        let saves = self.features.console().saves.clone();
+        let ctx = ClientCompletionContext {
+            view: view.as_ref(),
+            recordings: &recordings,
+            saves: &saves,
+        };
+        if self
             .features
-            .console()
+            .console_mut()
             .editor
-            .completion_menu()
-            .map_or(0, |menu| menu.items.len());
-        if index >= count {
-            return;
+            .pick_completion(&completer, &ctx, index)
+        {
+            self.show_screen();
+            self.sync_console_text_entry();
         }
-        // Step through `LineEditor`'s completion cycle until `index` is selected.
-        for _ in 0..=count {
-            if self.console_completion_selected() == Some(index) {
-                break;
-            }
-            let action = self.feed_console_key(ConsoleKey::Tab);
-            self.apply_editor_action(action);
+    }
+
+    fn sync_console_text_entry(&mut self) {
+        if let Some((field, rect, _)) = self.layer.edited() {
+            self.requests.push_back(Request::BeginTextEntry {
+                field,
+                rect,
+                text: self.console_buffer().to_owned(),
+            });
         }
-        self.show_screen();
     }
 
     fn focus_console_input(&mut self) {

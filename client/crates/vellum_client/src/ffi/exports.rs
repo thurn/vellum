@@ -530,6 +530,23 @@ pub unsafe extern "C" fn vellum_client_input_age(app: *mut VellumClient, age_ns:
     }
 }
 
+/// Asks the client to open the debug console overlay.
+///
+/// # Safety
+///
+/// `app` must come from `vellum_client_new`.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vellum_client_open_console(app: *mut VellumClient) -> u32 {
+    // SAFETY: `app` is the host's pointer from `vellum_client_new`, used on one thread.
+    unsafe {
+        with_client(app, VELLUM_STATUS_FAILED, |app| {
+            app.surface_host.open_console();
+            VELLUM_STATUS_OK
+        })
+    }
+}
+
 /// Hands the client the text change `change` makes of the host's UTF-8 string, or does nothing
 /// for NULL.
 ///

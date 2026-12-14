@@ -482,6 +482,22 @@ pub unsafe extern "C" fn Java_com_playvellum_Native_key(
     unsafe { super::vellum_client_key(app as *mut VellumClient, event) };
 }
 
+/// `vellum_client_open_console`.
+///
+/// # Safety
+///
+/// `app` must come from `create`.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn Java_com_playvellum_Native_openConsole(
+    _env: *mut JNIEnv,
+    _this: jobject,
+    app: jlong,
+) {
+    // SAFETY: `app` came from `create`.
+    unsafe { super::vellum_client_open_console(app as *mut VellumClient) };
+}
+
 /// `vellum_client_text`, with the field's new contents.
 ///
 /// # Safety

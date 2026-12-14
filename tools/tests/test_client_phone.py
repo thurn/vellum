@@ -54,6 +54,7 @@ def touch_log(*, top: float, returned: bool) -> str:
             ("key", {"code": "Back", "phase": "Up"}),
             ("surface", {"width": 800, "height": 400}),
             *([("surface", {"width": 400, "height": 800})] if returned else []),
+            ("open_console", {}),
         ]
     )
 
@@ -172,6 +173,7 @@ def test_a_touch_log_with_every_event_and_an_idle_end_has_no_faults() -> None:
         pointer(2, "Up"),
         surface(852, 393, 0),
         surface(393, 852, 59),
+        {"open_console": {}},
         SUSPENDED,
     )
     assert phone_log.ios_touch_faults(log) == ([], 2500.0)
@@ -195,6 +197,7 @@ def test_a_touch_log_names_each_missing_event() -> None:
         "no touches with ids 1 and 2 down at the same time",
         "no two surfaces whose width and height swap",
         "no surface with a nonzero top safe-area inset",
+        "three-finger hold did not send OpenConsole",
         "the app drew a frame 16 ms before it was suspended, in the final 2000 ms of idle",
     ]
     assert phone_log.ios_touch_faults(ios_touch_log(pointer(2, "Down")))[0][:1] == [

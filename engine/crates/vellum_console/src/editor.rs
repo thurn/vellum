@@ -197,6 +197,49 @@ impl LineEditor {
         self.cursor += sanitized.len();
     }
 
+    /// Replaces the entire buffer with `text` (used by phone native text fields) and moves the
+    /// cursor to the end.
+    pub fn replace_text(&mut self, text: &str) {
+        self.dismiss_transient();
+        self.buffer.clear();
+        for c in text.chars() {
+            self.buffer
+                .push(if c == '\n' || c == '\r' { ' ' } else { c });
+        }
+        self.cursor = self.buffer.len();
+    }
+
+    /// Applies the completion at `index`, either from the active completion menu or from fresh
+    /// completions at the current cursor.
+    pub fn pick_completion<C>(
+        &mut self,
+        completer: &Completer<'_, C>,
+        ctx: &dyn CompletionContext,
+        index: usize,
+    ) -> bool {
+        if let Some(menu) = &mut self.completion {
+            let Some(item) = menu.items.get(index) else {
+                return false;
+            };
+            let text = item.text.clone();
+            let start = menu.replace_start;
+            let end = start + menu.current_len;
+            self.buffer.replace_range(start..end, &text);
+            menu.current_len = text.len();
+            menu.selected = Some(index);
+            self.cursor = start + text.len();
+            return true;
+        }
+        let completions = completer.complete(&self.buffer, self.cursor, ctx);
+        let Some(item) = completions.items.get(index) else {
+            return false;
+        };
+        let start = completions.replace.start;
+        self.buffer.replace_range(completions.replace, &item.text);
+        self.cursor = start + item.text.len();
+        true
+    }
+
     /// Handles one key event and returns any action for the host to take.
     pub fn handle_key<C>(
         &mut self,

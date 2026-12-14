@@ -420,6 +420,11 @@ impl NativeSurface {
         self.give(Input::Device(DeviceInput::FileDropped { path, position }));
     }
 
+    /// The host asked to open the debug console overlay.
+    pub fn open_console(&mut self) {
+        self.give(Input::Device(DeviceInput::OpenConsole));
+    }
+
     /// A key event. Dropped before the first surface.
     pub fn key(&mut self, key: Key) {
         self.give(Input::Device(DeviceInput::Key(key)));

@@ -23,9 +23,9 @@ use vellum_client::ffi::{
     VellumRequest, field, panic_on_next_call, reduced_motion, shows, vellum_client_close,
     vellum_client_file_dropped, vellum_client_frame, vellum_client_handoff, vellum_client_key,
     vellum_client_key_code, vellum_client_lifecycle, vellum_client_new, vellum_client_next_request,
-    vellum_client_offscreen, vellum_client_paste, vellum_client_pointer_wheel,
-    vellum_client_reduce_motion, vellum_client_status, vellum_client_text_insert,
-    vellum_client_text_preedit, vellum_interface_version,
+    vellum_client_offscreen, vellum_client_open_console, vellum_client_paste,
+    vellum_client_pointer_wheel, vellum_client_reduce_motion, vellum_client_status,
+    vellum_client_text_insert, vellum_client_text_preedit, vellum_interface_version,
 };
 use vellum_client::fixture;
 use vellum_client::frame_log::{self, InputLine};
@@ -143,6 +143,7 @@ fn the_header_test_calls_every_function_and_its_valid_inputs_arrive() {
             &InputLine::Lifecycle {
                 event: "LowMemory".to_owned()
             },
+            &InputLine::OpenConsole {},
         ]
     );
     assert!(log.summary.is_some(), "closing the app finishes its log");
@@ -369,6 +370,11 @@ fn a_panic_in_a_call_fails_the_client_instead_of_reaching_the_host() {
             vellum_client_lifecycle(app, VELLUM_SUSPENDED),
             VELLUM_STATUS_FAILED,
             "a failed client rejects lifecycle events"
+        );
+        assert_eq!(
+            vellum_client_open_console(app),
+            VELLUM_STATUS_FAILED,
+            "a failed client rejects open-console events"
         );
         assert!(
             request_kinds(app).is_empty(),

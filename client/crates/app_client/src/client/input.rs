@@ -220,7 +220,7 @@ impl Client {
             frame: &self.frame,
             table: self.show.table(),
             view: self.show.shown().map(|update| &update.view),
-            open: self.features.layer_open,
+            open: self.features.layer_open || self.console_open(),
             screen: self.features.screen,
             sheet: self.features.sheet.is_some() || self.console_open(),
         }
@@ -235,7 +235,7 @@ impl Client {
             frame: &self.frame,
             table: self.show.table(),
             view: self.show.shown().map(|update| &update.view),
-            open: self.features.layer_open,
+            open: self.features.layer_open || self.console_open(),
             screen,
             sheet: self.features.sheet.is_some() || self.console_open(),
         };

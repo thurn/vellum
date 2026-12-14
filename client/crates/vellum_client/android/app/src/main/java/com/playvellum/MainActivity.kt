@@ -18,6 +18,7 @@ import android.view.SurfaceHolder
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.window.OnBackInvokedDispatcher
 
 /** The Rust library can call wake from any thread. Pending inputs share one main-thread wake. */
@@ -111,11 +112,17 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
             )
         }
 
-        val view = Touches(this, ::sendTouch)
-        requests = PlatformRequests(this, view)
+        val view = Touches(this, ::sendTouch, ::openConsole)
+        val textEntry = TextEntry(this, ::sendText, ::sendEnter)
+        requests = PlatformRequests(this, view, textEntry)
         requests.registerTestReceiver(::perform)
         view.holder.addCallback(this)
-        view.setOnApplyWindowInsetsListener { _, windowInsets ->
+        val root = FrameLayout(this)
+        root.addView(textEntry.view, FrameLayout.LayoutParams(1, 1))
+        root.addView(view, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT,
+        ))
+        root.setOnApplyWindowInsetsListener { _, windowInsets ->
             val next = SafeInsets.from(windowInsets)
             if (next != insets) {
                 insets = next
@@ -123,7 +130,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
             }
             windowInsets
         }
-        setContentView(view)
+        setContentView(root)
     }
 
     private fun detectRecoveryReason(dataDir: java.io.File): String? {
@@ -275,6 +282,25 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
         requestFrame()
     }
 
+    private fun openConsole() {
+        if (app == 0L) return
+        Native.openConsole(app)
+        requestFrame()
+    }
+
+    private fun sendText(text: String) {
+        if (app == 0L) return
+        Native.text(app, text)
+        requestFrame()
+    }
+
+    private fun sendEnter() {
+        if (app == 0L) return
+        Native.key(app, Native.KEY_ENTER, Native.KEY_DOWN, 0)
+        Native.key(app, Native.KEY_ENTER, Native.KEY_UP, 0)
+        requestFrame()
+    }
+
     private fun sendBack() {
         if (app == 0L) return
         Native.key(app, Native.KEY_BACK, Native.KEY_DOWN, 0)
@@ -347,7 +373,8 @@ private data class SafeInsets(
         fun from(insets: WindowInsets): SafeInsets {
             if (Build.VERSION.SDK_INT >= 30) {
                 val edges = insets.getInsets(
-                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or
+                        WindowInsets.Type.ime(),
                 )
                 return SafeInsets(edges.top, edges.right, edges.bottom, edges.left)
             }

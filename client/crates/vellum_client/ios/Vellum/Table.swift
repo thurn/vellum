@@ -29,6 +29,7 @@ final class TableController: UIViewController {
     override func loadView() {
         let view = MetalView()
         view.onTouch = { [weak self] id, phase, point in self?.touch(id, phase, point) }
+        view.onOpenConsole = { [weak self] in self?.openConsole() }
         view.addSubview(textEntry.view)
         textEntry.onText = { [weak self] text in self?.text(text) }
         textEntry.onEnter = { [weak self] in self?.enter() }
@@ -227,11 +228,17 @@ final class TableController: UIViewController {
                 modifiers: 0))
     }
 
+    private func openConsole() {
+        guard let app else { return }
+        resume()
+        vellum_client_open_console(app)
+    }
+
     /// The edited field's whole new contents, typed on the keyboard.
     private func text(_ text: String) {
         guard let app else { return }
         resume()
-        text.withCString { vellum_client_text(app, $0) }
+        _ = text.withCString { vellum_client_text(app, $0) }
     }
 
     /// Return on the keyboard, as the Enter key's press and release.
@@ -245,6 +252,7 @@ final class TableController: UIViewController {
     }
 
     @objc private func keyboardChanged(_ notification: Notification) {
+        guard active else { return }
         let height =
             notification.name == UIResponder.keyboardWillHideNotification
             ? 0 : TableController.keyboardHeight(notification, in: view)
@@ -315,6 +323,7 @@ final class TableController: UIViewController {
 
     @objc private func becomeActive() {
         active = true
+        attach()
         resume()
     }
 
@@ -356,7 +365,7 @@ final class TableController: UIViewController {
         // let the headless smoke drive the same handlers as UIKit and the Rust request queue.
         private func observeTestNotifications(context: UnsafeMutableRawPointer) {
             let center = CFNotificationCenterGetDarwinNotifyCenter()
-            for name in ["memory-warning", "share", "haptic", "open-url"] {
+            for name in ["memory-warning", "share", "haptic", "open-url", "three-finger-hold"] {
                 CFNotificationCenterAddObserver(
                     center, context,
                     { _, observer, name, _, _ in
@@ -367,6 +376,8 @@ final class TableController: UIViewController {
                         DispatchQueue.main.async {
                             if event == "memory-warning" {
                                 controller.lowMemory()
+                            } else if event == "three-finger-hold" {
+                                (controller.view as? MetalView)?.simulateThreeFingerHold()
                             } else {
                                 controller.simulateRequest(event)
                             }

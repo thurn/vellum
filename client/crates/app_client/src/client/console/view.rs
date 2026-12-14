@@ -9,9 +9,7 @@ use glam::Vec2;
 use kit_base::tokens::{color, size, type_style};
 use kit_frame::frame::Role;
 use kit_text::text::{Span as TextSpan, TypeStyle};
-use kit_ui::element::{
-    Action, Align, Anchor, Element, Justify, LayerDepth, Overflow, column, row, text,
-};
+use kit_ui::element::{Align, Anchor, Element, Justify, LayerDepth, Overflow, column, row, text};
 use kit_ui::widgets::{FieldState, field};
 use vellum_console::{CompletionMenu, Line, TokenClass};
 
@@ -317,7 +315,7 @@ fn regular_completion_list(menu: &CompletionMenu) -> Element {
                 })
                 .gap(10.0)
                 .align_self(Align::Stretch)
-                .on_press(Action::new(Message::PickCompletion(idx)))
+                .on_press(Message::PickCompletion(idx))
                 .children(row_children);
             item_row.style.align_items = Some(Align::Center);
             item_row.style.justify_content = Some(Justify::Start);
@@ -387,7 +385,7 @@ fn compact_completion_strip(menu: &CompletionMenu, max_width: f32) -> Element {
                 CHIP_BG
             })
             .border((if is_selected { color::METAL } else { DIVIDER }, 1.0))
-            .on_press(Action::new(Message::PickCompletion(idx)));
+            .on_press(Message::PickCompletion(idx));
         chip.text = Some(item.text.clone());
         chip.style.align_items = Some(Align::Center);
         chip.style.justify_content = Some(Justify::Center);

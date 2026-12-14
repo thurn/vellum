@@ -108,6 +108,11 @@ impl Client {
             self.reveal_edited();
         }
         if let Some((field, rect, text)) = self.layer.edited().filter(|_| entry.begin.is_some()) {
+            let text = if self.console_open() {
+                self.console_buffer().to_owned()
+            } else {
+                text
+            };
             self.requests
                 .push_back(Request::BeginTextEntry { field, rect, text });
         }

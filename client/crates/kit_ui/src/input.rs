@@ -521,4 +521,7 @@ pub enum Input {
     /// or `"ja"`). Hosts send it at startup. When the player has no saved Locale, the client
     /// uses the matching language if it is one of the six, else English.
     Language(String),
+    /// The host asked to open the debug console overlay (for example, a three-finger long
+    /// press on a phone).
+    OpenConsole,
 }

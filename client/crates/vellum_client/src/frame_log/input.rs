@@ -110,6 +110,8 @@ pub enum InputLine {
     Platform {
         mac: bool,
     },
+    /// The host asked to open the debug console overlay.
+    OpenConsole {},
 }
 
 impl InputLine {
@@ -183,6 +185,7 @@ impl InputLine {
                 event: format!("{lifecycle:?}"),
             },
             Input::Device(DeviceInput::Platform { mac }) => Self::Platform { mac: *mac },
+            Input::Device(DeviceInput::OpenConsole) => Self::OpenConsole {},
             _ => return None,
         })
     }

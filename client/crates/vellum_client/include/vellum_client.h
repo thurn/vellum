@@ -40,7 +40,7 @@
 #endif
 
 #define VELLUM_INTERFACE_MAJOR 2
-#define VELLUM_INTERFACE_MINOR 9
+#define VELLUM_INTERFACE_MINOR 10
 
 enum {
     VELLUM_STATUS_OK = 0,
@@ -622,5 +622,9 @@ VELLUM_API uint32_t vellum_client_file_dropped(VellumClient *app, const char *pa
  * key event the host sends age_ns nanoseconds before this call. The frame log keeps the
  * stamp beside the time the client took the event. */
 VELLUM_API uint32_t vellum_client_input_age(VellumClient *app, uint64_t age_ns);
+
+/* Optional since 2.10. Asks the client to open the debug console overlay (for example,
+ * after a three-finger long press on a phone). */
+VELLUM_API uint32_t vellum_client_open_console(VellumClient *app);
 
 #endif

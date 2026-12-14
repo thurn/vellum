@@ -163,6 +163,39 @@ fn console_submit_scrollback_clear_and_history() {
     assert_eq!(page.client().console_buffer(), "status");
 }
 
+#[test]
+fn open_console_host_event_and_phone_native_text_sync() {
+    let mut page = completion_test_page();
+    page.give_input(Input::Device(DeviceInput::Surface {
+        size: Size {
+            width: 393.0,
+            height: 759.0,
+        },
+        scale: 3.0,
+        safe_area: kit_ui::input::Insets::default(),
+    }));
+    page.give_input(Input::Device(DeviceInput::OpenConsole));
+    assert!(page.client().console_open());
+
+    // Simulate typing through a phone's native text field (TextChange::Replace).
+    page.give_input(Input::Device(DeviceInput::Text(TextChange::Replace(
+        "st".to_owned(),
+    ))));
+    assert_eq!(page.client().console_buffer(), "st");
+
+    // Pick the first completion from the live completion strip and verify BeginTextEntry syncs
+    // the updated buffer back to the native text field.
+    while page.next_request().is_some() {}
+    page.press("button \"status\"");
+    assert_eq!(page.client().console_buffer(), "status");
+    let synced = std::iter::from_fn(|| page.next_request())
+        .any(|req| matches!(req, Request::BeginTextEntry { ref text, .. } if text == "status"));
+    assert!(
+        synced,
+        "picking a completion chip should sync the native text field"
+    );
+}
+
 fn sample_decision() -> DecisionView {
     let make_candidate = |label: &str, option: Candidate| CandidateView {
         label: Msg::literal(label),

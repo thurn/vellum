@@ -43,17 +43,18 @@ def android_touch_faults(
 ) -> list[str]:
     parsed = lines(log)
     faults = []
-    touch = [
-        (p["id"], p["phase"])
-        for p in logged_inputs(parsed, "pointer")
-        if p["kind"] == "Touch"
-    ]
+    pointers = logged_inputs(parsed, "pointer")
+    touch = [(p["id"], p["phase"]) for p in pointers if p["kind"] == "Touch"]
     if (
-        touch.count((1, "Down")) != 2
+        touch.count((1, "Down")) not in (2, 3)
         or touch.count((1, "Up")) != 2
         or (1, "Move") not in touch
     ):
         faults.append(f"tap and swipe did not use touch id 1: {touch}")
+    if any(p["id"] == 3 for p in pointers):
+        faults.append("three-finger hold sent touch id 3 to the client")
+    if not logged_inputs(parsed, "open_console"):
+        faults.append("three-finger hold did not send OpenConsole")
     back = [
         key["phase"] for key in logged_inputs(parsed, "key") if key["code"] == "Back"
     ]
@@ -167,6 +168,10 @@ def ios_touch_faults(parsed: list[dict[str, Any]]) -> tuple[list[str], float | N
         faults.append("no two surfaces whose width and height swap")
     if not any(s.get("top", 0) > 0 for s in surfaces):
         faults.append("no surface with a nonzero top safe-area inset")
+    if any(p["id"] == 3 for p in pointers):
+        faults.append("three-finger hold sent touch id 3 to the client")
+    if not logged_inputs(parsed, "open_console"):
+        faults.append("three-finger hold did not send OpenConsole")
     suspended = [
         line for line in inputs if line.get("lifecycle", {}).get("event") == "Suspended"
     ]

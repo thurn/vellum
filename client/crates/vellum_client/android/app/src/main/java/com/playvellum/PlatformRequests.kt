@@ -7,8 +7,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
+import android.os.SystemClock
 import android.util.Log
 import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -16,7 +18,11 @@ import java.io.File
 import java.io.IOException
 
 /** Carries out requests on Android's main thread. */
-internal class PlatformRequests(private val activity: Activity, private val view: View) {
+internal class PlatformRequests(
+    private val activity: Activity,
+    private val view: View,
+    private val textEntry: TextEntry,
+) {
     private var testReceiver: BroadcastReceiver? = null
 
     fun perform(kind: Int, rect: FloatArray, text: String?) {
@@ -31,6 +37,11 @@ internal class PlatformRequests(private val activity: Activity, private val view
 
         try {
             when (kind) {
+                Native.REQUEST_BEGIN_TEXT_ENTRY -> {
+                    val density = activity.resources.displayMetrics.density
+                    textEntry.begin(text ?: "", rect[0], rect[1], rect[2], rect[3], density)
+                }
+                Native.REQUEST_END_TEXT_ENTRY -> textEntry.end()
                 Native.REQUEST_SHARE -> share(File(requireNotNull(text)))
                 Native.REQUEST_HAPTIC -> {
                     val feedback = if (rect[0].toInt() == Native.HAPTIC_MEDIUM) {
@@ -105,6 +116,7 @@ internal class PlatformRequests(private val activity: Activity, private val view
                         perform(Native.REQUEST_SHARE, rect, log?.path)
                     }
                     "open-url" -> perform(Native.REQUEST_OPEN_URL, rect, "https://example.com")
+                    "three-finger-hold" -> dispatchThreeFingerHold()
                 }
             }
         }
@@ -113,6 +125,36 @@ internal class PlatformRequests(private val activity: Activity, private val view
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         testReceiver = receiver
+    }
+
+    private fun dispatchThreeFingerHold() {
+        val downTime = SystemClock.uptimeMillis()
+        val coords = arrayOf(
+            MotionEvent.PointerCoords().apply { x = 100f; y = 300f },
+            MotionEvent.PointerCoords().apply { x = 200f; y = 300f },
+            MotionEvent.PointerCoords().apply { x = 300f; y = 300f },
+        )
+        val props = arrayOf(
+            MotionEvent.PointerProperties().apply { id = 10 },
+            MotionEvent.PointerProperties().apply { id = 11 },
+            MotionEvent.PointerProperties().apply { id = 12 },
+        )
+        fun send(action: Int, count: Int) {
+            val event = MotionEvent.obtain(
+                downTime, SystemClock.uptimeMillis(), action, count, props, coords,
+                0, 0, 1f, 1f, 0, 0, 0, 0,
+            )
+            view.dispatchTouchEvent(event)
+            event.recycle()
+        }
+        send(MotionEvent.ACTION_DOWN, 1)
+        send(MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), 2)
+        send(MotionEvent.ACTION_POINTER_DOWN or (2 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), 3)
+        view.postDelayed({
+            send(MotionEvent.ACTION_POINTER_UP or (2 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), 3)
+            send(MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), 2)
+            send(MotionEvent.ACTION_UP, 1)
+        }, 1650L)
     }
 
     fun unregisterTestReceiver() {

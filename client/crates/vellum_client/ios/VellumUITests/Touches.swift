@@ -22,9 +22,16 @@ final class Touches: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
         XCUIDevice.shared.orientation = .portrait
-        // Long enough for the table to settle, then 2 seconds with nothing moving, which the
-        // command checks from the time since the last frame when the app is suspended.
-        sleep(6)
+        // Trigger the three-finger hold (1.5s) to open the debug console without sending presses.
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            CFNotificationName("com.playvellum.test.three-finger-hold" as CFString),
+            nil, nil, true)
+        sleep(2)
+        // Long enough for the table and console keyboard to settle, then 2 seconds with nothing
+        // moving, which the command checks from the time since the last frame when the app is
+        // suspended.
+        sleep(8)
         XCUIDevice.shared.press(.home)
         sleep(2)
     }

@@ -107,6 +107,7 @@ fn device_input(device: &Device) -> HandledBy {
         Device::Language(_) => {
             Interface("vellum_client_new_with_language and vellum_client_language")
         }
+        Device::OpenConsole => Interface("vellum_client_open_console"),
         Device::Assets(_) => Library("The native surface owns the renderer and asset workers."),
         Device::Platform { .. } => Library("The library knows the operating system it runs on."),
         Device::Tier(_) => Library("The library chooses the tier from settings and its GPU probe."),
@@ -124,6 +125,7 @@ fn requests_and_inputs_have_a_host_route() {
         Device::Lifecycle(Lifecycle::Focused(false)),
         Device::Fullscreen(true),
         Device::ReduceMotion(true),
+        Device::OpenConsole,
     ] {
         let Interface(route) = input(&Input::Device(device)) else {
             panic!("this input comes from the host");

@@ -549,6 +549,37 @@ def android_touch_smoke(
             "the replay or return to the original orientation did not finish"
         ]
 
+    adb_checked(
+        "shell",
+        "run-as",
+        BUNDLE,
+        "am",
+        "broadcast",
+        "--user",
+        "0",
+        "-a",
+        f"{BUNDLE}.TEST",
+        "-p",
+        BUNDLE,
+        "--es",
+        "what",
+        "three-finger-hold",
+    )
+    if (
+        wait_for_log(
+            read,
+            alive,
+            errors,
+            label,
+            event="open_console after three-finger hold",
+            ready=lambda parsed: any(
+                "open_console" in line.get("input", {}) for line in parsed
+            ),
+        )
+        is None
+    ):
+        return read(), ["the three-finger hold did not open the console"]
+
     deadline = time.monotonic() + REPLAY_LIMIT_S
     while time.monotonic() < deadline and alive():
         callback, wake = last_frame_callback(pid)

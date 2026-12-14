@@ -196,6 +196,9 @@ int vellum_client_header_test(const char *data_dir, const char *short_dir) {
     if (vellum_client_lifecycle(app, VELLUM_LOW_MEMORY) != VELLUM_STATUS_OK) {
         return 13;
     }
+    if (vellum_client_open_console(app) != VELLUM_STATUS_OK) {
+        return 51;
+    }
     /* Neither names anything, so both are dropped. */
     vellum_client_pointer(app, pointer(2, 99, VELLUM_PHASE_DOWN, 400.0f));
     vellum_client_key(app, key(999, VELLUM_KEY_DOWN));

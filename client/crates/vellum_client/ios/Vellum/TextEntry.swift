@@ -44,6 +44,8 @@ final class TextEntry: NSObject, UITextViewDelegate {
         view.frame = rect
         if view.text != text {
             view.text = text
+            let end = (text as NSString).length
+            view.selectedRange = NSRange(location: end, length: 0)
         }
         if !view.isFirstResponder {
             view.becomeFirstResponder()
