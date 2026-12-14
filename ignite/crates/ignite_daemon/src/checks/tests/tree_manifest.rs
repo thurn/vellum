@@ -472,6 +472,44 @@ fn a_nightly_failure_invalidates_the_candidate_discovery_without_a_source_edit()
     assert_eq!(world.launcher.commands("lister").len(), 3);
 }
 
+/// A candidate's oracle checks failed every round on scenarios the exporter explained as
+/// unsupported, because the adapter's run never saw the failure history that turns a repeated
+/// explanation into a harness advisory: only the `list` command was given it.
+#[test]
+fn a_candidate_run_reads_the_history_its_listing_read() {
+    let history = FakeHistory::default();
+    let mut signals = ignite_core::score::shares::StageHistory::default();
+    signals.failed_30d.insert("unit:desktop".into());
+    *history.signals.lock().unwrap() = Some(signals);
+    let mut world = world(
+        &TREE_MANIFEST.replace("--tree", "--{stage}"),
+        &["src/a.py"],
+        history,
+    );
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.gate.family_shares = true;
+    world.hub.set_open_regressions(vec![]);
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:desktop"}"#.into();
+    let mut options = options(false);
+    options.class = Class::Tip;
+    options.stage = RunStage::TipBefore;
+    world
+        .checks
+        .run(&world.ctx, &tree(), &[name("unit:desktop")], &options);
+    let runs = world.launcher.runs.lock().unwrap();
+    let run = runs.iter().find(|s| s.args[0] == "runner").expect("ran");
+    let listing = runs.iter().find(|s| s.args[0] == "lister").expect("listed");
+    let history = |spec: &CommandSpec| {
+        spec.env
+            .iter()
+            .find(|(k, _)| k == "IGNITE_STAGE_HISTORY")
+            .map(|(_, v)| v.clone())
+    };
+    assert!(history(run).is_some(), "{:?}", run.env);
+    assert_eq!(history(run), history(listing));
+}
+
 #[test]
 fn only_two_explicit_harness_failures_can_be_advisory_and_neither_is_cached() {
     for (active, first, second, expected) in [

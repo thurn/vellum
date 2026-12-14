@@ -620,6 +620,12 @@ impl Checks {
                 let args = adapters::jsonl_run(family.run.as_deref().unwrap_or_default(), &names);
                 let mut env = vec![(adapters::RESULTS_ENV.to_owned(), path_text(&file))];
                 env.extend(base_env(ctx));
+                // The run reads the same history its listing read. The oracle adapter decides
+                // from it whether an explained unsupported scenario failed before and so is a
+                // harness advisory; without it, every such scenario failed every candidate.
+                if let Some(path) = tree.signals.path(name) {
+                    env.push(("IGNITE_STAGE_HISTORY".to_owned(), path));
+                }
                 let (result, record, _, _) = self
                     .launch_recorded(ctx, tree, name, family, RUN, args, &tree.path, env, options);
                 let text = fs::read_to_string(&file).unwrap_or_default();

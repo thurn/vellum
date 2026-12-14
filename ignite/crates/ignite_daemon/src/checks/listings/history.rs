@@ -131,7 +131,7 @@ impl Signals {
         }
     }
 
-    pub(super) fn path(&self, name: &str) -> Option<String> {
+    pub(in crate::checks) fn path(&self, name: &str) -> Option<String> {
         let files = self
             .files
             .lock()
