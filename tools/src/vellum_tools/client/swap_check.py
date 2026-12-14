@@ -14,6 +14,9 @@ home folder so the real `update/` folder is never touched, and runs the swap cas
    silence between them is measured. Not under Wine, which has no audio device.
 2. Swap to the `null_start` stub library: verify the host falls back to the first library and
    marks the failing commit `bad` in `current.json`.
+1a. The offscreen swap run of case 1 ends cleanly before the new library has drawn for the
+   host's ten-second trial, as a player who quits soon after an update does. Verify that the
+   clean exit cleared `pending`, and that a relaunch does not mark the new version `bad`.
 3. Swap to the `abort_frame` stub library: verify the crash leaves `pending` set and the next
    launch marks it `bad` and runs `current`.
 """
@@ -36,7 +39,7 @@ from typing import Any
 
 from .. import audio, paths as repo_paths, system
 from ..publish import minisign
-from . import paths, phone_build, swap_music
+from . import paths, phone_build, swap_music, swap_trial
 from .swap_run import (  # noqa: F401
     NATIVE,
     PROCESS_TIMEOUT_S,
@@ -77,6 +80,7 @@ START_FORM: dict[str, int | str | bool] = {
     "seed": "swap-check-seed",
 }
 AFTER_FRAMES = 30
+# Shorter than the host's ten-second trial, so that case 1a quits with the trial unfinished.
 SWAP_RUN_MS = 5000
 RECOVERY_RUN_MS = 1000
 
@@ -427,6 +431,15 @@ def check_happy_swap(
         raise SwapCheckError(
             f"{label} swap: settings.json changed across the swap:\n"
             f"before: {result.settings_before!r}\nafter:  {settings_after!r}"
+        )
+    if not layer:
+        swap_trial.check_clean_quit_on_trial(
+            host,
+            home,
+            public_key_path,
+            target,
+            second=COMMIT_SECOND,
+            run_ms=RECOVERY_RUN_MS,
         )
     return result.swap_ms
 

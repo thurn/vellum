@@ -3954,6 +3954,11 @@ fixed in the same session. Newest first.
   `a_clean_quit_under_ten_seconds_after_a_swap_does_not_mark_it_bad_next_launch`
   in `vellum_desktop/src/swap_tests.rs` and
   `a_clean_quit_during_a_swap_trial_does_not_mark_the_version_bad` in
-  `guard_tests.rs`, with crash tests beside them. No test can run AppKit's
-  terminate path headless, so the comment on `exiting` says why the record lives
-  there.
+  `guard_tests.rs`, with crash tests beside them, and case 1a of the
+  `native-swap` check (`tools/src/vellum_tools/client/swap_trial.py`), in which
+  a real host swaps, exits cleanly 5 seconds into the trial and is relaunched.
+  Offscreen runs record their clean exit through the same `guard::clean_exit`.
+  No test can run AppKit's terminate path headless, so the comment on `exiting`
+  says why the record lives there. An install held back this way now sends an
+  `update_refused` telemetry event on each run, where before only its local log
+  said so.

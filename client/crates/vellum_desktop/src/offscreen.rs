@@ -98,6 +98,8 @@ fn wake_cell(woken: &Arc<(Mutex<bool>, Condvar)>) -> &'static WakeCell {
     })
 }
 
+/// Runs the plan and ends cleanly, giving the commit still on trial at the end, if any, for
+/// `main` to pass to [`crate::guard::clean_exit`], as the window does when it closes.
 pub fn run(
     api: &Api,
     validator: &Validator,
@@ -105,7 +107,7 @@ pub fn run(
     version: Version,
     fixture: Option<&str>,
     mut run: Plan,
-) -> Result<(), String> {
+) -> Result<Option<String>, String> {
     // Declared before `client` so that `client` always drops while any layer is still alive.
     let target = Target::new(run.layer)?;
     let woken = Arc::new((Mutex::new(false), Condvar::new()));
@@ -171,7 +173,7 @@ pub fn run(
             match carry_out(None, &mut clipboard, request) {
                 Outcome::Done => {}
                 Outcome::Paste(text) => client.paste(&text),
-                Outcome::Quit => return Ok(()),
+                Outcome::Quit => return Ok(swapper.trial_commit().map(str::to_owned)),
                 Outcome::Swap(commit) => asked = Some(Kind::Swap(commit)),
                 Outcome::Reload => asked = Some(Kind::Reload),
             }
@@ -206,7 +208,7 @@ pub fn run(
     print_final_state(&mut client);
     drop(client);
     println!("offscreen: {frames} frames in {} ms", run.for_ms);
-    Ok(())
+    Ok(swapper.trial_commit().map(str::to_owned))
 }
 
 /// Whether the client's music plays, when `after_music` (`--after-music`) asks to wait for it:

@@ -113,4 +113,9 @@ fn a_version_marked_bad_is_not_downloaded_again() {
         Outcome::Refused(Refusal::Bad(SHA.to_owned()))
     );
     assert_eq!(files_under(dir.path()), ["update/current.json"]);
+    assert_eq!(
+        Signals(Arc::clone(&poller.shared)).refused_bad(),
+        1,
+        "the app reports an install held back by a version it marked bad"
+    );
 }

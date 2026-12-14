@@ -53,6 +53,11 @@ pub trait UpdateSource: Send {
     fn host_failures(&self) -> u64 {
         0
     }
+
+    /// How many polls in this run refused the published version because it is marked bad.
+    fn refused_bad(&self) -> u64 {
+        0
+    }
 }
 
 impl UpdateSource for vellum_update::Signals {
@@ -78,6 +83,10 @@ impl UpdateSource for vellum_update::Signals {
 
     fn host_failures(&self) -> u64 {
         vellum_update::Signals::host_failures(self)
+    }
+
+    fn refused_bad(&self) -> u64 {
+        vellum_update::Signals::refused_bad(self)
     }
 }
 
@@ -118,6 +127,8 @@ pub struct SwapWatch {
     inputs: Vec<Input>,
     /// The updater's count of failed host installs that [`Self::take_host_failures`] has seen.
     host_failures: u64,
+    /// The updater's count of refusals of a bad version that [`Self::take_refused_bad`] has seen.
+    refused_bad: u64,
     /// What the client was last told by `Input::Updating`.
     told: Told,
     /// The running version's release number (its manifest's serial), or zero when unknown.
@@ -151,6 +162,7 @@ impl SwapWatch {
             quit: false,
             inputs: Vec::new(),
             host_failures: 0,
+            refused_bad: 0,
             told: Told::Idle,
             checked: None,
             serial: 0,
@@ -281,6 +293,15 @@ impl SwapWatch {
         let failures = self.source.host_failures();
         let new = failures.saturating_sub(self.host_failures);
         self.host_failures = failures;
+        u32::try_from(new).unwrap_or(u32::MAX)
+    }
+
+    /// How many polls have refused the published version as marked bad since the last call, for
+    /// the telemetry's `update_refused`.
+    pub fn take_refused_bad(&mut self) -> u32 {
+        let refused = self.source.refused_bad();
+        let new = refused.saturating_sub(self.refused_bad);
+        self.refused_bad = refused;
         u32::try_from(new).unwrap_or(u32::MAX)
     }
 

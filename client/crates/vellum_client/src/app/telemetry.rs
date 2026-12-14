@@ -26,8 +26,9 @@
 //! not be restored, `image_failed` when card images failed to download (the assets count them
 //! and the feed reads the count at game over, so a bad network sends one event, not one per
 //! card), `stall` for a game that ends stalled (and a Sentry warning for one, or for an AI that
-//! stopped answering: `silence`), and `host_replace_failed` when installing a newer
-//! desktop host failed. [`Hooks::errors_seen`] counts every occurrence for `game_finished`.
+//! stopped answering: `silence`), `host_replace_failed` when installing a newer
+//! desktop host failed, and `update_refused` when the updater refused the published version
+//! because this install marked it bad, which leaves the install on an older version. [`Hooks::errors_seen`] counts every occurrence for `game_finished`.
 //!
 //! Two Sentry warnings, written under the crash-report switch like a stall, describe a decision
 //! with the replay attached and `shape` and `purpose` tags: "Vellum player delegated a decision"

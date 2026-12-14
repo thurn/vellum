@@ -1,5 +1,5 @@
 //! Error counting and `error` telemetry events (`save_failed`, `resume_failed`,
-//! `save_moved_aside`, `image_failed`, `stall`, `host_replace_failed`).
+//! `save_moved_aside`, `image_failed`, `stall`, `host_replace_failed`, `update_refused`).
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -21,17 +21,21 @@ pub enum Kind {
     Stall,
     /// Installing a newer desktop host failed, leaving the old one in place.
     HostReplaceFailed,
+    /// The updater refused the published version because this install marked it bad, so the
+    /// install stays on an older one.
+    UpdateRefused,
 }
 
 impl Kind {
     /// Every kind.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::SaveFailed,
         Self::ResumeFailed,
         Self::SaveMovedAside,
         Self::ImageFailed,
         Self::Stall,
         Self::HostReplaceFailed,
+        Self::UpdateRefused,
     ];
 
     /// The `kind` the event carries.
@@ -44,6 +48,7 @@ impl Kind {
             Self::ImageFailed => "image_failed",
             Self::Stall => "stall",
             Self::HostReplaceFailed => "host_replace_failed",
+            Self::UpdateRefused => "update_refused",
         }
     }
 
@@ -114,6 +119,14 @@ impl super::Hooks {
     pub fn host_replace_failed(&mut self, times: u32) {
         if times > 0 {
             self.note(Kind::HostReplaceFailed, 1, times);
+        }
+    }
+
+    /// The updater refused the published version `times` more times because this install marked
+    /// it bad: sends `update_refused` once per run, since every later poll refuses it again.
+    pub fn update_refused(&mut self, times: u32) {
+        if times > 0 {
+            self.note(Kind::UpdateRefused, 1, times);
         }
     }
 

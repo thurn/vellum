@@ -158,6 +158,8 @@ pub(crate) struct Shared {
     host_ready: AtomicBool,
     /// How many host installs have failed.
     host_failures: AtomicU64,
+    /// How many polls refused the published version because this install marked it bad.
+    refused_bad: AtomicU64,
     /// Wakes the app's main thread (`GroupOptions::wake`), so that it sees at once when a
     /// download starts or ends and when a version becomes ready.
     waker: OnceLock<Arc<dyn Fn() + Send + Sync>>,
@@ -302,6 +304,13 @@ impl Signals {
     /// How many host installs have failed in this run. Each one left the running host in place.
     pub fn host_failures(&self) -> u64 {
         self.0.host_failures.load(Ordering::Acquire)
+    }
+
+    /// How many polls in this run refused the published version because this install marked it
+    /// bad. The install then stays on an older version until a newer one is published, so the
+    /// app reports it (`update_refused` telemetry) rather than leaving it in the local log.
+    pub fn refused_bad(&self) -> u64 {
+        self.0.refused_bad.load(Ordering::Acquire)
     }
 }
 
@@ -477,6 +486,14 @@ impl Poller {
     /// Polls once: fetches the manifest, and downloads and builds its version when it is
     /// newer, signed and fits this install.
     pub(crate) fn poll(&mut self) -> Outcome {
+        let outcome = self.poll_manifest();
+        if let Outcome::Refused(Refusal::Bad(_)) = outcome {
+            self.shared.refused_bad.fetch_add(1, Ordering::Release);
+        }
+        outcome
+    }
+
+    fn poll_manifest(&mut self) -> Outcome {
         let current = Current::read(&self.config.layout.current_file())
             .ok()
             .flatten();

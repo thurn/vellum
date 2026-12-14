@@ -239,6 +239,21 @@ fn host_installs_that_fail_twice_send_one_host_replace_failed() {
 }
 
 #[test]
+fn an_update_refused_as_bad_on_every_poll_sends_one_update_refused() {
+    let data = data_dir("update-refused");
+    let settings = logs_on();
+    let mut hooks = Hooks::start(data.0.clone(), Some(&settings), unreachable());
+    hooks.update_refused(0);
+    assert!(error_events(&hooks).is_empty());
+    hooks.update_refused(1);
+    hooks.update_refused(1);
+    let events = error_events(&hooks);
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0]["kind"], "update_refused");
+    assert_eq!(hooks.errors_seen().get(Kind::UpdateRefused), 2);
+}
+
+#[test]
 fn a_stalled_game_reports_a_scrubbed_sentry_message_with_crash_report_consent() {
     let _guard = super::write_failures::hook_lock();
     for (name, crash_reports, gameplay_logs) in [
