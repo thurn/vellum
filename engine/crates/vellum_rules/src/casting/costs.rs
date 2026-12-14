@@ -724,7 +724,8 @@ pub fn cost_being_cast<L: Layout>(
         | Pending::PayingToAttack { .. }
         | Pending::ArrangePiles { .. }
         | Pending::CommandZone { .. }
-        | Pending::Exert { .. } => None,
+        | Pending::Exert { .. }
+        | Pending::KeepTapped { .. } => None,
     }
 }
 

@@ -216,3 +216,38 @@ pub const UPKEEP_ACTIVATION: &[Scenario] = &[
             ME.controls(names::AUGUR_IL_VEC, 1),
         ]),
 ];
+
+/// "The active player determines which permanents they control will untap" ([CR 502.3]):
+/// Rubinia Soulsinger's controller may keep it tapped, and with it the creature it took "for
+/// as long as you control Rubinia Soulsinger and Rubinia Soulsinger remains tapped". Kept
+/// tapped through one untap step, Rubinia still holds the creature; untapped in the next, it
+/// lets go of it before anyone receives priority.
+///
+/// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
+pub const KEEP_TAPPED: &[Scenario] =
+    &[
+        Scenario::new("Rubinia Soulsinger kept tapped holds the creature until it untaps")
+            .battlefield(P0, &[names::RUBINIA_SOULSINGER])
+            .battlefield(P1, &[props::VANILLA.card])
+            .library(P0, &[names::ISLAND, names::ISLAND])
+            .library(P1, &[names::ISLAND, names::ISLAND, names::ISLAND])
+            .actions(&[
+                ME.activates(names::RUBINIA_SOULSINGER, 1),
+                ME.targets(props::VANILLA.card),
+                Resolve,
+                ME.controls(props::VANILLA.card, 1),
+                advance_to(2, TurnStep::End),
+                THEM.passes(),
+                ME.picks_up_to(names::RUBINIA_SOULSINGER),
+                ME.tapped(names::RUBINIA_SOULSINGER, 1),
+                ME.controls(props::VANILLA.card, 1),
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(4, TurnStep::End),
+                THEM.passes(),
+                ME.done_picking(),
+                ME.tapped(names::RUBINIA_SOULSINGER, 0),
+                THEM.controls(props::VANILLA.card, 1),
+            ]),
+    ];

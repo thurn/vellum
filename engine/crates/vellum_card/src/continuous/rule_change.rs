@@ -507,6 +507,11 @@ pub enum When {
     /// When the rules already have it done: the change is to something else about it, as a
     /// [`Governed::SpellCosts`] is to what a spell costs.
     AsUsual,
+    /// When the player chooses: the player may choose not to follow the rule, as "You may
+    /// choose not to untap this artifact during your untap step." says of the untap. Amber
+    /// Prison, Rubinia Soulsinger, Rust Tick. Only [`Governed::UntapInUntapStep`] of the
+    /// permanent itself takes it.
+    Optionally,
 }
 
 impl RuleChange {
@@ -602,6 +607,9 @@ impl RuleChange {
             (Governed::ActivateLoyaltyAbilities(_), When::Never) => {
                 "with loyalty abilities that can't be activated".to_owned()
             }
+            (Governed::UntapInUntapStep(_), When::Optionally) => {
+                "with permanents they may choose not to untap during their untap step".to_owned()
+            }
             (Governed::UntapInUntapStep(_), _) => {
                 "with permanents that don't untap during their untap step".to_owned()
             }
@@ -694,6 +702,7 @@ impl RuleChange {
                     .to_owned()
             }
             (_, When::AsUsual) => "with a rule changed in no way".to_owned(),
+            (_, When::Optionally) => "with a rule they may choose not to follow".to_owned(),
         }
     }
 }

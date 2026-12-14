@@ -10295,6 +10295,27 @@
       "covered": "Filter::Blocking"
     }
   ],
+  "Rubinia Soulsinger": [
+    {
+      "published_at": "2009-10-01",
+      "hash": "523b1b94411e",
+      "scenario": [
+        "Rubinia Soulsinger untapped in response steals nothing"
+      ]
+    },
+    {
+      "published_at": "2009-10-01",
+      "hash": "897ea63c7fd6",
+      "covered": "Duration::WhileSource"
+    },
+    {
+      "published_at": "2009-10-01",
+      "hash": "bb0caf9eb7db",
+      "scenario": [
+        "Rubinia Soulsinger leaving gives the creature back"
+      ]
+    }
+  ],
   "Sacred Cat": [
     {
       "published_at": "2017-04-18",

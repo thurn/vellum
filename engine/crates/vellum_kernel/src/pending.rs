@@ -312,6 +312,11 @@ pub enum Pending<L: Layout = Small> {
     /// attack paid as it attacks. The attackers with an exert ability are asked one at a time
     /// in battlefield order; then any cost to attack is paid and the attack is announced.
     Exert { attacker: L::Slot },
+    /// The untap step's question to the active player (see CR 502.3): which of their tapped
+    /// permanents with "You may choose not to untap this artifact during your untap step"
+    /// stay tapped. `kept` holds those chosen so far; once they are done, the rest untap
+    /// together.
+    KeepTapped { kept: Bitboard<L::Slot> },
 }
 
 impl Copy for Pending<Small> {}
@@ -347,7 +352,8 @@ impl<L: Layout> Pending<L> {
             | Pending::PayingToAttack { .. }
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }
-            | Pending::Exert { .. } => None,
+            | Pending::Exert { .. }
+            | Pending::KeepTapped { .. } => None,
         }
     }
 }

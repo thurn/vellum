@@ -52,11 +52,10 @@ from .card_facts import (
     payment_position,
 )
 from .xmage_start import life_setup
+from .xmage_take import activated_take, refuse_unfinished_take
 from .xmage_payment import REPEATED, Payments, cast_choices, remove_any_counters
 from .xmage_trace import (
     Combat,
-    activated_take,
-    refuse_unfinished_take,
     ObjectPayment,
     Position,
     cast_targets,

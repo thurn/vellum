@@ -331,6 +331,12 @@ prompt-search-exile =
 prompt-untap =
     .title = Untap up to { prompt-number-word } lands.
 
+# Composed: from "Untap up to two lands." (gIhJjyoJ0_M 20:07.0), over the tapped permanents
+# the active player may choose not to untap in their untap step, answered by "Submit" and the
+# number picked.
+prompt-keep-tapped =
+    .title = Keep permanents tapped.
+
 # Composed: as "Exile one of them." is said of cards looked at. Only an opponent's manifest
 # dread is in the recordings (pE4XSNi-nZc 28:43.5).
 prompt-manifest-dread =

@@ -417,6 +417,8 @@ pub(super) fn rules(rule: &RuleChange) -> Vec<(Kind, String, RuleChange)> {
         When::AsInstant => Some(When::OnlyAsSorcery),
         When::Never => Some(When::AsUsual),
         When::AsUsual => None,
+        // "May choose not to untap" against "doesn't untap": the choice is the difference.
+        When::Optionally => Some(When::Never),
     };
     if let Some(when) = when {
         out.push((

@@ -87,7 +87,8 @@ pub(crate) fn step_actions<L: Layout>(
         | Pending::PayingToAttack { .. }
         | Pending::ArrangePiles { .. }
         | Pending::CommandZone { .. }
-        | Pending::Exert { .. } => Default::default(),
+        | Pending::Exert { .. }
+        | Pending::KeepTapped { .. } => Default::default(),
     };
     let inline = a.inline();
     loop {

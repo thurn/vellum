@@ -1,0 +1,46 @@
+{
+  "Amber Prison": {
+    "mode": "MayChooseNotToUntap",
+    "affected": {
+      "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "You may choose not to untap ~ during your untap step."
+  },
+  "Rubinia Soulsinger": {
+    "mode": "MayChooseNotToUntap",
+    "affected": {
+      "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "You may choose not to untap ~ during your untap step."
+  },
+  "Each artifact you control": {
+    "mode": "MayChooseNotToUntap",
+    "affected": {
+      "type": "Typed",
+      "type_filters": [
+        "Artifact"
+      ],
+      "controller": "You",
+      "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "You may choose not to untap each artifact you control during your untap step."
+  }
+}

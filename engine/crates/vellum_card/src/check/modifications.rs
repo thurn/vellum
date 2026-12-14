@@ -37,6 +37,13 @@ impl Scope<'_> {
         if !super::valid_rule(Some(rule)) {
             return Err(Malformed::Rules);
         }
+        // "You may choose not to untap this artifact during your untap step" is the one
+        // choice a player may make not to follow a rule: of the permanent itself.
+        if matches!(rule.when, When::Optionally)
+            && !matches!(rule.what, Governed::UntapInUntapStep(Objects::This))
+        {
+            return Err(Malformed::Rules);
+        }
         if let Governed::SpellCap { spells, limit } = rule.what {
             return if spell_cap_counted(&spells, limit) {
                 self.filter(&spells)

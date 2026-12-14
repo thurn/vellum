@@ -76,6 +76,11 @@ pub struct Position {
     /// How many cards still go to hand in the first half of a library arrangement.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hand_picks_remaining: Option<u16>,
+    /// At the untap step's question of which permanents stay tapped
+    /// ([`Purpose::KeepTapped`]), how many permanents it is about, those kept so far among
+    /// them: an oracle asks of each in turn whether it untaps.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keep_tapped: Option<u16>,
     /// The types offered by one category of a choice about permanents to keep.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub keep_by_type_category: Vec<&'static str>,

@@ -89,10 +89,17 @@ impl Ctx {
                 let creatures = self.objects(objects);
                 return match rule.when {
                     When::Never => format!("{creatures} can't block"),
-                    When::OnlyAsSorcery | When::AsInstant | When::AsUsual => {
+                    When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
                         format!("{creatures} can block only at a changed time")
                     }
                 };
+            }
+            // "You may choose not to untap this artifact during your untap step."
+            Governed::UntapInUntapStep(objects) if rule.when == When::Optionally => {
+                return format!(
+                    "you may choose not to untap {} during your untap step",
+                    self.objects(objects)
+                );
             }
             Governed::UntapInUntapStep(objects) => {
                 return format!(
@@ -142,7 +149,7 @@ impl Ctx {
                 let spells = "spells with the chosen name";
                 return match rule.when {
                     When::Never => format!("{spells} can't be cast"),
-                    When::OnlyAsSorcery | When::AsInstant | When::AsUsual => {
+                    When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
                         format!("{spells} can be cast only at a changed time")
                     }
                 };
@@ -175,7 +182,7 @@ impl Ctx {
                 };
                 return match rule.when {
                     When::Never => format!("{spells} can't be countered"),
-                    When::OnlyAsSorcery | When::AsInstant | When::AsUsual => {
+                    When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
                         format!("{spells} can be countered only at a changed time")
                     }
                 };
@@ -269,6 +276,7 @@ impl Ctx {
             }
             (When::AsInstant, _) => format!("{who} may {what} as though they had flash"),
             (When::AsUsual, _) => format!("{who} {what} as usual"),
+            (When::Optionally, _) => format!("{who} may choose not to {what}"),
         }
     }
 
@@ -698,7 +706,7 @@ impl Ctx {
         });
         match when {
             When::Never => format!("{creatures} can't attack{unless}"),
-            When::OnlyAsSorcery | When::AsInstant | When::AsUsual => {
+            When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
                 format!("{creatures} can attack only at a changed time")
             }
         }
@@ -746,7 +754,7 @@ fn abilities_of(sources: &str, when: When, mana_abilities: bool) -> String {
             format!("{sources} can't be activated unless they're mana abilities")
         }
         (When::Never, true) => format!("{sources} can't be activated"),
-        (When::OnlyAsSorcery | When::AsInstant | When::AsUsual, _) => {
+        (When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally, _) => {
             format!("{sources} can be activated only at a changed time")
         }
     }

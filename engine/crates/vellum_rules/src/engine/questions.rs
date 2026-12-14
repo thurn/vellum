@@ -99,6 +99,7 @@ pub fn decision<L: Layout>(
         Pending::ArrangePiles { group } => Ok(piles::decision(s, group)),
         Pending::CommandZone { .. } => crate::zones::command::decision(s),
         Pending::Exert { attacker } => combat::attack_choices::decision(s, attacker),
+        Pending::KeepTapped { kept } => turn::untap_choice::decision(s, t, kept),
         // The question is about the land entering, for this much life.
         Pending::EnterPayingLife { slot, life } => Ok(options(
             crate::replacement::entering_player(s, slot, None),
@@ -488,6 +489,14 @@ pub(super) fn perform_machine<L: Layout>(
             let done = combat::attack_choices::answer(s, t, &mut x.events, attacker, yes);
             x.events.leave();
             done
+        }
+        // A turn-based action's choice, so the game's and no player's action (see CR 502.3).
+        Pending::KeepTapped { kept } => {
+            let picked = match d.candidates.option(c) {
+                Some(Opt::Object(slot)) => Some(slot),
+                _ => None,
+            };
+            turn::untap_choice::answer(s, t, x, a, kept, picked)
         }
         Pending::CommandZone { chosen } => {
             let slot = d.about.sole().expect("the commander asked about");

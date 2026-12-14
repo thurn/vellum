@@ -61,7 +61,7 @@ pub(super) fn of_casting(
         When::OnlyAsSorcery => RuleKind::CastOnlyAsSorcery,
         When::AsInstant => RuleKind::CastAsInstant,
         When::Never => RuleKind::CantCast,
-        When::AsUsual => return Err(Unchecked::Rule),
+        When::AsUsual | When::Optionally => return Err(Unchecked::Rule),
     })
 }
 

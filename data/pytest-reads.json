@@ -491,6 +491,9 @@
       "tools/tests/fixtures/scenario-xmage-ability-target.json",
       "tools/tests/fixtures/scenario-xmage-paid-onto-stack.json",
       "tools/tests/fixtures/scenarios-xmage.json"
+    ],
+    "tools/tests/test_phase_bridge_b3_keep_tapped.py": [
+      "tools/tests/fixtures/phase-bridge-b3_keep_tapped.json"
     ]
   }
 }

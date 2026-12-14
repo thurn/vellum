@@ -142,6 +142,7 @@ mod hideaway;
 mod identical_triggers;
 mod invariants;
 mod keep_by_type;
+mod keep_tapped;
 mod keyed_costs_table;
 mod keyword_loss;
 mod land_plays;

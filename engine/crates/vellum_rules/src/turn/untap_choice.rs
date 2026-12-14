@@ -1,0 +1,133 @@
+//! The untap step's question ([CR 502.3]): "the active player determines which permanents
+//! they control will untap. Then they untap them all simultaneously." A permanent whose own
+//! ability says "You may choose not to untap this artifact during your untap step."
+//! ([`RuleKind::MayStayTapped`]) is the one such choice a card gives, and the active player
+//! makes it for every such permanent before any of their permanents untaps
+//! ([`Pending::KeepTapped`]). No player receives priority while it is asked ([CR 502.4]):
+//! "No player receives priority during the untap step".
+//!
+//! Implements: none. Asks the choice of CR 502.3, which the turn module declares.
+//!
+//! [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
+//! [CR 502.4]: https://yawgatog.com/resources/magic-rules/#R5024
+
+use crate::bitboard::Bitboard;
+use crate::card::{Prompt, Purpose};
+use crate::continuous::rule_change;
+use crate::decision::{Answers, Candidates, Decision, DecisionKind, OPTIONS, Opt};
+use crate::fixed::Full;
+use crate::layout::{Layout, Queue};
+use crate::scratch::Scratch;
+use crate::state::{ObjectMarks, Pending, State};
+use crate::table::{Capability, GameTable};
+use crate::turn::paused_step;
+use vellum_kernel::rule_changes::RuleKind;
+
+/// Opens [`Pending::KeepTapped`] if the active player has a tapped permanent they may keep
+/// tapped. Returns whether it did, so the untap step waits for the answer. Called only in a
+/// game with a [`RuleKind::MayStayTapped`] rule.
+#[cold]
+#[inline(never)]
+pub(super) fn ask<L: Layout>(s: &mut State<L>, t: &GameTable) -> bool {
+    if candidates(s, t).is_empty() {
+        return false;
+    }
+    s.ask(Pending::KeepTapped {
+        kept: Bitboard::EMPTY,
+    });
+    true
+}
+
+/// The permanents the active player may keep tapped: those they control that are tapped, have
+/// their own "You may choose not to untap" rule, and would untap otherwise. A permanent that
+/// stays tapped anyway, by its own "doesn't untap" rule, an effect's lock, a "doesn't untap
+/// during its controller's next untap step" mark or exert, is not offered: there is nothing
+/// to choose about it.
+pub(crate) fn candidates<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
+    let active = s.turn().active();
+    let locks = t.rules_of(RuleKind::StaysTapped);
+    let skips = if t.can(Capability::SkipsUntap) {
+        s.marked(ObjectMarks::SKIPS_NEXT_UNTAP)
+    } else {
+        Bitboard::EMPTY
+    };
+    let exerted = if t.can(Capability::AttackChoices) {
+        s.marked(ObjectMarks::EXERTED)
+    } else {
+        Bitboard::EMPTY
+    };
+    let mut offered = Bitboard::EMPTY;
+    for &slot in s.battlefield() {
+        if s.controller(slot) != active
+            || !s.object(slot).is_tapped()
+            || s.permanent_at(slot).is_none()
+            || !rule_change::own_rule_holds(s, t, slot, RuleKind::MayStayTapped)
+        {
+            continue;
+        }
+        let locked = !locks.is_empty()
+            && (rule_change::own_rule_holds(s, t, slot, RuleKind::StaysTapped)
+                || !s
+                    .effect_rules_on(s.object_ref(slot))
+                    .common(locks)
+                    .is_empty());
+        let skipped = skips.contains(slot)
+            || exerted.contains(slot) && s.marks(slot).exerter() == Some(active);
+        if !locked && !skipped {
+            offered.insert(slot);
+        }
+    }
+    offered
+}
+
+/// The question of [`Pending::KeepTapped`]: the active player picks one more permanent to
+/// keep tapped, or ends, which untaps the rest. The end is the first option. The prompt's
+/// most is every permanent they may keep, those kept so far among them.
+pub(crate) fn decision<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    kept: Bitboard<L::Slot>,
+) -> Result<Decision<L>, Full> {
+    let all = candidates(s, t);
+    let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    list.push(Opt::Done)?;
+    let left = crate::engine::collapse(s, all & !kept);
+    Candidates::<L>::extend_options(&mut list, left, |out, slot| out.push(Opt::Object(slot)))?;
+    let most = u16::try_from(s.count_objects(all)).unwrap_or(u16::MAX);
+    let prompt = Prompt::new(Purpose::KeepTapped).most(most);
+    Ok(Decision::options(
+        s.turn().active(),
+        DecisionKind::ChooseUpTo,
+        list,
+        prompt,
+    ))
+}
+
+/// Answers [`Pending::KeepTapped`]: a permanent picked is kept tapped, and the question is
+/// asked again while another is left to pick. Once the player ends, or none is left, the
+/// active player's permanents untap together but those kept, and the untap step ends
+/// without priority (see CR 502.4). The untap step's locks are read as the permanents untap,
+/// so a source kept tapped still keeps tapped what it locks.
+pub(crate) fn answer<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    x: &mut Scratch<L>,
+    a: &mut dyn Answers<L>,
+    mut kept: Bitboard<L::Slot>,
+    picked: Option<L::Slot>,
+) -> Result<(), Full> {
+    if let Some(slot) = picked {
+        kept.insert(slot);
+        if !(candidates(s, t) & !kept).is_empty() {
+            s.ask(Pending::KeepTapped { kept });
+            return Ok(());
+        }
+    }
+    s.settle_question();
+    super::untap_permanents(s, t, &mut x.events, kept)?;
+    if crate::replacement::may_ask::<L>(t) {
+        paused_step::end_step(s, t, x, a)
+    } else {
+        super::end_step(s, t, &mut x.events)
+    }
+}

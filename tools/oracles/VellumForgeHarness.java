@@ -82,6 +82,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -796,6 +797,12 @@ public final class VellumForgeHarness {
                 // Forge is at priority, so no handler is left to take this answer.
                 String purpose = head.has("purpose") && !head.get("purpose").isJsonNull()
                         ? head.get("purpose").getAsString() : head.get("kind").getAsString();
+                if (purpose.equals("keep-tapped") && phases.getPhase() != PhaseType.UNTAP) {
+                    // The untap step's question of what stays tapped comes after the end of
+                    // the turn before, where Vellum gives no priority that only passes: pass
+                    // here until Forge asks it in the untap step.
+                    return null;
+                }
                 if (!UNASKED_PURPOSES.contains(purpose) && (!game.getStack().isEmpty() || phases.inCombat())) {
                     // Vellum gives no priority where neither player could act, so it went on
                     // resolving the stack or through combat to a choice it then answered (a
@@ -2160,6 +2167,10 @@ public final class VellumForgeHarness {
         private boolean scriptRanOut;
         // The purpose of the last answer `pickMany` took, for the confirmation Forge asks after it.
         private String lastPurpose;
+        // The permanents Vellum's answers to its untap step's "keep-tapped" question keep
+        // tapped, by name, and the turn whose untap step they answer.
+        private List<String> keptTapped = new ArrayList<>();
+        private int keptTappedTurn = -1;
 
         ScriptedController(Game game, Player player, LobbyPlayerAi lobby, Run run) {
             super(game, player, lobby);
@@ -2551,7 +2562,43 @@ public final class VellumForgeHarness {
                 }
                 return true;
             }
+            if (kind == BinaryChoiceType.UntapOrLeaveTapped) {
+                return untapsOptional(sa, question, kind, defaultVal);
+            }
             return super.chooseBinary(sa, question, kind, defaultVal);
+        }
+
+        /**
+         * Vellum's answer to Forge's "Untap [card]?" for a permanent with "You may choose not to
+         * untap [it] during your untap step". Vellum asks the active player once, before anything
+         * untaps (CR 502.3): one pick of each permanent kept tapped, then the end, its purpose
+         * "keep-tapped". Forge asks of each such permanent in turn. The picks are taken as Forge
+         * asks about the first one in a turn, and each permanent untaps unless they name it. If
+         * Vellum's script has no such answer, Forge's AI decides.
+         */
+        private boolean untapsOptional(SpellAbility sa, String question, BinaryChoiceType kind, Boolean defaultVal) {
+            int turn = getGame().getPhaseHandler().getTurn();
+            if (keptTappedTurn != turn) {
+                JsonObject pick = run.takeFor(player, "keep-tapped");
+                if (pick == null) {
+                    run.notes.add("unscripted: " + question + " for p" + run.seat(player) + " (AI answered)");
+                    return super.chooseBinary(sa, question, kind, defaultVal);
+                }
+                keptTappedTurn = turn;
+                keptTapped = new ArrayList<>();
+                while (pick != null && pick.has("card")) {
+                    keptTapped.add(pick.get("card").getAsString());
+                    pick = run.takeFollowingFor(player, "keep-tapped");
+                }
+            }
+            Card card = sa.getHostCard();
+            for (Iterator<String> names = keptTapped.iterator(); names.hasNext(); ) {
+                if (Run.named(card, names.next())) {
+                    names.remove();
+                    return false;
+                }
+            }
+            return true;
         }
 
         /**

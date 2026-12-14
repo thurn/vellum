@@ -658,6 +658,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("turn", names::FROST_BREATH, turn::SKIPPED_UNTAP),
     ("turn", names::OUTLAND_LIBERATOR, turn::DAY_BECOMES_NIGHT),
     ("turn", names::AUGUR_IL_VEC, turn::UPKEEP_ACTIVATION),
+    ("turn", names::RUBINIA_SOULSINGER, turn::KEEP_TAPPED),
     (
         "zones",
         names::CURRENCY_CONVERTER,

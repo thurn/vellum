@@ -15,6 +15,7 @@ from .trigger_facts import (
 )
 from . import xmage_classes, xmage_commander, xmage_exile
 from .xmage_retarget import retargets, unchanged_targets
+from .xmage_untap import KEEP_TAPPED, keep_tapped_answer
 from .xmage_costs import settled_blight as settled_blight
 from .xmage_java import (
     ANOTHER_CARD,
@@ -135,6 +136,10 @@ def queue_answer(
     card = cast("str | None", pick.get("card"))
     if action.get("purpose", p.purpose) == xmage_commander.COMMAND_ZONE:
         exporter.emit(xmage_commander.command_zone_answer(who, pick))
+        return
+    if action.get("purpose", p.purpose) == KEEP_TAPPED:
+        for line in keep_tapped_answer(who, card, p):
+            exporter.emit(line)
         return
     if action.get("purpose", p.purpose) == "phyrexian-cost":
         # XMage asks "Pay 2 life instead of {B}?" once for each symbol, in an order the

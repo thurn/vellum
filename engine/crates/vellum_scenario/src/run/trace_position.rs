@@ -1,6 +1,6 @@
 //! Records what an oracle exporter needs about the position before each scripted action.
 
-use vellum_engine::card::{Purpose, Types};
+use vellum_engine::card::{Prompt, Purpose, Types};
 use vellum_engine::chance::Random;
 use vellum_engine::event::Event;
 use vellum_engine::state::{CastStep, Pending};
@@ -173,10 +173,9 @@ impl<L: Layout> Runner<L> {
             purpose: prompt.map(|p| p.purpose),
             sole_unless_candidate: self.sole_unless_candidate(step),
             pairs_entering: prompt.is_some_and(|p| p.purpose == Purpose::Pair && p.count == 1),
-            take_by_type_limit: prompt
-                .filter(|p| p.purpose == Purpose::TakeByType)
-                .map(|p| u8::try_from(p.most).unwrap_or(u8::MAX)),
+            take_by_type_limit: take_by_type_limit(prompt),
             hand_picks_remaining: prompt.and_then(answer::hand_picks_remaining),
+            keep_tapped: most_kept_tapped(prompt),
             keep_by_type_category: answer::kept_category(prompt),
             surveil_look,
             mode_max: prompt
@@ -278,4 +277,18 @@ impl<L: Layout> Runner<L> {
             recipients: dividing.recipients.count(),
         })
     }
+}
+
+/// How many permanents the untap step's question may keep tapped, if it is that question.
+fn most_kept_tapped(prompt: Option<&Prompt>) -> Option<u16> {
+    prompt
+        .filter(|p| p.purpose == Purpose::KeepTapped)
+        .map(|p| p.most)
+}
+
+/// How many cards of each type a take-by-type question may take, if it is that question.
+fn take_by_type_limit(prompt: Option<&Prompt>) -> Option<u8> {
+    prompt
+        .filter(|p| p.purpose == Purpose::TakeByType)
+        .map(|p| u8::try_from(p.most).unwrap_or(u8::MAX))
 }

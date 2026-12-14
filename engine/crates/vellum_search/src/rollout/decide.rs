@@ -164,6 +164,11 @@ impl RolloutPolicy {
             DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::TapCost => {
                 pick.fixed(d, Choice(0))
             }
+            // The untap step's end comes first, which would untap every permanent that holds a
+            // lock while it stays tapped.
+            DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::KeepTapped => {
+                policy::untap::keep_tapped(obs, d, p.me, pick)
+            }
             // A splice's end comes first: rollouts splice nothing.
             DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Splice => {
                 pick.choose_fixed(d, |c| Some(i32::from(c.option() == Some(Opt::Done))))
