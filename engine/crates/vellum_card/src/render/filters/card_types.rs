@@ -42,6 +42,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Targets { .. }
         | Filter::ManaCostIs(_)
         | Filter::Not(_)
         | Filter::InZone(_)

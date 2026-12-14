@@ -1,12 +1,12 @@
 //! The arms of [`Filter`]'s evaluator that are read out of line: filters made of other filters
 //! and the filters of a few mechanics, moved here so the parent module's match stays small.
 //!
-//! Implements: none. Moved arms of the filter evaluator; the parent module owns the rules.
+//! Implements: CR 115.9b, CR 115.9c
 
-use vellum_card::{Stat, Words};
+use vellum_card::{Objects, Recipients, Stat, Words};
 
 use super::{Evaluate, Filter, is_for};
-use crate::ids::Seat;
+use crate::ids::{Seat, SlotId as _};
 use crate::layout::Layout;
 use crate::query::zone_characteristics::SoFar;
 use crate::state::State;
@@ -82,6 +82,7 @@ pub(super) fn combined<L: Layout>(
         // which its reader passes; zero, no value, passes nothing.
         Filter::Chosen(kind) => crate::chosen::ChosenValue::<L>::of_x(kind, x)
             .is_some_and(|value| has_chosen(s, t, slot, value)),
+        Filter::Targets { what, only } => spell_targets(s, t, slot, what, only, you, words, x),
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
@@ -106,6 +107,116 @@ pub(super) fn combined<L: Layout>(
         | Filter::Keywords(_)
         | Filter::SameNameAs(_)
         | Filter::InZone(_) => filter.matches_x(s, t, slot, you, words, x),
+    }
+}
+
+/// Whether the spell or ability in `slot` targets what `what` names ([CR 115.9b]): "An object
+/// that looks for a '[spell or ability] that targets [something]' checks the current state of
+/// that spell or ability's targets. If an object it targets is still in the zone it's
+/// expected to be in or a player it targets is still in the game, that target's current
+/// information is used, even if it's not currently legal for that spell or ability. If an
+/// object it targets is no longer in the zone it's expected to be in or a player it targets is
+/// no longer in the game, that target is ignored; its last known information is not used."
+///
+/// With `only` ([CR 115.9c]): "An object that looks for a '[spell or ability] that targets
+/// only [something]' checks the number of different objects or players that were chosen as
+/// targets of that spell or ability when it was put on the stack (as modified by effects that
+/// changed those targets), not the number of those objects or players that are currently legal
+/// targets. If that number is one (even if the spell or ability targets that object or player
+/// multiple times), the current state of that spell or ability's target is checked as
+/// described in rule 115.9b."
+///
+/// The reader passes the slot of the filter's source plus one as `x`, for "this creature";
+/// with `x` 0 there is no source and nothing is "this". Only a spell with an entry on the
+/// stack has targets to read. Out of line: only a game with such a filter comes here.
+///
+/// [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
+/// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn spell_targets<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    what: &Recipients,
+    only: bool,
+    you: Seat,
+    words: &Words,
+    x: u32,
+) -> bool {
+    let Some(entry) = s
+        .spell(s.object_ref(slot))
+        .and_then(|spell| s.spell_entry(spell))
+    else {
+        return false;
+    };
+    let targets = crate::layout::Queue::as_slice(&entry.targets);
+    targets_match(s, t, targets, what, only, you, words, x)
+}
+
+/// Whether a spell or ability whose chosen targets are `targets` targets what `what` names,
+/// read as [`Filter::Targets`] is: [`spell_targets`] for a spell on the stack, and for a
+/// spell whose targets are still being chosen, the ones it would have.
+#[allow(clippy::too_many_arguments)]
+pub fn targets_match<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    targets: &[crate::stack::Target<L>],
+    what: &Recipients,
+    only: bool,
+    you: Seat,
+    words: &Words,
+    x: u32,
+) -> bool {
+    if only {
+        // A target chosen for two instances of the word "target" is one target here.
+        let mut first = targets
+            .iter()
+            .map(|target| (target.as_object(), target.as_player(), target.as_ability()));
+        let Some(one) = first.next() else {
+            return false;
+        };
+        if first.any(|other| other != one) {
+            return false;
+        }
+    }
+    targets
+        .iter()
+        .any(|&target| targeted_is(s, t, target, what, you, words, x))
+}
+
+/// Whether one chosen target is what `what` names, read as [`spell_targets`] says.
+fn targeted_is<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    target: crate::stack::Target<L>,
+    what: &Recipients,
+    you: Seat,
+    words: &Words,
+    x: u32,
+) -> bool {
+    if let Some(object) = target.as_object() {
+        if !s.is_current(object) {
+            return false;
+        }
+        return match what {
+            Recipients::Permanents(Objects::This) => x
+                .checked_sub(1)
+                .and_then(|index| usize::try_from(index).ok())
+                .is_some_and(|index| object.slot.index() == index),
+            Recipients::Permanents(Objects::All { zone, filter }) => {
+                s.object(object.slot).zone == *zone && filter.matches(s, t, object.slot, you, words)
+            }
+            Recipients::Permanents(_)
+            | Recipients::Players(_)
+            | Recipients::Both(..)
+            | Recipients::Divided { .. } => false,
+        };
+    }
+    match (target.as_player(), what) {
+        (Some(player), Recipients::Players(players)) => is_for(players, player, you),
+        _ => false,
     }
 }
 
@@ -160,6 +271,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)
         | Filter::InZone(_) => filter.matches(s, t, slot, you, words),

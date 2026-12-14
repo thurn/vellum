@@ -107,6 +107,16 @@ fn target_neighbours(ability: &Ability) -> Vec<(String, Kind, String, Ability)> 
         out.push((field.to_owned(), kind, name, changed));
     };
     for (j, spec) in ability.targets().iter().enumerate() {
+        for (name, filter) in super::targets::only_flips(spec.filter) {
+            let mut specs = ability.targets().to_vec();
+            specs[j].filter = filter;
+            add(
+                &format!("target {j} filter"),
+                Kind::TargetFilter,
+                name,
+                ability.targeting(leak_slice(specs)),
+            );
+        }
         for (name, changed) in super::roles::target_role_swaps(ability, j) {
             add(
                 &format!("target {j} filter"),
@@ -177,6 +187,7 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
         Designation::Landfall => changed.landfall(),
         Designation::Coven => changed.coven(),
         Designation::Battalion if changed.trigger().is_some() => changed.battalion(),
+        Designation::Heroic if changed.trigger().is_some() => changed.heroic(),
         _ => changed,
     };
     if ability.shares_paragraph() {
@@ -485,6 +496,9 @@ fn triggers(trigger: &Trigger, ability: &Ability) -> Vec<(&'static str, Kind, St
                 ..*trigger
             },
         ));
+    }
+    for (name, changed) in super::targets::subject_only_flips(trigger) {
+        out.push(("trigger subject", Kind::TriggerSubject, name, changed));
     }
     if trigger.batched {
         out.push((

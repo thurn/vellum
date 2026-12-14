@@ -13,6 +13,7 @@ use vellum_card::{
 };
 
 pub(crate) use self::combined::passes_so_far;
+pub use self::combined::targets_match;
 use self::combined::{combined, unblocked};
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
@@ -200,7 +201,8 @@ impl Evaluate for Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
-            | Filter::Chosen(_) => combined(self, s, t, slot, you, words, x),
+            | Filter::Chosen(_)
+            | Filter::Targets { .. } => combined(self, s, t, slot, you, words, x),
         }
     }
 }
@@ -359,8 +361,17 @@ fn matches_printed(
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        // A card that is no spell on the stack targets nothing.
+        | Filter::Targets { .. }
         | Filter::InZone(_) => false,
     }
+}
+
+/// The X a reader passes a filter that asks what a spell targets ([`Filter::Targets`]): the
+/// slot of the filter's source, plus one, so that an X of 0 names no source.
+#[inline]
+pub fn source_as_x<S: crate::ids::SlotId>(source: S) -> u32 {
+    u32::try_from(source.index() + 1).expect("a slot fits in 32 bits")
 }
 
 /// Whether the engine reads `players` where no spell or ability is resolving: in a filter, a
@@ -491,6 +502,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Targets { .. }
         | Filter::InZone(_) => 0,
     }
 }

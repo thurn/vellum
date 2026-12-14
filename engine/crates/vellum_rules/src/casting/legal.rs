@@ -23,12 +23,14 @@ use super::costs::{From, base_spell_cost, foretold_sets, only_sets, option_sets,
 use super::delve;
 use super::mana_payment;
 use super::parts;
+use super::targets::costs as target_costs;
 use super::targets::{Itself, targetable};
 use super::timing::{instant_speed, sorcery_timing};
 
 mod activation;
 mod castable;
 mod copies;
+mod costed;
 mod emerge_cost;
 mod others;
 mod payment;
@@ -41,6 +43,7 @@ mod ways;
 use activation::activation_options;
 pub use activation::pointless;
 pub(super) use activation::spent_by_cost;
+use costed::costed_refusal;
 use payment::{
     pays_fallback, pays_without_itself, pays_without_spending_mana, phyrexian_cast_symbols,
 };
@@ -349,46 +352,24 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             None,
         ) || (!costs.is_empty()
             && t.can(Capability::ModalSpells)
-            && super::modal::entwine_refused(s, t, face, costs, player, itself))))
+            && super::modal::entwine_refused(s, t, face, costs, player, itself))
+            || (target_costs::priced(t)
+                && !target_costs::some_payable(
+                    s,
+                    t,
+                    face.spell_ability_with(costs),
+                    face,
+                    player,
+                    itself,
+                    |raise| {
+                        let x = u64::from(least.unwrap_or(0));
+                        let mut cost = base(x);
+                        cost.generic = target_costs::add(cost.generic, raise);
+                        cost_refusal(x, cost).is_none()
+                    },
+                )
+                .unwrap_or(true))))
     .then_some(Refusal::Target)
-}
-
-/// The targets and the total cost must be legal for the same selection (see CR 700.2a
-/// and see CR 601.2f). Each candidate uses the same cached funds and spell cost changes
-/// as the other casts considered in this priority decision.
-#[cold]
-#[inline(never)]
-fn costed_refusal<L: Layout, const TARGETS: bool>(
-    s: &State<L>,
-    t: &GameTable,
-    now: &Situation<L, TARGETS>,
-    itself: Itself<L>,
-    modal: &vellum_card::Modal,
-    mut check: impl FnMut(vellum_card::ModePicks) -> Option<Refusal<L>>,
-) -> Option<Refusal<L>> {
-    use super::modal::{can_finish, legal_modes, mode_bounds};
-    let (min, _) = mode_bounds(s, t, modal, now.player, itself);
-    let legal = if TARGETS {
-        legal_modes(s, t, modal, now.player, itself, 0)
-    } else {
-        u8::MAX >> (8 - modal.modes.len())
-    };
-    let mut refusal = Some(Refusal::Target);
-    let payable = can_finish(
-        modal,
-        vellum_card::ModePicks::default(),
-        legal,
-        min,
-        &mut |picks| match check(picks) {
-            None => Ok(true),
-            Some(why) => {
-                refusal = Some(why);
-                Ok(false)
-            }
-        },
-    )
-    .expect("a refusal records overflow on the situation");
-    if payable { None } else { refusal }
 }
 
 /// Appends the spells `player` can cast now, by card, face and casting options.

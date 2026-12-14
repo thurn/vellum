@@ -45,6 +45,15 @@ impl Filter {
                 }
             }
             Filter::SameNameAs(objects) => objects.walk(visit),
+            Filter::Targets { what, .. } => match what {
+                crate::Recipients::Players(players) => players.walk(visit),
+                crate::Recipients::Permanents(objects) => objects.walk(visit),
+                crate::Recipients::Both(players, objects) => {
+                    players.walk(visit);
+                    objects.walk(visit);
+                }
+                crate::Recipients::Divided { .. } => {}
+            },
             Filter::Not(filter) => filter.walk(visit),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 for filter in *filters {

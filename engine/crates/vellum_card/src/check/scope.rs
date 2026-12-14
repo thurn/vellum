@@ -41,7 +41,10 @@ impl Scope<'_> {
     }
 
     pub(super) const fn ability(self) -> Checked {
-        if let Err(error) = both(trigger::check(self.ability), mana_cost(self.ability)) {
+        if let Err(error) = both(
+            both(trigger::check(self.ability), mana_cost(self.ability)),
+            super::targets_filter::trigger_subject(self.ability),
+        ) {
             return Err(error);
         }
         if !valid_rule(self.ability.rule()) {
@@ -135,7 +138,12 @@ impl Scope<'_> {
             {
                 return Err(Malformed::Target);
             }
-            if let Err(malformed) = self.filter(&targets[i].filter) {
+            let filter = if matches!(targets[i].kind, TargetKind::Spell) {
+                self.spell_filter(&targets[i].filter)
+            } else {
+                self.filter(&targets[i].filter)
+            };
+            if let Err(malformed) = filter {
                 return Err(malformed);
             }
             i += 1;
@@ -583,6 +591,8 @@ impl Scope<'_> {
                 }
             },
             Filter::SameNameAs(objects) => self.objects(objects),
+            // Only a reader that passes the source reads it ([`Scope::spell_filter`]).
+            Filter::Targets { .. } => Err(Malformed::SpellTargets),
             Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)

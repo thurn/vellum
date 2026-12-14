@@ -17,6 +17,14 @@ pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchec
     {
         return Ok(RuleKind::SpellCost);
     }
+    // "Spells that target this creature cost {2} more": what a spell targets is read as its
+    // cost is determined, after its targets are chosen (`vellum_rules`' `spell_cost`).
+    if matches!(what, Governed::SpellCosts { .. })
+        && spells.reads_spell_targets()
+        && of_targets_and_characteristics(spells)
+    {
+        return Ok(RuleKind::SpellCost);
+    }
     if !of_a_spells_characteristics(spells) {
         return Err(Unchecked::Filter);
     }
@@ -74,6 +82,50 @@ fn of_cast_prohibition(filter: Filter) -> bool {
     }
 }
 
+/// Whether a filter asks only for what a spell targets ([`Filter::Targets`]) and what it is
+/// by its own characteristics.
+fn of_targets_and_characteristics(filter: Filter) -> bool {
+    match filter {
+        Filter::Targets { .. } => true,
+        Filter::All(filters) | Filter::AnyOf(filters) => {
+            filters.iter().all(|&f| of_targets_and_characteristics(f))
+        }
+        Filter::Not(&Filter::Targets { .. }) => false,
+        Filter::Not(_)
+        | Filter::Any
+        | Filter::Types(_)
+        | Filter::Supertypes(_)
+        | Filter::SubtypeWord(_)
+        | Filter::ColorWords(_)
+        | Filter::Colorless
+        | Filter::Colored
+        | Filter::Whose(_)
+        | Filter::Owned(_)
+        | Filter::Tapped
+        | Filter::Attacking
+        | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
+        | Filter::EnteredThisTurn
+        | Filter::AttackedThisTurn
+        | Filter::WithCounter(_)
+        | Filter::Token
+        | Filter::Commander
+        | Filter::Named(_)
+        | Filter::SameNameAs(_)
+        | Filter::Chosen(_)
+        | Filter::Stat { .. }
+        | Filter::ManaCostIs(_)
+        | Filter::Keywords(_)
+        | Filter::Renowned
+        | Filter::Unpaired
+        | Filter::RingBearer(_)
+        | Filter::FaceDown
+        | Filter::Saddled
+        | Filter::InZone(_) => of_a_spells_characteristics(filter),
+    }
+}
+
 /// Whether a filter asks only for what a spell is by its own characteristics, which is all
 /// that is read of a spell a player has yet to cast.
 pub(super) fn of_a_spells_characteristics(filter: Filter) -> bool {
@@ -117,6 +169,7 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
         | Filter::Saddled
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)
+        | Filter::Targets { .. }
         | Filter::InZone(_) => false,
         Filter::Not(filter) => of_spell_characteristics(*filter, allow_mana_value_at_most),
         Filter::All(filters) | Filter::AnyOf(filters) => filters

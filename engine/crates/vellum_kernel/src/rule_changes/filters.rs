@@ -9,7 +9,8 @@ use vellum_card::{Filter, StatValue};
 /// X and no other object. A rule change's reader passes no chosen value.
 pub(super) fn of_a_permanent(filter: Filter) -> bool {
     match filter {
-        Filter::Chosen(_) | Filter::SameNameAs(_) => false,
+        // What a spell targets is no permanent's.
+        Filter::Chosen(_) | Filter::SameNameAs(_) | Filter::Targets { .. } => false,
         // A printed number only: X, the source's power and an amount are another object's or
         // a resolution's.
         Filter::Stat { value, .. } => matches!(value, StatValue::Number(_)),
@@ -85,6 +86,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Saddled
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)
+        | Filter::Targets { .. }
         | Filter::InZone(_) => false,
     }
 }

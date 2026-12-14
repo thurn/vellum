@@ -220,6 +220,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)
         | Filter::Not(_)

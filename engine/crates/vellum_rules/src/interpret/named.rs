@@ -185,6 +185,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Targets { .. }
             | Filter::InZone(_)
             | Filter::Attacking
             | Filter::Unblocked

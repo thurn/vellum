@@ -76,6 +76,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::Unpaired
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::Attacking
         | Filter::Unblocked
@@ -134,6 +135,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Unpaired
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::Chosen(
             ChosenKind::CardName | ChosenKind::Player | ChosenKind::Opponent | ChosenKind::Word,

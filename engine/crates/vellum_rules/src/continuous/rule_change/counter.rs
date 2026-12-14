@@ -97,6 +97,7 @@ fn matches_spell<L: Layout>(
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Targets { .. }
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::Unblocked

@@ -3,7 +3,7 @@
 use crate::ChosenKind;
 use crate::characteristics::{Colors, Keywords, Subtype, Supertypes, Types};
 use crate::counter::CounterKind;
-use crate::effect::Players;
+use crate::effect::{Players, Recipients};
 use crate::ids::Zone;
 use crate::words::{ColorWords, SubtypeWord};
 
@@ -222,6 +222,27 @@ pub enum Filter {
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
     Chosen(ChosenKind),
+    /// A spell or ability on the stack that targets what `what` names ([CR 115.9b]): Akroan
+    /// Skyguard's and Gnarlback Rhino's "a spell that targets this creature", Leyline of
+    /// Resonance's "targets only a single creature you control" (`only`, [CR 115.9c]), Icefall
+    /// Regent's "Spells your opponents cast that target this creature". Read only by a cast
+    /// trigger's subject, by a target spec's filter for a spell and by a rule that changes
+    /// what spells cost, where the caller passes the source's slot as X
+    /// ([`Filter::reads_spell_targets`]).
+    ///
+    /// A spell with several targets, one of them what `what` names, passes. It is one spell,
+    /// so it passes once however many of its targets that is.
+    ///
+    /// `what` is [`crate::Objects::This`] or [`crate::Objects::All`] on the battlefield among
+    /// [`Recipients::Permanents`], or [`crate::Players::You`] or
+    /// [`crate::Players::EachOpponent`] among [`Recipients::Players`].
+    ///
+    /// [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
+    /// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c
+    Targets {
+        what: &'static Recipients,
+        only: bool,
+    },
 }
 
 mod queries;

@@ -44,6 +44,7 @@ pub mod replacement;
 pub mod retarget;
 pub mod roles;
 pub mod shared;
+pub mod targets_filter;
 pub mod tokens;
 pub mod triggers;
 pub mod turn;
@@ -278,6 +279,11 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ),
     ("combat", props::VANILLA.card, combat::DECLARATIONS),
     ("combat_roles", names::SMITE, combat_roles::STILL_BLOCKED),
+    (
+        "targets_filter",
+        names::GNARLBACK_RHINO,
+        targets_filter::TARGETS_THIS,
+    ),
     (
         "combat_roles",
         names::RIGHTEOUSNESS,

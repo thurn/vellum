@@ -367,6 +367,8 @@ fn depends_on_you(filter: Filter) -> bool {
     match filter {
         Filter::Whose(p) | Filter::Owned(p) => !matches!(p, Players::EachPlayer),
         Filter::Not(f) => depends_on_you(*f),
+        // What a spell targets is read for its controller.
+        Filter::Targets { .. } => true,
         Filter::All(fs) | Filter::AnyOf(fs) => fs.iter().any(|&f| depends_on_you(f)),
         Filter::Any
         | Filter::Types(_)

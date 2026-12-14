@@ -1,0 +1,45 @@
+//! What [`crate::Filter::Targets`] says after a spell's noun: "a spell that targets this creature",
+//! "an instant or sorcery spell that targets only a single creature you control", "spells
+//! your opponents cast that target this creature".
+
+use super::{Ctx, Kind, Noun};
+use crate::effect::{Objects, Players, Recipients};
+use crate::ids::Zone;
+
+impl Ctx {
+    /// Adds "that targets [what]" to `noun`, or "that targets only a single [what]" with
+    /// `only`, agreeing with the noun's number.
+    pub(super) fn add_targets(&mut self, noun: &mut Noun, what: Recipients, only: bool) {
+        let target = self.targeted(what, only);
+        noun.numbered_suffix(
+            format!("that targets {target}"),
+            format!("that target {target}"),
+        );
+    }
+
+    /// What a spell targets: "this creature", "you", "a creature you control", or with
+    /// `only` "only a single creature you control".
+    fn targeted(&mut self, what: Recipients, only: bool) -> String {
+        let named = match what {
+            Recipients::Permanents(Objects::This) => self.this_word(),
+            Recipients::Permanents(Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            }) => {
+                let noun = self.noun(filter, Kind::Permanent);
+                if only {
+                    return format!("only a single {}", noun.singular(Kind::Permanent));
+                }
+                noun.indefinite(Kind::Permanent)
+            }
+            Recipients::Players(Players::You) => "you".to_owned(),
+            Recipients::Players(Players::EachOpponent) => "an opponent".to_owned(),
+            // The definition check refuses any other.
+            Recipients::Players(_)
+            | Recipients::Permanents(_)
+            | Recipients::Both(..)
+            | Recipients::Divided { .. } => "it".to_owned(),
+        };
+        if only { format!("only {named}") } else { named }
+    }
+}

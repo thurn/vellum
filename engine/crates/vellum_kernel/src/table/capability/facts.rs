@@ -151,10 +151,13 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             value: StatValue::SourcePower,
             ..
         }) => Capability::ReadsSourcePower.bit(),
-        Node::Filter(Filter::Stat {
-            value: StatValue::Amount(_),
-            ..
-        }) => Capability::ManaValueAmount.bit(),
+        Node::Filter(
+            Filter::Stat {
+                value: StatValue::Amount(_),
+                ..
+            }
+            | Filter::Targets { .. },
+        ) => Capability::ManaValueAmount.bit(),
         Node::Filter(Filter::SameNameAs(_) | Filter::Chosen(vellum_card::ChosenKind::CardName)) => {
             Capability::SameName.bit()
         }

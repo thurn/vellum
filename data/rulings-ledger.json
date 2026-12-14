@@ -4933,6 +4933,20 @@
       "untestable": "Glorybringer only exerts itself, and no implemented card taps a creature and keeps it from untapping, so no scenario can compare such an effect with exert."
     }
   ],
+  "Gnarlback Rhino": [
+    {
+      "published_at": "2019-07-12",
+      "hash": "6f6545c41db0",
+      "covered": "Filter::Targets"
+    },
+    {
+      "published_at": "2019-07-12",
+      "hash": "732efb5f7010",
+      "scenario": [
+        "Gnarlback Rhino draws a card when Giant Growth targets it"
+      ]
+    }
+  ],
   "Gold Myr": [],
   "Grafdigger's Cage": [
     {

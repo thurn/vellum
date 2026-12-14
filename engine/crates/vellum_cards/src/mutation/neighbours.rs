@@ -28,6 +28,7 @@ mod effects;
 mod faces;
 mod operands;
 mod roles;
+mod targets;
 
 use abilities::{ability_neighbours, preserve};
 

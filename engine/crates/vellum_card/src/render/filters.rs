@@ -17,6 +17,7 @@ mod combat;
 mod divided;
 mod stat;
 mod target;
+mod targets;
 mod zone;
 pub(super) use card_types::names_noncreatures;
 use zone::in_stack;
@@ -303,6 +304,7 @@ impl Ctx {
             }
             Filter::FaceDown => noun.adjectives.push("face-down".to_owned()),
             Filter::Saddled => noun.adjectives.push("saddled".to_owned()),
+            Filter::Targets { what, only } => self.add_targets(noun, *what, only),
             // "With mana cost {0} or {1}", as Urza's Saga says.
             Filter::ManaCostIs(costs) => {
                 let each: Vec<String> = costs.iter().map(|&c| super::words::mana_text(c)).collect();
@@ -417,6 +419,7 @@ impl Ctx {
             | Filter::Saddled
             | Filter::SameNameAs(_)
             | Filter::Chosen(_)
+            | Filter::Targets { .. }
             | Filter::InZone(_)
             | Filter::Unblocked
             | Filter::Blocking

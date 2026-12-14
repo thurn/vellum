@@ -72,8 +72,9 @@ impl<L: Layout> MatchSubject<'_, L> {
     }
 
     /// [`MatchSubject::matches`] for the spell of a cast, in a game where a cast trigger's
-    /// filter may read a value its source chose ([`vellum_card::Filter::Chosen`]) or compare the
-    /// spell's mana value with an amount ([`vellum_card::StatValue::Amount`]). The
+    /// filter may read a value its source chose ([`vellum_card::Filter::Chosen`]), compare the
+    /// spell's mana value with an amount ([`vellum_card::StatValue::Amount`]) or ask what the
+    /// spell targets ([`vellum_card::Filter::Targets`]), which reads the ability's source. The
     /// amount is read now, for the ability's source, as the spell is cast (see [CR 603.2]):
     /// "Whenever a game event or game state matches a triggered ability's trigger event, that
     /// ability automatically triggers." Nothing reads it again: a counter put on the source
@@ -92,7 +93,8 @@ impl<L: Layout> MatchSubject<'_, L> {
         };
         let amount = filter.reads_amount();
         let chosen = self.table.can(Capability::ReadsChosen) && filter.reads_chosen();
-        if amount.is_none() && !chosen {
+        let targets = filter.reads_spell_targets();
+        if amount.is_none() && !chosen && !targets {
             return Ok(self.matches(spell, words));
         }
         if (self.source == Some(spell.slot) && matches!(self.subject, Subject::Another(_)))
@@ -111,6 +113,9 @@ impl<L: Layout> MatchSubject<'_, L> {
                 )?;
                 u32::try_from(count.to_i64()).unwrap_or(0)
             }
+            // A filter that asks what the spell targets reads "this creature" as the
+            // source's slot ([`vellum_card::Filter::Targets`]); with no source, nothing is.
+            (Some(source), None) if targets => crate::filter::source_as_x(source),
             (None, _) | (Some(_), None) => 0,
         };
         Ok(filter.matches_x(

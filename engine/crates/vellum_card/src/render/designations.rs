@@ -21,6 +21,7 @@ impl Ctx {
             Designation::Magecraft => format!("Magecraft — {text}"),
             Designation::Valiant => format!("Valiant — {text}"),
             Designation::Battalion => format!("Battalion — {text}"),
+            Designation::Heroic => format!("Heroic — {text}"),
             Designation::MaxSpeed => format!("Max speed — {text}"),
             Designation::Revolt => self
                 .revolt_alternative(ability)
@@ -121,6 +122,7 @@ impl Ctx {
             | Designation::Magecraft
             | Designation::Valiant
             | Designation::Battalion
+            | Designation::Heroic
             | Designation::MaxSpeed
             | Designation::Siege => None,
         }

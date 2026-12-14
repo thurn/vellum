@@ -216,6 +216,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face) -> bool {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Targets { .. }
         | Filter::InZone(_)) => rule_change::accepts(other, spell, 0),
     }
 }
@@ -279,6 +280,7 @@ fn spell_has_chosen(
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Targets { .. }
         | Filter::InZone(_)) => rule_change::accepts(other, spell, 0),
     }
 }

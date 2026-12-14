@@ -189,6 +189,10 @@ pub enum Malformed {
     /// with another evaluated value ([`crate::Filter::stat_values`]), since a source remembers
     /// one chosen value and the filter's reader passes one number for X.
     ChosenValues,
+    /// A [`Filter::Targets`] where no reader passes it the source, or of a `what` its
+    /// evaluator does not read: it works only as a cast trigger's subject filter, a spell
+    /// target's filter or the spells of a rule that changes spell costs.
+    SpellTargets,
     /// An instruction that needs its ability's source object (`Effect::DealDamage`,
     /// `Effect::FlipCoin`, `Effect::ExileLinked`, `Effect::ExileUntilThisLeaves`,
     /// `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`) in an
@@ -416,6 +420,9 @@ impl Malformed {
             }
             Malformed::StatValue(_) => {
                 "`Filter::Stat` compares \"equal to\" an `StatValue::Amount` only as the subject filter of a cast trigger (`Trigger::casts`), and \"greater than\" one only in a rule that prohibits casting spells: elsewhere, use `StatValue::Number` or `StatValue::X`, or escalate the card in `data/card-escalations.json`"
+            }
+            Malformed::SpellTargets => {
+                "a 'spell that targets' filter is read only for a spell being cast or on the stack: `Filter::Targets` works only as the subject filter of a cast trigger (`Trigger::casts`), the filter of a spell target, or the spells of `Governed::SpellCosts`, and its `what` is `Recipients::Permanents` of `Objects::This` or of `Objects::All` on the battlefield, or `Recipients::Players` of `Players::You` or `Players::EachOpponent`"
             }
             Malformed::TwoStatValues => {
                 "a filter compares stats with at most one value other than `StatValue::Number`, since its reader passes one evaluated number: escalate the card in `data/card-escalations.json`"

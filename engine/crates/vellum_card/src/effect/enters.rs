@@ -40,6 +40,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Targets { .. }
         | Filter::Not(_)
         | Filter::AnyOf(_)
         | Filter::InZone(_) => false,

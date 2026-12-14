@@ -39,6 +39,7 @@ mod movement;
 mod rooms;
 mod siege;
 mod suspend;
+mod targets_filter;
 mod trigger;
 use everywhere::admits_everywhere;
 pub use malformed::Malformed;
