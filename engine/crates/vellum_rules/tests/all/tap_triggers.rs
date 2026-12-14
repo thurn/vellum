@@ -91,7 +91,7 @@ static MARKED_WATCH: CardDef = listener!(
     &const {
         Trigger::becomes_tapped(Subject::A(Filter::All(&[
             CREATURE,
-            Filter::WithCounter(CounterKind::PlusOne),
+            Filter::WithCounter(Some(CounterKind::PlusOne)),
         ])))
     },
 );

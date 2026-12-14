@@ -121,13 +121,13 @@ pub fn removed_counter(a: &Ability) -> Option<CounterKind> {
         return None;
     }
     match *a.cost().parts() {
-        [CostPart::This(CostAction::RemoveCounter(kind))]
+        [CostPart::This(CostAction::RemoveCounter(Some(kind)))]
         | [
             CostPart::TAP,
-            CostPart::This(CostAction::RemoveCounter(kind)),
+            CostPart::This(CostAction::RemoveCounter(Some(kind))),
         ]
         | [
-            CostPart::This(CostAction::RemoveCounter(kind)),
+            CostPart::This(CostAction::RemoveCounter(Some(kind))),
             CostPart::TAP,
         ] => Some(kind),
         _ => None,

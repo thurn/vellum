@@ -424,4 +424,12 @@ purposes! {
     /// kindred, land, phenomenon, plane, planeswalker, scheme, sorcery, and vanguard."
     /// Fertile Imagination's "Choose a card type."
     CardType = "card-type" => Catalog,
+    /// Which kind of counter to remove next from the object the prompt is about, where an
+    /// effect or a cost removes counters of any kind and it has more than one kind, or the
+    /// removal is "up to" a number (see CR 608.2d and see CR 601.2h): Heartless Act's "Remove
+    /// up to three counters from target creature" and Loch Mare's "Remove two counters from
+    /// this creature". Each option is a kind's index into
+    /// [`CounterKind::ALL`](crate::CounterKind::ALL) as a number option, in that order, and
+    /// an "up to" removal offers Done last.
+    RemoveCounterKind = "remove-counter-kind" => Mode,
 }

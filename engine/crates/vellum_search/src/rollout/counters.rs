@@ -9,11 +9,19 @@
 //! are listed from 0 up and the first of equal scores wins, so the policy pays the least
 //! that reaches the best score, keeping the rest of the counters.
 //!
+//! It also answers which kind of counter to remove next ([`Purpose::RemoveCounterKind`]),
+//! where the first option would remove an opponent's -1/-1 counters as readily as their +1/+1
+//! counters. It reads only the counters on the permanent, which every player sees.
+//!
 //! [`Purpose::PayAnyCounters`]: vellum_engine::card::Purpose::PayAnyCounters
+//! [`Purpose::RemoveCounterKind`]: vellum_engine::card::Purpose::RemoveCounterKind
 
 use vellum_engine::card::{Ability, Amount, Node, Purpose, Words};
 use vellum_engine::filter::{Evaluate as _, Filter};
-use vellum_engine::{Choice, Decision, GameTable, Layout, Number as _, Observation, Opt};
+use vellum_engine::state::CounterKind;
+use vellum_engine::{
+    Choice, Decision, GameTable, Layout, Number as _, Observation, Opt, UnsignedNumber as _,
+};
 
 use super::policy::Policy;
 use super::{Pick, RolloutPolicy};
@@ -41,7 +49,43 @@ impl RolloutPolicy {
     }
 }
 
+/// How a counter of a kind serves the permanent it is on: +1/+1, loyalty, shield and keyword
+/// counters help it, -1/-1, stun and finality counters hurt it, and the rest do neither.
+fn worth(kind: CounterKind) -> i32 {
+    match kind {
+        CounterKind::PlusOne | CounterKind::Loyalty | CounterKind::Shield => 1,
+        CounterKind::MinusOne | CounterKind::Stun | CounterKind::Finality => -1,
+        kind if !kind.keywords().is_empty() => 1,
+        _ => 0,
+    }
+}
+
 impl<L: Layout> Policy<'_, L> {
+    /// The answer to a [`Purpose::RemoveCounterKind`] choice: from an opponent's permanent,
+    /// the counters that help it first, then the ones that do neither; from the decider's own,
+    /// the counters that hurt it first, then the ones that do neither. Done, where the removal
+    /// may stop, once only counters the decider would rather leave are left. Equal kinds take
+    /// the first in [`CounterKind::ALL`] order, as the options are listed.
+    ///
+    /// [`Purpose::RemoveCounterKind`]: vellum_engine::card::Purpose::RemoveCounterKind
+    pub(super) fn remove_counter_kind(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
+        let mine = d
+            .about
+            .sole()
+            .is_some_and(|slot| self.obs.controller(slot) == self.me);
+        let sign = if mine { -1 } else { 1 };
+        pick.choose_fixed(d, |c| match c.option() {
+            Some(Opt::Number(n)) => {
+                let kind = CounterKind::ALL.get(usize::from(n.to_u8_saturating()))?;
+                // Helping and hurting counters score 4 and 0 by whose they are, the rest 2.
+                Some(2 + 2 * sign * worth(*kind))
+            }
+            // Between a kind to keep and one that does neither.
+            Some(Opt::Done) => Some(1),
+            _ => None,
+        })
+    }
+
     /// The answer to a [`Purpose::PayAnyCounters`] choice: the least amount with the best
     /// score ([`Policy::counter_payment_score`]).
     ///

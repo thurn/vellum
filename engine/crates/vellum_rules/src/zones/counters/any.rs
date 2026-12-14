@@ -1,0 +1,169 @@
+//! Removing counters of any kind, and "up to" a number of counters, one counter at a time,
+//! with a question of which kind where there is a choice.
+//!
+//! See [CR 122.1](https://yawgatog.com/resources/magic-rules/#R1221): "Counters with the
+//! same name or description are interchangeable." See
+//! [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d): "If an effect of a spell
+//! or ability offers any choices other than choices already made as part of casting the
+//! spell, activating the ability, or otherwise putting the spell or ability on the stack, the
+//! player announces these while applying the effect." See
+//! [CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093): "If an effect attempts to
+//! do something impossible, it does only as much as possible."
+//!
+//! Implements: none. Removes counters as its parent module does (see CR 122.1).
+
+use vellum_card::{Amount, Objects, Players};
+use vellum_kernel::{Number as _, UnsignedNumber as _};
+
+use crate::bitboard::Bitboard;
+use crate::card::{Prompt, Purpose, Shape, Stop};
+use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
+use crate::fixed::Full;
+use crate::game::Game;
+use crate::interpret::{Outcome, Run};
+use crate::layout::{Layout, Queue};
+use crate::state::{CounterKind, ObjectRef, State};
+
+/// How many counters of `kind`, or of every kind with none, are on the object in `slot`.
+pub(crate) fn on<L: Layout>(s: &State<L>, slot: L::Slot, kind: Option<CounterKind>) -> u64 {
+    match kind {
+        Some(kind) => s.counters_of(slot, kind).to_i64().unsigned_abs(),
+        None => s.counters(slot).total(),
+    }
+}
+
+/// The kinds of the counters on the object in `slot` that a removal of `kind` may take, in
+/// [`CounterKind::ALL`] order.
+fn kinds<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    kind: Option<CounterKind>,
+) -> impl Iterator<Item = CounterKind> + '_ {
+    CounterKind::ALL.iter().copied().filter(move |&k| {
+        kind.is_none_or(|kind| kind == k) && s.counters_of(slot, k) > L::Count::ZERO
+    })
+}
+
+/// The question of which kind of counter to remove next from the object in `slot`
+/// ([`Purpose::RemoveCounterKind`]), asked of `player`: one option per kind it has, by its
+/// index into [`CounterKind::ALL`], and Done last where the removal may stop (`up_to`).
+/// `None` where there is nothing to ask: no counter is left, or only one kind is and the
+/// removal may not stop.
+pub(crate) fn question<L: Layout>(
+    s: &State<L>,
+    player: crate::ids::Seat,
+    slot: L::Slot,
+    kind: Option<CounterKind>,
+    up_to: bool,
+) -> Result<Option<Decision<L>>, Full> {
+    let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    for k in kinds(s, slot, kind) {
+        list.push(Opt::Number(L::Count::from(k as u8)))?;
+    }
+    if list.is_empty() || (list.len() == 1 && !up_to) {
+        return Ok(None);
+    }
+    if up_to {
+        list.push(Opt::Done)?;
+    }
+    debug_assert_eq!(Purpose::RemoveCounterKind.shape(), Shape::Mode);
+    let prompt = Prompt::new(Purpose::RemoveCounterKind);
+    Ok(Some(
+        Decision::options(player, DecisionKind::Mode, list, prompt).about(Bitboard::single(slot)),
+    ))
+}
+
+/// The kind an answer to [`question`] names, or `None` for Done.
+pub(crate) fn answered<L: Layout>(option: Option<Opt<L>>) -> Option<CounterKind> {
+    match option {
+        Some(Opt::Number(n)) => CounterKind::ALL
+            .get(usize::from(n.to_u8_saturating()))
+            .copied(),
+        _ => None,
+    }
+}
+
+/// The only kind of counter a removal of `kind` can take from the object in `slot`, where it
+/// has counters of one such kind alone.
+pub(crate) fn only_kind<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    kind: Option<CounterKind>,
+) -> Option<CounterKind> {
+    let mut all = kinds(s, slot, kind);
+    let first = all.next()?;
+    all.next().is_none().then_some(first)
+}
+
+/// [`Effect::RemoveCounters`](vellum_card::Effect::RemoveCounters) of any kind, or "up to"
+/// its count: from each permanent `objects` names, in the order they entered the
+/// battlefield, one counter at a time, each of the kind the controller of the spell or ability
+/// chooses, however many it has, until `count` are removed, none is left or, for "up to", the
+/// controller chooses Done. With one kind to take and no "up to", nothing is asked and as
+/// many as there are, up to `count`, go at once. Each removal is its own, so "when the last
+/// [kind] counter is removed" triggers as it would. The outcome is the counters removed.
+#[cold]
+#[inline(never)]
+pub(crate) fn remove_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    kind: Option<CounterKind>,
+    count: Amount,
+    up_to: bool,
+) -> Result<Outcome<L>, Stop> {
+    let count = run.scene().amount(count)?.to_u64();
+    let Some(player) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let permanents = run.permanents(objects);
+    let total = |s: &State<L>| permanents.slots().sum(|slot| on(s, slot, kind));
+    let before = total(run.state());
+    let mut left = permanents;
+    while let Some(object) = run.state().next_permanent(&mut left) {
+        let object = ObjectRef::from(object);
+        let mut removed = 0;
+        while removed < count {
+            let Some(current) = run.state().current(object) else {
+                break;
+            };
+            let slot = current.reference().slot;
+            let (game, resolution) = run.resolving();
+            let chosen = match question(game.state, player, slot, kind, up_to)? {
+                Some(d) => {
+                    let c = resolution.answer(game, &d)?;
+                    match answered(d.candidates.option(c)) {
+                        Some(chosen) => chosen,
+                        None => break,
+                    }
+                }
+                None => match only_kind(game.state, slot, kind) {
+                    Some(only) => {
+                        // One kind and no choice: as many as there are go at once (see CR 609.3).
+                        let n = (count - removed).min(on(game.state, slot, Some(only)));
+                        remove_counted(game, object, only, n)?;
+                        break;
+                    }
+                    None => break,
+                },
+            };
+            remove_counted(game, object, chosen, 1)?;
+            removed += 1;
+        }
+    }
+    let after = total(run.state());
+    Ok(Outcome::of_count(
+        permanents.slots(),
+        L::Count::try_from_u64(after.abs_diff(before)).ok_or(Full::here())?,
+    ))
+}
+
+/// Removes `n` counters of `kind` from `object`.
+pub(crate) fn remove_counted<L: Layout>(
+    game: &mut Game<'_, L>,
+    object: ObjectRef<L>,
+    kind: CounterKind,
+    n: u64,
+) -> Result<(), Full> {
+    let n = L::Count::try_from_u64(n).ok_or(Full::here())?;
+    super::remove_from_object(game, object, kind, n)
+}

@@ -42,7 +42,8 @@ const fn is_upkeep(ability: &Ability) -> bool {
         && matches!(
             ability.body(),
             Behavior::Data(Effect::RemoveCounters {
-                kind: CounterKind::Time,
+                kind: Some(CounterKind::Time),
+                up_to: false,
                 ..
             })
         )

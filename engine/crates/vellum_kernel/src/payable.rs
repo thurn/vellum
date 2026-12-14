@@ -157,7 +157,14 @@ fn one_of_supported(costs: &[vellum_card::Cost], context: CostContext) -> bool {
                 && cost.mana.phyrexian() == 0
                 && match cost.parts() {
                     [] => true,
-                    [CostPart::OneOf(_)] => false,
+                    // A counter of any kind asks which as it is paid, which an alternative's
+                    // payment never does.
+                    [
+                        CostPart::OneOf(_)
+                        | CostPart::This(
+                            CostAction::RemoveCounter(None) | CostAction::RemoveCounters(None, _),
+                        ),
+                    ] => false,
                     [CostPart::Chosen(_, chosen)]
                         if !matches!(chosen.measure, Measure::Count(_)) =>
                     {

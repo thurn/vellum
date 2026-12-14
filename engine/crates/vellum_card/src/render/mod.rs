@@ -61,6 +61,7 @@ mod phases;
 mod player_rules;
 mod prevention;
 mod references;
+mod removals;
 mod replacements;
 mod resources;
 mod revealed;

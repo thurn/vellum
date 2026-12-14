@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from .card_facts import (
     FACE_DOWN,
@@ -22,6 +22,9 @@ from .mana_symbols import (
 )
 from .xmage_java import java_string
 from .xmage_trace import ObjectPayment, Position
+
+if TYPE_CHECKING:
+    from .xmage import Exporter
 
 
 class Payments:
@@ -530,3 +533,22 @@ def offered_cast_choices(cards: Cards, who: str, pick: Json) -> list[str]:
             for bit in extra
         ]
     )
+
+
+def remove_any_counters(
+    exporter: Exporter, who: str, card: str, how: str, index: int
+) -> None:
+    """XMage's `RemoveCountersSourceCost` of counters of any kind asks how many of each kind on
+    the source to remove (`getMultiAmount`), even of one kind. Vellum asks the kind only where
+    the source has two or more kinds, and that answer is refused (`xmage_answer`), so here the
+    source has one kind and every counter the part removes comes from it."""
+    ability = exporter.cards.ability(card, how, index) or {}
+    for part in cast(
+        list[Json], cast(Json, ability.get("cost") or {}).get("parts", [])
+    ):
+        if part.get("of") != "This" or part.get("counter") is not None:
+            continue
+        if part["action"] == "RemoveCounter":
+            exporter.emit(f"setChoiceAmount({who}, 1);")
+        elif part["action"] == "RemoveCounters":
+            exporter.emit(f"setChoiceAmount({who}, {cast(int, part['count'])});")

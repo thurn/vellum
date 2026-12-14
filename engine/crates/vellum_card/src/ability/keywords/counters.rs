@@ -87,8 +87,9 @@ const fn has_counter(kind: CounterKind) -> Condition {
 
 const REMOVE_FADE: Effect = Effect::RemoveCounters {
     objects: Objects::This,
-    kind: CounterKind::Fade,
+    kind: Some(CounterKind::Fade),
     count: Amount::Fixed(1),
+    up_to: false,
 };
 
 /// Fading's upkeep effect (CR 702.32a): "remove a fade counter from this permanent. If you
@@ -102,8 +103,9 @@ pub(crate) static FADING_UPKEEP: Effect = Effect::If {
 /// Vanishing's upkeep effect (CR 702.63a): "remove a time counter from it".
 pub(crate) static VANISHING_UPKEEP: Effect = Effect::RemoveCounters {
     objects: Objects::This,
-    kind: CounterKind::Time,
+    kind: Some(CounterKind::Time),
     count: Amount::Fixed(1),
+    up_to: false,
 };
 
 /// Vanishing's intervening "if it has a time counter on it" (CR 702.63a).

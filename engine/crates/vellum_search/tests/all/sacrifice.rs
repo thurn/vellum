@@ -148,7 +148,7 @@ static EXILE_PLAYER: CardDef = CardDef {
                             zone: Zone::Exile,
                             filter: Filter::All(&[
                                 Filter::Owned(&Players::EachOpponent),
-                                Filter::WithCounter(CounterKind::Void),
+                                Filter::WithCounter(Some(CounterKind::Void)),
                             ]),
                         },
                         prompt: Prompt::new(Purpose::Choose),

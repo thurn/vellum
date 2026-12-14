@@ -23,6 +23,7 @@ mod activation_locks;
 mod affinity;
 mod alternative_cost_rule;
 mod amass;
+mod any_counters;
 mod any_target;
 mod attack_keywords;
 mod attackers_count;

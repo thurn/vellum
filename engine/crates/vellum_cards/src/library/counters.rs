@@ -135,3 +135,39 @@ pub const GRAFT: &[Scenario] =
                 ME.pt(CREATURE, 3, 3),
             ]),
     ];
+
+const MARE: &str = names::LOCH_MARE;
+
+/// Loch Mare enters with three -1/-1 counters, removes one to draw a card and then two more
+/// to tap and stun a creature: costs that remove counters of any kind ([CR 122.1]): "Counters
+/// with the same name or description are interchangeable." With one kind on it, its player
+/// is never asked which.
+///
+/// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+pub const ANY_COUNTER_COSTS: &[Scenario] =
+    &[
+        Scenario::new("Loch Mare removes one counter to draw, then two to tap and stun a creature")
+            .at(1, P0, TurnStep::PrecombatMain)
+            .hand(P0, &[MARE])
+            .battlefield(P0, &[names::ISLAND; 7])
+            .battlefield(P1, &[CREATURE])
+            .library(P0, &[names::ISLAND, names::ISLAND])
+            .library(P1, &[names::ISLAND, names::ISLAND])
+            .actions(&[
+                ME.casts(MARE),
+                Resolve,
+                ME.counters(MARE, CounterKind::MinusOne, 3),
+                ME.pt(MARE, 1, 2),
+                ME.activates(MARE, 1),
+                Resolve,
+                ME.counters(MARE, CounterKind::MinusOne, 2),
+                ME.pt(MARE, 2, 3),
+                ME.activates(MARE, 2),
+                ME.targets(CREATURE),
+                Resolve,
+                ME.counters(MARE, CounterKind::MinusOne, 0),
+                ME.pt(MARE, 4, 5),
+                THEM.tapped(CREATURE, 1),
+                THEM.counters(CREATURE, CounterKind::Stun, 1),
+            ]),
+    ];

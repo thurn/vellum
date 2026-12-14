@@ -434,10 +434,16 @@ pub enum Effect {
         count: Amount,
     },
     /// "Remove [count] [kind] counters from [objects]" (CR 122.1), or all each has (CR 609.3).
+    /// With no kind, counters of any kinds, which the controller of the spell or ability
+    /// chooses one at a time as it resolves (CR 608.2d): Loch Mare's "Remove a counter from
+    /// this creature" and Heartless Act's "Remove up to three counters from target creature",
+    /// where `up_to` lets them stop early. Vampire Hexmage's "remove all counters" is
+    /// [`Effect::RemoveAllCounters`].
     RemoveCounters {
         objects: Objects,
-        kind: CounterKind,
+        kind: Option<CounterKind>,
         count: Amount,
+        up_to: bool,
     },
     /// "Remove all counters from [objects]": every counter of every kind (CR 122.1).
     RemoveAllCounters(Objects),

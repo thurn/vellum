@@ -234,6 +234,9 @@ impl RolloutPolicy {
             DecisionKind::Mode if d.prompt.purpose == Purpose::PayAnyCounters => {
                 p.pay_any_counters(d, obs.resolving_ability(t), pick)
             }
+            DecisionKind::Mode if d.prompt.purpose == Purpose::RemoveCounterKind => {
+                p.remove_counter_kind(d, pick)
+            }
             DecisionKind::Mode
                 if matches!(d.prompt.purpose, Purpose::Dungeon | Purpose::Room)
                     && t.can(vellum_engine::table::Capability::Dungeons) =>

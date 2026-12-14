@@ -33,7 +33,7 @@ use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::life;
 use crate::ids::Seat;
-use crate::layout::{Layout, Number as _, Queue};
+use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
 use crate::state::{CastStep, Casting, Pending, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
@@ -153,10 +153,10 @@ pub(crate) fn parts_payable<L: Layout>(
             !o.is_tapped() && !sick
         }),
         CostPart::This(CostAction::RemoveCounter(kind)) => {
-            s.counters_of(itself, *kind).to_i64() >= 1
+            crate::zones::counters::any::on(s, itself, *kind) >= 1
         }
         CostPart::This(CostAction::RemoveCounters(kind, n)) => {
-            s.counters_of(itself, *kind).to_i64() >= i64::from(*n)
+            crate::zones::counters::any::on(s, itself, *kind) >= u64::from(*n)
         }
         CostPart::This(_) => true,
         CostPart::Loyalty(_)

@@ -241,17 +241,20 @@ impl Ctx {
             }
             CostPart::This(CostAction::Exile) => format!("exile {}", self.this),
             CostPart::This(CostAction::Reveal) => "reveal this card".to_owned(),
-            CostPart::This(CostAction::RemoveCounter(kind)) => {
+            CostPart::This(CostAction::RemoveCounter(Some(kind))) => {
                 format!(
                     "remove {} counter from {}",
                     with_article(kind.name()),
                     self.this
                 )
             }
+            CostPart::This(CostAction::RemoveCounter(None)) => {
+                format!("remove a counter from {}", self.this)
+            }
             CostPart::This(CostAction::RemoveCounters(kind, n)) => format!(
-                "remove {} {} counters from {}",
+                "remove {} {}counters from {}",
                 super::words::number(n),
-                kind.name(),
+                kind.map_or_else(String::new, |kind| format!("{} ", kind.name())),
                 self.this
             ),
             CostPart::This(CostAction::PutCounters(kind, n)) => format!(

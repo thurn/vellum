@@ -515,6 +515,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             objects: which,
             kind,
             count,
+            up_to,
         } => {
             for (name, which) in objects(which) {
                 add(
@@ -524,6 +525,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                         objects: which,
                         kind,
                         count,
+                        up_to,
                     },
                 );
             }
@@ -535,6 +537,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                         objects: which,
                         kind,
                         count,
+                        up_to,
                     },
                 );
             }

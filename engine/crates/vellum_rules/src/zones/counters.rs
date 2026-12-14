@@ -9,6 +9,7 @@ use vellum_card::{Amount, Objects, Players};
 use crate::bitboard::Bitboard;
 use vellum_kernel::reference::{Permanent, Permanents};
 
+use crate::card::Stop;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::interpret::{Outcome, Run};
@@ -18,6 +19,7 @@ use crate::replacement::event::{self, Event, Sink};
 use crate::state::{CounterKind, ObjectRef, State, Zone};
 use crate::table::GameTable;
 
+pub(crate) mod any;
 mod together;
 pub(crate) use together::{Together, listened};
 
@@ -329,18 +331,22 @@ pub(crate) fn move_one<L: Layout>(
 
 /// [`Effect::RemoveCounters`](vellum_card::Effect::RemoveCounters): "Remove [count] [kind]
 /// counters from [objects]", as many as each has (see CR 609.3). The outcome is the counters
-/// removed.
+/// removed. Counters of any kind, and "up to" a number, are [`any::remove_instruction`]'s.
 pub(crate) fn remove_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
-    kind: CounterKind,
+    kind: Option<CounterKind>,
     count: Amount,
-) -> Result<Outcome<L>, Full> {
+    up_to: bool,
+) -> Result<Outcome<L>, Stop> {
+    let Some(kind) = kind.filter(|_| !up_to) else {
+        return any::remove_instruction(run, objects, kind, count, up_to);
+    };
     let outcome = change(run, objects, kind, count, remove)?;
     if !outcome.objects.is_empty() {
         return Ok(outcome);
     }
-    in_exile(run, objects, kind, count, false)
+    Ok(in_exile(run, objects, kind, count, false)?)
 }
 
 /// Puts counters on each card in exile `objects` names, or with `add` false removes them, as

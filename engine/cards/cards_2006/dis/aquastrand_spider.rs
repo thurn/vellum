@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::AquastrandSpider
         Ability::activated(Cost::mana(mana("{G}")))
             .target(&TargetSpec::permanent(Filter::All(&[
                 Filter::Types(Types::CREATURE),
-                Filter::WithCounter(CounterKind::PlusOne),
+                with_counter(CounterKind::PlusOne),
             ])))
             .effect(&modify(
                 target(),

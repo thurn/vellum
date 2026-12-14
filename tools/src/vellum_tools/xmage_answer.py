@@ -142,6 +142,10 @@ def queue_answer(
         raise Unsupported(
             "a choice of how many Phyrexian mana symbols to pay with life"
         )
+    if action.get("purpose", p.purpose) == "remove-counter-kind":
+        # XMage's RemoveCounterCost and RemoveCounterTargetEffect ask the kind of counter
+        # once, with how many of it, where Vellum asks a kind for each counter.
+        raise Unsupported("a choice of the kind of counter to remove")
     if action.get("purpose", p.purpose) == "pay-any-counters":
         # XMage asks how many counters to pay with `getAmount`, which its test player answers
         # from an "X=" choice, and asks nothing when the player has none.

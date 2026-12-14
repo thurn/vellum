@@ -31,7 +31,7 @@ pub static CARD: CardDef = Printed::DauthiVoidwalker
                         zone: Zone::Exile,
                         filter: Filter::All(&[
                             Filter::Owned(&Players::EachOpponent),
-                            Filter::WithCounter(CounterKind::Void),
+                            with_counter(CounterKind::Void),
                         ]),
                     },
                     Prompt::new(Purpose::Choose).most(1),

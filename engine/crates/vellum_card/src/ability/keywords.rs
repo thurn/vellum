@@ -367,8 +367,9 @@ impl Ability {
             .only_if(&IMPENDING)
             .effect(&Effect::RemoveCounters {
                 objects: Objects::This,
-                kind: CounterKind::Time,
+                kind: Some(CounterKind::Time),
                 count: Amount::Fixed(1),
+                up_to: false,
             })
     }
 

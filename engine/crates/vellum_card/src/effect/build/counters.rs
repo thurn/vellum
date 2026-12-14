@@ -49,8 +49,36 @@ pub const fn move_counter(kind: CounterKind, from: Objects, to: Objects) -> Effe
 pub const fn remove_counters(objects: Objects, kind: CounterKind, count: u8) -> Effect {
     Effect::RemoveCounters {
         objects,
+        kind: Some(kind),
+        count: Amount::Fixed(count),
+        up_to: false,
+    }
+}
+
+/// [`Effect::RemoveCounters`] of any kinds: "remove [count] counters from [objects]", the
+/// kinds chosen one counter at a time as Loch Mare's and Flitterwing Nuisance's are.
+pub const fn remove_any_counters(objects: Objects, count: u8) -> Effect {
+    Effect::RemoveCounters {
+        objects,
+        kind: None,
+        count: Amount::Fixed(count),
+        up_to: false,
+    }
+}
+
+/// [`Effect::RemoveCounters`] that may stop early: "remove up to [count] [kind] counters from
+/// [objects]", or of any kinds with no `kind`, as Heartless Act's "Remove up to three counters
+/// from target creature".
+pub const fn remove_up_to_counters(
+    objects: Objects,
+    kind: Option<CounterKind>,
+    count: u8,
+) -> Effect {
+    Effect::RemoveCounters {
+        objects,
         kind,
         count: Amount::Fixed(count),
+        up_to: true,
     }
 }
 

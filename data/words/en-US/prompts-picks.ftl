@@ -113,6 +113,15 @@ prompt-dungeon-option-range = { $name } ({ $fewest }–{ $most } rooms)
 prompt-room =
     .title = Choose a room
 
+# Composed: the recordings show no choice of which kind of counter to remove, as Heartless Act's
+# "Remove up to three counters" and Loch Mare's cost ask. Its options are the kinds of counter on
+# the permanent, each as `prompt-remove-counter-kind-option` names it, and Done where the removal
+# may stop.
+prompt-remove-counter-kind =
+    .title = Remove a counter
+# Composed: an option of `prompt-remove-counter-kind`. `$counter` is the counter's name ("+1/+1").
+prompt-remove-counter-kind-option = { $counter } counter
+
 # Arena: 0VsYGs88NXA 40:00.5, 4NAmeM3Eoj4 32:52.0 ("Choose One" over "Click an option below to
 # select it.", the options of Lion Sash's two halves and of Arena of Glory's exert cost).
 prompt-cost-choice =

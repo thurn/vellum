@@ -169,14 +169,22 @@ pub(super) fn cost_text(cost: &Cost) -> Msg {
                 parts.push(Msg::prompt_candidate_sacrifice_this());
             }
             CostPart::This(CostAction::Discard) => parts.push(Msg::prompt_candidate_discard_this()),
-            CostPart::This(CostAction::RemoveCounter(kind)) => {
+            CostPart::This(CostAction::RemoveCounter(Some(kind))) => {
                 parts.push(Msg::prompt_candidate_remove_counter(kind.name()));
             }
-            CostPart::This(CostAction::RemoveCounters(kind, n)) => {
+            CostPart::This(CostAction::RemoveCounter(None)) => {
+                parts.push(Msg::prompt_candidate_remove_any_counter());
+            }
+            CostPart::This(CostAction::RemoveCounters(Some(kind), n)) => {
                 parts.push(Msg::prompt_candidate_remove_counters(
                     Arg::Number(n.into()),
                     kind.name(),
                 ));
+            }
+            CostPart::This(CostAction::RemoveCounters(None, n)) => {
+                parts.push(Msg::prompt_candidate_remove_any_counters(Arg::Number(
+                    n.into(),
+                )));
             }
             _ => {}
         }

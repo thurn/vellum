@@ -182,6 +182,18 @@ impl Player {
         self.answers(DecisionKind::ChooseObject, Pick::Number { n: n as u64 })
     }
 
+    /// Removes a counter of `kind` next, where an effect or a cost removes counters of any kind
+    /// and the permanent has more than one kind ([`vellum_card::Purpose::RemoveCounterKind`]).
+    /// The engine offers the kinds as numbers in [`CounterKind::ALL`] order.
+    pub const fn removes_counter(self, kind: CounterKind) -> Action {
+        self.answers(DecisionKind::Mode, Pick::Number { n: kind as u64 })
+    }
+
+    /// Stops an "up to" removal of counters before its number is reached.
+    pub const fn stops_removing(self) -> Action {
+        self.answers(DecisionKind::Mode, Pick::Done)
+    }
+
     /// Chooses a color word or a basic land type, as a text-changing effect asks first for the
     /// word it replaces and then for the word to replace it with. The engine offers the words
     /// as numbers in [`TextWord`]'s order.

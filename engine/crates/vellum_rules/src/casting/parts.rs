@@ -46,6 +46,7 @@ mod substitutes;
 
 use substitutes::substitute_options;
 mod player_counters;
+mod removal;
 mod source;
 
 pub(in crate::casting) use eligibility::payable_through;
@@ -137,6 +138,16 @@ fn itself<L: Layout>(entry: &StackEntry<L>) -> L::Slot {
 }
 
 /// The part being paid with objects, and what it does to them.
+/// Whether the casting `c` at [`CastStep::Objects`] is paying a part with objects, rather than
+/// removing counters of any kind from its source ([`removal`]).
+pub(super) fn pays_with_objects<L: Layout>(
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+) -> bool {
+    !removal::paying(t, entry, c)
+}
+
 pub(super) fn part_being_paid<L: Layout>(
     t: &GameTable,
     entry: &StackEntry<L>,
@@ -352,6 +363,14 @@ pub(super) fn pay<L: Layout>(
         };
         match *part {
             CostPart::This(action) if !mana_paid && removes(action) => {}
+            // Counters of any kind ask which kind where the source has more than one.
+            CostPart::This(
+                CostAction::RemoveCounter(None) | CostAction::RemoveCounters(None, _),
+            ) if removal::removes(t, top(s), index)
+                .is_some_and(|n| removal::start(s, c, index, n)) =>
+            {
+                return Ok(());
+            }
             CostPart::This(action) => pay_with_source(s, t, sink, action)?,
             CostPart::Loyalty(n) => {
                 // CR 606.4: "The cost to activate a loyalty ability of a permanent is to put
@@ -484,9 +503,24 @@ pub(super) fn pay_substitutes<L: Layout>(
     pay_mana(s, t, sink, c)
 }
 
-/// Applies an answer to [`CastStep::Objects`]: the object chosen pays, and the part is asked
-/// again until it is paid.
+/// Applies an answer to [`CastStep::Objects`]: the object chosen pays, or the kind of counter
+/// chosen is removed ([`removal`]), and the part is asked again until it is paid.
 pub(super) fn perform<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: Casting<L>,
+    option: Option<Opt<L>>,
+    object: Option<L::Slot>,
+) -> Result<(), Full> {
+    if removal::paying(t, top(s), &c) {
+        return removal::perform(s, t, sink, c, option);
+    }
+    pay_with_object(s, t, sink, c, option, object)
+}
+
+/// Applies an answer to [`CastStep::Objects`] for a part paid with objects.
+fn pay_with_object<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
