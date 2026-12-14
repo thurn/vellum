@@ -310,11 +310,15 @@ pub fn settle(conn: &mut Connection, now: Timestamp) -> Result<Vec<String>> {
 }
 
 /// Refuses closing a regression ticket without a landed fix while the latest tip still lists one
-/// of its checks among its failures under a key that `closer_machine` never ran.
+/// of its checks among its failures under a key that `closer_machine` never ran, unless a newer
+/// landed commit already has a passing result for that check.
 ///
-/// On 2026-12-13 a worker on another machine computed a different input hash for a failing oracle
-/// check, saw it pass there, and closed the regression as not reproducible while the latest tip
-/// still listed the check as failing under the original key.
+/// On 2026-12-13 a worker on another machine computed a different input hash for a failing check on
+/// the same commit, saw it pass there, and closed the regression as not reproducible while the
+/// latest tip still listed the check as failing under the original key. On 2026-12-14 a fix landed
+/// under another ticket while the failing tip's verification round was still running, so workers
+/// who verified the pass on that newer landed commit were refused because the newer commit had not
+/// entered `tips` yet.
 pub fn close_refusal(
     conn: &Connection,
     ticket: &str,
@@ -342,18 +346,18 @@ pub fn close_refusal(
     if active.is_empty() {
         return Ok(None);
     }
-    let latest: Option<(String, String, Option<String>)> = conn
+    let latest: Option<(String, String, String, Option<String>)> = conn
         .query_row(
-            "SELECT commit_sha, state,
+            "SELECT commit_sha, seen, state,
                     coalesce(json_extract(failure, '$.checks'), observed_failures)
              FROM tips
              ORDER BY seen DESC, commit_sha DESC
              LIMIT 1",
             [],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
         )
         .optional()?;
-    let Some((commit, state, Some(checks_json))) = latest else {
+    let Some((commit, tip_seen, state, Some(checks_json))) = latest else {
         return Ok(None);
     };
     if state == "verified" {
@@ -381,6 +385,10 @@ pub fn close_refusal(
             Some((outcome, _)) if outcome == "pass" => {}
             Some((_, machine)) if machine == closer_machine => {}
             other => {
+                if passed_on_newer_landing(conn, key.check.as_str(), platform, &commit, &tip_seen)?
+                {
+                    continue;
+                }
                 let hash = key.hash.as_str();
                 let short = &hash[..hash.len().min(12)];
                 let by = other.map_or_else(|| "unknown machine".to_owned(), |(_, machine)| machine);
@@ -401,6 +409,64 @@ pub fn close_refusal(
     )))
 }
 
+/// Returns whether `check` on `platform` already has a passing result from a landing accepted
+/// after `tip_seen` (excluding `tip_commit` itself).
+///
+/// Covers both commit-linked runs (such as `ignite test` on a newer landed commit recorded in
+/// `candidate_receipts` or `tickets.landed`) and landing-gate runs (`verb = 'land'`, whose
+/// `records.commit_sha` is null) for a ticket that landed after `tip_seen`.
+fn passed_on_newer_landing(
+    conn: &Connection,
+    check: &str,
+    platform: &str,
+    tip_commit: &str,
+    tip_seen: &str,
+) -> Result<bool> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT 1
+         FROM results p
+         JOIN records r ON r.id = p.record
+         WHERE p.check_name = ?1
+           AND p.platform = ?2
+           AND p.outcome = 'pass'
+           AND (
+               (
+                   r.commit_sha IS NOT NULL
+                   AND r.commit_sha != ?3
+                   AND (
+                       EXISTS (
+                           SELECT 1 FROM candidate_receipts cr
+                           WHERE cr.commit_sha = r.commit_sha
+                             AND cr.accepted_at > ?4
+                       )
+                       OR EXISTS (
+                           SELECT 1 FROM tickets t, json_each(t.landed, '$.commits') AS c
+                           WHERE t.landed IS NOT NULL
+                             AND t.landed_at > ?4
+                             AND c.value = r.commit_sha
+                       )
+                   )
+               )
+               OR (
+                   r.verb = 'land'
+                   AND r.ticket IS NOT NULL
+                   AND EXISTS (
+                       SELECT 1 FROM tickets t
+                       WHERE t.id = r.ticket
+                         AND t.landed IS NOT NULL
+                         AND t.landed_at > ?4
+                         AND NOT EXISTS (
+                             SELECT 1 FROM json_each(t.landed, '$.commits') AS c
+                             WHERE c.value = ?3
+                         )
+                   )
+               )
+           )
+         LIMIT 1",
+    )?;
+    Ok(stmt.exists(params![check, platform, tip_commit, tip_seen])?)
+}
+
 /// Refuses a worker close (`ignite close`) if either a landings freeze or an unrun failing tip key
 /// holds `ticket` open.
 pub fn worker_close_refusal(
@@ -415,122 +481,5 @@ pub fn worker_close_refusal(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use ignite_core::ids::{CheckName, Commit, InputHash, MachineId, RecordId};
-    use ignite_core::protocol::Outcome;
-    use ignite_core::protocol::hub::{
-        FoundBy, NewResult, RegressionReport, ResultCost, ResultKey, TipCheckFailures,
-    };
-    use ignite_store::hub::{self, results};
-
-    #[test]
-    fn close_refusal_blocks_closing_regression_under_unrun_tip_key() {
-        let mut conn = hub::open_in_memory().unwrap();
-        let now = Timestamp::parse("2026-12-13T22:00:00Z").unwrap();
-        let tip = Commit::new("f163dc9620000000000000000000000000000000").unwrap();
-        let good = Commit::new("aaaa000000000000000000000000000000000000").unwrap();
-        let check = CheckName::new("oracle:baloth").unwrap();
-        let cygnus_key = ResultKey {
-            check: check.clone(),
-            hash: InputHash::new("0".repeat(64)).unwrap(),
-            platform: None,
-        };
-        let mac_key = ResultKey {
-            check: check.clone(),
-            hash: InputHash::new("2".repeat(64)).unwrap(),
-            platform: None,
-        };
-
-        // Cygnus stores a failure under cygnus_key and records it on the latest tip.
-        results::store(
-            &mut conn,
-            &[NewResult {
-                key: cygnus_key.clone(),
-                outcome: Outcome::Fail,
-                machine: MachineId::new("m-cygnus").unwrap(),
-                record: RecordId(1),
-                output: Some("/cygnus/output.log".to_owned()),
-                tail: Some("scenario failed".to_owned()),
-                cost: ResultCost::default(),
-                areas: Vec::new(),
-                stage: None,
-            }],
-            now,
-        )
-        .unwrap();
-        tips::seen(&conn, tip.as_str(), now).unwrap();
-        tips::note_check_failures(
-            &mut conn,
-            &TipCheckFailures {
-                commit: tip.clone(),
-                checks: vec![cygnus_key.clone()],
-            },
-        )
-        .unwrap();
-
-        // File a regression ticket for oracle:baloth.
-        let report = RegressionReport {
-            check: check.clone(),
-            first_bad: tip.clone(),
-            last_good: good,
-            caused_by: None,
-            output: "scenario failed".to_owned(),
-            suspects: Vec::new(),
-            platform: None,
-            search: None,
-            found_by: FoundBy::TipVerification,
-            detected_at: Some(tip),
-        };
-        let author = crate::upkeep::filing::Author {
-            actor: "m-cygnus",
-            machine: "m-cygnus",
-        };
-        let (ticket, _) =
-            crate::upkeep::regressions::file(&mut conn, author, &report, now).unwrap();
-
-        // m-mac runs the same check under a different key and passes, never running cygnus_key.
-        results::store(
-            &mut conn,
-            &[NewResult {
-                key: mac_key,
-                outcome: Outcome::Pass,
-                machine: MachineId::new("m-mac").unwrap(),
-                record: RecordId(2),
-                output: None,
-                tail: None,
-                cost: ResultCost::default(),
-                areas: Vec::new(),
-                stage: None,
-            }],
-            now,
-        )
-        .unwrap();
-
-        let refusal = close_refusal(&conn, &ticket, "m-mac")
-            .unwrap()
-            .expect("must refuse closing when closer never ran the tip's failing key");
-        assert!(refusal.contains("oracle:baloth"), "{refusal}");
-        assert!(refusal.contains("000000000000"), "{refusal}");
-        assert!(refusal.contains("m-cygnus"), "{refusal}");
-
-        // Once m-mac runs the exact failing key and it passes, closing is allowed.
-        results::store(
-            &mut conn,
-            &[NewResult {
-                key: cygnus_key,
-                outcome: Outcome::Pass,
-                machine: MachineId::new("m-mac").unwrap(),
-                record: RecordId(3),
-                output: None,
-                tail: None,
-                cost: ResultCost::default(),
-                areas: Vec::new(),
-                stage: None,
-            }],
-            now,
-        )
-        .unwrap();
-        assert_eq!(close_refusal(&conn, &ticket, "m-mac").unwrap(), None);
-    }
-}
+#[path = "resolution_tests.rs"]
+mod tests;
