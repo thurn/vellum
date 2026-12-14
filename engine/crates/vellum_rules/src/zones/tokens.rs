@@ -30,7 +30,7 @@ use crate::table::GameTable;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TokenEntry {
     pub tapped: bool,
-    /// Created attacking this player (CR 508.4): never declared, so no attack triggers.
+    /// Created attacking this player (see CR 508.4): never declared, so no attack triggers.
     pub attacking: Option<Seat>,
 }
 

@@ -673,14 +673,12 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         Effect::CreateTokens { arrival, .. } | Effect::CreateCopies { arrival, .. }
             if !arrival.is_none() =>
         {
-            let attacking = arrival.attacking.is_some();
-            let name = [
-                (attacking, "TappedAndAttacking"),
-                (arrival.tapped, "Tapped"),
-            ]
-            .into_iter()
-            .find_map(|(is, name)| is.then_some(name));
-            out.arrival = Some(name.unwrap_or("WithCounters").to_owned());
+            let name = match (arrival.attacking, arrival.tapped) {
+                (Some(_), _) => "TappedAndAttacking",
+                (None, true) => "Tapped",
+                (None, false) => "WithCounters",
+            };
+            out.arrival = Some(name.to_owned());
         }
         Effect::KeepByTypeSacrificeRest { types, .. } => {
             out.keep_categories = Some(types.len());
