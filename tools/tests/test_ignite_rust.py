@@ -205,3 +205,97 @@ def test_clippy_uses_target_rustflags_on_targets_with_config_rustflags() -> None
         )
     )
     assert expected in rust.CLIPPY
+
+
+def test_clippy_build_and_run_scope_to_requested_packages(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import tomllib
+
+    from vellum_tools import paths
+
+    manifest = tomllib.loads((paths.REPO / "ignite/checks/rust.toml").read_text())
+    product = manifest["product"]["clippy"]
+    assert product["dir"] == "engine"
+    assert "{packages}" in str(product["build"])
+    assert "crate-closure" in product["inputs"]
+
+    # Listing emits the package name so Ignite can pass affected packages to the product build.
+    fake_packages = [
+        rust.Package("vellum_kernel", "engine/crates/vellum_kernel", []),
+        rust.Package("vellum_rules", "engine/crates/vellum_rules", []),
+    ]
+    monkeypatch.setattr(rust, "packages", lambda: fake_packages)
+    assert rust.LISTS["clippy"]() == [
+        ignite.Listed("clippy:vellum_kernel", ["crate:vellum_kernel"], "vellum_kernel"),
+        ignite.Listed("clippy:vellum_rules", ["crate:vellum_rules"], "vellum_rules"),
+    ]
+
+    seen: list[tuple[list[str], object]] = []
+
+    def fake_build(
+        command: list[str], **options: object
+    ) -> subprocess.CompletedProcess[str]:
+        seen.append((command, options.get("cwd")))
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(subprocess, "run", fake_build)
+    assert (
+        rust.main(["clippy", "build", "-p", "vellum_kernel", "-p", "vellum_rules"]) == 0
+    )
+    assert seen == [
+        (
+            rust.clippy_command(["-p", "vellum_kernel", "-p", "vellum_rules"]),
+            paths.ENGINE,
+        )
+    ]
+    assert "--workspace" not in seen[0][0]
+    assert seen[0][0][3:7] == ["-p", "vellum_kernel", "-p", "vellum_rules"]
+
+    # Without explicit scope arguments, clippy build still checks the full engine side.
+    seen.clear()
+    assert rust.main(["clippy", "build"]) == 0
+    assert seen == [(rust.CLIPPY, paths.ENGINE)]
+
+    # clippy run scopes Cargo to the requested checks and still fails a package with a warning.
+    warning = {
+        "level": "warning",
+        "message": "unused variable",
+        "rendered": "warning: unused variable\n",
+        "spans": [
+            {
+                "is_primary": True,
+                "file_name": "crates/vellum_rules/src/lib.rs",
+                "line_start": 4,
+            }
+        ],
+    }
+    output: str = "\n".join(
+        [
+            message("compiler-artifact", KERNEL),
+            message("compiler-message", RULES, message=warning),
+            BUILD_FINISHED,
+        ]
+    )
+    run_commands: list[list[str]] = []
+
+    def fake_run(
+        command: list[str], **options: object
+    ) -> subprocess.CompletedProcess[str]:
+        run_commands.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout=output, stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    results = rust.clippy_run(["clippy:vellum_kernel", "clippy:vellum_rules"])
+    assert len(run_commands) == 1
+    assert "--workspace" not in run_commands[0]
+    assert run_commands[0][3:7] == ["-p", "vellum_kernel", "-p", "vellum_rules"]
+    assert results == [
+        ignite.Result("clippy:vellum_kernel", "pass"),
+        ignite.Result(
+            "clippy:vellum_rules",
+            "fail",
+            "warning: unused variable",
+            "engine/crates/vellum_rules/src/lib.rs:4",
+        ),
+    ]

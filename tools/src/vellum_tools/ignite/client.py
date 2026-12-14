@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 import tomllib
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Sequence, Iterable
 from pathlib import Path
 
 from .. import card_files, card_store, paths, set_groups, workspace
@@ -18,7 +18,7 @@ from . import Listed, Result, listed, report
 from .client_build import SHARED_BUILD as SHARED_BUILD
 from .client_build import build, nextest, recordings
 from .rust import CLIENT_CLIPPY as CLIPPY
-from .rust import asked, parse_packages, unformatted
+from .rust import asked, clippy_command, parse_packages, unformatted
 from .rust import clippy_run as run_clippy
 
 WORKSPACE: Path = client_paths.WORKSPACE
@@ -538,14 +538,14 @@ def format_run(checks: list[str]) -> list[Result]:
     return format_results(done.returncode, done.stdout, dirs, chosen)
 
 
-def clippy_build() -> int:
-    return subprocess.run(CLIPPY, cwd=WORKSPACE, check=False).returncode
+def clippy_build(scope: Sequence[str] = ()) -> int:
+    return subprocess.run(
+        clippy_command(scope, client=True), cwd=WORKSPACE, check=False
+    ).returncode
 
 
 def clippy_run(checks: list[str]) -> list[Result]:
-    return run_clippy(
-        checks, command=CLIPPY, workspace=WORKSPACE, family="client-clippy"
-    )
+    return run_clippy(checks, workspace=WORKSPACE, family="client-clippy", client=True)
 
 
 def source_run(checks: list[str]) -> list[Result]:
@@ -655,7 +655,7 @@ LISTS: dict[str, Callable[[], list[Listed]]] = {
         Listed(f"client-format:{n}", [f"{d}/**"]) for n, d in package_dirs().items()
     ],
     "client-clippy": lambda: [
-        Listed(f"client-clippy:{n}", [f"crate:{n}"]) for n in packages()
+        Listed(f"client-clippy:{n}", [f"crate:{n}"], n) for n in packages()
     ],
     "client-windows-build": lambda: [Listed(_windows().CHECK)],
     "client-windows-test": lambda: _windows().test_checks(),
@@ -724,8 +724,8 @@ def dispatch(args: list[str]) -> int:
             return nextest(DEBUG, ["cargo", "nextest", "run", *rest])
         case ["build"]:
             return build()
-        case ["client-clippy", "build"]:
-            return clippy_build()
+        case ["client-clippy", "build", *scope]:
+            return clippy_build(scope)
         case ["client-windows-build", "build"]:
             return _windows().build(WORKSPACE)
         case ["client-frame-trend", "list" | "next"]:

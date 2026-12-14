@@ -2250,5 +2250,10 @@
     "label": "Prebuilding now skips products used only by candidate or nightly families (including the full native desktop client, Windows cross-build, fuzz and exhaust binaries) and lease prebuilds compile only the workspace whose outputs lie beside the ticket's files instead of every workspace. In addition, `client-validation` forces `client-headless` in the gate only for edits to tuning data, `kit_base`, `vellum_inspect`, `vellum_record`, and the validation tools rather than all of `client/**`, so engine tickets that touch an unrelated UI view no longer trigger full `client-headless` builds in `ignite check` and `ignite land`",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`[product.clippy]` and `[product.client-clippy]` accept `{packages}` and `crate-closure`, and both Clippy adapters emit package names on listing lines and pass `-p <pkg>` during `build` and `run`. Landing gates and post-rebase `recheck` replays now run Clippy only on edited packages and their workspace dependents instead of the whole workspace, saving an estimated 70 core-hours a week out of 143 core-hours a week spent on Clippy workspace-typecheck and recheck builds.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

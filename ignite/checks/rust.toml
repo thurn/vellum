@@ -166,8 +166,8 @@ list_needs = ["python-env"]
 always = true
 # A build check: a failure means the code does not type-check, so `green` does not move.
 builds = true
-# `run` executes `cargo clippy --workspace` regardless of `{checks}`, so every check belongs
-# in one tip batch.
+# Running all pending packages in one Cargo invocation avoids repeating Cargo startup and
+# lock overhead across multiple tip batches.
 single_batch = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rust clippy list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust clippy run {checks}"
@@ -304,13 +304,13 @@ outputs = ["target", "engine/target"]
 # every unit's result is kept and the `clippy` family's run replays them (rust.py, `CLIPPY`).
 [product.clippy]
 compiles = true
-build = "uv run --quiet --project tools python -m vellum_tools.ignite.rust clippy build"
+dir = "engine"
+build = "uv run --quiet --project ../tools python -m vellum_tools.ignite.rust clippy build {packages}"
 inputs = [
   "engine/.cargo/config.toml",
   ".cargo/config.toml",
   "rust-toolchain.toml",
-  "engine/crates/**",
-  "engine/cards/**",
+  "crate-closure",
   "Cargo.toml",
   "Cargo.lock",
   "engine/clippy.toml",
@@ -327,6 +327,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/workspace.py",
 ]
 outputs = ["engine/target/clippy"]
 

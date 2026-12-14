@@ -17,7 +17,7 @@ import platform
 import re
 import subprocess
 import sys
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -62,11 +62,8 @@ CLIPPY_FLAGS: str = (
 # Cargo still compiles proc macros, build scripts and their dependencies during Clippy.
 # Skip debuginfo in the lint build. The card build helpers still scan the store once per
 # set crate, so keep their dev-profile optimization.
-CLIPPY: list[str] = [
-    "cargo",
-    "clippy",
-    "--locked",
-    *SCOPE,
+_CLIPPY_PREFIX: list[str] = ["cargo", "clippy", "--locked"]
+_CLIPPY_SUFFIX: list[str] = [
     "--all-targets",
     *paths.own_target_args(Path(CLIPPY_TARGET)),
     "--config",
@@ -74,6 +71,7 @@ CLIPPY: list[str] = [
     "--config",
     "profile.dev.debug=0",
 ]
+CLIPPY: list[str] = [*_CLIPPY_PREFIX, *SCOPE, *_CLIPPY_SUFFIX]
 
 # Client clippy checks workspace targets without codegen, but Cargo still compiles proc-macros,
 # build scripts, and their dependencies (including `game_probe`'s 14-crate tree for
@@ -102,15 +100,25 @@ _CLIENT_CLIPPY_CONFIG: list[str] = [
         for p in ("vellum_card_build", "vellum_card_store", "serde_json")
     ),
 ]
-CLIENT_CLIPPY: list[str] = [
-    "cargo",
-    "clippy",
-    "--locked",
-    *workspace.CLIENT_SCOPE,
+_CLIENT_CLIPPY_SUFFIX: list[str] = [
     "--all-targets",
     *paths.own_target_args(Path(CLIPPY_TARGET)),
     *[arg for setting in _CLIENT_CLIPPY_CONFIG for arg in ("--config", setting)],
 ]
+CLIENT_CLIPPY: list[str] = [
+    *_CLIPPY_PREFIX,
+    *workspace.CLIENT_SCOPE,
+    *_CLIENT_CLIPPY_SUFFIX,
+]
+
+
+def clippy_command(scope: Sequence[str] = (), *, client: bool = False) -> list[str]:
+    """`cargo clippy` for `scope` (Cargo's `-p` or `--workspace --exclude` arguments),
+    or the whole side when `scope` is empty."""
+    selected = list(scope) if scope else (workspace.CLIENT_SCOPE if client else SCOPE)
+    suffix = _CLIENT_CLIPPY_SUFFIX if client else _CLIPPY_SUFFIX
+    return [*_CLIPPY_PREFIX, *selected, *suffix]
+
 
 # Where the `engine-bins` product leaves `vellum_scenario`, relative to `rust/`: it builds in
 # the `test` profile (paths.CLI_BUILD), whose binaries land in target/debug.
@@ -275,20 +283,26 @@ def diagnostic_result(
     return Result(check, "fail", rendered, at)
 
 
-def clippy_build() -> int:
-    return subprocess.run(CLIPPY, cwd=paths.ENGINE, check=False).returncode
+def clippy_build(scope: Sequence[str] = ()) -> int:
+    return subprocess.run(
+        clippy_command(scope), cwd=paths.ENGINE, check=False
+    ).returncode
 
 
 def clippy_run(
     checks: list[str],
     *,
-    command: list[str] = CLIPPY,
+    command: list[str] | None = None,
     workspace: Path = paths.ENGINE,
     family: str = "clippy",
+    client: bool = False,
 ) -> list[Result]:
     wanted = asked(family, checks)
     if not wanted:
         return []
+    if command is None:
+        scope = [arg for name in wanted for arg in ("-p", name)]
+        command = clippy_command(scope, client=client)
     run = subprocess.run(
         [*command, "--message-format=json"],
         cwd=workspace,
@@ -591,7 +605,7 @@ def card_text_run(checks: list[str]) -> list[Result]:
 
 
 LISTS: dict[str, Callable[[], list[Listed]]] = {
-    "clippy": lambda: per_package("clippy", packages()),
+    "clippy": lambda: per_package("clippy", packages(), named=True),
     "rust-format": lambda: [
         Listed(f"rust-format:{p.name}", [p.dir]) for p in packages()
     ],
@@ -613,8 +627,8 @@ RUNS: dict[str, Callable[[list[str]], list[Result]]] = {
 
 def main(args: list[str]) -> int:
     match args:
-        case ["clippy", "build"]:
-            return clippy_build()
+        case ["clippy", "build", *scope]:
+            return clippy_build(scope)
         case [family, "list"] if family in LISTS:
             listed(LISTS[family]())
             return 0

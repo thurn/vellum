@@ -331,6 +331,9 @@
     "tools/tests/test_ignite_rules.py": [
       "ignite/checks/rules.toml"
     ],
+    "tools/tests/test_ignite_rust.py": [
+      "ignite/checks/rust.toml"
+    ],
     "tools/tests/test_ignite_script.py": [
       "engine",
       "ignite/checks/python.toml",

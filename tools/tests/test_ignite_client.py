@@ -18,7 +18,7 @@ import pytest
 
 from vellum_tools import calibration, paths
 from vellum_tools.client import frame_profiles, gate, pack
-from vellum_tools.ignite import RESULTS_ENV, Result
+from vellum_tools.ignite import Listed, RESULTS_ENV, Result
 from vellum_tools.ignite import client as adapter
 from vellum_tools.ignite import client_build, client_validation, client_windows
 
@@ -598,7 +598,10 @@ def test_client_clippy_uses_dedicated_product_and_unoptimized_profile(
     assert product["compiles"] is True
     assert product["dir"] == "client"
     assert product["outputs"] == ["client/target/clippy"]
-    assert str(product["build"]).endswith("client client-clippy build")
+    assert str(product["build"]).endswith("client client-clippy build {packages}")
+    product_inputs = product["inputs"]
+    assert isinstance(product_inputs, list)
+    assert "crate-closure" in product_inputs
 
     family = loaded["family"]["client-clippy"]
     assert family["needs"] == ["python-env", "client-clippy"]
@@ -611,6 +614,12 @@ def test_client_clippy_uses_dedicated_product_and_unoptimized_profile(
     assert "profile.dev.debug=0" in adapter.CLIPPY
     assert 'profile.dev.package."*".opt-level=0' in adapter.CLIPPY
 
+    monkeypatch.setattr(adapter, "packages", lambda: ["kit_scene", "app_client"])
+    assert adapter.LISTS["client-clippy"]() == [
+        Listed("client-clippy:kit_scene", ["crate:kit_scene"], "kit_scene"),
+        Listed("client-clippy:app_client", ["crate:app_client"], "app_client"),
+    ]
+
     seen: list[tuple[list[str], object]] = []
 
     def fake_run(
@@ -622,6 +631,59 @@ def test_client_clippy_uses_dedicated_product_and_unoptimized_profile(
     monkeypatch.setattr(subprocess, "run", fake_run)
     assert adapter.main(["client-clippy", "build"]) == 0
     assert seen == [(adapter.CLIPPY, adapter.WORKSPACE)]
+
+    seen.clear()
+    assert adapter.main(["client-clippy", "build", "-p", "kit_scene"]) == 0
+    assert len(seen) == 1
+    assert "--workspace" not in seen[0][0]
+    assert seen[0][0][3:5] == ["-p", "kit_scene"]
+    assert seen[0][1] == adapter.WORKSPACE
+
+    # client-clippy run scopes Cargo to the requested packages and still fails on warnings.
+    warning = {
+        "level": "warning",
+        "message": "dead code",
+        "rendered": "warning: dead code\n",
+        "spans": [
+            {
+                "is_primary": True,
+                "file_name": "crates/kit_scene/src/lib.rs",
+                "line_start": 12,
+            }
+        ],
+    }
+    output: str = "\n".join(
+        [
+            json.dumps(
+                {
+                    "reason": "compiler-message",
+                    "package_id": "path+file:///w/client/crates/kit_scene#0.1.0",
+                    "message": warning,
+                }
+            ),
+            json.dumps({"reason": "build-finished", "success": True}),
+        ]
+    )
+    run_seen: list[list[str]] = []
+
+    def fake_clippy_run(
+        command: list[str], **options: object
+    ) -> subprocess.CompletedProcess[str]:
+        run_seen.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout=output, stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_clippy_run)
+    results = adapter.clippy_run(["client-clippy:kit_scene"])
+    assert len(run_seen) == 1 and "--workspace" not in run_seen[0]
+    assert run_seen[0][3:5] == ["-p", "kit_scene"]
+    assert results == [
+        Result(
+            "client-clippy:kit_scene",
+            "fail",
+            "warning: dead code",
+            "client/crates/kit_scene/src/lib.rs:12",
+        )
+    ]
 
 
 def test_client_test_keys_hash_runtime_only_data_in_its_readers_alone() -> None:

@@ -248,14 +248,14 @@ outputs = ["target", "client/target"]
 [product.client-clippy]
 compiles = true
 dir = "client"
-build = "uv run --quiet --project ../tools python -m vellum_tools.ignite.client client-clippy build"
+build = "uv run --quiet --project ../tools python -m vellum_tools.ignite.client client-clippy build {packages}"
 inputs = [
   ".cargo/config.toml",
-  "client/**",
+  "client/.cargo/config.toml",
+  "client/*.rs",
+  "crate-closure",
   # The client workspace's root manifest.
   "Cargo.toml",
-  "engine/crates/**",
-  "engine/cards/**",
   "data/client/*.json",
   "data/client/conventions/**",
   "data/client/corpus.txt",
@@ -275,6 +275,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/ignite/client.py",
   "tools/src/vellum_tools/ignite/client_build.py",
+  "tools/src/vellum_tools/workspace.py",
 ]
 outputs = ["client/target/clippy"]
 
@@ -438,8 +439,8 @@ list_needs = ["python-env"]
 always = true
 # A build check: a failure means the code does not type-check, so `green` does not move.
 builds = true
-# `run` executes `cargo clippy --workspace --all-targets` regardless of `{checks}`, so
-# splitting into multiple tip batches repeated the ~35 s warm run 9-10 times on Windows.
+# Running all pending packages in one Cargo invocation avoids repeating Cargo startup and
+# lock overhead across multiple tip batches.
 single_batch = true
 always_when = [
   "client/**",
