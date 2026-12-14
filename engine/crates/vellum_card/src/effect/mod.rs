@@ -58,8 +58,8 @@ pub use keyword::KeywordEffect;
 pub use operands::Operands;
 pub use reference::{Objects, Players, Recipients};
 pub use stack::{StackEffect, TargetChange};
-pub(crate) use terms::INTO_HAND;
 pub use tally::{Span, Tally};
+pub(crate) use terms::INTO_HAND;
 pub use terms::{
     Attacking, CastFace, CastTerms, CopyChange, CopyException, ExileMatch, Found, LibraryOrder,
     LibraryPosition, LibraryRest, PermitStatus, PreventSide, Prevention, PutOnto, Regeneration,
