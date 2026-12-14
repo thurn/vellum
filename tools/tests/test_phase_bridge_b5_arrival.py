@@ -28,7 +28,9 @@ def execute(name: str, index: int = 0) -> Json:
     return found
 
 
-def read(node: object, description: str, build: Build | None = None) -> tuple[str, Build]:
+def read(
+    node: object, description: str, build: Build | None = None
+) -> tuple[str, Build]:
     build = build or Build()
     build.description = description
     result = effects.effect(Node(node, "effect"), build, None)
@@ -52,7 +54,9 @@ def test_target_opponent_creates_a_tapped_treasure() -> None:
     sub = upkeep["sub_ability"]
     assert isinstance(sub, dict)
     result, build = read(sub["effect"], description)
-    assert result == "create_tapped_tokens(Players::Target(SpecIx::new(0)), &TREASURE, 1)"
+    assert (
+        result == "create_tapped_tokens(Players::Target(SpecIx::new(0)), &TREASURE, 1)"
+    )
     assert build.targets == ["TargetSpec::opponent()"]
 
 
@@ -97,7 +101,9 @@ def test_flamerush_riders_copy_arrives_tapped_and_attacking_from_its_wording() -
 def test_thousand_faced_shadows_flags_say_attacking() -> None:
     node = execute("Thousand-Faced Shadow")["effect"]
     assert isinstance(node, dict)
-    assert b5_arrival.copy_arrival(True, True, "") == "Arrival::attacking(each_opponent())"
+    assert (
+        b5_arrival.copy_arrival(True, True, "") == "Arrival::attacking(each_opponent())"
+    )
 
 
 def test_a_copy_said_tapped_in_other_words_is_rejected() -> None:

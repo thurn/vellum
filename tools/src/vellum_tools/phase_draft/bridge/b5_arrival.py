@@ -40,13 +40,19 @@ ATTACKING_PHRASES = ("and that's tapped and attacking", "that's tapped and attac
 def flag(code: Node, key: str) -> bool:
     value = code.take(key, False)
     if type(value) is not bool:
-        raise Unsupported(f"{code.path}.{key}: expected a boolean", code.field_kind(key))
+        raise Unsupported(
+            f"{code.path}.{key}: expected a boolean", code.field_kind(key)
+        )
     return value
 
 
 def defenders(build: Build) -> str:
     """Whom tokens that arrive attacking attack: "that player" or any opponent."""
-    return "that_player()" if "attacking that player" in build.description else "each_opponent()"
+    return (
+        "that_player()"
+        if "attacking that player" in build.description
+        else "each_opponent()"
+    )
 
 
 def owner(value: object, build: Build) -> str:
@@ -68,7 +74,10 @@ def owner(value: object, build: Build) -> str:
             return f"Players::Target(SpecIx::new({ix}))"
         if "each opponent creates" in description:
             return "each_opponent()"
-        raise Unsupported("Token.owner: an opponent the description does not name", "Token.owner:Typed")
+        raise Unsupported(
+            "Token.owner: an opponent the description does not name",
+            "Token.owner:Typed",
+        )
     if kind == "ParentTargetController" and "its controller creates" in description:
         node.finish()
         return f"controller_of(nth_target({build.parent_target()}))"
@@ -80,7 +89,9 @@ def token(code: Node, build: Build) -> str:
     token."""
     name = code.take("name")
     if not isinstance(name, str) or name not in PREDEFINED:
-        raise Unsupported(f"Token.name: no predefined token {name!r}", "effect:Token.name")
+        raise Unsupported(
+            f"Token.name: no predefined token {name!r}", "effect:Token.name"
+        )
     static, types = PREDEFINED[name]
     for key, expected in (
         ("power", ZERO),
@@ -98,7 +109,9 @@ def token(code: Node, build: Build) -> str:
     if f"&{static}" not in build.creating:
         build.creating.append(f"&{static}")
     if attacking:
-        return f"create_attacking_tokens({player}, &{static}, {count}, {defenders(build)})"
+        return (
+            f"create_attacking_tokens({player}, &{static}, {count}, {defenders(build)})"
+        )
     if tapped:
         return f"create_tapped_tokens({player}, &{static}, {count})"
     return f"create_tokens({player}, &{static}, {count})"
@@ -108,13 +121,18 @@ def copy_arrival(tapped: bool, attacking: bool, description: str) -> str:
     """The `Arrival` of a token copy, from Phase's flags or the whitelisted wording."""
     said = any(phrase in description for phrase in ATTACKING_PHRASES)
     if attacking or said:
-        whom = "that_player()" if "attacking that player" in description else "each_opponent()"
+        whom = (
+            "that_player()"
+            if "attacking that player" in description
+            else "each_opponent()"
+        )
         return f"Arrival::attacking({whom})"
     if tapped:
         return "Arrival::TAPPED"
     if "tapped" in description:
         raise Unsupported(
-            "CopyTokenOf: the description says tapped in a way not read", "CopyTokenOf.tapped"
+            "CopyTokenOf: the description says tapped in a way not read",
+            "CopyTokenOf.tapped",
         )
     return "Arrival::NONE"
 
