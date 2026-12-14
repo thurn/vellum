@@ -243,6 +243,36 @@ pub enum Filter {
         what: &'static Recipients,
         only: bool,
     },
+    /// A modified permanent ([CR 700.9]): "A permanent is modified if it has one or more
+    /// counters on it (see rule 122), if it is equipped (see rule 301.5), or if it is enchanted
+    /// by an Aura that is controlled by that permanent's controller (see rule 303.4)." Ambitious
+    /// Assault's "If you control a modified creature" and Kodama of the West Tree's "Modified
+    /// creatures you control". It is [`with_any_counter`], [`Filter::Equipped`] or
+    /// `Filter::Enchanted { ours: true }`. A card in any other zone than the battlefield never
+    /// passes.
+    ///
+    /// [CR 700.9]: https://yawgatog.com/resources/magic-rules/#R7009
+    Modified,
+    /// An equipped permanent: at least one Equipment is attached to it ([CR 301.5a]): "an
+    /// Equipment that's attached to a creature is said to equip that creature." Armory
+    /// Veteran's and Dwarfhold Champion's "as long as this creature is equipped". An Equipment
+    /// counts as long as the layers leave it the subtype, so one that stops being an Equipment
+    /// stops equipping.
+    ///
+    /// [CR 301.5a]: https://yawgatog.com/resources/magic-rules/#R3015a
+    Equipped,
+    /// A permanent enchanted by an Aura ([CR 303.4]); with `ours`, by an Aura its own
+    /// controller controls, as "modified" asks and Killian, Decisive Mentor's "enchanted by an
+    /// Aura you control" says. Without it, any Aura: "enchanted creature".
+    ///
+    /// [CR 303.4]: https://yawgatog.com/resources/magic-rules/#R3034
+    Enchanted { ours: bool },
+    /// A multicolored object ([CR 105.2b]): "A multicolored object is two or more of the five
+    /// colors." Read of its colors as [`Filter::Colored`] is. Glass of the Guildpact's
+    /// "Multicolored creatures you control", Guildpact Greenwalker and Maze Abomination.
+    ///
+    /// [CR 105.2b]: https://yawgatog.com/resources/magic-rules/#R1052b
+    Multicolored,
 }
 
 mod queries;

@@ -40,6 +40,10 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
         | Filter::Targets { .. }
         | Filter::Not(_)
         | Filter::AnyOf(_)

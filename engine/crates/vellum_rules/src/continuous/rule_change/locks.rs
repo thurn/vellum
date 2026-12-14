@@ -291,6 +291,10 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
         | Filter::ManaCostIs(_)
         | Filter::InZone(_)
         | Filter::Attacking

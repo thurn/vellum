@@ -1,0 +1,4 @@
+# Modified (CR 700.9) and multicolored (CR 105.2b) filters: Kodama of the West Tree gives
+# modified creatures trample, Glass of the Guildpact pumps multicolored ones, and Leonin
+# Scimitar equips a creature.
+cards = ["Kodama of the West Tree", "Glass of the Guildpact", "Leonin Scimitar"]

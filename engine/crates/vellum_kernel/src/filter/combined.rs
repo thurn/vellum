@@ -1,9 +1,9 @@
 //! The arms of [`Filter`]'s evaluator that are read out of line: filters made of other filters
 //! and the filters of a few mechanics, moved here so the parent module's match stays small.
 //!
-//! Implements: CR 115.9b, CR 115.9c
+//! Implements: CR 115.9b, CR 115.9c, CR 700.9
 
-use vellum_card::{Objects, Recipients, Stat, Words};
+use vellum_card::{Objects, Recipients, Stat, Subtype, Words};
 
 use super::{Evaluate, Filter, is_for};
 use crate::ids::{Seat, SlotId as _};
@@ -83,6 +83,9 @@ pub(super) fn combined<L: Layout>(
         Filter::Chosen(kind) => crate::chosen::ChosenValue::<L>::of_x(kind, x)
             .is_some_and(|value| has_chosen(s, t, slot, value)),
         Filter::Targets { what, only } => spell_targets(s, t, slot, what, only, you, words, x),
+        Filter::Modified => modified(s, t, slot),
+        Filter::Equipped => attached(s, t, slot, Subtype::Equipment, false),
+        Filter::Enchanted { ours } => attached(s, t, slot, Subtype::Aura, ours),
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
@@ -90,6 +93,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::Colored
+        | Filter::Multicolored
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::Attacking
@@ -245,6 +249,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         Filter::ColorWords(colors) => so_far.colors.intersects(colors.read(words)),
         Filter::Colorless => so_far.colors.is_empty(),
         Filter::Colored => !so_far.colors.is_empty(),
+        Filter::Multicolored => so_far.colors.is_multicolored(),
         Filter::Not(f) => !passes(f),
         Filter::All(fs) => fs.iter().all(passes),
         Filter::AnyOf(fs) => fs.iter().any(passes),
@@ -271,11 +276,55 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)
         | Filter::InZone(_) => filter.matches(s, t, slot, you, words),
     }
+}
+
+/// Whether the permanent in `slot` is modified ([CR 700.9]): "A permanent is modified if it
+/// has one or more counters on it (see rule 122), if it is equipped (see rule 301.5), or if it
+/// is enchanted by an Aura that is controlled by that permanent's controller (see rule
+/// 303.4)." A card in any other zone is no permanent, so it is never modified.
+///
+/// [CR 700.9]: https://yawgatog.com/resources/magic-rules/#R7009
+#[cold]
+#[inline(never)]
+fn modified<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    s.object(slot).on_battlefield()
+        && (s.counters(slot).any()
+            || attached(s, t, slot, Subtype::Equipment, false)
+            || attached(s, t, slot, Subtype::Aura, true))
+}
+
+/// Whether a permanent with `subtype`, as the layers left its subtypes, is attached to the
+/// permanent in `slot`: an Equipment for "equipped" (see CR 301.5a: "an Equipment that's
+/// attached to a creature is said to equip that creature"), an Aura for "enchanted" (see
+/// CR 303.4: "An Aura ... is attached to an object or player"). With `ours`, only one its
+/// controller controls counts. Nothing lists what is attached to a permanent, so this scans the
+/// battlefield; only these filters ask it.
+#[cold]
+#[inline(never)]
+fn attached<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    subtype: Subtype,
+    ours: bool,
+) -> bool {
+    if !s.object(slot).on_battlefield() {
+        return false;
+    }
+    let has = t.subtypes().has(subtype);
+    s.battlefield().iter().any(|&other| {
+        s.object(other).attached_to() == Some(slot)
+            && has.of(s.derived(other).subtypes)
+            && (!ours || s.controller(other) == s.controller(slot))
+    })
 }
 
 /// Whether the object in `slot` has the chosen `value` (see [CR 607.2d]): "The second ability

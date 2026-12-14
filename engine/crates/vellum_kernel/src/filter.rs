@@ -136,6 +136,8 @@ impl Evaluate for Filter {
             // card with devoid is colorless wherever it is.
             Filter::Colorless => s.colors(t, slot).is_empty(),
             Filter::Colored => !s.colors(t, slot).is_empty(),
+            // See CR 105.2b: "A multicolored object is two or more of the five colors."
+            Filter::Multicolored => s.colors(t, slot).is_multicolored(),
             // See CR 108.4a: a card that is no permanent or spell has no controller, and "its
             // owner" is used instead, which is what the query answers ([`State::controller`]).
             // A card in a shared library or graveyard has no owner and is each player's, as
@@ -201,6 +203,9 @@ impl Evaluate for Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
             | Filter::Chosen(_)
             | Filter::Targets { .. } => combined(self, s, t, slot, you, words, x),
         }
@@ -326,6 +331,13 @@ fn matches_printed(
                 .union(back.map_or(Keywords::NONE, |f| f.keywords));
             keywords.define_colors(combined).is_empty() == matches!(filter, Filter::Colorless)
         }
+        Filter::Multicolored => {
+            let combined = front.colors.union(back.map_or(Colors::NONE, |f| f.colors));
+            let keywords = front
+                .keywords
+                .union(back.map_or(Keywords::NONE, |f| f.keywords));
+            keywords.define_colors(combined).is_multicolored()
+        }
         Filter::Whose(players) | Filter::Owned(players) => is_for(players, owner, owner),
         Filter::Stat { stat, cmp, value } => {
             let have = match stat {
@@ -361,6 +373,9 @@ fn matches_printed(
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
         // A card that is no spell on the stack targets nothing.
         | Filter::Targets { .. }
         | Filter::InZone(_) => false,
@@ -502,6 +517,10 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
         | Filter::Targets { .. }
         | Filter::InZone(_) => 0,
     }

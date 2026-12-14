@@ -15,6 +15,7 @@ mod alternatives;
 mod card_types;
 mod combat;
 mod divided;
+mod modified;
 mod stat;
 mod target;
 mod targets;
@@ -334,6 +335,10 @@ impl Ctx {
             }
             Filter::FaceDown => noun.adjectives.push("face-down".to_owned()),
             Filter::Saddled => noun.adjectives.push("saddled".to_owned()),
+            Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored => modified::add(noun, filter),
             Filter::Targets { what, only } => self.add_targets(noun, *what, only),
             // "With mana cost {0} or {1}", as Urza's Saga says.
             Filter::ManaCostIs(costs) => {
@@ -447,6 +452,10 @@ impl Ctx {
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::SameNameAs(_)
             | Filter::Chosen(_)
             | Filter::Targets { .. }

@@ -145,6 +145,13 @@ bitset! {
 }
 
 impl Colors {
+    /// Whether it has two or more members: a multicolored object's colors
+    /// ([CR 105.2b](https://yawgatog.com/resources/magic-rules/#R1052b)): "A multicolored object
+    /// is two or more of the five colors."
+    pub const fn is_multicolored(self) -> bool {
+        self.0 & self.0.wrapping_sub(1) != 0
+    }
+
     /// Each of the five colors alone, in the rules' order
     /// ([CR 105.1](https://yawgatog.com/resources/magic-rules/#R1051)): "There are five colors
     /// in the Magic game: white, blue, black, red, and green." The one list a choice of a color
