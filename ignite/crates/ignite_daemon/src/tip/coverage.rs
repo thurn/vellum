@@ -279,7 +279,8 @@ impl<'a> Scope<'a> {
         tip: &Commit,
         checks: &[TipCheck],
     ) -> Result<HashSet<ResultKey>> {
-        if self.only.is_some() || ctx.config.effective_candidate().is_some() {
+        // A candidate with family shares on confirms its exceptions with the hub instead.
+        if self.only.is_some() || ctx.config.family_shares() {
             return Ok(HashSet::new());
         }
         budget_after(
@@ -599,12 +600,24 @@ pub(super) fn budget_after<'a>(
     tip: &Commit,
     checks: impl Iterator<Item = &'a TipCheck>,
 ) -> Result<HashSet<ResultKey>> {
-    let platforms: BTreeSet<_> = checks.filter_map(|check| check.key.platform).collect();
-    if platforms.is_empty() {
+    // In a candidate only the portable verifier runs the portable checks, so the other
+    // verifiers learn from the shared decision which of them wait until after promotion.
+    let candidate = ctx.config.effective_candidate().is_some();
+    let mut portable = false;
+    let platforms: BTreeSet<_> = checks
+        .filter_map(|check| {
+            portable |= check.key.platform.is_none();
+            check.key.platform
+        })
+        .collect();
+    if platforms.is_empty() && !(candidate && portable) {
         return Ok(HashSet::new());
     }
     let mut selection = ctx.hub.tip_selection(tip)?;
     let mut after = HashSet::new();
+    if candidate && let Some(plan) = &mut selection {
+        after.extend(std::mem::take(&mut plan.portable.after));
+    }
     for os in platforms {
         if let Some(keys) = selection.as_mut().and_then(|plan| plan.native.remove(&os)) {
             after.extend(keys);

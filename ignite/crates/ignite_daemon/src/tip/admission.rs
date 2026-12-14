@@ -320,6 +320,7 @@ impl TipVerifier {
             rate: budget.rate,
             forced: count(plan.recheck.len()),
             within: count(plan.queued.len()),
+            after: count(plan.nightly.len()),
             ..RoundBudget::default()
         };
         if asked.is_empty() {

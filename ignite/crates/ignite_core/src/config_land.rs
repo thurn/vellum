@@ -73,6 +73,10 @@ pub struct Candidate {
     pub revert_first: bool,
     /// Override the machine that verifies a particular platform.
     pub canonical_hosts: BTreeMap<Os, String>,
+    /// Give each canonical host its own share of `budget_cpu_minutes`, in proportion to the
+    /// measured cost of the checks it last asked to run, instead of one number that the first
+    /// host to reserve can spend alone. Off keeps the single shared allowance.
+    pub platform_shares: bool,
 }
 
 impl Default for Candidate {
@@ -84,6 +88,7 @@ impl Default for Candidate {
             budget_cpu_minutes: 180,
             revert_first: false,
             canonical_hosts: BTreeMap::new(),
+            platform_shares: false,
         }
     }
 }

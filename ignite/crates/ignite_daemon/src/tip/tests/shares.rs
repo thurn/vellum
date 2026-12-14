@@ -90,3 +90,56 @@ fn a_recent_nightly_failure_outranks_a_full_family_share_but_still_costs_cpu() {
         }
     }
 }
+
+/// While family shares are off, a candidate requires before promotion only what the tip budget
+/// selects, and leaves the rest until after `master` moves, as rounds did before candidates.
+#[test]
+fn without_family_shares_a_candidate_runs_the_checks_past_the_tip_budget_after_promotion() {
+    use crate::checks::Scoring;
+    use ignite_core::budget::DEFAULT_TIP_RATE;
+    use ignite_store::hub::candidate_round;
+
+    let world = World::new();
+    let tip = commit("bbbb001");
+    world.land(&tip);
+    world.work.add_landing("tk.1", &[tip.as_str()], &["src/a"]);
+    let (mut ctx, mut verifier, db) = shared::shared(&world);
+    // 250 billion at the default rate: two checks of 100 billion fit, the other two do not.
+    ctx.config.tip.seconds = 250.0 / DEFAULT_TIP_RATE;
+    *world.work.scoring.lock().unwrap() = Some(Scoring {
+        areas: vec!["src".to_owned()],
+        checks: vec![
+            budget::scored("unit:a", 9),
+            budget::scored("unit:b", 6),
+            budget::scored("unit:c", 1),
+            budget::scored("unit:d", 0),
+        ],
+    });
+    let listed = ['a', 'b', 'c', 'd'].map(|c| check(&c.to_string(), c));
+    world.work.set_checks(&tip, listed.to_vec());
+    assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+
+    assert_eq!(verifier.verify(&ctx, &tip).unwrap(), TipOutcome::Verified);
+    assert_eq!(world.master(), tip);
+    let mut before: Vec<_> = world
+        .work
+        .pre_move
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|(_, before)| *before)
+        .map(|(name, _)| name.clone())
+        .collect();
+    before.sort();
+    assert_eq!(before, ["unit:a", "unit:b"].map(name));
+    // Only the two checks within the tip budget were charged to the candidate's allowance.
+    let reserved = candidate_round::status(&db.lock().unwrap())
+        .unwrap()
+        .unwrap()
+        .reserved_cpu_s;
+    let check_s = 100.0 / ignite_core::score::BILLIONS_PER_CPU_SECOND;
+    assert!((reserved - 2.0 * check_s).abs() < 1e-6, "{reserved}");
+    // The other two ran once `master` had moved.
+    let ran: usize = world.work.runs().iter().map(|run| run.2.len()).sum();
+    assert_eq!(ran, 4);
+}

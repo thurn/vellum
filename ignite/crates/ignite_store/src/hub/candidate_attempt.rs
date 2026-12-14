@@ -31,6 +31,8 @@ impl State {
         // A new attempt pays again for any checks still missing. Cached hits
         // cost nothing and duplicate requests within one attempt remain idempotent.
         self.reserved.remove(&platform);
+        let spent = self.reserved_by.get(&platform).copied().unwrap_or_default();
+        self.attempt_base.insert(platform, spent);
         Ok(serial)
     }
 
@@ -128,26 +130,6 @@ impl State {
 }
 
 impl State {
-    /// Reservations predict the cost of work still in flight. A cold build can
-    /// exceed that estimate. Before admitting more work, use actual CPU already
-    /// consumed as a lower bound, including probes of other commits in the round.
-    pub(super) fn observe_costs(&mut self, conn: &Connection) -> Result<()> {
-        let Some(last) = self.last_record else {
-            return Ok(());
-        };
-        let (end, seconds): (i64, f64) = conn.query_row(
-            "SELECT coalesce(max(id),?1),coalesce(sum(cpu_s) FILTER(
-                WHERE class='tip' AND verb IN ('tip','build') AND machine NOT LIKE 'cloud-%'
-            ),0.0) FROM records WHERE id>?1",
-            [last],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )?;
-        self.last_record = Some(end);
-        self.measured_cpu_s += seconds;
-        self.status.reserved_cpu_s = self.status.reserved_cpu_s.max(self.measured_cpu_s);
-        Ok(())
-    }
-
     pub(super) fn reserve_probe(
         &mut self,
         conn: &Connection,
@@ -172,7 +154,8 @@ impl State {
         }
         #[allow(clippy::cast_precision_loss)]
         let limit = self.status.policy.candidate.budget_cpu_minutes as f64 * 60.0;
-        if self.status.reserved_cpu_s + seconds > limit {
+        let spent = self.reserved_by.get(&platform).copied().unwrap_or_default();
+        if self.status.reserved_cpu_s + seconds > limit || spent + seconds > self.share(platform) {
             let reason = format!(
                 "the next probe needs {seconds:.1} CPU seconds beyond the remaining allowance"
             );
@@ -183,6 +166,7 @@ impl State {
             })
         } else {
             self.status.reserved_cpu_s += seconds;
+            *self.reserved_by.entry(platform).or_default() += seconds;
             Ok(super::Reply {
                 admitted: checks.len(),
                 ..super::Reply::default()

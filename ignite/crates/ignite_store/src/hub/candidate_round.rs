@@ -33,6 +33,8 @@ mod defer;
 mod harness;
 #[path = "candidate_retry.rs"]
 mod retry;
+#[path = "candidate_shares.rs"]
+mod shares;
 use retry::BudgetRetry;
 #[path = "candidate_witnesses.rs"]
 mod witnesses;
@@ -69,6 +71,18 @@ struct State {
     /// The last pin that stopped only because the CPU budget ran out, and how many checks
     /// it left without a verdict. See [`State::settle`].
     budget_retry: Option<BudgetRetry>,
+    /// This pin's reservations per platform, in CPU seconds at the platform's price.
+    reserved_by: BTreeMap<Os, f64>,
+    /// The verifiers' own estimates for the checks admitted on this pin, before pricing.
+    estimated_by: BTreeMap<Os, f64>,
+    /// CPU seconds the records show each canonical host spent on this pin.
+    measured_by: BTreeMap<Os, f64>,
+    /// `reserved_by` when each platform's current attempt began.
+    attempt_base: BTreeMap<Os, f64>,
+    /// The priced cost of the checks each platform last asked for. Kept across pins.
+    demand: BTreeMap<Os, f64>,
+    /// Measured CPU seconds per estimated CPU second, per platform. Kept across pins.
+    prices: BTreeMap<Os, f64>,
 }
 
 /// Preserve the original acceptance time for staging landings that predate receipts.
@@ -338,11 +352,9 @@ impl State {
                 self.uncached_passes.clear();
                 self.attempts.clear();
                 if self.retry_platform.is_none() {
-                    self.reserved.clear();
-                    s.reserved_cpu_s = 0.0;
-                    self.measured_cpu_s = 0.0;
-                    self.last_record = Some(attempt::latest_record(conn)?);
+                    self.reset_allowance(conn)?;
                 }
+                let s = &mut self.status;
                 *s = Status {
                     policy: s.policy.clone(),
                     pinned: Some(commit.clone()),
@@ -419,37 +431,6 @@ impl State {
         )?;
         Ok(())
     }
-
-    fn reserve(&mut self, platform: Os, checks: &[(CheckName, f64)]) -> Result<Reply> {
-        #[allow(clippy::cast_precision_loss)]
-        let limit = self.status.policy.candidate.budget_cpu_minutes as f64 * 60.0;
-        // On a retry the cache may have filled in some of the old misses. A
-        // different check of equal cost must still pay for its own reservation.
-        let reserved = self.reserved.entry(platform).or_default();
-        let mut reply = Reply::default();
-        for (name, cpu_s) in checks {
-            if !cpu_s.is_finite() || *cpu_s < 0.0 {
-                return Err(StoreError::Rejected(
-                    "invalid candidate CPU reservation".into(),
-                ));
-            }
-            if !reserved.contains(name) {
-                let available = (limit - self.status.reserved_cpu_s).max(0.0);
-                if *cpu_s > available {
-                    let reason = format!(
-                        "{name} on {platform} needs {cpu_s:.1} CPU seconds with {available:.1} left"
-                    );
-                    self.status.blocked = Some(reason.clone());
-                    reply.shortfall = Some(reason);
-                    break;
-                }
-                reserved.insert(name.clone());
-                self.status.reserved_cpu_s += cpu_s;
-            }
-            reply.admitted += 1;
-        }
-        Ok(reply)
-    }
 }
 
 pub fn apply_by(
@@ -489,7 +470,13 @@ fn execute(
     }
     let mut state = prior.clone();
     state.status.policy = policy;
-    if matches!(command, Command::Probe { .. } | Command::Reserve { .. }) {
+    if matches!(
+        command,
+        Command::Probe { .. }
+            | Command::Reserve { .. }
+            | Command::Finished { .. }
+            | Command::Blocked { .. }
+    ) {
         state.observe_costs(&tx)?;
     }
     let mut reply = dispatch(&tx, &mut state, machine, command, now)?;
@@ -744,6 +731,7 @@ fn record(
                     state.broken = Some(commit.clone());
                 }
                 state.status.completed.insert(*platform);
+                state.settle_costs(*platform);
                 state.settle();
             }
         }

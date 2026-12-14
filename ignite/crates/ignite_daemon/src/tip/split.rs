@@ -268,6 +268,58 @@ impl TipVerifier {
         }
     }
 
+    /// While `gate.family_shares` is off, a candidate requires before promotion only what a tip
+    /// round required before candidates existed: the checks the tip budget selects, and those it
+    /// always forces. The rest move to `plan.nightly`, which the round leaves until after
+    /// `master` moves, as it did before candidates.
+    ///
+    /// On 2026-12-13 a candidate required every uncached check on both platforms. On cygnus that
+    /// was 41,577 Linux checks, about 36 CPU-hours, which the tip budget had always left until
+    /// after promotion, against an allowance of 180 CPU minutes for the whole candidate, so no
+    /// candidate could promote for more than ten hours. Family shares will move such checks to
+    /// a nightly stage instead, and until they are on this keeps the earlier bar.
+    ///
+    /// The split is the one the verifiers share at the candidate (see [`TipVerifier::split`]).
+    /// Its first verifier fixes the decision for the portable checks, so it also scores the
+    /// uncached portable checks that only the portable verifier runs. Otherwise the macOS
+    /// verifier, which runs none of them, would fix an empty decision that made every portable
+    /// check required.
+    pub(super) fn defer_past_tip_budget<'a>(
+        &self,
+        ctx: &Context,
+        (last, tip): (&Commit, &Commit),
+        (checks, verdicts): (&'a [TipCheck], &HashMap<ResultKey, TipRun>),
+        plan: &mut RunPlan<'a>,
+        (scope, regressions, unlisted, held): (&Scope<'_>, &HashSet<CheckName>, &[Unlisted], bool),
+    ) -> Result<()> {
+        let mut decided = RunPlan {
+            nightly: Vec::new(),
+            queued: plan.queued.clone(),
+            recheck: plan.recheck.clone(),
+        };
+        decided.queued.extend(checks.iter().filter(|c| {
+            c.key.platform.is_none() && !c.runnable && c.reuse && !verdicts.contains_key(&c.key)
+        }));
+        let legacy = self.split(
+            ctx,
+            last,
+            tip,
+            &decided,
+            scope,
+            regressions,
+            unlisted,
+            held,
+            None,
+        )?;
+        plan.nightly.extend(plan.queued.extract_if(.., |c| {
+            legacy.is_after(c)
+                && budget_eligible(c, regressions)
+                && !c.witness()
+                && !self.displaced_catches.contains(&c.check)
+        }));
+        Ok(())
+    }
+
     /// Runs the checks past the budget once `master` has moved, and reports a failure among
     /// them as a regression. A newer `staging` tip ends this at the next family or batch, even
     /// with batches under way, so that the tip loop moves on to the round that can move

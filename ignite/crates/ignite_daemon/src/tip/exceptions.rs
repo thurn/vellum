@@ -119,3 +119,27 @@ pub(super) fn regression_passes(
         .map(|check| check.key.clone())
         .collect()
 }
+
+/// The checks with an open regression ticket, and those a landing retired as deleted. A retired
+/// check is not a regression a failure here would be filed under, but this round's listing
+/// settles whether it was deleted (see `promotion::regression_listings`). A candidate cannot
+/// decide without the list, so only a round outside one goes on when the hub cannot give it.
+pub(super) fn open_regressions(
+    ctx: &Context,
+    shared: bool,
+) -> ignite_core::traits::Result<(HashSet<CheckName>, HashSet<CheckName>)> {
+    let open = ctx.hub.open_regressions();
+    let (retiring, open): (Vec<_>, Vec<_>) = (if shared {
+        open?
+    } else {
+        open.unwrap_or_default()
+    })
+    .into_iter()
+    .partition(|regression| regression.retiring);
+    let names = |list: Vec<ignite_core::protocol::hub::OpenRegression>| {
+        list.into_iter()
+            .map(|regression| regression.check)
+            .collect()
+    };
+    Ok((names(open), names(retiring)))
+}

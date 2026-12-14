@@ -118,25 +118,7 @@ impl TipVerifier {
         listing.append(other);
         self.record_preflight(ctx, &listing);
         require_running()?;
-        // A check a landing retired as deleted is not a regression a failure here would be filed
-        // under, but this round's listing settles whether it was deleted (see
-        // `promotion::regression_listings`).
-        let open = ctx.hub.open_regressions();
-        let (retiring, open): (Vec<_>, Vec<_>) = (if shared {
-            open?
-        } else {
-            open.unwrap_or_default()
-        })
-        .into_iter()
-        .partition(|regression| regression.retiring);
-        let mut regressions: HashSet<CheckName> = open
-            .into_iter()
-            .map(|regression| regression.check)
-            .collect();
-        let retiring: HashSet<CheckName> = retiring
-            .into_iter()
-            .map(|regression| regression.check)
-            .collect();
+        let (mut regressions, retiring) = super::exceptions::open_regressions(ctx, shared)?;
         let covered_by = self.work.covered_by();
         let potentially_covered: HashSet<_> = listing
             .checks
@@ -201,6 +183,11 @@ impl TipVerifier {
         // While `master` is held back, a check counts as stale sooner (see `HELD_STALE_S`).
         // A round verifying an ancestor of a failed tip never counts as held.
         let held_now = failed_descendant.is_none() && self.master_held(ctx, last, tip);
+        if shared && !ctx.config.family_shares() {
+            let legacy = (scope, &regressions, &unlisted[..], held_now);
+            let known = (&checks[..], &verdicts);
+            self.defer_past_tip_budget(ctx, (last, tip), known, &mut plan, legacy)?;
+        }
         let (admitted, shortfall) = self.admit(ctx, last, tip, &mut plan)?;
         exhausted = exhausted.or(shortfall);
         let split = self.split(
@@ -468,6 +455,8 @@ impl TipVerifier {
         let now = ctx.clock.now();
         // The checks only another platform's machines can run, with their families.
         let mut elsewhere: BTreeMap<Os, Vec<(CheckName, String)>> = BTreeMap::new();
+        // Promotion confirms a cached pass for every check but these.
+        let mut past_budget = HashSet::new();
         for check in checks.iter() {
             let verdict = verdicts.get(&check.key).map(|v| v.outcome);
             let after = !self.displaced_catches.contains(&check.check)
@@ -475,6 +464,7 @@ impl TipVerifier {
                 && split::budget_eligible(check, &regressions)
                 && !needs_confirmation.contains(&check.key);
             if after && matches!(verdict, None | Some(Outcome::Incomplete)) {
+                past_budget.insert(&check.key);
                 if let Some(os) = check.key.platform {
                     deferred.entry(os).or_default().push(check.check.clone());
                 }
@@ -771,13 +761,17 @@ impl TipVerifier {
         let outcome = if last == tip {
             self.record_verified(ctx, tip, regression_passes, listings, failed_descendant)?
         } else {
+            let required: Vec<_> = (checks.iter())
+                .filter(|c| !past_budget.contains(&c.key))
+                .cloned()
+                .collect();
             self.move_master(
                 ctx,
                 tip,
                 regression_passes,
                 listings,
                 failed_descendant,
-                &checks,
+                &required,
             )?
         };
         if outcome != TipOutcome::Verified {
