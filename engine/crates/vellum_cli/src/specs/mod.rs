@@ -316,14 +316,6 @@ impl View {
             View::Theirs => Seat::P1,
         }
     }
-
-    /// The other seat's.
-    const fn other(self) -> Seat {
-        match self {
-            View::Yours => Seat::P1,
-            View::Theirs => Seat::P0,
-        }
-    }
 }
 
 impl Moment {

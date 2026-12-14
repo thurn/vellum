@@ -10,19 +10,17 @@ use crate::derive::play::Stimulus;
 use crate::derive::position::Place;
 use crate::{names, props};
 
-/// The other player of a two-player game.
-fn other(player: Seat) -> Seat {
-    if player == P0 { P1 } else { P0 }
-}
-
-/// Aims the spell `player` is casting at the other player.
+/// Aims the spell `player` is casting at the other player: the first seat of the scenario's
+/// setup, in seat order, that is not `player`.
 fn at_other(out: &mut Opening, player: Seat) {
+    let other = (0..out.start.setup.players.len())
+        .filter_map(|i| Seat::try_new(i as u8))
+        .find(|&seat| seat != player)
+        .expect("a scenario with a spell aimed at an opponent has one");
     out.stimuli.push(Stimulus::Aim(Action::answer(
         player,
         DecisionKind::Target,
-        Pick::Player {
-            player: other(player),
-        },
+        Pick::Player { player: other },
     )));
 }
 

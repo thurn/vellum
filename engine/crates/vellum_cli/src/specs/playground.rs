@@ -500,9 +500,12 @@ fn choice_rich(
         if eligible.len() > usize::from(target.count) {
             continue;
         }
+        let Some(other) = state.opponents_of(controller.seat()).sole() else {
+            continue;
+        };
         let owners = eligible
             .first()
-            .map_or(vec![controller.other(), controller.seat()], |&slot| {
+            .map_or(vec![other, controller.seat()], |&slot| {
                 vec![state.controller(slot)]
             });
         'support: for owner in owners {
@@ -666,7 +669,11 @@ pub fn prepared(
     view: View,
 ) -> Result<Prepared, String> {
     let (table, state) = prepare(catalog, variant)?;
-    let opponent = opponent::Opponent::new(variant, view.other(), &table)?;
+    let other = state
+        .opponents_of(view.seat())
+        .sole()
+        .ok_or("the viewer's seat has no opponent")?;
+    let opponent = opponent::Opponent::new(variant, other, &table)?;
     let stand_in = Scripted::with_actions(&[], view.seat(), &table, Shared::default())?;
     Ok(Prepared {
         rolls: Vec::new(),

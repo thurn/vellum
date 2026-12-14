@@ -107,6 +107,7 @@ fn give_emblems(s: &mut State, t: &GameTable, p: Seat, names: &[String]) -> Resu
 #[allow(clippy::too_many_lines)] // A few lines per zone of the board, in order.
 pub fn arrange(t: &GameTable, b: &Board) -> Result<State, String> {
     let profile = with_stops(Profile::SMART, b.stops, seat(b.human)?);
+    game::only_two_seats(t)?;
     let mut s = State::new(t, b.seed, profile).map_err(|e| e.to_string())?;
     s.board()
         .begin_at(b.turn, seat(b.active)?, step_named(&b.step)?);
@@ -121,10 +122,14 @@ pub fn arrange(t: &GameTable, b: &Board) -> Result<State, String> {
     for (p, side) in [Seat::P0, Seat::P1].into_iter().zip(&b.players) {
         s.board().set_life(p, side.life);
         give_emblems(&mut s, t, p, &side.emblems)?;
+        let opponent = s
+            .opponents_of(p)
+            .sole()
+            .ok_or_else(|| format!("player {} has no opponent", p.get()))?;
         for h in &side.hand {
             let slot = from_library(&s, p, &h.card)?;
             s.board().place(slot, Zone::Hand).map_err(full)?;
-            s.board().set_known(game::across(t, p)?, slot, h.shown);
+            s.board().set_known(opponent, slot, h.shown);
         }
     }
     let mut slots: Vec<Slot> = Vec::with_capacity(b.battlefield.len());

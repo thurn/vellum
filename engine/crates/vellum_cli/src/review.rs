@@ -92,7 +92,12 @@ pub fn review(
     let file =
         ReplayFile::load(path, catalog.cards).map_err(|e| format!("{}: {e:?}", path.display()))?;
     let mut walk = Walk::of_file(catalog, &file)?;
-    let bot = game::across(&walk.t, walk.human)?;
+    game::only_two_seats(&walk.t)?;
+    let bot = walk
+        .s
+        .opponents_of(walk.human)
+        .sole()
+        .ok_or_else(|| format!("seat {} has no opponent", walk.human.index()))?;
     let name = agent_name(&file, searcher_name);
     // As `vellum_session`'s `Game::new`: the agent draws from its own stream.
     let mut opponent = searcher(&walk.t, name, SplitMix64::new(file.seed).next_u64())?;

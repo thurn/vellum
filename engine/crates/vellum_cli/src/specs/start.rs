@@ -104,10 +104,14 @@ pub fn prepare(
         };
         Ok::<_, String>(Box::new(agent) as Box<dyn GameAgent + Send>)
     };
+    let other = state
+        .opponents_of(view.seat())
+        .sole()
+        .ok_or("the viewer's seat has no opponent")?;
     let handed = Arc::clone(&progress);
     let prepared = Prepared {
         rolls: moment.board.setup.rolls.to_vec(),
-        agents: Prepared::across(view.seat(), agent(view.other(), guard)?),
+        agents: Prepared::across(view.seat(), agent(other, guard)?),
         stand_in: agent(view.seat(), None)?,
         scripted: true,
         hand_over: Some(Box::new(move || boards::lock(&handed).done())),

@@ -103,15 +103,6 @@ pub fn commander_table(catalog: &'static Catalog, keys: &[String]) -> Result<Gam
         .map_err(|e| format!("decks {keys:?}: {e:?}"))
 }
 
-/// The seat across the table in a game of two, for a tool that only plays two seats.
-pub fn across(t: &GameTable, seat: Seat) -> Result<Seat, String> {
-    only_two_seats(t)?;
-    [Seat::P0, Seat::P1]
-        .into_iter()
-        .find(|&other| other != seat)
-        .ok_or_else(|| format!("seat {} has no seat across the table", seat.index()))
-}
-
 /// Refuses a game of more than two seats, for a tool whose meaning is two players: its
 /// saves, fixtures and fitted weights are all for a game of two.
 pub fn only_two_seats(t: &GameTable) -> Result<(), String> {

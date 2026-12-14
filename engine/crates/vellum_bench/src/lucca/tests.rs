@@ -66,7 +66,11 @@ fn every_position_reaches_its_kind() {
             assert!(reached.candidates() >= 2);
             let expected = match position.kind {
                 Kind::Turn => active,
-                Kind::Reply => other(active),
+                Kind::Reply => match &reached {
+                    Reach::Small(r) => r.state.opponents_of(active).sole(),
+                    Reach::Large(r) => r.state.opponents_of(active).sole(),
+                }
+                .expect("a pairing has two seats"),
             };
             assert_eq!(
                 reached.seat(),
@@ -157,13 +161,4 @@ fn eldrazi_games_agree_with_the_references() {
 #[test]
 fn the_pairings_decks_are_the_test_decks() {
     assert_eq!(DECKS.as_slice(), vellum_cards::decks::TEST_DECKS);
-}
-
-/// The other seat of a pairing's two.
-fn other(seat: Seat) -> Seat {
-    match seat {
-        Seat::P0 => Seat::P1,
-        Seat::P1 => Seat::P0,
-        Seat::P2 | Seat::P3 | Seat::P4 | Seat::P5 => panic!("two-player only"),
-    }
 }
