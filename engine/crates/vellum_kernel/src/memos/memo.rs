@@ -253,9 +253,9 @@ pub enum Memo<L: Layout = Small> {
     /// harmonize cost, of the spell the link names, which is being cast (see [CR 702.119c]):
     /// "You choose which permanent to sacrifice as you choose to pay a spell's emerge cost (see
     /// rule 601.2b), and you sacrifice that permanent as you pay the total cost (see rule
-    /// 601.2h)." [CR 702.180b]: "You choose which creature to tap as you choose to pay a
-    /// spell's harmonize cost (see rule 601.2b), and then tap that creature as you pay the
-    /// total cost." Written only in a game with a face that has emerge or harmonize, and gone
+    /// 601.2h)." Harmonize's creature is chosen and tapped the same way (see [CR 702.180b]):
+    /// "You choose which creature to tap as you choose to pay a spell's harmonize cost (see
+    /// rule 601.2b), and then tap that creature as you pay the total cost." Written only in a game with a face that has emerge or harmonize, and gone
     /// when the permanent is sacrificed or the spell leaves the stack.
     ///
     /// [CR 702.119c]: https://yawgatog.com/resources/magic-rules/#R702119c

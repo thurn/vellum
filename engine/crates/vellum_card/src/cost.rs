@@ -325,8 +325,8 @@ impl CostPart {
         )
     }
 
-    /// Harmonize's tap ([CR 702.180a]): "tapping up to one untapped [filter] you control".
-    /// Mammoth Bellow and Channeled Dragonfire tap a creature.
+    /// Harmonize's tap of up to one untapped object that `filter` accepts, which its caster
+    /// controls (see [CR 702.180a]). Harmonize's own cards tap a creature.
     ///
     /// [CR 702.180a]: https://yawgatog.com/resources/magic-rules/#R702180a
     pub const fn tap_up_to_one(filter: Filter) -> CostPart {

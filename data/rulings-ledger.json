@@ -2691,7 +2691,7 @@
     {
       "published_at": "2024-06-07",
       "hash": "d62fc6415d9c",
-      "covered": "CastingOption::Emerge"
+      "covered": "ReducingKeyword::Emerge"
     },
     {
       "published_at": "2024-06-07",
@@ -2749,7 +2749,7 @@
     {
       "published_at": "2024-06-07",
       "hash": "b9f848f0637c",
-      "covered": "CastingOption::Emerge"
+      "covered": "ReducingKeyword::Emerge"
     }
   ],
   "Craterhoof Behemoth": [
