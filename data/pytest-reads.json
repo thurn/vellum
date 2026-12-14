@@ -118,6 +118,11 @@
       "ignite.toml",
       "ignite/checks"
     ],
+    "tools/src/vellum_tools/ignite/interface_matrix.py": [
+      "data/client/profiles/desktop.json",
+      "data/client/profiles/landscape.json",
+      "data/client/profiles/phone.json"
+    ],
     "tools/src/vellum_tools/model_trial/new.py": [
       "tools/src/vellum_tools/model_trial/templates/block.txt",
       "tools/src/vellum_tools/model_trial/templates/epic.txt",
@@ -312,6 +317,11 @@
       "tools/src",
       "tools/tests"
     ],
+    "tools/tests/test_ignite_interface.py": [
+      "data/client",
+      "ignite.toml",
+      "ignite/checks/client.toml"
+    ],
     "tools/tests/test_ignite_oracle.py": [
       "ignite/checks/oracle.toml"
     ],
@@ -331,7 +341,8 @@
       "client/crates/vellum_update/tests/fixtures/manifest.json",
       "client/crates/vellum_update/tests/fixtures/manifest.json.sig",
       "client/crates/vellum_update/tests/fixtures/public.key",
-      "client/crates/vellum_update/tests/fixtures/test-secret.key"
+      "client/crates/vellum_update/tests/fixtures/test-secret.key",
+      "ignite/checks"
     ],
     "tools/tests/test_model_trial_report.py": [
       "tools/src/vellum_tools/model_trial/reviewer_prompt.txt"
