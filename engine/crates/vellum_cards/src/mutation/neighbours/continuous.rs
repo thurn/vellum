@@ -222,6 +222,8 @@ fn modifications_of(modification: Modification) -> Neighbours<Modification> {
         M::SetSubtypeWord(word) => add(M::AddSubtypeWord(word)),
         M::AddColorWords(words) => add(M::SetColorWords(words)),
         M::SetColorWords(words) => add(M::AddColorWords(words)),
+        // A loss beside a "can't have" of the same keywords does nothing, so only this one moves.
+        M::CantHaveKeywords(keywords) => add(M::LoseKeywords(keywords)),
         M::ModifyPt(p, t) => {
             for p in costs::signed(p) {
                 add(M::ModifyPt(p, t));

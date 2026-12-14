@@ -104,6 +104,8 @@ impl<L: Layout> State<L> {
                     | Modification::ModifyPtBy { .. }
                     | Modification::LoseAllAbilities
                     | Modification::LoseAbility(_)
+                    | Modification::LoseKeywords(_)
+                    | Modification::CantHaveKeywords(_)
                     | Modification::SetColorWords(_)
                     | Modification::AddColorWords(_)
                     | Modification::AddChosenColor

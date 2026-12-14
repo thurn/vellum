@@ -344,6 +344,23 @@ impl Keywords {
         Keywords(((colors.0 & 0x1f) as u64) << 33)
     }
 
+    /// Hexproof and every "hexproof from [color]" ([`Keywords::HEXPROOF_FROM_WHITE`] to
+    /// [`Keywords::HEXPROOF_FROM_GREEN`], bits 33 to 37).
+    pub const HEXPROOF_FAMILY: Keywords = Keywords::HEXPROOF.union(Keywords::hexproof_from(Colors(0x1f)));
+
+    /// The keywords an effect that removes `self` takes away: `self`, and with hexproof every
+    /// "hexproof from" ([CR 702.11e]): "Any effect that causes an object to lose hexproof will
+    /// cause an object to lose all 'hexproof from [quality]' abilities."
+    ///
+    /// [CR 702.11e]: https://yawgatog.com/resources/magic-rules/#R70211e
+    pub const fn removed(self) -> Keywords {
+        if self.0 & Keywords::HEXPROOF.0 != 0 {
+            self.union(Keywords::HEXPROOF_FAMILY)
+        } else {
+            self
+        }
+    }
+
     /// The colors this set of keywords gives hexproof from.
     pub const fn hexproof_colors(self) -> Colors {
         Colors(((self.0 >> 33) & 0x1f) as u8)

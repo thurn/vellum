@@ -118,6 +118,16 @@ pub enum LayerChange<L: Layout = Small> {
     /// Woods's and Daxos, Blessed by the Sun's. Last, for the same reason as
     /// [`LayerChange::SetSubtype`].
     DefinedToughness(L::Pt),
+    /// Layer 6: "loses [keywords]" ([`Modification::LoseKeywords`]), in timestamp order with
+    /// the grants. It clears the keywords and, with hexproof, every "hexproof from"
+    /// ([`Keywords::removed`]).
+    LoseKeywords(Keywords),
+    /// Layer 6: "can't have or gain [keywords]" ([`Modification::CantHaveKeywords`]): it
+    /// clears what [`LayerChange::LoseKeywords`] does, after every other change of layer 6,
+    /// as the "can't" effect takes precedence over every grant (see [CR 101.2]).
+    ///
+    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    ForbidKeywords(Keywords),
 }
 
 impl<L: Layout> LayerChange<L> {
@@ -157,6 +167,8 @@ impl<L: Layout> LayerChange<L> {
             Modification::AddColorWords(colors) => LayerChange::AddColors(colors.read(words)),
             Modification::LoseAllAbilities => LayerChange::LoseAllAbilities,
             Modification::LoseAbility(ability) => LayerChange::LoseAbility(ability),
+            Modification::LoseKeywords(keywords) => LayerChange::LoseKeywords(keywords),
+            Modification::CantHaveKeywords(keywords) => LayerChange::ForbidKeywords(keywords),
             Modification::SetBasePt(&Amount::Fixed(power), &Amount::Fixed(toughness)) => {
                 LayerChange::SetBasePt(
                     L::Pt::try_from_i64(power.into()).ok_or(Full::here())?,
@@ -216,7 +228,9 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantRetrace
             | LayerChange::Lend { .. }
             | LayerChange::LoseAllAbilities
-            | LayerChange::LoseAbility(_) => Layer::Ability,
+            | LayerChange::LoseAbility(_)
+            | LayerChange::LoseKeywords(_)
+            | LayerChange::ForbidKeywords(_) => Layer::Ability,
             LayerChange::DefinedPower(_)
             | LayerChange::DefinedToughness(_)
             | LayerChange::DefinedPt(..) => Layer::PtDefining,
@@ -256,6 +270,8 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::AddColors(_)
             | LayerChange::LoseAllAbilities
             | LayerChange::LoseAbility(_)
+            | LayerChange::LoseKeywords(_)
+            | LayerChange::ForbidKeywords(_)
             | LayerChange::SwitchPt
             | LayerChange::Read { .. }
             | LayerChange::AddProtection(_)
@@ -283,6 +299,8 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::AddColors(c) => LayerChange::AddColors(c),
             LayerChange::LoseAllAbilities => LayerChange::LoseAllAbilities,
             LayerChange::LoseAbility(a) => LayerChange::LoseAbility(a),
+            LayerChange::LoseKeywords(k) => LayerChange::LoseKeywords(k),
+            LayerChange::ForbidKeywords(k) => LayerChange::ForbidKeywords(k),
             LayerChange::DefinedPower(p) => LayerChange::DefinedPower(number(p)),
             LayerChange::DefinedToughness(t) => LayerChange::DefinedToughness(number(t)),
             LayerChange::SetBasePt(p, t) => LayerChange::SetBasePt(number(p), number(t)),
@@ -396,6 +414,12 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::LoseAllAbilities | LayerChange::LoseAbility(_) => {
                 Characteristics::REMOVES_ABILITIES
             }
+            // A keyword has no effect in the layers, so losing one ends no static ability:
+            // like a grant, it changes only which keywords the permanent has, which no filter
+            // reads.
+            LayerChange::LoseKeywords(_) | LayerChange::ForbidKeywords(_) => {
+                Characteristics::ADDS_ABILITIES
+            }
             LayerChange::DefinedPower(_)
             | LayerChange::DefinedToughness(_)
             | LayerChange::DefinedPt(..)
@@ -428,6 +452,8 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::ModifyPt(..)
         | Modification::LoseAllAbilities
         | Modification::LoseAbility(_)
+        | Modification::LoseKeywords(_)
+        | Modification::CantHaveKeywords(_)
         | Modification::SetColorWords(_)
         | Modification::AddColorWords(_)
         | Modification::AddChosenColor

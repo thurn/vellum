@@ -9,6 +9,7 @@ use crate::effect::Comparison;
 use crate::effect::Objects;
 use crate::filter::{Filter, Stat, StatValue};
 use crate::ids::Zone;
+use crate::Keywords;
 
 /// Whether the engine can count the spells a [`Governed::SpellCap`] caps: every spell, which
 /// `Count::SpellsCast` counts, or noncreature spells at one, which
@@ -145,6 +146,8 @@ impl Scope<'_> {
                 | Modification::ModifyPt(..)
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
+                | Modification::LoseKeywords(_)
+                | Modification::CantHaveKeywords(_)
                 | Modification::SetColorWords(_)
                 | Modification::AddColorWords(_)
                 | Modification::SetBasePt(..)
@@ -190,6 +193,11 @@ impl Scope<'_> {
             // A resolving effect names an ability of its own permanent's face only of that
             // permanent (`resolved_modifications`).
             Modification::LoseAbility(_) => Err(Malformed::Lost),
+            Modification::LoseKeywords(keywords) | Modification::CantHaveKeywords(keywords)
+                if keywords.is_empty() || keywords.0 & Keywords::INTRINSIC_MANA.0 != 0 =>
+            {
+                Err(Malformed::LostKeywords)
+            }
             Modification::Lend(lent) => match &lent.from {
                 crate::LentFrom::ExiledWithThis(filter) | crate::LentFrom::Graveyards(filter) => {
                     self.filter(filter)
@@ -207,6 +215,8 @@ impl Scope<'_> {
             | Modification::Grant(_)
             | Modification::ModifyPt(..)
             | Modification::LoseAllAbilities
+            | Modification::LoseKeywords(_)
+            | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)
             | Modification::AddChosenColor

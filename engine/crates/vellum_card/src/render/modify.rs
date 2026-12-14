@@ -302,6 +302,8 @@ impl Ctx {
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
                 | Modification::LoseAbility(_)
+                | Modification::LoseKeywords(_)
+                | Modification::CantHaveKeywords(_)
                 | Modification::SetColorWords(_)
                 | Modification::AddColorWords(_)
                 | Modification::AddChosenColor
@@ -362,6 +364,8 @@ impl Ctx {
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
                 | Modification::LoseAbility(_)
+                | Modification::LoseKeywords(_)
+                | Modification::CantHaveKeywords(_)
                 | Modification::AddColorWords(_)
                 | Modification::AddChosenColor
                 | Modification::SwitchPt
@@ -483,6 +487,14 @@ impl Ctx {
             Modification::LoseAllAbilities => format!("{} all abilities", verb("loses", "lose")),
             Modification::LoseAbility(ix) => {
                 format!("{} {}", verb("loses", "lose"), self.own_ability(ix))
+            }
+            Modification::LoseKeywords(set) => {
+                format!("{} {}", verb("loses", "lose"), list(&keywords(set), "and"))
+            }
+            // "Creatures your opponents control lose first strike and can't have or gain first
+            // strike", as Archetype of Courage says.
+            Modification::CantHaveKeywords(set) => {
+                format!("can't have or gain {}", list(&keywords(set), "and"))
             }
             Modification::SetColorWords(set) => {
                 format!(
