@@ -1,4 +1,4 @@
-// A wheel's bearing, gearing and spring attachment are properties of the
+// A wheel's bearing, gearing and rack attachment are properties of the
 // mesh. The camera and light see exactly the same pose at each instant.
 struct Instrument {
     @location(0) p: vec3<f32>,
@@ -7,14 +7,18 @@ struct Instrument {
     @location(3) joint: vec3<f32>,
 };
 
+fn stroke(v: Instrument) -> f32 {
+    return select(lit.travel.x,lit.travel.y,v.p.x>0.);
+}
+
 fn turned(v: Instrument, value: vec3<f32>, pivot: vec2<f32>) -> vec3<f32> {
-    let angle = dot(lit.angles.xy,vec2<f32>(v.joint.z,v.surface.y));
+    let angle = stroke(v)*v.joint.z;
     let d = value.xy - pivot;
     return vec3<f32>(pivot + d*cos(angle) + vec2<f32>(-d.y,d.x)*sin(angle), value.z);
 }
 
 fn position_in_case(v: Instrument) -> vec3<f32> {
-    let p = turned(v,v.p,v.joint.xy);
+    let p = turned(v,v.p,v.joint.xy) + vec3<f32>(stroke(v)*v.surface.y,0.,0.);
     return vec3<f32>(p.xy*lit.shade.y,lit.shade.w+p.z*min(1.0,lit.shade.y));
 }
 
@@ -42,7 +46,7 @@ fn instrument_vertex(v: Instrument) -> SurfacePoint {
     out.normal = turned(v,v.n,vec2<f32>(0.0)) / vec3<f32>(lit.shade.yy,min(1.0,lit.shade.y));
     out.kind = u32(v.surface.x);
     out.local = v.p.xy;
-    let anchor = vec2<f32>(sign(v.p.x)*520.,0.);
+    let anchor = vec2<f32>(sign(v.p.x)*458.,0.);
     out.radial = out.point.xy/lit.shade.y - select(anchor,v.joint.xy,v.joint.x != 0.);
     return out;
 }
@@ -66,11 +70,11 @@ fn line_at(d: f32, width: f32, pixel: f32) -> f32 {
 
 // Guilloche on the plate echoes the two apertures. The fine cuts disappear
 // at a distance and the gold leaf ends well short of the middle rows.
-fn dial(p: vec2<f32>, pixel: f32, grain: f32) -> vec3<f32> {
-    let q = vec2<f32>(520.-abs(p.x),abs(p.y));
+fn dial(p: vec2<f32>, pixel: f32, grain: f32, leaf: bool) -> vec3<f32> {
+    let q = vec2<f32>(max(440.-abs(p.x),0.),abs(p.y));
     let r = length(q);
     let a = atan2(q.y,q.x);
-    let edge = 1.-smoothstep(190.,325.,r);
+    let edge = 1.-smoothstep(108.,220.,r);
     let wave = 9.*cos(32.*a);
     let lathe = cos(1.12*(r+wave))*cos(1.12*(r-wave));
     let cloud = mottling(p*0.008) + 0.52*mottling(p*0.035)+0.23*mottling(p*0.14)-0.875;
@@ -79,16 +83,29 @@ fn dial(p: vec2<f32>, pixel: f32, grain: f32) -> vec3<f32> {
         clamp(0.38+cloud*0.58+0.27*sin(0.006*p.x+0.004*p.y),0.,1.));
     let engraving = (0.045+0.22*edge)*lathe*(1.-smoothstep(0.72,1.55,pixel));
     let body = enamel*(0.97+0.21*grain+0.35*cloud+engraving+0.044*silk);
-    let band = smoothstep(186.,195.,r);
-    var color = body*(0.47+0.53*band)*(1.-0.29*edge);
-    let scallop = 205.+6.*cos(16.*a);
-    let arc = line_at(r-193.,0.65,pixel)+0.5*line_at(r-196.,0.28,pixel);
-    let lace = line_at(r-scallop,0.32,pixel)+line_at(r-410.+scallop,0.32,pixel);
-    let lozenge = abs(r-205.)+abs(sin(a*8.))*12.;
-    let leaf = line_at(lozenge-3.8,0.42,pixel)+0.75*line_at(lozenge,1.8,pixel);
+    // A burnished line in the fixed deck marks the slot. The nested
+    // arcs and the lozenges are cut into the moving leaf itself.
+    let slot = vec2<f32>(abs(p.x)-316.,abs(p.y)-108.);
+    let rail = (line_at(slot.y-3.,0.55,pixel)+0.45*line_at(slot.y-6.,0.32,pixel))
+        *smoothstep(-2.,26.,slot.x);
+    let corner = abs(slot.x-4.)+abs(slot.y-4.);
+    let stud = line_at(corner-5.,0.6,pixel)+0.76*line_at(corner,2.5,pixel);
+    let fan = abs(slot.x+3.)+abs(slot.y-3.);
+    let scroll = line_at(fan-18.,0.46,pixel)+0.58*line_at(fan-22.,0.34,pixel);
+    let turn = smoothstep(0.,4.,max(-slot.x,slot.y))*smoothstep(-5.,1.,slot.y-slot.x+14.);
+    let seam = line_at(abs(p.x)-315.,0.55,pixel)*(1.-smoothstep(96.,110.,abs(p.y)));
     let gold = vec3<f32>(0.40,0.23,0.073)*(0.65+grain*0.19+0.22*cos(a*5.));
-    color += gold*(0.72*arc+0.18*lace+0.7*leaf);
-    return color;
+    if (!leaf) {
+        let frame = 0.48*rail+0.72*stud+0.35*scroll*turn;
+        return body*(1.-0.14*edge-0.36*seam)+gold*frame;
+    }
+    let scallop = 121.+3.*cos(16.*a);
+    let arc = line_at(r-112.,0.65,pixel)+0.55*line_at(r-114.,0.32,pixel);
+    let lace = line_at(r-scallop,0.38,pixel)+line_at(r-242.+scallop,0.38,pixel);
+    let lozenge = abs(r-121.)+abs(sin(a*8.))*8.;
+    let leaf_gold = line_at(lozenge-3.,0.48,pixel)+0.68*line_at(lozenge,1.25,pixel);
+    let color = body*(0.72+0.28*smoothstep(108.,155.,r));
+    return color + gold*(0.72*arc+0.24*lace+0.76*leaf_gold);
 }
 
 // One high, broad window, with a warm bounce off the bench. These lights
@@ -117,7 +134,7 @@ fn metalwork(input: SurfacePoint, v: vec3<f32>, l: vec3<f32>, grain: f32, pixel:
     let k = input.kind;
     let p = input.local;
     let world = input.point.xy/lit.shade.y;
-    let q = vec2<f32>(abs(world.x)-520.,world.y);
+    let q = vec2<f32>(abs(world.x)-458.,world.y);
     let r = length(q);
     let a = atan2(q.y,q.x);
     let aged = mottling(p*0.066)+0.38*mottling(p*0.48);
@@ -135,12 +152,6 @@ fn metalwork(input: SurfacePoint, v: vec3<f32>, l: vec3<f32>, grain: f32, pixel:
             let sheen = pow(abs(cos(a+0.84)),8.);
             return vec3<f32>(0.005,0.010,0.016)*(0.71+0.28*aged+grooves+0.65*sheen);
         }
-        case 7u: {
-            let major = 1.-smoothstep(0.02,0.16,abs(sin(12.*a)));
-            let stroke = line_at(sin(60.*a)*3.,0.34+0.34*major,pixel);
-            let ticks = stroke*smoothstep(178.-4.*major,179.-4.*major,r);
-            return mix(vec3<f32>(0.006,0.014,0.019),vec3<f32>(0.43,0.262,0.102),ticks);
-        }
         default: {}
     }
     let n = normalize(input.normal);
@@ -148,7 +159,7 @@ fn metalwork(input: SurfacePoint, v: vec3<f32>, l: vec3<f32>, grain: f32, pixel:
     let oxidation = smoothstep(0.76,1.26,aged);
     let finish = metal*(1.0+grain*0.12+brush*0.095-oxidation*0.46);
     let depth = (lit.shade.w-input.point.z)/min(1.,lit.shade.y);
-    let occlusion = (1.-0.45*smoothstep(8.,34.,depth))*(1.-0.45*smoothstep(148.,169.,r));
+    let occlusion = (1.-0.45*smoothstep(8.,34.,depth))*(1.-0.45*smoothstep(85.,124.,r));
     var color = finish*(room(reflected)+0.32*max(dot(n,l),0.))*occlusion;
     color += 0.28*specular(n,v,l,rough,finish);
     // The machining runs around each axle. A broad highlight follows
@@ -181,8 +192,8 @@ fn instrument_fragment(input: SurfacePoint) -> @location(0) vec4<f32> {
     let falloff = 1.-0.38*smoothstep(0.36,1.42,length(vec2<f32>(p.x/515.,top)));
     let light = (vec3<f32>(0.78,0.87,1.)+vec3<f32>(0.93,0.88,0.61)*window)*falloff;
     var base: vec3<f32>;
-    if (input.kind == 0u) {
-        base = dial(p,pixel,grain);
+    if (input.kind == 0u || input.kind == 7u) {
+        base = dial(input.local,pixel,grain,input.kind == 7u);
     } else {
         base = metalwork(input,v,l,grain,pixel);
     }

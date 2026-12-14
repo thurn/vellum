@@ -3,7 +3,7 @@
 mod model;
 
 use kit_base::data::lighting::ShadowMap;
-use kit_frame::frame::{Band, Frame, Material, Vfx, sprites};
+use kit_frame::frame::{Band, Frame, Material, sprites};
 use wgpu::util::DeviceExt;
 
 use super::{DEPTH, SAMPLES, SHADER, Shadow};
@@ -19,8 +19,7 @@ pub(super) fn floor(frame: &Frame) -> Option<f32> {
         .map(|draw| draw.model[11])
 }
 
-// Fit the dial to the camera once for a given aspect ratio. The recessed
-// works never have to know how many cards are above the glass.
+// The leaves and gears use one coordinate system across all window sizes.
 pub(super) fn placement(frame: &Frame, floor: Option<f32>, darkness: f32) -> [f32; 4] {
     let Some(z) = floor else {
         return [darkness, 0., 0., 0.];
@@ -31,22 +30,62 @@ pub(super) fn placement(frame: &Frame, floor: Option<f32>, darkness: f32) -> [f3
     [darkness, width / 515., height, z]
 }
 
-// The balance crosses centre every two seconds. Each crossing releases
-// one of the hundred teeth, with a short eased advance around the crossing.
-// The ambient record already follows pauses, replays and reduced motion.
-pub(super) fn angles(frame: &Frame) -> [f32; 4] {
-    use std::f32::consts::{FRAC_PI_2, TAU};
-    let marks = frame.bands[Band::TableMarks as usize] as usize;
-    let raised = frame.bands[Band::RaisedMarks as usize] as usize;
-    let seconds = frame.draws[marks..raised]
+// Project each card onto the deck along the viewing rays. An elevated
+// stack card and a tapped permanent can both reach beyond their centres.
+// The inverse projection gives the eye (or a direction for an overhead
+// orthographic view) in homogeneous coordinates.
+pub(super) fn travel(frame: &Frame, scale: f32, floor: f32) -> [f32; 4] {
+    use glam::{Vec4, Vec4Swizzles, vec3};
+    let eye = frame.view_projection.inverse() * Vec4::Z;
+    let mut reach = [0.0_f32; 2];
+    let dragged = frame.bands[Band::Dragged as usize] as usize;
+    let end = frame.bands[Band::Foreground as usize] as usize;
+    for card in frame.draws[..frame.layer as usize]
         .iter()
-        .find(|d| d.is_vfx() && d.uv[0] == Vfx::Ambient as u16)
-        .map_or(0.0, |d| d.params[0]);
-    let beat = seconds * 0.5;
-    let t = ((beat.fract() - 0.36) / 0.28).clamp(0., 1.);
-    let wheel = (beat.floor() + t * t * (3. - 2. * t)) * TAU / 100.;
-    let balance = 0.62 * (seconds * FRAC_PI_2).cos();
-    [wheel, balance, 0., 0.]
+        .chain(&frame.draws[dragged..end])
+    {
+        if card.material != Material::Card as u8 || card.is_edge_only() || card.tint[3] == 0 {
+            continue;
+        }
+        let m = card.model;
+        let center = vec3(m[3], m[7], m[11]);
+        let u = vec3(m[0], m[4], m[8]) * (frame.card.x * 0.5);
+        let v = vec3(m[1], m[5], m[9]) * (frame.card.y * 0.5);
+        let mut far = [f32::NEG_INFINITY; 2];
+        let mut top = f32::NEG_INFINITY;
+        let mut bottom = f32::INFINITY;
+        for p in [
+            center - u - v,
+            center - u + v,
+            center + u - v,
+            center + u + v,
+        ] {
+            let ray = eye.xyz() - p * eye.w;
+            let point = (p + ray * ((floor - p.z) / ray.z)) / scale;
+            far[0] = far[0].max(-point.x);
+            far[1] = far[1].max(point.x);
+            top = top.max(point.y);
+            bottom = bottom.min(point.y);
+        }
+        // The opening narrows towards the land rows. Continue along a
+        // tangent near the end of the arch to avoid a sudden jump when
+        // the nearest corner leaves the slot.
+        let radius = model::HALF_HEIGHT;
+        let near = bottom.max(-top).max(0.);
+        let y = near.min(0.985 * radius);
+        let chord = (radius * radius - y * y).sqrt();
+        let setback = radius - chord + (near - y) * y / chord;
+        for side in 0..2 {
+            reach[side] = reach[side].max(far[side] - setback);
+        }
+    }
+    // Follow the animated row directly so seeking and reversing a replay
+    // produce the same pose. Start early and ease into both end stops.
+    let stroke = |x: f32| {
+        let t = ((x - model::LIP + 66.) / 300.).clamp(0., 1.);
+        250. * t * t * (3. - 2. * t)
+    };
+    [-stroke(reach[0]), stroke(reach[1]), 0., 0.]
 }
 
 // The glass reflects the underside and luminous edge of the held card.

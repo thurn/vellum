@@ -17,8 +17,8 @@ struct Lit {
     shade: vec4<f32>,
     flash: vec4<f32>,
     flash_color: vec4<f32>,
-    // The driving wheel and balance angles in radians.
-    angles: vec4<f32>,
+    // Signed displacement of the left and right racks in model units.
+    travel: vec4<f32>,
     held: vec4<f32>,
     across: vec4<f32>,
     along: vec4<f32>,

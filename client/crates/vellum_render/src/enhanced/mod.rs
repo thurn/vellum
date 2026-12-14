@@ -67,7 +67,7 @@ pub(crate) struct Lit {
     shade: [f32; 4],
     /// A flash on the table, in table coordinates and linear RGB.
     flash: [[f32; 4]; 2],
-    angles: [f32; 4],
+    travel: [f32; 4],
     mirror: [[f32; 4]; 3],
 }
 
@@ -89,7 +89,7 @@ impl Lit {
             eye: lights.eye.to_array(),
             fill: lights.fill.to_array(),
             shade,
-            angles: floor.map_or([0.0; 4], |_| observatory::angles(frame)),
+            travel: floor.map_or([0.0; 4], |z| observatory::travel(frame, shade[1], z)),
             mirror: floor.map_or([[0.; 4]; 3], |_| observatory::mirror(frame)),
             flash: floor.map_or([[0.0; 4]; 2], |_| observatory::flash(frame)),
         }

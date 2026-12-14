@@ -301,17 +301,11 @@ fn observatory_receives_card_shadows_and_leaves_baseline_unchanged() {
     assert!(darkening(shaded, open) > 0.1, "{shaded:?} over {open:?}");
     assert_eq!(held.at(130, 130), empty.at(130, 130));
 
-    // A shared library can sit over the glass. The card should be just as
-    // visible there, and the wheel and rim beside it must stay put.
+    // The shared library stays in front of the extended leaf.
     let pile = small_card(Vec3::new(-94.0, -7.0, 0.0));
     let covered = draw(&mut renderer, Tier::Enhanced, &[pile, floor]);
     let paper = draw(&mut renderer, Tier::Enhanced, &[pile]);
     assert_eq!(covered.at(6, 107), paper.at(6, 107));
-    for x in 14..39 {
-        for y in 68..131 {
-            assert_eq!(empty.at(x, y), covered.at(x, y), "plate moved at {x},{y}");
-        }
-    }
 }
 
 // The four-millimetre sprite and its bloom cannot reach the sample on the
@@ -339,50 +333,55 @@ fn a_flash_lights_the_dial_outside_its_sprite() {
     assert_eq!(&before[1..], &during[1..]);
 }
 
-// A transparent ambient quad supplies only a clock. The right balance
-// swings throughout the beat. The left train advances once at its midpoint.
-// Both must leave the paper and the dial undisturbed.
+// Layout sees only the cards. Render both windows to check that each
+// train turns on approach and disappears beneath enamel before a card
+// reaches it. A dark shadow alone cannot turn brass into green enamel.
 #[test]
-fn the_train_advances_as_the_balance_crosses_centre() {
+fn each_rack_covers_its_wheels_as_a_row_grows_and_reopens_as_it_shrinks() {
     let mut renderer = enhanced();
     renderer.enable_observatory();
-    let mut at = |seconds| {
-        let clock = Draw::vfx(
-            Affine3A::IDENTITY,
-            [0; 4],
-            kit_frame::frame::Vfx::Ambient,
-            [seconds, 0., 0., 1.],
-        );
-        let floor = Draw::tabletop(
+    let floor = (
+        Band::Opaque,
+        Draw::tabletop(
             Affine3A::from_translation(Vec3::new(0., 0., -0.5)),
             [255; 4],
-        );
-        draw(
-            &mut renderer,
-            Tier::Enhanced,
-            &[
-                (Band::Opaque, card(Vec3::new(0., 0., 0.5), 2, [255; 4])),
-                (Band::Opaque, floor),
-                (Band::TableMarks, clock),
-            ],
-        )
+        ),
+    );
+    let mut at = |x| {
+        let card = small_card(Vec3::new(x, 0., 0.));
+        draw(&mut renderer, Tier::Enhanced, &[card, floor])
     };
-    let start = at(0.);
-    let winding = at(0.6);
-    let released = at(1.4);
-    let rest = at(2.);
-    assert_eq!(start.pixels, at(0.).pixels);
-    let changes = |a: &Picture, b: &Picture, region: std::ops::Range<u32>| {
-        region
-            .flat_map(|x| (65..135).map(move |y| (x, y)))
-            .filter(|&(x, y)| !super::enhanced::within(a.at(x, y), b.at(x, y), 4))
-            .count()
-    };
-    assert_eq!(changes(&start, &winding, 0..34), 0);
-    assert!(changes(&start, &winding, 166..200) > 50);
-    assert!(changes(&winding, &released, 0..34) > 50);
-    assert_eq!(changes(&released, &rest, 0..34), 0);
-    assert_eq!(changes(&start, &rest, 45..155), 0);
+    let open = at(0.);
+    for side in [-1., 1.] {
+        let turning = at(side * 61.);
+        let closed = at(side * 96.);
+        let mut turned = 0;
+        let mut brass = 0;
+        for dx in 0..20 {
+            let x = if side < 0. { dx } else { 199 - dx };
+            for y in 82..118 {
+                let before = open.at(x, y);
+                if !super::enhanced::within(before, turning.at(x, y), 4) {
+                    turned += 1;
+                }
+                let opposite = 199 - x;
+                assert_eq!(open.at(opposite, y), closed.at(opposite, y));
+                // Leave the pile itself and its shadow out of the sample.
+                if (89..111).contains(&y) {
+                    continue;
+                }
+                if before[0] > before[2].saturating_add(18) {
+                    brass += 1;
+                    let after = closed.at(x, y);
+                    assert!(after[1] > after[0], "uncovered at {x},{y}: {after:?}");
+                }
+            }
+        }
+        assert!(brass > 12, "expected an exposed wheel, saw {brass} pixels");
+        assert!(turned > 50, "only {turned} wheel pixels moved");
+        assert_eq!(turning.pixels, at(side * 61.).pixels);
+        assert_eq!(open.pixels, at(0.).pixels);
+    }
 }
 
 #[test]

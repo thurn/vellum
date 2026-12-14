@@ -1,5 +1,5 @@
-//! The dial, train and balance below one flat crystal. Heights are measured
-//! from the underside of the crystal. Only the crystal touches the cards.
+//! Sliding enamel leaves on toothed racks. The fixed deck hides their inner
+//! ends. The clear coat is at zero and the gears sit below the leaves.
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use glam::{Vec3, vec3};
@@ -12,19 +12,26 @@ const BRONZE: f32 = 3.;
 const STEEL: f32 = 4.;
 const RUBY: f32 = 5.;
 const BED: f32 = 6.;
-const INDEX: f32 = 7.;
+const LEAF: f32 = 7.;
 const GLASS: f32 = 8.;
-const CASE: f32 = 520.;
-const OPENING: f32 = 186.;
+pub(super) const LIP: f32 = 332.;
+pub(super) const HALF_HEIGHT: f32 = 108.;
+const AXLE: f32 = 458.;
+const WHEEL: i32 = 80;
+const PINION: i32 = 24;
+const MODULE: f32 = 1.48;
+const PITCH: f32 = MODULE * PI;
+const RADIUS: f32 = WHEEL as f32 * MODULE / 2.;
+const SMALL: f32 = PINION as f32 * MODULE / 2.;
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 pub(super) struct Vertex {
     position: [f32; 3],
     normal: [f32; 3],
-    // The finish and the fraction of the balance's swing at this vertex.
+    // The finish and the fraction of rack travel.
     surface: [f32; 2],
-    // The bearing's coordinates and the signed ratio to the driving wheel.
+    // The bearing's coordinates and radians per unit of rack travel.
     joint: [f32; 3],
 }
 
@@ -32,7 +39,7 @@ pub(super) struct Vertex {
 struct Movement {
     vertices: Vec<Vertex>,
     joint: [f32; 3],
-    swing: f32,
+    slide: f32,
 }
 
 fn ray(angle: f32) -> Vec3 {
@@ -45,7 +52,7 @@ impl Movement {
         let vertices = std::array::from_fn::<_, 4, _>(|i| Vertex {
             position: points[i].to_array(),
             normal: normals[i].to_array(),
-            surface: [finish, self.swing],
+            surface: [finish, self.slide],
             joint: self.joint,
         });
         self.vertices
@@ -149,64 +156,87 @@ impl Movement {
         );
     }
 
-    fn dial(&mut self) {
+    fn deck(&mut self) {
         self.panel(-1600., 1600., -5000., 5000., -38., BED);
-        // Cut the two inspection ports into the plate in geometry so their
-        // rims cast shadows on the works. The plate ends behind the bezel.
-        self.panel(-1600., 1600., OPENING, 5000., -1., DIAL);
-        self.panel(-1600., 1600., -5000., -OPENING, -1., DIAL);
-        let edge = |i: i32| ray(PI * i as f32 / 128. - FRAC_PI_2) * OPENING;
+        self.panel(-1600., 1600., HALF_HEIGHT, 5000., -1., DIAL);
+        self.panel(-1600., 1600., -5000., -HALF_HEIGHT, -1., DIAL);
+        self.panel(-316., 316., -HALF_HEIGHT, HALF_HEIGHT, -1., DIAL);
+    }
+
+    // The back of each leaf stays under the central deck throughout its
+    // stroke. A stepped brass lip follows the arch over the wheels.
+    fn leaf(&mut self, side: f32) {
+        self.slide = 1.;
+        let center = vec3(side * (LIP + HALF_HEIGHT), 0., -1.6);
+        let edge = |i: i32| {
+            let d = ray(i as f32 * PI / 128. - FRAC_PI_2);
+            center + vec3(-side * d.x, d.y, 0.) * HALF_HEIGHT
+        };
         for i in 0..128 {
             let a = edge(i);
             let b = edge(i + 1);
-            let at = |s: f32, v: Vec3| vec3(s * (CASE - v.x), v.y, -1.);
-            self.quad(
-                [at(-1., a), at(1., a), at(1., b), at(-1., b)],
-                [Vec3::Z; 4],
-                DIAL,
-            );
-            for side in [-1., 1.] {
-                let outer = |v: Vec3| vec3(side * (CASE + v.x), v.y, -1.);
-                let end = |v: Vec3| vec3(side * 1600., v.y, -1.);
-                self.quad([outer(a), end(a), end(b), outer(b)], [Vec3::Z; 4], DIAL);
+            let back = |v: Vec3| vec3(side * 52., v.y, v.z);
+            self.quad([back(a), a, b, back(b)], [Vec3::Z; 4], LEAF);
+            let trim = [
+                (0., 0., GOLD),
+                (1.6, 0.4, BRASS),
+                (4., 0.4, GOLD),
+                (5.5, -1., BRONZE),
+                (5.5, -5., STEEL),
+                (7., -6., STEEL),
+                (7., -8., BED),
+            ];
+            for pair in trim.windows(2) {
+                let point = |v: Vec3, (r, h, _)| v + (center - v) * (r / HALF_HEIGHT) + Vec3::Z * h;
+                let p = point(a, pair[0]);
+                let q = point(b, pair[0]);
+                let r = point(b, pair[1]);
+                let n = (q - p).cross(r - q).normalize() * -side;
+                self.quad([p, q, r, point(a, pair[1])], [n; 4], pair[0].2);
             }
         }
-        for side in [-1., 1.] {
-            let c = Vec3::X * (CASE * side);
-            self.turn(
-                c,
-                256,
-                &[
-                    (188., -1.3, BRASS),
-                    (186., -0.6, GOLD),
-                    (185., -0.4, BRONZE),
-                    (182., -2., INDEX),
-                    (173., -2., GOLD),
-                    (172., -1., BRASS),
-                    (170., -1., GOLD),
-                    (168., -3., BRONZE),
-                    (168., -10., BRASS),
-                    (166., -12., STEEL),
-                    (166., -38., BED),
-                ],
-            );
-            for i in 0..12 {
-                let angle = (i as f32 + 0.5) * TAU / 12.;
-                self.screw(c + ray(angle) * 177.5 - Vec3::Z * 1.7, 2.8, angle);
+        self.rack(side);
+        self.slide = 0.;
+    }
+
+    // The upper pinion meshes with the sliding rack. The smooth lower
+    // rail guides the other end of the leaf.
+    fn rack(&mut self, side: f32) {
+        let line = RADIUS + 2. * SMALL;
+        let left = AXLE - 68. * PITCH;
+        let right = AXLE + 40. * PITCH;
+        self.panel(side * left, side * right, line + 1.8, 103., -21., STEEL);
+        self.panel(side * left, side * right, line + 2., line + 3., -20.8, GOLD);
+        self.panel(side * left, side * right, -103., -98., -21., STEEL);
+        self.panel(side * left, side * right, -100., -99., -20.8, GOLD);
+        for i in -68..40 {
+            let at = |p: f32, y: f32| vec3(side * (AXLE + (i as f32 + p) * PITCH), line + y, -21.);
+            let tooth = [
+                at(-0.31, 1.8),
+                at(-0.14, -1.45),
+                at(0.14, -1.45),
+                at(0.31, 1.8),
+            ];
+            self.quad(tooth, [Vec3::Z; 4], BRASS);
+            let down = Vec3::Z * 5.;
+            for pair in tooth.windows(2) {
+                let (a, b) = (pair[0], pair[1]);
+                let normal = (b - a).cross(Vec3::Z).normalize() * side;
+                self.quad([a, b, b - down, a - down], [normal; 4], BRONZE);
             }
+        }
+        for sign in [-1., 1.] {
+            let foot = vec3(side * 369., sign * 101., -21.);
+            self.turn(foot, 20, &[(3., 0., BRONZE), (3., 19., BED)]);
         }
     }
 
-    // All three wheels use the same pitch. The pinions start half a pitch
-    // ahead, so each tooth on the driving wheel enters a gap on its neighbour.
+    // All gears share the rack pitch. A tooth on the large wheel faces
+    // a gap in each pinion at zero travel.
     fn gear(&mut self, center: Vec3, teeth: i32, arms: i32) {
-        let radius = teeth as f32 * 0.74;
-        let drive = teeth == 100;
-        self.joint = [
-            center.x,
-            center.y,
-            if drive { 1. } else { -100. / teeth as f32 },
-        ];
+        let radius = teeth as f32 * MODULE / 2.;
+        let drive = teeth == WHEEL;
+        self.joint = [center.x, center.y, if drive { 1. } else { -1. } / radius];
         let pitch = TAU / teeth as f32;
         let phase = if drive { 0. } else { 0.5 };
         let contact = if center.y >= 0. {
@@ -268,7 +298,7 @@ impl Movement {
                 // Forks brace the thin wheel at its rim.
                 for side in [-1., 1.] {
                     self.bridge(
-                        center + spoke * 38.,
+                        center + spoke * (radius * 0.49),
                         center + ray(angle + side * 0.21) * (inner + 1.),
                         [2., 3.],
                         BRASS,
@@ -305,83 +335,29 @@ impl Movement {
         );
     }
 
-    fn train(&mut self) {
-        let c = vec3(-464., 0., -21.);
+    fn train(&mut self, side: f32) {
+        let c = vec3(side * AXLE, 0., -21.);
         self.bearing(c);
-        self.gear(c, 100, 8);
-        for (y, teeth) in [(92.5, 25), (-111., 50)] {
-            let axis = c + Vec3::Y * y;
-            self.turn(axis, 24, &[(4., -17., BRONZE), (4., 3., BED)]);
-            self.gear(axis, teeth, 5);
-            self.screw(axis + Vec3::Z * 3., 6., y);
-        }
-        let pivot = c + Vec3::Z * 15.;
+        self.gear(c, WHEEL, 8);
         for sign in [-1., 1.] {
-            let end = pivot + vec3(-89., sign * 182., 0.);
-            self.bridge(pivot, end, [8., 19.], STEEL);
+            let axis = c + Vec3::Y * (sign * (RADIUS + SMALL));
+            self.turn(axis, 24, &[(4., -17., BRONZE), (4., 3., BED)]);
+            self.gear(axis, PINION, 5);
+            self.screw(axis + Vec3::Z * 3., 6., sign * 0.7);
+            let y = sign * 106.;
+            self.panel(side * 314., side * 720., y - 2., y + 2., -12., BRONZE);
+            self.panel(side * 314., side * 720., y - 0.8, y + 0.8, -11., BRASS);
         }
-        self.jewel(pivot);
-    }
-
-    fn balance(&mut self) {
-        let c = vec3(466., 0., -24.);
-        self.bearing(c);
-        self.joint = [c.x, c.y, 0.];
-        self.swing = 1.;
-        self.turn(
-            c,
-            192,
-            &[
-                (95., -5., BRONZE),
-                (95., 0., GOLD),
-                (93., 2., BRASS),
-                (88., 2., STEEL),
-                (85., 2., GOLD),
-                (83., 0., BRONZE),
-                (83., -4., BED),
-            ],
-        );
-        for i in 0..16 {
-            let angle = TAU * i as f32 / 16.;
-            let u = ray(angle);
-            self.screw(c + u * 90. + Vec3::Z * 2., 2.8, angle);
-            if i % 4 == 0 {
-                self.bridge(c + u * 4., c + u * 84., [7., 3.], BRASS);
-            }
-        }
-        self.turn(
-            c,
-            48,
-            &[(12., -5., GOLD), (12., 12., STEEL), (0., 12., BED)],
-        );
-        // The outer stud stays fixed to the plate. The inner end turns
-        // with the staff, distributing that deflection over the coils.
-        for i in 0..512 {
-            let last = self.vertices.len();
-            let at = |k: i32, r: f32| {
-                let t = k as f32 / 512.;
-                c + Vec3::Z * 9. + ray(t * TAU * 5. + FRAC_PI_2) * (10. + 62. * t + r)
-            };
-            self.quad(
-                [at(i, -0.8), at(i, 0.8), at(i + 1, 0.8), at(i + 1, -0.8)],
-                [Vec3::Z; 4],
+        // Both ends of the bearing bridge clear the underside of the leaf.
+        let pivot = c + Vec3::Z * 8.;
+        for sign in [-1., 1.] {
+            self.bridge(
+                pivot,
+                pivot + vec3(side * 86., sign * 54., 0.),
+                [7., 15.],
                 STEEL,
             );
-            for (v, k) in self.vertices[last..]
-                .iter_mut()
-                .zip([i, i, i + 1, i, i + 1, i + 1])
-            {
-                v.surface[1] = 1. - k as f32 / 512.;
-            }
         }
-        self.swing = 0.;
-        self.joint = [0.; 3];
-        let pivot = c + Vec3::Z * 18.;
-        self.bridge(pivot, pivot + Vec3::X * 230., [10., 26.], BRASS);
-        let stud = pivot + Vec3::Y * 72.;
-        self.bridge(stud, stud + vec3(78., 110., 0.), [5., 13.], STEEL);
-        self.turn(stud, 16, &[(3., -10., GOLD), (3., 0., BED)]);
-        self.screw(stud, 6., 0.2);
         self.jewel(pivot);
     }
 }
@@ -390,8 +366,10 @@ pub(super) fn instruments() -> Vec<Vertex> {
     let mut m = Movement::default();
     // The first quad is drawn last and never casts into the shadow map.
     m.panel(-1600., 1600., -5000., 5000., 0., GLASS);
-    m.dial();
-    m.train();
-    m.balance();
+    m.deck();
+    for side in [-1., 1.] {
+        m.train(side);
+        m.leaf(side);
+    }
     m.vertices
 }
