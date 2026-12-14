@@ -31,7 +31,10 @@ fn freezing_an_install_writes_every_kind_of_file_and_records_its_formats() {
 
     assert!(files.contains_key("settings.json"), "the settings");
     assert!(files.contains_key("games.jsonl"), "the games ledger");
-    let replays = in_folder("replays/");
+    let replays: Vec<_> = in_folder("replays/")
+        .into_iter()
+        .filter(|name| !vellum_session::is_backup_generation(Path::new(name)))
+        .collect();
     assert_eq!(
         replays.len(),
         3,
