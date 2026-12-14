@@ -45,19 +45,23 @@ pub const SCENARIOS: &[Scenario] = &[
             Resolve,
             ME.life(25),
         ]),
-    // Arrogant Poet's "you may pay 2 life. If you do, it gains flying until end of turn":
-    // paid, it flies, so the other player's 2/2 without flying or reach can't block it.
-    Scenario::new("Arrogant Poet attacks, pays 2 life and gains flying")
-        .battlefield(P0, &[POET])
-        .battlefield(P1, &[BEARS])
-        .actions(&[
-            advance_to(1, TurnStep::BeginningOfCombat),
-            ME.passes(),
-            ME.attacks_with(POET),
-            ME.yes(),
-            ME.life(18),
-            advance_to(1, TurnStep::EndOfCombat),
-            THEM.life(18),
-            ME.controls(POET, 1),
-        ]),
 ];
+
+/// Arrogant Poet's "you may pay 2 life. If you do, it gains flying until end of turn":
+/// paid, it flies, so the other player's 2/2 without flying or reach can't block it.
+pub const ARROGANT_POET: &[Scenario] =
+    &[
+        Scenario::new("Arrogant Poet attacks, pays 2 life and gains flying")
+            .battlefield(P0, &[POET])
+            .battlefield(P1, &[BEARS])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(POET),
+                ME.yes(),
+                ME.life(18),
+                advance_to(1, TurnStep::EndOfCombat),
+                THEM.life(18),
+                ME.controls(POET, 1),
+            ]),
+    ];

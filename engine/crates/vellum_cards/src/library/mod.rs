@@ -369,6 +369,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         ability_costs::SCENARIOS,
     ),
     ("paid", names::MIREN_THE_MOANING_WELL, paid::SCENARIOS),
+    ("paid", names::ARROGANT_POET, paid::ARROGANT_POET),
     (
         "costs",
         names::THRILL_OF_POSSIBILITY,
