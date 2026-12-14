@@ -535,3 +535,93 @@ fn only_a_cause_about_the_machine_pins_its_ticket_to_it() {
     );
     assert_eq!(cannot.needs_os, Some(Os::Macos));
 }
+
+/// A `counts` cause that holds the tip at `commit`, as jarvis reported it.
+fn counts_at(commit: &str) -> IncompleteReport {
+    let mut counts = report(
+        "counts:champion",
+        IncompleteReason::Unreported,
+        "the startup count script failed with exit code 101",
+    );
+    counts.commit = Commit::new(commit).unwrap();
+    counts.holds_tip = true;
+    counts
+}
+
+#[test]
+fn a_report_from_a_tip_before_the_fixing_landing_does_not_reopen_its_ticket() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let filed = incomplete(&mut conn, UPKEEP, &counts_at("7954f812e"), clock.now()).unwrap();
+    clock.advance(60.0);
+    tips::seen(&conn, "7a3bacfb4", clock.now()).unwrap();
+    clock.advance(600.0);
+    let landed = clock.now().to_string();
+    conn.execute(
+        "UPDATE tickets SET status = 'closed', closed_at = ?2, landed_at = ?2 WHERE id = ?1",
+        rusqlite::params![filed.ticket, landed],
+    )
+    .unwrap();
+
+    // Tip verification of the tip before the landing ends after the landing.
+    clock.advance(600.0);
+    let stale = incomplete(&mut conn, UPKEEP, &counts_at("7a3bacfb4"), clock.now()).unwrap();
+    assert_eq!(
+        (stale.ticket.as_str(), stale.change),
+        (filed.ticket.as_str(), Change::Unchanged)
+    );
+    assert_eq!(ticket(&conn, &filed.ticket).status, Status::Closed);
+
+    // A tip seen after the landing holds the fix, so the fault there is back.
+    tips::seen(&conn, "bcc6e618e", clock.now()).unwrap();
+    clock.advance(600.0);
+    let back = incomplete(&mut conn, UPKEEP, &counts_at("bcc6e618e"), clock.now()).unwrap();
+    assert_eq!(back.change, Change::Reopened);
+    assert_ne!(ticket(&conn, &filed.ticket).status, Status::Closed);
+}
+
+#[test]
+fn a_clear_seen_after_the_settling_wait_still_keeps_workers_off_until_it_closes() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let filed = incomplete(&mut conn, UPKEEP, &counts_at("7954f812e"), clock.now()).unwrap();
+    assert!(passes(&mut conn, &clock, SETTLE_SECONDS + 600.0).is_empty());
+    assert!(ticket(&conn, &filed.ticket).defer_until < Some(clock.now()));
+
+    let verify = |conn: &Connection, commit: &str, now| {
+        tips::seen(conn, commit, now).unwrap();
+        tips::verified(
+            conn,
+            &TipVerified {
+                commit: Commit::new(commit).unwrap(),
+                machine: MachineId::new("m-2c8c786b").unwrap(),
+                state: TipState::Verified,
+                regression_passes: None,
+                regression_absences: None,
+                regression_listed: None,
+                failed_descendant: None,
+                failure: None,
+            },
+            now,
+        )
+        .unwrap();
+    };
+    verify(&conn, "1963793e7", clock.now());
+    assert!(passes(&mut conn, &clock, 600.0).is_empty());
+    let waiting = ticket(&conn, &filed.ticket);
+    assert!(
+        waiting
+            .defer_until
+            .is_some_and(|until| until >= clock.now().plus_seconds(HOLD_SECONDS - 600.0)),
+        "{:?}",
+        waiting.defer_until
+    );
+
+    // The fault comes back at a later tip: the wait added for the clear ends.
+    clock.advance(60.0);
+    tips::seen(&conn, "2a6f0c41b", clock.now()).unwrap();
+    incomplete(&mut conn, UPKEEP, &counts_at("2a6f0c41b"), clock.now()).unwrap();
+    assert!(passes(&mut conn, &clock, 600.0).is_empty());
+    let back = ticket(&conn, &filed.ticket);
+    assert_eq!((back.status, back.defer_until), (Status::Open, None));
+}

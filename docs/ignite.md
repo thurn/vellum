@@ -4650,15 +4650,24 @@ The rules for the faults listed above:
 - A new ticket waits 15 minutes (its settle window, set as `defer_until`) before
   a worker may claim it, and closes as soon as its fault clears in that time.
   Workers used to claim these tickets within a minute or two and find the fault
-  already gone. Build-failure tickets get an hour, including when reopened. A
-  priority 0 ticket, a regression ticket, and other tickets for incomplete
-  checks get no settle window. A sighting on an open ticket does not extend its
-  window.
+  already gone. Build-failure tickets get an hour, including when reopened.
+  Tickets for checks left unreported ("Checks stay incomplete") wait an hour
+  before a worker may claim them, but do not close at once when their fault
+  clears in that hour. A priority 0 ticket, a regression ticket, and other
+  tickets for incomplete checks get no settle window. A sighting on an open
+  ticket does not extend its window.
 - After the window, the fault must stay clear for an hour, or a day once it has
   come back after an automatic close. A pass that sees it again restarts the
-  hour.
+  hour. A ticket that was filed with a wait (`defer_until`) stays deferred until
+  that hour ends, even when the clear is first seen after its wait ran out, so
+  no worker claims a ticket whose fault is already seen to be gone. If the fault
+  comes back first, the ticket gets back only the wait it was filed with.
 - The close reason begins "Ignite closed this ticket because its fault cleared"
   and says what showed it.
+- A report of checks left incomplete at a tip that the hub saw before a landing
+  closed the cause's ticket neither reopens it nor files a new one: that commit
+  cannot hold the landing's fix, and tip verification can still be running on it
+  minutes after the fix lands.
 - A fault that returns within a week of an automatic close reopens that ticket,
   in the status it had, so one that was never released still waits for its
   release. A fault that returns after a person closed its ticket, or later than

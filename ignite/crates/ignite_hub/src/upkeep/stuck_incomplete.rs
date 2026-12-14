@@ -52,13 +52,26 @@
 //! which macOS and Linux workers could both fix, was pinned to one Mac while that Mac was over its
 //! limit of build tickets, and no other worker could take it.
 //!
+//! A cause that lasts past that wait is usually real, even when a worker cannot reproduce it.
+//! An `oracle` ticket for 96 checks, whose output named scenarios the exporter could not write,
+//! was closed as "the engine's process ended early, not reproduced". At the same commit, a
+//! ticket for 20 more of those checks led to a fix in the exporter. There the alert was right
+//! and the worker was wrong, so such tickets are still filed and offered after the wait.
+//!
+//! A report from a tip that was first seen before a landing closed the cause's ticket comes from
+//! a commit that cannot contain that landing's fix, so it neither reopens the ticket nor files a
+//! new one. Tip verification can still be running on such a commit minutes after the fix lands:
+//! a `client-startup-counts` ticket closed by a landing that installed a missing library in the
+//! benchmark guest was reopened 13 minutes later by a report from the tip before that landing,
+//! and the next worker found the fix already in place and closed it with nothing to do.
+//!
 //! As a second guard, one run (one family's command, on one machine, at one commit) files at
 //! most [`ROUND_LIMIT`] tickets. Each cause past that is a comment on one more ticket, which says
 //! how many causes were left out and lists them.
 
 use std::collections::BTreeMap;
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::Value;
 
 use ignite_core::ids::CheckName;
@@ -73,7 +86,7 @@ use super::super::clearing_kinds::BUILD_FAILED_CATEGORY;
 use super::super::filing::{self, Author, Filed, Filing};
 use super::super::regressions::OUTPUT_LINES;
 use super::super::signature::Signature;
-use super::super::tail;
+use super::super::{parse_time, tail};
 
 /// How many tickets one run may file for its incomplete checks before the rest of its causes go
 /// on a single ticket.
@@ -114,6 +127,12 @@ pub fn incomplete(
     let family = report.check.family();
     let checks = checks_of(report);
     let cause = cause(report, &checks);
+    if let Some(ticket) = predates_fix(conn, &cause.signature, report.commit.as_str())? {
+        return Ok(Filed {
+            ticket,
+            change: filing::Change::Unchanged,
+        });
+    }
     let settle =
         (reason(report) == IncompleteReason::Unreported).then(|| now.plus_seconds(SETTLE_SECONDS));
     let (host_pin, os_pin) = pins(reason(report));
@@ -161,6 +180,28 @@ pub fn incomplete(
         filing
     };
     filing::file(conn, author, &filing, now)
+}
+
+/// The ticket a landing closed for this cause, when the report's commit was first seen as a tip
+/// before that landing and so cannot hold its fix (see the module comment). Only the newest
+/// ticket with the signature counts, since that is the one a report would reopen, and only while
+/// no ticket with it is open. A commit the hub never saw as a tip proves nothing, so its report
+/// is filed as usual.
+fn predates_fix(conn: &Connection, signature: &Signature, commit: &str) -> Result<Option<String>> {
+    let newest: Option<(String, String, Option<String>, Option<String>)> = conn
+        .query_row(
+            "SELECT t.id, t.status, t.landed_at, (SELECT seen FROM tips WHERE commit_sha = ?2)
+             FROM tickets t WHERE json_extract(t.metadata, '$.ignite_signature') = ?1
+             ORDER BY t.created_at DESC, t.id DESC LIMIT 1",
+            params![signature.key(), commit],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .optional()?;
+    let Some((id, status, Some(landed), Some(seen))) = newest else {
+        return Ok(None);
+    };
+    let before = parse_time(&seen)? < parse_time(&landed)?;
+    Ok((status == "closed" && before).then_some(id))
 }
 
 /// The filing of a cause past [`ROUND_LIMIT`]: a comment on the run's one ticket for the causes

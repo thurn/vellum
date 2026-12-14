@@ -17,6 +17,10 @@
 //!   if it has come back since an automatic close.
 //! - A ticket filed to wait before a worker may claim it (`defer_until`) whose fault clears
 //!   keeps waiting until the hold above ends, so no worker starts on a fault seen to be gone.
+//!   That holds also when the clear is first seen after the wait has ended: a `counts` ticket
+//!   whose checks reported again ten minutes after its hour ran out was claimed two minutes
+//!   later, and its worker found nothing to do. If the fault comes back before the ticket
+//!   closes, the ticket gets back the wait it was filed with ([`CLEAR_DEFERRED_KEY`]).
 //! - A fault that returns within [`filing::REOPEN_SECONDS`] reopens the ticket.
 //!
 //! Tickets filed before tickets recorded their fault get it here when their signature is one
@@ -50,6 +54,10 @@ pub const HOLD_SECONDS: f64 = 3_600.0;
 
 /// How long a fault that came back once after an automatic close must stay clear.
 pub const RETURNED_HOLD_SECONDS: f64 = 86_400.0;
+
+/// The ticket metadata key that holds the `defer_until` a ticket had before upkeep extended it
+/// to the end of its clearing hold (`null` for none), so that a fault that comes back restores it.
+pub const CLEAR_DEFERRED_KEY: &str = "ignite_clear_deferred";
 
 /// The ticket metadata key that records that a worker's ticket was told its fault cleared.
 pub const NOTED_KEY: &str = "ignite_cleared_noted";
@@ -173,14 +181,7 @@ fn act(conn: &mut Connection, ticket: &Ticket, verdict: Verdict, now: Timestamp)
         Verdict::Cleared(reason) => (reason, false),
         Verdict::ConfirmedClear(reason) => (reason, true),
         Verdict::Present | Verdict::Unwatched => {
-            if since.is_some() {
-                apply(
-                    conn,
-                    ticket,
-                    vec![meta(&id, BTreeMap::new(), &[CLEARED_SINCE_KEY])],
-                    now,
-                )?;
-            }
+            present(conn, ticket, since.is_some(), now)?;
             return Ok(false);
         }
     };
@@ -219,27 +220,20 @@ fn act(conn: &mut Connection, ticket: &Ticket, verdict: Verdict, now: Timestamp)
                     HOLD_SECONDS
                 };
                 let Some(since) = since else {
-                    let set = BTreeMap::from([(CLEARED_SINCE_KEY, json!(now.to_string()))]);
-                    let mut ops = vec![meta(&id, set, &[])];
+                    let mut set = BTreeMap::from([(CLEARED_SINCE_KEY, json!(now.to_string()))]);
                     // A ticket filed to wait before any worker claims it (a cause of incomplete
                     // checks that may go away by itself) keeps waiting until it closes, so no
-                    // worker starts on a fault already seen to have cleared.
+                    // worker starts on a fault already seen to have cleared, even when its first
+                    // wait has already run out.
                     let closes = now.plus_seconds(hold);
-                    if ticket
-                        .defer_until
-                        .is_some_and(|until| until > now && until < closes)
-                    {
-                        ops.push(Operation::Update {
-                            id: id.clone(),
-                            set: Some(TicketFields {
-                                defer_until: Some(Some(closes)),
-                                ..TicketFields::default()
-                            }),
-                            add_labels: Vec::new(),
-                            remove_labels: Vec::new(),
-                            set_meta: BTreeMap::new(),
-                            unset_meta: Vec::new(),
-                        });
+                    let extend = ticket.defer_until.filter(|until| *until < closes);
+                    if let Some(until) = extend {
+                        let before = (until > now).then(|| until.to_string());
+                        set.insert(CLEAR_DEFERRED_KEY, json!(before));
+                    }
+                    let mut ops = vec![meta(&id, set, &[])];
+                    if extend.is_some() {
+                        ops.push(defer(&id, Some(closes)));
                     }
                     apply(conn, ticket, ops, now)?;
                     return Ok(false);
@@ -253,7 +247,11 @@ fn act(conn: &mut Connection, ticket: &Ticket, verdict: Verdict, now: Timestamp)
                 (STATUS_BEFORE_KEY, json!(ticket.status)),
             ]);
             let ops = vec![
-                meta(&id, set, &[CLEARED_SINCE_KEY, NOTED_KEY]),
+                meta(
+                    &id,
+                    set,
+                    &[CLEARED_SINCE_KEY, NOTED_KEY, CLEAR_DEFERRED_KEY],
+                ),
                 Operation::Close {
                     id: id.clone(),
                     reason: format!("{CLOSE_PREFIX} its fault cleared: {reason}"),
@@ -277,6 +275,46 @@ fn settling(ticket: &Ticket, now: Timestamp) -> bool {
         .and_then(Value::as_str)
         .and_then(|at| Timestamp::parse(at).ok())
         .is_some_and(|until| now < until)
+}
+
+/// Ends the clear spell of a ticket whose fault is present again. The fault is back, so the wait
+/// added for its clear ends too: the ticket keeps only the wait it was filed with, if that has
+/// not run out.
+fn present(conn: &mut Connection, ticket: &Ticket, clearing: bool, now: Timestamp) -> Result<()> {
+    let id = ticket.id.to_string();
+    let deferred = ticket.metadata.get(CLEAR_DEFERRED_KEY);
+    if !clearing && deferred.is_none() {
+        return Ok(());
+    }
+    let mut ops = vec![meta(
+        &id,
+        BTreeMap::new(),
+        &[CLEARED_SINCE_KEY, CLEAR_DEFERRED_KEY],
+    )];
+    if let Some(before) = deferred {
+        let before = before
+            .as_str()
+            .and_then(|at| Timestamp::parse(at).ok())
+            .filter(|until| *until > now);
+        ops.push(defer(&id, before));
+    }
+    apply(conn, ticket, ops, now)?;
+    Ok(())
+}
+
+/// An update that sets only the ticket's `defer_until`.
+fn defer(id: &str, until: Option<Timestamp>) -> Operation {
+    Operation::Update {
+        id: id.to_owned(),
+        set: Some(TicketFields {
+            defer_until: Some(until),
+            ..TicketFields::default()
+        }),
+        add_labels: Vec::new(),
+        remove_labels: Vec::new(),
+        set_meta: BTreeMap::new(),
+        unset_meta: Vec::new(),
+    }
 }
 
 /// An update that only sets and unsets metadata.
