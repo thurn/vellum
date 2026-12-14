@@ -45,7 +45,7 @@ def test_akroan_skyguard_is_heroic(phase: dict[str, card_store.Json]) -> None:
     )
 
 
-def leyline_instants(phase: dict[str, card_store.Json]) -> card_store.Json:
+def leyline_instants(phase: dict[str, card_store.Json]) -> dict[str, object]:
     """A spell filter with the properties of Leyline of Resonance's instant half of its
     `Or` spell filter, `TargetsOnly` and `HasSingleTarget`, of any spell ("Card"): Phase's
     instant type is no permanent type the targets family reads."""
@@ -53,7 +53,7 @@ def leyline_instants(phase: dict[str, card_store.Json]) -> card_store.Json:
     valid_card = cast(dict[str, list[dict[str, object]]], trigger["valid_card"])
     instants = copy.deepcopy(valid_card["filters"][0])
     instants["type_filters"] = ["Card"]
-    return cast(card_store.Json, instants)
+    return instants
 
 
 def test_targets_only_a_single_creature_you_control(
@@ -66,7 +66,7 @@ def test_targets_only_a_single_creature_you_control(
         ],
     )
     build = Build(description=description)
-    spell = cast(dict[str, object], leyline_instants(phase))
+    spell = leyline_instants(phase)
     spell["properties"] = [
         *cast(list[object], spell["properties"]),
         {"type": "InZone", "zone": "Stack"},
@@ -80,7 +80,7 @@ def test_targets_only_a_single_creature_you_control(
 
 
 def test_targets_only_needs_its_words(phase: dict[str, card_store.Json]) -> None:
-    spell = cast(dict[str, object], leyline_instants(phase))
+    spell = leyline_instants(phase)
     spell["properties"] = [
         *cast(list[object], spell["properties"]),
         {"type": "InZone", "zone": "Stack"},

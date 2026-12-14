@@ -40,7 +40,7 @@ def targets_filter(node: Node, build: Build, only: bool) -> str:
                 f"properties:{key}",
             )
         return "targets_this()"
-    if kind != "Typed":
+    if kind != "Typed" or not isinstance(inner, dict):
         raise Unsupported(
             f"target property.filter: unsupported value {kind!r}", f"properties:{key}"
         )
