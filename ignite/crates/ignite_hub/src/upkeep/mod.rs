@@ -35,8 +35,9 @@
 //!   (`ignite_store::hub::metrics::delete_expired`);
 //! - deletes transcript digest lines a week after they arrived
 //!   (`ignite_store::hub::transcripts::delete_expired`);
-//! - corrects duplicated batch prices, prunes expired results, aggregates and cloud
-//!   reservations, and returns free database pages to the filesystem;
+//! - corrects duplicated batch prices, prunes expired results, aggregates, repair evidence
+//!   (`ignite_store::hub::replay_evidence::prune`) and cloud reservations, and returns free
+//!   database pages to the filesystem;
 //! - once an hour, removes the attachment files of tickets closed long ago or beyond the
 //!   budget, and files a ticket when open tickets alone fill it ([`attachments`]);
 //! - keeps the newest build artifacts of each kind within their budget, and deletes uploads
@@ -726,6 +727,10 @@ fn delete_expired(conn: &Connection, now: Timestamp, steps: &mut Steps, report: 
     steps.keep(
         "check_run_days::prune",
         ignite_store::hub::check_run_days::prune(conn, now).map(|_| ()),
+    );
+    steps.keep(
+        "replay_evidence::prune",
+        ignite_store::hub::replay_evidence::prune(conn, now).map(|_| ()),
     );
     // After the deletions above, so the pages they freed go back to the filesystem.
     steps.keep(

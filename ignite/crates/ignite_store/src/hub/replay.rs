@@ -1,8 +1,12 @@
 //! Defect replay on an immutable snapshot. Neither today's aggregate scores nor
 //! the repair itself can establish which checks could have detected a failure.
 //! Only the small projection for confirmed product repairs leaves the hub.
+//!
+//! The `results` cache is pruned within days and `check_run_days` within 35 days, so each
+//! repair's evidence is also kept when the repair is recorded ([`super::replay_evidence`]).
+//! A replay reads that kept evidence first and computes from the caches only without it.
 
-use super::{fix_outcomes, results::parse};
+use super::{fix_outcomes, replay_evidence, results::parse};
 use crate::Result;
 use ignite_core::time::Timestamp;
 use rusqlite::{Connection, params};
@@ -36,6 +40,27 @@ pub enum Control {
     Nightly,
 }
 
+impl Control {
+    pub(super) fn as_str(self) -> &'static str {
+        match self {
+            Control::Gate => "gate",
+            Control::Candidate => "candidate",
+            Control::Nightly => "nightly",
+        }
+    }
+
+    pub(super) fn parse(text: &str) -> crate::Result<Control> {
+        match text {
+            "gate" => Ok(Control::Gate),
+            "candidate" => Ok(Control::Candidate),
+            "nightly" => Ok(Control::Nightly),
+            other => Err(crate::StoreError::Invalid(format!(
+                "stored control stage {other:?}"
+            ))),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 pub struct Prior {
     pub gate: bool,
@@ -43,16 +68,80 @@ pub struct Prior {
     pub through_seconds: Option<f64>,
 }
 
-struct Fix {
-    ticket: String,
-    seq: i64,
-    check: String,
-    source: String,
-    bad: Option<String>,
-    closed: String,
-    severe: bool,
-    previous: Option<String>,
-    opened: Option<String>,
+pub(super) struct Fix {
+    pub(super) ticket: String,
+    pub(super) seq: i64,
+    pub(super) check: String,
+    pub(super) source: String,
+    pub(super) bad: Option<String>,
+    pub(super) closed: String,
+    pub(super) severe: bool,
+    pub(super) previous: Option<String>,
+    pub(super) opened: Option<String>,
+}
+
+/// The confirmed product repairs that match `filter`, a condition on the history row `h`,
+/// newest first and at most `limit`.
+pub(super) fn fixes(
+    conn: &Connection,
+    filter: &str,
+    args: &[&dyn rusqlite::ToSql],
+    limit: i64,
+) -> Result<Vec<Fix>> {
+    let history = fix_outcomes::history(conn)?;
+    let mut stmt = conn.prepare(&format!(
+        "SELECT h.ticket,h.close_seq,h.check_name,h.source,h.first_bad,h.at,
+            EXISTS(SELECT 1 FROM tickets t,json_each(t.labels) j
+                WHERE t.id=h.ticket AND j.value IN ('severe','severity:severe')),
+            (SELECT max(p.at) FROM {history} p
+                WHERE p.ticket=h.ticket AND p.close_seq<h.close_seq),
+            (SELECT t.created_at FROM tickets t WHERE t.id=h.ticket)
+         FROM {history} h WHERE h.outcome='product' AND {filter}
+         ORDER BY h.at DESC,h.close_seq DESC,h.check_name LIMIT {limit}"
+    ))?;
+    let rows = stmt.query_map(args, |r| {
+        Ok(Fix {
+            ticket: r.get(0)?,
+            seq: r.get(1)?,
+            check: r.get(2)?,
+            source: r.get(3)?,
+            bad: r.get(4)?,
+            closed: r.get(5)?,
+            severe: r.get(6)?,
+            previous: r.get(7)?,
+            opened: r.get(8)?,
+        })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+/// The same culprit can have several reporting checks or tickets.
+/// A reopened ticket may describe a later occurrence of the same bug.
+pub(super) fn episode(fix: &Fix) -> String {
+    match &fix.bad {
+        Some(bad) if fix.previous.is_none() => format!("commit-{bad}"),
+        Some(bad) => format!("commit-{bad}-{}-{}", fix.ticket, fix.seq),
+        _ => format!("{}-{}", fix.ticket, fix.seq),
+    }
+}
+
+/// The repair's exact first failure, and the time its prior window ends: a gate may fail
+/// several days into work on a ticket, and tests first listed on that branch cannot become
+/// historical proof, so a gate repair's window ends when its ticket episode began.
+pub(super) fn failure_and_start(
+    conn: &Connection,
+    fix: &Fix,
+) -> Result<(Option<Timestamp>, Option<Timestamp>)> {
+    let failed = failure(conn, fix)?;
+    let Some(at) = failed else {
+        return Ok((None, None));
+    };
+    let opened = fix.previous.as_ref().or(fix.opened.as_ref());
+    let start = match opened {
+        Some(s) if fix.source == "gate" => at.min(parse("start of ticket episode", s)?),
+        _ => at,
+    };
+    Ok((failed, Some(start)))
 }
 
 /// A gate observation is tied to a ticket and a regression to its exact first
@@ -85,7 +174,7 @@ fn failure(conn: &Connection, fix: &Fix) -> Result<Option<Timestamp>> {
         .transpose()
 }
 
-fn control(conn: &Connection, fix: &Fix, failed: Option<Timestamp>) -> Result<Option<Control>> {
+pub(super) fn control(conn: &Connection, fix: &Fix, failed: Option<Timestamp>) -> Result<Option<Control>> {
     if fix.source == "gate" {
         return Ok(Some(Control::Gate));
     }
@@ -127,7 +216,7 @@ type Window = BTreeMap<String, Prior>;
 /// `check_name`, `day` index, then stream the entire family in value order.
 /// Retain only the prefixes needed to judge the observed defects. Dropping
 /// even one earlier check would make the remaining budget look larger.
-fn window(
+pub(super) fn window(
     conn: &Connection,
     family: &str,
     at: Timestamp,
@@ -197,93 +286,69 @@ pub fn project(conn: &Connection, since: Timestamp, now: Timestamp) -> Result<Pr
 }
 
 fn snapshot(conn: &Connection, since: Timestamp, now: Timestamp) -> Result<Projection> {
-    let history = fix_outcomes::history(conn)?;
-    let mut stmt = conn.prepare(&format!(
-        "SELECT h.ticket,h.close_seq,h.check_name,h.source,h.first_bad,h.at,
-            EXISTS(SELECT 1 FROM tickets t,json_each(t.labels) j
-                WHERE t.id=h.ticket AND j.value IN ('severe','severity:severe')),
-            (SELECT max(p.at) FROM {history} p
-                WHERE p.ticket=h.ticket AND p.close_seq<h.close_seq),
-            (SELECT t.created_at FROM tickets t WHERE t.id=h.ticket)
-         FROM {history} h WHERE h.outcome='product' AND h.at>=?1 AND h.at<=?2
-         ORDER BY h.at DESC,h.close_seq DESC,h.check_name LIMIT ?3"
-    ))?;
-    let rows = stmt.query_map(
-        params![
-            since.to_string(),
-            now.to_string(),
-            i64::try_from(MAX_ROWS + 1).unwrap()
-        ],
-        |r| {
-            Ok(Fix {
-                ticket: r.get(0)?,
-                seq: r.get(1)?,
-                check: r.get(2)?,
-                source: r.get(3)?,
-                bad: r.get(4)?,
-                closed: r.get(5)?,
-                severe: r.get(6)?,
-                previous: r.get(7)?,
-                opened: r.get(8)?,
-            })
-        },
+    let fixes = fixes(
+        conn,
+        "h.at>=?1 AND h.at<=?2",
+        &[&since.to_string(), &now.to_string()],
+        i64::try_from(MAX_ROWS + 1).unwrap(),
     )?;
+    let kept = replay_evidence::Reader::new(conn)?;
     let mut report = Projection::default();
     let mut first = BTreeMap::<String, Timestamp>::new();
-    for item in rows {
+    // Rows whose prior window was ranked when the repair was recorded.
+    let mut ranked = BTreeSet::new();
+    for fix in fixes {
         if report.rows.len() == MAX_ROWS {
             report.truncated = true;
             break;
         }
-        let fix = item?;
-        // The same culprit can have several reporting checks or tickets.
-        // A reopened ticket may describe a later occurrence of the same bug.
-        let episode = match &fix.bad {
-            Some(bad) if fix.previous.is_none() => format!("commit-{bad}"),
-            Some(bad) => format!("commit-{bad}-{}-{}", fix.ticket, fix.seq),
-            _ => format!("{}-{}", fix.ticket, fix.seq),
+        let row = if let Some(evidence) = kept.find(conn, &fix)? {
+            ranked.insert(report.rows.len());
+            evidence
+        } else {
+            let (failed, start) = failure_and_start(conn, &fix)?;
+            replay_evidence::Evidence {
+                episode: episode(&fix),
+                control: control(conn, &fix, failed)?,
+                failed,
+                start,
+                prior: None,
+            }
         };
-        let failed = failure(conn, &fix)?;
-        if let Some(at) = failed {
-            // A gate may fail several days into work on a ticket. Tests
-            // first listed on that branch cannot become historical proof.
-            let at = if fix.source == "gate" {
-                let opened = fix.previous.as_ref().or(fix.opened.as_ref());
-                if let Some(s) = opened {
-                    at.min(parse("start of ticket episode", s)?)
-                } else {
-                    at
-                }
-            } else {
-                at
-            };
+        if let Some(at) = row.start {
             first
-                .entry(episode.clone())
+                .entry(row.episode.clone())
                 .and_modify(|old| *old = (*old).min(at))
                 .or_insert(at);
         }
         report.rows.push(Observation {
-            episode,
-            control: control(conn, &fix, failed)?,
+            episode: row.episode,
+            control: row.control,
             check: fix.check,
-            failed,
+            failed: row.failed,
             severe: fix.severe,
-            prior: None,
+            prior: row.prior,
         });
     }
-    ranks(conn, report, &first)
+    ranks(conn, report, &first, &ranked)
 }
 
-fn ranks(
+/// Ranks each row's check among its family in the 30 days before its episode's first
+/// failure, except the rows in `skip`.
+pub(super) fn ranks(
     conn: &Connection,
     mut report: Projection,
     first: &BTreeMap<String, Timestamp>,
+    skip: &BTreeSet<usize>,
 ) -> Result<Projection> {
     if !conn.table_exists(None, "check_run_days")? {
         return Ok(report);
     }
     let mut windows = BTreeMap::new();
     for (index, row) in report.rows.iter().enumerate() {
+        if skip.contains(&index) {
+            continue;
+        }
         let Some(&at) = first.get(&row.episode) else {
             continue;
         };

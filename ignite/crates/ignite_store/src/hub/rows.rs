@@ -801,6 +801,13 @@ crate::tables! {
     }
 
     /// One check's stored runs on one UTC day in one stage (see `check_run_days`).
+    /// A confirmed product repair's replay evidence, kept past the caches (see `replay_evidence`).
+    RepairEvidence = "repair_evidence" {
+        close_seq: i64, check_name: String, source: String, ticket: String, at: String,
+        episode: String, failed: Option<String>, start: Option<String>, control: Option<String>,
+        prior_gate: Option<i64>, prior_candidate: Option<i64>, prior_seconds: Option<f64>,
+    }
+
     CheckRunDay = "check_run_days" {
         day: String, check_name: String, stage: String, runs: i64, failures: i64, cpu_s: f64,
     }

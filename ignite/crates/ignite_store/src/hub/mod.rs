@@ -14,6 +14,7 @@ pub mod cloud_launches;
 pub mod cloud_tokens;
 pub mod container_failures;
 pub mod replay;
+pub mod replay_evidence;
 pub use crate::compaction;
 pub mod audits;
 pub mod candidate_round;
@@ -596,6 +597,11 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 103,
         sql: "ALTER TABLE audit_runs ADD COLUMN stopped INTEGER NOT NULL DEFAULT 0;",
+        code: None,
+    },
+    Migration {
+        version: 104,
+        sql: include_str!("repair_evidence.sql"),
         code: None,
     },
 ];

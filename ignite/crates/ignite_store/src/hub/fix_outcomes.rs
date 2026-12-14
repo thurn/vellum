@@ -9,7 +9,7 @@ use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::hub::{CheckFix, FixOutcome, FixSource, GateObservation, Landed};
 use ignite_core::time::Timestamp;
 
-use crate::hub::{findings, rows, tips};
+use crate::hub::{findings, replay_evidence, rows, tips};
 use crate::{Result, StoreError};
 
 /// SQLite requires a new table to widen a CHECK. The copy keeps every column, key and
@@ -214,6 +214,11 @@ pub(super) fn record_close(
             tips::REOPENED,
         ],
     )?;
+    let gate_product = landing.is_some_and(|fix| fix.gate.values().any(|o| *o == FixOutcome::Product));
+    if outcome == FixOutcome::Product || gate_product {
+        // Kept now, while the `results` rows that show the exact failure still exist.
+        replay_evidence::preserve(conn, ticket, close_seq)?;
+    }
     if outcome == FixOutcome::Product {
         findings::confirm(conn, ticket, now, commit)?;
         let mut families = conn.prepare(
