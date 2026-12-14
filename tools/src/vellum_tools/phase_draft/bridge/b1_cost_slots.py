@@ -242,8 +242,16 @@ def kicked_instead(chain: list[Node], build: Build) -> str | None:
         )
         that = copy.deepcopy(alt_effect)
         that["type"] = "Pump"
-        that["target"] = {"type": "ParentTarget"}
+        # Read with the instruction's target, whose spec the reader adds again: the
+        # alternative's "that creature" is that one target, so the second spec goes.
+        specs = len(build.targets)
         second = effect(Node(that, "effect"), build, alternative[0].fields.get("duration"))
+        if len(build.targets) != specs + 1 or build.targets[-1] != build.targets[-2]:
+            raise Unsupported(
+                "AdditionalCostPaidInstead: not the same target",
+                "condition:AdditionalCostPaidInstead",
+            )
+        build.targets.pop()
         build.description = description
         return f"if_else({condition}, &{second}, &{first})"
     if any(
