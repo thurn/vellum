@@ -3,6 +3,7 @@
 mod blunders;
 mod campaign;
 mod common;
+mod console;
 mod fit;
 mod fixture;
 mod fixture_clicks;

@@ -9,6 +9,7 @@ pub mod ai;
 pub mod bugs;
 pub mod card_records;
 pub mod checkpoint;
+pub mod console;
 pub mod corpus;
 pub mod fair;
 pub mod fault;

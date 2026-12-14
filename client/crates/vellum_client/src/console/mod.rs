@@ -8,8 +8,7 @@
 
 mod commands;
 mod complete;
-mod game_commands;
-mod surgery;
+mod game_host;
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};

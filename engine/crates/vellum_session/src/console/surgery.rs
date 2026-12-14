@@ -1,4 +1,4 @@
-//! Console command runners for direct state edits (`move`, `exile`, `destroy`, `bounce`,
+//! Shared console command runners for direct state edits (`move`, `exile`, `destroy`, `bounce`,
 //! `remove`, `skip-trigger`, `life`, `counters`, `tap`, `untap`, `control`, `spawn`, `end-turn`).
 
 use vellum_console::{ObjectFilter, ObjectRef, ParsedArg, ParsedCommand, Registry, Reply};
@@ -7,14 +7,14 @@ use vellum_engine::ids::{CardId, LargeCardIx, LargeSlot, Seat, SlotId};
 use vellum_engine::state::{CounterKind, StackItem as KernelStackItem};
 use vellum_engine::zone::Place;
 use vellum_engine::{GameTable, Large, Layout, State, Zone, ZoneKey};
-use vellum_session::Game;
-use vellum_session::protocol::{ObjectId, PlayerView, ZoneName};
 
-use super::ConsoleContext;
+use super::ConsoleGameHost;
 use super::complete::collect_hidden_objects;
+use crate::Game;
+use crate::protocol::{ObjectId, PlayerView, ZoneName};
 
 /// Registers surgery and `spawn` command runners.
-pub(super) fn register(registry: &mut Registry<ConsoleContext>) {
+pub(super) fn register<C: ConsoleGameHost + 'static>(registry: &mut Registry<C>) {
     registry.set_runner("move", move_object);
     registry.set_runner("exile", exile);
     registry.set_runner("destroy", destroy);
@@ -42,12 +42,12 @@ fn with_small_or_large<R>(
     }
 }
 
-fn run_edit(
-    ctx: &mut ConsoleContext,
+fn run_edit<C: ConsoleGameHost>(
+    ctx: &mut C,
     with_rules: bool,
     build: impl FnOnce(&mut Game) -> Result<(Edit<Large>, String), String> + Send + 'static,
 ) -> Reply {
-    let result = ctx.edit_game_or_save(move |game| {
+    let result = ctx.edit_game(move |game| {
         let (edit, summary) = match build(game) {
             Ok(pair) => pair,
             Err(err) => return (Err(err), None),
@@ -241,10 +241,10 @@ fn resolve_stack_index<L: Layout>(
     Ok((found.0, found.2))
 }
 
-fn move_object(
-    _registry: &Registry<ConsoleContext>,
+fn move_object<C: ConsoleGameHost>(
+    _registry: &Registry<C>,
     cmd: &ParsedCommand,
-    ctx: &mut ConsoleContext,
+    ctx: &mut C,
 ) -> Reply {
     let Some(ParsedArg::Object(obj_ref)) = cmd.args.first().cloned() else {
         return Reply::err("missing object");
@@ -283,11 +283,7 @@ fn move_object(
     })
 }
 
-fn exile(
-    _registry: &Registry<ConsoleContext>,
-    cmd: &ParsedCommand,
-    ctx: &mut ConsoleContext,
-) -> Reply {
+fn exile<C: ConsoleGameHost>(_registry: &Registry<C>, cmd: &ParsedCommand, ctx: &mut C) -> Reply {
     let Some(ParsedArg::Object(obj_ref)) = cmd.args.first().cloned() else {
         return Reply::err("missing object");
     };
@@ -305,11 +301,7 @@ fn exile(
     })
 }
 
-fn destroy(
-    _registry: &Registry<ConsoleContext>,
-    cmd: &ParsedCommand,
-    ctx: &mut ConsoleContext,
-) -> Reply {
+fn destroy<C: ConsoleGameHost>(_registry: &Registry<C>, cmd: &ParsedCommand, ctx: &mut C) -> Reply {
     let Some(ParsedArg::Object(obj_ref)) = cmd.args.first().cloned() else {
         return Reply::err("missing object");
     };
@@ -327,11 +319,7 @@ fn destroy(
     })
 }
 
-fn bounce(
-    _registry: &Registry<ConsoleContext>,
-    cmd: &ParsedCommand,
-    ctx: &mut ConsoleContext,
-) -> Reply {
+fn bounce<C: ConsoleGameHost>(_registry: &Registry<C>, cmd: &ParsedCommand, ctx: &mut C) -> Reply {
     let Some(ParsedArg::Object(obj_ref)) = cmd.args.first().cloned() else {
         return Reply::err("missing object");
     };
@@ -349,11 +337,7 @@ fn bounce(
     })
 }
 
-fn remove(
-    _registry: &Registry<ConsoleContext>,
-    cmd: &ParsedCommand,
-    ctx: &mut ConsoleContext,
-) -> Reply {
+fn remove<C: ConsoleGameHost>(_registry: &Registry<C>, cmd: &ParsedCommand, ctx: &mut C) -> Reply {
     let Some(ParsedArg::Object(obj_ref)) = cmd.args.first().cloned() else {
         return Reply::err("missing stack entry");
     };
@@ -371,10 +355,10 @@ fn remove(
     })
 }
 
-fn skip_trigger(
-    _registry: &Registry<ConsoleContext>,
+fn skip_trigger<C: ConsoleGameHost>(
+    _registry: &Registry<C>,
     cmd: &ParsedCommand,
-    ctx: &mut ConsoleContext,
+    ctx: &mut C,
 ) -> Reply {
     let Some(ParsedArg::Object(obj_ref)) = cmd.args.first().cloned() else {
         return Reply::err("missing trigger");
@@ -393,11 +377,7 @@ fn skip_trigger(
     })
 }
 
-fn life(
-    _registry: &Registry<ConsoleContext>,
-    cmd: &ParsedCommand,
-    ctx: &mut ConsoleContext,
-) -> Reply {
+fn life<C: ConsoleGameHost>(_registry: &Registry<C>, cmd: &ParsedCommand, ctx: &mut C) -> Reply {
     let Some(ParsedArg::Player(player)) = cmd.args.first().cloned() else {
         return Reply::err("missing player");
     };
@@ -418,10 +398,10 @@ fn life(
     })
 }
 
-fn counters(
-    _registry: &Registry<ConsoleContext>,
+fn counters<C: ConsoleGameHost>(
+    _registry: &Registry<C>,
     cmd: &ParsedCommand,
-    ctx: &mut ConsoleContext,
+    ctx: &mut C,
 ) -> Reply {
     let Some(ParsedArg::Object(obj_ref)) = cmd.args.first().cloned() else {
         return Reply::err("missing object");
@@ -453,11 +433,7 @@ fn counters(
     })
 }
 
-fn tap(
-    _registry: &Registry<ConsoleContext>,
-    cmd: &ParsedCommand,
-    ctx: &mut ConsoleContext,
-) -> Reply {
+fn tap<C: ConsoleGameHost>(_registry: &Registry<C>, cmd: &ParsedCommand, ctx: &mut C) -> Reply {
     let Some(ParsedArg::Object(obj_ref)) = cmd.args.first().cloned() else {
         return Reply::err("missing object");
     };
@@ -474,11 +450,7 @@ fn tap(
     })
 }
 
-fn untap(
-    _registry: &Registry<ConsoleContext>,
-    cmd: &ParsedCommand,
-    ctx: &mut ConsoleContext,
-) -> Reply {
+fn untap<C: ConsoleGameHost>(_registry: &Registry<C>, cmd: &ParsedCommand, ctx: &mut C) -> Reply {
     let Some(ParsedArg::Object(obj_ref)) = cmd.args.first().cloned() else {
         return Reply::err("missing object");
     };
@@ -495,11 +467,7 @@ fn untap(
     })
 }
 
-fn control(
-    _registry: &Registry<ConsoleContext>,
-    cmd: &ParsedCommand,
-    ctx: &mut ConsoleContext,
-) -> Reply {
+fn control<C: ConsoleGameHost>(_registry: &Registry<C>, cmd: &ParsedCommand, ctx: &mut C) -> Reply {
     let Some(ParsedArg::Object(obj_ref)) = cmd.args.first().cloned() else {
         return Reply::err("missing object");
     };
@@ -517,11 +485,7 @@ fn control(
     })
 }
 
-fn spawn(
-    _registry: &Registry<ConsoleContext>,
-    cmd: &ParsedCommand,
-    ctx: &mut ConsoleContext,
-) -> Reply {
+fn spawn<C: ConsoleGameHost>(_registry: &Registry<C>, cmd: &ParsedCommand, ctx: &mut C) -> Reply {
     let Some(ParsedArg::Card(card_name)) = cmd.args.first().cloned() else {
         return Reply::err("missing card name");
     };
@@ -544,7 +508,7 @@ fn spawn(
             .map(LargeCardIx::from_index)
             .find(|&ix| table.def(ix).name.eq_ignore_ascii_case(&card_name))
             .ok_or_else(|| {
-                if vellum_cards::CARDS.get(&card_name).is_some() {
+                if table.cards().get(&card_name).is_some() {
                     format!("'{card_name}' is not in this game's card table")
                 } else {
                     format!("unknown card '{card_name}'")
@@ -562,10 +526,10 @@ fn spawn(
     })
 }
 
-fn end_turn(
-    _registry: &Registry<ConsoleContext>,
+fn end_turn<C: ConsoleGameHost>(
+    _registry: &Registry<C>,
     cmd: &ParsedCommand,
-    ctx: &mut ConsoleContext,
+    ctx: &mut C,
 ) -> Reply {
     let with_rules = cmd.has_flag("with-rules");
     run_edit(ctx, with_rules, |_| {

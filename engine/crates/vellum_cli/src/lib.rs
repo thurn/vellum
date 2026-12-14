@@ -11,6 +11,7 @@ pub mod blunders;
 pub mod boards;
 pub mod campaign;
 pub mod catalog;
+pub mod console;
 pub mod evalfit;
 pub mod fit;
 pub mod fixture;

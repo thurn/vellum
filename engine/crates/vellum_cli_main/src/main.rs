@@ -61,9 +61,9 @@ use std::process::ExitCode;
 
 use vellum_cli::transcript::Transcript;
 use vellum_cli::{
-    Catalog, agreement, anchor_replay, blunders, campaign, evalfit, fit, fixture, freeze, game,
-    gate, hunt, ladder, number, positions, review, screen, script_check, specs, tournament, value,
-    why,
+    Catalog, agreement, anchor_replay, blunders, campaign, console, evalfit, fit, fixture, freeze,
+    game, gate, hunt, ladder, number, positions, review, screen, script_check, specs, tournament,
+    value, why,
 };
 use vellum_search::Budget;
 
@@ -104,7 +104,8 @@ const USAGE: &str = "usage:
   vellum_cli review <replay.json> [--agent NAME] [--turn N] [--out FILE]
   vellum_cli freeze-saves <dir> [[--games N] [--seed N] | --replay FILE]
   vellum_cli anchor-replay <run-dir> <entrant> [--examples N] [--recheck N] [--guarded]
-  vellum_cli agreement <run-dir> <entrant> [--positions N] [--budget B]";
+  vellum_cli agreement <run-dir> <entrant> [--positions N] [--budget B]
+  vellum_cli console --save <replay.json> <command line>...";
 
 /// Every implemented card and what is built from their files, which every command plays with.
 /// This binary is the only part of `vellum_cli` that links the cards: the library takes them
@@ -158,6 +159,7 @@ fn main() -> ExitCode {
         [command, rest @ ..] if command == "freeze-saves" => freeze::main(c, rest),
         [command, rest @ ..] if command == "anchor-replay" => anchor_replay::main(c, rest),
         [command, rest @ ..] if command == "agreement" => agreement::main(c, rest),
+        [command, rest @ ..] if command == "console" => console::main(c, rest),
         [command, rest @ ..] if command == "ladder" => ladder::main(c, rest),
         [command, rest @ ..] if command == "campaign" => campaign::main(rest),
         [command, rest @ ..] if command == "blunder-hunt" => hunt::main(c, rest),

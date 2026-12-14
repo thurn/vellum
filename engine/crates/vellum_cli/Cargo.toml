@@ -17,6 +17,7 @@ frozen-opponent = ["vellum_search/frozen-opponent"]
 # come in as a `Catalog` from the binary (crates/vellum_cli_main), so that an edit to a card
 # file recompiles none of this library.
 vellum_card_names = { path = "../vellum_card_names" }
+vellum_console = { path = "../vellum_console" }
 vellum_engine = { path = "../vellum_engine" }
 vellum_scenario = { path = "../vellum_scenario" }
 vellum_search = { path = "../vellum_search" }
