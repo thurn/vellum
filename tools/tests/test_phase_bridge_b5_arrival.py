@@ -1,0 +1,117 @@
+"""Token arrival: Phase's `Token` and `CopyTokenOf` effects as Vellum's token builders."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from vellum_tools.phase_draft import effects
+from vellum_tools.phase_draft.bridge import b5_arrival
+from vellum_tools.phase_draft.build import Build
+from vellum_tools.phase_draft.node import Json, Node, Unsupported
+
+FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-bridge-b5-arrival.json"
+CARDS: dict[str, Json] = json.loads(FIXTURE.read_text())
+
+
+def trigger(name: str, index: int = 0) -> Json:
+    triggers = CARDS[name]["triggers"]
+    assert isinstance(triggers, list)
+    found = triggers[index]
+    assert isinstance(found, dict)
+    return found
+
+
+def execute(name: str, index: int = 0) -> Json:
+    found = trigger(name, index)["execute"]
+    assert isinstance(found, dict)
+    return found
+
+
+def read(node: object, description: str, build: Build | None = None) -> tuple[str, Build]:
+    build = build or Build()
+    build.description = description
+    result = effects.effect(Node(node, "effect"), build, None)
+    return result, build
+
+
+def test_a_tapped_treasure_for_you_is_create_tapped_tokens() -> None:
+    description = trigger("Magda, the Hoardmaster")["description"]
+    assert isinstance(description, str)
+    result, build = read(execute("Magda, the Hoardmaster")["effect"], description)
+    assert result == "create_tapped_tokens(you(), &TREASURE, 1)"
+    assert build.creating == ["&TREASURE"]
+    assert "use crate::tokens::TREASURE;" in build.uses
+
+
+def test_target_opponent_creates_a_tapped_treasure() -> None:
+    description = trigger("Generous Plunderer")["description"]
+    assert isinstance(description, str)
+    upkeep = execute("Generous Plunderer")
+    assert upkeep["sub_ability"] is not None
+    sub = upkeep["sub_ability"]
+    assert isinstance(sub, dict)
+    result, build = read(sub["effect"], description)
+    assert result == "create_tapped_tokens(Players::Target(SpecIx::new(0)), &TREASURE, 1)"
+    assert build.targets == ["TargetSpec::opponent()"]
+
+
+def test_an_untapped_treasure_for_you_is_create_tokens() -> None:
+    description = trigger("Generous Plunderer")["description"]
+    assert isinstance(description, str)
+    result, _ = read(execute("Generous Plunderer")["effect"], description)
+    assert result == "create_tokens(you(), &TREASURE, 1)"
+
+
+def test_an_opponent_the_description_does_not_name_is_rejected() -> None:
+    sub = execute("Generous Plunderer")["sub_ability"]
+    assert isinstance(sub, dict)
+    with pytest.raises(Unsupported) as error:
+        read(sub["effect"], "An opponent creates a tapped Treasure token.")
+    assert error.value.node_kind == "Token.owner:Typed"
+
+
+def test_a_token_vellum_does_not_predefine_is_rejected() -> None:
+    sub = execute("Cityscape Leveler")["sub_ability"]
+    assert isinstance(sub, dict)
+    description = trigger("Cityscape Leveler")["description"]
+    assert isinstance(description, str)
+    with pytest.raises(Unsupported) as error:
+        read(sub["effect"], description)
+    assert error.value.node_kind == "effect:Token.name"
+
+
+def test_flamerush_riders_copy_arrives_tapped_and_attacking_from_its_wording() -> None:
+    node = execute("Flamerush Rider")["effect"]
+    assert isinstance(node, dict)
+    # Phase drops the arrival from this node: both flags are false.
+    assert (node["tapped"], node["enters_attacking"]) == (False, False)
+    description = trigger("Flamerush Rider")["description"]
+    assert isinstance(description, str)
+    assert (
+        b5_arrival.copy_arrival(False, False, description)
+        == "Arrival::attacking(each_opponent())"
+    )
+
+
+def test_thousand_faced_shadows_flags_say_attacking() -> None:
+    node = execute("Thousand-Faced Shadow")["effect"]
+    assert isinstance(node, dict)
+    assert b5_arrival.copy_arrival(True, True, "") == "Arrival::attacking(each_opponent())"
+
+
+def test_a_copy_said_tapped_in_other_words_is_rejected() -> None:
+    with pytest.raises(Unsupported) as error:
+        b5_arrival.copy_arrival(
+            False, False, "Create a tapped token that's a copy of target creature."
+        )
+    assert error.value.node_kind == "CopyTokenOf.tapped"
+
+
+def test_flamerush_riders_lone_attacking_target_is_still_rejected() -> None:
+    """The lone `Attacking` target property has no reader, so the whole copy is rejected
+    at its target rather than drafted without it."""
+    description = trigger("Flamerush Rider")["description"]
+    assert isinstance(description, str)
+    with pytest.raises(Unsupported):
+        read(execute("Flamerush Rider")["effect"], description)

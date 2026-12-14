@@ -419,6 +419,9 @@
     "tools/tests/test_phase_bridge_b5_new_costs.py": [
       "tools/tests/fixtures/phase-bridge-b5-new-costs.json"
     ],
+    "tools/tests/test_phase_bridge_b5_arrival.py": [
+      "tools/tests/fixtures/phase-bridge-b5-arrival.json"
+    ],
     "tools/tests/test_phase_bridge_b5_turn_points.py": [
       "tools/tests/fixtures/phase-bridge-b5-turn-points.json"
     ],

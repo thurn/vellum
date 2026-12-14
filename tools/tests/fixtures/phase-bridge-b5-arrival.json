@@ -1,0 +1,1117 @@
+{
+ "Cityscape Leveler": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Construct"
+   ],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Trample",
+   {
+    "Unearth": {
+     "generic": 8,
+     "shards": [],
+     "type": "Cost"
+    }
+   }
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 8,
+   "shards": [],
+   "type": "Cost"
+  },
+  "name": "Cityscape Leveler",
+  "non_ability_text": null,
+  "oracle_text": "Trample\nWhen you cast this spell and whenever this creature attacks, destroy up to one target nonland permanent. Its controller creates a tapped Powerstone token.\nUnearth {8}",
+  "power": {
+   "type": "Fixed",
+   "value": 8
+  },
+  "printings": [
+   "BRO",
+   "PBRO",
+   "PRM",
+   "TLE"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2022-10-14",
+    "text": "Cityscape Leveler's triggered ability won't trigger when you activate its unearth ability from your graveyard. It will, however, trigger when you attack with Cityscape Leveler that turn."
+   }
+  ],
+  "scryfall_oracle_id": "d4d65797-2b92-4265-9169-133120c86c7f",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 8
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When you cast this spell, destroy up to one target nonland permanent. Its controller creates a tapped Powerstone token.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "cant_regenerate": false,
+      "target": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Permanent",
+        {
+         "Non": "Land"
+        }
+       ]
+      },
+      "type": "Destroy"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "multi_target": {
+      "max": 1,
+      "min": 0
+     },
+     "optional": false,
+     "optional_targeting": true,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "colors": [],
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "enters_attacking": false,
+       "keywords": [],
+       "name": "Powerstone",
+       "owner": {
+        "type": "ParentTargetController"
+       },
+       "power": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "tapped": true,
+       "toughness": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "type": "Token",
+       "types": [
+        "Artifact",
+        "Powerstone"
+       ]
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Stack"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks, destroy up to one target nonland permanent. Its controller creates a tapped Powerstone token.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "cant_regenerate": false,
+      "target": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Permanent",
+        {
+         "Non": "Land"
+        }
+       ]
+      },
+      "type": "Destroy"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "multi_target": {
+      "max": 1,
+      "min": 0
+     },
+     "optional": false,
+     "optional_targeting": true,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "colors": [],
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "enters_attacking": false,
+       "keywords": [],
+       "name": "Powerstone",
+       "owner": {
+        "type": "ParentTargetController"
+       },
+       "power": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "tapped": true,
+       "toughness": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "type": "Token",
+       "types": [
+        "Artifact",
+        "Powerstone"
+       ]
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Flamerush Rider": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Warrior"
+   ],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Dash": {
+     "generic": 2,
+     "shards": [
+      "Red",
+      "Red"
+     ],
+     "type": "Cost"
+    }
+   }
+  ],
+  "legalities": {
+   "commander": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "Flamerush Rider",
+  "non_ability_text": null,
+  "oracle_text": "Whenever this creature attacks, create a token that's a copy of another target attacking creature and that's tapped and attacking. Exile the token at end of combat.\nDash {2}{R}{R} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "C19",
+   "FRF",
+   "LTC",
+   "MOC",
+   "PFRF",
+   "PRM"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2014-11-24",
+    "text": "Although the token is attacking, it was never declared as an attacking creature (for purposes of abilities that trigger whenever a creature attacks, for example)."
+   },
+   {
+    "date": "2014-11-24",
+    "text": "Any enters-the-battlefield abilities of the copied creature will trigger when the token enters the battlefield. Any \"As [this creature] enters the battlefield\" or \"[This creature] enters the battlefield with\" abilities of the copied creature will also work."
+   },
+   {
+    "date": "2014-11-24",
+    "text": "If a creature enters the battlefield as a copy of or becomes a copy of a creature whose dash cost was paid, the copy won't have haste and won't be returned to its owner's hand."
+   },
+   {
+    "date": "2014-11-24",
+    "text": "If another creature becomes or enters the battlefield as a copy of the token, you won't exile that creature at end of combat. However, if Flamerush Rider creates multiple tokens due to a replacement effect (like the one Doubling Season creates), you'll exile each of those tokens."
+   },
+   {
+    "date": "2014-11-24",
+    "text": "If the copied creature had {X} in its mana cost, X is 0."
+   },
+   {
+    "date": "2014-11-24",
+    "text": "If the copied creature is a token, the token created by Flamerush Rider copies the original characteristics of that token as stated by the effect that put it onto the battlefield."
+   },
+   {
+    "date": "2014-11-24",
+    "text": "If the copied creature was copying something else, the token enters the battlefield as whatever that creature was copying."
+   },
+   {
+    "date": "2014-11-24",
+    "text": "If you choose to pay the dash cost rather than the mana cost, you're still casting the spell. It goes on the stack and can be responded to and countered. You can cast a creature spell for its dash cost only when you otherwise could cast that creature spell. Most of the time, this means during your main phase when the stack is empty."
+   },
+   {
+    "date": "2014-11-24",
+    "text": "If you pay the dash cost to cast a creature spell, that card will be returned to its owner's hand only if it's still on the battlefield when its triggered ability resolves. If it dies or goes to another zone before then, it will stay where it is."
+   },
+   {
+    "date": "2014-11-24",
+    "text": "The token copies exactly what was printed on the original creature and nothing else (unless that permanent is copying something else or is a token; see below). It doesn't copy whether that creature has any counters on it or Auras and/or Equipment attached to it, or any non-copy effects that changed its power, toughness, types, color, and so on. Notably, it doesn't copy any effects that may have turned a noncreature permanent into a creature. If the token isn't a creature as it enters the battlefield, it won't be attacking."
+   },
+   {
+    "date": "2014-11-24",
+    "text": "You choose which opponent or opposing planeswalker the token is attacking as you put it onto the battlefield. It doesn't have to be the same player or planeswalker Flamerush Rider is attacking."
+   },
+   {
+    "date": "2014-11-24",
+    "text": "You don't have to attack with the creature with dash unless another ability says you do."
+   }
+  ],
+  "scryfall_oracle_id": "f797a325-ec2a-4142-b0ff-90cac1356da9",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever this creature attacks, create a token that's a copy of another target attacking creature and that's tapped and attacking. Exile the token at end of combat.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "tapped": false,
+      "target": {
+       "controller": null,
+       "properties": [
+        {
+         "type": "Attacking"
+        },
+        {
+         "type": "Another"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "CopyTokenOf"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "condition": {
+        "phase": "EndCombat",
+        "type": "AtNextPhase"
+       },
+       "effect": {
+        "condition": null,
+        "cost": null,
+        "description": null,
+        "duration": null,
+        "effect": {
+         "destination": "Exile",
+         "enter_tapped": false,
+         "enter_transformed": false,
+         "enters_attacking": false,
+         "origin": null,
+         "owner_library": false,
+         "target": {
+          "type": "ParentTarget"
+         },
+         "type": "ChangeZone",
+         "under_your_control": false
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+       },
+       "type": "CreateDelayedTrigger",
+       "uses_tracked_set": false
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Generous Plunderer": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Rogue"
+   ],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Menace"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "Generous Plunderer",
+  "non_ability_text": null,
+  "oracle_text": "Menace\nAt the beginning of your upkeep, you may create a Treasure token. When you do, target opponent creates a tapped Treasure token.\nWhenever this creature attacks, it deals damage to defending player equal to the number of artifacts they control.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "BIG"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2024-04-12",
+    "text": "You don\u2019t choose a target for Generous Plunderer\u2019s first triggered ability at the time it triggers. Rather, a second \u201creflexive\u201d ability triggers when you create a Treasure token this way. You choose a target for that ability as it goes on the stack. Each player may respond to this triggered ability as normal. Notably, the triggered ability isn\u2019t a crime, but the reflexive triggered ability potentially is."
+   }
+  ],
+  "scryfall_oracle_id": "91c835d1-22ca-4c90-9ba6-c8e01bbc0347",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your upkeep, you may create a Treasure token. When you do, target opponent creates a tapped Treasure token.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Treasure",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Artifact",
+       "Treasure"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": {
+       "type": "WhenYouDo"
+      },
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "colors": [],
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "enters_attacking": false,
+       "keywords": [],
+       "name": "Treasure",
+       "owner": {
+        "controller": "Opponent",
+        "properties": [],
+        "type": "Typed",
+        "type_filters": []
+       },
+       "power": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "tapped": true,
+       "toughness": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "type": "Token",
+       "types": [
+        "Artifact",
+        "Treasure"
+       ]
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": true,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever this creature attacks, it deals damage to defending player equal to the number of artifacts they control.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "filter": {
+         "controller": "You",
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Artifact"
+         ]
+        },
+        "type": "ObjectCount"
+       },
+       "type": "Ref"
+      },
+      "target": {
+       "type": "DefendingPlayer"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Magda, the Hoardmaster": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "count": 3,
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Treasure"
+       }
+      ]
+     },
+     "type": "Sacrifice"
+    },
+    "description": "Sacrifice three Treasures: Create a 4/4 red Scorpion Dragon creature token with flying and haste. Activate only as a sorcery.",
+    "duration": null,
+    "effect": {
+     "colors": [
+      "Red"
+     ],
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "enters_attacking": false,
+     "keywords": [
+      "Flying",
+      "Haste"
+     ],
+     "name": "Scorpion Dragon",
+     "owner": {
+      "type": "Controller"
+     },
+     "power": {
+      "type": "Fixed",
+      "value": 4
+     },
+     "tapped": false,
+     "toughness": {
+      "type": "Fixed",
+      "value": 4
+     },
+     "type": "Token",
+     "types": [
+      "Creature",
+      "Scorpion",
+      "Dragon"
+     ]
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": true,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dwarf",
+    "Berserker"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "Magda, the Hoardmaster",
+  "non_ability_text": null,
+  "oracle_text": "Whenever you commit a crime, create a tapped Treasure token. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)\nSacrifice three Treasures: Create a 4/4 red Scorpion Dragon creature token with flying and haste. Activate only as a sorcery.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "OTJ",
+   "POTJ"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2024-04-12",
+    "text": "A player can commit only one crime per spell or ability they control. Targeting multiple opponents, permanents, spells, abilities, and/or cards with the same spell or ability doesn\u2019t constitute committing multiple crimes."
+   },
+   {
+    "date": "2024-04-12",
+    "text": "A player commits a crime as they cast a spell, activate an ability, or put a triggered ability on the stack that targets at least one opponent, at least one permanent, spell, or ability an opponent controls, and/or at least one card in an opponent\u2019s graveyard."
+   },
+   {
+    "date": "2024-04-12",
+    "text": "Changing the target or targets of a spell or ability won\u2019t affect whether or not the controller of that spell or ability has committed a crime. Only the initial targets chosen for that spell or ability are used to determine whether or not its controller committed a crime."
+   },
+   {
+    "date": "2024-04-12",
+    "text": "For example, an ability that triggers when you cast a spell that targets an opponent will trigger at the same time as an ability that triggers whenever you commit a crime. Those abilities can be put on the stack in either order (if you control them both), and they\u2019ll both resolve before the spell that caused them to trigger."
+   },
+   {
+    "date": "2024-04-12",
+    "text": "The spell or ability that constituted a crime doesn\u2019t have to have resolved yet or at all. As soon as you\u2019re finished casting the spell, activating the ability, or putting the triggered ability on the stack, you\u2019ve committed a crime."
+   }
+  ],
+  "scryfall_oracle_id": "7fd2beb8-f823-4723-beec-e59b62127490",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OncePerTurn"
+    },
+    "damage_kind": "Any",
+    "description": "Whenever you commit a crime, create a tapped Treasure token. This ability triggers only once each turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Treasure",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "tapped": true,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Artifact",
+       "Treasure"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "CommitCrime",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Thousand-Faced Shadow": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "mana_cost": {
+      "generic": 2,
+      "shards": [
+       "Blue",
+       "Blue"
+      ],
+      "type": "Cost"
+     },
+     "type": "NinjutsuFamily",
+     "variant": "Ninjutsu"
+    },
+    "description": null,
+    "duration": null,
+    "effect": {
+     "handler": "NinjutsuFamily",
+     "type": "RuntimeHandled"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Ninja"
+   ],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying",
+   {
+    "Ninjutsu": {
+     "generic": 2,
+     "shards": [
+      "Blue",
+      "Blue"
+     ],
+     "type": "Cost"
+    }
+   }
+  ],
+  "legalities": {
+   "commander": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "name": "Thousand-Faced Shadow",
+  "non_ability_text": null,
+  "oracle_text": "Ninjutsu {2}{U}{U} ({2}{U}{U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)\nFlying\nWhen this creature enters from your hand, if it's attacking, create a token that's a copy of another target attacking creature. The token enters tapped and attacking.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "NEO",
+   "PNEO",
+   "PRM"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2022-02-18",
+    "text": "Although the Ninja is attacking, it was never declared as an attacking creature (for purposes of abilities that trigger whenever a creature attacks, for example)."
+   },
+   {
+    "date": "2022-02-18",
+    "text": "Although the token is attacking, it was never declared as an attacking creature (for purposes of abilities that trigger whenever a creature attacks, for example)."
+   },
+   {
+    "date": "2022-02-18",
+    "text": "Any enters-the-battlefield abilities of the copied creature will trigger when the token enters the battlefield. Any \u201cAs [this creature] enters the battlefield\u201d or \u201c[This creature] enters the battlefield with\u201d abilities of the copied creature will also work."
+   },
+   {
+    "date": "2022-02-18",
+    "text": "As you activate a ninjutsu ability, you reveal the Ninja card in your hand and return the attacking creature. The Ninja card stays revealed and isn't put onto the battlefield until the ability resolves. If it leaves your hand before then, it won't enter the battlefield at all."
+   },
+   {
+    "date": "2022-02-18",
+    "text": "If a creature in combat has first strike or double strike, you can activate the ninjutsu ability during the first-strike combat damage step. The Ninja will deal combat damage during the regular combat damage step, even if it has first strike."
+   },
+   {
+    "date": "2022-02-18",
+    "text": "If the copied creature had {X} in its mana cost, X is 0."
+   },
+   {
+    "date": "2022-02-18",
+    "text": "If the copied creature is a token, the token created by Thousand-Faced Shadow copies the original characteristics of that token as stated by the effect that put it onto the battlefield."
+   },
+   {
+    "date": "2022-02-18",
+    "text": "If the copied creature was copying something else, the token enters the battlefield as whatever that creature was copying."
+   },
+   {
+    "date": "2022-02-18",
+    "text": "Puff of smoke not included."
+   },
+   {
+    "date": "2022-02-18",
+    "text": "The creature with ninjutsu enters the battlefield attacking the same player or planeswalker that the returned creature was attacking. This is a rule specific to ninjutsu; in other cases, when a creature is put onto the battlefield attacking, that creature's controller chooses which player or planeswalker it's attacking."
+   },
+   {
+    "date": "2022-02-18",
+    "text": "The ninjutsu ability can be activated during the declare blockers step, combat damage step, or end of combat step. In most cases (see below), if you wait until the combatdamage step or end of combat step, it will be after combat damage has been dealt, so the Ninja won't deal combat damage."
+   },
+   {
+    "date": "2022-02-18",
+    "text": "The ninjutsu ability can be activated only after blockers have been declared. Before then, attacking creatures are neither blocked nor unblocked."
+   },
+   {
+    "date": "2022-02-18",
+    "text": "The token copies exactly what was printed on the original creature and nothing else (unless that permanent is copying something else or is a token; see below). It doesn't copy whether that creature has any counters on it or Auras and/or Equipment attached to it, or any non-copy effects that changed its power, toughness, types, color, and so on. Notably, it doesn't copy any effects that may have turned a noncreature permanent into a creature. If the token isn't a creature as it enters the battlefield, it won't be attacking."
+   },
+   {
+    "date": "2022-02-18",
+    "text": "You choose which opponent or opposing planeswalker the token is attacking as you put it onto the battlefield. It doesn't have to be the same player or planeswalker Thousand-Faced Shadow is attacking. (Remember that the rules for ninjutsu specify that a creature that enters the battlefield attacking because of a ninjutsu ability attacks the same player or planeswalker the returned unblocked creature was.)"
+   }
+  ],
+  "scryfall_oracle_id": "98636623-bbc6-4935-a2bb-2234691eb6d8",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "type": "SourceIsAttacking"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When this creature enters from your hand, if it's attacking, create a token that's a copy of another target attacking creature. The token enters tapped and attacking.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": true,
+      "tapped": true,
+      "target": {
+       "controller": null,
+       "properties": [
+        {
+         "type": "Attacking"
+        },
+        {
+         "type": "Another"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "CopyTokenOf"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": "Hand",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ }
+}
