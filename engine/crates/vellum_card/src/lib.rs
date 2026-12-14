@@ -98,7 +98,7 @@ pub use player_designation::PlayerDesignation;
 pub use prompt::{Part, Place, Prompt, Purpose, Shape};
 pub use target::{Abilities, Takes, TargetKind, TargetSpec};
 pub use trigger::{
-    Act, Acts, CastNumber, CombatDamageRecipient, DamageTaker, Room, Subject, Trigger, TriggerEvent,
+    Act, Acts, CastNumber, DamageTaker, Dealing, DealtTo, Room, Subject, Trigger, TriggerEvent,
 };
 pub use walk::{FilterIx, Node};
 pub use words::{

@@ -68,6 +68,7 @@ mod craft;
 mod crimes;
 mod cycling_triggers;
 mod damage_counters;
+mod damage_dealt_to;
 mod damage_to_player;
 mod dash;
 mod day_night;

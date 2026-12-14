@@ -8,7 +8,7 @@ use vellum_card::{
     Ability, AbilityCost, AbilityKind, AbilitySources, Act, Amount, Behavior, CardDef, CastNumber,
     ChosenKind, Comparison, Condition, CounterKind, Designation, Draws, Effect, Filter, Governed,
     ManaChange, Node, Objects, Players, Replaced, Rewrite, Seat, SpellCost, Subject, Taken,
-    TargetKind, Trigger, TriggerEvent,
+    DealtTo, TargetKind, Trigger, TriggerEvent,
 };
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Counters, P0, P1};
@@ -264,8 +264,10 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         ],
         // For combat damage the trigger's player is the recipient, and an attack is the damage
         // to a player every creature can deal.
-        TriggerEvent::DealsCombatDamageToPlayer(_)
-        | TriggerEvent::DealsDamageToPlayer
+        TriggerEvent::DealsDamage {
+            to: DealtTo::Player | DealtTo::PlayerOrPlaneswalker,
+            ..
+        }
         | TriggerEvent::CombatDamageBatch => on(event, |recipient| {
             Recipe::Attack(if recipient == P0 { P1 } else { P0 })
         }),
@@ -313,7 +315,15 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::BecomesTargetOfSpell
         | TriggerEvent::BecomesTargetOfSpellOrAbility => on(event, Recipe::TargetSource),
         TriggerEvent::Mutates => vec![Recipe::Mutate],
-        TriggerEvent::DealsDamage => vec![Recipe::Attack(P0)],
+        TriggerEvent::DealsDamage {
+            to: DealtTo::Anything,
+            ..
+        } => vec![Recipe::Attack(P0)],
+        // The source attacks into blockers, or blocks an attacker: combat damage to a creature.
+        TriggerEvent::DealsDamage {
+            to: DealtTo::Permanent(_),
+            ..
+        } => vec![Recipe::AttackIntoBlockers, Recipe::Attack(P1)],
         TriggerEvent::IsDealtDamage { to, .. } => opening::dealt_damage(event, to),
         TriggerEvent::GainsLife => on(event, Recipe::GainLifeBeside),
         // The opponent is dealt damage by a spell, which makes them lose that much life.

@@ -1,6 +1,6 @@
 //! What a trigger event says about the spell or player it happens to.
 
-use super::TriggerEvent;
+use super::{DealtTo, TriggerEvent};
 use crate::ids::Zone;
 
 impl TriggerEvent {
@@ -16,8 +16,10 @@ impl TriggerEvent {
                 self,
                 Self::Discards
                     | Self::PlaysLand
-                    | Self::DealsCombatDamageToPlayer(_)
-                    | Self::DealsDamageToPlayer
+                    | Self::DealsDamage {
+                        to: DealtTo::Player | DealtTo::PlayerOrPlaneswalker,
+                        ..
+                    }
                     | Self::Takes(_)
                     | Self::CombatDamageBatch
                     | Self::BecomesTargetOfSpellOrAbility

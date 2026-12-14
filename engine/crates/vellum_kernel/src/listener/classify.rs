@@ -7,7 +7,7 @@
 //! Implements: none. Groups trigger events by listener kind.
 
 use vellum_card::{
-    Acts, CombatDamageRecipient, Condition, CounterKind, DamageTaker, Draws, Filter,
+    Acts, Condition, CounterKind, DamageTaker, Dealing, DealtTo, Draws, Filter,
     PlayerDesignation, TriggerEvent, TurnStep, Zone,
 };
 
@@ -35,9 +35,30 @@ pub enum AttackTrigger {
 /// The [`TriggerEvent`] variants indexed under [`EventKind::Damage`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DamageTrigger {
-    DealsDamage,
-    DealsCombatDamageToPlayer(CombatDamageRecipient),
-    DealsDamageToPlayer,
+    /// [`TriggerEvent::DealsDamage`]: which damage it counts, and whom it is dealt to. The
+    /// rules' matcher reads a [`DealtTo::Permanent`] recipient's filter from the trigger.
+    Source { dealing: Dealing, to: Toward },
+}
+
+/// Whom a [`DamageTrigger::Source`] trigger's damage is dealt to: [`DealtTo`] without its
+/// filter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Toward {
+    Anything,
+    Player,
+    PlayerOrPlaneswalker,
+    Permanent,
+}
+
+impl Toward {
+    const fn of(to: DealtTo) -> Self {
+        match to {
+            DealtTo::Anything => Self::Anything,
+            DealtTo::Player => Self::Player,
+            DealtTo::PlayerOrPlaneswalker => Self::PlayerOrPlaneswalker,
+            DealtTo::Permanent(_) => Self::Permanent,
+        }
+    }
 }
 
 /// The [`TriggerEvent`] variants indexed under [`EventKind::Step`].
@@ -176,11 +197,10 @@ impl ClassifiedTrigger {
             TriggerEvent::Blocks => Self::Block,
             TriggerEvent::PlayerAttacks => Self::Attack(AttackTrigger::PlayerAttacks),
             TriggerEvent::AttacksAlone => Self::Attack(AttackTrigger::AttacksAlone),
-            TriggerEvent::DealsDamage => Self::Damage(DamageTrigger::DealsDamage),
-            TriggerEvent::DealsCombatDamageToPlayer(recipient) => {
-                Self::Damage(DamageTrigger::DealsCombatDamageToPlayer(recipient))
-            }
-            TriggerEvent::DealsDamageToPlayer => Self::Damage(DamageTrigger::DealsDamageToPlayer),
+            TriggerEvent::DealsDamage { dealing, to } => Self::Damage(DamageTrigger::Source {
+                dealing,
+                to: Toward::of(to),
+            }),
             TriggerEvent::TurnedFaceUp => Self::TurnedFaceUp,
             TriggerEvent::Step(step) => Self::Step(StepTrigger::Step(step)),
             TriggerEvent::FirstStep(step) => Self::Step(StepTrigger::FirstStep(step)),

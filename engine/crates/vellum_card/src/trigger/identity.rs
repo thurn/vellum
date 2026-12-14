@@ -9,9 +9,10 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::Chapter { first, last } => {
                 matches!(other, TriggerEvent::Chapter { first: a, last: b } if first == a && last == b)
             }
-            TriggerEvent::DealsCombatDamageToPlayer(a) => {
-                matches!(other, TriggerEvent::DealsCombatDamageToPlayer(b) if a == b)
-            }
+            TriggerEvent::DealsDamage { dealing, to } => matches!(
+                other,
+                TriggerEvent::DealsDamage { dealing: d, to: t } if dealing == d && to == t
+            ),
             TriggerEvent::Draws(a) => matches!(other, TriggerEvent::Draws(b) if a == b),
             TriggerEvent::CastsFrom(a) => matches!(other, TriggerEvent::CastsFrom(b) if a == b),
             TriggerEvent::FirstStep(a) => matches!(other, TriggerEvent::FirstStep(b) if a == b),
@@ -52,7 +53,6 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::Blocks
             | TriggerEvent::PlayerAttacks
             | TriggerEvent::AttacksAlone
-            | TriggerEvent::DealsDamageToPlayer
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
             | TriggerEvent::MainPhase
@@ -63,7 +63,6 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::BecomesTargetOfSpell
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::Mutates
-            | TriggerEvent::DealsDamage
             | TriggerEvent::TurnedFaceUp
             | TriggerEvent::Transforms
             | TriggerEvent::EntersOrTransformsInto
@@ -93,7 +92,7 @@ impl std::hash::Hash for TriggerEvent {
         std::mem::discriminant(self).hash(h);
         match self {
             TriggerEvent::Step(step) | TriggerEvent::FirstStep(step) => step.hash(h),
-            TriggerEvent::DealsCombatDamageToPlayer(recipient) => recipient.hash(h),
+            TriggerEvent::DealsDamage { dealing, to } => (dealing, to).hash(h),
             TriggerEvent::ClassLevel(level) => level.hash(h),
             TriggerEvent::CastsFrom(zone) => zone.hash(h),
             TriggerEvent::Draws(draws) => draws.hash(h),
@@ -118,7 +117,6 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::Blocks
             | TriggerEvent::PlayerAttacks
             | TriggerEvent::AttacksAlone
-            | TriggerEvent::DealsDamageToPlayer
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
             | TriggerEvent::MainPhase
@@ -129,7 +127,6 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::BecomesTargetOfSpell
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::Mutates
-            | TriggerEvent::DealsDamage
             | TriggerEvent::TurnedFaceUp
             | TriggerEvent::Transforms
             | TriggerEvent::EntersOrTransformsInto

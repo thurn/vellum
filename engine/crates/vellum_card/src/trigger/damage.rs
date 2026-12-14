@@ -1,8 +1,46 @@
-//! The recipient side of damage: "whenever this creature is dealt damage", "whenever you're
-//! dealt damage" and "whenever a creature deals damage to you".
+//! Damage triggers. The source side: "whenever this creature deals combat damage to a
+//! player", "whenever this creature deals combat damage to a creature". The recipient side:
+//! "whenever this creature is dealt damage", "whenever you're dealt damage" and "whenever a
+//! creature deals damage to you".
 
 use super::{Subject, Trigger, TriggerEvent};
 use crate::effect::Players;
+use crate::filter::Filter;
+use crate::effect::build::creature;
+
+/// Which damage a source-side damage trigger ([`TriggerEvent::DealsDamage`]) counts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Dealing {
+    /// Combat damage or not ("whenever this creature deals damage").
+    Any,
+    /// Combat damage only ("whenever this creature deals combat damage to a player").
+    Combat,
+    /// Noncombat damage only ("whenever a source you control deals noncombat damage to an
+    /// opponent", Chandra's Incinerator's kin).
+    Noncombat,
+}
+
+/// Whom the damage is dealt to, for [`TriggerEvent::DealsDamage`]. It also says what the
+/// trigger's object and player are.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DealtTo {
+    /// Anything ("whenever this creature deals damage", Spiritmonger). The trigger's object is
+    /// the source and its player the ability's controller.
+    Anything,
+    /// A player the trigger's `whose` accepts ("deals combat damage to a player", Hypnotic
+    /// Specter). The trigger's object is the source and its player the player dealt the damage
+    /// ("that player").
+    Player,
+    /// A player the trigger's `whose` accepts, or a planeswalker whose controller it accepts
+    /// ("deals combat damage to a player or planeswalker"). The trigger's player is the player
+    /// dealt the damage or the planeswalker's controller.
+    PlayerOrPlaneswalker,
+    /// A permanent the filter accepts ("deals combat damage to a creature", Voracious Cobra,
+    /// Kashi-Tribe Warriors). The trigger's object is the damaged permanent, which an effect
+    /// names as [`crate::Objects::TriggeredOn`] ("that creature"), and its player that
+    /// permanent's controller. [`crate::Objects::This`] is still the source.
+    Permanent(&'static Filter),
+}
 
 /// Who is dealt the damage, for [`TriggerEvent::IsDealtDamage`].
 ///
@@ -28,6 +66,43 @@ pub enum DamageTaker {
 }
 
 impl Trigger {
+    /// "Whenever this deals damage."
+    pub const DEALS_DAMAGE: Trigger = Trigger::deals_damage(Subject::This, Dealing::Any, DealtTo::Anything);
+    /// "Whenever this deals combat damage."
+    pub const DEALS_COMBAT_DAMAGE: Trigger =
+        Trigger::deals_damage(Subject::This, Dealing::Combat, DealtTo::Anything);
+    /// "Whenever this creature deals combat damage to a creature" (Voracious Cobra,
+    /// Kashi-Tribe Warriors).
+    pub const DEALS_COMBAT_DAMAGE_TO_A_CREATURE: Trigger = Trigger::deals_damage(
+        Subject::This,
+        Dealing::Combat,
+        DealtTo::Permanent(&creature()),
+    );
+    /// "Whenever this deals combat damage to a player."
+    pub const DEALS_COMBAT_DAMAGE_TO_A_PLAYER: Trigger =
+        Trigger::deals_damage(Subject::This, Dealing::Combat, DealtTo::Player);
+    /// "Whenever this deals damage to a player", combat damage or not.
+    pub const DEALS_DAMAGE_TO_A_PLAYER: Trigger =
+        Trigger::deals_damage(Subject::This, Dealing::Any, DealtTo::Player);
+    /// "Whenever this deals damage to an opponent."
+    pub const DEALS_DAMAGE_TO_AN_OPPONENT: Trigger =
+        Trigger::DEALS_DAMAGE_TO_A_PLAYER.whose(Players::EachOpponent);
+    /// "Whenever this deals combat damage to a player or planeswalker."
+    pub const DEALS_COMBAT_DAMAGE_TO_A_PLAYER_OR_PLANESWALKER: Trigger = Trigger::deals_damage(
+        Subject::This,
+        Dealing::Combat,
+        DealtTo::PlayerOrPlaneswalker,
+    );
+
+    /// "Whenever [subject] deals [dealing] damage [to]" ([`TriggerEvent::DealsDamage`]), for
+    /// any player: chain [`Trigger::whose`] to say which players a [`DealtTo::Player`] or
+    /// [`DealtTo::PlayerOrPlaneswalker`] recipient may be. Kashi-Tribe Warriors' "Whenever this
+    /// creature deals combat damage to a creature, tap that creature" is
+    /// [`Trigger::DEALS_COMBAT_DAMAGE_TO_A_CREATURE`].
+    pub const fn deals_damage(subject: Subject, dealing: Dealing, to: DealtTo) -> Trigger {
+        Trigger::of(TriggerEvent::DealsDamage { dealing, to }, subject)
+    }
+
     /// "Whenever this creature is dealt damage" (Boros Reckoner, every enrage card).
     pub const IS_DEALT_DAMAGE: Trigger = Trigger::is_dealt_damage(Subject::This, false);
 

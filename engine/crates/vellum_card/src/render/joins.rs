@@ -150,6 +150,23 @@ impl Ctx {
         );
         Some(format!("{tap} and put {counters} on each of them"))
     }
+
+    /// "Tap that creature and it doesn't untap during its controller's next untap step": a tap
+    /// and a skipped untap of the one object a trigger names (Kashi-Tribe Warriors, Kashi-Tribe
+    /// Elite). A target is said in two sentences instead ("Tap target permanent. It doesn't
+    /// untap ...", Frost Titan), which [`Ctx::skip_next_untap`] writes.
+    pub(super) fn tap_and_freeze(&mut self, effects: &[Effect]) -> Option<String> {
+        let [tap @ Effect::Tap(tapped), Effect::SkipNextUntap(frozen)] = effects else {
+            return None;
+        };
+        if tapped != frozen || !matches!(tapped, Objects::TriggeredOn) {
+            return None;
+        }
+        let tap = self.effect(tap).join(" ");
+        Some(format!(
+            "{tap} and it doesn't untap during its controller's next untap step"
+        ))
+    }
 }
 
 /// Whether Oracle text joins two instructions with ", then": "draw a card, then discard a

@@ -1,6 +1,7 @@
 //! The template of when a triggered ability triggers ([`Trigger`]): "when this creature
 //! enters", "whenever you cast a noncreature spell", "at the beginning of your upkeep".
 
+mod damage;
 mod parts;
 use parts::drawn_card;
 
@@ -11,7 +12,7 @@ use super::words::step_name;
 use crate::continuous::Duration;
 use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::ids::TurnStep;
-use crate::trigger::{CombatDamageRecipient, DamageTaker, Subject, Trigger, TriggerEvent};
+use crate::trigger::{DamageTaker, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
     /// An intervening condition becomes part of the trigger's introductory clause.
@@ -82,15 +83,13 @@ impl Ctx {
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::Mutates
             | TriggerEvent::Exploits
-            | TriggerEvent::DealsDamage
+            | TriggerEvent::DealsDamage { .. }
             | TriggerEvent::TurnedFaceUp
             | TriggerEvent::Transforms
             | TriggerEvent::EntersOrTransformsInto
             | TriggerEvent::BecomesMonstrous
             | TriggerEvent::BecomesBlocked { .. }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
-            | TriggerEvent::DealsCombatDamageToPlayer(_)
-            | TriggerEvent::DealsDamageToPlayer
             | TriggerEvent::AttacksAlone
             | TriggerEvent::BecomesTapped
             | TriggerEvent::BecomesUntapped
@@ -346,9 +345,7 @@ impl Ctx {
                     TriggerEvent::Attacks
                         | TriggerEvent::AttacksAlone
                         | TriggerEvent::Blocks
-                        | TriggerEvent::DealsCombatDamageToPlayer(_)
-                        | TriggerEvent::DealsDamageToPlayer
-                        | TriggerEvent::DealsDamage
+                        | TriggerEvent::DealsDamage { .. }
                         | TriggerEvent::BecomesTargetOfSpell
                         | TriggerEvent::BecomesTargetOfSpellOrAbility
                         | TriggerEvent::Mutates
@@ -446,13 +443,10 @@ impl Ctx {
             | TriggerEvent::Blocks
             | TriggerEvent::Mutates
             | TriggerEvent::PlayerAttacks
-            | TriggerEvent::DealsDamage
             | TriggerEvent::TurnedFaceUp
             | TriggerEvent::Transforms
             | TriggerEvent::EntersOrTransformsInto
             | TriggerEvent::BecomesMonstrous
-            | TriggerEvent::DealsCombatDamageToPlayer(_)
-            | TriggerEvent::DealsDamageToPlayer
             | TriggerEvent::BecomesBlocked { by: Some(_) }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
             | TriggerEvent::IsDealtDamage {
@@ -483,24 +477,9 @@ impl Ctx {
             | TriggerEvent::BecomesBlocked { by: None } => "it",
             TriggerEvent::CombatDamageBatch => "those creatures",
             TriggerEvent::Acts(acts) => super::acts::act_object(acts),
+            TriggerEvent::DealsDamage { to, .. } => damage::damaged(to),
         }
         .to_owned()
-    }
-
-    /// "deals combat damage to a player", with the recipient a player or a planeswalker.
-    fn combat_damage_verb(&mut self, whose: Players, recipient: CombatDamageRecipient) -> String {
-        let (whom, _) = self.trigger_player(whose);
-        let planeswalker = match recipient {
-            CombatDamageRecipient::Player => "",
-            CombatDamageRecipient::PlayerOrPlaneswalker if whose == Players::EachPlayer => {
-                " or planeswalker"
-            }
-            CombatDamageRecipient::PlayerOrPlaneswalker if whose == Players::You => {
-                " or a planeswalker you control"
-            }
-            CombatDamageRecipient::PlayerOrPlaneswalker => " or a planeswalker they control",
-        };
-        format!("deals combat damage to {whom}{planeswalker}")
     }
 
     /// "Transforms into [name]" or "enters or transforms into [name]", naming the face with the
@@ -581,7 +560,9 @@ impl Ctx {
             TriggerEvent::Exploits => "exploits a creature".to_owned(),
             TriggerEvent::Miracle => "is revealed this way".to_owned(),
             TriggerEvent::Room(_) => "is entered".to_owned(),
-            TriggerEvent::DealsDamage => "deals damage".to_owned(),
+            TriggerEvent::DealsDamage { dealing, to } => {
+                self.deals_damage_verb(trigger.whose, dealing, to)
+            }
             TriggerEvent::IsDealtDamage { combat: false, .. } => "is dealt damage".to_owned(),
             TriggerEvent::IsDealtDamage { combat: true, .. } => "is dealt combat damage".to_owned(),
             TriggerEvent::TurnedFaceUp => "is turned face up".to_owned(),
@@ -589,13 +570,6 @@ impl Ctx {
                 self.transforms_into(trigger.event)
             }
             TriggerEvent::BecomesMonstrous => "becomes monstrous".to_owned(),
-            TriggerEvent::DealsDamageToPlayer => {
-                let (whom, _) = self.trigger_player(trigger.whose);
-                format!("deals damage to {whom}")
-            }
-            TriggerEvent::DealsCombatDamageToPlayer(recipient) => {
-                self.combat_damage_verb(trigger.whose, recipient)
-            }
             TriggerEvent::PlayerAttacks
             | TriggerEvent::PlaysLand
             | TriggerEvent::Step(_)

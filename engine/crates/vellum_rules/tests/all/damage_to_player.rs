@@ -8,7 +8,7 @@
 //! total shows both how many times it triggered and for how much.
 
 use vellum_card::effect::build::{gain_life, you};
-use vellum_card::{Replacement, TriggerEvent};
+use vellum_card::Replacement;
 
 use super::LAND;
 use super::cast::Game;
@@ -234,7 +234,7 @@ fn another_creatures_damage_does_not_trigger_it() {
 
 #[test]
 fn it_classifies_as_damage_and_names_a_player() {
-    let event = TriggerEvent::DealsDamageToPlayer;
+    let event = vellum_card::Trigger::DEALS_DAMAGE_TO_A_PLAYER.event;
     assert_eq!(
         vellum_kernel::listener::ClassifiedTrigger::classify(event)
             .unwrap()

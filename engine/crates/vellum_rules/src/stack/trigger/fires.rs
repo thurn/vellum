@@ -136,7 +136,16 @@ pub(super) fn fires<L: Layout>(
                 amount,
                 combat,
             };
-            damage::source_side(s, &subject, &trigger.whose, you, kind, dealt, words)
+            damage::source_side(
+                s,
+                &subject,
+                &trigger.whose,
+                you,
+                kind,
+                trigger.event,
+                dealt,
+                words,
+            )
         }
         MatchedEvent::DealtDamage {
             source,
