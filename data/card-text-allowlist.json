@@ -397,6 +397,13 @@
       "Time Spiral: exile ~ . each player shuffles their hand and graveyard into their library , then draws seven cards . [-you-] untap up to six lands ."
     ]
   },
+  "Tribal Flames": {
+    "reason": "wording",
+    "note": "Oracle defines X as the number of basic land types among lands you control and puts \"to any target\" before \"where X is\"; the renderer puts \"damage equal to ...\" before \"to any target\". Both deal the same damage to the same target.",
+    "diff": [
+      "Tribal Flames: domain — ~ deals [-X-] damage {+equal+} to [-any target , where X is-] the number of basic land types among lands you control {+to any target+} ."
+    ]
+  },
   "Trinket Mage": {
     "reason": "wording",
     "note": "\"Reveal that card\" and \"reveal it\" name the card just found.",

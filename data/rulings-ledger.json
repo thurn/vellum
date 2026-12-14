@@ -13510,6 +13510,21 @@
       ]
     }
   ],
+  "Tribal Flames": [
+    {
+      "published_at": "2021-06-18",
+      "hash": "6483b814c55c",
+      "scenario": [
+        "Tribal Flames counts two Mountains as one basic land type",
+        "Tribal Flames counts a nonbasic land with two basic land types as two"
+      ]
+    },
+    {
+      "published_at": "2021-06-18",
+      "hash": "c79b376f7a1b",
+      "covered": "Quality::BasicLandType"
+    }
+  ],
   "Trinisphere": [
     {
       "published_at": "2020-08-07",
