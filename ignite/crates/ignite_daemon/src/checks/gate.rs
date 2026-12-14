@@ -329,6 +329,7 @@ impl Checks {
         digest_baselines.mark_added(&mut view.checks);
         let fails_at_base = landing_view(&mut view, excused);
         if let Some(prices) = &priced {
+            prices.filter_catches(self, &mut view, &prepared, &run);
             prices.plan(&mut view, &prepared, &hits, &fast_done);
         }
         let mut gate_plan = self.remember_choice(ctx, changes.paths, view.plan(&ctx.config.gate));

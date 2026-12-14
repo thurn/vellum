@@ -192,3 +192,18 @@ fn a_new_test_gets_median_value_and_displaces_the_least_useful_check() {
     assert!(!after.contains(&checks[2].check));
     assert_eq!(after.len(), 1);
 }
+
+#[test]
+fn displaced_catches_prefer_listed_checks_over_non_listed_ones_in_the_same_close() {
+    let closes = [BTreeSet::from([name("a:non-listed"), name("recent:large")])];
+    let plan = select(
+        &[likely("recent:large", 60.0)],
+        &allowance(10.0),
+        &closes,
+        &BTreeSet::new(),
+    );
+    assert_eq!(
+        plan.pricing.unwrap().displaced_catches,
+        [name("recent:large")]
+    );
+}

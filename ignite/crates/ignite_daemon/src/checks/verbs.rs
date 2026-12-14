@@ -181,6 +181,7 @@ fn plan_checks(ctx: &Context, checks: &Checks, tree: &mut OpenTree, options: &Ru
     let mut view = gate_view_of(checks, ctx, tree, &prepared, &hits, &changes, catches, None);
     if let Some(prices) = &priced {
         baselines.mark_added(&mut view.checks);
+        prices.filter_catches(checks, &mut view, &prepared, &run);
         prices.plan(&mut view, &prepared, &hits, &BTreeSet::new());
     }
     let mut gate_plan = view.plan(&ctx.config.gate);

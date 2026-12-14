@@ -198,6 +198,10 @@ top      rust:game_rules/tests/entering.rs::*      0.91  edited by this change
 }
 
 fn recent_catch_world() -> World {
+    recent_catch_world_with(CheckState::On)
+}
+
+fn recent_catch_world_with(recent_state: CheckState) -> World {
     let area = "game_rules/tests/";
     let culprit: Commit = "abc1111".parse().unwrap();
     let unrelated: Commit = "abc2222".parse().unwrap();
@@ -223,9 +227,14 @@ fn recent_catch_world() -> World {
         ("no-fix", FixOutcome::None, -60.0, &culprit, 1.0),
     ];
     let mut history = FakeHistory::default();
-    let mut stats = Vec::new();
+    let mut records = Vec::new();
     let mut listing = Vec::new();
     for (check, outcome, at, commit, cost) in cases {
+        let state = if check == "recent" {
+            recent_state
+        } else {
+            CheckState::On
+        };
         let check = name(&format!("unit:{check}"));
         history.fixes.insert(
             check.to_string(),
@@ -240,11 +249,11 @@ fn recent_catch_world() -> World {
             }],
         );
         listing.push(serde_json::json!({ "check": check }).to_string());
-        stats.push(CheckStats {
+        records.push(CheckStats {
             last_result: None,
             check,
             family: "unit".to_owned(),
-            state: CheckState::On,
+            state,
             areas: vec![AreaStats {
                 area: area.to_owned(),
                 runs: 100,
@@ -260,7 +269,7 @@ fn recent_catch_world() -> World {
             family: "unit".to_owned(),
             family_rate: 0.30,
             runs: Some(500),
-            checks: stats,
+            checks: records,
             startup_billions: None,
             startup_cpu_s: None,
         },
@@ -779,17 +788,5 @@ fn a_landing_leaves_out_its_own_check_that_fails_at_its_base_unless_it_edits_it(
 #[path = "operation_tests.rs"]
 mod operation;
 
-#[test]
-fn displacement_includes_an_unlisted_catch_without_building_a_stale_product() {
-    let mut world = recent_catch_world();
-    world.ctx.config.gate.zero_extra_builds = true;
-    let tree = TreeId::new("tree-01").unwrap();
-    let gated = world.checks.gate(&world.ctx, &tree, &options(false));
-    assert!(gated.run.passed(), "{gated:?}");
-    assert_eq!(gated.displaced_catches, [name("unit:recent")]);
-    assert!(world.builds.requests().is_empty());
-    assert!(world.launcher.commands("lister").is_empty());
-    let text = verbs::render(&verbs::gate_lines(&gated));
-    assert!(text.contains("unit:recent"), "{text}");
-    assert!(text.contains("products deps"), "{text}");
-}
+#[path = "displaced_catches.rs"]
+mod displaced_catches;

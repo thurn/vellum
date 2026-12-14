@@ -143,6 +143,8 @@ pub(crate) struct GateView {
     pub checks: Vec<GateCheck>,
     /// The hub's record of each check, where it has one.
     pub stats: BTreeMap<CheckName, CheckStats>,
+    /// Checks the hub has switched off in the scored families.
+    pub(super) off: BTreeSet<CheckName>,
     /// Families whose scores use the classified outcome history.
     product_scored: BTreeSet<String>,
     /// The ticket being landed, whose own regression's check must run in this gate.
@@ -227,6 +229,7 @@ impl GateView {
             areas: catches.areas,
             checks: Vec::new(),
             stats: BTreeMap::new(),
+            off: BTreeSet::new(),
             product_scored: stats
                 .values()
                 .filter(|reply| reply.runs.is_some())
@@ -255,6 +258,9 @@ impl GateView {
             let mut records = HashMap::new();
             if let Some(reply) = reply {
                 for record in &reply.checks {
+                    if record.state == CheckState::Off {
+                        view.off.insert(record.check.clone());
+                    }
                     records.entry(&record.check).or_insert(record);
                 }
             }

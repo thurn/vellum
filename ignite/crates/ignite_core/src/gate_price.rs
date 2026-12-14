@@ -330,11 +330,18 @@ impl<'a> Choice<'a> {
             &mut self.plan,
         );
         let accounted = chosen(&self.plan);
+        let available: BTreeSet<_> = input.checks.iter().map(|c| &c.check).collect();
         let missing: BTreeSet<_> = input
             .recent_product_catches
             .iter()
             .filter(|group| group.is_disjoint(&accounted))
-            .filter_map(|group| group.first().cloned())
+            .filter_map(|group| {
+                group
+                    .iter()
+                    .find(|check| available.contains(*check))
+                    .or_else(|| group.first())
+                    .cloned()
+            })
             .collect();
         let unpaid: BTreeSet<_> = self.plan.cold.iter().map(|left| &left.check).collect();
         let deferred_products = input

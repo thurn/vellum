@@ -8,6 +8,7 @@ use super::{
 use ignite_core::gate::{Allowance, Why};
 use ignite_core::inputs::{self, Area};
 use ignite_core::protocol::Usage;
+use ignite_core::protocol::hub::CheckState;
 use ignite_core::score::BILLIONS_PER_CPU_SECOND;
 use ignite_core::traits::{BuildFor, BuildResult, Builds, CommandSpec, Launcher, RunResult};
 use std::path::{Path, PathBuf};
@@ -307,17 +308,51 @@ impl Prices {
                 check.cached = false;
             }
         }
+        view.allowance = Some(allowance);
+    }
+
+    pub(in crate::checks) fn filter_catches(
+        &self,
+        checks: &Checks,
+        view: &mut plan::GateView,
+        prepared: &[Prepared],
+        run: &CheckRun,
+    ) {
         let listed: BTreeSet<_> = prepared.iter().map(|p| p.family.as_str()).collect();
         let eligible: BTreeSet<_> = view.checks.iter().map(|p| &p.check).collect();
+        let unlisted_catch_families: BTreeSet<&str> = view
+            .recent_product_catches
+            .iter()
+            .flatten()
+            .map(CheckName::family)
+            .filter(|family| self.families.contains_key(*family) && !listed.contains(family))
+            .collect();
+        let mut off = view.off.clone();
+        if !unlisted_catch_families.is_empty() {
+            let stats = crate::checks::sources::stats_of(
+                checks.history.as_ref(),
+                unlisted_catch_families.into_iter(),
+                &view.areas,
+                None,
+            );
+            for reply in stats.values() {
+                for record in &reply.checks {
+                    if record.state == CheckState::Off {
+                        off.insert(record.check.clone());
+                    }
+                }
+            }
+        }
+        // A partial listing can omit a check outside its scope. Only a full listing
+        // can establish that an unlisted check is gone.
         for group in &mut view.recent_product_catches {
             group.retain(|name| {
                 self.families.contains_key(name.family())
-                    && (!listed.contains(name.family())
-                        || self.scopes.contains_key(name.family())
+                    && !off.contains(name)
+                    && (!run.authoritative_listings.contains_key(name.family())
                         || eligible.contains(name))
             });
         }
-        view.allowance = Some(allowance);
     }
 
     pub(in crate::checks) fn describe(&self, plan: &mut GatePlan, run: &CheckRun) {
@@ -468,8 +503,8 @@ impl Prices {
                 price.displaced_catches.extend(
                     view.recent_product_catches
                         .iter()
-                        .filter(|group| group.is_disjoint(&paid) && !group.is_disjoint(&skipped))
-                        .filter_map(|group| group.first().cloned()),
+                        .filter(|group| group.is_disjoint(&paid))
+                        .filter_map(|group| group.intersection(&skipped).next().cloned()),
                 );
                 price.displaced_catches.sort();
                 price.displaced_catches.dedup();
