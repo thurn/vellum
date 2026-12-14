@@ -8433,6 +8433,35 @@
       ]
     }
   ],
+  "Metallic Mimic": [
+    {
+      "published_at": "2017-02-09",
+      "hash": "e1ffe9ede846",
+      "scenario": [
+        "Metallic Mimic becomes an Elf and gives a counter only to your entering Elves"
+      ]
+    },
+    {
+      "published_at": "2017-02-09",
+      "hash": "b7699e6318b2",
+      "scenario": [
+        "The second Metallic Mimic gets one counter from the first",
+        "A Shapeshifter entering as an Elf copy gets a counter"
+      ]
+    },
+    {
+      "published_at": "2017-02-09",
+      "hash": "9f5eb859d296",
+      "covered": "ChosenKind::CreatureType"
+    },
+    {
+      "published_at": "2017-02-09",
+      "hash": "a2d8cd2f6922",
+      "scenario": [
+        "An Elf entering alongside Metallic Mimic gets no counter"
+      ]
+    }
+  ],
   "Millikin": [
     {
       "published_at": "2026-08-05",
@@ -9289,6 +9318,34 @@
       "published_at": "2016-06-08",
       "hash": "b0af04fce3c9",
       "covered": "Governed::ActivateAbilities"
+    }
+  ],
+  "Nyxathid": [
+    {
+      "published_at": "2009-02-01",
+      "hash": "47f7cb57c6fb",
+      "scenario": [
+        "A creature that becomes a copy of Nyxathid has no chosen opponent"
+      ]
+    },
+    {
+      "published_at": "2009-02-01",
+      "hash": "5ab8a623916b",
+      "scenario": [
+        "Nyxathid still counts the chosen player's hand after that player steals it"
+      ]
+    },
+    {
+      "published_at": "2009-02-01",
+      "hash": "57685d710642",
+      "covered": "Players::Chosen"
+    },
+    {
+      "published_at": "2009-02-01",
+      "hash": "103fc89d0253",
+      "scenario": [
+        "Nyxathid survives when Chart a Course briefly brings the opponent to seven cards"
+      ]
     }
   ],
   "Ocelot Pride": [
