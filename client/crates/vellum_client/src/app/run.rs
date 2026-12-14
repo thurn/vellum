@@ -102,13 +102,7 @@ fn run_in(
         source: None,
         log: Rc::clone(&log),
         log_dir: dirs.map_or_else(frames_dir, |dirs| dirs.logs.clone()),
-        finish: if options.exit_at_first_frame {
-            Finish::AtFirstFrame
-        } else if options.agent.is_some() {
-            Finish::GameOver
-        } else {
-            Finish::AtExit
-        },
+        finish: finish_when(options),
         ended: false,
         // A developer's run resumes the newest game at every launch: it writes no quit marker.
         exit: Exit::default(),
@@ -123,6 +117,8 @@ fn run_in(
         clock: 0,
         tier,
         swap: None,
+        console: None,
+        last_screen: None,
         #[cfg(all(feature = "tools", any(unix, windows)))]
         live: None,
     };
@@ -171,6 +167,16 @@ fn run_in(
     };
     let log = log.borrow_mut().take();
     finish_run(log, hosted)
+}
+
+fn finish_when(options: &Options) -> Finish {
+    if options.exit_at_first_frame {
+        Finish::AtFirstFrame
+    } else if options.agent.is_some() {
+        Finish::GameOver
+    } else {
+        Finish::AtExit
+    }
 }
 
 fn build_client(

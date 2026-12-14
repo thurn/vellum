@@ -37,7 +37,8 @@ pub use protocol::{CandidateIndex, DecisionId, PlayerView, SessionId, Status, St
 pub use replay::ReplayFile;
 pub use session::{Progress, THREAD as SESSION_THREAD};
 pub use sessions::{
-    Resumed, Rewound, SaveGeneration, SaveInfo, Sessions, list_saves, start_commander, start_game,
+    AbandonOutcome, OpenDecisionSummary, PauseError, PauseGuard, Resumed, Rewound, SaveGeneration,
+    SaveInfo, SessionStatus, Sessions, ThreadState, list_saves, start_commander, start_game,
     start_match,
 };
 pub use vellum_engine::{Format, Seat};

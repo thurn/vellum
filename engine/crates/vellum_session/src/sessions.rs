@@ -4,8 +4,7 @@
 //! both drive games through it.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
 use serde_json::json;
 use vellum_engine::{CardTable, Seat};
@@ -23,21 +22,25 @@ use crate::protocol::{CandidateIndex, DecisionId, PlayerView, SessionId, Status,
 use crate::replay::ReplayFile;
 use crate::session::{GameSession, Retired};
 mod combos;
+mod control;
 mod deck_choice;
 mod resume;
 mod rewind;
 mod saves;
+mod status;
 
+pub use control::{AbandonOutcome, PauseError, PauseGuard};
 pub use deck_choice::{start_commander, start_game, start_match, start_table};
-
 pub use resume::Resumed;
 pub use rewind::Rewound;
 pub use saves::{SaveGeneration, SaveInfo, list_saves};
+pub(crate) use status::StatusTracker;
+pub use status::{OpenDecisionSummary, SessionStatus, ThreadState};
 
 use crate::{
-    GameUpdate, HandOver, Prepared, SessionError, SessionIds, StartGame, StartRequest, bugs,
-    journal,
+    GameUpdate, HandOver, Prepared, SessionError, SessionIds, StartGame, StartRequest, journal,
 };
+use control::{build_commit, clock_seed, now};
 
 /// The game the UI's request starts: the decks it names against the agent it names, in each
 /// of the opponents' seats, the human in seat 0 under the smart stops.
@@ -113,6 +116,8 @@ pub struct Sessions {
     on_started: Option<Arc<OnStarted>>,
     /// The latest view emitted, of whichever game emitted last.
     latest: Arc<Mutex<Option<GameUpdate>>>,
+    /// Lock-free status snapshot updated by the game thread between decisions.
+    status: Arc<StatusTracker>,
     budget: Budget,
     /// Each game plays on the thread that sends its commands rather than on its own
     /// ([`Sessions::on_calling_thread`]).
@@ -198,6 +203,7 @@ impl Sessions {
             finished: None,
             on_started: None,
             latest: Arc::default(),
+            status: Arc::default(),
             budget: Budget::DEFAULT,
             inline: false,
             combos: &[],
@@ -555,6 +561,7 @@ impl Sessions {
                     stopped(session);
                 }
             }),
+            Arc::clone(&self.status),
             self.inline,
             move |view| {
                 let update = GameUpdate { session, view };
@@ -774,27 +781,4 @@ impl Sessions {
             time.subsec_nanos()
         )))
     }
-}
-
-/// The commit of this build, as replay files record it: `-dirty` marks a checkout with
-/// uncommitted changes.
-fn build_commit() -> &'static str {
-    static COMMIT: OnceLock<String> = OnceLock::new();
-    COMMIT.get_or_init(|| match bugs::commit() {
-        (commit, true) => format!("{commit}-dirty"),
-        (commit, false) => commit,
-    })
-}
-
-fn clock_seed() -> u64 {
-    // The low 64 bits of the nanoseconds: any seed will do.
-    #[allow(clippy::cast_possible_truncation)]
-    let seed = now().as_nanos() as u64;
-    seed
-}
-
-fn now() -> std::time::Duration {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
 }

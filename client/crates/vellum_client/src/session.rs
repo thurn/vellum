@@ -29,9 +29,9 @@ mod guard;
 mod no_playground;
 
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use app_client::command::{Reply, SessionCommand, SessionError};
@@ -51,10 +51,41 @@ pub use decklist::decklist_records;
 #[cfg(not(feature = "tools"))]
 use no_playground as playground;
 
+/// Handle to the session thread's current [`Sessions`], updated whenever the session thread
+/// builds or rebuilds its [`Live`] session.
+#[derive(Clone, Default)]
+pub struct SharedSessions(Arc<Mutex<Option<Arc<Sessions>>>>);
+
+impl SharedSessions {
+    /// Creates a handle pre-populated with `sessions`.
+    #[must_use]
+    pub fn new(sessions: Arc<Sessions>) -> Self {
+        Self(Arc::new(Mutex::new(Some(sessions))))
+    }
+
+    /// Returns a clone of the current [`Sessions`] handle, if any.
+    #[must_use]
+    pub fn get(&self) -> Option<Arc<Sessions>> {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    pub(crate) fn set(&self, sessions: Option<Arc<Sessions>>) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = sessions;
+    }
+}
+
 /// What answers the frame thread's commands: `Sessions`, or a test's stand-in.
 pub trait Session {
     /// Called once on the session thread before the first command: starts or resumes a game.
     fn begin(&mut self) {}
+
+    /// The underlying [`Sessions`], if this session wraps one (for the console service).
+    fn sessions(&self) -> Option<Arc<Sessions>> {
+        None
+    }
 
     /// The start screen was drawn and the host's startup asset work finished.
     fn start_screen_ready(&mut self) {}
@@ -81,10 +112,16 @@ pub trait Session {
 pub struct Commands {
     sender: Option<Sender<Work>>,
     thread: Option<Handle<()>>,
+    sessions: SharedSessions,
     startup_sent: bool,
 }
 
 impl Commands {
+    /// Handle to the session thread's [`Sessions`], for the console service.
+    #[must_use]
+    pub fn sessions(&self) -> SharedSessions {
+        self.sessions.clone()
+    }
     /// Sends `command` to the session thread and returns at once.
     pub fn send(&self, command: SessionCommand) {
         // The thread ends only when this handle is dropped, so a failed send means it
@@ -176,13 +213,16 @@ pub fn spawn<S: Session>(
     inbox: Inbox,
 ) -> Commands {
     let (sender, commands) = channel::<Work>();
+    let sessions = SharedSessions::default();
+    let shared = sessions.clone();
     let thread = spawn_named(THREAD, move || {
         vellum_host::set_class(class);
-        guard::run(make, commands, &inbox);
+        guard::run(make, commands, &inbox, &shared);
     });
     Commands {
         sender: Some(sender),
         thread: Some(thread),
+        sessions,
         startup_sent: false,
     }
 }
@@ -196,7 +236,7 @@ enum Work {
 
 /// The real session. Its views go to the host's inbox as they are emitted.
 pub struct Live {
-    sessions: Sessions,
+    sessions: Arc<Sessions>,
     /// The host's inbox, which `begin` sends the agents to.
     inbox: Inbox,
     /// The pending or running startup search, when this launch can calibrate.
@@ -285,7 +325,7 @@ impl Live {
             });
         });
         Self {
-            sessions,
+            sessions: Arc::new(sessions),
             inbox,
             calibration,
             played_by: None,
@@ -321,10 +361,13 @@ impl Live {
         let Some(replays) = replays else {
             return self;
         };
-        Self {
-            sessions: self.sessions.with_finished(move |path| {
+        let sessions = Arc::into_inner(self.sessions)
+            .expect("Live builder owns the sole Arc<Sessions>")
+            .with_finished(move |path| {
                 replays.upload(path);
-            }),
+            });
+        Self {
+            sessions: Arc::new(sessions),
             ..self
         }
     }
@@ -381,10 +424,26 @@ impl Live {
     /// (`Sessions::on_calling_thread`) with every agent searching at `budget`.
     #[must_use]
     pub(crate) fn on_calling_thread(self, budget: vellum_search::Budget) -> Self {
+        let sessions = Arc::into_inner(self.sessions)
+            .expect("Live builder owns the sole Arc<Sessions>")
+            .on_calling_thread()
+            .with_budget(budget);
         Self {
-            sessions: self.sessions.on_calling_thread().with_budget(budget),
+            sessions: Arc::new(sessions),
             ..self
         }
+    }
+
+    /// Returns a shared handle to the underlying [`Sessions`].
+    #[must_use]
+    pub fn sessions(&self) -> Arc<Sessions> {
+        Arc::clone(&self.sessions)
+    }
+
+    /// Returns a clone of the host inbox this session emits views to.
+    #[must_use]
+    pub fn inbox(&self) -> Inbox {
+        self.inbox.clone()
     }
 
     /// Where the game in progress stands, when it plays on the calling thread.
@@ -506,6 +565,10 @@ pub fn search_report(searches: &[Searched]) -> Option<String> {
 }
 
 impl Session for Live {
+    fn sessions(&self) -> Option<Arc<Sessions>> {
+        Some(Arc::clone(&self.sessions))
+    }
+
     /// Starts the game `played_by` asked for, or resumes the replay file `resuming` named.
     /// Otherwise, after the player quit on purpose (`Dirs::quit_marker`), it only looks for the
     /// newest unfinished game and tells the client it can be continued (`Input::SavedGame`);

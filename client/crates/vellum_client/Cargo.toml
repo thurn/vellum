@@ -92,6 +92,9 @@ vellum_card_store = { path = "../../../engine/crates/vellum_card_store", default
 vellum_engine = { path = "../../../engine/crates/vellum_engine" }
 # The game the app plays: `Sessions` on the session thread.
 vellum_session = { path = "../../../engine/crates/vellum_session" }
+# The debug console command grammar, registry, and reply types shared by the service, overlay,
+# socket, and offline save mode. It is the workspace's own crate and replaces nothing.
+vellum_console = { path = "../../../engine/crates/vellum_console" }
 # The game requests the session thread hands the engine. It replaces nothing: app_client and
 # vellum_session already depend on it.
 vellum_protocol = { path = "../../../engine/crates/vellum_protocol" }

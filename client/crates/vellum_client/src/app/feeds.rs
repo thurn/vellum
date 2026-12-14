@@ -10,6 +10,7 @@ use vellum_host::{Feed, Inbox};
 use super::{AppFeed, Exit, Finish, Installed, Source, StandIn, game, journal, swap, telemetry};
 use crate::audio::Audio;
 use crate::bugs::Bugs;
+use crate::console::ConsoleService;
 use crate::fixture::Fixture;
 use crate::frame_log::Run;
 use crate::places::{checkout, now_ms};
@@ -44,6 +45,7 @@ pub(crate) fn surface_fixture_feed(
             tier: Rc::default(),
             swap: None,
             quit_marker: None,
+            console: None,
         },
     )
 }
@@ -179,16 +181,8 @@ pub(crate) fn surface_live_feed(
         }
         audio
     });
-    let parts = Parts {
-        finish: Finish::AtSuspend,
-        bugs,
-        telemetry,
-        audio,
-        saver,
-        tier,
-        swap,
-        quit_marker,
-    };
+    let replays_dir = dirs.data.join("replays");
+    let console_inbox = inbox.clone();
     let commands = session::spawn(
         vellum_host::Class::Default,
         {
@@ -210,6 +204,19 @@ pub(crate) fn surface_live_feed(
         },
         inbox,
     );
+    let console = ConsoleService::new(commands.sessions(), console_inbox, Some(replays_dir));
+    console.attach_frame_thread();
+    let parts = Parts {
+        finish: Finish::AtSuspend,
+        bugs,
+        telemetry,
+        audio,
+        saver,
+        tier,
+        swap,
+        quit_marker,
+        console: Some(console),
+    };
     surface_app_feed(
         Source::Live(commands),
         None,
@@ -237,6 +244,8 @@ struct Parts {
     swap: Option<swap::SwapWatch>,
     /// The file written when the player quits the desktop app (`Dirs::quit_marker`).
     quit_marker: Option<PathBuf>,
+    /// The debug console service thread for live feeds.
+    console: Option<ConsoleService>,
 }
 
 /// The feed of `source` that the C functions' host holds, writing its frame log in `log_dir`
@@ -258,6 +267,7 @@ fn surface_app_feed(
         tier,
         swap,
         quit_marker,
+        console,
     } = parts;
     Box::new(AppFeed {
         source: Some(source),
@@ -294,6 +304,8 @@ fn surface_app_feed(
         clock: 0,
         tier,
         swap,
+        console,
+        last_screen: None,
         #[cfg(all(feature = "tools", any(unix, windows)))]
         live: None,
     })

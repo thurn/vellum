@@ -1,0 +1,516 @@
+//! The debug console service thread.
+//!
+//! `ConsoleService` runs `Game` and `Process` commands on its own thread so the frame thread
+//! never blocks on session locks or game-thread pauses. `Client` commands are queued to the
+//! frame thread with a 2-second timeout. When no live game is running and an offline save path
+//! is configured, `Game` commands load the save synchronously on the service thread, run the
+//! command, and write the updated save back to disk.
+
+mod commands;
+
+use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+use app_client::Input;
+use vellum_console::{ParsedCommand, Registry, Reply, Scope, parse_line};
+use vellum_host::{Handle, Inbox, spawn_named};
+use vellum_session::{Game, PauseError, PauseGuard, ReplayFile, SessionId, Sessions};
+
+use crate::session::{SharedSessions, decklist_records};
+
+/// Name of the console service thread in `vellum_threads`.
+pub const THREAD: &str = "console service";
+
+/// Maximum time a `Game` command waits for the game thread to pause and answer.
+pub const GAME_TIMEOUT: Duration = Duration::from_secs(2);
+
+/// Maximum time a `Client` command waits for the frame thread to answer.
+pub const CLIENT_TIMEOUT: Duration = Duration::from_secs(2);
+
+/// Maximum time `abandon` waits for the game thread to stop before detaching it as leaked.
+pub const ABANDON_TIMEOUT: Duration = Duration::from_secs(2);
+
+/// Lightweight client-side metadata updated by the frame thread and read by `status`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ClientStatus {
+    /// Current UI screen name (for example `"start"` or `"game"`).
+    pub screen: String,
+    /// Recovery mode reason, if the app started in recovery mode.
+    pub recovery_reason: Option<String>,
+}
+
+/// A `Client`-scoped command queued from the console service thread to the frame thread.
+pub struct ClientCommand {
+    pub command: ParsedCommand,
+    pub reply: Sender<Reply>,
+}
+
+/// Execution context passed to every registered console command runner on the service thread.
+pub struct ConsoleContext {
+    sessions: SharedSessions,
+    inbox: Inbox,
+    replays_dir: Option<PathBuf>,
+    offline_save: Option<PathBuf>,
+    client_status: Arc<Mutex<ClientStatus>>,
+    client_queue: Arc<Mutex<VecDeque<ClientCommand>>>,
+    frame_attached: Arc<AtomicBool>,
+    game_timeout: Duration,
+    client_timeout: Duration,
+    abandon_timeout: Duration,
+}
+
+impl ConsoleContext {
+    /// Returns a handle to the live [`Sessions`], if one is attached.
+    #[must_use]
+    pub fn sessions(&self) -> Option<Arc<Sessions>> {
+        self.sessions.get()
+    }
+
+    /// Returns the host inbox used to wake the frame thread or deliver inputs.
+    #[must_use]
+    pub fn inbox(&self) -> &Inbox {
+        &self.inbox
+    }
+
+    /// Returns the replay directory, if configured.
+    #[must_use]
+    pub fn replays_dir(&self) -> Option<&Path> {
+        self.replays_dir.as_deref()
+    }
+
+    /// Returns the offline save path for recovery/offline `Game` commands, if configured.
+    #[must_use]
+    pub fn offline_save(&self) -> Option<&Path> {
+        self.offline_save.as_deref()
+    }
+
+    /// Returns a snapshot of the client's screen and recovery metadata.
+    #[must_use]
+    pub fn client_status(&self) -> ClientStatus {
+        self.client_status
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Returns the configured timeout for `abandon`.
+    #[must_use]
+    pub fn abandon_timeout(&self) -> Duration {
+        self.abandon_timeout
+    }
+
+    /// Pauses the live game thread up to `game_timeout`.
+    ///
+    /// # Errors
+    ///
+    /// Returns a console [`Reply`] naming what failed and suggesting the next command.
+    pub fn pause_game(&self) -> Result<PauseGuard, Reply> {
+        let Some(sessions) = self.sessions() else {
+            return Err(Reply::err("no session is attached"));
+        };
+        sessions.pause(self.game_timeout).map_err(pause_error_reply)
+    }
+
+    /// Runs `f` with exclusive `&mut Game` access. Against a live game, sends `Pause`/`WithGame`
+    /// to the game thread with a 2-second timeout. With no live game and an offline save path,
+    /// loads the save synchronously on the service thread, runs `f`, and writes the save back.
+    ///
+    /// # Errors
+    ///
+    /// Returns a console [`Reply`] on timeout, missing game, or save load/write failure.
+    pub fn with_game<R: Send + 'static>(
+        &mut self,
+        f: impl FnOnce(&mut Game) -> R + Send + 'static,
+    ) -> Result<R, Reply> {
+        if let Some(sessions) = self.sessions() {
+            match sessions.with_paused_game(self.game_timeout, f) {
+                Ok(value) => return Ok(value),
+                Err(PauseError::NoGame) => {
+                    // Fall through to offline save mode if configured.
+                    return Err(Reply::err(
+                        "no game in progress; run `resume` to load a saved game",
+                    ));
+                }
+                Err(err) => return Err(pause_error_reply(err)),
+            }
+        }
+        Err(Reply::err(
+            "no game in progress; run `resume` to load a saved game",
+        ))
+    }
+
+    /// Runs `f` against the live game if one is running, or loads `offline_save` synchronously
+    /// on the service thread, runs `f`, and writes the updated replay back to disk.
+    ///
+    /// # Errors
+    ///
+    /// Returns a console [`Reply`] on timeout, missing game/save, or save load/write failure.
+    pub fn with_game_or_save<R: Send + 'static>(
+        &mut self,
+        f: impl FnOnce(&mut Game) -> R + Send + 'static,
+    ) -> Result<R, Reply> {
+        let has_live = self
+            .sessions()
+            .is_some_and(|sessions| sessions.status().session.is_some());
+        if has_live {
+            return self.with_game(f);
+        }
+        let Some(path) = self.offline_save.clone() else {
+            return Err(Reply::err(
+                "no game in progress; run `resume` to load a saved game",
+            ));
+        };
+        run_on_offline_save(&path, f)
+    }
+
+    /// Sends card records for the current game's decklists to the host inbox so resumed games
+    /// have their card faces prepared.
+    pub(crate) fn send_current_cards(&self) {
+        let Some(sessions) = self.sessions() else {
+            return;
+        };
+        let Some(replay) = sessions.current_replay() else {
+            return;
+        };
+        let printings = vellum_session::printings::printings_of(&replay.decks);
+        let lists: Vec<_> = replay.decks.into_iter().chain(replay.sideboards).collect();
+        let mut records = decklist_records(&lists);
+        vellum_session::card_records::add_printings(&mut records, printings);
+        self.inbox.send(Input::Cards(Box::new(records)));
+    }
+
+    fn dispatch_client(&self, command: ParsedCommand) -> Reply {
+        if !self.frame_attached.load(Ordering::Relaxed) {
+            return Reply::err("no client frame thread is attached");
+        }
+        let (reply_tx, reply_rx) = channel();
+        {
+            let mut queue = self
+                .client_queue
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            queue.push_back(ClientCommand {
+                command,
+                reply: reply_tx,
+            });
+        }
+        // Wake the frame thread so it drains `client_queue` promptly.
+        self.inbox.wake();
+        match reply_rx.recv_timeout(self.client_timeout) {
+            Ok(reply) => reply,
+            Err(RecvTimeoutError::Timeout) => Reply::err(
+                "client frame thread did not answer within 2s; try `status` or `restart`",
+            ),
+            Err(RecvTimeoutError::Disconnected) => {
+                Reply::err("client frame thread closed before answering")
+            }
+        }
+    }
+}
+
+fn pause_error_reply(err: PauseError) -> Reply {
+    match err {
+        PauseError::NoGame => Reply::err("no game in progress; run `resume` to load a saved game"),
+        PauseError::TimedOut => Reply::err("game thread did not answer within 2s; try `abandon`"),
+        PauseError::Ended => Reply::err("game ended before the command ran; try `resume`"),
+    }
+}
+
+/// Loads `path` into a synchronous [`Game`] on the service thread, runs `f`, and atomically
+/// writes the replay back to `path`.
+fn run_on_offline_save<R>(path: &Path, f: impl FnOnce(&mut Game) -> R) -> Result<R, Reply> {
+    let file = ReplayFile::load(path, &vellum_cards::CARDS)
+        .map_err(|err| Reply::err(format!("could not load {}: {err}", path.display())))?;
+    let (mut game, _view) = Game::from_replay_with_combos(
+        &vellum_cards::CARDS,
+        &file,
+        SessionId(0),
+        crate::sync::BUDGET,
+        vellum_cards::COMBOS,
+    )
+    .map_err(|err| Reply::err(format!("could not replay {}: {err}", path.display())))?;
+    let result = f(&mut game);
+    let bytes = game
+        .replay()
+        .to_bytes()
+        .map_err(|err| Reply::err(format!("could not encode replay: {err}")))?;
+    write_atomic(path, &bytes)
+        .map_err(|err| Reply::err(format!("could not write {}: {err}", path.display())))?;
+    Ok(result)
+}
+
+fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, bytes)?;
+    std::fs::rename(&tmp, path)
+}
+
+enum ServiceWork {
+    Line(String, Sender<Reply>),
+    WithGame(Box<dyn FnOnce(&mut ConsoleContext) + Send>),
+}
+
+/// Owns the console service thread and lets callers submit commands without blocking the frame
+/// thread.
+pub struct ConsoleService {
+    sender: Option<Sender<ServiceWork>>,
+    thread: Option<Handle<()>>,
+    client_status: Arc<Mutex<ClientStatus>>,
+    client_queue: Arc<Mutex<VecDeque<ClientCommand>>>,
+    frame_attached: Arc<AtomicBool>,
+}
+
+impl ConsoleService {
+    /// Starts the console service thread backed by `sessions`, `inbox`, and optional `replays_dir`.
+    #[must_use]
+    pub fn new(sessions: SharedSessions, inbox: Inbox, replays_dir: Option<PathBuf>) -> Self {
+        Self::start(
+            sessions,
+            inbox,
+            replays_dir,
+            None,
+            GAME_TIMEOUT,
+            CLIENT_TIMEOUT,
+            ABANDON_TIMEOUT,
+        )
+    }
+
+    /// Starts the console service thread directly attached to a single `Arc<Sessions>`.
+    #[must_use]
+    pub fn for_sessions(
+        sessions: Arc<Sessions>,
+        inbox: Inbox,
+        replays_dir: Option<PathBuf>,
+    ) -> Self {
+        Self::new(SharedSessions::new(sessions), inbox, replays_dir)
+    }
+
+    /// Starts the console service thread with an offline save path for running `Game` commands
+    /// when no live game is in progress (recovery mode or offline save mode).
+    #[must_use]
+    pub fn with_offline_save(
+        sessions: SharedSessions,
+        inbox: Inbox,
+        replays_dir: Option<PathBuf>,
+        offline_save: PathBuf,
+    ) -> Self {
+        Self::start(
+            sessions,
+            inbox,
+            replays_dir,
+            Some(offline_save),
+            GAME_TIMEOUT,
+            CLIENT_TIMEOUT,
+            ABANDON_TIMEOUT,
+        )
+    }
+
+    /// Starts the console service thread with custom timeouts (for fast timeout tests).
+    #[must_use]
+    pub fn with_timeouts(
+        sessions: SharedSessions,
+        inbox: Inbox,
+        replays_dir: Option<PathBuf>,
+        game_timeout: Duration,
+        client_timeout: Duration,
+        abandon_timeout: Duration,
+    ) -> Self {
+        Self::start(
+            sessions,
+            inbox,
+            replays_dir,
+            None,
+            game_timeout,
+            client_timeout,
+            abandon_timeout,
+        )
+    }
+
+    fn start(
+        sessions: SharedSessions,
+        inbox: Inbox,
+        replays_dir: Option<PathBuf>,
+        offline_save: Option<PathBuf>,
+        game_timeout: Duration,
+        client_timeout: Duration,
+        abandon_timeout: Duration,
+    ) -> Self {
+        let client_status = Arc::new(Mutex::new(ClientStatus {
+            screen: "start".to_owned(),
+            recovery_reason: None,
+        }));
+        let client_queue = Arc::new(Mutex::new(VecDeque::new()));
+        let frame_attached = Arc::new(AtomicBool::new(false));
+        let (sender, receiver) = channel::<ServiceWork>();
+        let mut ctx = ConsoleContext {
+            sessions,
+            inbox,
+            replays_dir,
+            offline_save,
+            client_status: Arc::clone(&client_status),
+            client_queue: Arc::clone(&client_queue),
+            frame_attached: Arc::clone(&frame_attached),
+            game_timeout,
+            client_timeout,
+            abandon_timeout,
+        };
+        let thread = spawn_named(THREAD, move || {
+            let registry = build_registry();
+            let mut last_command: Option<String> = None;
+            for work in receiver {
+                match work {
+                    ServiceWork::Line(line, reply_tx) => {
+                        let reply = execute_line(&registry, &line, &mut last_command, &mut ctx);
+                        let _ = reply_tx.send(reply);
+                    }
+                    ServiceWork::WithGame(f) => {
+                        f(&mut ctx);
+                    }
+                }
+            }
+        });
+        Self {
+            sender: Some(sender),
+            thread: Some(thread),
+            client_status,
+            client_queue,
+            frame_attached,
+        }
+    }
+
+    /// Submits `line` to the service thread without blocking and returns a channel for the reply.
+    #[must_use]
+    pub fn submit(&self, line: impl Into<String>) -> Receiver<Reply> {
+        let (tx, rx) = channel();
+        if let Some(sender) = &self.sender {
+            let _ = sender.send(ServiceWork::Line(line.into(), tx));
+        }
+        rx
+    }
+
+    /// Runs `line` on the service thread and waits for its [`Reply`].
+    #[must_use]
+    pub fn run(&self, line: &str) -> Reply {
+        self.submit(line.to_owned())
+            .recv()
+            .unwrap_or_else(|_| Reply::err("console service thread stopped"))
+    }
+
+    /// Runs `f` against the live game (or offline save) on the service thread, subject to the
+    /// service's game-pause timeout.
+    ///
+    /// # Errors
+    ///
+    /// Returns a console [`Reply`] if the service stopped, timed out, or had no game/save.
+    pub fn with_game_or_save<R: Send + 'static>(
+        &self,
+        f: impl FnOnce(&mut Game) -> R + Send + 'static,
+    ) -> Result<R, Reply> {
+        let (tx, rx) = channel();
+        let Some(sender) = &self.sender else {
+            return Err(Reply::err("console service thread stopped"));
+        };
+        sender
+            .send(ServiceWork::WithGame(Box::new(move |ctx| {
+                let _ = tx.send(ctx.with_game_or_save(f));
+            })))
+            .map_err(|_| Reply::err("console service thread stopped"))?;
+        rx.recv()
+            .unwrap_or_else(|_| Err(Reply::err("console service thread stopped")))
+    }
+
+    /// Updates the current screen name reported by `status`.
+    pub fn set_screen(&self, screen: impl Into<String>) {
+        self.client_status
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .screen = screen.into();
+    }
+
+    /// Updates the recovery reason reported by `status`.
+    pub fn set_recovery_reason(&self, reason: Option<String>) {
+        self.client_status
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .recovery_reason = reason;
+    }
+
+    /// Marks the frame thread as attached so `Client` commands are queued to it.
+    pub fn attach_frame_thread(&self) {
+        self.frame_attached.store(true, Ordering::Relaxed);
+    }
+
+    /// Pops the next queued `Client` command for the frame thread to handle, if any.
+    #[must_use]
+    pub fn poll_client_command(&self) -> Option<ClientCommand> {
+        self.client_queue
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .pop_front()
+    }
+
+    /// Stops the console service thread and waits for it to exit.
+    pub fn close(self) {
+        drop(self);
+    }
+}
+
+impl Drop for ConsoleService {
+    fn drop(&mut self) {
+        self.frame_attached.store(false, Ordering::Relaxed);
+        drop(self.sender.take());
+        // Wake any client command waiting on the frame thread before joining.
+        self.client_queue
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clear();
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+/// Builds the default registry with all implemented runners wired in.
+#[must_use]
+pub fn build_registry() -> Registry<ConsoleContext> {
+    let mut registry = Registry::with_defaults(cfg!(feature = "tools"));
+    commands::register(&mut registry);
+    registry
+}
+
+fn execute_line(
+    registry: &Registry<ConsoleContext>,
+    line: &str,
+    last_command: &mut Option<String>,
+    ctx: &mut ConsoleContext,
+) -> Reply {
+    let trimmed = line.trim();
+    if trimmed.is_empty() {
+        return Reply::ok(Vec::new());
+    }
+    let commands = match parse_line(registry, trimmed, last_command.as_deref()) {
+        Ok(cmds) => cmds,
+        Err(err) => return Reply::err(format!("error: {err}")),
+    };
+    if !trimmed.starts_with("!!") {
+        *last_command = Some(trimmed.to_owned());
+    }
+    let mut lines = Vec::new();
+    for cmd in commands {
+        let scope = registry.get(cmd.name).map(|spec| spec.scope);
+        let reply = if scope == Some(Scope::Client) {
+            ctx.dispatch_client(cmd)
+        } else {
+            registry.dispatch(&cmd, ctx)
+        };
+        lines.extend(reply.lines);
+        if !reply.ok {
+            return Reply { ok: false, lines };
+        }
+    }
+    Reply { ok: true, lines }
+}

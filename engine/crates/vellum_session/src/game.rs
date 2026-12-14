@@ -529,7 +529,9 @@ impl Game {
     pub fn next_view(&mut self) -> Option<PlayerView> {
         match &self.at {
             At::Human(..) | At::Over { .. } | At::Stopped => return None,
-            At::Agent(_) if self.stop.load(Ordering::Relaxed) => self.at = At::Stopped,
+            At::Agent(_) | At::Playing if self.stop.load(Ordering::Relaxed) => {
+                self.at = At::Stopped;
+            }
             At::Agent(d) => {
                 let started = Instant::now();
                 let kind = d.kind.into();
@@ -592,6 +594,7 @@ impl Game {
     /// Applies an answer to the human's open decision; [`Game::next_view`] plays on from it.
     /// A client's follow-up joins the answer before it only while a cast is in progress.
     pub fn choose(&mut self, answer: Answer) {
+        crate::fault::note_answer();
         self.answer_as(answer, answer.continuation && self.casting());
     }
 
@@ -650,6 +653,10 @@ impl Game {
         let next = self.stand_in_next.take();
         let choice = self.answer_for_human(&open, &mut *stand_in, next);
         self.stand_in = Some(stand_in);
+        if self.stop.load(Ordering::Relaxed) {
+            self.at = At::Stopped;
+            return false;
+        }
         self.choose(Answer {
             id,
             choice,
@@ -678,6 +685,11 @@ impl Game {
     /// is dropped, so an abandoned game stops thinking.
     pub fn stop_flag(&self) -> Arc<AtomicBool> {
         Arc::clone(&self.stop)
+    }
+
+    /// Whether the game's stop flag has been set.
+    pub fn is_stopped(&self) -> bool {
+        self.stop.load(Ordering::Relaxed)
     }
 
     /// The session this game is.
