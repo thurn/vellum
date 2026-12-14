@@ -7,8 +7,7 @@
 use vellum_card::effect::build::{gain_life, modify, sequence, target, you};
 use vellum_card::{
     Ability, AbilityIx, Amount, CardDef, Cost, Duration, Effect, Face, Filter, Malformed,
-    Modification, ObjectAbility, Objects, Players, Recipients, SpecIx, Subtype, SubtypeWords,
-    Subtypes, TargetKind, TargetSpec, Trigger, Types,
+    Modification, ObjectAbility, Objects, Players, Recipients, SpecIx, Subtype, Subtypes, TargetKind, TargetSpec, Trigger, Types,
 };
 
 use super::LAND;
@@ -102,7 +101,7 @@ static AURA: CardDef = card(
     &Face::EMPTY
         .cost(vellum_card::ManaCost::NONE)
         .types(Types::ENCHANTMENT)
-        .subtypes(SubtypeWords::new(Subtypes::of(&[Subtype::Aura])))
+        .subtypes(Subtypes::of(&[Subtype::Aura]))
         .abilities(&[Ability::spell().targeting(&[TargetSpec::creature()])]),
 );
 
@@ -236,7 +235,7 @@ fn targets_only_counts_the_different_objects_chosen() {
             "the same creature: {same}"
         );
         if same {
-            assert_eq!(g.s.power(&g.t, heroic).to_i64(), 3, "both pumps on it");
+            assert_eq!(g.s.power(&g.t, heroic), 3, "both pumps on it");
         }
     }
 }
@@ -269,7 +268,7 @@ fn an_ability_that_targets_it_is_no_spell_cast() {
     assert_eq!(g.s.stack().len(), 1, "no trigger");
     settle(&mut g);
     assert_eq!(life(&g, g.me), start);
-    assert_eq!(g.s.power(&g.t, heroic).to_i64(), 2);
+    assert_eq!(g.s.power(&g.t, heroic), 2);
 }
 
 /// A copy of a spell is not cast (see CR 707.10), so the copy of a spell that targets the
@@ -289,18 +288,28 @@ fn a_copy_of_a_spell_that_targets_it_does_not_trigger() {
     settle(&mut g);
     assert_eq!(life(&g, g.me), start + 1, "the copy triggered nothing");
     assert_eq!(
-        g.s.power(&g.t, heroic).to_i64(),
+        g.s.power(&g.t, heroic),
         3,
         "the spell and its copy"
     );
-    assert_eq!(g.s.power(&g.t, bear).to_i64(), 2);
+    assert_eq!(g.s.power(&g.t, bear), 2);
+}
+
+/// A definition with one face, which [`card`] would check as it compiles.
+const fn unchecked(name: &'static str, face: &'static Face) -> CardDef {
+    CardDef {
+        name,
+        shape: vellum_card::definition::Shape::Single,
+        faces: std::slice::from_ref(face),
+        tokens: &[],
+    }
 }
 
 /// The definition check refuses a "spell that targets" filter where nothing passes it the
 /// source: in an effect, and as the subject of a trigger other than a cast trigger.
 #[test]
 fn the_check_refuses_targets_outside_a_spell_being_cast() {
-    static IN_AN_EFFECT: CardDef = card(
+    static IN_AN_EFFECT: CardDef = unchecked(
         "Test Bad Effect",
         &Face::EMPTY
             .cost(vellum_card::ManaCost::NONE)
@@ -314,7 +323,7 @@ fn the_check_refuses_targets_outside_a_spell_being_cast() {
                 ],
             ),
     );
-    static ENTERS: CardDef = card(
+    static ENTERS: CardDef = unchecked(
         "Test Bad Trigger",
         &Face::EMPTY
             .cost(vellum_card::ManaCost::NONE)
@@ -325,7 +334,7 @@ fn the_check_refuses_targets_outside_a_spell_being_cast() {
             ))
             .effect(&gain_life(you(), 1))]),
     );
-    static TARGETED_PLAYER: CardDef = card(
+    static TARGETED_PLAYER: CardDef = unchecked(
         "Test Bad What",
         &Face::EMPTY
             .cost(vellum_card::ManaCost::NONE)
