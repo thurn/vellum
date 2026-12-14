@@ -40,6 +40,7 @@ fn request(conn: &mut Connection, check: &str, baseline: &str, now: Timestamp) -
         deps: Vec::new(),
         released: true,
         person: false,
+        any_machine: false,
     };
     filing::file(conn, UPKEEP, &filing, now).unwrap().ticket
 }

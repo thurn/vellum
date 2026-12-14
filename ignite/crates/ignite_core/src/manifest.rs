@@ -135,6 +135,17 @@ impl Platforms {
     pub fn is_any(&self) -> bool {
         matches!(self, Platforms::Any(_))
     }
+
+    /// The one operating system the family runs on, when it names exactly one.
+    pub fn only(&self) -> Option<Os> {
+        match self {
+            Self::Any(_) => None,
+            Self::Each(systems) | Self::AnyOf(systems) => match systems.as_slice() {
+                [os] => Some(*os),
+                _ => None,
+            },
+        }
+    }
 }
 
 mod input_pattern;

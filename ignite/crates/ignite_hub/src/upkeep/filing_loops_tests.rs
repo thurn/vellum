@@ -31,6 +31,7 @@ fn report(evidence: &str, priority: u8) -> Filing {
         deps: Vec::new(),
         released: true,
         person: false,
+        any_machine: false,
     }
 }
 
@@ -228,6 +229,7 @@ fn verify(conn: &mut Connection, clock: &FakeClock, check: &str, session: &str) 
         deps: Vec::new(),
         released: true,
         person: false,
+        any_machine: false,
     };
     let id = file_report(conn, UPKEEP, &filing, clock.now())
         .unwrap()

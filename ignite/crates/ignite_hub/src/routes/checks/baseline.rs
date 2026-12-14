@@ -323,6 +323,7 @@ fn request_verification(
                 deps: Vec::new(),
                 released: true,
                 person: false,
+                any_machine: false,
             }, now)?
             .ticket
     };

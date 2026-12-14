@@ -295,6 +295,7 @@ fn file_with(
         deps: Vec::new(),
         released: false,
         person: false,
+        any_machine: false,
     };
     let filed = filing::file(conn, UPKEEP, &filing, now).unwrap();
     assert_eq!(filed.change, Change::Created);
@@ -349,6 +350,7 @@ fn a_held_ticket_report_closes_once_the_ticket_is_released() {
         deps: Vec::new(),
         released: false,
         person: false,
+        any_machine: false,
     };
     let held = filing::file(&mut conn, UPKEEP, &legacy, clock.now())
         .unwrap()
@@ -406,6 +408,7 @@ fn a_silent_machine_ticket_closes_once_it_reports_and_no_tip_waits() {
         deps: Vec::new(),
         released: false,
         person: false,
+        any_machine: false,
     };
     let silent = filing::file(&mut conn, UPKEEP, &legacy, clock.now())
         .unwrap()
@@ -467,6 +470,7 @@ fn windows_wait(conn: &mut Connection, clock: &FakeClock, name: &str) -> String 
         deps: Vec::new(),
         released: false,
         person: false,
+        any_machine: false,
     }
     .holding_platform_wait(&PlatformWait::from(&waiting));
     filing::file(conn, UPKEEP, &legacy, clock.now())
@@ -887,6 +891,7 @@ fn unreachable_m2(evidence: &str) -> Filing {
         deps: Vec::new(),
         released: true,
         person: false,
+        any_machine: false,
     }
 }
 

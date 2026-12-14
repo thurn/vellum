@@ -176,6 +176,7 @@ pub(super) fn file_due(
             deps: Vec::new(),
             released: false,
             person: false,
+            any_machine: false,
         };
         let filed = filing::file_then(conn, &proposal, now, |tx, ticket| {
             let mut insert = tx.prepare(
