@@ -5,7 +5,9 @@
 //! [CR 702.33a]: https://yawgatog.com/resources/magic-rules/#R70233a
 //! [CR 702.6c]: https://yawgatog.com/resources/magic-rules/#R7026c
 
-use vellum_card::effect::build::{draw, exile, if_else, modify, target, top_of_library_amount, you};
+use vellum_card::effect::build::{
+    draw, exile, if_else, modify, target, top_of_library_amount, you,
+};
 use vellum_card::prelude::{
     Ability, Amount, CardDef, CastingKind, CastingOption, Condition, CostPart, Duration, Effect,
     Face, Filter, LayerSpec, ManaCost, Modification, Objects, Players, Subtype, Subtypes,
@@ -75,14 +77,14 @@ static TWIN: CardDef = card(
     &[Face::EMPTY
         .cost(mana("{1}"))
         .types(Types::INSTANT)
-        .abilities(&[Ability::spell()
-            .targeting(&[TargetSpec::spell()])
-            .effect(&Effect::CopySpell {
+        .abilities(&[Ability::spell().targeting(&[TargetSpec::spell()]).effect(
+            &Effect::CopySpell {
                 spells: Objects::Target(vellum_card::SpecIx::new(0)),
                 count: Amount::Fixed(1),
                 except: None,
                 new_targets: false,
-            })])],
+            },
+        )])],
 );
 
 /// A 2/1 creature: "When this creature dies, draw a card."

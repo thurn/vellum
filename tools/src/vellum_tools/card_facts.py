@@ -251,7 +251,8 @@ class Cards:
     def equip_line(self, card: str, how: str, keyword: str) -> str | None:
         """The line of an equip ability, "Equip {7}", or with its quality, "Equip legendary
         creature {3}" (CR 702.6c), which both oracles' descriptions repeat, on a card with
-        several equip lines; None on a card with one. `keyword` is "Equip" and the cost."""
+        several equip lines; None on a card with one. `keyword` is "Equip" and the cost.
+        """
         lines = [
             p.split(" (")[0]
             for p in self.paragraphs(self.written_on(card, how))

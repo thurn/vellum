@@ -41,7 +41,9 @@ from ..node import Json, Node, Unsupported
 from ..registry import CONDITIONS, EFFECTS, FOLDS, KEYWORDS
 
 # "Equip <Subtype> {cost}" and "Equip legendary creature {cost}".
-EQUIP_LINE = re.compile(r"^Equip (?:(?P<quality>[A-Za-z' -]+?) )?(?P<cost>(?:\{[^}]+\})+)$")
+EQUIP_LINE = re.compile(
+    r"^Equip (?:(?P<quality>[A-Za-z' -]+?) )?(?P<cost>(?:\{[^}]+\})+)$"
+)
 
 # The creature subtypes an "Equip [quality]" line names that Vellum's `Subtype` spells as
 # the line does.
@@ -138,7 +140,7 @@ def equip(value: object, build: Build) -> Ability:
     else:
         raise Unsupported(f"Equip: unsupported quality {quality!r}", "Equip:quality")
     build.statics.append(
-        f"/// \"Equip {quality}\": a {quality} you control.\n"
+        f'/// "Equip {quality}": a {quality} you control.\n'
         f"static {name}: [TargetSpec; 1] = [TargetSpec::permanent(Filter::All(&[\n"
         "    Filter::Types(Types::CREATURE),\n"
         "    Filter::Whose(&Players::You),\n"
@@ -175,7 +177,9 @@ def kicked(build: Build) -> str:
                 "condition: kicked, with no kicker", "condition:AdditionalCostPaid"
             )
         if lines[0] not in NON_MANA_KICKERS:
-            raise Unsupported(f"Kicker: unsupported line {lines[0]!r}", "Kicker:non-mana")
+            raise Unsupported(
+                f"Kicker: unsupported line {lines[0]!r}", "Kicker:non-mana"
+            )
         types = NON_MANA_KICKERS[lines[0]]
         build.casting.append(
             "CastingOption::Kicker { cost: ManaCost::NONE, min_x: 0, parts: "
@@ -245,7 +249,9 @@ def kicked_instead(chain: list[Node], build: Build) -> str | None:
         # Read with the instruction's target, whose spec the reader adds again: the
         # alternative's "that creature" is that one target, so the second spec goes.
         specs = len(build.targets)
-        second = effect(Node(that, "effect"), build, alternative[0].fields.get("duration"))
+        second = effect(
+            Node(that, "effect"), build, alternative[0].fields.get("duration")
+        )
         if len(build.targets) != specs + 1 or build.targets[-1] != build.targets[-2]:
             raise Unsupported(
                 "AdditionalCostPaidInstead: not the same target",
@@ -254,9 +260,10 @@ def kicked_instead(chain: list[Node], build: Build) -> str | None:
         build.targets.pop()
         build.description = description
         return f"if_else({condition}, &{second}, &{first})"
-    if any(
-        link.fields.get("duration") is not None for link in chain
-    ) or "instead " not in description:
+    if (
+        any(link.fields.get("duration") is not None for link in chain)
+        or "instead " not in description
+    ):
         raise Unsupported(
             "AdditionalCostPaidInstead: unsupported alternative",
             "condition:AdditionalCostPaidInstead",
@@ -273,7 +280,9 @@ def kicked_instead(chain: list[Node], build: Build) -> str | None:
             "AdditionalCostPaidInstead: a target in a whole alternative",
             "condition:AdditionalCostPaidInstead",
         )
-    return f"if_else({condition}, &{sequence(second.effects)}, &{sequence(first.effects)})"
+    return (
+        f"if_else({condition}, &{sequence(second.effects)}, &{sequence(first.effects)})"
+    )
 
 
 def sequence(effects: tuple[str, ...]) -> str:
@@ -292,7 +301,9 @@ def exile_top(node: Node, build: Build) -> str:
         and cast(Json, cast(Json, count).get("qty")).get("type") == "Variable"
     ):
         if "where X is" in build.description:
-            raise Unsupported("ExileTop: X defined in the text", "ExileTop.count:X-in-text")
+            raise Unsupported(
+                "ExileTop: X defined in the text", "ExileTop.count:X-in-text"
+            )
         if not build.has_x:
             raise Unsupported("ExileTop: X with no {X}", "ExileTop.count:X")
         return "exile(top_of_library_amount(&you(), &Amount::X))"
