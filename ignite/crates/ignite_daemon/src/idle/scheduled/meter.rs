@@ -9,10 +9,16 @@ use ignite_core::traits::{
 };
 use std::sync::{Arc, Mutex, PoisonError};
 
+#[derive(Default)]
+struct Spent {
+    build_s: f64,
+    run_s: f64,
+}
+
 pub(super) struct Meter {
     launcher: Arc<dyn Launcher>,
     builds: Arc<dyn Builds>,
-    cpu_s: Mutex<f64>,
+    spent: Mutex<Spent>,
     limit: Option<u32>,
     expires: Option<ignite_core::time::Timestamp>,
     clock: Arc<dyn ignite_core::traits::Clock>,
@@ -23,7 +29,7 @@ pub(super) fn measure(ctx: &Context, job: &Assignment, parallel: u32) -> (Contex
     let meter = Arc::new(Meter {
         launcher: ctx.launcher.clone(),
         builds: ctx.builds.clone(),
-        cpu_s: Mutex::default(),
+        spent: Mutex::default(),
         limit: job.max_cpu_s,
         clock: ctx.clock.clone(),
         expires: job.expires,
@@ -36,12 +42,30 @@ pub(super) fn measure(ctx: &Context, job: &Assignment, parallel: u32) -> (Contex
 }
 
 impl Meter {
-    fn charge(&self, seconds: f64) {
-        *self.cpu_s.lock().unwrap_or_else(PoisonError::into_inner) += seconds.max(0.);
+    fn charge_build(&self, seconds: f64) {
+        self.spent
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .build_s += seconds.max(0.);
+    }
+
+    fn charge_run(&self, seconds: f64) {
+        self.spent
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .run_s += seconds.max(0.);
+    }
+
+    fn run_seconds(&self) -> f64 {
+        self.spent
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .run_s
     }
 
     pub(super) fn seconds(&self) -> f64 {
-        *self.cpu_s.lock().unwrap_or_else(PoisonError::into_inner)
+        let spent = self.spent.lock().unwrap_or_else(PoisonError::into_inner);
+        spent.build_s + spent.run_s
     }
 }
 
@@ -49,7 +73,10 @@ impl Launcher for Meter {
     fn run(&self, spec: &CommandSpec) -> RunResult {
         let mut spec = spec.clone();
         if let Some(limit) = self.limit {
-            let left = f64::from(limit) - self.seconds();
+            // A cold product build happens once for the night and can exceed one batch's
+            // 1800 CPU-second cap; bound commands against the command share so the batch
+            // still runs checks and records a result, while `seconds()` still reports both.
+            let left = f64::from(limit) - self.run_seconds();
             let until = self
                 .expires
                 .map_or(0., |at| at.seconds_since(self.clock.now()));
@@ -71,7 +98,7 @@ impl Launcher for Meter {
             spec.cores = 1;
         }
         let run = self.launcher.run(&spec);
-        self.charge(run.usage.cpu_s);
+        self.charge_run(run.usage.cpu_s);
         run
     }
 }
@@ -92,11 +119,9 @@ impl Builds for Meter {
         packages: &[String],
         who: &BuildFor,
     ) -> BuildResult {
-        if self
-            .limit
-            .is_some_and(|limit| self.seconds() >= f64::from(limit))
-            || self.expires.is_some_and(|at| at <= self.clock.now())
-        {
+        // Products are built once per night; stop only if the night has expired so a cold
+        // release build exceeding one batch's cap does not fail the remaining products.
+        if self.expires.is_some_and(|at| at <= self.clock.now()) {
             return BuildResult::Failed {
                 output: std::path::PathBuf::new(),
                 usage: ignite_core::protocol::Usage::default(),
@@ -104,7 +129,7 @@ impl Builds for Meter {
         }
         let built = self.builds.ensure_for(tree, product, packages, who);
         if let BuildResult::Built { usage, .. } | BuildResult::Failed { usage, .. } = &built {
-            self.charge(usage.cpu_s);
+            self.charge_build(usage.cpu_s);
         }
         built
     }
