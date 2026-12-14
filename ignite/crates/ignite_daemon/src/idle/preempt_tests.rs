@@ -413,7 +413,11 @@ fn a_cold_build_past_the_batch_cap_still_builds_and_runs_checks() {
     let ran = idle.run_assignment(&ctx, &job).unwrap();
 
     assert_eq!(ran.outcome, Some(Outcome::Pass), "{:?}", ran.why);
-    assert!(ran.cpu_s >= 2452.0, "expected build + run CPU, got {}", ran.cpu_s);
+    assert!(
+        ran.cpu_s >= 2452.0,
+        "expected build + run CPU, got {}",
+        ran.cpu_s
+    );
     let finished: Vec<_> = f
         .hub
         .audit_work_requests()
