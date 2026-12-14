@@ -2637,6 +2637,7 @@ krosan-grip/the-opponent-cant-respond-and-the-artifact-is-destroyed
 lands-crowded
 late-game
 lavaspur-boots/a-creature-the-boots-left-has-no-ward
+lavaspur-boots/ability-1
 lavaspur-boots/an-opponents-planeswalker-ability-aimed-at-the-equipped-creature-is-countered
 lavaspur-boots/an-opponents-planeswalker-ability-aimed-at-the-equipped-creature-is-countered-ask-7
 lavaspur-boots/an-opponents-planeswalker-ability-aimed-at-the-equipped-creature-is-countered-pass
