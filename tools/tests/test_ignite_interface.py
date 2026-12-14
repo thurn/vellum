@@ -28,6 +28,8 @@ def manifest() -> dict[str, dict[str, dict[str, object]]]:
 @pytest.fixture(autouse=True)
 def fake_pack_for_replay_commands(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(pack, "record", lambda _: Path("stub-pack"))
+    # A listing builds the headless binaries when `record` is missing. No test compiles them.
+    monkeypatch.setattr(adapter, "build", lambda *_, **__: 0)
 
 
 def test_recording_families_inherit_the_clients_runtime_crate_inputs() -> None:
