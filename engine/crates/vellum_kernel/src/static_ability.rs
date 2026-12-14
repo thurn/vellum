@@ -270,7 +270,7 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         // Cards in graveyards have no layer results: their card types are their cards'.
         // A move into or out of a graveyard marks the results stale while a permanent
         // reads them ([`Inputs::GRAVEYARDS`]).
-        Amount::Count(objects) | Amount::CardTypesAmong(objects)
+        Amount::Count(objects) | Amount::Distinct(vellum_card::Quality::CardType, objects)
             if GraveyardScope::of(objects).is_some() =>
         {
             Ok(())
@@ -280,7 +280,6 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         | Amount::Carried
         | Amount::ThoseOf(_)
         | Amount::Count(_)
-        | Amount::CardTypesAmong(_)
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
@@ -304,7 +303,8 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         | Amount::TimesKicked
         | Amount::ColorsSpent
         | Amount::ManaSpent(_)
-        | Amount::DifferentPowers(_)
+        | Amount::Greatest(..)
+        | Amount::Distinct(..)
         | Amount::Party(_) => Err(Unapplied::Amount),
     }
 }

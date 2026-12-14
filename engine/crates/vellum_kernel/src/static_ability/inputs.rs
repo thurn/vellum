@@ -32,7 +32,7 @@ impl Inputs {
     /// that grants its ability in layer 6.
     pub const COUNTERS: Inputs = Inputs(1);
     /// The cards in graveyards, which an amount counts
-    /// ([`vellum_card::Amount::CardTypesAmong`]) or a lending ability reads
+    /// ([`vellum_card::Amount::Distinct`] of card types) or a lending ability reads
     /// ([`LentFrom::Graveyards`]).
     pub const GRAVEYARDS: Inputs = Inputs(2);
     /// Whether a permanent is tapped, which a filter or an "as long as" asks
@@ -181,7 +181,6 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Count(_)
-            | Amount::CardTypesAmong(_)
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::ManaValue(_)
@@ -202,7 +201,8 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::ManaSpent(_)
             | Amount::TimesReplicated
             | Amount::TimesKicked
-            | Amount::DifferentPowers(_)
+            | Amount::Greatest(..)
+            | Amount::Distinct(..)
             | Amount::Party(_)
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
@@ -239,7 +239,6 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::Carried
         | Amount::ThoseOf(_)
         | Amount::Count(_)
-        | Amount::CardTypesAmong(_)
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
@@ -262,14 +261,15 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::TimesKicked
         | Amount::ColorsSpent
         | Amount::ManaSpent(_)
-        | Amount::DifferentPowers(_)
+        | Amount::Greatest(..)
+        | Amount::Distinct(..)
         | Amount::Party(_) => false,
     }
 }
 
 fn reads_graveyards(amount: &Amount) -> bool {
     match amount {
-        Amount::Count(objects) | Amount::CardTypesAmong(objects) => {
+        Amount::Count(objects) | Amount::Distinct(vellum_card::Quality::CardType, objects) => {
             GraveyardScope::of(objects).is_some()
         }
         Amount::Times(_, amount)
@@ -304,7 +304,8 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::TimesKicked
         | Amount::ColorsSpent
         | Amount::ManaSpent(_)
-        | Amount::DifferentPowers(_)
+        | Amount::Greatest(..)
+        | Amount::Distinct(..)
         | Amount::Party(_) => false,
     }
 }

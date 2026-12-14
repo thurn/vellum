@@ -78,8 +78,8 @@ impl Ctx {
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
             | Amount::Plus(..)
-            | Amount::CardTypesAmong(_)
-            | Amount::DifferentPowers(_)
+            | Amount::Greatest(..)
+            | Amount::Distinct(..)
             | Amount::Party(_)
             | Amount::Power(_)
             | Amount::Toughness(_)

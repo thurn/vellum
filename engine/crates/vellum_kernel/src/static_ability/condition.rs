@@ -350,7 +350,7 @@ pub fn reads_results(condition: &Condition) -> bool {
             matches!(
                 amount,
                 Amount::Count(_)
-                    | Amount::CardTypesAmong(_)
+                    | Amount::Distinct(vellum_card::Quality::CardType, _)
                     | Amount::Life(_)
                     | Amount::Devotion { .. }
             ) && matches!(
@@ -469,7 +469,9 @@ fn counted(amount: &Amount) -> Option<Counted> {
         Amount::Life(players @ (Players::You | Players::EachOpponent)) => {
             Some(Counted::Life(*players))
         }
-        Amount::CardTypesAmong(objects) => GraveyardScope::of(objects).map(Counted::GraveyardTypes),
+        Amount::Distinct(vellum_card::Quality::CardType, objects) => {
+            GraveyardScope::of(objects).map(Counted::GraveyardTypes)
+        }
         Amount::Devotion {
             players: Players::You,
             colors,
@@ -509,20 +511,24 @@ fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::TimesKicked
         | Amount::ColorsSpent
         | Amount::ManaSpent(_)
-        | Amount::DifferentPowers(_)
+        | Amount::Greatest(..)
+        | Amount::Distinct(..)
         | Amount::Party(_) => None,
     }
 }
 
-/// The filter of "the number of different powers among [permanents]" ([`Amount::DifferentPowers`]),
+/// The filter of "the number of different powers among [permanents]" ([`Amount::Distinct`] of powers),
 /// read for the controller of the permanent with the ability, if `amount` is one the layers'
 /// results can count. Power is a result of layer 7, so only a condition read after every layer
 /// has applied may compare it ([`supported_after_layers`]).
 fn different_powers(amount: &Amount) -> Option<Filter> {
-    if let Amount::DifferentPowers(Objects::All {
-        zone: Zone::Battlefield,
-        filter,
-    }) = amount
+    if let Amount::Distinct(
+        vellum_card::Quality::Power,
+        Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        },
+    ) = amount
         && read_by_the_layers(*filter)
     {
         Some(*filter)
@@ -535,7 +541,7 @@ fn different_powers(amount: &Amount) -> Option<Filter> {
 /// rule change for players is (see [CR 613.11]): "These effects are applied after all other
 /// continuous effects have been applied." Besides what [`supported`] accepts, it may compare
 /// the number of different powers among permanents, as coven does
-/// ([`Amount::DifferentPowers`]).
+/// ([`Amount::Distinct`] of powers).
 ///
 /// [CR 613.11]: https://yawgatog.com/resources/magic-rules/#R61311
 pub(crate) fn supported_after_layers(condition: &Condition) -> bool {

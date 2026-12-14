@@ -29,7 +29,9 @@ pub(super) fn of<L: Layout>(
         let label = super::candidates::face_ability(t, obs, slot, id)
             .and_then(|(card, face, index)| rules_text::ability_word(t, card, face, index));
         let counted = match amount {
-            Amount::CardTypesAmong(objects) => graveyard_types(t, obs, controller, objects),
+            Amount::Distinct(vellum_card::Quality::CardType, objects) => {
+                graveyard_types(t, obs, controller, objects)
+            }
             Amount::Counters(Objects::This, kind) => Some(Counted {
                 count: obs.shown().counters_of(slot, *kind).to_u32_saturating(),
                 subject: Msg::hud_progress_counters(kind.name()),

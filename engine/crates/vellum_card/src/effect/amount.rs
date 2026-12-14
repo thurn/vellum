@@ -2,7 +2,11 @@
 
 use crate::counter::CounterKind;
 use crate::effect::{Objects, Players, Span, Tally};
-use crate::{Colors, Types};
+use crate::{Colors, Stat, Types};
+
+mod aggregate;
+
+pub use aggregate::Quality;
 
 /// A number an instruction uses, read as the instruction is reached ([CR 608.2h]): "If an effect
 /// requires information from the game (such as the number of creatures on the battlefield), the
@@ -51,11 +55,21 @@ pub enum Amount {
     Plus(u8, &'static Amount),
     /// "Half [amount], rounded up" (or "rounded down" when `round_up` is false).
     Half { of: &'static Amount, round_up: bool },
-    /// "The number of card types among [objects]": each card type ([CR 300.1]) counted once,
-    /// however many of the cards have it. Tokens are not cards and count for nothing.
+    /// "The greatest [stat] among [objects]": the largest of the objects' current power,
+    /// toughness or mana value, or 0 when there are none. Like [`Amount::Power`], a negative
+    /// greatest power is read as it is and becomes 0 only where it sizes an effect
+    /// ([CR 107.1b]), so a comparison sees it. Fungal Sprouting, Abzan Monument and Accelerated
+    /// Mutation read it.
     ///
-    /// [CR 300.1]: https://yawgatog.com/resources/magic-rules/#R3001
-    CardTypesAmong(&'static Objects),
+    /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+    Greatest(Stat, &'static Objects),
+    /// "The number of different [quality] among [objects]": each value counted once, however
+    /// many of the objects have it ([`Quality`] says what each one counts). Tribal Flames'
+    /// domain counts basic land types, Tarmogoyf card types, coven ([CR 207.2c], an ability
+    /// word) powers, Field of the Dead names, and Dominaria's "colors among" colors.
+    ///
+    /// [CR 207.2c]: https://yawgatog.com/resources/magic-rules/#R2072c
+    Distinct(Quality, &'static Objects),
     /// "Its power", or of several objects, their total power. A power below zero counts as it
     /// is until the result is used (CR 107.1b).
     Power(Objects),
@@ -175,12 +189,6 @@ pub enum Amount {
     ///
     /// [CR 702.33d]: https://yawgatog.com/resources/magic-rules/#R70233d
     TimesKicked,
-    /// "The number of different powers among [objects]": each power counted once, however
-    /// many of the objects have it. Coven ([CR 207.2c], an ability word) compares it for the
-    /// creatures its controller controls, as Augur of Autumn and Sigardian Evangel do.
-    ///
-    /// [CR 207.2c]: https://yawgatog.com/resources/magic-rules/#R2072c
-    DifferentPowers(&'static Objects),
     /// "The number of creatures in [player]'s party" ([CR 700.8]): "A player's party consists of
     /// up to one Cleric creature that player controls, up to one Rogue creature they control, up
     /// to one Warrior creature they control, and up to one Wizard creature they control." A
@@ -236,6 +244,21 @@ pub enum Amount {
 }
 
 impl Amount {
+    /// "The number of card types among [objects]" ([CR 300.1]): each card type counted once,
+    /// however many of the cards have it. Tokens are not cards and count for nothing.
+    ///
+    /// [CR 300.1]: https://yawgatog.com/resources/magic-rules/#R3001
+    #[allow(non_snake_case, reason = "it keeps the name of the amount it became")]
+    pub const fn CardTypesAmong(objects: &'static Objects) -> Amount {
+        Amount::Distinct(Quality::CardType, objects)
+    }
+
+    /// "The number of different powers among [objects]", what coven compares.
+    #[allow(non_snake_case, reason = "it keeps the name of the amount it became")]
+    pub const fn DifferentPowers(objects: &'static Objects) -> Amount {
+        Amount::Distinct(Quality::Power, objects)
+    }
+
     /// Whether a cast restriction compares mana value with the lands its prospective caster
     /// controls. The cast filter binds `ThatPlayer` to the caster.
     pub const fn counts_casters_lands(&self) -> bool {
@@ -270,8 +293,8 @@ impl Amount {
             | Amount::SpellsCastBefore
             | Amount::ColorsSpent => true,
             Amount::Count(objects)
-            | Amount::CardTypesAmong(objects)
-            | Amount::DifferentPowers(objects) => objects.needs_a_resolution(),
+            | Amount::Greatest(_, objects)
+            | Amount::Distinct(_, objects) => objects.needs_a_resolution(),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::DividedBy { of: amount, .. }
@@ -324,8 +347,8 @@ impl Amount {
             | Amount::TimesKicked
             | Amount::ColorsSpent => false,
             Amount::Count(objects)
-            | Amount::CardTypesAmong(objects)
-            | Amount::DifferentPowers(objects) => objects.names_paid(),
+            | Amount::Greatest(_, objects)
+            | Amount::Distinct(_, objects) => objects.names_paid(),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::DividedBy { of: amount, .. }

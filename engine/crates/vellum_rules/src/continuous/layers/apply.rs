@@ -616,11 +616,12 @@ fn defined<L: Layout>(
             GraveyardScope::of(objects).expect("card table checks graveyard amounts"),
             Some(by.you),
         ),
-        Amount::CardTypesAmong(objects) => s.card_types_in_graveyard_scope(
-            t,
-            GraveyardScope::of(objects).expect("card table checks graveyard amounts"),
-            Some(by.you),
-        ),
+        Amount::Distinct(vellum_card::Quality::CardType, objects) => s
+            .card_types_in_graveyard_scope(
+                t,
+                GraveyardScope::of(objects).expect("card table checks graveyard amounts"),
+                Some(by.you),
+            ),
         Amount::Devotion {
             players: crate::card::Players::You,
             colors,
@@ -684,7 +685,8 @@ fn defined<L: Layout>(
         | Amount::TimesKicked
         | Amount::ColorsSpent
         | Amount::ManaSpent(_)
-        | Amount::DifferentPowers(_)
+        | Amount::Greatest(..)
+        | Amount::Distinct(..)
         | Amount::Party(_) => {
             unreachable!("the card table refuses an amount the layers cannot read")
         }

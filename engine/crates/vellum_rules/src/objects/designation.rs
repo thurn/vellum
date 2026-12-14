@@ -37,6 +37,7 @@ pub(crate) fn available<L: Layout>(s: &State<L>, slot: L::Slot, ability: &Abilit
         | Designation::Valiant
         | Designation::Battalion
         | Designation::Heroic
+        | Designation::Domain
         | Designation::Imprint
         | Designation::Revolt
         | Designation::LevelUp(_)
@@ -134,6 +135,7 @@ pub fn resolve<L: Layout>(
         | Designation::Valiant
         | Designation::Battalion
         | Designation::Heroic
+        | Designation::Domain
         | Designation::Imprint
         | Designation::Revolt
         | Designation::MaxSpeed

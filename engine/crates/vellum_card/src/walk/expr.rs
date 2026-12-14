@@ -140,8 +140,8 @@ impl Amount {
             | Amount::TimesKicked
             | Amount::ColorsSpent => {}
             Amount::Count(objects)
-            | Amount::CardTypesAmong(objects)
-            | Amount::DifferentPowers(objects) => objects.walk(visit),
+            | Amount::Greatest(_, objects)
+            | Amount::Distinct(_, objects) => objects.walk(visit),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::DividedBy { of: amount, .. }

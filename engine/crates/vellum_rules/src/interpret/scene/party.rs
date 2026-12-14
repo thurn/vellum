@@ -1,4 +1,4 @@
-//! A player's party and the different powers among objects: two counts an effect may ask for.
+//! A player's party and the different values among objects: two counts an effect may ask for.
 //!
 //! Implements: CR 700.8
 
@@ -64,14 +64,14 @@ pub(crate) fn party_size<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -
     4 - deficiency
 }
 
-/// The number of different powers among `objects` (see CR 207.2c for coven, the ability word
-/// that asks it): each power counted once, however many of the objects have it. An object
-/// counts when no object before it in slot order has its power, so the count is the same in
-/// any order.
-pub(crate) fn different_powers<L: Layout, P: PartialEq>(
+/// The number of different values among `objects`, as the different powers coven asks for (see
+/// CR 207.2c) or the different names Field of the Dead counts: each value counted once, however
+/// many of the objects have it. An object counts when no object before it in slot order has its
+/// value, so the count is the same in any order, and it needs no list that could fill up.
+pub(crate) fn different_values<L: Layout, P: PartialEq>(
     objects: Bitboard<L::Slot>,
-    power: impl Fn(L::Slot) -> P,
+    value: impl Fn(L::Slot) -> P,
 ) -> usize {
-    let first = objects.filter(|a| !objects.any(|b| b < a && power(b) == power(a)));
+    let first = objects.filter(|a| !objects.any(|b| b < a && value(b) == value(a)));
     usize::try_from(first.count()).unwrap_or(usize::MAX)
 }

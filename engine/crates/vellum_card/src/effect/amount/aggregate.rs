@@ -1,0 +1,30 @@
+//! What [`Amount::Distinct`](super::Amount::Distinct) counts the different values of.
+
+/// A quality of an object whose different values [`Amount::Distinct`](super::Amount::Distinct)
+/// counts, each value once however many of the objects have it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Quality {
+    /// Card types ([CR 300.1]): "The card types are artifact, battle, conspiracy, creature,
+    /// dungeon, enchantment, instant, kindred, land, phenomenon, plane, planeswalker, scheme,
+    /// sorcery, and vanguard." Tokens are not cards and count for nothing, as Tarmogoyf and
+    /// Dragon's Rage Channeler read it.
+    ///
+    /// [CR 300.1]: https://yawgatog.com/resources/magic-rules/#R3001
+    CardType,
+    /// Basic land types ([CR 305.6]): "The basic land types are Plains, Island, Swamp,
+    /// Mountain, and Forest. If an object uses the words 'basic land type,' it's referring to
+    /// one of these subtypes." Read from the objects' current subtypes, so a Dryad Arbor counts
+    /// Forest and a land that is both an Island and a Swamp counts two. Domain (an ability
+    /// word) reads it: Tribal Flames, Territorial Kavu.
+    ///
+    /// [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
+    BasicLandType,
+    /// Colors: white, blue, black, red and green, as "the number of colors among permanents
+    /// you control" (Bloom Hulk-style counts, Moonveil Regent). Colorless is no color.
+    Color,
+    /// Power: coven's "creatures with different powers", as Augur of Autumn reads it.
+    Power,
+    /// Names: Field of the Dead's "lands with different names". An object with no name (a
+    /// face-down permanent) has none to count.
+    Name,
+}

@@ -1,0 +1,299 @@
+{
+  "Tribal Flames": {
+    "name": "Tribal Flames",
+    "oracle_text": "Domain — Tribal Flames deals X damage to any target, where X is the number of basic land types among lands you control.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "DealDamage",
+          "amount": {
+            "type": "Ref",
+            "qty": {
+              "type": "BasicLandTypeCount"
+            }
+          },
+          "target": {
+            "type": "Any"
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Domain — Tribal Flames deals X damage to any target, where X is the number of basic land types among lands you control.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "static_abilities": []
+  },
+  "Fungal Sprouting": {
+    "name": "Fungal Sprouting",
+    "oracle_text": "Create X 1/1 green Saproling creature tokens, where X is the greatest power among creatures you control.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Token",
+          "name": "Saproling",
+          "power": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "toughness": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "types": [
+            "Creature",
+            "Saproling"
+          ],
+          "colors": [
+            "Green"
+          ],
+          "keywords": [],
+          "tapped": false,
+          "count": {
+            "type": "Ref",
+            "qty": {
+              "type": "Aggregate",
+              "function": "Max",
+              "property": "Power",
+              "filter": {
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ],
+                "controller": "You",
+                "properties": []
+              }
+            }
+          },
+          "owner": {
+            "type": "Controller"
+          },
+          "enters_attacking": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Create X 1/1 green Saproling creature tokens, where X is the greatest power among creatures you control.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "static_abilities": []
+  },
+  "Abzan Monument": {
+    "name": "Abzan Monument",
+    "oracle_text": "When this artifact enters, search your library for a basic Plains, Swamp, or Forest card, reveal it, put it into your hand, then shuffle.\n{1}{W}{B}{G}, {T}, Sacrifice this artifact: Create an X/X white Spirit creature token, where X is the greatest toughness among creatures you control. Activate only as a sorcery.",
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Token",
+          "name": "Spirit",
+          "power": {
+            "type": "Quantity",
+            "value": {
+              "type": "Ref",
+              "qty": {
+                "type": "Aggregate",
+                "function": "Max",
+                "property": "Toughness",
+                "filter": {
+                  "type": "Typed",
+                  "type_filters": [
+                    "Creature"
+                  ],
+                  "controller": "You",
+                  "properties": []
+                }
+              }
+            }
+          },
+          "toughness": {
+            "type": "Quantity",
+            "value": {
+              "type": "Ref",
+              "qty": {
+                "type": "Aggregate",
+                "function": "Max",
+                "property": "Toughness",
+                "filter": {
+                  "type": "Typed",
+                  "type_filters": [
+                    "Creature"
+                  ],
+                  "controller": "You",
+                  "properties": []
+                }
+              }
+            }
+          },
+          "types": [
+            "Creature",
+            "Spirit"
+          ],
+          "colors": [
+            "White"
+          ],
+          "keywords": [],
+          "tapped": false,
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "owner": {
+            "type": "Controller"
+          },
+          "enters_attacking": false
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [
+                  "White",
+                  "Black",
+                  "Green"
+                ],
+                "generic": 1
+              }
+            },
+            {
+              "type": "Tap"
+            },
+            {
+              "type": "Sacrifice",
+              "target": {
+                "type": "SelfRef"
+              },
+              "count": 1
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{1}{W}{B}{G}, {T}, Sacrifice this artifact: Create an X/X white Spirit creature token, where X is the greatest toughness among creatures you control. Activate only as a sorcery.",
+        "target_prompt": null,
+        "sorcery_speed": true,
+        "activation_restrictions": [
+          {
+            "type": "AsSorcery"
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "static_abilities": []
+  },
+  "Dragon's Rage Channeler": {
+    "name": "Dragon's Rage Channeler",
+    "oracle_text": "Whenever you cast a noncreature spell, surveil 1. (Look at the top card of your library. You may put that card into your graveyard.)\nDelirium — As long as there are four or more card types among cards in your graveyard, this creature gets +2/+2, has flying, and attacks each combat if able.",
+    "abilities": [],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "AddPower",
+            "value": 2
+          },
+          {
+            "type": "AddToughness",
+            "value": 2
+          },
+          {
+            "type": "AddKeyword",
+            "keyword": "Flying"
+          }
+        ],
+        "condition": {
+          "type": "QuantityComparison",
+          "lhs": {
+            "type": "Ref",
+            "qty": {
+              "type": "DistinctCardTypesInZone",
+              "zone": "Graveyard",
+              "scope": "Controller"
+            }
+          },
+          "comparator": "GE",
+          "rhs": {
+            "type": "Fixed",
+            "value": 4
+          }
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Delirium — As long as there are four or more card types among cards in your graveyard, this creature gets +2/+2, has flying, and attacks each combat if able."
+      }
+    ]
+  },
+  "Ghalta, Primal Hunger": {
+    "name": "Ghalta, Primal Hunger",
+    "oracle_text": "This spell costs {X} less to cast, where X is the total power of creatures you control.\nTrample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)",
+    "static_abilities": [
+      {
+        "mode": {
+          "ReduceCost": {
+            "amount": {
+              "type": "Cost",
+              "shards": [],
+              "generic": 1
+            },
+            "spell_filter": null,
+            "dynamic_count": {
+              "type": "Aggregate",
+              "function": "Sum",
+              "property": "Power",
+              "filter": {
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ],
+                "controller": "You",
+                "properties": []
+              }
+            }
+          }
+        },
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Card"
+          ],
+          "controller": null,
+          "properties": []
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "This spell costs {X} less to cast, where X is the total power of creatures you control."
+      }
+    ]
+  }
+}

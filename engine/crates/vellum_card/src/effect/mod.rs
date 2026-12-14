@@ -48,7 +48,7 @@ mod tally;
 mod terms;
 mod traversal;
 
-pub use amount::Amount;
+pub use amount::{Amount, Quality};
 pub use condition::{Comparison, Condition, TurnPoint, during};
 pub use dice::{DieResult, Roll, row, row_up};
 pub use draws::Drawers;

@@ -1,6 +1,6 @@
 //! Neighbouring values shared by definitions and effects.
 use super::{Kind, Neighbours, leak};
-use vellum_card::{Amount, Condition, Effect, Filter, Objects, Players, Span, Tally, Zone};
+use vellum_card::{Amount, Condition, Effect, Filter, Objects, Players, Span, Stat, Tally, Zone};
 
 /// The other players a card could have named: "you", "each opponent" and "each player" for
 /// one another, and an object's owner for its controller and the reverse.
@@ -117,10 +117,30 @@ pub(super) fn amounts(amount: Amount) -> Neighbours<Amount> {
                 round_up: !round_up,
             },
         )],
-        // "Different powers among them" counted as "the number of them".
-        Amount::DifferentPowers(objects) => {
+        // "Different powers among them" counted as "the number of them", and the same for
+        // names.
+        Amount::Distinct(vellum_card::Quality::Power, objects) => {
             vec![("count, not powers".to_owned(), Amount::Count(objects))]
         }
+        Amount::Distinct(vellum_card::Quality::Name, objects) => {
+            vec![("count, not names".to_owned(), Amount::Count(objects))]
+        }
+        // Domain's basic land types counted as card types.
+        Amount::Distinct(vellum_card::Quality::BasicLandType, objects) => vec![(
+            "card types, not basic land types".to_owned(),
+            Amount::Distinct(vellum_card::Quality::CardType, objects),
+        )],
+        // The greatest of one number read as the greatest of another.
+        Amount::Greatest(stat, objects) => [Stat::Power, Stat::Toughness, Stat::ManaValue]
+            .into_iter()
+            .filter(|&other| other != stat)
+            .map(|other| {
+                (
+                    format!("greatest {other:?}"),
+                    Amount::Greatest(other, objects),
+                )
+            })
+            .collect(),
         _ => Vec::new(),
     }
 }

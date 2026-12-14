@@ -176,11 +176,12 @@ impl<L: Layout> State<L> {
                 GraveyardScope::of(objects).expect("card table checks graveyard amounts"),
                 you,
             ),
-            Amount::CardTypesAmong(objects) => self.card_types_in_graveyard_scope(
-                t,
-                GraveyardScope::of(objects).expect("card table checks graveyard amounts"),
-                you,
-            ),
+            Amount::Distinct(vellum_card::Quality::CardType, objects) => self
+                .card_types_in_graveyard_scope(
+                    t,
+                    GraveyardScope::of(objects).expect("card table checks graveyard amounts"),
+                    you,
+                ),
             // "Your life total": a card off the battlefield reads its owner's, and 0 with none
             // or below 0 (see CR 107.1b: "If a calculation that would determine the result of
             // an effect yields a negative number, zero is used instead").
@@ -231,7 +232,8 @@ impl<L: Layout> State<L> {
             | Amount::TimesKicked
             | Amount::ColorsSpent
             | Amount::ManaSpent(_)
-            | Amount::DifferentPowers(_)
+            | Amount::Greatest(..)
+            | Amount::Distinct(..)
             | Amount::Party(_) => unreachable!(
                 "the card table refuses an amount a characteristic-defining ability cannot read"
             ),

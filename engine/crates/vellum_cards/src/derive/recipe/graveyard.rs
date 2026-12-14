@@ -31,11 +31,14 @@ pub(super) fn graveyard_grants(modifications: &[Modification]) -> impl Iterator<
 pub(super) fn graveyard_recipe(condition: &Condition) -> Option<Recipe> {
     match condition {
         Condition::Compare(
-            Amount::CardTypesAmong(Objects::InZoneOf {
-                zone: Zone::Graveyard,
-                players: Players::You,
-                filter: Filter::Any,
-            }),
+            Amount::Distinct(
+                vellum_card::Quality::CardType,
+                Objects::InZoneOf {
+                    zone: Zone::Graveyard,
+                    players: Players::You,
+                    filter: Filter::Any,
+                },
+            ),
             Comparison::AtLeast,
             Amount::Fixed(count),
         ) => Some(Recipe::WithGraveyardTypes(*count)),

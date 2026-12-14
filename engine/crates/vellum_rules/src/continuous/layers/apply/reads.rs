@@ -51,10 +51,12 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
 ) -> Characteristics {
     fn of(amount: &Amount) -> Characteristics {
         match *amount {
-            Amount::CardTypesAmong(objects) => match GraveyardScope::of(objects) {
-                Some(GraveyardScope::Controller) => Characteristics::CONTROLLER,
-                Some(GraveyardScope::All) | None => Characteristics::NONE,
-            },
+            Amount::Distinct(vellum_card::Quality::CardType, objects) => {
+                match GraveyardScope::of(objects) {
+                    Some(GraveyardScope::Controller) => Characteristics::CONTROLLER,
+                    Some(GraveyardScope::All) | None => Characteristics::NONE,
+                }
+            }
             // The counters on the permanent with the ability, which no layer changes.
             // The X an X/X token remembers, which no layer changes.
             Amount::Fixed(_)
@@ -111,8 +113,11 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::ColorsSpent
             | Amount::ManaSpent(_)
             | Amount::Party(_) => Characteristics::FILTERED,
-            // Powers are layer 7's results.
-            Amount::DifferentPowers(_) => Characteristics::FILTERED.union(Characteristics::PT),
+            // Powers and toughnesses are layer 7's results; the card table refuses any other
+            // greatest or distinct value in a layer's amount.
+            Amount::Greatest(..) | Amount::Distinct(..) => {
+                Characteristics::FILTERED.union(Characteristics::PT)
+            }
         }
     }
     let part = match change {
