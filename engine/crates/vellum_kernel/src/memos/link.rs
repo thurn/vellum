@@ -171,7 +171,9 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::Convoked(link)
             | Memo::CostAttackedPlaneswalker(link)
             | Memo::PairedWith(link)
-            | Memo::EmergeWith(link) => !(link.slot == slot && link.shares_generation(incarnation)),
+            | Memo::ReducedWith(link) => {
+                !(link.slot == slot && link.shares_generation(incarnation))
+            }
             Memo::Paid(_)
             | Memo::X(_)
             | Memo::Chosen(_)
@@ -299,15 +301,26 @@ impl<L: Layout> crate::state::State<L> {
         }
     }
 
-    /// The permanent chosen to be sacrificed for the emerge cost of `spell`, the spell being
-    /// cast ([`Memo::EmergeWith`]). With no convoke or emerge memo in the game, one AND.
+    /// The permanent chosen to be sacrificed for the emerge cost, or tapped for the harmonize
+    /// cost, of `spell`, the spell being cast ([`Memo::ReducedWith`]). With no convoke, emerge
+    /// or harmonize memo in the game, one AND.
     #[inline]
-    pub fn chosen_to_emerge(&self, spell: ObjectRef<L>) -> Option<L::Slot> {
+    pub fn chosen_for_reduction(&self, spell: ObjectRef<L>) -> Option<L::Slot> {
         if self.memos.kinds.0 & Kinds::CONVOKED == 0 {
             return None;
         }
-        let chosen = (self.memos).remembering(Kinds::CONVOKED, Memo::EmergeWith(Link::to(spell)));
+        let chosen = (self.memos).remembering(Kinds::CONVOKED, Memo::ReducedWith(Link::to(spell)));
         chosen.iter().next()
+    }
+
+    /// Ends the [`Memo::ReducedWith`] naming `spell` once its creature is tapped for the
+    /// harmonize cost: the creature stays, and nothing reads the memo after the cost is paid.
+    #[cold]
+    #[inline(never)]
+    pub fn forget_reduced(&mut self, spell: ObjectRef<L>) {
+        let target = Memo::ReducedWith(Link::to(spell));
+        let done = self.memos.end(|e| e.memo != target);
+        self.settle_ended(done);
     }
 
     /// Ends every [`Memo::Convoked`] naming `spell` when it leaves the stack without becoming

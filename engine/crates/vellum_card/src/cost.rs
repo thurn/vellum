@@ -10,7 +10,8 @@ use crate::mana::ManaCost;
 mod casting;
 pub use casting::{
     BARGAIN_PARTS, CASUALTY_PARTS, CastWindow, CastingKind, CastingKinds, CastingOption, Castings,
-    CostKeyword, ESCAPE_EXILES, OptionKind, OptionTrigger, RETRACE_PARTS,
+    CostKeyword, ESCAPE_EXILES, OptionKind, OptionTrigger, RETRACE_PARTS, ReducedBy,
+    ReducingKeyword,
 };
 
 /// A cost ([CR 118.1](https://yawgatog.com/resources/magic-rules/#R1181)): "A cost is an
@@ -210,6 +211,9 @@ pub enum Measure {
     CardTypes(u8),
     /// This many or more, as Altar of the Wretched's craft materials "one or more creatures".
     AtLeast(u8),
+    /// Any number up to this, none included, as harmonize's "tapping up to one untapped
+    /// creature you control" (Mammoth Bellow, Channeled Dragonfire).
+    UpTo(u8),
 }
 
 impl Chosen {
@@ -317,6 +321,22 @@ impl CostPart {
                 filter: Filter::Types(Types::CREATURE),
                 other: true,
                 measure: Measure::Count(1),
+            },
+        )
+    }
+
+    /// Harmonize's tap ([CR 702.180a]): "tapping up to one untapped [filter] you control".
+    /// Mammoth Bellow and Channeled Dragonfire tap a creature.
+    ///
+    /// [CR 702.180a]: https://yawgatog.com/resources/magic-rules/#R702180a
+    pub const fn tap_up_to_one(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Tap,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::UpTo(1),
             },
         )
     }

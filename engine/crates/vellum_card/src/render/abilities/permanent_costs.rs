@@ -4,7 +4,7 @@
 use super::super::card::dashed_cost;
 use super::super::words::capitalized;
 use super::{Ability, Ctx, mana_text};
-use crate::cost::{CastingOption, CostPart, OptionKind};
+use crate::cost::{CastingOption, CostPart, OptionKind, ReducingKeyword};
 use crate::definition::Face;
 use crate::ids::Zone;
 use crate::mana::ManaCost;
@@ -96,7 +96,10 @@ const fn keyword(option: OptionKind) -> &'static str {
         OptionKind::Madness => "madness",
         OptionKind::Foretell => "foretell",
         OptionKind::Blitz => "blitz",
-        OptionKind::Emerge => "emerge",
+        OptionKind::Reduced(keyword) => match keyword {
+            ReducingKeyword::Emerge => "emerge",
+            ReducingKeyword::Harmonize => "harmonize",
+        },
         OptionKind::Bestow => "bestow",
         OptionKind::Disturb => "disturb",
         OptionKind::Retrace => "retrace",

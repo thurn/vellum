@@ -2,7 +2,7 @@
 //! positions under which a keyed way is offered, so that its cost and condition are seen. Also
 //! squad's, a cost paid any number of times, with the mana for two payments.
 
-use vellum_engine::card::{CardDef, CastingOption, CostKeyword};
+use vellum_engine::card::{CardDef, CastingOption, CostKeyword, ReducingKeyword};
 use vellum_scenario::Permanent;
 
 use super::{DAMAGED_OPPONENT, Witness};
@@ -59,9 +59,23 @@ const SQUAD_MANA: Witness = Witness {
     prelude: &[],
 };
 
+/// Harmonize with an untapped 3-power creature of player 0's to tap (CR 702.180a): its power
+/// reduces the cost, which with none may not be payable.
+const CREATURE_TO_TAP: Witness = Witness {
+    words: "with a 3-power creature to tap",
+    mine: &[Permanent::new(props::FLIER.card)],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
 /// The witnesses of `def`'s keyed ways: after Lightning Bolt to the opponent for spectacle
 /// (an opponent lost life) and surge (a spell was cast this turn), a tapped creature for
-/// web-slinging, and a card to discard for jump-start; and squad's mana.
+/// web-slinging, a card to discard for jump-start, a creature to tap for harmonize, and
+/// squad's mana.
 pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     let mut found: Vec<&'static Witness> = Vec::new();
     if def
@@ -71,6 +85,22 @@ pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
         .any(|option| matches!(option, CastingOption::Squad(_)))
     {
         found.push(&SQUAD_MANA);
+    }
+    let harmonizes = def
+        .faces
+        .iter()
+        .flat_map(|face| face.casting)
+        .any(|option| {
+            matches!(
+                option,
+                CastingOption::Reduced {
+                    keyword: ReducingKeyword::Harmonize,
+                    ..
+                }
+            )
+        });
+    if harmonizes {
+        found.push(&CREATURE_TO_TAP);
     }
     let keywords =
         def.faces

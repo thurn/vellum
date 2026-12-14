@@ -35,6 +35,7 @@ fn cast_name(kind: CastingName) -> Option<Msg> {
         CastingName::WebSlinging => Msg::prompt_way_web_slinging(),
         CastingName::Sneak => Msg::prompt_way_sneak(),
         CastingName::JumpStart => Msg::prompt_way_jump_start(),
+        CastingName::Harmonize => Msg::prompt_way_harmonize(),
         // A cast without paying under a rule is an alternative cost (CR 118.9).
         CastingName::Alternative | CastingName::WithoutPaying => Msg::prompt_way_alternative(),
         _ => return None,

@@ -159,6 +159,11 @@ impl RolloutPolicy {
             DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Proliferate => {
                 p.proliferate(d, pick)
             }
+            // Harmonize's creatures come by greatest power first and "none" last, so the
+            // first option taps the creature that reduces the cost most.
+            DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::TapCost => {
+                pick.fixed(d, Choice(0))
+            }
             // A splice's end comes first: rollouts splice nothing.
             DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Splice => {
                 pick.choose_fixed(d, |c| Some(i32::from(c.option() == Some(Opt::Done))))

@@ -110,7 +110,7 @@ pub(in crate::casting) fn decision<L: Layout>(
             prompt.count(u16::from(n)).most(u16::from(left)),
         ),
         // Blight's prompt carries how many counters the creature gets.
-        Measure::Count(_) | Measure::AtLeast(_) => (
+        Measure::Count(_) | Measure::AtLeast(_) | Measure::UpTo(_) => (
             DecisionKind::ChooseObject,
             Candidates::Objects(choices(s, t, entry, c)?),
             if let CostAction::PutCounters(_, n) = action {

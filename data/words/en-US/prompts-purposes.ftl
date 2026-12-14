@@ -293,6 +293,11 @@ prompt-saddle =
 prompt-station =
     .title = Station
 
+# Composed: no recording shows harmonize. The pick of up to one creature to tap for its cost,
+# in the words of its rule (CR 702.180a), with Decline to tap none.
+prompt-tap-cost =
+    .title = Tap up to one untapped creature you control.
+
 # Arena: 0VsYGs88NXA 20:46.0, SswBO8aOOgc 23:48.5 ("Auto Pay", under a cost being paid).
 prompt-auto-pay = Auto Pay
 

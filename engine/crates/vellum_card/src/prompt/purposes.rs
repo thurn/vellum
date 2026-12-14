@@ -438,4 +438,12 @@ purposes! {
     /// the squad cost, and `most` is the greatest number of times it can be paid. Zero is
     /// option 0.
     Squad = "squad" => Number,
+    /// The creature a harmonize cost taps ([CR 702.180b]): "You choose which creature to tap
+    /// as you choose to pay a spell’s harmonize cost (see rule 601.2b), and then tap that
+    /// creature as you pay the total cost." One pick of up to one untapped creature, by
+    /// greatest power first, or none, which ends the pick. Channeled Dragonfire and Mammoth
+    /// Bellow ask it.
+    ///
+    /// [CR 702.180b]: https://yawgatog.com/resources/magic-rules/#R702180b
+    TapCost = "tap-cost" => Pick,
 }

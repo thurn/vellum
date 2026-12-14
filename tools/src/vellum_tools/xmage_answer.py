@@ -13,7 +13,7 @@ from .trigger_facts import (
     trigger_selector,
     xmage_trigger_text,
 )
-from . import xmage_classes, xmage_commander
+from . import xmage_classes, xmage_commander, xmage_exile
 from .xmage_retarget import retargets, unchanged_targets
 from .xmage_costs import settled_blight as settled_blight
 from .xmage_java import (
@@ -445,6 +445,8 @@ def queue_answer(
         # XMage's craft cost chooses its materials as a target among the permanents its
         # controller controls and the cards in their graveyard (`CraftCost`).
         exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
+    elif action.get("purpose", p.purpose) == "tap-cost":
+        xmage_exile.tap_cost(exporter, who, p, card)
     elif action.get("purpose", p.purpose) == "return-to-hand-cost" and card is not None:
         exporter.emit(return_cost_choice(who, p.object_name(card)))
     elif kind == "Target" and action.get("purpose") == "retarget":

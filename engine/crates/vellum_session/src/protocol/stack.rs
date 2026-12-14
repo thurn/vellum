@@ -2,6 +2,7 @@
 
 use vellum_engine::card::{
     Amount, Behavior, CastingIx, CastingOption, CostKeyword, Effect, FaceAbility, Measure,
+    ReducingKeyword,
 };
 use vellum_engine::layout::Queue;
 use vellum_engine::stacks::TriggerBatch as _;
@@ -48,6 +49,10 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
                 CostKeyword::Sneak => PaidCost::Sneak,
                 CostKeyword::JumpStart => PaidCost::JumpStart,
             }),
+            CastingOption::Reduced {
+                keyword: ReducingKeyword::Harmonize,
+                ..
+            } => Some(PaidCost::Harmonize),
             // No keyword names it, so Arena tags nothing: Force of Will cast for its
             // alternative cost is a plain Force of Will on the stack. A mutating spell
             // shows its target instead.
@@ -68,7 +73,10 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             | CastingOption::Madness(_)
             | CastingOption::Foretell(_)
             | CastingOption::Blitz { .. }
-            | CastingOption::Emerge { .. }
+            | CastingOption::Reduced {
+                keyword: ReducingKeyword::Emerge,
+                ..
+            }
             | CastingOption::Bestow(_)
             | CastingOption::Disturb(_)
             | CastingOption::Retrace

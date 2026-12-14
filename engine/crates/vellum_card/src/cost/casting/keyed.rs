@@ -1,11 +1,13 @@
 //! [`CostKeyword`]: the keywords that name another way to pay for a spell, each with its rules
-//! in one table that [`CastingOption::Keyed`] reads.
+//! in one table that [`CastingOption::Keyed`] reads, and [`ReducingKeyword`]: the keywords whose
+//! cost a chosen object reduces, read by [`CastingOption::Reduced`].
 
 use crate::characteristics::Types;
-use crate::cost::CostPart;
+use crate::cost::{CostAction, CostPart};
 use crate::effect::{Amount, Comparison, Condition, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::mana::ManaCost;
 
 use super::{CastingKind, CastingOption};
 use crate::mana::ManaCost;
@@ -203,5 +205,116 @@ impl CastingOption {
     /// [CR 702.157a]: https://yawgatog.com/resources/magic-rules/#R702157a
     pub const fn squad(cost: ManaCost) -> CastingOption {
         CastingOption::Squad(cost)
+    }
+}
+
+/// A keyword whose cost is reduced by an object chosen as it is proposed: emerge's sacrifice
+/// reduces it by the permanent's mana value, harmonize's tap by the creature's power. One
+/// [`CastingOption::Reduced`] serves both, through the table below.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ReducingKeyword {
+    /// Emerge ([CR 702.119a](https://yawgatog.com/resources/magic-rules/#R702119a)):
+    /// "'Emerge [cost]' means 'You may cast this spell by paying [cost] and sacrificing a
+    /// creature rather than paying its mana cost' and 'If you chose to pay this spell's emerge
+    /// cost, its total cost is reduced by an amount of generic mana equal to the sacrificed
+    /// creature's mana value.'" Elder Deep-Fiend and Crabomination have it.
+    Emerge,
+    /// Harmonize ([CR 702.180a](https://yawgatog.com/resources/magic-rules/#R702180a)): "“You
+    /// may cast this card from your graveyard by paying [cost] and tapping up to one untapped
+    /// creature you control rather than paying this spell’s mana cost,” “If you cast this spell
+    /// using its harmonize ability, its total cost is reduced by an amount of generic mana
+    /// equal to the tapped creature’s power,” and “If the harmonize cost was paid, exile this
+    /// card instead of putting it anywhere else any time it would leave the stack.”" Mammoth
+    /// Bellow and Channeled Dragonfire have it. The tapped creature's power reduces generic
+    /// mana alone, never the cost's colored symbols, and a power of 0 or less reduces nothing.
+    /// The card keeps its timing: a sorcery is cast this way only when a sorcery could be.
+    Harmonize,
+}
+
+/// Harmonize's tap: "tapping up to one untapped creature you control".
+static HARMONIZE_PARTS: [CostPart; 1] = [CostPart::tap_up_to_one(Filter::Types(Types::CREATURE))];
+
+impl ReducingKeyword {
+    /// What its cost does to the chosen object: emerge sacrifices it, harmonize taps it.
+    pub const fn action(self) -> CostAction {
+        match self {
+            ReducingKeyword::Emerge => CostAction::Sacrifice,
+            ReducingKeyword::Harmonize => CostAction::Tap,
+        }
+    }
+
+    /// What of the chosen object reduces the cost: emerge's mana value, harmonize's power.
+    pub const fn measure(self) -> ReducedBy {
+        match self {
+            ReducingKeyword::Emerge => ReducedBy::ManaValue,
+            ReducingKeyword::Harmonize => ReducedBy::Power,
+        }
+    }
+
+    /// The zone its card is cast from: the hand for emerge, the graveyard for harmonize.
+    pub const fn zone(self) -> Zone {
+        match self {
+            ReducingKeyword::Emerge => Zone::Hand,
+            ReducingKeyword::Harmonize => Zone::Graveyard,
+        }
+    }
+
+    /// Whether the object may be left unchosen: harmonize taps "up to one" creature, while
+    /// emerge must sacrifice one ([CR 702.119a](https://yawgatog.com/resources/magic-rules/#R702119a)).
+    pub const fn up_to(self) -> bool {
+        matches!(self, ReducingKeyword::Harmonize)
+    }
+
+    /// Whether a spell cast with it is exiled whenever it would leave the stack: harmonize's.
+    pub const fn exiles_on_leave(self) -> bool {
+        matches!(self, ReducingKeyword::Harmonize)
+    }
+
+    /// The keyword's name and, for harmonize, its reminder text as the card store prints it.
+    /// Emerge's line prints no reminder text.
+    pub const fn words(self) -> (&'static str, Option<&'static str>) {
+        match self {
+            ReducingKeyword::Emerge => ("Emerge", None),
+            ReducingKeyword::Harmonize => (
+                "Harmonize",
+                Some(
+                    "You may cast this card from your graveyard for its harmonize cost. You may \
+                     tap a creature you control to reduce that cost by {X}, where X is its \
+                     power. Then exile this spell.",
+                ),
+            ),
+        }
+    }
+}
+
+/// What of the object chosen for a [`ReducingKeyword`]'s cost reduces it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ReducedBy {
+    /// Its mana value, emerge's.
+    ManaValue,
+    /// Its power, harmonize's. A power of 0 or less reduces nothing.
+    Power,
+}
+
+impl CastingOption {
+    /// "Emerge [cost]" or "Emerge from [quality] [cost]", whose `parts` is the one sacrifice,
+    /// of a creature or, for "Emerge from [quality]"
+    /// ([CR 702.119b](https://yawgatog.com/resources/magic-rules/#R702119b)), of a permanent of
+    /// that quality.
+    pub const fn emerge(cost: ManaCost, parts: &'static [CostPart]) -> CastingOption {
+        CastingOption::Reduced {
+            keyword: ReducingKeyword::Emerge,
+            cost,
+            parts,
+        }
+    }
+
+    /// "Harmonize [cost]", which taps up to one untapped creature its caster controls.
+    pub const fn harmonize(cost: ManaCost) -> CastingOption {
+        CastingOption::Reduced {
+            keyword: ReducingKeyword::Harmonize,
+            cost,
+            parts: &HARMONIZE_PARTS,
+        }
     }
 }

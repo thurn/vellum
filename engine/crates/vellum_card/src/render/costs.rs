@@ -375,7 +375,8 @@ impl Ctx {
             | Measure::TotalPower(_)
             | Measure::ForGeneric(_)
             | Measure::ForMana
-            | Measure::AtLeast(_) => String::new(),
+            | Measure::AtLeast(_)
+            | Measure::UpTo(_) => String::new(),
         };
         Some(format!("{verb} {things}{from}{among}"))
     }
@@ -414,6 +415,9 @@ impl Ctx {
                 noun.plural(kind)
             ),
             Measure::AtLeast(n) => format!("{} or more {}", number(n), noun.plural(kind)),
+            // Harmonize's "up to one untapped creature".
+            Measure::UpTo(1) => format!("up to one untapped {}", noun.singular(kind)),
+            Measure::UpTo(n) => format!("up to {} untapped {}", number(n), noun.plural(kind)),
             Measure::ForGeneric(_) | Measure::ForMana => return None,
         })
     }

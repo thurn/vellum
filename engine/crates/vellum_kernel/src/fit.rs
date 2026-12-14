@@ -524,7 +524,7 @@ impl<L: Layout> State<L> {
             | CastStep::Plan
             | CastStep::Objects(_)
             | CastStep::Splice
-            | CastStep::Emerge
+            | CastStep::Reduced
             | CastStep::CostChoice => None,
         };
         if let Some(cost) = remaining {

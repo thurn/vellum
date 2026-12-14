@@ -7507,6 +7507,50 @@
       ]
     }
   ],
+  "Mammoth Bellow": [
+    {
+      "published_at": "2025-04-04",
+      "hash": "f401aa5f3fa6",
+      "scenario": [
+        "harmonize tapping nothing pays the full cost"
+      ]
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "3b758e7371cb",
+      "untestable": "This is the ordinary rule that its controller gets priority before anyone else acts in their own turn, not anything of harmonize's; every scenario that casts it from the graveyard casts it at its controller's first priority."
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "0133d89afdc0",
+      "scenario": [
+        "harmonize tapping a 3-power creature costs {2}{G}{U}{R}, then is exiled",
+        "harmonize countered, it is still exiled"
+      ]
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "78a6d6ccf0fd",
+      "covered": "ReducingKeyword::Harmonize"
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "df4dce88c49c",
+      "covered": "ReducingKeyword::Harmonize"
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "c0d95a0836a9",
+      "covered": "ReducingKeyword::Harmonize"
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "ed8d8bf0c7be",
+      "scenario": [
+        "harmonize tapping a 3-power creature costs {2}{G}{U}{R}, then is exiled"
+      ]
+    }
+  ],
   "Mana Crypt": [
     {
       "published_at": "2020-08-07",

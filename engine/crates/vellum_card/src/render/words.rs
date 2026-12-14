@@ -161,17 +161,30 @@ pub fn mana_text(cost: ManaCost<impl Into<u64>, impl SymbolCount>) -> String {
     mana_text_in_order(cost.map_generic(Into::into), ManaColor::ALL)
 }
 
-/// Prints a two-color cost in the same color order as the corresponding hybrid symbol.
+/// Prints a two-color cost in the same color order as the corresponding hybrid symbol, and a
+/// three-color cost in the order printed costs use: three neighbours on the color wheel from
+/// the first of them ("{G}{W}{U}"), and three with a gap between each from the one two steps
+/// before the next ("{G}{U}{R}", Mammoth Bellow's harmonize cost).
 pub fn mana_text_in_pair_order(cost: ManaCost) -> String {
     use ManaColor::{Blue, Green, Red, White};
 
     let mut order = ManaColor::ALL;
-    if order[..5]
-        .iter()
-        .filter(|color| cost.symbols[color.index()] > 0)
-        .count()
-        == 2
-    {
+    let present = |i: usize| cost.symbols[ManaColor::ALL[i % 5].index()] > 0;
+    let count = (0..5).filter(|&i| present(i)).count();
+    if count == 3 {
+        let step = if (0..5).any(|i| present(i) && present(i + 1) && present(i + 2)) {
+            1
+        } else {
+            2
+        };
+        let first = (0..5)
+            .find(|&i| present(i) && present(i + step) && present(i + 2 * step))
+            .expect("three colors are neighbours or a step of two apart");
+        for (k, slot) in order[..5].iter_mut().enumerate() {
+            *slot = ManaColor::ALL[(first + k * step) % 5];
+        }
+        // The two colors left out follow, unprinted: they have no symbols.
+    } else if count == 2 {
         // These pairs run opposite to WUBRG order (CR 107.4).
         for (first, second) in [(Red, White), (Green, White), (Green, Blue)] {
             if cost.symbols[first.index()] > 0 && cost.symbols[second.index()] > 0 {

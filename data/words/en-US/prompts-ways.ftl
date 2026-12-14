@@ -158,3 +158,5 @@ prompt-way-sneak = Sneak
 prompt-way-jump-start = Jump-start
 # Composed: as `prompt-way-spectacle`.
 prompt-way-squad = Squad
+# Composed: as `prompt-way-spectacle`.
+prompt-way-harmonize = Harmonize

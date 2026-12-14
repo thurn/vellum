@@ -136,6 +136,7 @@ mod graveyard_return;
 mod graveyard_triggers;
 mod hand_activation;
 mod hand_mana;
+mod harmonize;
 mod hexproof_stun;
 mod hideaway;
 mod identical_triggers;

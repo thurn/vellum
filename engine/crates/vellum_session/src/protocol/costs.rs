@@ -5,6 +5,7 @@
 
 use vellum_engine::card::{
     CastingOption, Colors, Cost, CostAction, CostKeyword, CostPart, ManaCost, Measure,
+    ReducingKeyword,
 };
 use vellum_engine::filter::Filter;
 use vellum_messages::{Arg, Msg};
@@ -98,6 +99,11 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                     CostKeyword::Sneak => Msg::prompt_candidate_with_sneak(mana(cost)),
                     CostKeyword::JumpStart => Msg::prompt_candidate_with_jump_start(),
                 },
+                CastingOption::Reduced {
+                    keyword: ReducingKeyword::Harmonize,
+                    cost,
+                    ..
+                } => Msg::prompt_candidate_with_harmonize(mana(cost)),
                 CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
                 | CastingOption::Disguise(_) => Msg::prompt_candidate_face_down(),
@@ -106,7 +112,10 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 | CastingOption::Madness(_)
                 | CastingOption::Foretell(_)
                 | CastingOption::Blitz { .. }
-                | CastingOption::Emerge { .. }
+                | CastingOption::Reduced {
+                    keyword: ReducingKeyword::Emerge,
+                    ..
+                }
                 | CastingOption::Bestow(_)
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace

@@ -686,6 +686,7 @@ fn paid_word(cost: PaidCost) -> Msg {
         PaidCost::Sneak => Msg::hud_inspector_paid_sneak(),
         PaidCost::JumpStart => Msg::hud_inspector_paid_jump_start(),
         PaidCost::Squad => Msg::hud_inspector_paid_squad(),
+        PaidCost::Harmonize => Msg::hud_inspector_paid_harmonize(),
     }
 }
 

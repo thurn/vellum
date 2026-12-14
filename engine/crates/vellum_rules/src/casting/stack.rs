@@ -200,11 +200,13 @@ pub(super) fn begin_graveyard_cast<L: Layout>(
     costs: Castings,
 ) -> Result<(), Full> {
     let cast_face = t.def(card).face(face);
-    // Jump-start's exile is the same replacement (see CR 702.133a), started for the
-    // keyed way whose table says it exiles its spell ([`super::keyed`]).
+    // Jump-start's and harmonize's exile is the same replacement (see CR 702.133a and see
+    // CR 702.180a), started for the keyed or reduced way whose table says it exiles its spell
+    // ([`super::keyed`], [`super::reduced`]).
     if paid(costs, cast_face, |option| {
         matches!(option, CastingOption::Aftermath)
             || matches!(option, CastingOption::Keyed { keyword, .. } if keyword.exiles_on_leave())
+            || matches!(option, CastingOption::Reduced { keyword, .. } if keyword.exiles_on_leave())
     }) {
         let goes = Continuous::Move(spell.into(), MoveReplacement::ExileInsteadOfLeaving);
         return s.start_effect(card, goes, Duration::Indefinite);

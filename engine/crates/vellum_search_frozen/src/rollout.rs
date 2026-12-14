@@ -405,7 +405,7 @@ impl Policy<'_> {
                 | CastingOption::Madness(_)
                 | CastingOption::Foretell(_)
                 | CastingOption::Blitz { .. }
-                | CastingOption::Emerge { .. }
+                | CastingOption::Reduced { .. }
                 | CastingOption::Bestow(_)
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace

@@ -9,9 +9,11 @@ use super::{
 pub(crate) fn casting_facts(bit: usize, option: CastingOption) -> CastingFacts {
     CastingFacts {
         bit,
-        // A keyed way is named by its keyword (`CostKeyword`): "Surge", "JumpStart".
+        // A keyed or reduced way is named by its keyword (`CostKeyword`, `ReducingKeyword`):
+        // "Surge", "JumpStart", "Emerge", "Harmonize".
         keyword: match option {
             CastingOption::Keyed { keyword, .. } => variant(&keyword),
+            CastingOption::Reduced { keyword, .. } => variant(&keyword),
             _ => variant(&option.option_kind()),
         },
         alternative: option.is_alternative(),

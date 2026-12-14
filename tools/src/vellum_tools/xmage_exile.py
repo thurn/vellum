@@ -1,5 +1,5 @@
 """Casts the XMage exporter makes with an ability of the card itself, from the graveyard or
-exile: flashback and a foretold card's "Foretell {cost}"."""
+exile: flashback, harmonize and a foretold card's "Foretell {cost}"."""
 
 from __future__ import annotations
 
@@ -12,6 +12,46 @@ from .xmage_java import java_string
 if TYPE_CHECKING:
     from .xmage import Exporter
     from .xmage_trace import Position
+
+
+def own_ability_cast(ex: Exporter, action: Json, p: Position, face: int) -> bool:
+    """Casts a card for an option XMage activates as an ability of its own, a foretold card's
+    foretell cost or a harmonize cost, and says whether it did."""
+    card = cast(str, action["card"])
+    for keyword, cast_with in (("Foretell", foretold), ("Harmonize", harmonize)):
+        bit = ex.cards.casting_bit(card, keyword, face)
+        if bit is not None and action["costs"] == 1 << bit:
+            cast_with(ex, action, p)
+            return True
+    return False
+
+
+def harmonize(ex: Exporter, action: Json, p: Position) -> None:
+    """Casts a card from its owner's graveyard for its harmonize cost, which XMage activates
+    as the card's "Harmonize {cost}" ability. XMage asks whether to tap a creature and which
+    as the cost is found, which the "tap-cost" answer that follows queues ([`tap_cost`]). Its
+    targets follow in the target queue."""
+    who = ex.player(action["player"])
+    card = cast(str, action["card"])
+    found = re.search(r"Harmonize (\{[^\s(]*)", ex.faces.oracle.get(card, ""))
+    if found is None or p.stack:
+        raise Unsupported(f"harmonize cast of {card} onto a stack")
+    ex.prepare(who, p, starts=True)
+    ex.pay(who, p, None)
+    text = java_string(f"Harmonize {found.group(1)}")
+    ex.emit(f"activateAbility({ex.at(p)}, {who}, {text});")
+
+
+def tap_cost(ex: Exporter, who: str, p: Position, card: str | None) -> None:
+    """Answers harmonize's choice of a creature to tap (`Purpose::TapCost`): XMage asks
+    whether to tap one, then chooses it and pays its tap cost with it."""
+    if card is None:
+        ex.emit(f"setChoice({who}, false);")
+        return
+    name = java_string(p.object_name(card))
+    ex.emit(f"setChoice({who}, true);")
+    ex.emit(f"setChoice({who}, {name});")
+    ex.emit(f"setChoice({who}, {name});")
 
 
 def foretold(ex: Exporter, action: Json, p: Position) -> None:

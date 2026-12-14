@@ -137,6 +137,7 @@ pub(super) fn option_sets<'a, const GRAVEYARD: bool>(
 
 /// [`option_sets`], with `FORETOLD` saying whether the card is cast under a foretold
 /// permission ([`foretold_sets`]): a const, so that the sets of other casts compile without it.
+#[allow(clippy::too_many_lines, reason = "one arm per casting option")]
 fn option_sets_for<'a, const GRAVEYARD: bool, const FORETOLD: bool>(
     face: &'a Face,
     alternative: bool,
@@ -199,6 +200,13 @@ fn option_sets_for<'a, const GRAVEYARD: bool, const FORETOLD: bool>(
                     }
                     from_graveyard |= GRAVEYARD;
                 }
+                // Harmonize casts its card from a graveyard (see CR 702.180a), of any type.
+                CastingOption::Reduced { keyword, .. } if keyword.zone() == Zone::Graveyard => {
+                    if !GRAVEYARD {
+                        return false;
+                    }
+                    from_graveyard = true;
+                }
                 CastingOption::Prototype { .. } => prototyped = true,
                 // Only the bestowed face is cast with bestow, and it only so (see CR 702.103a).
                 CastingOption::Bestow(_) => bestowed = true,
@@ -240,7 +248,7 @@ fn option_sets_for<'a, const GRAVEYARD: bool, const FORETOLD: bool>(
                 | CastingOption::Entwine { .. }
                 | CastingOption::Buyback(_)
                 | CastingOption::Blitz { .. }
-                | CastingOption::Emerge { .. } => {}
+                | CastingOption::Reduced { .. } => {}
             }
             alternatives += usize::from(option.is_alternative());
         }
@@ -339,8 +347,8 @@ pub(super) fn spell_cost<L: Layout>(
     fit_cost::<L>(rule_change::spell_cost(s, t, player, spell, face, x, cost)?)
 }
 
-/// Include replicate's additional cost, and an emerge cost's reduction by the mana value of
-/// the permanent chosen to be sacrificed for it ([`super::emerge`]), before applying spell
+/// Include replicate's additional cost, and an emerge or harmonize cost's reduction by the mana
+/// value or power of the permanent chosen for it ([`super::reduced`]), before applying spell
 /// cost changes (see CR 601.2f).
 #[cold]
 #[inline(never)]
@@ -357,7 +365,7 @@ fn optional_spell_cost<L: Layout>(
 ) -> Result<PaymentCost<L>, Full> {
     let mut cost = super::phyrexian::paying_life(cost, c);
     if !c.activation_reduction.is_zero() {
-        cost = super::emerge::reduce(cost, c.activation_reduction.to_u64());
+        cost = super::reduced::reduce(cost, c.activation_reduction.to_u64());
     }
     if c.replicates.is_zero() {
         return fit_cost::<L>(rule_change::spell_cost(s, t, player, spell, face, x, cost)?);
@@ -660,12 +668,12 @@ pub fn chosen_cost_being_paid<L: Layout>(
     Some((action, chosen, s.entry_words(entry)))
 }
 
-/// Whether the caster is choosing the permanent to sacrifice for the spell's emerge cost.
-/// See CR 702.119c, "You choose which
+/// Whether the caster is choosing the permanent for the spell's emerge cost, or the creature
+/// for its harmonize cost (see CR 702.180b). See CR 702.119c, "You choose which
 /// permanent to sacrifice as you choose to pay a spell's emerge cost (see rule 601.2b), and you
 /// sacrifice that permanent as you pay the total cost (see rule 601.2h)."
 pub fn choosing_emerge_sacrifice<L: Layout>(s: &State<L>) -> bool {
-    matches!(s.pending(), Pending::Casting(c) if matches!(c.step, CastStep::Emerge))
+    matches!(s.pending(), Pending::Casting(c) if matches!(c.step, CastStep::Reduced))
 }
 
 /// The total mana cost of the spell or ability being cast were its X announced as `x`; none
@@ -743,7 +751,7 @@ pub fn cast_payable<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
 
 /// What may not be spent paying for the entry being cast, before its other costs are paid: a
 /// source that pays with itself, or a permanent chosen for a spell's emerge cost whose mana
-/// abilities would move it ([`super::emerge::kept`]).
+/// abilities would move it, or for its harmonize cost ([`super::reduced::kept`]).
 pub(super) fn spent_by_entry<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -751,7 +759,7 @@ pub(super) fn spent_by_entry<L: Layout>(
 ) -> Bitboard<L::Slot> {
     match source_of(entry) {
         Some(source) => spent_by_cost(source, entry.ability_in(t).expect("an ability's entry")),
-        None if t.can(Capability::MovesPermanentToCast) => super::emerge::kept(s, t, entry),
+        None if t.can(Capability::MovesPermanentToCast) => super::reduced::kept(s, t, entry),
         None => Bitboard::EMPTY,
     }
 }

@@ -263,6 +263,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("casting", names::SHATTERING_SPREE, casting::REPLICATE),
     ("copies", names::SYNDIC_OF_TITHES, copies::EXTORT),
     ("copies", names::POWDER_GANGER, copies::SQUAD),
+    ("casting", names::MAMMOTH_BELLOW, casting::HARMONIZE),
     ("choices", names::ELITE_SPELLBINDER, choices::SCENARIOS),
     (
         "choices",

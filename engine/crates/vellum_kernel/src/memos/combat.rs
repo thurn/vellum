@@ -147,7 +147,7 @@ impl<L: Layout> State<L> {
                 | Memo::Devoured(_)
                 | Memo::GiftTo(_)
                 | Memo::AbilityUsedOnce(_)
-                | Memo::EmergeWith(_) => None,
+                | Memo::ReducedWith(_) => None,
             })
     }
 }

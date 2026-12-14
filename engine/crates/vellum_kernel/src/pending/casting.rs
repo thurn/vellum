@@ -60,7 +60,7 @@ pub struct Casting<L: Layout = Small> {
     /// [`CastStep::Replicate`] chose (see CR 702.56a and see CR 702.33c).
     pub replicates: L::Count,
     /// The generic mana reduction determined before any activation costs are paid, and a
-    /// spell's emerge reduction (see CR 702.119a).
+    /// spell's emerge or harmonize reduction (see CR 702.119a and see CR 702.180a).
     pub activation_reduction: L::Mana,
 }
 

@@ -1,30 +1,32 @@
-//! Whether a card can be cast for its emerge cost: whether some permanent it could sacrifice
-//! leaves the reduced total cost payable.
+//! Whether a card can be cast for its emerge or harmonize cost: whether some permanent it could
+//! sacrifice or tap, or for harmonize none, leaves the reduced total cost payable.
 //!
-//! Implements: none. Checks emerge's legality for the priority options.
+//! Implements: none. Checks the legality of emerge and harmonize for the priority options.
 //!
-//! The emerge module (`casting::emerge`) owns emerge (see CR 702.119). This check is kept
-//! apart so that the check of every other cast is unchanged.
+//! The reduced-cost module (`casting::reduced`) owns emerge and harmonize (see CR 702.119 and
+//! see CR 702.180). This check is kept apart so that the check of every other cast is
+//! unchanged.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Castings, Chosen, Face, FaceIx, ManaCost};
+use crate::card::{Castings, Face, FaceIx, ManaCost};
 use crate::decision::Refusal;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
 use super::super::costs::fit_cost;
-use super::super::emerge;
 use super::super::mana_payment;
+use super::super::reduced::{self, Reduced};
 use super::super::targets::{Itself, targetable};
 use super::Situation;
 use super::payment::pays_fallback;
 
-/// Why the card in `slot` can't be cast as `face` for its emerge cost, whose part `chosen`
-/// takes the permanent to sacrifice, with the total cost `base` before that permanent's
-/// reduction (see CR 702.119a): "its total cost is reduced by an amount of generic mana equal
-/// to the sacrificed creature's mana value." The permanent's own mana counts, since it may tap
-/// for mana before it is sacrificed (see CR 601.2g), except where a mana ability would move it.
+/// Why the card in `slot` can't be cast as `face` for its emerge or harmonize cost `chosen`,
+/// whose part takes the permanent to sacrifice or tap, with the total cost `base` before that
+/// permanent's reduction (see CR 702.119a): "its total cost is reduced by an amount of generic
+/// mana equal to the sacrificed creature's mana value." An emerge permanent's own mana counts,
+/// since it may tap for mana before it is sacrificed (see CR 601.2g), except where a mana
+/// ability would move it. A creature tapped for harmonize pays no mana.
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -36,11 +38,11 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     base: ManaCost<u64>,
     increase: u8,
     x: u64,
-    chosen: &Chosen,
+    chosen: Reduced,
 ) -> Option<Refusal<L>> {
     let player = now.player;
     let tries = |by, kept: Bitboard<L::Slot>| {
-        let cost = now.apply_spell_cost(s, t, slot, face, x, emerge::reduce(base, by));
+        let cost = now.apply_spell_cost(s, t, slot, face, x, reduced::reduce(base, by));
         let Ok(cost) = cost.and_then(fit_cost::<L>) else {
             now.probe.mark_incomplete();
             return Some(Refusal::Mana);
@@ -70,7 +72,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
             }
         }
     };
-    if let Some(refusal) = emerge::refusal(s, t, player, slot, chosen, tries) {
+    if let Some(refusal) = reduced::refusal(s, t, player, slot, chosen, tries) {
         return Some(refusal);
     }
     (TARGETS

@@ -4,7 +4,7 @@
 //! Implements: CR 702.37c, CR 708.4
 
 use crate::bitboard::Bitboard;
-use crate::card::{CastingIx, Castings, FaceIx, Part, Prompt, Purpose, SpecIx, TargetSpec};
+use crate::card::{CastingIx, FaceIx, Part, Prompt, Purpose, SpecIx, TargetSpec};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -31,41 +31,12 @@ use super::targets::{target_candidates, target_options};
 
 mod activate;
 mod counts;
+mod coverage;
 use super::targeted::{asks_crime, top_crime, top_targeted};
 pub(crate) use activate::begin_activate;
 pub(crate) use counts::cast_before;
 use counts::count_spell;
-
-/// Marks the abilities that let a card be cast from a graveyard as exercised, for the
-/// generated-scenario coverage check: the escape it has or was granted, and the retrace it was
-/// granted.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the face being cast (see CR 709.3b)"
-)]
-fn hit_graveyard_cast_coverage<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    face: FaceIx,
-    costs: Castings,
-    from: Zone,
-    escaped: bool,
-) {
-    if escaped {
-        if costs.escapes() {
-            super::legal::hit_granted_escape(s, t, slot);
-        } else {
-            let face = s.copiable(slot).turned(t, face).face(t);
-            if let Some(ability) = face.abilities.iter().find(|ability| ability.is_escape()) {
-                crate::coverage::hit(ability);
-            }
-        }
-    }
-    if costs.retraces() && from == Zone::Graveyard {
-        super::legal::hit_granted_retrace(s, t, slot);
-    }
-}
+use coverage::hit_graveyard_cast_coverage;
 
 /// Begins casting a spell: moves it to the stack and starts the machine.
 ///
@@ -235,7 +206,7 @@ fn settle_optional_payment<L: Layout>(
         | CastStep::Modes(_)
         | CastStep::DivideDamage { .. }
         | CastStep::Splice
-        | CastStep::Emerge
+        | CastStep::Reduced
         | CastStep::CostChoice => Ok(()),
     }
 }
@@ -293,7 +264,7 @@ pub(super) fn advance<L: Layout>(
             | CastStep::Objects(_)
             | CastStep::Outlet { .. }
             | CastStep::Splice
-            | CastStep::Emerge
+            | CastStep::Reduced
             | CastStep::CostChoice => {
                 break;
             }
@@ -369,11 +340,21 @@ pub(super) fn begin_payment<L: Layout>(
     if super::cost_choice::pending(s, t, &c) && !super::cost_choice::settle(s, t, &mut c)? {
         return Ok(());
     }
-    // An emerge cost's permanent is chosen before the total cost is found (see CR 702.119c).
-    if t.can(Capability::MovesPermanentToCast) && super::emerge::asks(s, t, &c) {
-        super::emerge::ask(s, c);
+    // An emerge or harmonize cost's permanent is chosen before the total cost is found (see
+    // CR 702.119c and see CR 702.180b).
+    if t.can(Capability::MovesPermanentToCast) && super::reduced::ask(s, t, &c) {
         return Ok(());
     }
+    pay_total(s, t, sink, c)
+}
+
+/// [`begin_payment`] once every choice of cost is made.
+fn pay_total<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: Casting<L>,
+) -> Result<(), Full> {
     if c.kind == CastKind::Activation {
         return if parts::mana_before_parts(s, t) {
             parts::pay_substitutes(s, t, sink, c)
@@ -605,7 +586,7 @@ pub(crate) fn decision<L: Layout>(
         CastStep::Phyrexian => phyrexian::decision(s, t, c)?,
         CastStep::Replicate { most } => replicate::decision(t, top(s), c.player, most)?,
         CastStep::Splice => super::splice::decision(s, t, c)?,
-        CastStep::Emerge => super::emerge::decision(s, t, c)?,
+        CastStep::Reduced => super::reduced::decision(s, t, c)?,
         CastStep::CostChoice => super::cost_choice::decision(s, t, c)?,
         CastStep::Modes(picks) => super::modal::decision(s, t, c, picks)?,
         CastStep::TargetCount => {
@@ -714,9 +695,9 @@ pub(crate) fn perform<L: Layout>(
                 settle_optional_payment(s, t, &mut c)?;
             }
         }
-        CastStep::Emerge => {
-            super::emerge::choose(s, t, &mut c, option, object)?;
-            return begin_payment(s, t, sink, c);
+        CastStep::Reduced => {
+            super::reduced::choose(s, t, &mut c, option, object)?;
+            return pay_total(s, t, sink, c);
         }
         CastStep::CostChoice => return super::cost_choice::perform(s, t, sink, c, option),
         CastStep::Modes(picks) => {

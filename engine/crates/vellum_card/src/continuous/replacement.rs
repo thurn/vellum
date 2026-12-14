@@ -677,6 +677,7 @@ impl ChosenKind {
             | Purpose::Learn
             | Purpose::Fabricate
             | Purpose::Pair
+            | Purpose::TapCost
             | Purpose::Repeat
             | Purpose::Target
             | Purpose::Retarget

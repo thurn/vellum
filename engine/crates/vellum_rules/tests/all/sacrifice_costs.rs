@@ -110,10 +110,7 @@ static HULK: CardDef = CardDef {
         types: Types::CREATURE,
         power: Some(4),
         toughness: Some(4),
-        casting: &[CastingOption::Emerge {
-            cost: mana("{3}{U}"),
-            parts: &SACRIFICE_ARTIFACT,
-        }],
+        casting: &[CastingOption::emerge(mana("{3}{U}"), &SACRIFICE_ARTIFACT)],
         has_mana_cost: true,
         ..Face::EMPTY
     }],
@@ -129,10 +126,7 @@ static SPAWN: CardDef = CardDef {
         types: Types::CREATURE,
         power: Some(3),
         toughness: Some(3),
-        casting: &[CastingOption::Emerge {
-            cost: mana("{1}{U}"),
-            parts: &SACRIFICE_CREATURE,
-        }],
+        casting: &[CastingOption::emerge(mana("{1}{U}"), &SACRIFICE_CREATURE)],
         has_mana_cost: true,
         ..Face::EMPTY
     }],
@@ -265,9 +259,9 @@ fn token(g: &mut Game, name: &str) -> Slot {
     slot
 }
 
-fn chosen_to_emerge(g: &Game) -> Option<Slot> {
+fn chosen_for_reduction(g: &Game) -> Option<Slot> {
     let spell = g.s.stack().last()?.spell()?;
-    g.s.chosen_to_emerge(spell)
+    g.s.chosen_for_reduction(spell)
 }
 
 /// The casting options offered for `slot`, in the order offered.
@@ -444,11 +438,11 @@ fn emerge_chooses_before_paying_taps_the_chosen_artifact_then_sacrifices_it() {
     }
     assert!(lands.iter().all(|&land| !g.s.object(land).is_tapped()));
     g.pick_object(rock);
-    assert_eq!(chosen_to_emerge(&g), Some(rock));
+    assert_eq!(chosen_for_reduction(&g), Some(rock));
     assert!(
         g.s.memos(rock)
             .iter()
-            .any(|m| matches!(m, Memo::EmergeWith(_))),
+            .any(|m| matches!(m, Memo::ReducedWith(_))),
         "the choice is remembered on the permanent"
     );
 

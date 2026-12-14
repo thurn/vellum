@@ -442,6 +442,8 @@ def cast_answers(
             "WebSlinging",
             "Sneak",
             "JumpStart",
+            # Harmonize is the card's own ability, activated by its cost (`xmage_exile`).
+            "Harmonize",
         ):
             answers.append(("", None))
         elif not option["alternative"]:

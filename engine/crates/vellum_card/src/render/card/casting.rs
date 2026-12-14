@@ -1,4 +1,4 @@
-//! The keyword lines of a casting option: kicker, impending, evoke, emerge, dash and the
+//! The keyword lines of a casting option: kicker, impending, evoke, emerge, harmonize, dash and the
 //! alternative costs no keyword names.
 
 use super::super::abilities::blitz_line;
@@ -7,7 +7,7 @@ use super::super::words::{capitalized, list, mana_text, mana_text_in_pair_order}
 use super::Ctx;
 use super::face_down_line;
 use crate::characteristics::Types;
-use crate::cost::{CastingOption, Cost, CostKeyword, CostPart};
+use crate::cost::{CastingOption, Cost, CostKeyword, CostPart, ReducingKeyword};
 use crate::filter::Filter;
 use crate::mana::ManaCost;
 
@@ -150,7 +150,15 @@ pub(super) fn casting_line(
             ),
         ),
         CastingOption::Blitz { cost, parts } => (false, blitz_line(ctx, cost, parts)),
-        CastingOption::Emerge { cost, parts } => (true, emerge_line(ctx, cost, parts)),
+        // Harmonize's line is the last of the text, as jump-start's, and emerge's the first.
+        CastingOption::Reduced {
+            keyword,
+            cost,
+            parts,
+        } => (
+            !keyword.exiles_on_leave(),
+            reduced_line(ctx, keyword, cost, parts),
+        ),
         CastingOption::Bestow(cost) => (true, format!("Bestow {}", mana_text(cost))),
         CastingOption::Disturb(cost) => (false, format!("Disturb {}", mana_text(cost))),
         CastingOption::Retrace => (false, "Retrace".to_owned()),
@@ -212,13 +220,23 @@ pub(in crate::render) fn dashed_cost(
     actions.join(", ")
 }
 
-/// Emerge's keyword line: "Emerge {5}{U}{U}" when it sacrifices a creature, and "Emerge from
+/// A reduced way's line ([`ReducingKeyword`]): harmonize's "Harmonize {5}{G}{U}{R}" with its
+/// reminder text, emerge's "Emerge {5}{U}{U}" when it sacrifices a creature, and "Emerge from
 /// artifact {5}{B}{B}" when it sacrifices a permanent of another quality ([CR 702.119b]):
 /// "'Emerge from [quality] [cost]' means 'You may cast this spell by paying [cost] and
 /// sacrificing a [quality] permanent rather than paying its mana cost'".
 ///
 /// [CR 702.119b]: https://yawgatog.com/resources/magic-rules/#R702119b
-fn emerge_line(ctx: &mut Ctx, cost: ManaCost, parts: &'static [CostPart]) -> String {
+fn reduced_line(
+    ctx: &mut Ctx,
+    keyword: ReducingKeyword,
+    cost: ManaCost,
+    parts: &'static [CostPart],
+) -> String {
+    let (name, reminder) = keyword.words();
+    if let Some(reminder) = reminder {
+        return format!("{name} {} ({reminder})", mana_text_in_pair_order(cost));
+    }
     match parts {
         [CostPart::Chosen(_, chosen)] if chosen.filter != Filter::Types(Types::CREATURE) => {
             let quality = ctx

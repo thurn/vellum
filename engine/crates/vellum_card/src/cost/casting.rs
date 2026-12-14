@@ -8,7 +8,7 @@ mod keyed;
 mod kinds;
 mod option;
 
-pub use keyed::{CastWindow, CostKeyword};
+pub use keyed::{CastWindow, CostKeyword, ReducedBy, ReducingKeyword};
 pub use kinds::{CastingKind, CastingKinds};
 pub use option::{
     BARGAIN_PARTS, CASUALTY_PARTS, CastingOption, ESCAPE_EXILES, OptionKind, OptionTrigger,

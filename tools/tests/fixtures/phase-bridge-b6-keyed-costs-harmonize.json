@@ -1,0 +1,138 @@
+{
+  "Mammoth Bellow": {
+    "name": "Mammoth Bellow",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green",
+        "Blue",
+        "Red"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "oracle_text": "Create a 5/5 green Elephant creature token.\nHarmonize {5}{G}{U}{R} (You may cast this card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by {X}, where X is its power. Then exile this spell.)",
+    "keywords": [
+      {
+        "Harmonize": {
+          "type": "Cost",
+          "shards": [
+            "Green",
+            "Blue",
+            "Red"
+          ],
+          "generic": 5
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Token",
+          "name": "Elephant",
+          "power": {
+            "type": "Fixed",
+            "value": 5
+          },
+          "toughness": {
+            "type": "Fixed",
+            "value": 5
+          },
+          "types": [
+            "Creature",
+            "Elephant"
+          ],
+          "colors": [
+            "Green"
+          ],
+          "keywords": [],
+          "tapped": false,
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "owner": {
+            "type": "Controller"
+          },
+          "enters_attacking": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Create a 5/5 green Elephant creature token.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": []
+  },
+  "Channeled Dragonfire": {
+    "name": "Channeled Dragonfire",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "oracle_text": "Channeled Dragonfire deals 2 damage to any target.\nHarmonize {5}{R}{R} (You may cast this card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by {X}, where X is its power. Then exile this spell.)",
+    "keywords": [
+      {
+        "Harmonize": {
+          "type": "Cost",
+          "shards": [
+            "Red",
+            "Red"
+          ],
+          "generic": 5
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "DealDamage",
+          "amount": {
+            "type": "Fixed",
+            "value": 2
+          },
+          "target": {
+            "type": "Any"
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Channeled Dragonfire deals 2 damage to any target.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": []
+  }
+}

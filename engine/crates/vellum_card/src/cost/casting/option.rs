@@ -10,7 +10,7 @@ use crate::ids::Zone;
 use crate::index::AbilityIx;
 use crate::mana::ManaCost;
 
-use super::{CastingKind, CostKeyword};
+use super::{CastingKind, CostKeyword, ReducingKeyword};
 
 /// An alternative or additional cost printed on a face, which its caster may choose to pay as
 /// they cast it ([CR 601.2b](https://yawgatog.com/resources/magic-rules/#R6012b)).
@@ -158,13 +158,12 @@ pub enum CastingOption {
         cost: ManaCost,
         parts: &'static [CostPart],
     },
-    /// Emerge ([CR 702.119a](https://yawgatog.com/resources/magic-rules/#R702119a)): "'Emerge [cost]' means 'You may cast this
-    /// spell by paying [cost] and sacrificing a creature rather than paying its mana cost' and
-    /// 'If you chose to pay this spell's emerge cost, its total cost is reduced by an amount of
-    /// generic mana equal to the sacrificed creature's mana value.'" `parts` is the one
-    /// sacrifice, of a creature or, for "Emerge from [quality]" ([CR 702.119b](https://yawgatog.com/resources/magic-rules/#R702119b)),
-    /// of a permanent of that quality.
-    Emerge {
+    /// A way whose cost an object chosen as it is proposed reduces: emerge's sacrifice or
+    /// harmonize's tap ([`ReducingKeyword`], which holds the rules of each). `parts` is the one
+    /// chosen object's part, built by [`CastingOption::emerge`] or
+    /// [`CastingOption::harmonize`].
+    Reduced {
+        keyword: ReducingKeyword,
         cost: ManaCost,
         parts: &'static [CostPart],
     },
@@ -356,7 +355,7 @@ pub enum OptionKind {
     Madness,
     Foretell,
     Blitz,
-    Emerge,
+    Reduced(ReducingKeyword),
     Bestow,
     Disturb,
     Retrace,
@@ -440,7 +439,7 @@ impl CastingOption {
             | CastingOption::Miracle(_)
             | CastingOption::Flashback { .. }
             | CastingOption::Foretell(_)
-            | CastingOption::Emerge { .. }
+            | CastingOption::Reduced { .. }
             | CastingOption::Bestow(_)
             | CastingOption::Disturb(_)
             | CastingOption::Retrace
@@ -506,7 +505,7 @@ impl CastingOption {
             | CastingOption::Madness(_)
             | CastingOption::Foretell(_)
             | CastingOption::Blitz { .. }
-            | CastingOption::Emerge { .. }
+            | CastingOption::Reduced { .. }
             | CastingOption::Bestow(_)
             | CastingOption::Disturb(_)
             | CastingOption::Retrace
@@ -559,7 +558,7 @@ impl CastingOption {
             | CastingOption::Disguise(_)
             | CastingOption::Fuse
             | CastingOption::Prototype { .. }
-            | CastingOption::Emerge { .. }
+            | CastingOption::Reduced { .. }
             | CastingOption::Bestow(_)
             | CastingOption::Disturb(_)
             | CastingOption::Retrace
@@ -602,7 +601,7 @@ impl CastingOption {
             | CastingOption::Madness(_)
             | CastingOption::Foretell(_)
             | CastingOption::Blitz { .. }
-            | CastingOption::Emerge { .. }
+            | CastingOption::Reduced { .. }
             | CastingOption::Bestow(_)
             | CastingOption::Disturb(_)
             | CastingOption::Retrace
@@ -641,7 +640,7 @@ impl CastingOption {
             CastingOption::Madness(_) => OptionKind::Madness,
             CastingOption::Foretell(_) => OptionKind::Foretell,
             CastingOption::Blitz { .. } => OptionKind::Blitz,
-            CastingOption::Emerge { .. } => OptionKind::Emerge,
+            CastingOption::Reduced { keyword, .. } => OptionKind::Reduced(keyword),
             CastingOption::Bestow(_) => OptionKind::Bestow,
             CastingOption::Disturb(_) => OptionKind::Disturb,
             CastingOption::Retrace => OptionKind::Retrace,
@@ -679,7 +678,7 @@ impl CastingOption {
                 | CastingOption::Madness(_)
                 | CastingOption::Foretell(_)
                 | CastingOption::Blitz { .. }
-                | CastingOption::Emerge { .. }
+                | CastingOption::Reduced { .. }
                 | CastingOption::Bestow(_)
                 | CastingOption::Disturb(_)
         ) || matches!(self, CastingOption::Keyed { keyword, .. } if keyword.alternative())
@@ -688,7 +687,7 @@ impl CastingOption {
     /// Whether it is a way printed on a face to cast the card from a graveyard: escape (see
     /// CR 702.138a), flashback (see CR 702.34a), disturb (see CR 702.146a), retrace (see
     /// CR 702.81a), aftermath (see CR 702.127a) or a keyed way whose zone is the graveyard,
-    /// jump-start (see CR 702.133a). Only a card in its caster's graveyard may
+    /// jump-start (see CR 702.133a), or harmonize (see CR 702.180a). Only a card in its caster's graveyard may
     /// be cast for one, and only for one.
     pub const fn from_graveyard(self) -> bool {
         matches!(
@@ -699,6 +698,8 @@ impl CastingOption {
                 | CastingOption::Retrace
                 | CastingOption::Aftermath
         ) || matches!(self, CastingOption::Keyed { keyword, .. }
+            if matches!(keyword.zone(), Zone::Graveyard))
+            || matches!(self, CastingOption::Reduced { keyword, .. }
             if matches!(keyword.zone(), Zone::Graveyard))
     }
 
@@ -721,7 +722,7 @@ impl CastingOption {
             | CastingOption::Madness(cost)
             | CastingOption::Foretell(cost)
             | CastingOption::Blitz { cost, .. }
-            | CastingOption::Emerge { cost, .. }
+            | CastingOption::Reduced { cost, .. }
             | CastingOption::Bestow(cost)
             | CastingOption::Disturb(cost)
             | CastingOption::Buyback(cost)
@@ -751,7 +752,7 @@ impl CastingOption {
             | CastingOption::Escape { parts, .. }
             | CastingOption::Flashback { parts, .. }
             | CastingOption::Blitz { parts, .. }
-            | CastingOption::Emerge { parts, .. }
+            | CastingOption::Reduced { parts, .. }
             | CastingOption::Entwine { parts, .. }
             | CastingOption::Kicker { parts, .. } => parts,
             CastingOption::Retrace => &RETRACE_PARTS,

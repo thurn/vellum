@@ -480,7 +480,10 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::Madness(_) => " for madness",
         CastingOption::Foretell(_) => " for foretell",
         CastingOption::Blitz { .. } => " for blitz",
-        CastingOption::Emerge { .. } => " for emerge",
+        CastingOption::Reduced { keyword, .. } => match keyword {
+            vellum_engine::card::ReducingKeyword::Emerge => " for emerge",
+            vellum_engine::card::ReducingKeyword::Harmonize => " with harmonize",
+        },
         CastingOption::Bestow(_) => " bestowed",
         CastingOption::Disturb(_) => " for disturb",
         CastingOption::Retrace => " with retrace",

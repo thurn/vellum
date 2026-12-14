@@ -196,6 +196,9 @@ pub struct PartFacts {
     /// Chosen objects tapped each for one generic mana, up to this many, as waterbend's.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub for_generic: Option<u8>,
+    /// Chosen objects, any number up to this many, none included, as harmonize's tap.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub up_to: Option<u8>,
     /// Loyalty counters put on (positive) or removed, or life paid.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub amount: Option<i16>,

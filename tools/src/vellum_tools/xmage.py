@@ -491,9 +491,7 @@ class Exporter:
         name = chosen.command
         if card in self.plotted:
             name += " using Plot"
-        foretell = self.cards.casting_bit(card, "Foretell", face)
-        if foretell is not None and action["costs"] == 1 << foretell:
-            xmage_exile.foretold(self, action, p)
+        if xmage_exile.own_ability_cast(self, action, p, face):
             return
         xmage_answer.settled_blight(self, action, p)
         no_mana = self.cards.forbids_spending_mana(card, face)

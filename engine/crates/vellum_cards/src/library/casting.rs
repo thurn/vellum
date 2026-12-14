@@ -11,8 +11,10 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 use crate::{names, props};
 
 mod cast_limit;
+mod harmonize;
 
 pub use cast_limit::CAST_MANA_VALUE_LIMIT;
+pub use harmonize::HARMONIZE;
 
 const MALCOLM: &str = names::MALCOLM_ALLURING_SCOUNDREL;
 

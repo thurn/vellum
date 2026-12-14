@@ -40,7 +40,7 @@ pub(in crate::casting) fn x_range_start(face: &Face, costs: Castings, free: bool
                 | CastingOption::Madness(_)
                 | CastingOption::Foretell(_)
                 | CastingOption::Blitz { .. }
-                | CastingOption::Emerge { .. }
+                | CastingOption::Reduced { .. }
                 | CastingOption::Bestow(_)
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace

@@ -32,6 +32,9 @@ pub enum PaidCost {
     /// A creature spell whose squad cost was paid at least once
     /// ([CR 702.157a](https://yawgatog.com/resources/magic-rules/#R702157a)).
     Squad,
+    /// Cast from a graveyard with harmonize
+    /// ([CR 702.180a](https://yawgatog.com/resources/magic-rules/#R702180a)).
+    Harmonize,
 }
 
 /// A player or an object, as a target or a recipient of damage.

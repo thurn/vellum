@@ -31,10 +31,10 @@ mod activation;
 mod castable;
 mod copies;
 mod costed;
-mod emerge_cost;
 mod others;
 mod payment;
 mod preparation;
+mod reduced_cost;
 mod refusal;
 pub(super) mod special;
 pub(crate) mod split_second;
@@ -307,13 +307,14 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         let base = base_spell_cost(face, costs, x, increase.into(), free);
         super::cost_choice::least_spell_cost(s, t, player, slot, face, base)
     };
-    // An emerge cost is paid with some permanent's reduction (see CR 702.119a).
+    // An emerge or harmonize cost is paid with some permanent's reduction (see CR 702.119a
+    // and see CR 702.180a).
     if t.can(Capability::MovesPermanentToCast)
-        && let Some(chosen) = super::emerge::sacrificed(face, costs)
+        && let Some(reduced) = super::reduced::reduced(face, costs)
     {
         let x = u64::from(least.unwrap_or(0));
         let at = (slot, face_index, face, costs);
-        return emerge_cost::refused(s, t, now, at, base(x), increase, x, chosen);
+        return reduced_cost::refused(s, t, now, at, base(x), increase, x, reduced);
     }
     if t.can(Capability::CostedModes)
         && let Some(modal) = face

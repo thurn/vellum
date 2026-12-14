@@ -21,10 +21,10 @@ pub static CARD: CardDef = Printed::Crabomination
         may_cast_free(you(), exiled_with_this()),
     ]))
     .target(&TargetSpec::opponent())])
-    .casting(&[CastingOption::Emerge {
-        cost: mana("{5}{B}{B}"),
-        parts: &[CostPart::sacrifice(Filter::Types(Types::ARTIFACT))],
-    }])
+    .casting(&[CastingOption::emerge(
+        mana("{5}{B}{B}"),
+        &[CostPart::sacrifice(Filter::Types(Types::ARTIFACT))],
+    )])
     .card();
 
 #[cfg(feature = "scenarios")]

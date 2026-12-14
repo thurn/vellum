@@ -123,7 +123,17 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         ) => context != CostContext::Spell,
+        // Harmonize's "tapping up to one untapped creature you control", which its own
+        // casting step chooses and taps.
         CostPart::Chosen(
+            CostAction::Tap,
+            Chosen {
+                zone: Zone::Battlefield,
+                measure: Measure::UpTo(1),
+                ..
+            },
+        )
+        | CostPart::Chosen(
             CostAction::Exile,
             Chosen {
                 zone: Zone::Hand,

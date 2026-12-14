@@ -64,9 +64,10 @@ pub enum CastStep<L: Layout = Small> {
     /// Revealing the cards with splice to splice onto the spell (see CR 702.47a and see
     /// CR 601.2b), in a game whose cards have splice.
     Splice,
-    /// Choosing the permanent to sacrifice for the spell's emerge cost, whose mana value
-    /// reduces its total cost (see CR 702.119a), before the total is determined.
-    Emerge,
+    /// Choosing the object whose sacrifice or tap pays the spell's emerge or harmonize cost,
+    /// whose mana value or power reduces its total cost (see CR 702.119a and see CR 702.180a),
+    /// before the total is determined.
+    Reduced,
     /// Choosing which alternative of a choice of costs to pay, as "blight 2 or pay {1}"
     /// offers, before the total cost is determined (see CR 601.2b and see CR 601.2f), in a game
     /// whose cards have one.

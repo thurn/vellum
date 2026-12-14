@@ -1519,7 +1519,7 @@ impl<L: Layout> Expert<'_, L> {
                 | CastingOption::Madness(c)
                 | CastingOption::Foretell(c)
                 | CastingOption::Blitz { cost: c, .. }
-                | CastingOption::Emerge { cost: c, .. }
+                | CastingOption::Reduced { cost: c, .. }
                 | CastingOption::Bestow(c)
                 | CastingOption::Disturb(c) => cost = i32::from(c.mana_value()),
                 // Jump-start adds a discard to the mana cost; the other keyed ways replace it.

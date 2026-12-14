@@ -249,14 +249,18 @@ pub enum Memo<L: Layout = Small> {
     /// once, as exhaust and power-up abilities can. The turn does not end it, unlike
     /// [`Memo::AbilityUsedThisTurn`].
     AbilityUsedOnce(super::AbilityKey),
-    /// This permanent was chosen to be sacrificed for the emerge cost of the spell the link
-    /// names, which is being cast (see [CR 702.119c]): "You choose which permanent to sacrifice as
-    /// you choose to pay a spell's emerge cost (see rule 601.2b), and you sacrifice that
-    /// permanent as you pay the total cost (see rule 601.2h)." Written only in a game with a
-    /// face that has emerge, and gone when the permanent is sacrificed.
+    /// This permanent was chosen to be sacrificed for the emerge cost, or tapped for the
+    /// harmonize cost, of the spell the link names, which is being cast (see [CR 702.119c]):
+    /// "You choose which permanent to sacrifice as you choose to pay a spell's emerge cost (see
+    /// rule 601.2b), and you sacrifice that permanent as you pay the total cost (see rule
+    /// 601.2h)." [CR 702.180b]: "You choose which creature to tap as you choose to pay a
+    /// spell's harmonize cost (see rule 601.2b), and then tap that creature as you pay the
+    /// total cost." Written only in a game with a face that has emerge or harmonize, and gone
+    /// when the permanent is sacrificed or the spell leaves the stack.
     ///
     /// [CR 702.119c]: https://yawgatog.com/resources/magic-rules/#R702119c
-    EmergeWith(Link<L>),
+    /// [CR 702.180b]: https://yawgatog.com/resources/magic-rules/#R702180b
+    ReducedWith(Link<L>),
     /// The player who controlled both creatures of a pair when soulbond paired them, on each
     /// of the two beside its [`Memo::PairedWith`]. The pair holds only while both are still
     /// controlled by that player, so a pair whose two creatures change hands together still
@@ -306,7 +310,7 @@ impl<L: Layout> Memo<L> {
                 Kinds::USED_THIS_TURN
             }
             Memo::ControlledBy(_) | Memo::Protector(_) | Memo::GiftTo(_) => Kinds::CONTROLLED_BY,
-            Memo::Convoked(_) | Memo::EmergeWith(_) => Kinds::CONVOKED,
+            Memo::Convoked(_) | Memo::ReducedWith(_) => Kinds::CONVOKED,
             Memo::Modes(_) | Memo::Spliced(_) => Kinds::MODES,
             Memo::ColorsSpent(_) | Memo::ManaSpent(_) | Memo::ColorSpent(_, _) => Kinds::MANA_SPENT,
             Memo::Drawn => Kinds::DRAWN,
@@ -351,7 +355,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Devoured(_)
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
-            | Memo::EmergeWith(_)
+            | Memo::ReducedWith(_)
             | Memo::Holds(_)
             | Memo::TributePaid => Zone::Battlefield,
             Memo::ExiledWith(_) | Memo::ExiledUntil(_) | Memo::ExiledFromPileOf(_) => Zone::Exile,
@@ -428,7 +432,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Devoured(_)
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
-            | Memo::EmergeWith(_)
+            | Memo::ReducedWith(_)
             | Memo::Holds(_)
             | Memo::TributePaid => false,
         }
@@ -483,7 +487,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Convoked(link)
             | Memo::CostAttackedPlaneswalker(link)
             | Memo::PairedWith(link)
-            | Memo::EmergeWith(link) => Some(link.slot),
+            | Memo::ReducedWith(link) => Some(link.slot),
             Memo::PartOf(of) => Some(of),
         }
     }
@@ -541,7 +545,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Holds(_)
             | Memo::TributePaid => true,
             // The spell is on the stack while it is being cast, the only time the memo lives.
-            Memo::EmergeWith(spell) => zone(spell.slot) == Zone::Stack,
+            Memo::ReducedWith(spell) => zone(spell.slot) == Zone::Stack,
             // Somebody knew the face-down card: at least its controller (see CR 708.5).
             Memo::FaceDownUnder(knew) => !knew.is_empty(),
             // The card of the permanent it was under left a card or a token in its slot.
@@ -601,7 +605,7 @@ impl<L: Layout> Memo<L> {
             Memo::Devoured(count) => Memo::Devoured(number(count)),
             Memo::GiftTo(player) => Memo::GiftTo(player),
             Memo::AbilityUsedOnce(ability) => Memo::AbilityUsedOnce(ability),
-            Memo::EmergeWith(link) => Memo::EmergeWith(link.relayout()),
+            Memo::ReducedWith(link) => Memo::ReducedWith(link.relayout()),
             Memo::Holds(timestamp) => Memo::Holds(timestamp),
             Memo::TributePaid => Memo::TributePaid,
         }

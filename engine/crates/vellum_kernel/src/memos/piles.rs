@@ -76,7 +76,7 @@ impl<L: Layout> State<L> {
                 | Memo::Devoured(_)
                 | Memo::GiftTo(_)
                 | Memo::AbilityUsedOnce(_)
-                | Memo::EmergeWith(_) => None,
+                | Memo::ReducedWith(_) => None,
             })
             .unwrap_or_else(|| super::Link::to(self.object_ref(slot)));
         let mut together = Bitboard::single(slot);

@@ -2913,8 +2913,25 @@ public final class VellumForgeHarness {
          */
         private boolean payingChosenEnergy;
 
+        /**
+         * The creature harmonize taps (CR 702.180a), or none. Forge asks the power of the
+         * creature to tap, then whether to tap one, then which; Vellum asks once which
+         * creature ("tap-cost"), so that answer settles all three.
+         */
+        private Card harmonizeTap;
+
+        private int harmonizePower() {
+            JsonObject pick = run.takeFollowingFor(player, "tap-cost");
+            harmonizeTap = pick == null || !pick.has("card")
+                    ? null : (Card) run.resolvePick(pick, List.copyOf(player.getCreaturesInPlay()));
+            return harmonizeTap == null ? 0 : harmonizeTap.getNetPower();
+        }
+
         @Override
         public int chooseNumber(SpellAbility sa, String title, int min, int max) {
+            if (sa != null && sa.isHarmonize()) {
+                return harmonizePower();
+            }
             JsonObject pick = run.takeFor(player, "pay-any-counters");
             if (pick == null && min < max) {
                 return super.chooseNumber(sa, title, min, max);
@@ -3270,6 +3287,9 @@ public final class VellumForgeHarness {
 
         @Override
         public CardCollectionView chooseCardsForCost(CardCollectionView options, SpellAbility sa, CostPartWithList cpl, int amount, boolean isOptional, String prompt) {
+            if (sa != null && sa.isHarmonize() && harmonizeTap != null && options.contains(harmonizeTap)) {
+                return new CardCollection(harmonizeTap);
+            }
             List<Card> picked = pickMany(List.copyOf(options), isOptional ? 0 : amount, amount, "cost " + prompt);
             return picked != null ? new CardCollection(picked) : super.chooseCardsForCost(options, sa, cpl, amount, isOptional, prompt);
         }
@@ -3854,6 +3874,9 @@ public final class VellumForgeHarness {
 
         @Override
         public boolean addKeywordCost(SpellAbility sa, Cost cost, forge.game.keyword.KeywordInterface keyword, String prompt) {
+            if (sa.isHarmonize()) {
+                return harmonizeTap != null;
+            }
             boolean wanted = run.keywordCost != null && keyword.getOriginal().startsWith(run.keywordCost);
             if (wanted) {
                 run.keywordCost = null;

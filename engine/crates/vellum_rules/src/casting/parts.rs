@@ -190,7 +190,8 @@ pub(super) fn substitute(
             | Measure::TotalPower(_)
             | Measure::ForMana
             | Measure::CardTypes(_)
-            | Measure::AtLeast(_) => None,
+            | Measure::AtLeast(_)
+            | Measure::UpTo(_) => None,
         },
         CostPart::This(_)
         | CostPart::Loyalty(_)
@@ -351,7 +352,7 @@ pub(super) fn pay<L: Layout>(
     // Paying changes the state, so each read of the entry borrows it anew.
     let mana_paid = c.kind != CastKind::Activation || mana_before_parts(s, t);
     if t.can(Capability::MovesPermanentToCast) && from == 0 && c.kind != CastKind::Activation {
-        super::emerge::sacrifice(s, t, sink, &c)?;
+        super::reduced::pay(s, t, sink, &c)?;
     }
     super::phyrexian::pay_life(s, t, sink, &c, from)?;
     let mut index = from;
@@ -391,8 +392,12 @@ pub(super) fn pay<L: Layout>(
             }
             CostPart::Chosen(_, chosen) | CostPart::Materials(chosen) => match chosen.measure {
                 // A zero count needs no objects. Generic substitutions are paid with mana
-                // after the other parts ([`pay_substitutes`]).
-                Measure::Count(0) | Measure::ForGeneric(_) | Measure::ForMana => {}
+                // after the other parts ([`pay_substitutes`]). Harmonize's tap of up to one
+                // creature is chosen and paid by its own step ([`super::reduced`]).
+                Measure::Count(0)
+                | Measure::ForGeneric(_)
+                | Measure::ForMana
+                | Measure::UpTo(_) => {}
                 Measure::Count(n)
                 | Measure::TotalPower(n)
                 | Measure::CardTypes(n)
@@ -606,7 +611,7 @@ fn pay_with_object<L: Layout>(
             paying.left -= u8::try_from(power.min(u64::from(paying.left)))
                 .expect("bounded by the remaining cost");
         }
-        Measure::Count(_) | Measure::AtLeast(_) => {
+        Measure::Count(_) | Measure::AtLeast(_) | Measure::UpTo(_) => {
             // CR 601.2h: "The player pays the total cost." The cards stay where they are
             // until the last is chosen, then move at once ([`pay_with_all`]).
             let slot = object.expect("an object to pay with");

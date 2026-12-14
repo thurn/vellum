@@ -171,7 +171,7 @@ fn numbers() {
         (Memo::Devoured(1), 38),
         (Memo::GiftTo(Seat::P1), 39),
         (Memo::AbilityUsedOnce(own(0)), 40),
-        (Memo::EmergeWith(link), 41),
+        (Memo::ReducedWith(link), 41),
         (Memo::PairedUnder(Seat::P0), 42),
         (Memo::Holds([0, 0]), 43),
         (Memo::TributePaid, 44),

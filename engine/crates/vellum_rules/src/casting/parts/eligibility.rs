@@ -131,7 +131,8 @@ pub(in crate::casting) fn payable_through<L: Layout>(
             candidates_through(s, t, player, itself, action, chosen, words),
             n,
         ),
-        Measure::ForGeneric(_) | Measure::ForMana => true,
+        // Up to some number is paid with none, as harmonize's tap.
+        Measure::UpTo(_) | Measure::ForGeneric(_) | Measure::ForMana => true,
     }
 }
 
