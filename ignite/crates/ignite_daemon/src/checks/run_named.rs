@@ -15,7 +15,7 @@ impl Checks {
         options: &RunOptions,
     ) -> CheckRun {
         let mut run = CheckRun::default();
-        let (checks, tree) = match self.open_for(ctx, tree, options.stage) {
+        let (checks, mut tree) = match self.open_for(ctx, tree, options.stage) {
             Ok(opened) => opened,
             Err(error) => {
                 for name in names {
@@ -31,6 +31,10 @@ impl Checks {
             families
         };
         let only: std::collections::HashSet<CheckName> = names.iter().cloned().collect();
+        // A stage-scoped listing samples a family, and a name asked for here may fall outside
+        // the sample once the stage history has changed since the name was chosen. Naming the
+        // checks as required makes the family list them, as `run_batches` does.
+        tree.signals.required.extend(only.iter().cloned());
         let mut prepared =
             checks.prepare_only(ctx, &tree, &families, options, &mut run, Some(&only));
         for name in names {
