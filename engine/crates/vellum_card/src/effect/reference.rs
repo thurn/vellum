@@ -180,9 +180,8 @@ impl Objects {
             Objects::Other(objects)
             | Objects::ExceptThose(objects)
             | Objects::Matching(objects, _) => objects.names_paid(),
-            Objects::LibraryTop { players, .. } | Objects::DrawnThisTurn(players) => {
-                players.names_paid()
-            }
+            Objects::LibraryTop { players, count } => players.names_paid() || count.names_paid(),
+            Objects::DrawnThisTurn(players) => players.names_paid(),
             Objects::This
             | Objects::Target(_)
             | Objects::AttachedTo

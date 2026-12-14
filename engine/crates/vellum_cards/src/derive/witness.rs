@@ -480,6 +480,19 @@ fn exile_witnesses(def: &CardDef) -> impl Iterator<Item = &'static Witness> {
         .filter_map(move |(color, witness)| colors.intersects(*color).then_some(witness))
 }
 
+/// Whether a casting option of a face sacrifices a creature, as Vicious Offering's "Kicker—
+/// Sacrifice a creature" and casualty do: a creature of the caster's lets the option be
+/// chosen, and the casts with and without it both play.
+fn sacrifices_a_creature_to_cast(def: &CardDef) -> bool {
+    def.faces
+        .iter()
+        .flat_map(|face| face.casting.iter().flat_map(|option| option.parts()))
+        .any(|part| {
+            matches!(part, CostPart::Chosen(CostAction::Sacrifice, chosen)
+                if matches!(chosen.filter, Filter::Types(types) if types.intersects(Types::CREATURE)))
+        })
+}
+
 fn affects_own_creatures(ability: &Ability) -> bool {
     let Some(Objects::All {
         zone: Zone::Battlefield,
@@ -718,6 +731,7 @@ pub(super) fn witnesses(def: &'static CardDef) -> Vec<&'static Witness> {
     if abilities
         .clone()
         .any(|ability| affects_own_creatures(ability) || copies_as_it_enters(ability))
+        || sacrifices_a_creature_to_cast(def)
     {
         found.borrow_mut().push(&OWN_CREATURE);
     }

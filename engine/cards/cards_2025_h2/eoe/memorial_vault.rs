@@ -32,5 +32,33 @@ pub static CARD: CardDef = Printed::MemorialVault
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const VAULT: &str = Card::MemorialVault;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Arcane Signet's mana value is 2, so three cards are exiled, and a land among them
+        // can be played this turn.
+        Scenario::new("Memorial Vault sacrificing a mana value 2 artifact exiles three to play")
+            .interaction(&[Card::ArcaneSignet])
+            .battlefield(P0, &[VAULT, Card::ArcaneSignet])
+            .library(P0, &[Card::Forest, Card::Island, Card::Island, Card::Island])
+            .actions(&[
+                ME.activates(VAULT, 0),
+                Resolve,
+                ME.has_cards(Zone::Exile, 3),
+                ME.has_cards(Zone::Library, 1),
+                ME.plays(Card::Forest),
+                ME.controls(Card::Forest, 1),
+            ]),
+        // A token's mana value is 0: one card.
+        Scenario::new("Memorial Vault sacrificing a token artifact exiles one")
+            .battlefield(P0, &[VAULT])
+            .permanents(P0, &[Permanent::token("Treasure Token")])
+            .library(P0, &[Card::Forest, Card::Island])
+            .actions(&[
+                ME.activates(VAULT, 0),
+                Resolve,
+                ME.has_cards(Zone::Exile, 1),
+                ME.has_cards(Zone::Library, 1),
+            ]),
+    ];
 }

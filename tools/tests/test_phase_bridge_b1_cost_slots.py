@@ -1,0 +1,147 @@
+"""Equip with a quality, kicker with a cost other than mana, and "the top N cards" of a
+library: Phase's nodes as Vellum's equip abilities, kicker options and `ExileTop`."""
+
+import json
+import re
+from pathlib import Path
+from typing import cast
+
+import pytest
+
+from vellum_tools import phase_draft
+from vellum_tools.phase_draft.build import Build
+from vellum_tools.phase_draft.node import Unsupported
+
+FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-bridge-b1-cost-slots.json"
+CARDS: dict[str, dict[str, object]] = json.loads(FIXTURE.read_text())
+
+
+def build_of(name: str) -> Build:
+    """The build of the card's face: its Oracle lines without reminder text."""
+    card = CARDS[name]
+    text = card["oracle_text"]
+    cost = card["mana_cost"]
+    assert isinstance(text, str) and isinstance(cost, dict)
+    lines = [re.sub(r" \(.*\)$", "", line) for line in text.splitlines()]
+    return Build(oracle_lines=lines, has_x="X" in cost["shards"])
+
+
+def keywords(name: str) -> list[object]:
+    found = CARDS[name]["keywords"]
+    assert isinstance(found, list)
+    return found
+
+
+def equips(name: str) -> tuple[list[str], Build]:
+    build = build_of(name)
+    drafted = []
+    for value in keywords(name):
+        result = phase_draft.keywords.keyword(value, build)
+        assert result is not None and not isinstance(result, str)
+        drafted.append(result.expression())
+    return drafted, build
+
+
+def first_ability(name: str, build: Build) -> str:
+    abilities = CARDS[name]["abilities"]
+    assert isinstance(abilities, list)
+    return phase_draft.ability(abilities[0], build).expression()
+
+
+def test_equip_human_is_equip_quality_with_a_static_target() -> None:
+    drafted, build = equips("Dúnedain Blade")
+    assert drafted == [
+        'Ability::equip_quality(&HUMAN_YOU_CONTROL, mana("{1}"))',
+        'Ability::equip(mana("{3}"))',
+    ]
+    assert len(build.statics) == 1
+    assert "Filter::Subtype(Subtype::Human)" in build.statics[0]
+    assert "static HUMAN_YOU_CONTROL: [TargetSpec; 1]" in build.statics[0]
+
+
+def test_equip_legendary_creature_is_the_legendary_quality() -> None:
+    drafted, build = equips("Blackblade Reforged")
+    assert drafted == [
+        'Ability::equip_quality(&LEGENDARY_CREATURE, mana("{3}"))',
+        'Ability::equip(mana("{7}"))',
+    ]
+    assert "Filter::Supertypes(Supertypes::LEGENDARY)" in build.statics[0]
+
+
+def test_equip_drops_the_attach_abilities_phase_spells_out() -> None:
+    _, build = equips("Dúnedain Blade")
+    abilities = cast(list[dict[str, object]], CARDS["Dúnedain Blade"]["abilities"])
+    assert all(any(drop("abilities", node) for drop in build.drops) for node in abilities)
+
+
+def test_equip_of_another_quality_is_rejected() -> None:
+    build = build_of("Dúnedain Blade")
+    build.oracle_lines = ["Equip Human Soldier {1}", "Equip {3}"]
+    with pytest.raises(Unsupported) as error:
+        phase_draft.keywords.keyword(keywords("Dúnedain Blade")[0], build)
+    assert error.value.node_kind == "Equip:quality"
+
+
+def test_a_mana_kicker_is_a_casting_option() -> None:
+    build = build_of("Urborg Emissary")
+    assert phase_draft.keywords.keyword(keywords("Urborg Emissary")[0], build) is None
+    assert build.casting == [
+        'CastingOption::Kicker { cost: mana("{1}{U}"), min_x: 0, parts: &[] }'
+    ]
+
+
+def test_vicious_offering_is_kicked_by_a_sacrifice_and_pumps_that_creature() -> None:
+    build = build_of("Vicious Offering")
+    assert first_ability("Vicious Offering", build) == (
+        "Ability::spell().target(&TargetSpec::creature())"
+        ".effect(&if_else(Condition::Paid(CastingKind::Kicker), "
+        "&modify(target(), &[Modification::ModifyPt(-5, -5)], Duration::EndOfTurn), "
+        "&modify(target(), &[Modification::ModifyPt(-2, -2)], Duration::EndOfTurn)))"
+    )
+    assert build.casting == [
+        "CastingOption::Kicker { cost: ManaCost::NONE, min_x: 0, parts: "
+        "&[CostPart::sacrifice(Filter::Types(Types::CREATURE))] }"
+    ]
+
+
+def test_a_kicker_of_another_cost_is_rejected() -> None:
+    build = build_of("Vicious Offering")
+    build.oracle_lines[0] = "Kicker—Discard a card."
+    with pytest.raises(Unsupported) as error:
+        first_ability("Vicious Offering", build)
+    assert error.value.node_kind == "Kicker:non-mana"
+
+
+def test_primal_growth_is_rejected_on_its_search_not_its_kicker() -> None:
+    build = build_of("Primal Growth")
+    with pytest.raises(Unsupported) as error:
+        first_ability("Primal Growth", build)
+    assert not error.value.node_kind.startswith("Kicker")
+    assert "AdditionalCostPaidInstead" not in error.value.node_kind
+
+
+def test_exile_top_of_a_fixed_count() -> None:
+    build = build_of("Act on Impulse")
+    abilities = cast(list[dict[str, object]], CARDS["Act on Impulse"]["abilities"])
+    effect = phase_draft.Node(abilities[0]["effect"], "effect")
+    assert (
+        phase_draft.effects.effect(effect, build, None)
+        == "exile(top_of_library(&you(), 3))"
+    )
+
+
+def test_exile_top_of_an_announced_x() -> None:
+    build = build_of("Commune with Lava")
+    abilities = cast(list[dict[str, object]], CARDS["Commune with Lava"]["abilities"])
+    effect = phase_draft.Node(abilities[0]["effect"], "effect")
+    assert (
+        phase_draft.effects.effect(effect, build, None)
+        == "exile(top_of_library_amount(&you(), &Amount::X))"
+    )
+
+
+def test_memorial_vaults_x_defined_in_the_text_is_rejected() -> None:
+    build = build_of("Memorial Vault")
+    with pytest.raises(Unsupported) as error:
+        first_ability("Memorial Vault", build)
+    assert error.value.node_kind == "ExileTop.count:X-in-text"

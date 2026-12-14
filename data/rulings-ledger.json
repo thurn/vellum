@@ -1091,6 +1091,20 @@
       "covered": "CastingOption::Bargain"
     }
   ],
+  "Blackblade Reforged": [
+    {
+      "published_at": "2018-04-27",
+      "hash": "b304c0a83219",
+      "covered": "Ability::equip_quality"
+    },
+    {
+      "published_at": "2018-04-27",
+      "hash": "a4da6d089112",
+      "scenario": [
+        "Blackblade Reforged's Equip legendary creature can't target a nonlegendary creature"
+      ]
+    }
+  ],
   "Blightsteel Colossus": [
     {
       "published_at": "2020-08-07",
@@ -7510,6 +7524,20 @@
       ]
     }
   ],
+  "Memorial Vault": [
+    {
+      "published_at": "2025-07-25",
+      "hash": "04e9f52fea74",
+      "covered": "Amount::ManaValue"
+    },
+    {
+      "published_at": "2025-07-25",
+      "hash": "7955892aca1f",
+      "scenario": [
+        "Memorial Vault sacrificing a mana value 2 artifact exiles three to play"
+      ]
+    }
+  ],
   "Memory Lapse": [
     {
       "published_at": "2016-06-08",
@@ -13095,6 +13123,40 @@
       "scenario": [
         "Vibrance can search and gain life before evoke sacrifices it"
       ]
+    }
+  ],
+  "Vicious Offering": [
+    {
+      "published_at": "2024-11-08",
+      "hash": "38de6db38f34",
+      "covered": "Effect::CopySpell"
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "6727223542e2",
+      "untestable": "Vicious Offering is an instant, so no permanent or token is ever a copy of it."
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "2e80da410020",
+      "untestable": "Vicious Offering's kicker adds no mana, so its total cost is {1}{B} whether or not it is kicked."
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "b1cd002c4a68",
+      "scenario": [
+        "Vicious Offering kicked by sacrificing a creature gives -5/-5 instead"
+      ]
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "4d1e2ee049b0",
+      "untestable": "Vicious Offering is an instant and is never put onto the battlefield."
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "b44a1a964282",
+      "covered": "CastingOption::Kicker"
     }
   ],
   "Vigilance": [],
