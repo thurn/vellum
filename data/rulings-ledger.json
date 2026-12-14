@@ -403,6 +403,25 @@
       "covered": "Effect::ReturnTransformed"
     }
   ],
+  "Akroan Skyguard": [
+    {
+      "published_at": "2013-09-15",
+      "hash": "3a8b3c136a7e",
+      "scenario": [
+        "Giant Growth on Akroan Skyguard gives a +1/+1 counter before +3/+3"
+      ]
+    },
+    {
+      "published_at": "2013-09-15",
+      "hash": "579d840299fb",
+      "covered": "Trigger::casts"
+    },
+    {
+      "published_at": "2013-09-15",
+      "hash": "b9179d14b4a6",
+      "covered": "Trigger::casts"
+    }
+  ],
   "Alley Strangler": [],
   "Allosaurus Shepherd": [
     {
@@ -3814,6 +3833,20 @@
       ]
     }
   ],
+  "Eiganjo, Seat of the Empire": [
+    {
+      "published_at": "2022-02-18",
+      "hash": "76734c841631",
+      "scenario": [
+        "Channel during the opponent's declare blockers step kills a 4-toughness blocker"
+      ]
+    },
+    {
+      "published_at": "2022-02-18",
+      "hash": "3db9a82c9190",
+      "covered": "TargetSpec::permanent"
+    }
+  ],
   "Eldrazi Confluence": [
     {
       "published_at": "2024-06-07",
@@ -5398,6 +5431,27 @@
       "scenario": [
         "The Spawn is made though the colorless spell is countered"
       ]
+    }
+  ],
+  "Glimmer Lens": [
+    {
+      "published_at": "2023-02-04",
+      "hash": "66da993e0635",
+      "scenario": [
+        "Glimmer Lens enters with a Rebel and draws a card when it attacks with another creature"
+      ]
+    },
+    {
+      "published_at": "2023-02-04",
+      "hash": "dc19772e5619",
+      "scenario": [
+        "Equip moves Glimmer Lens from the Rebel token to another creature"
+      ]
+    },
+    {
+      "published_at": "2023-02-04",
+      "hash": "795d18a60469",
+      "untestable": "Mondrak, Glory Dominus (token doubling) is not implemented yet"
     }
   ],
   "Gloom Sower": [

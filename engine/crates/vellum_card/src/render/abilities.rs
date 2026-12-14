@@ -117,18 +117,8 @@ impl Ctx {
             }
             AbilityKind::Activated => {
                 let cost = self.cost_text(ability.cost());
-                // A cost that sacrifices the object, or removes counters from it, names it, so
-                // its effect says "it": "Sacrifice this creature: It deals 1 damage to any
-                // target.", "Remove two +1/+1 counters from this creature: Regenerate it."
-                self.this_is_it = ability.cost().parts().iter().any(|part| {
-                    matches!(
-                        part,
-                        CostPart::This(
-                            crate::cost::CostAction::Sacrifice
-                                | crate::cost::CostAction::RemoveCounters(..)
-                        )
-                    )
-                });
+                // A cost that sacrifices, discards, or removes counters from the object names it.
+                self.this_is_it = cost_names_this(ability.cost());
                 let body = self.body(ability.body());
                 self.this_is_it = false;
                 let prefix = if ability.is_channel() {
@@ -177,6 +167,23 @@ impl Ctx {
         };
         sentences(&clauses)
     }
+}
+
+/// Whether `cost` names the source object, so its effect refers to it as "it".
+fn cost_names_this(cost: &crate::cost::Cost) -> bool {
+    cost.parts().iter().any(|part| {
+        matches!(
+            part,
+            CostPart::This(
+                crate::cost::CostAction::Sacrifice
+                    | crate::cost::CostAction::Discard
+                    | crate::cost::CostAction::RemoveCounters(..)
+            )
+        )
+    })
+}
+
+impl Ctx {
 
     /// What a spell or an ability does: its effect's clauses, or a marked placeholder for a
     /// Rust body, which has no text to render.
