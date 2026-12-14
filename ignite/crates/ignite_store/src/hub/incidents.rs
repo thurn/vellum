@@ -27,6 +27,8 @@ pub struct Incident {
     pub inspected_at: Option<Timestamp>,
     pub running: bool,
     pinned_at: Timestamp,
+    #[serde(default)]
+    last_empty_round_at: Option<Timestamp>,
     completed_cpu_s: f64,
     pub timeline: Vec<Event>,
     /// Only a poll at a descendant on this first-parent chain establishes
@@ -209,6 +211,27 @@ impl Incident {
             self.view.deadline = at.plus_seconds(STALE);
         }
     }
+
+    fn last_empty_round_at(&self) -> Option<Timestamp> {
+        self.last_empty_round_at.or_else(|| {
+            self.timeline
+                .iter()
+                .rev()
+                .find(|event| event.action.starts_with("No prefix advanced."))
+                .map(|event| event.at)
+        })
+    }
+
+    /// Whether this incident has fresh evidence of being stuck after a prior
+    /// incident ticket closed at `closed_at`: either a candidate pinned at or
+    /// after `closed_at` finished without advancing `master`, or `STALE`
+    /// seconds have passed since `closed_at` with no progress past `deadline`.
+    pub fn stalled_after_close(&self, closed_at: Timestamp, now: Timestamp) -> bool {
+        let round_failed_after = self.pinned_at >= closed_at
+            && self.last_empty_round_at().is_some_and(|at| at > closed_at);
+        let timed_out_after = now.seconds_since(closed_at) >= STALE && now >= self.view.deadline;
+        round_failed_after || timed_out_after
+    }
 }
 
 pub(super) fn advance(conn: &Connection, master: &Commit, now: Timestamp) -> Result<()> {
@@ -261,6 +284,7 @@ pub(super) fn start(
             inspected_at: None,
             running: false,
             pinned_at: now,
+            last_empty_round_at: None,
             completed_cpu_s: 0.0,
             timeline: Vec::new(),
             pending: Vec::new(),
@@ -381,6 +405,7 @@ pub(super) fn finished(
         return Ok(());
     };
     issue.running = false;
+    issue.last_empty_round_at = Some(now);
     issue.view.estimated_reserved_finish_at = None;
     let v = &mut issue.view;
     v.empty_rounds = v.empty_rounds.saturating_add(1);

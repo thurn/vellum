@@ -87,7 +87,12 @@ impl Upkeep {
                 unowned |= inspect(&tx, &mut issue, now)?;
             }
             if let Some(id) = issue.view.ticket.clone()
-                && tickets::load(&tx, &id)?.is_none_or(|ticket| ticket.status == Status::Closed)
+                && tickets::load(&tx, &id)?.is_none_or(|ticket| {
+                    ticket.status == Status::Closed
+                        && ticket
+                            .closed_at
+                            .is_none_or(|closed_at| issue.stalled_after_close(closed_at, now))
+                })
             {
                 if issue.view.owner.as_deref() == Some(id.as_str()) {
                     issue.view.owner = None;

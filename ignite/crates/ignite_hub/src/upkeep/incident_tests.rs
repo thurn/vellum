@@ -442,6 +442,17 @@ fn closing_the_incident_ticket_while_master_is_behind_re_escalates_without_maste
         "candidate mode suppresses master_lag even after the incident ticket closes past 240 minutes"
     );
 
+    let immediate = Upkeep::new(None)
+        .unwrap()
+        .pass(&mut conn, clock.now())
+        .unwrap();
+    assert!(
+        immediate.tickets_filed.is_empty(),
+        "closing the incident ticket must not immediately reopen on stale pre-close rounds"
+    );
+    assert_eq!(ticket(&conn, &incident).status, Status::Closed);
+
+    clock.advance(STALE);
     let report = Upkeep::new(None)
         .unwrap()
         .pass(&mut conn, clock.now())
@@ -475,6 +486,62 @@ fn closing_the_incident_ticket_while_master_is_behind_re_escalates_without_maste
         second.tickets_filed.is_empty(),
         "an open re-escalated incident ticket must not re-file on the next pass"
     );
+}
+
+#[test]
+fn a_closed_incident_ticket_waits_for_a_post_close_round_before_reopening() {
+    let clock = start();
+    let mut conn = hub();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    fail_rounds(&mut conn, &["bbbb", "cccc", "dddd"], clock.now());
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    let id = incidents::current(&conn)
+        .unwrap()
+        .unwrap()
+        .view
+        .ticket
+        .unwrap();
+
+    // An in-flight candidate pinned before the close did not include the fix.
+    pin(&mut conn, &["bbbb", "cccc", "dddd", "eeee"], clock.now());
+    clock.advance(10.0);
+    conn.execute(
+        "UPDATE tickets SET status = 'closed', closed_at = ?1 WHERE id = ?2",
+        params![clock.now().to_string(), id],
+    )
+    .unwrap();
+
+    clock.advance(7.0);
+    assert!(
+        upkeep
+            .pass(&mut conn, clock.now())
+            .unwrap()
+            .tickets_filed
+            .is_empty()
+    );
+    clock.advance(300.0);
+    fail(&mut conn, "eeee", false, clock.now());
+    assert!(
+        upkeep
+            .pass(&mut conn, clock.now())
+            .unwrap()
+            .tickets_filed
+            .is_empty()
+    );
+    assert_eq!(ticket(&conn, &id).status, Status::Closed);
+
+    // A candidate pinned after the close that still fails reopens the ticket immediately.
+    clock.advance(10.0);
+    pin(
+        &mut conn,
+        &["bbbb", "cccc", "dddd", "eeee", "ffff"],
+        clock.now(),
+    );
+    clock.advance(60.0);
+    fail(&mut conn, "ffff", false, clock.now());
+    let reopened = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(reopened.tickets_filed, vec![id.clone()]);
+    assert_eq!(ticket(&conn, &id).status, Status::Open);
 }
 
 /// A ticket that landed on `staging` at `now`, which `master` lacks.
