@@ -345,3 +345,100 @@ fn the_check_refuses_targets_outside_a_spell_being_cast() {
     assert_eq!(HEROIC.check(), Ok(()));
     assert_eq!(LONE.check(), Ok(()));
 }
+
+/// "Spells your opponents cast that target this creature cost {2} more to cast." (Icefall
+/// Regent's.)
+static TAX: vellum_card::RuleChange = vellum_card::RuleChange::spell_costs(
+    Players::EachOpponent,
+    vellum_card::prelude::targets_this(),
+    vellum_card::SpellCost::More(2),
+);
+
+/// A 2/2 with the tax on spells that target it.
+static REGENT: CardDef = card(
+    "Test Regent",
+    &Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(2, 2)
+        .abilities(&[Ability::rule_change(&TAX)]),
+);
+
+/// {2}: "Destroy target creature."
+static KILL: CardDef = card(
+    "Test Kill",
+    &Face::EMPTY
+        .cost(vellum_card::ManaCost::new(2, [0; 6]))
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&vellum_card::effect::build::destroy(target()))]),
+);
+
+static TAX_CARDS: CardTable = CardTable::new(&[&LAND, &REGENT, &BEAR, &KILL]);
+
+const TAX_DECK: &Decklist = &[
+    (20, "Test Land"),
+    (1, "Test Regent"),
+    (2, "Test Bear"),
+    (2, "Test Kill"),
+];
+
+/// The opponent's Regent and Bear, and `lands` lands of mine, with Kill in my hand.
+fn taxed(lands: usize) -> (Game, Slot, Slot, Slot) {
+    let mut g = Game::with(&TAX_CARDS, TAX_DECK, Profile::EXACT);
+    let regent = g.give(g.them, REGENT.name, Zone::Battlefield);
+    let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+    for _ in 0..lands {
+        g.give(g.me, LAND.name, Zone::Battlefield);
+    }
+    let kill = g.give(g.me, KILL.name, Zone::Hand);
+    (g, regent, bear, kill)
+}
+
+/// The total cost is determined after the targets are chosen (see CR 601.2f), so a spell
+/// that would target the creature costs {2} more. With two lands, Kill may target only the
+/// Bear; with four, it may target the Regent too and pays for the tax.
+#[test]
+fn a_spell_that_targets_a_taxing_creature_costs_more() {
+    let (mut g, regent, bear, kill) = taxed(2);
+    assert!(g.offers_cast(kill), "the Bear is a target it can pay for");
+    g.pick(cast(kill));
+    let d = g.current();
+    assert!(
+        d.kind != DecisionKind::Target || crate::cast::object_index(&d, regent).is_none(),
+        "the Regent is not offered: {d:?}"
+    );
+    if d.kind == DecisionKind::Target {
+        g.pick_object(bear);
+    }
+    settle(&mut g);
+    assert_eq!(g.s.object(bear).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(regent).zone(), Zone::Battlefield);
+
+    let (mut g, regent, _, kill) = taxed(4);
+    g.pick(cast(kill));
+    g.pick_object(regent);
+    settle(&mut g);
+    assert_eq!(g.s.object(regent).zone(), Zone::Graveyard);
+    let lands = g
+        .s
+        .permanents_with_derived()
+        .filter(|&(slot, _)| g.s.object(slot).is_tapped())
+        .count();
+    assert_eq!(lands, 4, "all four lands paid");
+}
+
+/// With the Regent the only creature and too little mana for the tax, Kill is not offered.
+#[test]
+fn a_spell_with_no_target_it_can_pay_for_is_not_offered() {
+    let mut g = Game::with(&TAX_CARDS, TAX_DECK, Profile::EXACT);
+    g.give(g.them, REGENT.name, Zone::Battlefield);
+    for _ in 0..3 {
+        g.give(g.me, LAND.name, Zone::Battlefield);
+    }
+    let kill = g.give(g.me, KILL.name, Zone::Hand);
+    assert!(!g.offers_cast(kill));
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    assert!(g.offers_cast(kill));
+}

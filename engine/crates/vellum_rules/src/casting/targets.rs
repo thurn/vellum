@@ -5,7 +5,7 @@
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::card::{Abilities, Ability, Colors, FaceIx, Takes, TargetKind, TargetSpec, Words};
+use crate::card::{Abilities, Ability, Colors, FaceIx, TargetKind, TargetSpec, Words};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::filter::{self, Evaluate, Filter};
@@ -14,17 +14,20 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small, index};
 use crate::replacement::event::Sink;
 use crate::state::{
-    AbilityTarget, CastKind, CastStep, Casting, ObjectRef, Pending, StackEntry, StackItem, State,
+    AbilityTarget, CastKind, CastStep, Casting, ObjectRef, StackEntry, StackItem, State,
     Target, Zone,
 };
 use crate::table::{Capability, GameTable};
 
 mod change;
+pub(super) mod costs;
 pub(super) mod distinct;
 mod face_down;
 mod protected;
+mod takes;
 
 pub(crate) use change::{changed_targets, new_targets};
+pub use takes::target_takes;
 use face_down::{face_down_targets, ordered_face_down_targets};
 
 use protected::{player_targetable, targetable_objects, targetable_players};
@@ -714,48 +717,9 @@ pub(super) fn target_options<L: Layout>(
     if spec.distinct || later {
         distinct::announce(s, t, entry, c.spec, itself, &mut set);
     }
+    // A table too small to try a choice offers the targets as they are.
+    if costs::priced(t) && costs::affordable(s, t, c, entry, &mut set).is_err() {}
     set
-}
-
-/// Whether the effect whose target is being announced
-/// ([CR 601.2c](https://yawgatog.com/resources/magic-rules/#R6012c): "The player announces
-/// their choice of an appropriate object or player for each target the spell requires") would
-/// take the object in `slot` from its controller, were it chosen
-/// ([`Ability::takes_target`](crate::card::Ability::takes_target)): a permanent removed from
-/// the battlefield, or a spell countered
-/// (see [CR 701.6a](https://yawgatog.com/resources/magic-rules/#R7016a): "To counter a spell or
-/// ability means to cancel it, removing it from the stack. It doesn't resolve and none of
-/// its effects occur. A countered spell is put into its owner's graveyard."). This describes
-/// the choice: it neither runs the effect nor says whether the object is a legal target.
-pub fn target_takes<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    let Pending::Casting(c) = *s.pending() else {
-        return false;
-    };
-    let announcing = matches!(c.step, CastStep::TargetCount | CastStep::Target { .. });
-    let ability = s.stack().last().and_then(|entry| entry.ability_in(t));
-    let how = match s.object(slot).zone() {
-        Zone::Battlefield => Takes::Removal,
-        Zone::Stack => Takes::Counter,
-        Zone::Library
-        | Zone::Hand
-        | Zone::Graveyard
-        | Zone::Exile
-        | Zone::Nowhere
-        | Zone::Merged
-        | Zone::Command => return false,
-    };
-    announcing
-        && ability.is_some_and(|ability| {
-            if let Some(modal) = ability.modes() {
-                let entry = top(s);
-                let picks = s.entry_modes(entry);
-                modal
-                    .target(picks, c.spec)
-                    .is_some_and(|(mode, spec)| mode.ability().takes_target(spec, how))
-            } else {
-                ability.takes_target(c.spec, how)
-            }
-        })
 }
 
 pub(super) fn target_candidates<L: Layout>(

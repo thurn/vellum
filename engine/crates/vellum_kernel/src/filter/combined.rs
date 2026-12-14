@@ -149,6 +149,23 @@ fn spell_targets<L: Layout>(
         return false;
     };
     let targets = crate::layout::Queue::as_slice(&entry.targets);
+    targets_match(s, t, targets, what, only, you, words, x)
+}
+
+/// Whether a spell or ability whose chosen targets are `targets` targets what `what` names,
+/// read as [`Filter::Targets`] is: [`spell_targets`] for a spell on the stack, and for a
+/// spell whose targets are still being chosen, the ones it would have.
+#[allow(clippy::too_many_arguments)]
+pub fn targets_match<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    targets: &[crate::stack::Target<L>],
+    what: &Recipients,
+    only: bool,
+    you: Seat,
+    words: &Words,
+    x: u32,
+) -> bool {
     if only {
         // A target chosen for two instances of the word "target" is one target here.
         let mut first = targets

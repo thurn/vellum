@@ -7,7 +7,8 @@
 use vellum_card::mana::SymbolCount;
 use vellum_card::{Amount, Face, Filter, Governed, ManaCost, Players, SpellCost, Zone};
 use vellum_card::{Comparison, Stat, StatValue};
-use vellum_kernel::layout::Layout;
+use vellum_kernel::layout::{Layout, Queue};
+use crate::state::Target;
 use vellum_kernel::layout::UnsignedNumber as _;
 use vellum_kernel::rule_changes::{RuleId, RuleKind, Rules};
 use vellum_kernel::trackers::Count;
@@ -187,6 +188,9 @@ impl<L: Layout> SpellCosts<L> {
             };
             let applies = if spells == Filter::HasChosenName {
                 has_chosen_name(s, t, *source, spell, face)
+            } else if spells.reads_spell_targets() {
+                let controller = s.derived(*source).controller;
+                targeted(s, t, spells, face, x, *source, controller, chosen(s, spell))
             } else {
                 accepts(spells, face, x)
             };
@@ -480,7 +484,10 @@ fn changed_cost<L: Layout, S: SymbolCount>(
         let Governed::SpellCosts { spells, .. } = t.rule(id).what else {
             unreachable!("a rule change about what a spell costs");
         };
-        if spells == Filter::HasChosenName || accepts(spells, face, x) {
+        if spells == Filter::HasChosenName
+            || spells.reads_spell_targets()
+            || accepts(spells, face, x)
+        {
             matching = matching.with(id);
         }
     }
@@ -501,6 +508,8 @@ fn changed_cost<L: Layout, S: SymbolCount>(
             };
             if filter::is_for(&rule.players, player, d.controller)
                 && (spells != Filter::HasChosenName || has_chosen_name(s, t, slot, spell, face))
+                && (!spells.reads_spell_targets()
+                    || targeted(s, t, spells, face, x, slot, d.controller, chosen(s, spell)))
                 && cost_rule_holds(s, t, slot, id, lost)
             {
                 let by = count_of(s, t, slot, d.controller, player, change)?;
@@ -509,4 +518,105 @@ fn changed_cost<L: Layout, S: SymbolCount>(
         }
     }
     Ok(apply_cost_changes(cost, more, less, floor))
+}
+
+/// The targets chosen so far for `spell`, if it is on the stack being cast or cast: none
+/// before it is (see [CR 601.2c]): "The player announces their choice of an appropriate object
+/// or player for each target the spell requires."
+///
+/// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+fn chosen<L: Layout>(s: &State<L>, spell: L::Slot) -> &[Target<L>] {
+    s.spell(s.object_ref(spell))
+        .and_then(|spell| s.spell_entry(spell))
+        .map_or(&[], |entry| Queue::as_slice(&entry.targets))
+}
+
+/// Whether a rule's `spells`, which asks what a spell targets ([`Filter::Targets`]), accepts
+/// the spell with `face` whose targets are `targets`, for the rule's maker `source` and its
+/// controller `you`. The rest of the filter asks only for the spell's characteristics
+/// ([`accepts`]). The total cost is determined after the targets are announced (see
+/// [CR 601.2f]): "The player determines the total cost of the spell."
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn targeted<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    spells: Filter,
+    face: &Face,
+    x: u64,
+    source: L::Slot,
+    you: Seat,
+    targets: &[Target<L>],
+) -> bool {
+    let read = |f: Filter| targeted(s, t, f, face, x, source, you, targets);
+    match spells {
+        Filter::Targets { what, only } => filter::targets_match(
+            s,
+            t,
+            targets,
+            what,
+            only,
+            you,
+            &s.words_of(source),
+            filter::source_as_x(source),
+        ),
+        Filter::Not(inner) => !read(*inner),
+        Filter::All(filters) => filters.iter().all(|&f| read(f)),
+        Filter::AnyOf(filters) => filters.iter().any(|&f| read(f)),
+        other => accepts(other, face, x),
+    }
+}
+
+/// How much the rules that change what a spell costs by what it targets add to the generic
+/// mana of casting `face` of `spell` for `player` were its targets `targets`, less what they
+/// take away: what choosing a target would change of the total cost being determined (see
+/// [CR 601.2f]), which the caster must be able to pay (see [CR 601.2h]): "The player pays the
+/// total cost."
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+/// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+#[cold]
+#[inline(never)]
+pub(crate) fn target_raise<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    face: &Face,
+    x: u64,
+    targets: &[Target<L>],
+) -> Result<i64, Full> {
+    let (mut more, mut less, mut floor) = (0u64, 0u64, 0u8);
+    let rules = t.rules_of(RuleKind::SpellCost);
+    let lost = s.any_abilities_lost();
+    for (slot, d) in s.permanents_with_derived() {
+        for id in s.definition(slot).rules(t).common(rules).iter() {
+            let rule = t.rule(id);
+            let Governed::SpellCosts { spells, change } = rule.what else {
+                unreachable!("a rule change about what a spell costs");
+            };
+            if spells.reads_spell_targets()
+                && filter::is_for(&rule.players, player, d.controller)
+                && targeted(s, t, spells, face, x, slot, d.controller, targets)
+                && cost_rule_holds(s, t, slot, id, lost)
+            {
+                let by = count_of(s, t, slot, d.controller, player, change)?;
+                add_cost_change(change, by, &mut more, &mut less, &mut floor);
+            }
+        }
+    }
+    let wide = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
+    Ok(wide(more).saturating_sub(wide(less)))
+}
+
+/// Whether some rule in the game changes what a spell costs by what it targets
+/// ([`target_raise`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn priced_by_targets(t: &GameTable) -> bool {
+    t.rules_of(RuleKind::SpellCost).iter().any(|id| {
+        matches!(t.rule(id).what, Governed::SpellCosts { spells, .. } if spells.reads_spell_targets())
+    })
 }

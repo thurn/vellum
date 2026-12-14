@@ -15,6 +15,14 @@ pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchec
     if matches!(what, Governed::SpellCosts { .. }) && spells == Filter::HasChosenName {
         return Ok(RuleKind::SpellCost);
     }
+    // "Spells that target this creature cost {2} more": what a spell targets is read as its
+    // cost is determined, after its targets are chosen (`vellum_rules`' `spell_cost`).
+    if matches!(what, Governed::SpellCosts { .. })
+        && spells.reads_spell_targets()
+        && of_targets_and_characteristics(spells)
+    {
+        return Ok(RuleKind::SpellCost);
+    }
     if !of_a_spells_characteristics(spells) {
         return Err(Unchecked::Filter);
     }
@@ -69,6 +77,19 @@ fn of_cast_prohibition(filter: Filter) -> bool {
         filters.iter().copied().all(of_cast_prohibition)
     } else {
         of_spell_characteristics(filter, false)
+    }
+}
+
+/// Whether a filter asks only for what a spell targets ([`Filter::Targets`]) and what it is
+/// by its own characteristics.
+fn of_targets_and_characteristics(filter: Filter) -> bool {
+    match filter {
+        Filter::Targets { .. } => true,
+        Filter::All(filters) | Filter::AnyOf(filters) => {
+            filters.iter().all(|&f| of_targets_and_characteristics(f))
+        }
+        Filter::Not(&Filter::Targets { .. }) => false,
+        other => of_a_spells_characteristics(other),
     }
 }
 

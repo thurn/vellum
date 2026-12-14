@@ -12,6 +12,7 @@ use vellum_card::{
 };
 
 pub(crate) use self::combined::passes_so_far;
+pub use self::combined::targets_match;
 use self::combined::{combined, unblocked};
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
