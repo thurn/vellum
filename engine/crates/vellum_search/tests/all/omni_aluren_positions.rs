@@ -18,11 +18,15 @@ use vellum_cards::names::{
 };
 use vellum_engine::card::ComboDef;
 use vellum_engine::card::{Castings, FaceIx};
-use vellum_engine::{Choice, Decision, Format, GameTable, Observation, Opt, Scratch, Step};
+use vellum_engine::{
+    Choice, Decision, Format, GameTable, Observation, Opt, Scratch, Step, observe,
+};
 use vellum_scenario::Live;
 use vellum_scenario::prelude::*;
 use vellum_search::combo;
-use vellum_search::{APP_OPPONENT, Agent, AgentDecision, ExpertAgent, LongSearch, Settings};
+use vellum_search::{
+    APP_OPPONENT, Agent, AgentDecision, ExpertAgent, GreedyAgent, LongSearch, Settings,
+};
 
 /// The seed of the champion's search.
 const SEED: u64 = 7;
@@ -510,4 +514,18 @@ fn the_expert_casts_acererak_with_aluren_in_play() {
         AgentDecision(0),
     );
     assert!(right(&live, &d, c, Want::Cast(ACERERAK_THE_ARCHLICH)));
+}
+
+/// On a paused spell resolution observed through `observe`, the preview state holds the
+/// resolving spell in the stack zone with no stack entry and `Pending::None`. `GreedyAgent`
+/// runs the combo rule on that preview and must not advance it into `assert_sound`.
+#[test]
+fn greedy_answers_a_paused_spell_resolution_with_combo_in_hand() {
+    let p = titled("Show and Tell resolving: put in Omniscience, not Atraxa");
+    let (live, d) = decide(&p);
+    let mut scratch = Scratch::new();
+    let obs = observe(live.state(), live.table(), &mut scratch, d.decider);
+    let mut greedy = GreedyAgent::new(live.table());
+    let c = greedy.choose(obs, &d, AgentDecision(0));
+    assert!(d.candidates.option(c).is_some());
 }

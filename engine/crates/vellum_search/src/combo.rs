@@ -22,7 +22,7 @@ use std::cell::Cell;
 use vellum_engine::card::{Ability, ComboDef, ComboOutcome, ComboPick, ComboStep, Place, Purpose};
 use vellum_engine::chance::Chance;
 use vellum_engine::profile::Limits;
-use vellum_engine::state::StackEntry;
+use vellum_engine::state::{Pending, StackEntry};
 use vellum_engine::{
     Choice, Counts, Decision, DecisionKind, GameTable, Large, Layout, Opt, Outcome, Profile,
     Relayout, Replay, Scratch, Seat, StallReason, State, Step, StepPosition, UnsignedNumber, Zone,
@@ -357,6 +357,13 @@ fn at_decision<L: Layout>(
     d: &Decision<L>,
     seen: StepPosition,
 ) -> Option<bool> {
+    // A state with no pending machine only asks priority or trigger order; any other decision
+    // was asked inline or on a resolution preview, where a resolving spell has no stack entry.
+    if matches!(s.pending(), Pending::None)
+        && !matches!(d.kind, DecisionKind::Priority | DecisionKind::TriggerOrder)
+    {
+        return Some(false);
+    }
     let now = next_in_step(s, t, x, &mut Replay, seen);
     if ran_out(s) {
         return None;
