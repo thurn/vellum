@@ -157,17 +157,57 @@ pub fn read_session_usage(
             }
             let samples: Vec<_> = [&limits["primary"], &limits["secondary"]]
                 .into_iter()
-                .filter_map(usage_window)
+                .filter_map(|window| {
+                    usage_window(
+                        window["used_percent"].as_f64()?,
+                        window["window_minutes"].as_u64()?,
+                        window["resets_at"].as_i64(),
+                    )
+                })
                 .collect();
             (!samples.is_empty()).then_some((at, samples))
         })
         .max_by_key(|(at, _)| *at)
 }
 
-fn usage_window(window: &Value) -> Option<UsageSample> {
-    let used_percent = window["used_percent"].as_f64()?;
-    let minutes = window["window_minutes"].as_u64().filter(|&n| n > 0)?;
+/// Reads the shared Codex plan windows from an app-server `account/rateLimits/read` result.
+/// Model-specific buckets use the same durations and must not replace the shared windows.
+pub fn read_account_usage(result: &Value) -> Vec<UsageSample> {
+    if result["ordinaryUsageAllowed"].as_bool() == Some(false) {
+        return Vec::new();
+    }
+    let limits = &result["rateLimitsByLimitId"]["codex"];
+    let limits = if limits.is_null() {
+        let fallback = &result["rateLimits"];
+        if fallback["limitId"].as_str().is_some_and(|id| id != "codex") {
+            return Vec::new();
+        }
+        fallback
+    } else {
+        limits
+    };
+    if limits["rateLimitReachedType"].is_string() {
+        return Vec::new();
+    }
+    [&limits["primary"], &limits["secondary"]]
+        .into_iter()
+        .filter_map(|window| {
+            let used = window["usedPercent"].as_f64()?;
+            if !(0.0..=100.0).contains(&used) {
+                return None;
+            }
+            usage_window(
+                used,
+                window["windowDurationMins"].as_u64()?,
+                window["resetsAt"].as_i64(),
+            )
+        })
+        .collect()
+}
+
+fn usage_window(used_percent: f64, minutes: u64, resets_at: Option<i64>) -> Option<UsageSample> {
     let window_name = match minutes {
+        0 => return None,
         300 => "five_hour".to_owned(),
         10_080 => "seven_day".to_owned(),
         _ => format!("{minutes}-minute"),
@@ -175,8 +215,7 @@ fn usage_window(window: &Value) -> Option<UsageSample> {
     Some(UsageSample {
         window: window_name,
         utilization: used_percent / 100.0,
-        resets_at: window["resets_at"]
-            .as_i64()
+        resets_at: resets_at
             .and_then(|seconds| seconds.checked_mul(1000))
             .map(|ms| Timestamp::from_millis(ms).to_string()),
         status: None,

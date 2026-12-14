@@ -9,7 +9,7 @@ use ignite_core::traits::Result;
 
 use super::assemble::{Base, Desks, Machinery};
 use super::loops::Parts;
-use crate::clid::health::{Health, HealthEffects};
+use crate::clid::health::{CodexQuota, Health, HealthEffects};
 use crate::clid::start::TurnLauncher;
 use crate::clid::{self, CliDaemon, CliSetup, SupervisedTurns};
 use crate::cloud_launch::{
@@ -227,6 +227,19 @@ impl CliMode {
                 thread::sleep(HEALTH_EVERY);
             }
         });
+        if let Some(mut quota) = CodexQuota::for_launcher(&self.health, &self.ctx) {
+            let (health, ctx) = (self.health.clone(), self.ctx.clone());
+            parts.start_loop(
+                "ignite-codex-quota",
+                Duration::from_mins(2),
+                move |ticker| {
+                    loop {
+                        ticker.round(|| quota.tick(&health, &ctx));
+                        thread::sleep(HEALTH_EVERY);
+                    }
+                },
+            );
+        }
         if let Some(launcher) = self.cloud.clone() {
             parts.start_loop(cloud_launch::LOOP, CLOUD_STALLS_AFTER, move |ticker| {
                 loop {

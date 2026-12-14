@@ -65,6 +65,8 @@ const PLAN_LIMIT_MESSAGE: &str = "The plan's limit was reached.";
 
 #[path = "clid_agy_usage.rs"]
 mod agy_usage;
+#[path = "clid_codex_quota.rs"]
+mod codex_quota;
 #[path = "clid_codex_usage.rs"]
 mod codex_usage;
 #[path = "clid_health_effects.rs"]
@@ -72,6 +74,7 @@ mod effects;
 #[path = "clid_health_probe.rs"]
 mod probe;
 
+pub(crate) use codex_quota::CodexQuota;
 pub use effects::{HealthEffects, record_turn};
 pub use probe::{Identify, PASS_KEEPS_S, program_identity};
 
