@@ -194,7 +194,13 @@ fn a_copy_of_a_monstrous_permanent_is_not_monstrous() {
     let bear_card = game.s.copiable(bear).record(&game.t).0;
     let permanent = game.s.permanent_at(bear).unwrap();
     game.s
-        .become_copy(&game.t, bear_card, permanent, values)
+        .become_copy(
+            &game.t,
+            bear_card,
+            permanent,
+            values,
+            crate::facade::state::Duration::Indefinite,
+        )
         .unwrap();
     game.current();
 

@@ -183,6 +183,7 @@ fn a_copy_counts_the_mana_cost_it_copied() {
         objects: Objects::This,
         of: target(),
         except: None,
+        duration: vellum_card::Duration::Indefinite,
     };
     let mut g = game();
     let god = mine(&mut g, GOD.name);

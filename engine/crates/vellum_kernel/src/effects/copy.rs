@@ -21,7 +21,10 @@
 //!
 //! Implements: none. Stores and applies effects with copiable values supplied by the caller.
 
+use vellum_card::FaceIx;
+
 use super::{Affects, Continuous, ContinuousEffect, Effects, Kinds, Payload};
+use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::ids::SlotId;
 use crate::invariants::{At, Violation, check};
@@ -122,7 +125,9 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub(crate) fn leaving_copy(&mut self, slot: L::Slot) -> Option<Carried<L>> {
         if self.object(slot).is_token() {
-            return self.carried_copy(slot);
+            let carried = self.carried_copy(slot);
+            self.object_mut(slot).flags.set(Flag::Copy, false);
+            return carried;
         }
         let card = self.really_is(slot);
         let o = self.object_mut(slot);
@@ -162,17 +167,18 @@ impl<L: Layout> State<L> {
     }
 
     /// Makes `permanent` become a copy with the copiable values `values`, by an
-    /// effect of the card `source` (see [CR 707.2]): "When copying an object, the copy acquires
-    /// the copiable values of the original object's characteristics". It is not entering: its
-    /// counters, status and memos stay. Flip characteristics use the copy's own flipped status.
-    /// The effect lasts until the permanent leaves the battlefield and its stored values expire.
-    /// The card then uses its original definition again ([`Memo::Really`]).
+    /// effect of the card `source` lasting for `duration` (see [CR 707.2]): "When copying an
+    /// object, the copy acquires the copiable values of the original object's characteristics".
+    /// It is not entering: its counters, status and memos stay. Flip characteristics use the
+    /// copy's own flipped status. When `duration` ends, [`State::restore_faces`] restores the
+    /// permanent to its latest remaining copy effect, or to its original definition
+    /// ([`Memo::Really`]) if none remains.
     ///
-    /// A copy effect already on the permanent is ended first: it lasts as long, and the new
-    /// effect, applied after it in layer 1, replaces every value it gives (see [CR 613.2a]):
-    /// "Layer 1a: Copiable effects are applied." The new values were read with it applied, so
-    /// they keep what it gave that a copy of this permanent copies. [`Full`] if the stores
-    /// had no room.
+    /// When `duration` is [`Duration::Indefinite`], any copy effect already on the permanent is
+    /// ended first: it cannot outlast the new effect, and the new effect, applied after it in
+    /// layer 1, replaces every value it gives (see [CR 613.2a]): "Layer 1a: Copiable effects are
+    /// applied." A copy effect with a shorter duration keeps earlier copy effects on the
+    /// permanent so they show again once it ends. [`Full`] if the stores had no room.
     ///
     /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
     /// [CR 613.2a]: https://yawgatog.com/resources/magic-rules/#R6132a
@@ -184,9 +190,42 @@ impl<L: Layout> State<L> {
         source: L::Card,
         permanent: Permanent<L>,
         values: Copiable<L>,
+        duration: Duration,
     ) -> Result<(), Full> {
         let flipped = self.object(permanent.slot()).flags.has(Flag::Flipped);
-        self.set_copy(source, permanent, values.with_flipped_status(t, flipped))
+        self.set_copy(
+            source,
+            permanent,
+            values.with_flipped_status(t, flipped),
+            duration,
+        )
+    }
+
+    /// [`State::become_copy`] with a duration bound to `holder` (see CR 611.2b): starts the
+    /// copy effect and records a [`Memo::Holds`] memo on `holder`.
+    #[cold]
+    #[inline(never)]
+    pub fn become_copy_bound(
+        &mut self,
+        t: &GameTable,
+        holder: Permanent<L>,
+        source: L::Card,
+        permanent: Permanent<L>,
+        values: Copiable<L>,
+        duration: Duration,
+    ) -> Result<(), Full> {
+        debug_assert!(duration.bound_to_source());
+        let slot = permanent.slot();
+        let o = self.object(slot);
+        let flipped = o.flags.has(Flag::Flipped);
+        if o.is_token() && !o.flags.has(Flag::Copy) {
+            self.remember(slot, Memo::Really(o.card))?;
+        }
+        let values = values.with_flipped_status(t, flipped);
+        self.object_mut(slot).face = values.face_up();
+        self.flags.derived_dirty = true;
+        let copy = Continuous::Copy(permanent.into(), values);
+        self.start_bound(holder, source, copy, duration)
     }
 
     /// Records the copy after the caller determines which face its values come from.
@@ -195,17 +234,70 @@ impl<L: Layout> State<L> {
         source: L::Card,
         permanent: Permanent<L>,
         values: Copiable<L>,
+        duration: Duration,
     ) -> Result<(), Full> {
         let slot = permanent.slot();
-        let ended = self.effects.end(|e| {
-            !(matches!(e.payload, Payload::Copy(_))
-                && matches!(e.affected, Affects::Object { slot: s, .. } if s == slot))
-        });
-        debug_assert_eq!(ended.any, self.object(slot).flags.has(Flag::Copy));
+        if duration == Duration::Indefinite {
+            let ended = self.effects.end(|e| {
+                !(matches!(e.payload, Payload::Copy(_))
+                    && matches!(e.affected, Affects::Object { slot: s, .. } if s == slot))
+            });
+            debug_assert_eq!(ended.any, self.object(slot).flags.has(Flag::Copy));
+        } else {
+            let o = self.object(slot);
+            if o.is_token() && !o.flags.has(Flag::Copy) {
+                self.remember(slot, Memo::Really(o.card))?;
+            }
+        }
         self.object_mut(slot).face = values.face_up();
         self.flags.derived_dirty = true;
         let copy = Continuous::Copy(permanent.into(), values);
-        self.start_effect(source, copy, Duration::Indefinite)
+        self.start_effect(source, copy, duration)
+    }
+
+    /// Restores the card and face of each object marked as a copy whose copy effect ended:
+    /// to its latest remaining copy effect (see [CR 613.1a]: "Layer 1: Rules and effects that
+    /// modify copiable values are applied.", and see [CR 613.7]), or to the card it really is
+    /// ([`Memo::Really`]) with [`Flag::Copy`] cleared and [`Memo::Really`] dropped when no
+    /// copy effect remains. Counters, damage, tapped state and non-copy effects stay
+    /// (see [CR 707.2]: "Other effects ..., status, counters, and stickers are not copied.").
+    /// Out of line: called only when a copy effect ends.
+    ///
+    /// [CR 613.1a]: https://yawgatog.com/resources/magic-rules/#R6131a
+    /// [CR 613.7]: https://yawgatog.com/resources/magic-rules/#R6137
+    /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn restore_faces(&mut self) {
+        let mut cleared = Bitboard::<L::Slot>::EMPTY;
+        for slot in L::Slot::all() {
+            if !self.object(slot).flags.has(Flag::Copy) {
+                continue;
+            }
+            if let Some(Payload::Copy(values)) = self.effects.latest_copy(slot).map(|e| e.payload) {
+                let o = self.object_mut(slot);
+                o.card = values.card();
+                o.face = values.face_up();
+            } else {
+                let card = self.really(slot).unwrap_or_else(|| {
+                    debug_assert!(
+                        false,
+                        "a permanent whose copy effect ended with no memo of what it is"
+                    );
+                    self.object(slot).card
+                });
+                let o = self.object_mut(slot);
+                o.card = card;
+                o.face = FaceIx::FRONT;
+                o.flags.set(Flag::Copy, false);
+                cleared.insert(slot);
+            }
+        }
+        if !cleared.is_empty() {
+            let _ = self
+                .memos
+                .end(|e| !(cleared.contains(e.slot) && matches!(e.memo, Memo::Really(_))));
+        }
     }
 
     /// The card a card under a copy effect really is, which the zone move makes it again as

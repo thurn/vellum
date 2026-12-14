@@ -179,6 +179,8 @@ pub(crate) struct Ended {
     pub any: bool,
     /// One of them was an input of the layers, whose results are stale.
     pub layer_input: bool,
+    /// One of them was a copy effect, so the affected object's face may need restoring.
+    pub copy: bool,
 }
 
 impl Ended {
@@ -188,6 +190,7 @@ impl Ended {
         Ended {
             any: self.any | other.any,
             layer_input: self.layer_input | other.layer_input,
+            copy: self.copy | other.copy,
         }
     }
 }
@@ -327,6 +330,9 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     fn forget_keyed(&mut self, slot: L::Slot) {
+        self.object_mut(slot)
+            .flags
+            .set(crate::object::Flag::Copy, false);
         let done = self
             .end_held_by(slot)
             .and(self.effects.forget(slot))
@@ -347,10 +353,13 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// Keeps the state in agreement with entries that ended: the set of keyed slots, and
-    /// `derived_dirty`.
+    /// Keeps the state in agreement with entries that ended: restoring faces whose copy
+    /// effect ended, the set of keyed slots, and `derived_dirty`.
     #[inline]
     pub(crate) fn settle_ended(&mut self, done: Ended) {
+        if done.copy {
+            self.restore_faces();
+        }
         if done.any {
             self.keyed = self.store_keys();
         }

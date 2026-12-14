@@ -79,6 +79,30 @@ pub const fn create_copy_except(player: Players, of: Objects, except: ExceptIx) 
     }
 }
 
+/// [`Effect::BecomeCopy`] with no exceptions, lasting for `duration`: "[objects] becomes a copy
+/// of [of] [duration]" (Shapesharer, Mirrorweave).
+///
+/// Each permanent takes the copiable values of the one it copies ([CR 707.2]): "When copying an
+/// object, the copy acquires the copiable values of the original object's characteristics".
+/// Becoming a copy is not entering the battlefield: the permanent keeps its counters, its status
+/// and what it remembers. When `duration` ends, the permanent returns to its previous copiable
+/// values (an earlier copy effect still on it, or its own printed values) while keeping its
+/// counters, damage and non-copy effects.
+///
+/// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+pub const fn become_copy(
+    objects: Objects,
+    of: Objects,
+    duration: crate::continuous::Duration,
+) -> Effect {
+    Effect::BecomeCopy {
+        objects,
+        of,
+        except: None,
+        duration,
+    }
+}
+
 /// [`Effect::BecomeCopy`] with the exception at `except` among those the ability's face lists:
 /// "[objects] becomes a copy of [object], except ...".
 ///
@@ -99,6 +123,7 @@ pub const fn become_copy_except(objects: Objects, of: Objects, except: ExceptIx)
         objects,
         of,
         except: Some(except),
+        duration: crate::continuous::Duration::Indefinite,
     }
 }
 

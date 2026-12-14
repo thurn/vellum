@@ -525,6 +525,7 @@ impl<L: Layout> Effects<L> {
                     e.payload,
                     Payload::Layer(_) | Payload::Copy(_) | Payload::Text(_) | Payload::Mana(_)
                 );
+                done.copy |= matches!(e.payload, Payload::Copy(_));
             }
             kept
         });

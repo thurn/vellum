@@ -483,7 +483,8 @@ impl Ctx {
                 objects,
                 of,
                 except,
-            } => vec![self.become_copy(objects, of, except)],
+                duration,
+            } => vec![self.become_copy(objects, of, except, duration)],
             // Continuous effects, permissions and rule changes.
             Effect::Modify {
                 objects,

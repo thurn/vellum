@@ -10374,6 +10374,56 @@
       ]
     }
   ],
+  "Shapesharer": [
+    {
+      "published_at": "2007-10-01",
+      "hash": "f831189dcc40",
+      "covered": "Effect::BecomeCopy"
+    },
+    {
+      "published_at": "2007-10-01",
+      "hash": "373d68967ab0",
+      "scenario": [
+        "copies a creature, attacks as it, and reverts with its counters on your next turn"
+      ]
+    },
+    {
+      "published_at": "2007-10-01",
+      "hash": "8e676ee966b4",
+      "covered": "Effect::BecomeCopy"
+    },
+    {
+      "published_at": "2007-10-01",
+      "hash": "4d6eca5eacb8",
+      "covered": "Effect::BecomeCopy"
+    },
+    {
+      "published_at": "2007-10-01",
+      "hash": "85af64f8e917",
+      "covered": "Effect::BecomeCopy"
+    },
+    {
+      "published_at": "2007-10-01",
+      "hash": "bc43d1f7b1ac",
+      "scenario": [
+        "a Giant Growth from earlier in the turn still applies after becoming a copy"
+      ]
+    },
+    {
+      "published_at": "2007-10-01",
+      "hash": "ea81d2f9ca67",
+      "scenario": [
+        "a copy of a copying creature copies what that creature copies"
+      ]
+    },
+    {
+      "published_at": "2017-09-29",
+      "hash": "ff34cfcde542",
+      "scenario": [
+        "an illegal target makes the ability resolve with no effect"
+      ]
+    }
+  ],
   "Shark Typhoon": [
     {
       "published_at": "2020-04-17",

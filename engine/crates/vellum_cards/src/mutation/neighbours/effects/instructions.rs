@@ -594,11 +594,13 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             objects: which,
             of,
             except,
+            duration,
         } => {
             let copy = |objects, of| Effect::BecomeCopy {
                 objects,
                 of,
                 except,
+                duration,
             };
             for (name, which) in objects(which) {
                 add(Kind::EffectObjects, name, copy(which, of));

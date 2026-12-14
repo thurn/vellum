@@ -75,7 +75,7 @@ impl<L: Layout> State<L> {
             let knew = self.who_knows(onto.slot());
             self.remember(onto.slot(), Memo::FaceDownUnder(knew))?;
         }
-        self.set_copy(definition, onto, values)?;
+        self.set_copy(definition, onto, values, crate::store::Duration::Indefinite)?;
         if hidden {
             for k in seated_entries(self.seated(), &mut self.knowledge) {
                 k.insert(onto.slot());

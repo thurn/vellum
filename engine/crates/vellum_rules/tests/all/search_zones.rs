@@ -373,7 +373,13 @@ fn a_permanent_copying_another_has_the_name_it_copied() {
     let wolf_card = game.s.copiable(copier).record(&game.t).0;
     let permanent = game.s.permanent_at(copier).unwrap();
     game.s
-        .become_copy(&game.t, wolf_card, permanent, values)
+        .become_copy(
+            &game.t,
+            wolf_card,
+            permanent,
+            values,
+            crate::facade::state::Duration::Indefinite,
+        )
         .unwrap();
     game.current();
     activate(&mut game, device, 2, Some(other_wolf));
@@ -390,7 +396,13 @@ fn a_permanent_copying_another_has_the_name_it_copied() {
     let wolf_card = game.s.copiable(copier).record(&game.t).0;
     let permanent = game.s.permanent_at(copier).unwrap();
     game.s
-        .become_copy(&game.t, wolf_card, permanent, values)
+        .become_copy(
+            &game.t,
+            wolf_card,
+            permanent,
+            values,
+            crate::facade::state::Duration::Indefinite,
+        )
         .unwrap();
     game.current();
     activate(&mut game, device, 2, Some(bear));

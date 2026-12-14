@@ -332,7 +332,8 @@ impl<L: Layout> Run<'_, '_, L> {
                 objects,
                 of,
                 except,
-            } => continuous::become_copy_instruction(self, objects, of, except)?,
+                duration,
+            } => continuous::become_copy_instruction(self, objects, of, except, duration)?,
             Effect::AddCounters {
                 objects,
                 kind,

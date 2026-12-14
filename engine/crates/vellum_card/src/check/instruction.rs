@@ -180,6 +180,10 @@ impl Scope<'_> {
             | Effect::ChangeRule {
                 duration: Duration::WhileSource(_),
                 ..
+            }
+            | Effect::BecomeCopy {
+                duration: Duration::WhileSource(_),
+                ..
             } if matches!(
                 self.ability.kind(),
                 AbilityKind::Spell | AbilityKind::Static

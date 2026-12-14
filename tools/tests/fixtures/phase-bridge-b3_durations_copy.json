@@ -1,0 +1,484 @@
+{
+  "shapesharer": {
+    "name": "Shapesharer",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Shapeshifter"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Changeling (This card is every creature type.)\n{2}{U}: Target Shapeshifter becomes a copy of target creature until your next turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Changeling"
+    ],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "BecomeCopy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "duration": "UntilYourNextTurn"
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [
+              "Blue"
+            ],
+            "generic": 2
+          }
+        },
+        "sub_ability": null,
+        "duration": "UntilYourNextTurn",
+        "description": "{2}{U}: Target Shapeshifter becomes a copy of target creature until your next turn.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "AddAllCreatureTypes"
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": true,
+        "description": null
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "400c9fd8-c307-4b27-af6a-73e100717881",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "LRW",
+      "PLST"
+    ],
+    "rulings": [
+      {
+        "date": "2007-10-01",
+        "text": "Effects that have already applied to the targeted Shapeshifter will continue to apply to it. For example, if Giant Growth had given it +3/+3 earlier in the turn, then this ability makes it a copy of Grizzly Bears, it will be a 5/5 Grizzly Bears."
+      },
+      {
+        "date": "2007-10-01",
+        "text": "If Shapesharer itself becomes a copy of another creature, it loses both changeling and its activated ability (unless it\u2019s copying another creature with changeling and/or another Shapesharer, of course)."
+      },
+      {
+        "date": "2007-10-01",
+        "text": "If the targeted Shapeshifter becomes a copy of a face-down creature, it will become a 2/2 creature with no name, creature type, abilities, mana cost, or color. It will not become face down and thus can\u2019t be turned face up."
+      },
+      {
+        "date": "2007-10-01",
+        "text": "If the targeted Shapeshifter copies a creature that\u2019s copying a creature, it will become whatever the chosen creature is copying."
+      },
+      {
+        "date": "2007-10-01",
+        "text": "The copy effect doesn\u2019t wear off until just before your next untap step (even if an effect will cause that untap step to be skipped)."
+      },
+      {
+        "date": "2007-10-01",
+        "text": "The targeted Shapeshifter copies the printed values of the targeted creature, plus any copy effects that have been applied to it. It won\u2019t copy counters on that creature. It won\u2019t copy effects that have changed the creature\u2019s power, toughness, types, color, and so on."
+      },
+      {
+        "date": "2007-10-01",
+        "text": "This ability can cause a creature to become a copy of itself. This will usually have no visible effect."
+      },
+      {
+        "date": "2017-09-29",
+        "text": "If either target becomes an illegal target, the ability will resolve but have no effect."
+      }
+    ]
+  },
+  "mirrorweave": {
+    "name": "Mirrorweave",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "WhiteBlue",
+        "WhiteBlue"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Each other creature becomes a copy of target nonlegendary creature until end of turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "BecomeCopy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": [
+              {
+                "type": "NotSupertype",
+                "value": "Legendary"
+              }
+            ]
+          },
+          "duration": "UntilEndOfTurn"
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "Each other creature becomes a copy of target nonlegendary creature until end of turn.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": [
+      "Blue",
+      "White"
+    ],
+    "scryfall_oracle_id": "026b7221-0caf-4c8b-8c1b-e7de836797b7",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "C16",
+      "CM2",
+      "SHM"
+    ],
+    "rulings": [
+      {
+        "date": "2008-05-01",
+        "text": "As the turn ends, the other creatures revert to what they were before. If two Mirrorweaves are cast on the same turn, they\u2019ll both wear off at the same time."
+      },
+      {
+        "date": "2008-05-01",
+        "text": "Each other creature copies the printed values of the targeted creature, plus any copy effects that have been applied to that creature. They won\u2019t copy other effects that have changed the targeted creature\u2019s power, toughness, types, color, or so on. They also won\u2019t copy counters on the targeted creature (they\u2019ll each just retain the counters they already have)."
+      },
+      {
+        "date": "2008-05-01",
+        "text": "If the targeted creature is a token, each other creature copies the original characteristics of that token as stated by the effect that put it onto the battlefield. Those creatures don\u2019t become tokens."
+      },
+      {
+        "date": "2008-05-01",
+        "text": "If the targeted creature is itself copying a creature, each other creature will become whatever it\u2019s copying, as modified by that copy effect. For example, if you target a Cemetery Puca that\u2019s copying a Grizzly Bears (a 2/2 creature with no abilities), each other creature will become a Grizzly Bears with the Cemetery Puca ability."
+      },
+      {
+        "date": "2008-05-01",
+        "text": "Noncopy effects that have already applied to the other creatures will continue to apply to them. For example, if Giant Growth had given one of them +3/+3 earlier in the turn, then Mirrorweave made it a copy of Grizzly Bears, it will be a 5/5 Grizzly Bears."
+      },
+      {
+        "date": "2008-05-01",
+        "text": "This effect can cause each other creature to stop being a creature. For example, if you target an animated Mutavault (a land with an activated ability that turns it into a creature), only the printed wording will be copied \u2014 the \u201cbecomes a creature\u201d effect won\u2019t. Each other creature will become an unanimated Mutavault."
+      }
+    ]
+  },
+  "cytoshape": {
+    "name": "Cytoshape",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green",
+        "Blue"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Choose a nonlegendary creature on the battlefield. Target creature becomes a copy of that creature until end of turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Unimplemented",
+          "name": "choose",
+          "description": "Choose a nonlegendary creature on the battlefield"
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "BecomeCopy",
+            "target": {
+              "type": "ParentTarget"
+            },
+            "duration": "UntilEndOfTurn"
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Choose a nonlegendary creature on the battlefield. Target creature becomes a copy of that creature until end of turn.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "14221c18-7801-49c9-a2c8-53b8c5181d63",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DIS"
+    ],
+    "rulings": [
+      {
+        "date": "2006-05-01",
+        "text": "A creature may become a copy of itself this way. This generally won\u2019t have any visible effect."
+      },
+      {
+        "date": "2006-05-01",
+        "text": "At the end of the turn, the creature reverts to what it was before. If two Cytoshapes affect the same creature on the same turn, they\u2019ll both wear off at the same time."
+      },
+      {
+        "date": "2006-05-01",
+        "text": "Effects that have already applied to the target creature will continue to apply to it. For example, if Giant Growth had given it +3/+3 earlier in the turn, then Cytoshape makes it a copy of Grizzly Bears, it will be a 5/5 Grizzly Bears."
+      },
+      {
+        "date": "2006-05-01",
+        "text": "If the creature becomes a copy of a face-down creature, it will become a 2/2 creature with no name, creature type, abilities, mana cost, or color. It will not become face-down and thus can\u2019t be turned face up."
+      },
+      {
+        "date": "2006-05-01",
+        "text": "If the creature copies a creature that\u2019s copying a creature, it will become whatever the chosen creature is copying."
+      },
+      {
+        "date": "2006-05-01",
+        "text": "Only the creature that\u2019s becoming a copy is targeted. The creature that it will copy isn\u2019t chosen until Cytoshape resolves."
+      },
+      {
+        "date": "2006-05-01",
+        "text": "The creature copies the printed values of the chosen creature, plus any copy effects that have been applied to it. It won\u2019t copy counters on that creature. It won\u2019t copy effects that have changed the creature\u2019s power, toughness, types, color, or so on."
+      },
+      {
+        "date": "2006-05-01",
+        "text": "This effect can cause the target to stop being a creature. For example, if it becomes a copy of an animated Blinkmoth Nexus, the printed wording will be copied and it will become an unanimated Blinkmoth Nexus."
+      }
+    ]
+  },
+  "mizzium transreliquat": {
+    "name": "Mizzium Transreliquat",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "{3}: This artifact becomes a copy of target artifact until end of turn.\n{1}{U}{R}: This artifact becomes a copy of target artifact, except it has this ability.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "BecomeCopy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Artifact"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "duration": "UntilEndOfTurn"
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [],
+            "generic": 3
+          }
+        },
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "{3}: This artifact becomes a copy of target artifact until end of turn.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "BecomeCopy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Artifact"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "duration": "Permanent"
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [
+              "Blue",
+              "Red"
+            ],
+            "generic": 1
+          }
+        },
+        "sub_ability": null,
+        "duration": "Permanent",
+        "description": "{1}{U}{R}: This artifact becomes a copy of target artifact, except it has this ability.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "a1f73421-cda5-4029-9bcf-f2baee179e5c",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "GPT"
+    ],
+    "rulings": [
+      {
+        "date": "2006-02-01",
+        "text": "An artifact's \"copiable values\" are those printed on it, as modified by other copy effects, plus any values set by \"enters as\" abilities. Counters and other effects aren't copied. For example, if you copy a Gruul War Plow that's been turned into an artifact creature, the result will be just an artifact."
+      },
+      {
+        "date": "2006-02-01",
+        "text": "If you use Mizzium Transreliquat's abilities multiple times in a turn in response to one another, then each time one of those abilities resolves, it will overwrite whatever the permanent was copying. The Transreliquat will wind up as a copy of the artifact targeted by the last ability to resolve. When the turn ends, all instances of its first ability will wear off at the same time. If one of those was the last copy ability to resolve, the Transreliquat will become what it was before those abilities resolved. This will likely be either the original Mizzium Transreliquat or whatever it copied with the last instance of its second ability to resolve."
+      },
+      {
+        "date": "2006-02-01",
+        "text": "If you use the first ability, Mizzium Transreliquat loses both of its copy abilities until the effect wears off (unless it copied itself or another Mizzium Transreliquat). When it wears off, Mizzium Transreliquat loses all abilities it gained this way and goes back to being what it was before."
+      },
+      {
+        "date": "2006-02-01",
+        "text": "The results of all copy effects are copied. If Mizzium Transreliquat is copied, the copy will be a Mizzium Transreliquat after applying all copy effects currently affecting the original. For example, Copy Artifact copying a Transreliquat that's using its first ability to copy an Izzet Signet will be an Izzet Signet. The effect won't wear off at the end of the turn; rather, the Copy Artifact will remain an Izzet Signet for the rest of the game."
+      },
+      {
+        "date": "2006-02-01",
+        "text": "The second ability doesn't wear off. If you use it, Mizzium Transreliquat becomes a copy of target artifact permanently and gains the {1}{U}{R} ability. It no longer has the {3} ability (unless it copied itself or another Mizzium Transreliquat)."
+      }
+    ]
+  }
+}

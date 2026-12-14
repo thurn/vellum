@@ -229,6 +229,7 @@ impl<L: Layout> Store<L> for CounterTable<L> {
         Ended {
             any: self.rows.len() != before,
             layer_input: false,
+            copy: false,
         }
     }
 
@@ -686,6 +687,7 @@ impl<L: Layout> State<L> {
         self.settle_ended(Ended {
             any: true,
             layer_input: false,
+            copy: false,
         });
     }
 }

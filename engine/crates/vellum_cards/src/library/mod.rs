@@ -373,6 +373,11 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         names::MURK_DWELLERS,
         continuous::UNTIL_END_OF_COMBAT,
     ),
+    (
+        "continuous",
+        names::SHAPESHARER,
+        continuous::COPY_UNTIL_YOUR_NEXT_TURN,
+    ),
     ("costs", names::THIRST_FOR_DISCOVERY, costs::SCENARIOS),
     (
         "ability_costs",

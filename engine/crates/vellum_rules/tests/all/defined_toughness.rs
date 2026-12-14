@@ -229,7 +229,14 @@ fn a_copy_copies_the_definition() {
     let (card, _) = s.copiable(bear).record(&t);
     let permanent = s.permanent_at(bear).unwrap();
     let values = s.copiable(woods);
-    s.become_copy(&t, card, permanent, values).unwrap();
+    s.become_copy(
+        &t,
+        card,
+        permanent,
+        values,
+        crate::facade::state::Duration::Indefinite,
+    )
+    .unwrap();
     refresh(&t, &mut s);
     assert_eq!(pt(&s, woods), (1, 1));
     assert_eq!(pt(&s, bear), (1, 2));

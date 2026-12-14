@@ -161,8 +161,14 @@ fn a_copy_that_sets_color_omits_the_copied_devoid() {
     let with_devoid = g.s.copiable(devoid);
     let plain_card = g.s.copiable(plain).record(&g.t).0;
     let permanent = g.s.permanent_at(plain).unwrap();
-    g.s.become_copy(&g.t, plain_card, permanent, with_devoid)
-        .unwrap();
+    g.s.become_copy(
+        &g.t,
+        plain_card,
+        permanent,
+        with_devoid,
+        crate::facade::state::Duration::Indefinite,
+    )
+    .unwrap();
     g.current();
     assert!(g.s.keywords(&g.t, plain).contains(Keywords::DEVOID));
     assert_eq!(g.s.colors(&g.t, plain), Colors::NONE);
@@ -170,7 +176,14 @@ fn a_copy_that_sets_color_omits_the_copied_devoid() {
     let red = with_devoid
         .with_addition(Addition::new(plain_card, FaceIx::FRONT, ExceptIx::new(0)))
         .unwrap();
-    g.s.become_copy(&g.t, plain_card, permanent, red).unwrap();
+    g.s.become_copy(
+        &g.t,
+        plain_card,
+        permanent,
+        red,
+        crate::facade::state::Duration::Indefinite,
+    )
+    .unwrap();
     g.current();
     assert!(!g.s.keywords(&g.t, plain).contains(Keywords::DEVOID));
     assert_eq!(g.s.colors(&g.t, plain), Colors::RED);

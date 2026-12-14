@@ -207,6 +207,7 @@ static SHAPE: CardDef = card(
                 objects: nth_target(0),
                 of: nth_target(1),
                 except: None,
+                duration: vellum_card::Duration::Indefinite,
             })]),
 );
 

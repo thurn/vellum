@@ -640,3 +640,44 @@ pub const KEYWORD_LOSS: &[Scenario] = &[
             THEM.has(Zone::Graveyard, names::ARCHETYPE_OF_COURAGE, 1),
         ]),
 ];
+
+/// A copy effect with a duration ends when that duration expires, restoring the permanent's
+/// own face ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a),
+/// [CR 707.2](https://yawgatog.com/resources/magic-rules/#R7072)). Shapesharer makes itself a
+/// copy of a 3/3 until its controller's next turn, attacks as it, and is a 1/1 Shapesharer
+/// again on its controller's next turn.
+pub const COPY_UNTIL_YOUR_NEXT_TURN: &[Scenario] = &[Scenario::new(
+    "a copy effect until your next turn attacks as the copy and reverts on your next turn",
+)
+.battlefield(
+    P0,
+    &[
+        names::SHAPESHARER,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+    ],
+)
+.permanents(
+    P1,
+    &[Permanent::new(props::GREEN_WHITE_CREATURE.card).tapped()],
+)
+.library(P0, &[names::ISLAND; 3])
+.library(P1, &[names::ISLAND; 3])
+.actions(&[
+    ME.activates(names::SHAPESHARER, 0),
+    ME.targets(props::GREEN_WHITE_CREATURE.card),
+    Resolve,
+    ME.pt(props::GREEN_WHITE_CREATURE.card, 3, 3),
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(props::GREEN_WHITE_CREATURE.card),
+    advance_to(1, TurnStep::EndOfCombat),
+    THEM.life(17),
+    advance_to(2, TurnStep::BeginningOfCombat),
+    THEM.passes(),
+    THEM.answers(DecisionKind::Attacker, vellum_scenario_types::Pick::Done),
+    advance_to(3, TurnStep::PrecombatMain),
+    ME.controls(names::SHAPESHARER, 1),
+    ME.pt(names::SHAPESHARER, 1, 1),
+])];

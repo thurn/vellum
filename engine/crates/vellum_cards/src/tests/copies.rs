@@ -88,6 +88,7 @@ fn a_card_copying_a_transformed_back_face_has_mana_value_zero() {
             source,
             state.permanent_at(copy).unwrap(),
             state.copiable(original),
+            vellum_engine::state::Duration::Indefinite,
         )
         .unwrap();
     assert_eq!(
@@ -121,6 +122,7 @@ fn a_card_copying_a_transformed_back_face_has_mana_value_zero() {
             source,
             state.permanent_at(copy).unwrap(),
             state.copiable(original),
+            vellum_engine::state::Duration::Indefinite,
         )
         .unwrap();
     assert_eq!(state.mana_value(&table, copy), 0);

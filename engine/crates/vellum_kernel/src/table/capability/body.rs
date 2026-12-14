@@ -147,12 +147,17 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         | Effect::ChangeText {
             duration: vellum_card::Duration::WhileControlled,
             ..
+        }
+        | Effect::BecomeCopy {
+            duration: vellum_card::Duration::WhileControlled,
+            ..
         } = instruction
         {
             walked.set(walked.get() | Capability::BoundDurations.bit());
         } else if let Effect::Modify { duration, .. }
         | Effect::ChangeText { duration, .. }
-        | Effect::ChangeRule { duration, .. } = instruction
+        | Effect::ChangeRule { duration, .. }
+        | Effect::BecomeCopy { duration, .. } = instruction
             && matches!(
                 duration,
                 vellum_card::Duration::WhileSource(_) | vellum_card::Duration::EndOfCombat

@@ -413,11 +413,13 @@ pub enum Effect {
         /// ([`crate::Face::excepts`]), or none for exact copies.
         except: Option<ExceptIx>,
     },
-    /// "[Objects] become a copy of [of]" ([`super::build::become_copy_except`]).
+    /// "[Objects] become a copy of [of]" ([`super::build::become_copy`],
+    /// [`super::build::become_copy_except`]).
     BecomeCopy {
         objects: Objects,
         of: Objects,
         except: Option<ExceptIx>,
+        duration: Duration,
     },
     /// A mutating creature spell merges with [objects], its target ([CR 702.140c]): "it merges
     /// with the target creature ... The spell's controller chooses whether the spell is put on

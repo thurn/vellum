@@ -729,10 +729,21 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     objects: Objects,
     of: Objects,
     except: Option<ExceptIx>,
+    duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Full> {
     let mut originals = run.permanents(of);
     let Some(original) = run.state().next_permanent(&mut originals) else {
         return Ok(Outcome::NOTHING);
+    };
+    let duration = lasting(duration, run.resolution().entry.controller());
+    let holder = if duration.bound_to_source() {
+        let (game, resolution) = run.resolving();
+        let Some(source) = bound::bound_source(game, resolution, duration) else {
+            return Ok(Outcome::NOTHING);
+        };
+        Some(source)
+    } else {
+        None
     };
     let mut values = run.state().copiable(original.slot());
     // An X/X token's size is one of its copiable values, so a copy of it has its X.
@@ -750,7 +761,13 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     let mut became = Bitboard::EMPTY;
     while let Some(copy) = run.state().next_permanent(&mut copies) {
         let game = run.game();
-        game.state.become_copy(game.table, source, copy, values)?;
+        if let Some(holder) = holder {
+            game.state
+                .become_copy_bound(game.table, holder, source, copy, values, duration)?;
+        } else {
+            game.state
+                .become_copy(game.table, source, copy, values, duration)?;
+        }
         if !vellum_kernel::Number::is_zero(x) {
             game.state.take_x(copy.slot(), x)?;
         }

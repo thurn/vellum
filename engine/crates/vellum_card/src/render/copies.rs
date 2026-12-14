@@ -208,12 +208,13 @@ impl Ctx {
         }
     }
 
-    /// "[Objects] become a copy of [of], except ..." (CR 707.2, CR 707.9).
+    /// "[Objects] become a copy of [of][duration][, except ...]" (CR 707.2, CR 707.9).
     pub(super) fn become_copy(
         &mut self,
         objects: Objects,
         of: Objects,
         except: Option<ExceptIx>,
+        duration: crate::continuous::Duration,
     ) -> String {
         let plural = self.is_plural(objects);
         let subject = self.objects(objects);
@@ -230,9 +231,10 @@ impl Ctx {
         } else {
             format!(", except {}", excepted.join(" and "))
         };
+        let duration = super::words::duration_suffix(duration, &self.this);
         let verb = if plural { "become" } else { "becomes" };
         self.plural = plural;
-        format!("{subject} {verb} a copy of {of}{except}")
+        format!("{subject} {verb} a copy of {of}{duration}{except}")
     }
 
     /// "You may have this creature enter as a copy of any creature on the battlefield,
