@@ -3,12 +3,13 @@
 //! player has not seen, which it must not prove; and the champion with the `prove` option
 //! following a proven pile to its win.
 
-use vellum_card_names::decks::LEGACY_DOOMSDAY;
+use vellum_card_names::decks::{ELDRAZI_AGGRO, ELDRAZI_AGGRO_SIDEBOARD, LEGACY_DOOMSDAY};
 use vellum_cards::CARDS;
 use vellum_cards::names::*;
+use vellum_engine::ids::{CardId, CardIx};
 use vellum_engine::{
-    Choice, Counts, Decision, GameTable, Opt, Outcome, Replay, Scratch, State, Step, apply, next,
-    observe,
+    Choice, Counts, Decision, Format, GameTable, Opt, Outcome, Replay, Scratch, State, Step, apply,
+    next, observe,
 };
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_search::prove::{Proof, ProveSettings, Prover, find};
@@ -219,4 +220,38 @@ fn the_champion_with_prove_follows_its_plan_to_the_win() {
         }
     }
     panic!("no end to the game");
+
+/// Two Eldrazi aggro decks win only by damage, so their table has no win goal and its games
+/// never run the prover above `LETHAL_WATCH` life.
+#[test]
+fn a_table_that_wins_only_by_damage_has_no_win_goal() {
+    let t = GameTable::with_sideboards(
+        Format::CONSTRUCTED,
+        &CARDS,
+        [ELDRAZI_AGGRO, ELDRAZI_AGGRO],
+        [ELDRAZI_AGGRO_SIDEBOARD, ELDRAZI_AGGRO_SIDEBOARD],
+    )
+    .unwrap();
+    assert!(!t.has_win_goal());
+}
+
+/// Thassa's Oracle wins on devotion against the library's size, so the Doomsday table has a
+/// win goal, and a card that changes more of what it reads ranks above one that changes less.
+#[test]
+fn a_table_with_a_win_ranks_cards_by_what_they_change() {
+    let t = GameTable::new(
+        Format::CONSTRUCTED,
+        &CARDS,
+        [LEGACY_DOOMSDAY, LEGACY_DOOMSDAY],
+    )
+    .unwrap();
+    assert!(t.has_win_goal());
+    let relevance = |card: &str| {
+        let i = (0..t.len())
+            .map(CardIx::from_index)
+            .find(|&i| t.def(i).name == card)
+            .expect("in the table");
+        t.relevance(i)
+    };
+    assert!(relevance(BRAINSTORM) > relevance(DARK_RITUAL));
 }
