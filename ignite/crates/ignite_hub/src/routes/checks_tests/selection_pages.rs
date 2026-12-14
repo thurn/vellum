@@ -57,3 +57,32 @@ fn selection_pages_distinguish_an_empty_partition_from_a_replaced_snapshot() {
     let next: TipSelectionSummary = serde_json::from_value(reply).unwrap();
     assert_ne!(first.snapshot, next.snapshot);
 }
+
+#[test]
+fn tip_budget_accepts_linux_macos_and_windows_platforms() {
+    let hub = TestHub::start("tip-budget-platforms");
+    for platform in ["macos", "windows", "linux"] {
+        let query = format!("/tips/budget?commit=abcd&platform={platform}");
+        assert_eq!(hub.send("GET", &query, None, false), (200, Value::Null));
+        let plan = json!({
+            "commit": "abcd",
+            "platform": platform,
+            "after": [],
+        });
+        assert_eq!(
+            hub.send("POST", "/tips/budget", Some(&plan), true),
+            (200, json!(true))
+        );
+        assert_eq!(hub.send("GET", &query, None, false), (200, plan));
+    }
+    assert_eq!(
+        hub.send(
+            "GET",
+            "/tips/budget?commit=abcd&platform=plan9",
+            None,
+            false
+        )
+        .0,
+        400
+    );
+}

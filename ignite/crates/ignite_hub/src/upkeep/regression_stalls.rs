@@ -475,6 +475,7 @@ fn on_unavailable_platforms_only(
     Ok(platforms.iter().all(|platform| match platform.as_deref() {
         Some("macos") => unavailable.contains(&Os::Macos),
         Some("windows") => unavailable.contains(&Os::Windows),
+        Some("linux") => unavailable.contains(&Os::Linux),
         _ => false,
     }))
 }

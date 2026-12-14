@@ -258,6 +258,7 @@ fn tip_budget(conn: &mut Connection, request: &Request) -> Result<Response, Resp
         let platform = match request.param("platform") {
             Some("macos") => ignite_core::config::Os::Macos,
             Some("windows") => ignite_core::config::Os::Windows,
+            Some("linux") => ignite_core::config::Os::Linux,
             _ => return Err(failure(400, "a platform is required")),
         };
         let plan =
