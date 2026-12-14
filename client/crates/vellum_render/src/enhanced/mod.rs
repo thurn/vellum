@@ -67,7 +67,7 @@ pub(crate) struct Lit {
     shade: [f32; 4],
     /// A flash on the table, in table coordinates and linear RGB.
     flash: [[f32; 4]; 2],
-    sights: [f32; 4],
+    angles: [f32; 4],
     mirror: [[f32; 4]; 3],
 }
 
@@ -83,12 +83,13 @@ impl Lit {
         let lights = light::lights(frame, tuning);
         let key = tuning.shadow.toward_light();
         Self {
-            light_view_projection: shadow::light_view_projection(frame, key).to_cols_array(),
+            light_view_projection: shadow::light_view_projection(frame, key, floor.is_some())
+                .to_cols_array(),
             key: lights.key.to_array(),
             eye: lights.eye.to_array(),
             fill: lights.fill.to_array(),
             shade,
-            sights: floor.map_or([0.0; 4], |_| observatory::sights(frame, shade[1])),
+            angles: floor.map_or([0.0; 4], |_| observatory::angles(frame)),
             mirror: floor.map_or([[0.; 4]; 3], |_| observatory::mirror(frame)),
             flash: floor.map_or([[0.0; 4]; 2], |_| observatory::flash(frame)),
         }
@@ -310,24 +311,17 @@ impl Enhanced {
             pass.set_bind_group(1, group, &[]);
             count::begin(counter, &mut pass);
             if let Some(scene) = self.observatory.as_ref().filter(|_| instrument) {
-                let faces =
-                    observatory::held(draws.frame).map_or(0, |draw| draw.texture_array() as usize);
-                pass.set_bind_group(0, &draws.slot.bind_groups[faces], &[]);
+                pass.set_bind_group(0, &draws.slot.bind_groups[0], &[]);
                 pass.set_viewport(0.0, 0.0, draws.width as f32, draws.height as f32, 0.5, 1.0);
                 scene.draw(&mut pass, false);
-                draw_calls += 1;
+                draw_calls += 2;
             }
-            let pipelines = self
-                .observatory
-                .as_ref()
-                .filter(|_| instrument)
-                .map_or(&self.pipelines, |scene| &scene.cards);
             draw_calls += draws.record_with(&mut pass, |run| {
                 (!run.pass.is_layer()).then(|| {
                     if run.vfx {
                         self.vfx.pipeline(run.pass)
                     } else {
-                        &pipelines[run.pass as usize]
+                        &self.pipelines[run.pass as usize]
                     }
                 })
             });

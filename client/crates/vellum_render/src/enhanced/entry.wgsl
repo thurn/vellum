@@ -17,8 +17,8 @@ struct Lit {
     shade: vec4<f32>,
     flash: vec4<f32>,
     flash_color: vec4<f32>,
-    // Distances to the left and right sights, the crescent x and ambient seconds.
-    sights: vec4<f32>,
+    // The driving wheel and balance angles in radians.
+    angles: vec4<f32>,
     held: vec4<f32>,
     across: vec4<f32>,
     along: vec4<f32>,

@@ -301,50 +301,23 @@ fn observatory_receives_card_shadows_and_leaves_baseline_unchanged() {
     assert!(darkening(shaded, open) > 0.1, "{shaded:?} over {open:?}");
     assert_eq!(held.at(130, 130), empty.at(130, 130));
 
-    // The raised card intercepts the light that forms the crescent.
-    let moon = Vec2::new(-70.5, 0.5);
-    let blocker = small_card((moon - shadow).extend(20.0));
-    let eclipse = draw(&mut renderer, Tier::Enhanced, &[blocker, floor]);
-    let lit = empty.at(29, 99);
-    let dark = eclipse.at(29, 99);
-    assert!(lit[2] > 145 && dark[2] < 100, "{lit:?} to {dark:?}");
-
-    // A shared pile can occupy the whole left margin. Check both the
-    // face and the slate beside it, where the bezel would otherwise rise.
-    let resting = small_card(Vec3::new(-94.0, -7.0, 0.0));
-    let covered = draw(&mut renderer, Tier::Enhanced, &[resting, floor]);
-    let paper = draw(&mut renderer, Tier::Enhanced, &[resting]);
-    let lens = empty.at(17, 102);
-    assert!(lens[2] > lens[0], "{lens:?}");
-    assert!(super::enhanced::within(
-        covered.at(6, 107),
-        paper.at(6, 107),
-        18
-    ));
-    // Moving the pile inboard exposes the left carriage again.
-    let open_again = draw(
-        &mut renderer,
-        Tier::Enhanced,
-        &[small_card(Vec3::new(-53., -7., 0.)), floor],
-    );
-    assert_eq!(open_again.at(17, 102), lens);
-    // The top of the bezel is only a few pixels wide at this resolution.
-    let brightest = |picture: &Picture| {
-        (93..99)
-            .flat_map(|y| (12..22).map(move |x| picture.at(x, y)[0]))
-            .max()
-            .unwrap()
-    };
-    let bezel = brightest(&empty);
-    let slate = brightest(&covered);
-    assert!(bezel > slate.saturating_add(30), "{bezel} to {slate}");
-    assert_eq!(empty.at(183, 98), covered.at(183, 98));
+    // A shared library can sit over the glass. The card should be just as
+    // visible there, and the wheel and rim beside it must stay put.
+    let pile = small_card(Vec3::new(-94.0, -7.0, 0.0));
+    let covered = draw(&mut renderer, Tier::Enhanced, &[pile, floor]);
+    let paper = draw(&mut renderer, Tier::Enhanced, &[pile]);
+    assert_eq!(covered.at(6, 107), paper.at(6, 107));
+    for x in 14..39 {
+        for y in 68..131 {
+            assert_eq!(empty.at(x, y), covered.at(x, y), "plate moved at {x},{y}");
+        }
+    }
 }
 
 // The four-millimetre sprite and its bloom cannot reach the sample on the
-// slate. Only light from the burst can change the color that far away.
+// dial. Only light from the burst can change the color that far away.
 #[test]
-fn a_flash_lights_the_slate_outside_its_sprite() {
+fn a_flash_lights_the_dial_outside_its_sprite() {
     let mut renderer = enhanced();
     renderer.enable_observatory();
     let floor = (
@@ -366,10 +339,11 @@ fn a_flash_lights_the_slate_outside_its_sprite() {
     assert_eq!(&before[1..], &during[1..]);
 }
 
-// A transparent ambient quad supplies only a clock. Sweep the roof over a
-// stationary card and bare slate, then rewind to the identical frame.
+// A transparent ambient quad supplies only a clock. The right balance
+// swings throughout the beat. The left train advances once at its midpoint.
+// Both must leave the paper and the dial undisturbed.
 #[test]
-fn the_roof_crosses_paper_and_slate_on_the_same_clock() {
+fn the_train_advances_as_the_balance_crosses_centre() {
     let mut renderer = enhanced();
     renderer.enable_observatory();
     let mut at = |seconds| {
@@ -379,7 +353,10 @@ fn the_roof_crosses_paper_and_slate_on_the_same_clock() {
             kit_frame::frame::Vfx::Ambient,
             [seconds, 0., 0., 1.],
         );
-        let floor = Draw::tabletop(Affine3A::from_scale(Vec3::splat(8.)), [255; 4]);
+        let floor = Draw::tabletop(
+            Affine3A::from_translation(Vec3::new(0., 0., -0.5)),
+            [255; 4],
+        );
         draw(
             &mut renderer,
             Tier::Enhanced,
@@ -391,44 +368,47 @@ fn the_roof_crosses_paper_and_slate_on_the_same_clock() {
         )
     };
     let start = at(0.);
-    let later = at(1.25);
+    let winding = at(0.6);
+    let released = at(1.4);
+    let rest = at(2.);
     assert_eq!(start.pixels, at(0.).pixels);
-    for region in [75..125, 135..165, 10..24] {
-        let changes = region
-            .clone()
+    let changes = |a: &Picture, b: &Picture, region: std::ops::Range<u32>| {
+        region
             .flat_map(|x| (65..135).map(move |y| (x, y)))
-            .filter(|&(x, y)| !super::enhanced::within(start.at(x, y), later.at(x, y), 15))
-            .count();
-        assert!(changes > 50, "{changes} pixels changed in {region:?}");
-    }
+            .filter(|&(x, y)| !super::enhanced::within(a.at(x, y), b.at(x, y), 4))
+            .count()
+    };
+    assert_eq!(changes(&start, &winding, 0..34), 0);
+    assert!(changes(&start, &winding, 166..200) > 50);
+    assert!(changes(&winding, &released, 0..34) > 50);
+    assert_eq!(changes(&released, &rest, 0..34), 0);
+    assert_eq!(changes(&start, &rest, 45..155), 0);
 }
 
 #[test]
-fn only_a_held_card_lights_and_reflects_in_the_instrument() {
+fn the_glass_reflects_a_held_edge_without_revealing_the_face() {
     let mut renderer = enhanced();
     renderer.enable_observatory();
     let mut render = |band, face| {
-        let floor = Draw::tabletop(Affine3A::from_scale(Vec3::splat(8.)), [255; 4]);
+        let floor = Draw::tabletop(
+            Affine3A::from_translation(Vec3::new(0., 0., -0.5)),
+            [255; 4],
+        );
         draw(
             &mut renderer,
             Tier::Enhanced,
             &[
                 (Band::Opaque, floor),
-                (band, card(Vec3::new(-42., 0., 24.), face, [255; 4])),
+                (band, card(Vec3::new(0., 0., 24.), face, [255; 4])),
             ],
         )
     };
     let preview = render(Band::LayerCards, 1);
     let held = render(Band::Dragged, 1);
     let other = render(Band::Dragged, 2);
-    // Below the card's bottom edge, outside the shadow.
-    let open = preview.at(56, 161);
-    let lit = held.at(56, 161);
-    assert!(lit[2] > open[2] + 15, "{open:?} to {lit:?}");
-    // Changing only the face changes the reflected image in the brass or glass.
-    assert!((12..24).any(|x| (94..108).any(|y| !super::enhanced::within(
-        held.at(x, y),
-        other.at(x, y),
-        6
-    ))));
+    // Above the card, clear of its cast shadow.
+    let open = preview.at(100, 54);
+    let reflection = held.at(100, 54);
+    assert!(reflection[2] > open[2] + 5, "{open:?} to {reflection:?}");
+    assert_eq!(reflection, other.at(100, 54));
 }

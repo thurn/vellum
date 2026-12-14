@@ -1,376 +1,397 @@
-//! A continuous slate slab and the two ends of a transit instrument.
-//! Each sight faces inwards. Its local x increases towards the edge of the screen.
-use std::f32::consts::TAU;
+//! The dial, train and balance below one flat crystal. Heights are measured
+//! from the underside of the crystal. Only the crystal touches the cards.
+use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use glam::{Vec3, vec3};
 
-const SLATE: f32 = 0.0;
-const BRASS: f32 = 1.0;
-const BRONZE: f32 = 2.0;
-const ENAMEL: f32 = 3.0;
-const GLASS: f32 = 4.0;
-const GOLD: f32 = 5.0;
+// The material numbers match the finishes in observatory.wgsl.
+const DIAL: f32 = 0.;
+const BRASS: f32 = 1.;
+const GOLD: f32 = 2.;
+const BRONZE: f32 = 3.;
+const STEEL: f32 = 4.;
+const RUBY: f32 = 5.;
+const BED: f32 = 6.;
+const INDEX: f32 = 7.;
+const GLASS: f32 = 8.;
+const CASE: f32 = 520.;
+const OPENING: f32 = 186.;
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 pub(super) struct Vertex {
     position: [f32; 3],
     normal: [f32; 3],
-    // Material and side of the table.
+    // The finish and the fraction of the balance's swing at this vertex.
     surface: [f32; 2],
-    // Pivot in the plane and angular speed relative to the large wheel.
+    // The bearing's coordinates and the signed ratio to the driving wheel.
     joint: [f32; 3],
 }
 
-struct Table {
+#[derive(Default)]
+struct Movement {
     vertices: Vec<Vertex>,
-    side: f32,
     joint: [f32; 3],
+    swing: f32,
 }
 
-impl Table {
-    fn quad(&mut self, points: [Vec3; 4], normals: [Vec3; 4], material: f32) {
+fn ray(angle: f32) -> Vec3 {
+    let (s, c) = angle.sin_cos();
+    vec3(c, s, 0.)
+}
+
+impl Movement {
+    fn quad(&mut self, points: [Vec3; 4], normals: [Vec3; 4], finish: f32) {
         let vertices = std::array::from_fn::<_, 4, _>(|i| Vertex {
             position: points[i].to_array(),
             normal: normals[i].to_array(),
-            surface: [material, self.side],
+            surface: [finish, self.swing],
             joint: self.joint,
         });
         self.vertices
             .extend([0, 1, 2, 0, 2, 3].map(|i| vertices[i]));
     }
 
-    // Sweep the stepped stone and its metal trim along a pair of curved shoulders.
-    fn shoulder(&mut self, end: f32) {
-        let section = [
-            (-11.0, 0.0, ENAMEL),
-            (-11.0, 2.0, BRONZE),
-            (-9.0, 3.2, BRASS),
-            (-7.0, 3.2, ENAMEL),
-            (-6.0, 5.0, ENAMEL),
-            (-3.0, 7.5, ENAMEL),
-            (1.0, 7.5, GOLD),
-            (1.8, 7.5, ENAMEL),
-            (4.0, 7.5, BRONZE),
-            (4.0, 9.0, GOLD),
-            (5.4, 10.0, BRASS),
-            (8.5, 10.0, BRONZE),
-            (9.5, 9.0, ENAMEL),
-            (12.0, 9.0, ENAMEL),
-            (14.0, 12.0, ENAMEL),
-            (24.0, 12.0, BRASS),
-            (25.0, 12.0, ENAMEL),
-            (28.0, 12.0, ENAMEL),
-            (30.0, 14.0, ENAMEL),
-            (100.0, 14.0, ENAMEL),
-        ];
-        let outline = [
-            (0., 0.),
-            (0., 15.),
-            (5., 25.),
-            (17., 30.),
-            (22., 42.),
-            (47., 46.),
-            (52., 53.),
-            (54., 64.),
-            (56., 79.),
-            (64., 104.),
-            (90., 120.),
-        ];
-        for path in outline.windows(2) {
-            for step in section.windows(2) {
-                let point =
-                    |i: usize, j: usize| vec3(path[i].0 + step[j].0, end * path[i].1, step[j].1);
-                let a = point(0, 0);
-                let b = point(0, 1);
-                let c = point(1, 1);
-                let normal = (b - a).cross(c - a).normalize() * end;
-                self.quad([a, b, c, point(1, 0)], [normal; 4], step[0].2);
+    fn panel(&mut self, left: f32, right: f32, low: f32, high: f32, z: f32, finish: f32) {
+        self.quad(
+            [
+                vec3(left, low, z),
+                vec3(right, low, z),
+                vec3(right, high, z),
+                vec3(left, high, z),
+            ],
+            [Vec3::Z; 4],
+            finish,
+        );
+    }
+
+    // Revolve a section from its outer edge inward. Each entry names the
+    // radius, height and material of the strip leading to the next entry.
+    fn turn(&mut self, center: Vec3, steps: i32, section: &[(f32, f32, f32)]) {
+        let direction = |i: i32| ray(i as f32 * TAU / steps as f32);
+        for i in 0..steps {
+            let a = direction(i);
+            let b = direction(i + 1);
+            for pair in section.windows(2) {
+                let (r, z, finish) = pair[0];
+                let (q, h, _) = pair[1];
+                let at = |u: Vec3, radius: f32, height: f32| center + u * radius + Vec3::Z * height;
+                let normal = |u: Vec3| (u * (h - z) + Vec3::Z * (r - q)).normalize();
+                self.quad(
+                    [at(a, r, z), at(b, r, z), at(b, q, h), at(a, q, h)],
+                    [normal(a), normal(b), normal(b), normal(a)],
+                    finish,
+                );
             }
         }
     }
 
-    // Recess the train in a brass-lined slot. The slate shader cuts the
-    // same capsule out of the slab, leaving a flush lip around the opening.
-    fn gearbox(&mut self, end: f32) {
-        let section = [
-            (42., 0.25, BRONZE),
-            (41., 0.4, GOLD),
-            (39., 0.4, BRASS),
-            (37., -1., BRONZE),
-            (37., -17., ENAMEL),
-            (0., -17., ENAMEL),
+    // A milled bar with tapered ends, a raised centre and two bright bevels.
+    fn bridge(&mut self, a: Vec3, b: Vec3, widths: [f32; 2], finish: f32) {
+        let side = (b - a).cross(Vec3::Z).normalize();
+        let profile = [
+            (-1., -3.5, BRONZE),
+            (-1., -0.9, GOLD),
+            (-0.76, 0., finish),
+            (0.76, 0., GOLD),
+            (1., -0.9, BRONZE),
+            (1., -3.5, BRONZE),
         ];
-        for i in 0..66 {
-            let radial = |k: i32| {
-                let top = k > 32;
-                let angle = (k - i32::from(top)) as f32 * TAU / 64.;
-                let center = vec3(-7., end * if top { 82. } else { 130. }, 0.);
-                (center, vec3(angle.cos(), end * angle.sin(), 0.))
+        for pair in profile.windows(2) {
+            let point = |base: Vec3, width: f32, i: usize| {
+                base + side * (width * pair[i].0) + Vec3::Z * pair[i].1
             };
-            let (a, u) = radial(i);
-            let (b, v) = radial((i + 1) % 66);
-            for pair in section.windows(2) {
-                let (r, z, material) = pair[0];
-                let (q, h, _) = pair[1];
-                let normal = |d: Vec3| (d * (h - z) + Vec3::Z * (r - q)).normalize();
-                let at = |p: Vec3, d: Vec3, radius, height| p + d * radius + Vec3::Z * height;
+            let p = point(a, widths[0], 0);
+            let q = point(a, widths[0], 1);
+            let r = point(b, widths[1], 1);
+            let n = (q - p).cross(r - p).normalize();
+            self.quad([p, q, r, point(b, widths[1], 0)], [n; 4], pair[0].2);
+        }
+    }
+
+    fn screw(&mut self, p: Vec3, r: f32, angle: f32) {
+        self.turn(
+            p,
+            16,
+            &[
+                (r, -1.5, BRONZE),
+                (r, 0., GOLD),
+                (r * 0.75, 0.65, STEEL),
+                (0., 0.65, STEEL),
+            ],
+        );
+        let u = ray(angle) * r * 0.68;
+        let v = Vec3::Z.cross(u) * 0.16;
+        let c = p + Vec3::Z * 0.7;
+        self.quad(
+            [c - u - v, c + u - v, c + u + v, c - u + v],
+            [Vec3::Z; 4],
+            BED,
+        );
+    }
+
+    fn jewel(&mut self, p: Vec3) {
+        self.turn(
+            p,
+            48,
+            &[
+                (15., -13., BRONZE),
+                (15., -2., BRASS),
+                (13., -0.5, GOLD),
+                (12., -0.5, STEEL),
+                (10., -0.5, GOLD),
+                (8., 0.5, BRONZE),
+                (7., 0., RUBY),
+                (5., 1.5, RUBY),
+                (2., 2.1, RUBY),
+                (0., 2.2, RUBY),
+            ],
+        );
+    }
+
+    fn dial(&mut self) {
+        self.panel(-1600., 1600., -5000., 5000., -38., BED);
+        // Cut the two inspection ports into the plate in geometry so their
+        // rims cast shadows on the works. The plate ends behind the bezel.
+        self.panel(-1600., 1600., OPENING, 5000., -1., DIAL);
+        self.panel(-1600., 1600., -5000., -OPENING, -1., DIAL);
+        let edge = |i: i32| ray(PI * i as f32 / 128. - FRAC_PI_2) * OPENING;
+        for i in 0..128 {
+            let a = edge(i);
+            let b = edge(i + 1);
+            let at = |s: f32, v: Vec3| vec3(s * (CASE - v.x), v.y, -1.);
+            self.quad(
+                [at(-1., a), at(1., a), at(1., b), at(-1., b)],
+                [Vec3::Z; 4],
+                DIAL,
+            );
+            for side in [-1., 1.] {
+                let outer = |v: Vec3| vec3(side * (CASE + v.x), v.y, -1.);
+                let end = |v: Vec3| vec3(side * 1600., v.y, -1.);
+                self.quad([outer(a), end(a), end(b), outer(b)], [Vec3::Z; 4], DIAL);
+            }
+        }
+        for side in [-1., 1.] {
+            let c = Vec3::X * (CASE * side);
+            self.turn(
+                c,
+                256,
+                &[
+                    (188., -1.3, BRASS),
+                    (186., -0.6, GOLD),
+                    (185., -0.4, BRONZE),
+                    (182., -2., INDEX),
+                    (173., -2., GOLD),
+                    (172., -1., BRASS),
+                    (170., -1., GOLD),
+                    (168., -3., BRONZE),
+                    (168., -10., BRASS),
+                    (166., -12., STEEL),
+                    (166., -38., BED),
+                ],
+            );
+            for i in 0..12 {
+                let angle = (i as f32 + 0.5) * TAU / 12.;
+                self.screw(c + ray(angle) * 177.5 - Vec3::Z * 1.7, 2.8, angle);
+            }
+        }
+    }
+
+    // All three wheels use the same pitch. The pinions start half a pitch
+    // ahead, so each tooth on the driving wheel enters a gap on its neighbour.
+    fn gear(&mut self, center: Vec3, teeth: i32, arms: i32) {
+        let radius = teeth as f32 * 0.74;
+        let drive = teeth == 100;
+        self.joint = [
+            center.x,
+            center.y,
+            if drive { 1. } else { -100. / teeth as f32 },
+        ];
+        let pitch = TAU / teeth as f32;
+        let phase = if drive { 0. } else { 0.5 };
+        let contact = if center.y >= 0. {
+            -FRAC_PI_2
+        } else {
+            FRAC_PI_2
+        };
+        let direction = |t: f32| ray(contact + (phase + t) * pitch);
+        let profile = [
+            (-0.5, -1.8),
+            (-0.31, -1.8),
+            (-0.14, 1.45),
+            (0.14, 1.45),
+            (0.31, -1.8),
+            (0.5, -1.8),
+        ];
+        for i in 0..teeth {
+            for pair in profile.windows(2) {
+                let u = direction(i as f32 + pair[0].0);
+                let v = direction(i as f32 + pair[1].0);
+                let a = center + u * (radius + pair[0].1);
+                let b = center + v * (radius + pair[1].1);
+                let n = (b - a).cross(Vec3::Z).normalize();
+                let down = Vec3::Z * 5.;
+                self.quad([a, b, b - down, a - down], [n; 4], BRONZE);
+                let c = b - v * 0.6 + Vec3::Z * 0.6;
+                let d = a - u * 0.6 + Vec3::Z * 0.6;
+                self.quad([a, b, c, d], [(n + Vec3::Z).normalize(); 4], GOLD);
                 self.quad(
-                    [
-                        at(a, u, r, z),
-                        at(b, v, r, z),
-                        at(b, v, q, h),
-                        at(a, u, q, h),
-                    ],
-                    [normal(u), normal(v), normal(v), normal(u)],
-                    material,
+                    [d, c, center + v * (radius - 4.), center + u * (radius - 4.)],
+                    [Vec3::Z; 4],
+                    BRASS,
                 );
             }
         }
-        self.bridge(end);
-        self.wheel(end * 82., 32, end);
-        self.wheel(end * 130., 16, -2. * end);
+        let inner = radius * 0.78 - 1.;
+        self.turn(
+            center,
+            teeth * 2,
+            &[
+                (radius - 3., -5., BRASS),
+                (radius - 3., 0., GOLD),
+                (radius - 4., 1., BRASS),
+                (inner + 2., 1., GOLD),
+                (inner, 0., BRONZE),
+                (inner, -5., BED),
+            ],
+        );
+        for i in 0..arms {
+            let angle = i as f32 * TAU / arms as f32;
+            let spoke = ray(angle);
+            self.bridge(
+                center + spoke * 5.,
+                center + spoke * (inner + 1.),
+                [5., 2.2],
+                BRASS,
+            );
+            if drive {
+                // Forks brace the thin wheel at its rim.
+                for side in [-1., 1.] {
+                    self.bridge(
+                        center + spoke * 38.,
+                        center + ray(angle + side * 0.21) * (inner + 1.),
+                        [2., 3.],
+                        BRASS,
+                    );
+                }
+                self.screw(center + spoke * (inner + 6.) + Vec3::Z, 2.3, angle);
+            }
+        }
+        self.turn(
+            center,
+            48,
+            &[
+                (11., -6., BRASS),
+                (11., 1., GOLD),
+                (8., 2., STEEL),
+                (0., 2., BED),
+            ],
+        );
         self.joint = [0.; 3];
     }
 
-    // A tapered bridge carries the wheel bearing back to the telescope.
-    // Its underside clears the teeth even as the wheels advance.
-    fn bridge(&mut self, end: f32) {
-        let sections = [
-            (14., 15., 8.),
-            (29., 11., 7.),
-            (43., 10., 7.),
-            (48., 6., 6.),
-            (71., 4., 5.),
-            (77., 8., 5.),
-            (85., 8., 5.),
-            (90., 3., 4.),
-        ];
-        let profile = [
-            (-1., -4., BRONZE),
-            (-1., -1., GOLD),
-            (-0.75, 0., BRASS),
-            (-0.36, 0., ENAMEL),
-            (0.36, 0., BRASS),
-            (0.75, 0., GOLD),
-            (1., -1., BRONZE),
-            (1., -4., BRONZE),
-            (-1., -4., BRONZE),
-        ];
-        for path in sections.windows(2) {
-            for step in profile.windows(2) {
-                let point = |i: usize, j: usize| {
-                    vec3(
-                        -7. + path[i].1 * step[j].0,
-                        end * path[i].0,
-                        path[i].2 + step[j].1,
-                    )
-                };
-                let a = point(0, 0);
-                let b = point(0, 1);
-                let c = point(1, 1);
-                let n = (b - a).cross(c - a).normalize() * end;
-                self.quad([a, b, c, point(1, 0)], [n; 4], step[0].2);
-            }
-        }
-        let center = vec3(-7., 82. * end, 0.);
-        for i in 0..24 {
-            let radial = |k: i32| {
-                let angle = TAU * k as f32 / 24.;
-                vec3(angle.cos(), angle.sin(), 0.)
-            };
-            let a = radial(i);
-            let b = radial(i + 1);
-            let section = [
-                (3., -5., BRONZE),
-                (3., 5., BRASS),
-                (7., 5., GOLD),
-                (6., 7., BRONZE),
-                (4., 7., GLASS),
-                (0., 8., GLASS),
-            ];
-            for step in section.windows(2) {
-                let at = |d: Vec3, k: usize| center + d * step[k].0 + Vec3::Z * step[k].1;
-                let normal = |d: Vec3| {
-                    (d * (step[1].1 - step[0].1) + Vec3::Z * (step[0].0 - step[1].0)).normalize()
-                };
-                self.quad(
-                    [at(a, 0), at(b, 0), at(b, 1), at(a, 1)],
-                    [normal(a), normal(b), normal(b), normal(a)],
-                    step[0].2,
-                );
-            }
-        }
+    // A lower bearing fixed to the back plate supports each wheel's staff.
+    fn bearing(&mut self, center: Vec3) {
+        self.turn(
+            center,
+            48,
+            &[
+                (19., -38. - center.z, BRONZE),
+                (19., -10., BRASS),
+                (17., -8., STEEL),
+                (5., -8., BRASS),
+                (5., 0., BED),
+            ],
+        );
     }
 
-    fn wheel(&mut self, y: f32, teeth: i32, speed: f32) {
-        self.joint = [-7., y, speed];
-        let center = vec3(-7., y, -5.);
-        let radius = teeth as f32;
-        let pitch = TAU / radius;
-        // The smaller pinion starts half a tooth ahead so a tip enters a gap.
-        let phase = if teeth == 16 { 0.5 } else { 0. };
-        let ray = |t: f32| {
-            let angle = (t + phase) * pitch;
-            vec3(angle.cos(), angle.sin(), 0.)
-        };
-        for i in 0..teeth {
-            let tooth = [
-                (-0.5, -2.),
-                (-0.30, -2.),
-                (-0.16, 1.65),
-                (0.16, 1.65),
-                (0.30, -2.),
-                (0.5, -2.),
-            ];
-            for pair in tooth.windows(2) {
-                let u = ray(i as f32 + pair[0].0);
-                let v = ray(i as f32 + pair[1].0);
-                let a = center + u * (radius + pair[0].1);
-                let b = center + v * (radius + pair[1].1);
-                let c = center + v * (radius - 6.);
-                let d = center + u * (radius - 6.);
-                self.quad(
-                    [a, b, c, d],
-                    [Vec3::Z; 4],
-                    if teeth == 16 { GOLD } else { BRASS },
-                );
-                for (from, to) in [(a, b), (c, d)] {
-                    let down = Vec3::Z * 5.;
-                    let normal = (to - from).cross(Vec3::Z).normalize();
-                    self.quad([from, to, to - down, from - down], [normal; 4], BRONZE);
-                }
-                let inset = |dir: Vec3| center + dir * (radius - 4.) + Vec3::Z * 0.2;
-                self.quad(
-                    [inset(u), inset(v), inset(v) - v, inset(u) - u],
-                    [Vec3::Z; 4],
-                    GOLD,
-                );
-            }
-            let u = ray(i as f32);
-            let v = ray((i + 1) as f32);
-            let up = Vec3::Z * 1.5;
-            self.quad(
-                [
-                    center + u * 6.,
-                    center + v * 6.,
-                    center + v * 4. + up,
-                    center + u * 4. + up,
-                ],
-                [u, v, v, u],
-                BRASS,
-            );
-            self.quad(
-                [
-                    center + up,
-                    center + u * 4. + up,
-                    center + v * 4. + up,
-                    center + up,
-                ],
-                [Vec3::Z; 4],
-                GOLD,
-            );
+    fn train(&mut self) {
+        let c = vec3(-464., 0., -21.);
+        self.bearing(c);
+        self.gear(c, 100, 8);
+        for (y, teeth) in [(92.5, 25), (-111., 50)] {
+            let axis = c + Vec3::Y * y;
+            self.turn(axis, 24, &[(4., -17., BRONZE), (4., 3., BED)]);
+            self.gear(axis, teeth, 5);
+            self.screw(axis + Vec3::Z * 3., 6., y);
+        }
+        let pivot = c + Vec3::Z * 15.;
+        for sign in [-1., 1.] {
+            let end = pivot + vec3(-89., sign * 182., 0.);
+            self.bridge(pivot, end, [8., 19.], STEEL);
+        }
+        self.jewel(pivot);
+    }
+
+    fn balance(&mut self) {
+        let c = vec3(466., 0., -24.);
+        self.bearing(c);
+        self.joint = [c.x, c.y, 0.];
+        self.swing = 1.;
+        self.turn(
+            c,
+            192,
+            &[
+                (95., -5., BRONZE),
+                (95., 0., GOLD),
+                (93., 2., BRASS),
+                (88., 2., STEEL),
+                (85., 2., GOLD),
+                (83., 0., BRONZE),
+                (83., -4., BED),
+            ],
+        );
+        for i in 0..16 {
+            let angle = TAU * i as f32 / 16.;
+            let u = ray(angle);
+            self.screw(c + u * 90. + Vec3::Z * 2., 2.8, angle);
             if i % 4 == 0 {
-                let across = Vec3::Z.cross(u) * 1.7;
-                let tip = center + u * (radius - 5.);
-                let hub = center + u * 4.;
-                self.quad(
-                    [hub - across, tip - across, tip + across, hub + across],
-                    [Vec3::Z; 4],
-                    GOLD,
-                );
-                for sign in [-1., 1.] {
-                    let side = across * sign;
-                    let down = Vec3::Z * 4.;
-                    self.quad(
-                        [hub + side, tip + side, tip + side - down, hub + side - down],
-                        [side.normalize(); 4],
-                        BRONZE,
-                    );
-                }
+                self.bridge(c + u * 4., c + u * 84., [7., 3.], BRASS);
             }
         }
-    }
-
-    fn sight(&mut self) {
-        // Revolve the bezel around an inclined axis. The last lip turns back
-        // towards the glass, leaving a narrow shadow around its perimeter.
-        let origin = vec3(6., -9., 14.);
-        let axis = vec3(-0.8, 0., 0.6);
-        let radial = |angle: f32| Vec3::Y * angle.cos() + vec3(0.6, 0., 0.8) * angle.sin();
-        let bezel = [
-            (-14., 18., BRONZE),
-            (-9., 22., BRASS),
-            (-6., 22., GOLD),
-            (-4., 20., ENAMEL),
-            (3., 20., BRASS),
-            (4., 21., GOLD),
-            (5., 21., BRASS),
-            (7., 19., BRONZE),
-            (9., 19., BRASS),
-            (12., 17., GOLD),
-            (12., 15., BRONZE),
-            (10., 14., ENAMEL),
-            (10., 13., GOLD),
-            (11., 12., BRONZE),
-            (9., 11., BRONZE),
-        ];
-        for i in 0..64 {
-            let a = radial(TAU * i as f32 / 64.);
-            let b = radial(TAU * (i + 1) as f32 / 64.);
-            for step in bezel.windows(2) {
-                let (s, r, material) = step[0];
-                let (t, q, _) = step[1];
-                let face = |d: Vec3| (d * (t - s) - axis * (q - r)).normalize();
-                let p = origin + axis * s;
-                let next = origin + axis * t;
-                self.quad(
-                    [p + a * r, p + b * r, next + b * q, next + a * q],
-                    [face(a), face(b), face(b), face(a)],
-                    material,
-                );
-            }
-            // Spherical cap with smooth normals for the reflection of the dome.
-            let centre = origin - axis * 5.;
-            for j in 0..8 {
-                let n = |d: Vec3, k: i32| {
-                    let angle = k as f32 * 0.09;
-                    axis * angle.cos() + d * angle.sin()
-                };
-                let normals = [n(a, j), n(b, j), n(b, j + 1), n(a, j + 1)];
-                self.quad(normals.map(|dir| centre + dir * 19.), normals, GLASS);
+        self.turn(
+            c,
+            48,
+            &[(12., -5., GOLD), (12., 12., STEEL), (0., 12., BED)],
+        );
+        // The outer stud stays fixed to the plate. The inner end turns
+        // with the staff, distributing that deflection over the coils.
+        for i in 0..512 {
+            let last = self.vertices.len();
+            let at = |k: i32, r: f32| {
+                let t = k as f32 / 512.;
+                c + Vec3::Z * 9. + ray(t * TAU * 5. + FRAC_PI_2) * (10. + 62. * t + r)
+            };
+            self.quad(
+                [at(i, -0.8), at(i, 0.8), at(i + 1, 0.8), at(i + 1, -0.8)],
+                [Vec3::Z; 4],
+                STEEL,
+            );
+            for (v, k) in self.vertices[last..]
+                .iter_mut()
+                .zip([i, i, i + 1, i, i + 1, i + 1])
+            {
+                v.surface[1] = 1. - k as f32 / 512.;
             }
         }
+        self.swing = 0.;
+        self.joint = [0.; 3];
+        let pivot = c + Vec3::Z * 18.;
+        self.bridge(pivot, pivot + Vec3::X * 230., [10., 26.], BRASS);
+        let stud = pivot + Vec3::Y * 72.;
+        self.bridge(stud, stud + vec3(78., 110., 0.), [5., 13.], STEEL);
+        self.turn(stud, 16, &[(3., -10., GOLD), (3., 0., BED)]);
+        self.screw(stud, 6., 0.2);
+        self.jewel(pivot);
     }
 }
 
 pub(super) fn instruments() -> Vec<Vertex> {
-    let mut table = Table {
-        vertices: Vec::new(),
-        side: 0.,
-        joint: [0.; 3],
-    };
-    table.quad(
-        [
-            vec3(-1200., -5000., 0.),
-            vec3(1200., -5000., 0.),
-            vec3(1200., 5000., 0.),
-            vec3(-1200., 5000., 0.),
-        ],
-        [Vec3::Z; 4],
-        SLATE,
-    );
-    for side in [-1., 1.] {
-        table.side = side;
-        table.shoulder(-1.);
-        table.shoulder(1.);
-        for end in [-1., 1.] {
-            table.gearbox(end);
-        }
-        // The telescope pivots in the vertical plane about its bearing.
-        table.joint = [6., 14., 0.];
-        table.sight();
-        table.joint = [0.; 3];
-    }
-    table.vertices
+    let mut m = Movement::default();
+    // The first quad is drawn last and never casts into the shadow map.
+    m.panel(-1600., 1600., -5000., 5000., 0., GLASS);
+    m.dial();
+    m.train();
+    m.balance();
+    m.vertices
 }
