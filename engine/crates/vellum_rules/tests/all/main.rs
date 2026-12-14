@@ -172,6 +172,7 @@ mod miracle;
 mod mobilize;
 mod modal;
 mod mode_ranges;
+mod modified;
 mod monstrosity;
 mod mulligan;
 mod multiplayer;
