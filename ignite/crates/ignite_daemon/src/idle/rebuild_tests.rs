@@ -316,3 +316,37 @@ fn discovery_neither_replaces_nor_hides_an_uncounted_compiler_invocation() {
         assert!(totals(&selected, &[counted.clone(), discovery.clone(), invalid]).is_err());
     }
 }
+
+#[test]
+fn a_scoped_rebuild_waits_for_a_busy_landing_tree_and_gives_up_after_its_limit() {
+    let f = Fixture::new();
+    let verb = RebuildVerb {
+        idle: Arc::new(f.idle_on(Os::Linux)),
+    };
+    let run = || {
+        verb.run(
+            &f.ctx,
+            &request(
+                "rebuild",
+                &["core-body", "--count-crates", "core", "--at", "bbbbbbb"],
+            ),
+        )
+    };
+    f.host.busy.store(true, Ordering::SeqCst);
+    let report = run();
+    assert_eq!(report.exit, Exit::Conflict, "{}", report.text);
+    assert!(report.text.contains("for 60 minutes"), "{}", report.text);
+    assert!(f.host.leased.lock().unwrap().is_empty());
+
+    let host = f.host.clone();
+    let freed = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        host.busy.store(false, Ordering::SeqCst);
+    });
+    f.host.busy.store(true, Ordering::SeqCst);
+    let report = run();
+    freed.join().unwrap();
+    assert_eq!(report.exit, Exit::Success, "{}", report.text);
+    assert_eq!(f.host.leased.lock().unwrap().len(), 1);
+    assert_eq!(f.host.released.lock().unwrap().len(), 1);
+}

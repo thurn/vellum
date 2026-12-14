@@ -3,14 +3,18 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
+use std::path::PathBuf;
+use std::time::Duration;
 
 use ignite_core::config::Os;
+use ignite_core::ids::{Commit, TreeId};
 use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::hub::CompileUnit;
 use ignite_core::traits::{Error, Result};
 
 use super::Idle;
 use crate::server::Context;
+use crate::steps;
 
 const USAGE: &str =
     "usage: ignite rebuild <name> --count-crates <crate1,crate2> --at <local-commit>";
@@ -67,11 +71,7 @@ pub(super) fn run(idle: &Idle, ctx: &Context, flags: &[&str]) -> Result<Reply> {
     let commit = idle.host.counting_commit(sha)?;
     let _work = idle.work()?;
     idle.undo_unfinished(ctx)?;
-    let (tree, path) = idle.host.lease(&commit)?.ok_or_else(|| {
-        Error::Conflict(
-            "no landing tree is free beside the one kept for landings; try again".into(),
-        )
-    })?;
+    let (tree, path) = wait_for_tree(idle, &commit)?;
     let measured = idle.measure(ctx, edit, &tree, &path, Some(&crates));
     let released = idle.host.release(&tree, None);
     let products = measured?;
@@ -113,6 +113,50 @@ pub(super) fn run(idle: &Idle, ctx: &Context, flags: &[&str]) -> Result<Reply> {
     }
     let _ = writeln!(text, "total  {total}");
     Ok(Reply::text(Exit::Success, text))
+}
+
+/// How often a scoped rebuild asks for a landing tree again while every one is busy.
+const TREE_POLL: Duration = if cfg!(test) {
+    Duration::from_millis(1)
+} else {
+    Duration::from_secs(15)
+};
+
+/// How long it waits for one before it gives up.
+const TREE_WAIT_MINUTES: u32 = 60;
+
+/// How many times it asks before it gives up: [`TREE_WAIT_MINUTES`] at the 15 seconds that
+/// [`TREE_POLL`] is outside tests.
+const TREE_POLLS: u32 = TREE_WAIT_MINUTES * 60 / 15;
+
+/// Leases a landing tree at `commit`, waiting while every one is busy.
+///
+/// The measurement gave up at once when no tree was free. With two landing trees, one kept for
+/// landings and the other held by tip rounds for most of each half hour, two workers in a row
+/// on 2026-12-13 got "no landing tree is free" from every attempt and released their ticket.
+fn wait_for_tree(idle: &Idle, commit: &Commit) -> Result<(TreeId, PathBuf)> {
+    let activity = steps::current();
+    let mut waiting = None;
+    for _ in 0..=TREE_POLLS {
+        if let Some(tree) = idle.host.lease(commit)? {
+            return Ok(tree);
+        }
+        if steps::stop_requested() {
+            return Err(Error::Conflict(
+                "stopped waiting for a landing tree".to_owned(),
+            ));
+        }
+        waiting.get_or_insert_with(|| steps::waiting("a free landing tree"));
+        match &activity {
+            Some(activity) => {
+                activity.wait_stop_requested(TREE_POLL);
+            }
+            None => std::thread::sleep(TREE_POLL),
+        }
+    }
+    Err(Error::Conflict(format!(
+        "no landing tree was free beside the one kept for landings for {TREE_WAIT_MINUTES} minutes; try again"
+    )))
 }
 
 fn add(a: u64, b: u64) -> Result<u64> {
