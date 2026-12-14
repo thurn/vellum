@@ -1,7 +1,7 @@
 //! What makes a card worth playing with a creature of player 0's own: a static ability over
 //! the creatures its controller controls, or a casting option that sacrifices one.
 
-use vellum_card::walk::Node;
+use vellum_card::Node;
 use vellum_engine::Zone;
 use vellum_engine::card::{
     Ability, CardDef, CostAction, CostPart, Filter, Objects, Players, Types,
