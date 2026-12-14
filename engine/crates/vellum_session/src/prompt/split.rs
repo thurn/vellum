@@ -34,7 +34,7 @@ use super::{
     ButtonId, ButtonKind, Click, Marked, PartName, Pile, PlaceName, PromptButton, PromptView,
 };
 use super::{ObjectId, ShapeBody};
-use crate::protocol::{Candidate, DecisionView};
+use crate::protocol::{Candidate, DecisionView, ZoneName};
 use crate::script::{Mark, Subject};
 
 /// The state of a prompt of the split shape.
@@ -99,14 +99,35 @@ impl Split {
         // down too.
         let lies = prompt.from?;
         let at_bottom = table.record.places == [Place::Bottom; 2];
+        let in_library = lies.zone == ZoneName::Library;
+        let count = table.record.count;
+        // An order on top of the library takes its picks one at a time, and the engine puts
+        // the cards in their places only once all are picked
+        // ([CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014): "If an effect puts
+        // two or more cards in a specific position in a library at the same time, the owner of
+        // those cards may arrange them in any order."). So when a pick has been made without
+        // this prompt (the player's "Choose for me"), the cards still to order are not the
+        // library's top `count`: the card picked still lies among them, and the prompt must
+        // list those beyond it that the engine offers.
+        let arranging = table
+            .d
+            .is_some_and(|d| d.prompt.purpose == Purpose::Arrange);
+        let skipping = !at_bottom && in_library && arranging && count > 0;
         let laid = if at_bottom {
-            table.laid_at_bottom(lies, table.record.count)
+            table.laid_at_bottom(lies, count)
+        } else if skipping {
+            table.laid_out(lies, 0)
         } else {
-            table.laid_out(lies, table.record.count)
+            table.laid_out(lies, count)
         };
-        let mut cards: Vec<ObjectId> = (laid.into_iter())
-            .take_while(|&slot| !table.takes(&[slot], &offered).is_empty())
-            .collect();
+        let offered_here = |&slot: &ObjectId| !table.takes(&[slot], &offered).is_empty();
+        let mut cards: Vec<ObjectId> = if skipping {
+            (laid.into_iter().filter(offered_here))
+                .take(usize::from(count))
+                .collect()
+        } else {
+            laid.into_iter().take_while(offered_here).collect()
+        };
         let ends = (decision.candidates.iter()).any(|c| c.option == Candidate::Done);
         let all = u16::try_from(cards.len()).unwrap_or(u16::MAX);
         let record = &table.d?.prompt;

@@ -1,6 +1,6 @@
 //! The groups each script step places again.
 
-use vellum_protocol::protocol::{CardType, ObjectId, ObjectView, PlayerView, RowName, ZoneName};
+use vellum_protocol::protocol::{CardType, ObjectId, ObjectView, PlayerView, ZoneName};
 use vellum_protocol::script::{Act, Fact, Subject};
 
 use super::Motion;
@@ -291,16 +291,11 @@ fn place_dirty(
             table.place_group((zones, names, piles), Group::ALL[index], output, next);
         }
     }
-    let creatures = |index: usize| {
-        matches!(
-            Group::ALL[index],
-            Group::Row {
-                row: RowName::Creatures,
-                ..
-            }
-        )
-    };
-    let relay = (0..used).any(|index| dirty[index] && creatures(index));
+    // A blocker stands across from where its attacker rests, and an attacker need not be in a
+    // creatures row: a land that was animated rests in a lands row. So a placed row of any kind
+    // may have moved an attacker.
+    let relay =
+        (0..used).any(|index| dirty[index] && matches!(Group::ALL[index], Group::Row { .. }));
     for group in blocking_rows(zones).filter(|_| relay) {
         let index = group.index();
         dirty[index] = true;

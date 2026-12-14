@@ -32,9 +32,21 @@ fn at_rest(show: &Show, update: &GameUpdate, now: u64) {
 
 #[test]
 fn a_blocker_regroups_when_its_attacker_vanishes() {
+    blocker_regroups_after_attacker_vanishes(CardType::Creature);
+}
+
+/// An animated land that attacks is laid out in the lands row, not the creatures row, so its
+/// leaving moves no creature. The creature blocking it stood across from it and must still
+/// be laid out again.
+#[test]
+fn a_blocker_regroups_when_its_land_attacker_vanishes() {
+    blocker_regroups_after_attacker_vanishes(CardType::Land);
+}
+
+fn blocker_regroups_after_attacker_vanishes(attacker_type: CardType) {
     let mut builder = ViewBuilder::new();
     let attacker = builder.card(ZoneName::Battlefield, Side::YOU, "Bird Token");
-    attacker.types = vec![CardType::Creature];
+    attacker.types = vec![attacker_type];
     attacker.token = true;
     attacker.tapped = true;
     attacker.combat = Some(Combat::Attacking {

@@ -859,3 +859,40 @@ fn cards_put_on_the_bottom_are_arranged_there() {
     let library = &play.view.players.you().library;
     assert_eq!(library[..2], row[..], "the row's left card at the bottom");
 }
+
+/// The player hands one pick of an order on top of the library to the AI ("Choose for me"),
+/// which answers that pick alone. The engine goes on to ask for the rest, among cards that no
+/// longer lie together on top of the library, because the card taken lies among them until
+/// every pick is made. The prompt must still list every card it is asked about, and its
+/// button must still end the order.
+#[test]
+fn an_order_goes_on_after_one_pick_was_made_for_the_player() {
+    let mut play = Play::scenario(&REORDER);
+    to_the_reorder(&mut play);
+    let [counterspell, reprieve, oust] =
+        [COUNTERSPELL, REPRIEVE, OUST].map(|name| in_library(&play, name));
+    // The Reprieve, the middle card, is taken first.
+    play.choose(|c| *c == Candidate::Object { slot: reprieve });
+    assert!(
+        play.decision().prompt.is(Purpose::Arrange),
+        "still ordering"
+    );
+    assert_eq!(
+        play.prompt(),
+        format!(
+            "split arrange: Order Cards\n\
+             pile top \"Top\" closed:\n\
+             pile top \"Top\": #{oust} #{counterspell}\n\
+             eligible {}\n\
+             confirm[Done]*\n",
+            cards(&[counterspell, oust])
+        )
+    );
+    // The Counterspell is on top of the two left, so the button picks it, and the Oust goes
+    // under it unasked.
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    assert!(
+        !play.decision().prompt.is(Purpose::Arrange),
+        "the order is over"
+    );
+}
