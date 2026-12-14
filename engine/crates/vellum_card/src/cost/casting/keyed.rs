@@ -10,7 +10,6 @@ use crate::ids::Zone;
 use crate::mana::ManaCost;
 
 use super::{CastingKind, CastingOption};
-use crate::mana::ManaCost;
 
 /// A keyword that names a way to cast a spell for another cost. Its rules are in the table of
 /// `const fn`s below, so one [`CastingOption::Keyed`] arm in each reader serves them all.
