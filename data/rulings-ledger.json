@@ -3374,6 +3374,33 @@
     }
   ],
   "Death Wind": [],
+  "Death's Shadow": [
+    {
+      "published_at": "2020-08-07",
+      "hash": "9cc3acf77fec",
+      "untestable": "Needs an unimplemented card such as Platinum Angel so the player does not lose to state-based actions at negative life; covered by signed_pt::a_negative_life_total_reads_as_zero"
+    },
+    {
+      "published_at": "2020-08-07",
+      "hash": "6b98da967eff",
+      "scenario": [
+        "Death's Shadow is 13/13 in the graveyard"
+      ]
+    },
+    {
+      "published_at": "2020-08-07",
+      "hash": "4c0399b3ab52",
+      "untestable": "Two-Headed Giant is not supported in two-player games"
+    },
+    {
+      "published_at": "2020-08-07",
+      "hash": "b9dedac81af0",
+      "scenario": [
+        "Death's Shadow grows as its controller loses life",
+        "Death's Shadow dies when its controller gains life to 13"
+      ]
+    }
+  ],
   "Deathrite Shaman": [
     {
       "published_at": "2016-06-08",
@@ -13715,6 +13742,27 @@
       "scenario": [
         "a cost increase applies to the escape cost",
         "a reduced escape cost leaves the spell's mana value unchanged"
+      ]
+    }
+  ],
+  "Underworld Dreams": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "653244707673",
+      "scenario": [
+        "Underworld Dreams triggers once for each card an opponent draws"
+      ]
+    },
+    {
+      "published_at": "2004-10-04",
+      "hash": "e80493f288be",
+      "untestable": "Vellum games are two-player only"
+    },
+    {
+      "published_at": "2020-01-24",
+      "hash": "2f5757862ded",
+      "scenario": [
+        "Underworld Dreams does not trigger when a card is put into hand without drawing"
       ]
     }
   ],
