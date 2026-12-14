@@ -347,6 +347,77 @@ mod tests {
         assert!(!contrasting.unwrap().tapped);
     }
 
+    /// Whether `matches` with `printed` can evaluate `filter` to `Some(true)` and `Some(false)`
+    /// on a starting battlefield permanent. Exhaustive over `Filter` and `Players` so a new
+    /// runtime, attachment or chosen-value predicate cannot silently drift out of sync with
+    /// `printed`.
+    fn printed_outcomes(filter: Filter) -> (bool, bool) {
+        match filter {
+            Filter::Any | Filter::Unpaired => (true, false),
+            Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Colorless
+            | Filter::Colored
+            | Filter::Multicolored
+            | Filter::Tapped
+            | Filter::Named(_)
+            | Filter::Stat {
+                value: StatValue::Number(_),
+                ..
+            }
+            | Filter::ManaCostIs(_)
+            | Filter::Keywords(_) => (true, true),
+            Filter::InZone(zone) => (zone == Zone::Battlefield, zone != Zone::Battlefield),
+            Filter::Whose(players) | Filter::Owned(players) => match *players {
+                Players::EachPlayer => (true, false),
+                Players::You | Players::EachOpponent => (true, true),
+                Players::ThatPlayer
+                | Players::SubgameNonwinners
+                | Players::Enchanted
+                | Players::DefendingPlayer
+                | Players::GiftRecipient
+                | Players::Chosen
+                | Players::EachOther(_)
+                | Players::ControllerOf(_)
+                | Players::OwnerOf(_)
+                | Players::MostLife
+                | Players::Target(_) => (false, false),
+            },
+            Filter::Token
+            | Filter::Attacking
+            | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
+            | Filter::EnteredThisTurn
+            | Filter::AttackedThisTurn
+            | Filter::WithCounter(_)
+            | Filter::Renowned
+            | Filter::RingBearer(_)
+            | Filter::FaceDown
+            | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Targets { .. }
+            | Filter::Commander => (false, true),
+            Filter::Stat { .. } | Filter::SameNameAs(_) | Filter::Chosen(_) => (false, false),
+            Filter::Not(part) => {
+                let (t, f) = printed_outcomes(*part);
+                (f, t)
+            }
+            Filter::All(parts) => (
+                parts.iter().all(|&part| printed_outcomes(part).0),
+                parts.iter().any(|&part| printed_outcomes(part).1),
+            ),
+            Filter::AnyOf(parts) => (
+                parts.iter().any(|&part| printed_outcomes(part).0),
+                parts.iter().all(|&part| printed_outcomes(part).1),
+            ),
+        }
+    }
+
     #[test]
     fn printed_battlefield_filters_have_a_partner_in_the_pool() {
         use crate::derive::witness::{ATTACHED_AURA, requires_aura};
@@ -355,30 +426,10 @@ mod tests {
         let mut missing = Vec::new();
         for &def in CARDS.cards() {
             let mut check = |filter: Filter, can_cast_aura: bool| {
-                let mut only_printed = !filter.needs_a_resolution();
-                // A filter that asks for a designation no printed card has, such as being a
-                // commander, which only the deal of a Commander game gives (CR 903.3), has no
-                // partner on a starting board.
-                filter.walk(&mut |node| {
-                    if matches!(
-                        node,
-                        Node::Filter(
-                            Filter::Token
-                                | Filter::Attacking
-                                | Filter::Unblocked
-                                | Filter::Blocking
-                                | Filter::Blocked
-                                | Filter::EnteredThisTurn
-                                | Filter::AttackedThisTurn
-                                | Filter::WithCounter(_)
-                                | Filter::RingBearer(_)
-                                | Filter::Commander
-                        )
-                    ) {
-                        only_printed = false;
-                    }
-                });
-                if !only_printed {
+                // Skip filters that `matches` with `printed` can never evaluate to `Some(true)`
+                // on a starting board permanent (for example combat states, designations,
+                // modifications, or values chosen as a permanent enters).
+                if !printed_outcomes(filter).0 {
                     return;
                 }
                 for seat in sides(filter) {
