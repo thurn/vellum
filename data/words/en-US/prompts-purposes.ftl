@@ -304,8 +304,8 @@ prompt-station =
 prompt-tap-cost =
     .title = Tap up to one untapped creature you control.
 
-# Arena's words for conspire's cost, the pick of the two creatures it taps, which has no
-# decline.
+# Arena: g_Oit-lEcs4 3:50.5, 8:40.0 ("Tap two untapped creatures you control.", with Submit 0 /
+# Submit 2), used for conspire's cost, which has no decline.
 prompt-tap-two =
     .title = Tap two untapped creatures you control.
 
