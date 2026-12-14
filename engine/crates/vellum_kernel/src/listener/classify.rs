@@ -7,8 +7,8 @@
 //! Implements: none. Groups trigger events by listener kind.
 
 use vellum_card::{
-    Acts, Condition, CounterKind, DamageTaker, Dealing, DealtTo, Draws, Filter,
-    PlayerDesignation, TriggerEvent, TurnStep, Zone,
+    Acts, Condition, CounterKind, DamageTaker, Dealing, DealtTo, Draws, Filter, PlayerDesignation,
+    TriggerEvent, TurnStep, Zone,
 };
 
 use crate::event::EventKind;
