@@ -782,11 +782,11 @@ impl TipVerifier {
             return Ok(outcome);
         }
         self.run_after(ctx, last, tip, scope, &checks, &split, &mut verdicts, tally)?;
-        let deferred_here = scope
+        let here = scope
             .local
-            .is_some_and(|os| deferred.contains_key(&os))
-            .then_some(&explicit_deferred_families);
-        if scope.record_pass(ctx, tip, &checks, &verdicts, &unlisted, deferred_here)?
+            .filter(|os| deferred.contains_key(os))
+            .map(|_| &explicit_deferred_families);
+        if scope.record_pass(ctx, tip, &checks, &split.after, &verdicts, &unlisted, here)?
             && let Some(os) = scope.local
         {
             deferred.remove(&os);

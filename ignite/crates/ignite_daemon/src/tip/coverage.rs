@@ -337,11 +337,13 @@ impl<'a> Scope<'a> {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn record_pass(
         &self,
         ctx: &Context,
         tip: &Commit,
         checks: &[TipCheck],
+        after: &[&TipCheck],
         verdicts: &HashMap<ResultKey, TipRun>,
         unlisted: &[Unlisted],
         deferred_here: Option<&BTreeSet<String>>,
@@ -352,8 +354,13 @@ impl<'a> Scope<'a> {
         else {
             return Ok(false);
         };
+        let nightly: HashSet<&ResultKey> = if ctx.config.family_shares() {
+            after.iter().map(|check| &check.key).collect()
+        } else {
+            HashSet::new()
+        };
         let mut still_unverified = deferred_here.cloned().unwrap_or_default();
-        let swept = self.sweep(os, checks, verdicts, &mut still_unverified);
+        let swept = self.sweep(os, checks, &nightly, verdicts, &mut still_unverified);
         for missing in unlisted
             .iter()
             .filter(|missing| missing.platforms.contains(&os))
@@ -386,12 +393,16 @@ impl<'a> Scope<'a> {
         &self,
         os: Os,
         checks: &[TipCheck],
+        nightly: &HashSet<&ResultKey>,
         verdicts: &HashMap<ResultKey, TipRun>,
         still_unverified: &mut BTreeSet<String>,
     ) -> BTreeMap<String, CheckName> {
         let gap = self.catching_up.map(|(_, gap)| gap);
         let mut by_family: BTreeMap<&str, Vec<&TipCheck>> = BTreeMap::new();
-        for check in checks.iter().filter(|check| check.key.platform == Some(os)) {
+        for check in checks
+            .iter()
+            .filter(|check| check.key.platform == Some(os) && !nightly.contains(&check.key))
+        {
             by_family.entry(&check.family).or_default().push(check);
         }
         let mut swept = BTreeMap::new();

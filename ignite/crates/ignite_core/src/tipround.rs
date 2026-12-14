@@ -271,6 +271,14 @@ impl DeferredPlatform {
             .collect()
     }
 
+    /// How long `family` has been owed at `now`, or `"over a day"` when no timestamp was recorded.
+    pub fn owed_age(&self, family: &str, now: Timestamp) -> String {
+        match self.owed_since.get(family) {
+            Some(since) => format_age(now.seconds_since(*since)),
+            None => "over a day".to_owned(),
+        }
+    }
+
     /// `families`, each with how long it has been owed, oldest first: `counts (2 days)`.
     fn owed_list(&self, now: Timestamp) -> String {
         let mut owed: Vec<(Option<Timestamp>, &str)> = self
@@ -280,17 +288,14 @@ impl DeferredPlatform {
             .collect();
         owed.sort();
         owed.iter()
-            .map(|(since, family)| match since {
-                Some(since) => format!("{family} ({})", age(now.seconds_since(*since))),
-                None => format!("{family} (over a day)"),
-            })
+            .map(|(_, family)| format!("{family} ({})", self.owed_age(family, now)))
             .collect::<Vec<_>>()
             .join(", ")
     }
 }
 
 /// A duration in whole minutes, hours or days.
-fn age(seconds: f64) -> String {
+pub fn format_age(seconds: f64) -> String {
     let (count, unit) = if seconds >= 2.0 * 86_400.0 {
         (seconds / 86_400.0, "days")
     } else if seconds >= 2.0 * 3_600.0 {

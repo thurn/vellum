@@ -251,3 +251,82 @@ fn high_build_cpu_and_large_peer_forced_checks_do_not_starve_queued_checks() {
         "local queued checks should not be starved by peer forced checks or build CPU"
     );
 }
+
+#[test]
+fn family_shares_clears_owed_coverage_when_overflow_moves_to_nightly() {
+    use crate::checks::Scoring;
+    use ignite_core::config::Os;
+    use ignite_core::tipround::{
+        DeferredPlatform, PlatformVerification, TipCoverage, shared::Policy,
+    };
+    use ignite_core::traits::Clock;
+    use ignite_store::hub::candidate_round;
+
+    let world = World::new();
+    let master = world.master();
+    let tip = commit("bbbb001");
+    world.land(&tip);
+    world.work.add_landing("tk.1", &[tip.as_str()], &["src/a"]);
+    let (mut ctx, mut verifier, db) = shared::shared(&world);
+    ctx.config.candidate.budget_cpu_minutes = 180;
+    ctx.config.gate.zero_extra_builds = true;
+    ctx.config.gate.family_shares = true;
+    {
+        let conn = db.lock().unwrap();
+        let mut policy = Policy::from_config(&ctx.config);
+        policy.rotation.insert("unit".into());
+        policy.protected = Some(std::collections::BTreeSet::new());
+        candidate_round::publish(&conn, &policy).unwrap();
+    }
+    world.hub.set_tip_coverage(TipCoverage {
+        platforms: [(
+            Os::Linux,
+            PlatformVerification {
+                through: master.clone(),
+                deferred: Some(DeferredPlatform {
+                    since: master.clone(),
+                    last_good: master,
+                    families: ["unit".to_owned()].into(),
+                    owed_since: [("unit".to_owned(), world.clock.now())].into(),
+                    swept: std::collections::BTreeMap::new(),
+                }),
+            },
+        )]
+        .into(),
+        ..TipCoverage::default()
+    });
+    assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+
+    let mut kept = check("kept", 'a');
+    kept.key.platform = Some(Os::Linux);
+    let mut overflow = check("overflow", 'b');
+    overflow.key.platform = Some(Os::Linux);
+    let costs = [(&kept, 10.0), (&overflow, 1.0)]
+        .into_iter()
+        .map(|(c, value)| {
+            let mut score = budget::scored(c.check.as_str(), 0);
+            score.share = Some(ignite_core::score::shares::Share {
+                value,
+                seconds: 120.0,
+                limit: 120.0,
+            });
+            score
+        })
+        .collect();
+    *world.work.scoring.lock().unwrap() = Some(Scoring {
+        areas: vec![],
+        checks: costs,
+    });
+    world.work.set_checks(&tip, vec![kept, overflow]);
+
+    let outcome = verifier.verify(&ctx, &tip).unwrap();
+    assert_eq!(outcome, TipOutcome::Verified);
+    let budget = world.hub.tip_rounds().pop().unwrap().budget.unwrap();
+    assert_eq!((budget.within, budget.after), (1, 1));
+    let coverage = world.hub.tip_coverage().unwrap();
+    assert!(
+        coverage.platforms[&Os::Linux].deferred.is_none(),
+        "overflow accepted into nightly rotation must not leave legacy tip_coverage owed: {:?}",
+        coverage.platforms[&Os::Linux].deferred
+    );
+}

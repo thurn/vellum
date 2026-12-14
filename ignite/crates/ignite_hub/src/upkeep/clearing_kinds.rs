@@ -214,48 +214,68 @@ pub fn verdict(
                 Ok("`master` moved: no landing has waited two hours for it since.".to_owned())
             })
         }
-        category if category == justiciar::LABEL => {
-            if let Some((invariant, id)) = resource_stalls::Invariant::from_subject(subject) {
-                let Some(machine) = world.machines.iter().find(|machine| machine.id == id) else {
-                    return Ok(Verdict::Present);
-                };
-                return Ok(
-                    if resource_stalls::recovered(conn, machine, invariant, world.now)? {
-                        Verdict::ConfirmedClear(format!(
-                            "machine {} reported an hour of recovery.",
-                            machine.name
-                        ))
-                    } else {
-                        Verdict::Present
-                    },
-                );
-            }
-            if let Some((platform, family)) = subject
-                .strip_prefix(resource_stalls::NATIVE_SWEEP_PREFIX)
-                .and_then(|rest| rest.split_once('/'))
-            {
-                return native_sweep_verdict(conn, platform, family, world.now);
-            }
-            if let Some((name, machine)) = subject.rsplit_once('@')
-                && justiciar::watches(name)
-            {
-                return Ok(justiciar::daemon_verdict(name, machine, ticket));
-            }
-            let Some(regression) = subject.strip_prefix(justiciar::REGRESSION_STALL_SUBJECT) else {
-                return Ok(Verdict::Unwatched);
-            };
-            present_unless(world.stalled_regressions.contains(regression), &|| {
-                Ok(format!(
-                    "regression ticket {regression} is no longer stalled while `master` waits."
-                ))
-            })
-        }
+        category if category == justiciar::LABEL => justiciar_verdict(conn, world, subject, ticket),
         category if INCOMPLETE.contains(&category) => checks_reported(conn, ticket, fault, sighted),
         rounds_route::CATEGORY => Ok(quick_rounds(&world.rounds, sighted)),
         super::attachments::CATEGORY => super::attachments::verdict(conn, ticket),
         super::action_schedule::CATEGORY => super::action_schedule::verdict(conn, subject, sighted),
         _ => Ok(Verdict::Unwatched),
     }
+}
+
+fn justiciar_verdict(
+    conn: &Connection,
+    world: &World,
+    subject: &str,
+    ticket: &Ticket,
+) -> Result<Verdict> {
+    if let Some((platform, family)) = resource_stalls::parse_owed_coverage(subject) {
+        return Ok(
+            if resource_stalls::owed_coverage_cleared(conn, platform, family, world.now)? {
+                Verdict::ConfirmedClear(format!(
+                    "`{family}` on {platform} is no longer owed in tip coverage."
+                ))
+            } else {
+                Verdict::Present
+            },
+        );
+    }
+    if let Some((invariant, id)) = resource_stalls::Invariant::from_subject(subject) {
+        let Some(machine) = world.machines.iter().find(|machine| machine.id == id) else {
+            return Ok(Verdict::Present);
+        };
+        return Ok(
+            if resource_stalls::recovered(conn, machine, invariant, world.now)? {
+                Verdict::ConfirmedClear(format!(
+                    "machine {} reported an hour of recovery.",
+                    machine.name
+                ))
+            } else {
+                Verdict::Present
+            },
+        );
+    }
+    if let Some((platform, family)) = subject
+        .strip_prefix(resource_stalls::NATIVE_SWEEP_PREFIX)
+        .and_then(|rest| rest.split_once('/'))
+    {
+        return native_sweep_verdict(conn, platform, family, world.now);
+    }
+    if let Some((name, machine)) = subject.rsplit_once('@')
+        && justiciar::watches(name)
+    {
+        return Ok(justiciar::daemon_verdict(name, machine, ticket));
+    }
+    let Some(regression) = subject.strip_prefix(justiciar::REGRESSION_STALL_SUBJECT) else {
+        return Ok(Verdict::Unwatched);
+    };
+    Ok(if world.stalled_regressions.contains(regression) {
+        Verdict::Present
+    } else {
+        Verdict::Cleared(format!(
+            "regression ticket {regression} is no longer stalled while `master` waits."
+        ))
+    })
 }
 
 /// Records when upkeep stops closing a ticket immediately on recovery and returns when a
@@ -308,6 +328,7 @@ pub fn settles(fault: &Fault, metadata: &BTreeMap<String, Value>) -> bool {
         }
         category if category == justiciar::LABEL => {
             subject == justiciar::MASTER_LAG_SUBJECT
+                || resource_stalls::parse_owed_coverage(subject).is_some()
                 || resource_stalls::Invariant::from_subject(subject).is_some()
                 || subject.starts_with(resource_stalls::NATIVE_SWEEP_PREFIX)
                 || subject

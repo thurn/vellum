@@ -95,6 +95,77 @@ impl Invariant {
 /// Subject prefix for overdue native coverage repair alerts (`native-sweep/<platform>/<family>`).
 pub(super) const NATIVE_SWEEP_PREFIX: &str = "native-sweep/";
 
+const OWED_COVERAGE_PREFIX: &str = "owed-coverage/";
+
+pub(super) fn parse_owed_coverage(subject: &str) -> Option<(Os, &str)> {
+    let rest = subject.strip_prefix(OWED_COVERAGE_PREFIX)?;
+    let (platform, family) = rest.split_once('/')?;
+    if family.is_empty() {
+        return None;
+    }
+    let os = match platform {
+        "macos" => Os::Macos,
+        "windows" => Os::Windows,
+        "linux" => Os::Linux,
+        _ => return None,
+    };
+    Some((os, family))
+}
+
+pub(super) fn owed_coverage_cleared(
+    conn: &Connection,
+    platform: Os,
+    family: &str,
+    now: Timestamp,
+) -> Result<bool> {
+    let coverage = ignite_store::hub::tip_coverage::get(conn, now)?;
+    if coverage.unregistered.contains(&platform) {
+        return Ok(true);
+    }
+    let Some(gap) = coverage
+        .platforms
+        .get(&platform)
+        .and_then(|verification| verification.deferred.as_ref())
+    else {
+        return Ok(true);
+    };
+    Ok(!gap.families.is_empty() && !gap.families.contains(family))
+}
+
+fn file_owed_coverage(conn: &mut Connection, now: Timestamp, filed: &mut Vec<Filed>) -> Result<()> {
+    let coverage = ignite_store::hub::tip_coverage::get(conn, now)?;
+    for (platform, verification) in &coverage.platforms {
+        if coverage.unregistered.contains(platform) {
+            continue;
+        }
+        let Some(gap) = &verification.deferred else {
+            continue;
+        };
+        for family in gap.overdue(now) {
+            let age = gap.owed_age(family, now);
+            let evidence = match gap.owed_since.get(family) {
+                Some(since) => format!("{}:{}", gap.since, since.millis()),
+                None => gap.since.to_string(),
+            };
+            filed.push(justiciar::file_resource_stall(
+                conn,
+                &format!("{OWED_COVERAGE_PREFIX}{platform}/{family}"),
+                evidence,
+                format!("Restore owed {family} coverage on {platform}"),
+                format!(
+                    "`{family}` on {platform} has been owed in tip coverage for {age} \
+                     (unverified since `{}`; last verified `{}`). \
+                     Run `{family}` in full on {platform} or restore the scheduled sweep \
+                     that verifies it so coverage debt stays within 24 hours.",
+                    gap.since, gap.last_good,
+                ),
+                now,
+            )?);
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
     let mut filed = Vec::new();
     for row in ignite_store::hub::tip_coverage::native::active(conn)? {
@@ -107,15 +178,22 @@ pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
         let family = &row.schedule.family;
         let platform = row.schedule.platform.as_str();
         let host = row.schedule.host.as_deref().unwrap_or("no eligible host");
+        let age = ignite_core::tipround::format_age(row.overdue(now));
         filed.push(justiciar::file_resource_stall(
             conn,
             &format!("{NATIVE_SWEEP_PREFIX}{platform}/{family}"),
             row.due.millis().to_string(),
             format!("Restore {family} coverage on {platform}"),
-            format!("The scheduled checks of `{family}` on {platform} are at least a day overdue. The assigned host is {host}. {} of {} checks passed. The last report was {}. Restore the host or its capacity and verify a full sweep on master. If the required platform remains offline, record an explicit operator waiver before closing this ticket.",row.passed,row.total,row.failure.as_deref().unwrap_or("unavailable")),
+            format!(
+                "The scheduled checks of `{family}` on {platform} are {age} overdue. The assigned host is {host}. {} of {} checks passed. The last report was {}. Restore the host or its capacity and verify a full sweep on master. If the required platform remains offline, record an explicit operator waiver before closing this ticket.",
+                row.passed,
+                row.total,
+                row.failure.as_deref().unwrap_or("unavailable")
+            ),
             now,
         )?);
     }
+    file_owed_coverage(conn, now, &mut filed)?;
     for machine in fleet::machines(conn)? {
         let samples = samples(conn, &machine.id, now)?;
         let Some(latest) = fresh_latest(&samples, now) else {
@@ -560,4 +638,99 @@ fn one_overdue_native_family_creates_one_host_repair_until_recovered() {
             .unwrap()
             .is_empty()
     );
+}
+
+#[test]
+fn overdue_owed_coverage_files_one_ticket_per_family_and_clears_when_verified() {
+    use ignite_core::ids::Commit;
+    use ignite_core::tipround::{DeferredPlatform, PlatformVerification, TipCoverageUpdate};
+    use ignite_store::hub::{open_in_memory, tickets, tip_coverage};
+    use rusqlite::params;
+
+    let mut conn = open_in_memory().unwrap();
+    let now = Timestamp::EPOCH;
+    conn.execute(
+        "INSERT INTO machines (id, name, os, cores, memory_mb, families, version, last_seen)
+         VALUES ('m-mac', 'jarvis', 'macos', 16, 65536, '[]', 'v1', ?1)",
+        params![now.to_string()],
+    )
+    .unwrap();
+    let since = Commit::new("aaaa000").unwrap();
+    let last_good = Commit::new("9999000").unwrap();
+    let ios_since = now.plus_seconds(12.0 * 3_600.0);
+    let initial = PlatformVerification {
+        through: since.clone(),
+        deferred: Some(DeferredPlatform {
+            since: since.clone(),
+            last_good: last_good.clone(),
+            families: ["client-interface".to_owned(), "native-ios".to_owned()].into(),
+            owed_since: [
+                ("client-interface".to_owned(), now),
+                ("native-ios".to_owned(), ios_since),
+            ]
+            .into(),
+            swept: std::collections::BTreeMap::new(),
+        }),
+    };
+    let set_cov = |conn: &mut Connection, expected, replacement, at| {
+        assert!(
+            tip_coverage::update(
+                conn,
+                &TipCoverageUpdate {
+                    platform: Os::Macos,
+                    checks_deferred: true,
+                    expected,
+                    replacement,
+                },
+                at,
+            )
+            .unwrap()
+        );
+    };
+    set_cov(&mut conn, None, initial.clone(), now);
+
+    assert!(
+        file(&mut conn, now.plus_seconds(24.0 * 3_600.0 - 1.0))
+            .unwrap()
+            .is_empty()
+    );
+    let at_25h = now.plus_seconds(25.0 * 3_600.0);
+    let first = file(&mut conn, at_25h).unwrap();
+    assert_eq!(first.len(), 1);
+    assert_eq!(first[0].change, super::filing::Change::Created);
+    let iface = tickets::get(&conn, &first[0].ticket, false, false, at_25h)
+        .unwrap()
+        .unwrap()
+        .ticket;
+    assert!(iface.title.contains("client-interface") && iface.title.contains("macos"));
+    assert!(iface.body.contains("25 hours"));
+
+    // A later pass keeps the same owning ticket and files native-ios once it crosses 24h.
+    let at_37h = now.plus_seconds(37.0 * 3_600.0);
+    let second = file(&mut conn, at_37h).unwrap();
+    assert_eq!(second.len(), 2);
+    let iface_again = second.iter().find(|f| f.ticket == first[0].ticket).unwrap();
+    assert_eq!(iface_again.change, super::filing::Change::Unchanged);
+    let ios_filed = second.iter().find(|f| f.ticket != first[0].ticket).unwrap();
+    assert_eq!(ios_filed.change, super::filing::Change::Created);
+    let ios = tickets::get(&conn, &ios_filed.ticket, false, false, at_37h)
+        .unwrap()
+        .unwrap()
+        .ticket;
+    assert!(ios.title.contains("native-ios") && ios.body.contains("25 hours"));
+
+    // Clearing client-interface from tip_coverage marks only its ticket cleared.
+    let narrowed = PlatformVerification {
+        through: Commit::new("bbbb000").unwrap(),
+        deferred: Some(DeferredPlatform {
+            since,
+            last_good,
+            families: ["native-ios".to_owned()].into(),
+            owed_since: [("native-ios".to_owned(), ios_since)].into(),
+            swept: std::collections::BTreeMap::new(),
+        }),
+    };
+    set_cov(&mut conn, Some(initial), narrowed, at_37h);
+    assert!(owed_coverage_cleared(&conn, Os::Macos, "client-interface", at_37h).unwrap());
+    assert!(!owed_coverage_cleared(&conn, Os::Macos, "native-ios", at_37h).unwrap());
 }
