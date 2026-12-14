@@ -23,6 +23,8 @@ pub const BUILD_SLOT_WAIT: &str = "waits for a build slot";
 pub const BUILD_QUEUE_WAIT: &str = "waits for the build queue";
 /// Identifies a backlog recovery wait in machine snapshots.
 pub const BUILD_QUEUE_RECOVERY_WAIT: &str = "waits for a healthy build queue";
+/// Identifies an adaptive resource-pool drain pause in machine snapshots.
+pub const RESOURCE_DRAIN_WAIT: &str = "builds to drain below";
 /// At 90% CPU, an 18-core host has about two cores left. On that host the queue often
 /// reached two minutes with much more headroom, while grants were still counted in full.
 const BACKLOG_BUSY_PERCENT: u32 = 90;

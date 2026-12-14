@@ -16,7 +16,7 @@ use ignite_core::capacity::CapacityReport;
 use ignite_core::config::Os;
 use ignite_core::dispatch::{self, ReadyTicket, SavedWork, TicketKind};
 use ignite_core::dispatch_pressure::{
-    BUILD_QUEUE_RECOVERY_WAIT, BUILD_QUEUE_WAIT, DispatchPressure,
+    BUILD_QUEUE_RECOVERY_WAIT, BUILD_QUEUE_WAIT, DispatchPressure, RESOURCE_DRAIN_WAIT,
 };
 use ignite_core::fleet::{FleetSettings, MachineState};
 use ignite_core::ids::{MachineId, TicketId};
@@ -363,7 +363,9 @@ fn snap_blocks_ordinary(snap: &MachineSnapshot) -> bool {
             | StartBlock::Paused,
         ) => true,
         Some(StartBlock::Pacing) => snap.start_reason.as_deref().is_some_and(|reason| {
-            reason.contains(BUILD_QUEUE_WAIT) || reason.contains(BUILD_QUEUE_RECOVERY_WAIT)
+            reason.contains(BUILD_QUEUE_WAIT)
+                || reason.contains(BUILD_QUEUE_RECOVERY_WAIT)
+                || reason.contains(RESOURCE_DRAIN_WAIT)
         }),
         _ => false,
     }

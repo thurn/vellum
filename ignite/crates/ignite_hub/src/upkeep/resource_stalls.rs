@@ -4,6 +4,7 @@ use ignite_core::capacity::BYTES_PER_GIB;
 use ignite_core::config::Os;
 use ignite_core::dispatch_pressure::{
     BUILD_LIMIT_WAIT, BUILD_QUEUE_RECOVERY_WAIT, BUILD_QUEUE_WAIT, BUILD_SLOT_WAIT,
+    RESOURCE_DRAIN_WAIT,
 };
 use ignite_core::protocol::hub::shed::ShedOrder;
 use ignite_core::protocol::machine_state::{MachineSnapshot, PROVIDER_WAIT, StartBlock};
@@ -359,11 +360,19 @@ fn idle_dispatch_observable(sample: &MachineSnapshot) -> bool {
             .start_reason
             .as_deref()
             .is_some_and(|reason| reason.contains(PROVIDER_WAIT));
+    // Adaptive dispatch pauses new build starts for a resource pool while its pending builds
+    // drain below the target window; ordinary build tickets remain counted as ready until then.
+    let resource_drain = sample.start_block == Some(StartBlock::Pacing)
+        && sample
+            .start_reason
+            .as_deref()
+            .is_some_and(|reason| reason.contains(RESOURCE_DRAIN_WAIT));
     dispatch_observable(sample)
         && !build_slots_held
         && !cores_full
         && !shared_failure
         && !provider_wait
+        && !resource_drain
 }
 
 fn disk_blocked(sample: &MachineSnapshot) -> bool {

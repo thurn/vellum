@@ -4,7 +4,7 @@
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
-use ignite_core::dispatch_pressure::{BUILD_LIMIT_WAIT, DispatchPressure};
+use ignite_core::dispatch_pressure::{BUILD_LIMIT_WAIT, DispatchPressure, RESOURCE_DRAIN_WAIT};
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::machine_state::{MachineSnapshot, PROVIDER_WAIT, StartBlock};
 use ignite_store::hub::machine_snapshots;
@@ -121,4 +121,29 @@ fn a_machine_that_never_offered_a_provider_names_the_missing_provider() {
         "{snapshot:?}"
     );
     assert!(snapshot.start_reason.unwrap().contains(PROVIDER_WAIT));
+}
+
+#[test]
+fn a_machine_under_an_adaptive_resource_drain_pause_reports_the_pacing_block() {
+    let mut conn = open();
+    register(&mut conn);
+    let ids = file(&mut conn, &[("build", &[], &[])]);
+    conn.execute(
+        "UPDATE tickets SET cores = 0.25, body = 'Edit `app/src/main.rs`' WHERE id = ?1",
+        [ids[0].as_str()],
+    )
+    .unwrap();
+    crate::routes::dispatch::adaptive::pause_for_test(&conn, "portable", at(10.0)).unwrap();
+
+    let snapshot = heartbeat(&mut conn, &[], CLAUDE);
+
+    assert_eq!(snapshot.ready_tickets, 1, "{snapshot:?}");
+    assert_eq!(snapshot.next_ticket.as_ref(), Some(&ids[0]), "{snapshot:?}");
+    assert_eq!(
+        snapshot.start_block,
+        Some(StartBlock::Pacing),
+        "{snapshot:?}"
+    );
+    let reason = snapshot.start_reason.unwrap();
+    assert!(reason.contains(RESOURCE_DRAIN_WAIT), "{reason}");
 }

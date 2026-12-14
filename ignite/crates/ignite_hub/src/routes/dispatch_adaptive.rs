@@ -8,7 +8,7 @@ use super::{CLOUD_MACHINE, CLOUD_MACHINE_PREFIX, families, queue};
 use ignite_core::admission::{LandingCost, Service};
 use ignite_core::config::Os;
 use ignite_core::dispatch::{ReadyTicket, RequiredFamily, SavedWork};
-use ignite_core::dispatch_pressure::drain_paused;
+use ignite_core::dispatch_pressure::{RESOURCE_DRAIN_WAIT, drain_paused};
 
 use ignite_core::protocol::tickets::LandedWork;
 use ignite_core::time::Timestamp;
@@ -213,7 +213,7 @@ impl Snapshot {
         }
         resources(&t.families,os,t.needs_os).into_iter().find_map(|name|{
             let load=self.resources.get(&name)?;
-            load.paused.then(||format!("{} waits for {name} builds to drain below 15 minutes ({:.1} minutes pending)",t.id,load.minutes.unwrap_or_default()))
+            load.paused.then(||format!("{} waits for {name} {RESOURCE_DRAIN_WAIT} 15 minutes ({:.1} minutes pending)",t.id,load.minutes.unwrap_or_default()))
         })
     }
 }

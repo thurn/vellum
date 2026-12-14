@@ -148,6 +148,7 @@ fn project_next_start(
             fits.is_ok()
         });
     let budget = &capacity.budget;
+    let adaptive = crate::routes::dispatch::adaptive::load(conn, now)?;
     let mut next = None;
     for ticket in candidates {
         result.ready_tickets += 1;
@@ -155,7 +156,9 @@ fn project_next_start(
             continue;
         }
         let block = pause.clone().or_else(|| {
-            let waits = ticket_block(&free, sample, ticket, budget, state, pending, holds_one);
+            let waits = ticket_block(
+                &free, sample, ticket, budget, &adaptive, state, pending, holds_one,
+            );
             provider_block(
                 ticket,
                 &sample.room,
@@ -296,11 +299,13 @@ fn pause_block(
     }))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn ticket_block(
     free: &MachineFree,
     sample: &MachineSample,
     ticket: &ReadyTicket,
     budget: &Budget<'_>,
+    adaptive: &crate::routes::dispatch::adaptive::Snapshot,
     state: MachineState,
     pending: u32,
     holds_one: bool,
@@ -366,5 +371,9 @@ fn ticket_block(
             ),
         ));
     }
-    pressure_block()
+    pressure_block().or_else(|| {
+        adaptive
+            .blocked(ticket, Some(free.os), free.cloud)
+            .map(|reason| (StartBlock::Pacing, reason))
+    })
 }

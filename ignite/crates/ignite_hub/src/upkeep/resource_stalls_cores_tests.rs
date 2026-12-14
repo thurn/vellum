@@ -1,4 +1,5 @@
 use ignite_core::config::Os;
+use ignite_core::dispatch_pressure::RESOURCE_DRAIN_WAIT;
 use ignite_core::protocol::machine_state::{MachineSnapshot, StartBlock};
 use ignite_store::hub;
 
@@ -64,5 +65,47 @@ fn pressure_still_escalates_while_running_workers_fill_core_budget() {
     assert_eq!(
         ticket(&conn, &filed[0]).title,
         "Oversubscription persisting on m-cores-pressure"
+    );
+}
+
+#[test]
+fn idle_workers_during_an_adaptive_resource_drain_pause_do_not_escalate() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    machine(&conn, "m-drain", Os::Macos);
+    let draining = MachineSnapshot {
+        idle_workers: 17,
+        working_workers: 3,
+        ready_tickets: 39,
+        start_block: Some(StartBlock::Pacing),
+        start_reason: Some(format!(
+            "TYT6C waits for portable {RESOURCE_DRAIN_WAIT} 15 minutes (23.2 minutes pending)"
+        )),
+        ..healthy()
+    };
+    record(&conn, "m-drain", 0..=20, draining.clone());
+    assert!(
+        upkeep
+            .pass(&mut conn, at(20))
+            .unwrap()
+            .tickets_filed
+            .is_empty()
+    );
+
+    // Pressure alerts still observe samples paused by adaptive resource drain.
+    record(
+        &conn,
+        "m-drain",
+        21..=51,
+        MachineSnapshot {
+            queued_cores: 9,
+            ..draining
+        },
+    );
+    let filed = upkeep.pass(&mut conn, at(51)).unwrap().tickets_filed;
+    assert_eq!(filed.len(), 1);
+    assert_eq!(
+        ticket(&conn, &filed[0]).title,
+        "Oversubscription persisting on m-drain"
     );
 }
