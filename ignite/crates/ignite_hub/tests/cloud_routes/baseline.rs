@@ -112,7 +112,12 @@ fn a_cloud_baseline_needs_fleet_evidence_and_reuses_one_verification_and_repair(
     assert_eq!(verification.needs_os, report.key.platform);
     assert_eq!(
         verification.metadata["baseline_verification"],
-        serde_json::to_value(&report).unwrap()
+        serde_json::json!({
+            "baseline": report.baseline,
+            "landing": tokens.ticket,
+            "platform": report.key.platform,
+            "checks": [{"key": report.key, "candidate_hash": report.candidate_hash}],
+        })
     );
     report.candidate_hash = "c".repeat(64).parse().unwrap();
     assert_eq!(send_report(&hubs, &tokens, &report), requested);
@@ -213,4 +218,80 @@ fn a_trusted_tip_observation_corroborates_only_the_exact_platform_and_input_hash
         send_report(&hubs, &tokens, &report),
         BaselineResolution::Repair { .. }
     ));
+}
+
+/// One cloud landing whose failures share a cause, such as a test module that fails only in the
+/// container, reports many checks at one baseline. They share one request, and each check's own
+/// fleet result answers the landing's retry.
+#[test]
+fn a_cloud_landing_files_one_verification_for_every_check_at_one_baseline() {
+    let (hubs, tokens, first) = setup("baseline-group");
+    let reports: Vec<BaselineFailure> = (0..18)
+        .map(|n| {
+            let mut report = first.clone();
+            report.key.check = format!("unit:module-{n}").parse().unwrap();
+            report
+        })
+        .collect();
+    let mut filed = Vec::new();
+    for report in &reports {
+        let BaselineResolution::Verification { ticket } = send_report(&hubs, &tokens, report)
+        else {
+            panic!("expected a verification ticket");
+        };
+        filed.push(ticket);
+    }
+    let ticket = filed[0].clone();
+    assert!(filed.iter().all(|id| *id == ticket), "{filed:?}");
+    // A retry reports the same checks again and changes nothing.
+    assert_eq!(
+        send_report(&hubs, &tokens, &reports[3]),
+        BaselineResolution::Verification {
+            ticket: ticket.clone()
+        }
+    );
+
+    let mut conn = hubs.db();
+    let requests: i64 = conn
+        .query_row(
+            "SELECT count(*) FROM tickets
+             WHERE json_extract(metadata, '$.baseline_verification') IS NOT NULL",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(requests, 1);
+    let request = tickets::load(&conn, ticket.as_str()).unwrap().unwrap();
+    let checks = request.metadata["baseline_verification"]["checks"]
+        .as_array()
+        .unwrap();
+    assert_eq!(checks.len(), reports.len());
+    let body = request.body;
+    let command = reports
+        .iter()
+        .map(|report| report.key.check.to_string())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        body.contains(&format!("ignite test --rerun {command}")),
+        "{body}"
+    );
+    assert_eq!(
+        request.title,
+        "Verify staging failures of unit:module-0 and 17 more"
+    );
+
+    for report in &reports {
+        store_result(
+            &mut conn,
+            report,
+            ticket.as_str(),
+            report.baseline.as_str(),
+            Outcome::Pass,
+        );
+        assert_eq!(
+            send_report(&hubs, &tokens, report),
+            BaselineResolution::Passed
+        );
+    }
 }

@@ -5361,7 +5361,10 @@ check fails the same way for several of its workers. A checks-only machine works
 one such ticket at a time. It also takes a request to verify a staging failure
 (a ticket whose metadata carries `baseline_verification`), in the same single
 slot. A cloud landing whose gate fails a check that also fails at staging files
-that request and waits for the fleet's result. The request needs the check's
+that request and waits for the fleet's result. One landing gets one request per
+staging commit and platform: each further check it reports there is added to
+the open request, whose body lists the first 50 checks with both input hashes
+and the one `ignite test --rerun` call that runs them all. The request needs the check's
 platform, and when every machine of that platform is checks-only, nothing else
 could run it. It is a short check run, the kind of work checks-only exists for.
 A pause that keeps every machine to tickets that hold `master` back, or a daemon
