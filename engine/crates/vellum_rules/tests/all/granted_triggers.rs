@@ -80,7 +80,7 @@ static HURT: CardDef = aura!(
 /// "Whenever one or more +1/+1 counters are put on this creature, each opponent loses 1 life."
 static BRAND: CardDef = aura!(
     "Test Brand",
-    Trigger::counters_put(Some(CounterKind::PlusOne), Subject::This),
+    Trigger::counters_put(Some(CounterKind::PlusOne), Subject::This).batched(),
     DRAIN,
 );
 /// "When you sacrifice this creature, each opponent loses 1 life."
@@ -134,8 +134,14 @@ const DECK: &Decklist = &[
     (1, MARTYR.name),
 ];
 
+/// A game in the starting player's first main phase. Each player has a land in hand, so
+/// priority in a main phase is a decision (passing never plays it) and the game stops there.
 fn game() -> Game {
-    Game::with(&CARDS, DECK, Profile::EXACT)
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    for player in [g.me, g.them] {
+        g.give(player, LAND.name, Zone::Hand);
+    }
+    g
 }
 
 /// A creature of `player`'s on the battlefield.
@@ -167,17 +173,17 @@ fn act(g: &mut Game, body: impl FnOnce(&mut crate::facade::game::Game<'_>)) {
 }
 
 /// Puts every waiting trigger on the stack and resolves the stack, from the active player's
-/// main phase.
+/// main phase. With nothing waiting, the game stays where it is.
 fn resolve(g: &mut Game) {
     loop {
-        let d = g.decide();
         if g.s.stack().is_empty() && g.s.triggers().is_empty() {
             return;
         }
-        assert!(matches!(
-            d.kind,
-            DecisionKind::Priority | DecisionKind::TriggerOrder
-        ));
+        let d = g.decide();
+        assert!(
+            matches!(d.kind, DecisionKind::Priority | DecisionKind::TriggerOrder),
+            "{d:?}"
+        );
         g.choose(crate::facade::Choice(0));
     }
 }
@@ -293,8 +299,10 @@ fn a_granted_tapped_trigger_triggers_on_attack() {
             _ => g.choose(crate::facade::Choice(0)),
         }
     }
-    g.pick_object(enchanted);
-    g.pick(Opt::Done);
+    g.pick(Opt::Attack {
+        slot: enchanted,
+        band: None,
+    });
     assert!(g.s.object(enchanted).is_tapped());
     while life(&g, them) == 20 && g.s.turn().step() != TurnStep::CombatDamage {
         g.choose(crate::facade::Choice(0));
