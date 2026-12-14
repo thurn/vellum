@@ -14,8 +14,8 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small, index};
 use crate::replacement::event::Sink;
 use crate::state::{
-    AbilityTarget, CastKind, CastStep, Casting, ObjectRef, StackEntry, StackItem, State,
-    Target, Zone,
+    AbilityTarget, CastKind, CastStep, Casting, ObjectRef, StackEntry, StackItem, State, Target,
+    Zone,
 };
 use crate::table::{Capability, GameTable};
 
@@ -27,8 +27,8 @@ mod protected;
 mod takes;
 
 pub(crate) use change::{changed_targets, new_targets};
-pub use takes::target_takes;
 use face_down::{face_down_targets, ordered_face_down_targets};
+pub use takes::target_takes;
 
 use protected::{player_targetable, targetable_objects, targetable_players};
 

@@ -1,8 +1,8 @@
 //! Neighbours of a "spell that targets" filter ([`Filter::Targets`]): "targets" and "targets
 //! only" are each other's neighbours, as a card writer could mistake one for the other.
 
-use vellum_card::{Filter, Trigger};
 use vellum_card::trigger::Subject;
+use vellum_card::{Filter, Trigger};
 
 use super::{Neighbours, leak, leak_slice};
 

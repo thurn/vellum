@@ -4,12 +4,12 @@
 //!
 //! [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 
+use crate::state::Target;
 use vellum_card::mana::SymbolCount;
 use vellum_card::{Amount, Face, Filter, Governed, ManaCost, Players, SpellCost, Zone};
 use vellum_card::{Comparison, Stat, StatValue};
-use vellum_kernel::layout::{Layout, Queue};
-use crate::state::Target;
 use vellum_kernel::layout::UnsignedNumber as _;
+use vellum_kernel::layout::{Layout, Queue};
 use vellum_kernel::rule_changes::{RuleId, RuleKind, Rules};
 use vellum_kernel::trackers::Count;
 

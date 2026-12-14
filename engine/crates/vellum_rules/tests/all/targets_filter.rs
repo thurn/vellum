@@ -7,7 +7,8 @@
 use vellum_card::effect::build::{gain_life, modify, sequence, target, you};
 use vellum_card::{
     Ability, AbilityIx, Amount, CardDef, Cost, Duration, Effect, Face, Filter, Malformed,
-    Modification, ObjectAbility, Objects, Players, Recipients, SpecIx, Subtype, Subtypes, TargetKind, TargetSpec, Trigger, Types,
+    Modification, ObjectAbility, Objects, Players, Recipients, SpecIx, Subtype, Subtypes,
+    TargetKind, TargetSpec, Trigger, Types,
 };
 
 use super::LAND;
@@ -291,11 +292,7 @@ fn a_copy_of_a_spell_that_targets_it_does_not_trigger() {
     cast_at(&mut g, copy, &[]);
     settle(&mut g);
     assert_eq!(life(&g, g.me), start + 1, "the copy triggered nothing");
-    assert_eq!(
-        g.s.power(&g.t, heroic),
-        3,
-        "the spell and its copy"
-    );
+    assert_eq!(g.s.power(&g.t, heroic), 3, "the spell and its copy");
     assert_eq!(g.s.power(&g.t, bear), 2);
 }
 
@@ -434,11 +431,10 @@ fn a_spell_that_targets_a_taxing_creature_costs_more() {
     g.pick_object(regent);
     settle(&mut g);
     assert_eq!(g.s.object(regent).zone(), Zone::Graveyard);
-    let lands = g
-        .s
-        .permanents_with_derived()
-        .filter(|&(slot, _)| g.s.object(slot).is_tapped())
-        .count();
+    let lands =
+        g.s.permanents_with_derived()
+            .filter(|&(slot, _)| g.s.object(slot).is_tapped())
+            .count();
     assert_eq!(lands, 4, "all four lands paid");
 }
 

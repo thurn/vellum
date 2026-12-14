@@ -100,7 +100,14 @@ pub(in crate::casting) fn some_payable<L: Layout>(
         }
     }
     for player in set.players.in_seat_order() {
-        if payable(target_raise(s, t, you, face, 0, &[Target::player(spec_ix, player)])?) {
+        if payable(target_raise(
+            s,
+            t,
+            you,
+            face,
+            0,
+            &[Target::player(spec_ix, player)],
+        )?) {
             return Ok(true);
         }
     }
@@ -117,7 +124,12 @@ fn first_required(specs: &[TargetSpec]) -> Option<(u8, &TargetSpec)> {
 }
 
 /// `generic` changed by `raise`, at least zero.
-pub(in crate::casting) fn add<N: vellum_kernel::layout::UnsignedNumber>(generic: N, raise: i64) -> N {
-    let total = i64::try_from(generic.to_u64()).unwrap_or(i64::MAX).saturating_add(raise);
+pub(in crate::casting) fn add<N: vellum_kernel::layout::UnsignedNumber>(
+    generic: N,
+    raise: i64,
+) -> N {
+    let total = i64::try_from(generic.to_u64())
+        .unwrap_or(i64::MAX)
+        .saturating_add(raise);
     N::saturating_from_i64(total.max(0))
 }

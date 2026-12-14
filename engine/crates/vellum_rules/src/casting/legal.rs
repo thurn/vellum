@@ -41,9 +41,9 @@ pub(crate) mod split_second;
 mod ways;
 
 use activation::activation_options;
-use costed::costed_refusal;
 pub use activation::pointless;
 pub(super) use activation::spent_by_cost;
+use costed::costed_refusal;
 use payment::{
     pays_fallback, pays_without_itself, pays_without_spending_mana, phyrexian_cast_symbols,
 };
@@ -354,12 +354,20 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             && t.can(Capability::ModalSpells)
             && super::modal::entwine_refused(s, t, face, costs, player, itself))
             || (target_costs::priced(t)
-                && !target_costs::some_payable(s, t, face.spell_ability_with(costs), face, player, itself, |raise| {
-                    let x = u64::from(least.unwrap_or(0));
-                    let mut cost = base(x);
-                    cost.generic = target_costs::add(cost.generic, raise);
-                    cost_refusal(x, cost).is_none()
-                })
+                && !target_costs::some_payable(
+                    s,
+                    t,
+                    face.spell_ability_with(costs),
+                    face,
+                    player,
+                    itself,
+                    |raise| {
+                        let x = u64::from(least.unwrap_or(0));
+                        let mut cost = base(x);
+                        cost.generic = target_costs::add(cost.generic, raise);
+                        cost_refusal(x, cost).is_none()
+                    },
+                )
                 .unwrap_or(true))))
     .then_some(Refusal::Target)
 }
