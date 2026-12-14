@@ -197,6 +197,21 @@ impl Records {
                     closed.push(record.landed.ticket);
                 }
                 Err(error @ Error::Unreachable(_)) => return Err(error),
+                Err(error) if is_permanent_conflict(&error) => {
+                    if let Err(remove_error) = self.remove_if(&record.landed.ticket, &record.commit)
+                    {
+                        eprintln!(
+                            "ignite: landing of {} was rejected ({error}) and its record could \
+                             not be removed: {remove_error}",
+                            record.landed.ticket
+                        );
+                    } else {
+                        eprintln!(
+                            "ignite: dropped landing record for {} ({error})",
+                            record.landed.ticket
+                        );
+                    }
+                }
                 Err(error) => eprintln!(
                     "ignite: the landing of {} was not recorded: {error}",
                     record.landed.ticket
@@ -205,6 +220,17 @@ impl Records {
         }
         Ok(closed)
     }
+}
+
+/// Whether `error` is a permanent rejection from `/landed` because the ticket is already closed
+/// or is held by another session. Retrying such a record cannot succeed.
+fn is_permanent_conflict(error: &Error) -> bool {
+    matches!(
+        error,
+        Error::Conflict(message)
+            if message.contains("is not held by")
+                || message.contains("another session holds the ticket")
+    )
 }
 
 impl super::Landing {

@@ -79,6 +79,8 @@ impl Container {
             regression_db: Mutex::new(Some(ignite_store::hub::open_in_memory().unwrap())),
             leases: Mutex::new(HashMap::new()),
             landed_down: AtomicBool::new(false),
+            landed_conflict: Mutex::new(None),
+            landed_attempts: Mutex::default(),
             landing_regression_down: AtomicBool::new(false),
             cloud_baselines: Mutex::new(None),
             baseline_reports: Mutex::default(),

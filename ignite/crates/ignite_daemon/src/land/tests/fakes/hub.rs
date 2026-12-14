@@ -31,6 +31,10 @@ pub struct LeaseHub {
     pub regression_db: Mutex<Option<rusqlite::Connection>>,
     pub leases: Mutex<HashMap<String, (String, Timestamp)>>,
     pub landed_down: AtomicBool,
+    /// When set, `POST /landed` answers with `Error::Conflict` carrying this message.
+    pub landed_conflict: Mutex<Option<String>>,
+    /// Tickets passed to `POST /landed`, in call order.
+    pub landed_attempts: Mutex<Vec<TicketId>>,
     /// Makes the hub fail to record regressions confirmed during landing.
     pub landing_regression_down: AtomicBool,
     /// When set, resolve baseline failures like a cloud hub and retain the evidence it received.
@@ -183,8 +187,15 @@ impl Hub for LeaseHub {
         self.hub.release_settled(settled)
     }
     fn landed(&self, landed: &Landed) -> Result<LandedReply> {
+        self.landed_attempts
+            .lock()
+            .unwrap()
+            .push(landed.ticket.clone());
         if self.landed_down.load(Ordering::SeqCst) {
             return Err(Error::Unreachable("hub down".to_owned()));
+        }
+        if let Some(message) = self.landed_conflict.lock().unwrap().as_ref() {
+            return Err(Error::Conflict(message.clone()));
         }
         self.hub.landed(landed)
     }

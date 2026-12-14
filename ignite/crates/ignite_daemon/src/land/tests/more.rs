@@ -730,3 +730,61 @@ fn asynchronous_land_requires_the_switch_and_a_single_explicit_request() {
     assert!(world.trees.released.lock().unwrap().is_empty());
     assert_eq!(world.land_as("tree-01", "local_a").exit, Exit::Success);
 }
+
+#[test]
+fn deliver_all_drops_a_record_when_the_hub_reports_it_not_held_and_does_not_retry() {
+    let world = world();
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    let held = world.trees.tickets.lock().unwrap()[&TreeId::new("tree-01").unwrap()].clone();
+    let session = held.session.clone().unwrap();
+    let commit = Commit::new("e".repeat(40)).unwrap();
+    let record = LandingRecord {
+        landed: Landed {
+            ticket: held.ticket.clone(),
+            machine: world.ctx.machine.clone(),
+            session: session.clone(),
+            work: LandedWork {
+                commits: vec![commit.clone()],
+                files: Vec::new(),
+                note: "the note".to_owned(),
+                ..LandedWork::default()
+            },
+            fresh: false,
+            pressure: None,
+            defer_successor: false,
+            test_only_files: Vec::new(),
+            harness_files: Vec::new(),
+            switch_on: Vec::new(),
+            retire: Vec::new(),
+            still_failing: Vec::new(),
+            gate_failures: Vec::new(),
+            release: None,
+        },
+        commit,
+        state: RecordState::Pushed,
+        written_at: None,
+        tree: None,
+    };
+    world.landing.records.write(&record).unwrap();
+    *world.hub.landed_conflict.lock().unwrap() = Some(format!(
+        "/landed: {{\"current\":{{}},\"error\":\"{} is not held by {session}\"}}",
+        held.ticket
+    ));
+
+    let first = world
+        .landing
+        .records
+        .deliver_all(world.hub.as_ref(), |_, _| unreachable!(), || Ok(None))
+        .unwrap();
+    assert!(first.is_empty(), "{first:?}");
+    assert!(world.landing.records.all().unwrap().is_empty());
+    assert_eq!(world.hub.landed_attempts.lock().unwrap().len(), 1);
+
+    let second = world
+        .landing
+        .records
+        .deliver_all(world.hub.as_ref(), |_, _| unreachable!(), || Ok(None))
+        .unwrap();
+    assert!(second.is_empty(), "{second:?}");
+    assert_eq!(world.hub.landed_attempts.lock().unwrap().len(), 1);
+}
