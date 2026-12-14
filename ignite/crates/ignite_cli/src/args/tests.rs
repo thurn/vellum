@@ -117,6 +117,22 @@ fn detach_before_run_keeps_the_child_arguments() {
     let request = crate::client::request(cli.command.verb(), &raw, PathBuf::default(), None);
     assert_eq!(request.args, ["--", "command", "--detach"]);
 
+    let raw = [
+        "ignite",
+        "--detach",
+        "rebuild",
+        "kernel-body",
+        "--count-crates",
+        "a,b",
+        "--at",
+        "1234567",
+        "--json",
+    ]
+    .map(str::to_owned);
+    let cli = Cli::try_parse_from(&raw).unwrap();
+    assert!(cli.detach);
+    assert!(crate::detachable(cli.command.verb()));
+
     let raw = ["ignite", "--detach", "status"].map(str::to_owned);
     let cli = Cli::try_parse_from(&raw).unwrap();
     assert_eq!(

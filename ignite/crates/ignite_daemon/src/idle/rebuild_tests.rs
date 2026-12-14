@@ -332,11 +332,31 @@ fn a_scoped_rebuild_waits_for_a_busy_landing_tree_and_gives_up_after_its_limit()
             ),
         )
     };
+    let steps = crate::steps::Steps::new(f.ctx.clock.clone());
+    let activity = steps.begin(
+        crate::steps::Kind::Verb("rebuild".to_owned()),
+        crate::steps::Work::default(),
+    );
+    let heard = activity.subscribe();
     f.host.busy.store(true, Ordering::SeqCst);
-    let report = run();
+    let report = {
+        let _entered = activity.enter();
+        run()
+    };
     assert_eq!(report.exit, Exit::Conflict, "{}", report.text);
     assert!(report.text.contains("for 60 minutes"), "{}", report.text);
     assert!(f.host.leased.lock().unwrap().is_empty());
+    let seen: Vec<String> = heard.try_iter().collect();
+    assert!(
+        seen.iter()
+            .any(|line| line.contains("waiting for a free landing tree (0/60 min)")),
+        "expected initial wait step, saw {seen:?}"
+    );
+    assert!(
+        seen.iter()
+            .any(|line| line.contains("waiting for a free landing tree (60/60 min)")),
+        "expected advancing wait steps so the stall watchdog sees progress, saw {seen:?}"
+    );
 
     let host = f.host.clone();
     let freed = std::thread::spawn(move || {

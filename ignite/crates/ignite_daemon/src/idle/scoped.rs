@@ -72,6 +72,7 @@ pub(super) fn run(idle: &Idle, ctx: &Context, flags: &[&str]) -> Result<Reply> {
     let _work = idle.work()?;
     idle.undo_unfinished(ctx)?;
     let (tree, path) = wait_for_tree(idle, &commit)?;
+    steps::step(format!("measuring {name}"));
     let measured = idle.measure(ctx, edit, &tree, &path, Some(&crates));
     let released = idle.host.release(&tree, None);
     let products = measured?;
@@ -122,22 +123,31 @@ const TREE_POLL: Duration = if cfg!(test) {
     Duration::from_secs(15)
 };
 
+/// How many polls make one minute at the 15 seconds that [`TREE_POLL`] is outside tests.
+const POLLS_PER_MINUTE: u32 = 60 / 15;
+
 /// How long it waits for one before it gives up.
 const TREE_WAIT_MINUTES: u32 = 60;
 
 /// How many times it asks before it gives up: [`TREE_WAIT_MINUTES`] at the 15 seconds that
 /// [`TREE_POLL`] is outside tests.
-const TREE_POLLS: u32 = TREE_WAIT_MINUTES * 60 / 15;
+const TREE_POLLS: u32 = TREE_WAIT_MINUTES * POLLS_PER_MINUTE;
 
 /// Leases a landing tree at `commit`, waiting while every one is busy.
 ///
 /// The measurement gave up at once when no tree was free. With two landing trees, one kept for
 /// landings and the other held by tip rounds for most of each half hour, two workers in a row
 /// on 2026-12-13 got "no landing tree is free" from every attempt and released their ticket.
+///
+/// `ignite rebuild` runs as a non-resumable verb process, so the daemon's stall watchdog ends it
+/// after 20 minutes without a changing step, log output, or daemon-managed command. Updating the
+/// step text each minute lets the mirror send `host-step` so the watchdog sees that the 60-minute
+/// wait is still alive.
 fn wait_for_tree(idle: &Idle, commit: &Commit) -> Result<(TreeId, PathBuf)> {
     let activity = steps::current();
     let mut waiting = None;
-    for _ in 0..=TREE_POLLS {
+    let mut reported_minute = None;
+    for poll in 0..=TREE_POLLS {
         if let Some(tree) = idle.host.lease(commit)? {
             return Ok(tree);
         }
@@ -147,6 +157,13 @@ fn wait_for_tree(idle: &Idle, commit: &Commit) -> Result<(TreeId, PathBuf)> {
             ));
         }
         waiting.get_or_insert_with(|| steps::waiting("a free landing tree"));
+        let minute = poll / POLLS_PER_MINUTE;
+        if reported_minute != Some(minute) {
+            reported_minute = Some(minute);
+            steps::step(format!(
+                "waiting for a free landing tree ({minute}/{TREE_WAIT_MINUTES} min)"
+            ));
+        }
         match &activity {
             Some(activity) => {
                 activity.wait_stop_requested(TREE_POLL);

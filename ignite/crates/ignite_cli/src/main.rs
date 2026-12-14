@@ -110,12 +110,16 @@ fn ticket_shorthand(command: &Command) -> args::TicketCommand {
     }
 }
 
+pub(crate) fn detachable(verb: &str) -> bool {
+    matches!(verb, "run" | "test" | "check" | "land" | "rebuild" | "wait")
+}
+
 fn answer(cli: &Cli, raw: &[String]) -> Reply {
     let verb = cli.command.verb();
-    if cli.detach && !matches!(verb, "run" | "test" | "check" | "land" | "wait") {
+    if cli.detach && !detachable(verb) {
         return Reply::text(
             Exit::Usage,
-            "usage    ignite --detach <run|test|check|land|wait> ...",
+            "usage    ignite --detach <run|test|check|land|rebuild|wait> ...",
         );
     }
     if let Some(reply) = client::not_built(verb) {
