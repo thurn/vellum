@@ -9,6 +9,9 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
+mod cost_slots;
+pub use cost_slots::{EQUIP_QUALITY, KICKER_SACRIFICE, TOP_X};
+
 const THIRST: &str = names::THIRST_FOR_DISCOVERY;
 
 const fn count(zone: Zone, card: Option<&'static str>, count: u8) -> Action {

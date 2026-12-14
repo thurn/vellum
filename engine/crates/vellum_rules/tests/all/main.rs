@@ -61,6 +61,7 @@ mod conditional_mana;
 mod conditional_player_rules;
 mod convoke;
 mod costly_mana;
+mod cost_slots;
 mod countdowns;
 mod counter_growth;
 mod counter_mana;

@@ -406,6 +406,9 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("costs", names::DISRUPTOR_FLUTE, costs::NAMED_SPELL_COSTS),
     ("costs", names::DAMPING_SPHERE, costs::SPELL_TAX),
     ("costs", names::DEAFENING_SILENCE, costs::SPELL_CAP),
+    ("costs", names::VICIOUS_OFFERING, costs::KICKER_SACRIFICE),
+    ("costs", names::BLACKBLADE_REFORGED, costs::EQUIP_QUALITY),
+    ("costs", names::MEMORIAL_VAULT, costs::TOP_X),
     ("dungeons", names::ACERERAK_THE_ARCHLICH, dungeons::VENTURE),
     (
         "dungeons",
