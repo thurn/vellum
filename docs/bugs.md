@@ -48,29 +48,38 @@ fixed in the same session. Newest first.
   generated scenario runs, found it on the sneak recipe the scenario generator
   now plays (`window_recipes` in `vellum_cards/src/derive/recipe.rs`).
 
+- **A draw read the rule changes in force from stale layer results.** In a
+  random game, a resolving spell drew cards after an earlier instruction of the
+  same resolution had left the layer results stale, and `draw_cards` read "can't
+  draw more than one card each turn" from them, so the debug assertion "rules
+  read while dirty" fired. A release build would have read the rule changes as
+  they were before that instruction. `draw_cards` and `draw_with_replaced_count`
+  now bring the layers up to date (`rule_change::settle_for_draws`) before
+  reading the limit, in a game whose cards change player rules. Prevention: the
+  debug assertion in `State::rules_for`, which the random fuzz games reach.
+
 - **Changing a target to an ability above its entry broke the stack's names.**
   With Bolt Bend resolving, the fuzzer changed the target of a Spellskite
   ability to another Spellskite ability higher on the stack, which the rules
   allow (CR 115.7a), and the invariant "an ability target names no ability below
   its own entry" failed. The kernel names a targeted ability by its place on the
-  stack and repaired those names only in the entries above one that left, on
-  the assumption that only an entry above an ability can name it. A name that
+  stack and repaired those names only in the entries above one that left, on the
+  assumption that only an entry above an ability can name it. A name that
   pointed upward would have gone stale, or named a later entry at the same
-  place, once its ability resolved. `remove_from_stack` and
-  `peel_stack_entry` now repair every entry, and `take_top_of_stack` and
-  `pop_resolving_entry` make a name of the departed top entry gone. Prevention:
-  the invariant now checks that each ability target names another ability on
-  the stack, and the kernel test
-  `a_target_changed_to_an_ability_above_is_repaired_when_it_leaves` in
+  place, once its ability resolved. `remove_from_stack` and `peel_stack_entry`
+  now repair every entry, and `take_top_of_stack` and `pop_resolving_entry` make
+  a name of the departed top entry gone. Prevention: the invariant now checks
+  that each ability target names another ability on the stack, and the kernel
+  test `a_target_changed_to_an_ability_above_is_repaired_when_it_leaves` in
   `vellum_kernel/src/stacks/tests.rs`. The `retarget` family's fuzz games play
   the cards.
 
-- **A spell paid through a sacrifice outlet was offered with no way to pay
-  it.** Player 1 cast Blood Moon ({2}{R}) with an untapped Wastes, Mox Opal (on
-  with three artifacts), Springleaf Drum and Krark-Clan Ironworks. The only
-  payment taps Mox Opal for red before sacrificing an artifact for {C}{C}. The
-  outlet payment question (`casting/outlets.rs`, `step_options`) offers each
-  mana ability of a permanent an outlet could sacrifice only if the rest stays
+- **A spell paid through a sacrifice outlet was offered with no way to pay it.**
+  Player 1 cast Blood Moon ({2}{R}) with an untapped Wastes, Mox Opal (on with
+  three artifacts), Springleaf Drum and Krark-Clan Ironworks. The only payment
+  taps Mox Opal for red before sacrificing an artifact for {C}{C}. The outlet
+  payment question (`casting/outlets.rs`, `step_options`) offers each mana
+  ability of a permanent an outlet could sacrifice only if the rest stays
   payable afterwards, and it tried Mox Opal's "one mana of any color" as one
   `Opt::Activate`, which floats mana without a cost to aim at and so made white.
   No option was left, and the engine stopped on "a spell offered is payable".
@@ -83,19 +92,21 @@ fixed in the same session. Newest first.
   condition through `interpret::holds_for`, which built the card's subject with
   `ability_of`, which read `State::controller`. A card with no owner has no
   controller, so the debug assertion fired. `of_player` now builds the subject
-  with the player casting as "you" without reading the controller. Prevention:
-  the debug assertion in `State::controller`, which the shared-deck fuzz games
-  reach.
+  with the player casting as "you" without reading the controller. Activating an
+  ability of such a card hit the same assertion in
+  `mana::is_standalone_activate`, which now reads `State::controller_or_owner`.
+  Prevention: the debug assertion in `State::controller`, which the shared-deck
+  fuzz games reach.
 
-- **The payment reference counted an exhaust mana ability already used.**
-  Loot, the Pathfinder's "Exhaust — {G}, {T}: Add three mana of any one color"
-  can be activated only once. The brute-force reference that checks the
-  payability prefilter (`reference/sequences.rs` and `reference/outlets.rs`)
-  read every mana ability without its activation limit, so after Loot's was used
-  it still said {B} was payable and the check failed. The engine itself was
-  right. Both references now leave out a limited ability whose use is recorded.
-  Prevention: the reference checks run on every fuzz decision, and the
-  `once-only` family's games use the card.
+- **The payment reference counted an exhaust mana ability already used.** Loot,
+  the Pathfinder's "Exhaust — {G}, {T}: Add three mana of any one color" can be
+  activated only once. The brute-force reference that checks the payability
+  prefilter (`reference/sequences.rs` and `reference/outlets.rs`) read every
+  mana ability without its activation limit, so after Loot's was used it still
+  said {B} was payable and the check failed. The engine itself was right. Both
+  references now leave out a limited ability whose use is recorded. Prevention:
+  the reference checks run on every fuzz decision, and the `once-only` family's
+  games use the card.
 
 - **A target filter comparing a stat against `StatValue::Amount` passed
   `CardDef::check()` and compared against 0.** When `Filter::Stat` replaced the

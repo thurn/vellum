@@ -739,6 +739,5 @@ fn multiplied_alone<L: Layout>(
     t: &GameTable,
     replaces: crate::replacement::event::Replaces,
 ) -> bool {
-    !replaces.replaces(ReplacementKind::Tokens)
-        || crate::replacement::only_multiplied(s, t)
+    !replaces.replaces(ReplacementKind::Tokens) || crate::replacement::only_multiplied(s, t)
 }

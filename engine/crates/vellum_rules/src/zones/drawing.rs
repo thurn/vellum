@@ -87,6 +87,7 @@ fn draw_with_replaced_count<L: Layout>(
     player: Seat,
     cards: L::Count,
 ) -> Result<(), Full> {
+    rule_change::settle_for_draws(game.state, game.table, game.sink)?;
     let cards = rule_change::draws_allowed(game.state, game.table, player, cards);
     let plan = replacement::draw_count(game, player, cards)?;
     plan.with_applied(game, |game| draw_cards(game, player, plan.cards))
@@ -103,6 +104,7 @@ fn draw_cards<L: Layout>(game: &mut Game<'_, L>, player: Seat, cards: u64) -> Re
     let in_draw_step = turn.step() == TurnStep::Draw && turn.active() == player;
     // Whether a rule change limits the player's draws: it is in force for the whole
     // instruction, while the cards it counts change with each draw.
+    rule_change::settle_for_draws(game.state, game.table, game.sink)?;
     let limited = rule_change::limits_draws(game.state, game.table, player);
     // Without draw replacements or dredge, drawing past an empty library sets
     // `drew_from_empty` on the first empty draw and subsequent draws have no effect.
@@ -120,11 +122,13 @@ fn draw_cards<L: Layout>(game: &mut Game<'_, L>, player: Seat, cards: u64) -> Re
         let mut dredged = false;
         while left > 0 {
             left -= 1;
-            if limited
-                && rule_change::draws_allowed(game.state, game.table, player, L::Count::ONE)
+            if limited {
+                rule_change::settle_for_draws(game.state, game.table, game.sink)?;
+                if rule_change::draws_allowed(game.state, game.table, player, L::Count::ONE)
                     .is_zero()
-            {
-                continue;
+                {
+                    continue;
+                }
             }
             // A dredge mills and moves cards, events of their own after the cards drawn
             // before it, so the draws so far are settled first.

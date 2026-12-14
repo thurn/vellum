@@ -495,9 +495,12 @@ pub(crate) fn is_standalone_activate<L: Layout>(
     ability: ObjectAbility,
 ) -> bool {
     is_alternative(s, t, slot, ability)
+        // A card in a shared graveyard, whose ability may be activated there, has no
+        // controller, and its ability is no sacrifice alternative of a permanent.
         || (t.can(Capability::SacrificeAlternative)
-            && sacrifice_without_tap(s, t, s.controller(slot), slot)
-                .is_some_and(|(id, _)| id == ability))
+            && s.controller_or_owner(slot).is_some_and(|player| {
+                sacrifice_without_tap(s, t, player, slot).is_some_and(|(id, _)| id == ability)
+            }))
         || (t.can_either(Capability::PricedMana, Capability::ManaChanges)
             && s.abilities(t, slot).any(|(a, printed)| {
                 a == ability

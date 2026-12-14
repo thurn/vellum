@@ -488,7 +488,11 @@ impl<L: Layout> State<L> {
                 if let Some(AbilityTarget::At(place)) = target.as_ability() {
                     check(
                         place != i
-                            && self.stack.as_slice().get(place).is_some_and(|a| a.spell().is_none()),
+                            && self
+                                .stack
+                                .as_slice()
+                                .get(place)
+                                .is_some_and(|a| a.spell().is_none()),
                         "an ability target names no other ability on the stack",
                         None,
                     )?;

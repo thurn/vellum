@@ -107,6 +107,22 @@ pub(crate) fn limits_draws<L: Layout>(s: &State<L>, t: &GameTable, player: Seat)
     player_rule(s, t, player, PlayerRules::ONE_DRAW_EACH_TURN)
 }
 
+/// Brings the layer results up to date for [`limits_draws`] and [`draws_allowed`], which read
+/// the rule changes in force from them: a draw can follow an instruction of the same resolution
+/// that left them stale, as one that moves a permanent does. Reads nothing in a game
+/// whose cards make no change to players.
+#[inline]
+pub(crate) fn settle_for_draws<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut crate::replacement::event::Sink<L>,
+) -> Result<(), crate::fixed::Full> {
+    if t.rules_of(RuleKind::Player).is_empty() {
+        return Ok(());
+    }
+    crate::continuous::layers::refresh(s, t, sink)
+}
+
 /// [`draws_allowed`] for a player who can't draw more than one card each turn. Out of line:
 /// only a game with that change in force comes here.
 #[cold]
