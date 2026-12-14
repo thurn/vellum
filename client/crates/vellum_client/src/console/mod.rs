@@ -9,6 +9,7 @@
 mod commands;
 mod complete;
 mod game_host;
+mod inspect;
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -20,7 +21,11 @@ use std::time::Duration;
 use app_client::Input;
 use vellum_console::{Completer, Completions, ParsedCommand, Registry, Reply, Scope, parse_line};
 use vellum_host::{Handle, Inbox, spawn_named};
-use vellum_session::{Game, PauseError, PauseGuard, ReplayFile, SessionId, Sessions, list_saves};
+use vellum_session::protocol::PlayerView;
+use vellum_session::{
+    Game, InspectSnapshot, PauseError, PauseGuard, ReplayFile, SessionId, Sessions,
+    inspect_replay_file, list_saves,
+};
 
 use crate::session::{SharedSessions, decklist_records};
 
@@ -58,6 +63,8 @@ pub struct ConsoleContext {
     replays_dir: Option<PathBuf>,
     offline_save: Option<PathBuf>,
     client_status: Arc<Mutex<ClientStatus>>,
+    last_view: Arc<Mutex<Option<PlayerView>>>,
+    cached_offline: Option<(PathBuf, Arc<InspectSnapshot>)>,
     client_queue: Arc<Mutex<VecDeque<ClientCommand>>>,
     frame_attached: Arc<AtomicBool>,
     game_timeout: Duration,
@@ -97,6 +104,69 @@ impl ConsoleContext {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
+    }
+
+    /// Returns the last [`PlayerView`] drawn by the client, if any.
+    #[must_use]
+    pub fn last_view(&self) -> Option<PlayerView> {
+        self.last_view
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Returns the latest [`InspectSnapshot`] from the live game or cached offline/panicked
+    /// save replay without waiting on the game thread.
+    ///
+    /// # Errors
+    ///
+    /// Returns a console [`Reply`] if no game/save is available or replaying the save fails.
+    pub fn inspect_snapshot(&mut self) -> Result<Arc<InspectSnapshot>, Reply> {
+        if let Some(sessions) = self.sessions() {
+            sessions.enable_inspect();
+            let status = sessions.status();
+            if status.session.is_some() {
+                if let Some(snap) = sessions.inspect_snapshot() {
+                    return Ok(snap);
+                }
+                if matches!(
+                    status.thread_state,
+                    vellum_session::ThreadState::Inline
+                        | vellum_session::ThreadState::WaitingForHuman
+                        | vellum_session::ThreadState::Paused
+                ) && let Ok(snap) = sessions.with_paused_game(self.game_timeout, |game| {
+                    Arc::new(game.inspect_snapshot_now())
+                }) {
+                    return Ok(snap);
+                }
+                return Err(Reply::err("no inspection snapshot available yet"));
+            }
+        }
+        let path = self
+            .offline_save
+            .clone()
+            .or_else(|| self.sessions().and_then(|s| s.status().replay));
+        let Some(path) = path else {
+            return Err(Reply::err(
+                "no game in progress; run `resume` to load a saved game",
+            ));
+        };
+        if let Some((cached_path, snap)) = &self.cached_offline
+            && *cached_path == path
+        {
+            return Ok(Arc::clone(snap));
+        }
+        let snap = Arc::new(
+            inspect_replay_file(
+                &vellum_cards::CARDS,
+                &path,
+                crate::sync::BUDGET,
+                vellum_cards::COMBOS,
+            )
+            .map_err(Reply::err)?,
+        );
+        self.cached_offline = Some((path, Arc::clone(&snap)));
+        Ok(snap)
     }
 
     /// Returns the configured timeout for `abandon`.
@@ -166,6 +236,7 @@ impl ConsoleContext {
                 "no game in progress; run `resume` to load a saved game",
             ));
         };
+        self.cached_offline = None;
         run_on_offline_save(&path, f)
     }
 
@@ -191,6 +262,7 @@ impl ConsoleContext {
                 "no game in progress; run `resume` to load a saved game",
             ));
         };
+        self.cached_offline = None;
         run_on_offline_save(&path, |game| f(game).0)
     }
 
@@ -324,9 +396,11 @@ enum ServiceWork {
 /// Owns the console service thread and lets callers submit commands without blocking the frame
 /// thread.
 pub struct ConsoleService {
+    sessions: SharedSessions,
     sender: Option<Sender<ServiceWork>>,
     thread: Option<Handle<()>>,
     client_status: Arc<Mutex<ClientStatus>>,
+    last_view: Arc<Mutex<Option<PlayerView>>>,
     client_queue: Arc<Mutex<VecDeque<ClientCommand>>>,
     frame_attached: Arc<AtomicBool>,
 }
@@ -406,19 +480,25 @@ impl ConsoleService {
         client_timeout: Duration,
         abandon_timeout: Duration,
     ) -> Self {
+        if let Some(s) = sessions.get() {
+            s.enable_inspect();
+        }
         let client_status = Arc::new(Mutex::new(ClientStatus {
             screen: "start".to_owned(),
             recovery_reason: None,
         }));
+        let last_view = Arc::new(Mutex::new(None));
         let client_queue = Arc::new(Mutex::new(VecDeque::new()));
         let frame_attached = Arc::new(AtomicBool::new(false));
         let (sender, receiver) = channel::<ServiceWork>();
         let mut ctx = ConsoleContext {
-            sessions,
+            sessions: sessions.clone(),
             inbox,
             replays_dir,
             offline_save,
             client_status: Arc::clone(&client_status),
+            last_view: Arc::clone(&last_view),
+            cached_offline: None,
             client_queue: Arc::clone(&client_queue),
             frame_attached: Arc::clone(&frame_attached),
             game_timeout,
@@ -446,17 +526,35 @@ impl ConsoleService {
             }
         });
         Self {
+            sessions,
             sender: Some(sender),
             thread: Some(thread),
             client_status,
+            last_view,
             client_queue,
             frame_attached,
         }
     }
 
+    /// Enables [`InspectSnapshot`] publishing on the attached [`Sessions`], if one is present.
+    pub fn enable_inspect(&self) {
+        if let Some(s) = self.sessions.get() {
+            s.enable_inspect();
+        }
+    }
+
+    /// Records the latest [`PlayerView`] drawn by the client (for `diff`).
+    pub fn set_last_view(&self, view: PlayerView) {
+        *self
+            .last_view
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(view);
+    }
+
     /// Submits `line` to the service thread without blocking and returns a channel for the reply.
     #[must_use]
     pub fn submit(&self, line: impl Into<String>) -> Receiver<Reply> {
+        self.enable_inspect();
         let (tx, rx) = channel();
         if let Some(sender) = &self.sender {
             let _ = sender.send(ServiceWork::Line(line.into(), tx));
@@ -475,11 +573,25 @@ impl ConsoleService {
     /// Computes grammar and game-state completions for `line` at byte offset `cursor`.
     #[must_use]
     pub fn complete(&self, line: &str, cursor: usize) -> Completions {
+        self.enable_inspect();
         let (tx, rx) = channel();
         if let Some(sender) = &self.sender {
             let _ = sender.send(ServiceWork::Complete(line.to_owned(), cursor, tx));
         }
         rx.recv().unwrap_or_else(|_| Completions::empty(cursor))
+    }
+
+    /// Runs `f` on the console service thread and waits for it to finish (used by tests to
+    /// arm thread-local test faults on the service thread).
+    pub fn on_service_thread(&self, f: impl FnOnce() + Send + 'static) {
+        let (tx, rx) = channel();
+        if let Some(sender) = &self.sender {
+            let _ = sender.send(ServiceWork::WithGame(Box::new(move |_| {
+                f();
+                let _ = tx.send(());
+            })));
+            let _ = rx.recv();
+        }
     }
 
     /// Runs `f` against the live game (or offline save) on the service thread, subject to the
@@ -611,13 +723,16 @@ fn complete_line(
         Vec::new()
     };
     let saves_for_game = saves.clone();
-    let completion_ctx = ctx
-        .read_game_or_save(move |game| {
+    let completion_ctx = if let Ok(snap) = ctx.inspect_snapshot() {
+        complete::ConsoleCompletionContext::from_snapshot(&snap, saves_for_game)
+    } else {
+        ctx.read_game_or_save(move |game| {
             complete::ConsoleCompletionContext::from_game(game, saves_for_game)
         })
         .unwrap_or_else(|_| complete::ConsoleCompletionContext {
             saves,
             ..Default::default()
-        });
+        })
+    };
     Completer::new(registry).complete(line, cursor, &completion_ctx)
 }

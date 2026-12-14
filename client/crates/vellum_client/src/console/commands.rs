@@ -23,6 +23,7 @@ pub(super) fn register(registry: &mut Registry<ConsoleContext>) {
     registry.set_runner("saves", saves);
     registry.set_runner("resume", resume);
     vellum_session::console::register_game_commands(registry);
+    super::inspect::register(registry);
 }
 
 fn kv_line(key: &str, value_class: TokenClass, value: impl Into<String>) -> Line {

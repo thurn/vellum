@@ -8,13 +8,13 @@
 use std::collections::HashMap;
 use std::fmt::Write;
 
-use vellum_engine::card::{CastingOption, ObjectAbility, RewritingKeyword, Types};
+use vellum_engine::card::{CastingOption, ObjectAbility, RewritingKeyword};
 use vellum_engine::event::{Event, Reason, Recipient};
 use vellum_engine::state::ObjectRef;
 use vellum_engine::{
     Candidates, Choice, Decision, GameTable, Layout, Opt, Outcome, Seat, SlotId, State, Zone,
-    ZoneKey,
 };
+use vellum_session::format::{candidate, format_board, object_name as name};
 
 pub struct Transcript {
     names: Vec<String>,
@@ -111,37 +111,9 @@ impl Transcript {
 
     /// Both players at the start of a turn.
     fn board<L: Layout>(&mut self, t: &GameTable, s: &State<L>) {
-        let turn = s.turn();
-        let _ = writeln!(
-            self.text,
-            "\n== Turn {}, {} active, {:?} ==",
-            turn.number(),
-            self.who(turn.active()),
-            turn.step()
-        );
-        for p in [Seat::P0, Seat::P1] {
-            let player = s.player(p);
-            // A hand has no order; a transcript lists it in the candidate order.
-            let hand: Vec<String> = L::Slot::all()
-                .filter(|&slot| (s.zone(ZoneKey::Of(p, Zone::Hand))).contains(slot))
-                .map(|slot| name(t, s, slot))
-                .collect();
-            let board: Vec<String> = s
-                .battlefield()
-                .iter()
-                .filter(|&&slot| s.controller(slot) == p)
-                .map(|&slot| permanent(t, s, slot))
-                .collect();
-            let _ = writeln!(
-                self.text,
-                "{}: life {}, library {}, graveyard {}\n  hand: {}\n  board: {}",
-                self.who(p),
-                player.life(),
-                s.library(p).len(),
-                s.graveyard(p).len(),
-                list(&hand),
-                list(&board),
-            );
+        self.text.push('\n');
+        for line in format_board(t, s, None, |p| self.who(p)) {
+            let _ = writeln!(self.text, "{line}");
         }
     }
 
@@ -316,60 +288,6 @@ fn zone_change(
         (Zone::Hand, Zone::Exile, _) => format!("{n} is exiled from {whose} hand"),
         _ => return None,
     })
-}
-
-fn list(items: &[String]) -> String {
-    if items.is_empty() {
-        "-".to_owned()
-    } else {
-        items.join(", ")
-    }
-}
-
-/// The name of the card in a slot, by the face it has up; a face-down permanent, which has no
-/// name, by its card's, and a copy of one, a token with no name (CR 708.2), as such.
-fn name<L: Layout>(t: &GameTable, s: &State<L>, slot: L::Slot) -> String {
-    match s.object(slot).face() {
-        face if face.is_face_down() => format!("face-down {}", s.definition_name(t, slot)),
-        _ => match s.definition(slot).name(t) {
-            "" => "nameless token".to_owned(),
-            name => name.to_owned(),
-        },
-    }
-}
-
-/// An object among a decision's candidates: a permanent or a spell with its controller, so
-/// that a reader can tell whose it is.
-fn candidate<L: Layout>(t: &GameTable, s: &State<L>, slot: L::Slot) -> String {
-    let n = name(t, s, slot);
-    match s.object(slot).zone() {
-        Zone::Battlefield | Zone::Stack => format!("{n} (P{})", s.controller(slot).get()),
-        _ => n,
-    }
-}
-
-/// A permanent with its power and toughness, counters and status.
-fn permanent<L: Layout>(t: &GameTable, s: &State<L>, slot: L::Slot) -> String {
-    let o = s.object(slot);
-    let d = s.derived(slot);
-    let mut text = name(t, s, slot);
-    if d.types.intersects(Types::CREATURE) {
-        let (power, toughness) = (d.power, d.toughness);
-        let _ = write!(text, " {power}/{toughness}");
-    }
-    for (kind, n) in s.counters(slot).iter() {
-        let _ = write!(text, " [{n} {}]", kind.name());
-    }
-    if o.damage() != Default::default() {
-        let _ = write!(text, " ({} damage)", o.damage());
-    }
-    if o.is_tapped() {
-        text.push_str(" (tapped)");
-    }
-    if let Some(host) = o.attached_to() {
-        let _ = write!(text, " (on {})", name(t, s, host));
-    }
-    text
 }
 
 /// A short label for one option.

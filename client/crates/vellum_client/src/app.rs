@@ -250,6 +250,11 @@ impl AppFeed {
         match input {
             Input::Data(_) => println!("{DATA_RELOADED}"),
             Input::DataError(error) => eprintln!("vellum: data reload failed: {error}"),
+            Input::Update(update) => {
+                if let Some(console) = &self.console {
+                    console.set_last_view(update.view.clone());
+                }
+            }
             _ => {}
         }
         if let Some(Ok(log)) = self.log.borrow_mut().as_mut() {

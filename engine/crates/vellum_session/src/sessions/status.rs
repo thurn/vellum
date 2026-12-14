@@ -7,10 +7,11 @@
 
 use std::fmt;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU8, AtomicU32, AtomicU64, Ordering};
-use std::sync::{LazyLock, Mutex, PoisonError};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering};
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use super::inspect::InspectSnapshot;
 use crate::protocol::{DecisionId, Kind, SessionId};
 
 /// Monotonic origin for atomic timestamps in [`StatusTracker`].
@@ -130,7 +131,9 @@ pub(crate) struct StatusTracker {
     /// `0` means no answer/view yet; otherwise `elapsed_ms_since_origin + 1`.
     last_answer_ms: AtomicU64,
     leaked_threads: AtomicU32,
+    inspect_enabled: AtomicBool,
     snapshot: Mutex<Snapshot>,
+    inspect: Mutex<Option<Arc<InspectSnapshot>>>,
 }
 
 impl Default for StatusTracker {
@@ -139,12 +142,33 @@ impl Default for StatusTracker {
             thread_state: AtomicU8::new(ThreadState::Idle as u8),
             last_answer_ms: AtomicU64::new(0),
             leaked_threads: AtomicU32::new(0),
+            inspect_enabled: AtomicBool::new(false),
             snapshot: Mutex::new(Snapshot::default()),
+            inspect: Mutex::new(None),
         }
     }
 }
 
 impl StatusTracker {
+    pub(crate) fn enable_inspect(&self) {
+        self.inspect_enabled.store(true, Ordering::Relaxed);
+    }
+
+    #[inline]
+    pub(crate) fn inspect_enabled(&self) -> bool {
+        self.inspect_enabled.load(Ordering::Relaxed)
+    }
+
+    pub(crate) fn publish_inspect(&self, snap: Arc<InspectSnapshot>) {
+        *self.inspect.lock().unwrap_or_else(PoisonError::into_inner) = Some(snap);
+    }
+
+    pub(crate) fn inspect_snapshot(&self) -> Option<Arc<InspectSnapshot>> {
+        self.inspect
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
     pub(crate) fn set_state(&self, state: ThreadState) {
         self.thread_state.store(state as u8, Ordering::Relaxed);
     }
@@ -167,6 +191,7 @@ impl StatusTracker {
             snap.decisions = 0;
             snap.open_decision = None;
         }
+        *self.inspect.lock().unwrap_or_else(PoisonError::into_inner) = None;
         self.note_answer();
         self.set_state(if inline {
             ThreadState::Inline
@@ -204,6 +229,7 @@ impl StatusTracker {
                 snap.open_decision = None;
             }
         }
+        *self.inspect.lock().unwrap_or_else(PoisonError::into_inner) = None;
         self.note_answer();
         self.set_state(ThreadState::Panicked);
     }
@@ -225,6 +251,7 @@ impl StatusTracker {
                 snap.open_decision = None;
             }
         }
+        *self.inspect.lock().unwrap_or_else(PoisonError::into_inner) = None;
         self.set_state(ThreadState::Idle);
     }
 

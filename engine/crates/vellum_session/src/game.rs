@@ -745,6 +745,73 @@ impl Game {
         self.events.iter().map(|e| e.event.clone()).collect()
     }
 
+    /// Captures an omniscient [`crate::InspectSnapshot`] of the current engine state without
+    /// advancing the game.
+    #[must_use]
+    pub fn inspect_snapshot_now(&self) -> crate::sessions::InspectSnapshot {
+        self.inspect_snapshot(self.events(), None)
+    }
+
+    pub(crate) fn inspect_snapshot(
+        &self,
+        events: Vec<Event<Large>>,
+        checkpoint_note: Option<String>,
+    ) -> crate::sessions::InspectSnapshot {
+        use crate::sessions::{InspectSnapshot, InspectState, OpenDecisionSummary, SnapshotPhase};
+
+        let (phase, open_decision) = match &self.at {
+            At::Human(id, Open::Decision(d)) => (
+                SnapshotPhase::Deciding,
+                Some(OpenDecisionSummary {
+                    id: *id,
+                    kind: d.kind.into(),
+                    candidates: d.candidates.len(),
+                }),
+            ),
+            At::Human(id, Open::Halt) => (SnapshotPhase::Halted(*id), None),
+            At::Over { outcome, .. } => (SnapshotPhase::Over(*outcome), None),
+            At::Stopped => (SnapshotPhase::Stopped, None),
+            At::Agent(_) | At::Playing => (SnapshotPhase::Playing, None),
+        };
+        let state = match &self.board {
+            Boards::Small(b) => {
+                let deciding = match &self.at {
+                    At::Human(id, Open::Decision(d)) => Some((*id, d.relayout())),
+                    _ => None,
+                };
+                InspectState::Small {
+                    state: Box::new(b.state),
+                    deciding,
+                }
+            }
+            Boards::Large(b) => {
+                let deciding = match &self.at {
+                    At::Human(id, Open::Decision(d)) => Some((*id, d.relayout())),
+                    _ => None,
+                };
+                InspectState::Large {
+                    state: Box::new(b.state.clone()),
+                    deciding,
+                }
+            }
+        };
+        InspectSnapshot {
+            state,
+            table: self.table.clone(),
+            human: self.human,
+            stops: self.stops,
+            phase,
+            open_decision,
+            events,
+            replay_log: self.replay.log.clone(),
+            replay_human_answers: self.replay.human_answer_count(),
+            replay_turn_checkpoints: self.replay.turn_checkpoints(),
+            decision_index: self.replay.log.len(),
+            captured_at: Instant::now(),
+            checkpoint_note,
+        }
+    }
+
     fn change_stops(&mut self, stops: StopsSetting) {
         self.stops = stops;
         self.update_stops_profile();

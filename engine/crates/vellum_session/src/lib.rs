@@ -13,6 +13,7 @@ pub mod console;
 pub mod corpus;
 pub mod fair;
 pub mod fault;
+pub mod format;
 mod game;
 pub mod ipc;
 pub mod journal;
@@ -38,9 +39,9 @@ pub use protocol::{CandidateIndex, DecisionId, PlayerView, SessionId, Status, St
 pub use replay::ReplayFile;
 pub use session::{Progress, THREAD as SESSION_THREAD};
 pub use sessions::{
-    AbandonOutcome, OpenDecisionSummary, PauseError, PauseGuard, Resumed, Rewound, SaveGeneration,
-    SaveInfo, SessionStatus, Sessions, ThreadState, list_saves, start_commander, start_game,
-    start_match,
+    AbandonOutcome, InspectSnapshot, InspectState, OpenDecisionSummary, PauseError, PauseGuard,
+    Resumed, Rewound, SaveGeneration, SaveInfo, SessionStatus, Sessions, SnapshotPhase,
+    ThreadState, inspect_replay_file, list_saves, start_commander, start_game, start_match,
 };
 pub use vellum_engine::{Format, Seat};
 use vellum_engine::{GameTable, Small, State};

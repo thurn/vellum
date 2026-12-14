@@ -26,6 +26,7 @@ use crate::ipc::ChooseRequest;
 use crate::ledger::Ledger;
 use crate::prompt::{ClickReply, ClickRequest};
 use crate::protocol::{DecisionId, PlayerView, SessionId, StopsSetting};
+use crate::sessions::inspect::RecentEvents;
 use crate::sessions::{LatestReplay, PauseError, PauseGuard, StatusTracker, ThreadState};
 use crate::writer::ReplayWriter;
 use crate::{SessionError, fault, journal};
@@ -266,6 +267,7 @@ impl GameSession {
                 shared,
                 replay,
                 emit,
+                recent_events: RecentEvents::default(),
             };
             let playing = match play.begin(first) {
                 Some(end) => {
@@ -284,6 +286,7 @@ impl GameSession {
                     shared,
                     replay,
                     emit,
+                    recent_events: RecentEvents::default(),
                 };
                 // A panic must not end the thread unseen: the session forgets the dead
                 // game and tells its caller, who can resume the game from its saved file.
@@ -589,6 +592,12 @@ fn run<E: FnMut(PlayerView)>(
         match command {
             Command::Pause { ack, resume } => {
                 play.shared.status.set_state(ThreadState::Paused);
+                if play.shared.status.inspect_enabled() {
+                    let snap = play
+                        .game
+                        .inspect_snapshot(play.recent_events.snapshot(), None);
+                    play.shared.status.publish_inspect(Arc::new(snap));
+                }
                 play.shared.status.note_answer();
                 let _ = ack.send(());
                 let _ = resume.recv();
@@ -622,6 +631,7 @@ struct Play<E> {
     shared: Shared,
     replay: Option<PathBuf>,
     emit: E,
+    recent_events: RecentEvents,
 }
 
 impl<E> Drop for Play<E> {
@@ -643,6 +653,7 @@ impl<E: FnMut(PlayerView)> Play<E> {
             reopen,
             &self.shared,
             replay,
+            &mut self.recent_events,
             &mut self.emit,
         )
     }

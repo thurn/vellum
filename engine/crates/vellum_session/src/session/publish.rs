@@ -12,6 +12,7 @@ use crate::game::Game;
 use crate::ledger::FinishedGame;
 use crate::prompt::{ClickReply, ClickRequest};
 use crate::protocol::{PlayerView, Status};
+use crate::sessions::inspect::RecentEvents;
 use crate::sessions::{OpenDecisionSummary, ThreadState};
 use crate::{SessionError, journal};
 
@@ -23,6 +24,7 @@ pub(super) fn publish_view(
     reopen: bool,
     shared: &Shared,
     replay: Option<&Path>,
+    recent_events: &mut RecentEvents,
     emit: &mut impl FnMut(PlayerView),
 ) -> bool {
     let open = game.open();
@@ -102,6 +104,11 @@ pub(super) fn publish_view(
         open_summary,
         thread_state,
     );
+    if shared.status.inspect_enabled() {
+        recent_events.push_batch(game.events());
+        let snap = game.inspect_snapshot(recent_events.snapshot(), None);
+        shared.status.publish_inspect(Arc::new(snap));
+    }
     // A pending concession closes the current decision.
     if reopen && open.is_some() && !shared.conceded.load(Ordering::Relaxed) {
         *shared.open.lock().unwrap_or_else(PoisonError::into_inner) = open;

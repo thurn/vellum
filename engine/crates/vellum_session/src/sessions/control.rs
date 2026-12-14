@@ -79,6 +79,19 @@ impl Sessions {
         self.status.snapshot()
     }
 
+    /// Enables publishing of [`super::InspectSnapshot`]s on the game thread. Until this is
+    /// called (when the debug console is opened), no snapshot is cloned or published.
+    pub fn enable_inspect(&self) {
+        self.status.enable_inspect();
+    }
+
+    /// Returns the latest published [`super::InspectSnapshot`], if any, without waiting on the
+    /// game thread.
+    #[must_use]
+    pub fn inspect_snapshot(&self) -> Option<std::sync::Arc<super::InspectSnapshot>> {
+        self.status.inspect_snapshot()
+    }
+
     /// Sends a pause request to the game thread and waits up to `timeout` for it to pause.
     /// Dropping the returned [`PauseGuard`] resumes the game thread.
     ///

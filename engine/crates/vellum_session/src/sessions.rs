@@ -24,6 +24,7 @@ use crate::session::{GameSession, Retired};
 mod combos;
 mod control;
 mod deck_choice;
+pub(crate) mod inspect;
 mod resume;
 mod rewind;
 mod saves;
@@ -31,6 +32,7 @@ mod status;
 
 pub use control::{AbandonOutcome, PauseError, PauseGuard};
 pub use deck_choice::{start_commander, start_game, start_match, start_table};
+pub use inspect::{InspectSnapshot, InspectState, SnapshotPhase, inspect_replay_file};
 pub use resume::Resumed;
 pub use rewind::Rewound;
 pub use saves::{SaveGeneration, SaveInfo, list_saves};

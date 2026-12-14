@@ -731,7 +731,7 @@ pub(crate) fn collect_objects<C: CompletionContext + ?Sized>(
         }
     }
 
-    if filter == ObjectFilter::Editable {
+    if matches!(filter, ObjectFilter::Any | ObjectFilter::Editable) {
         for hidden in ctx.hidden_objects() {
             if !out.iter().any(|existing| existing.slot == hidden.slot) {
                 out.push(hidden);

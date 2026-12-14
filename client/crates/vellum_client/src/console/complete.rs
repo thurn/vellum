@@ -2,10 +2,9 @@
 //! checkpoints, save files, and the card store.
 
 use vellum_console::{CheckpointItem, CheckpointKind, CompletionContext, ObjectSummary};
-use vellum_session::Game;
 use vellum_session::console::collect_hidden_objects;
 use vellum_session::protocol::PlayerView;
-use vellum_session::replay::ReplayFile;
+use vellum_session::{Game, InspectSnapshot, InspectState};
 
 /// Snapshot of game, replay, and save state used for console tab completion.
 #[derive(Default)]
@@ -25,7 +24,27 @@ impl ConsoleCompletionContext {
         } else {
             collect_hidden_objects(game.state(), game.table(), &view)
         };
-        let checkpoints = checkpoints_from_replay(game.replay());
+        let checkpoints = checkpoints_from_counts(
+            game.replay().human_answer_count(),
+            &game.replay().turn_checkpoints(),
+        );
+        Self {
+            view: Some(view),
+            hidden,
+            checkpoints,
+            saves,
+        }
+    }
+
+    /// Builds a completion snapshot from an [`InspectSnapshot`] without touching the game thread.
+    pub(super) fn from_snapshot(snap: &InspectSnapshot, saves: Vec<String>) -> Self {
+        let view = snap.build_player_view();
+        let hidden = match &snap.state {
+            InspectState::Small { state, .. } => collect_hidden_objects(state, &snap.table, &view),
+            InspectState::Large { state, .. } => collect_hidden_objects(state, &snap.table, &view),
+        };
+        let checkpoints =
+            checkpoints_from_counts(snap.replay_human_answers, &snap.replay_turn_checkpoints);
         Self {
             view: Some(view),
             hidden,
@@ -67,9 +86,8 @@ impl CompletionContext for ConsoleCompletionContext {
     }
 }
 
-fn checkpoints_from_replay(replay: &ReplayFile) -> Vec<CheckpointItem> {
+fn checkpoints_from_counts(decisions: usize, turns: &[u16]) -> Vec<CheckpointItem> {
     let mut items = Vec::new();
-    let decisions = replay.human_answer_count();
     for i in 1..=decisions {
         items.push(CheckpointItem {
             kind: CheckpointKind::Decision,
@@ -77,7 +95,7 @@ fn checkpoints_from_replay(replay: &ReplayFile) -> Vec<CheckpointItem> {
             detail: format!("rewind {i} decision(s)"),
         });
     }
-    for turn in replay.turn_checkpoints() {
+    for &turn in turns {
         items.push(CheckpointItem {
             kind: CheckpointKind::Turn,
             index: u32::from(turn),

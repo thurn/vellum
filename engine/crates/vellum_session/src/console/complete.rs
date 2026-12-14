@@ -47,6 +47,11 @@ pub fn collect_hidden_objects<L: Layout>(
     for &slot in state.battlefield() {
         push_slot(slot, Zone::Battlefield);
     }
+    for entry in state.stack() {
+        if let Some(obj) = entry.spell() {
+            push_slot(obj.slot, Zone::Stack);
+        }
+    }
     let players: Vec<_> = (0..8u8)
         .filter_map(Seat::try_new)
         .filter(|&s| state.players().contains(s))
@@ -64,6 +69,9 @@ pub fn collect_hidden_objects<L: Layout>(
         for slot in state.zone(ZoneKey::Of(player, Zone::Exile)).sorted(|s| s) {
             push_slot(slot, Zone::Exile);
         }
+    }
+    for slot in state.command_zone().sorted(|s| s) {
+        push_slot(slot, Zone::Command);
     }
 
     out
