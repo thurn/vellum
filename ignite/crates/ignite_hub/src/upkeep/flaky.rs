@@ -273,11 +273,7 @@ fn batch_summary<'a>(records: impl Iterator<Item = &'a FlakyEvidence>) -> String
             ),
         };
         if let Some(evidence) = reports.iter().find(|e| !e.output.trim().is_empty()) {
-            let _ = write!(
-                body,
-                "\n\n  Output from {} (last {OUTPUT_LINES} lines):\n\n",
-                evidence.check
-            );
+            let _ = write!(body, "\n\n  Failed run excerpt for {}:\n\n", evidence.check);
             for line in tail(&evidence.output, OUTPUT_LINES).lines() {
                 let _ = writeln!(body, "      {line}");
             }
@@ -375,7 +371,7 @@ fn machine_faults(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
              or its build, such as a full disk, a failing graphics device or a stuck browser \
              page. None of these records counts toward switching a check off. Look for what \
              the commands share before closing this as transient.\n{lines}\n\noutput of the \
-             newest command (last {OUTPUT_LINES} lines):\n{}",
+             newest command:\n{}",
             commands.len(),
             MACHINE_FAULT_WINDOW_SECONDS / 3600.0,
             tail(newest.as_deref().unwrap_or(""), OUTPUT_LINES)
@@ -421,7 +417,7 @@ fn quote(report: &FlakyEvidence) -> String {
     };
     format!(
         "The check failed and then passed on the same inputs on {} at commit {} on machine {} \
-         (input hash {}). Output of the failed run (last {OUTPUT_LINES} lines):\n{output}",
+         (input hash {}). Failed run excerpt:\n{output}",
         report.at, report.commit, report.machine, report.hash
     )
 }

@@ -7,13 +7,13 @@ use std::path::Path;
 use ignite_core::ids::Commit;
 use ignite_core::manifest::Family;
 use ignite_core::protocol::Outcome;
-use ignite_core::protocol::hub::FlakyReport;
+use ignite_core::protocol::hub::{FlakyReport, output_tail};
 
 use super::{Keyed, Reported};
 use crate::server::Context;
 
 /// What the try in which a check first failed said beyond the failure itself.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Debug, Default)]
 pub(super) struct FirstTry {
     /// Both completed attempts reported a harness failure on these inputs.
     pub confirmed_harness: bool,
@@ -22,6 +22,19 @@ pub(super) struct FirstTry {
     pub interrupted: bool,
     /// How many checks failed in that command.
     pub failed_in_command: u32,
+    /// Captured output of this check from that command, when the adapter has it.
+    diagnostic: Option<String>,
+}
+
+impl FirstTry {
+    pub(super) fn failed(report: &mut Reported, killed: bool, failed_in_command: u32) -> Self {
+        Self {
+            confirmed_harness: false,
+            interrupted: report.interrupted || killed,
+            failed_in_command,
+            diagnostic: report.diagnostic.take(),
+        }
+    }
 }
 
 /// How many different checks `reported` says failed in one command.
@@ -36,9 +49,6 @@ pub(super) fn failed_checks(reported: &[Reported]) -> u32 {
     u32::try_from(failing.len()).unwrap_or(u32::MAX)
 }
 
-/// How many lines of a failed run's output a flaky report carries.
-const FLAKY_OUTPUT_LINES: usize = 40;
-
 /// The report of `keyed`, which failed in the run whose output is `output` and then passed.
 ///
 /// A flaky report names its command by the machine and the path of the failed run's saved
@@ -50,8 +60,24 @@ pub(super) fn report(
     keyed: &Keyed,
     family: &Family,
     output: Option<&Path>,
-    first: FirstTry,
+    first: &FirstTry,
 ) -> FlakyReport {
+    let summary = output
+        .and_then(|path| fs::read_to_string(path).ok())
+        .and_then(|text| output_tail(&text))
+        .unwrap_or_default();
+    // Put the check's output last so it survives both this tail and the hub's ticket excerpt.
+    let excerpt = match &first.diagnostic {
+        Some(diagnostic) => output_tail(
+            format!(
+                "{summary}\n\nCaptured output from {}:\n{diagnostic}",
+                keyed.key.check
+            )
+            .trim_start(),
+        )
+        .unwrap_or_default(),
+        None => summary,
+    };
     FlakyReport {
         check: keyed.key.check.clone(),
         hash: keyed.key.hash.clone(),
@@ -59,15 +85,8 @@ pub(super) fn report(
         machine: ctx.machine.clone(),
         always: family.always,
         command: output.map_or_else(String::new, |o| format!("{}:{}", ctx.machine, o.display())),
-        output: output.map(output_tail).unwrap_or_default(),
+        output: excerpt,
         interrupted: first.interrupted,
         failed_in_command: first.failed_in_command,
     }
-}
-
-/// The last lines of a saved output; empty if it cannot be read.
-fn output_tail(path: &Path) -> String {
-    let text = fs::read_to_string(path).unwrap_or_default();
-    let lines: Vec<&str> = text.lines().collect();
-    lines[lines.len().saturating_sub(FLAKY_OUTPUT_LINES)..].join("\n")
 }

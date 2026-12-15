@@ -189,7 +189,7 @@ pub struct FlakyReport {
     /// makes many checks flake at once, from flaky checks.
     #[serde(default)]
     pub command: String,
-    /// The last lines of the failed run's output.
+    /// An excerpt from the failed run, including the check's own output when available.
     #[serde(default)]
     pub output: String,
     /// The failed try was ended by a signal or a cancellation, not by the check failing, so the

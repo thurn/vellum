@@ -27,23 +27,7 @@ use super::{
 use crate::server::Context;
 use crate::supervise;
 
-/// A verb process can read the result before the daemon tells it the verb was stopped.
-/// The supervisor marks the run before sending SIGTERM, which nextest can report as failure.
-pub(super) fn interrupted(output: &RunResult) -> bool {
-    crate::steps::stop_requested()
-        || (output.exit != Some(0) && supervise::ResultFile::ended_from_outside(&output.output))
-}
-
 pub(super) use super::products::build_for;
-
-/// Whether the verb was stopped or the landing gate found a confirmed failure.
-fn stopped(stop: Option<&AtomicBool>) -> bool {
-    crate::steps::stop_requested() || stop.is_some_and(|stop| stop.load(Ordering::SeqCst))
-}
-
-/// The variable that tells each check command its class, so a family can wait longer for a slow
-/// tool outside the landing gate.
-pub const CLASS_ENV: &str = "IGNITE_CLASS";
 
 impl Checks {
     /// The areas of the change in `tree`: what its branch changed since it left `staging`.
@@ -356,14 +340,9 @@ impl Checks {
                         Some((Outcome::Fail, _)) => {
                             let mut report = report.cloned().unwrap_or_else(|| unreachable!());
                             report.harness &= !output.hung;
-                            let interrupted = report.interrupted || killed;
                             first_tries.insert(
                                 check.clone(),
-                                FirstTry {
-                                    confirmed_harness: false,
-                                    interrupted,
-                                    failed_in_command,
-                                },
+                                FirstTry::failed(&mut report, killed, failed_in_command),
                             );
                             failed.insert(check, (report, output.output.clone(), record));
                             again.push(keyed);
@@ -506,15 +485,14 @@ impl Checks {
                 }
                 Outcome::Flaky => {
                     if let Ok(commit) = self.trees.head(&tree.path) {
-                        let first = first_tries.get(&keyed.key.check).copied();
-                        let first = first.unwrap_or_default();
+                        let first = first_tries.get(&keyed.key.check);
                         flaky.push(flaky::report(
                             ctx,
                             commit,
                             &keyed,
                             family,
                             output.as_deref(),
-                            first,
+                            first.unwrap_or(&FirstTry::default()),
                         ));
                     }
                 }
@@ -811,5 +789,5 @@ impl Checks {
 
 #[path = "execute_support.rs"]
 mod execute_support;
-pub(super) use execute_support::LIST;
-use execute_support::{RUN, build_failure, cores_for};
+use execute_support::{CLASS_ENV, RUN, build_failure, cores_for, stopped};
+pub(super) use execute_support::{LIST, interrupted};

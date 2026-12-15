@@ -564,6 +564,7 @@ fn another_family_settling_first_keeps_this_familys_read_list() {
         outcome: Outcome::Pass,
         at: None,
         message: None,
+        diagnostic: None,
         reason: None,
         interrupted: false,
         cost: None,

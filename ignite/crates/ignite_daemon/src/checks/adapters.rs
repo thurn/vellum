@@ -27,7 +27,9 @@ use serde_json::Value;
 
 use ignite_core::ids::CheckName;
 use ignite_core::protocol::Outcome;
-use ignite_core::protocol::hub::{IncompleteReason, ResultCost};
+use ignite_core::protocol::hub::{
+    IncompleteReason, OUTPUT_TAIL_BYTES, OUTPUT_TAIL_LINES, ResultCost,
+};
 
 /// The variable that names the file a `jsonl` family's `run` command writes its results to.
 pub const RESULTS_ENV: &str = "IGNITE_RESULTS";
@@ -101,6 +103,8 @@ pub struct Reported {
     pub at: Option<String>,
     /// The first lines of a failure's message.
     pub message: Option<String>,
+    /// An excerpt from this test's captured output, for a flaky report.
+    pub diagnostic: Option<String>,
     /// Why an `incomplete` check has no verdict, if the command said.
     pub reason: Option<IncompleteReason>,
     /// A failure the command blamed on a signal from outside the check, such as the SIGTERM
@@ -337,6 +341,7 @@ fn parsed_results(text: &str) -> (Vec<Reported>, Option<CheckName>) {
             } else {
                 line.message
             },
+            diagnostic: None,
             reason: if unfinished { None } else { line.reason },
             interrupted: false,
             cost: None,
@@ -442,9 +447,12 @@ pub fn nextest_results(text: &str, listed: &[Listed]) -> Vec<Reported> {
         }) else {
             continue;
         };
-        let (at, message) = match outcome {
-            Outcome::Fail => panic_location(event["stdout"].as_str().unwrap_or_default()),
-            _ => (None, None),
+        let stdout = event["stdout"].as_str().unwrap_or_default();
+        let (at, message, diagnostic) = if outcome == Outcome::Fail {
+            let (at, message) = panic_location(stdout);
+            (at, message, nextest_diagnostic(stdout))
+        } else {
+            (None, None, None)
         };
         let interrupted = outcome == Outcome::Fail
             && found.target.as_ref().is_some_and(|t| {
@@ -457,6 +465,7 @@ pub fn nextest_results(text: &str, listed: &[Listed]) -> Vec<Reported> {
             outcome,
             at,
             message,
+            diagnostic,
             reason: None,
             interrupted,
             cost: None,
@@ -484,12 +493,34 @@ fn killed_from_outside(text: &str) -> Vec<&str> {
         .collect()
 }
 
+const PANIC_MARKER: &str = " panicked at ";
+
+/// Start at the panic when the test logged other output before it. Keep half the report's
+/// line and byte budgets available for the command summary.
+fn nextest_diagnostic(stdout: &str) -> Option<String> {
+    let stdout = stdout.trim();
+    if stdout.is_empty() {
+        return None;
+    }
+    let start = stdout.find(PANIC_MARKER).map_or(0, |panic| {
+        stdout[..panic].rfind('\n').map_or(0, |line| line + 1)
+    });
+    let excerpt = &stdout[start..];
+    let end = excerpt.floor_char_boundary(OUTPUT_TAIL_BYTES / 2);
+    Some(
+        excerpt[..end]
+            .lines()
+            .take(OUTPUT_TAIL_LINES / 2)
+            .collect::<Vec<_>>()
+            .join("\n"),
+    )
+}
+
 /// The file and line of the first panic in a test's output, and the two lines after it.
 fn panic_location(output: &str) -> (Option<String>, Option<String>) {
-    let Some(start) = output.find(" panicked at ") else {
+    let Some((_, rest)) = output.split_once(PANIC_MARKER) else {
         return (None, first_lines(output));
     };
-    let rest = &output[start + " panicked at ".len()..];
     let (location, after) = rest.split_once('\n').unwrap_or((rest, ""));
     let location = location.trim_end_matches(':');
     // `src/a.rs:88:5` becomes `src/a.rs:88`.

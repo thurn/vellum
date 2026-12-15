@@ -12,6 +12,7 @@ fn reported(check: &str, outcome: Outcome) -> Reported {
         outcome,
         at: None,
         message: None,
+        diagnostic: None,
         reason: None,
         interrupted: false,
         cost: None,
