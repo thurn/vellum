@@ -838,8 +838,11 @@ fn attention_names_the_first_tip_with_deferred_platform_checks() {
         now,
     )
     .unwrap();
+    // Once a machine can run the checks, the gap only waits for tip rounds: status on the tips
+    // page, not something a person acts on.
     let unverified = "windows checks have been unverified since bbb1234";
-    assert!(dashboard.text("/").contains(unverified));
+    assert!(dashboard.text("/tips").contains(unverified));
+    assert!(!dashboard.text("/").contains(unverified));
     let before = hub::feed::current(&dashboard.conn).unwrap();
     assert!(
         tip_coverage::update(
@@ -857,7 +860,7 @@ fn attention_names_the_first_tip_with_deferred_platform_checks() {
         )
         .unwrap()
     );
-    assert!(!dashboard.text("/?fragment=all").contains(unverified));
+    assert!(!dashboard.text("/tips").contains(unverified));
 
     let changes = hub::feed::since(&dashboard.conn, before, 20)
         .unwrap()
@@ -867,7 +870,7 @@ fn attention_names_the_first_tip_with_deferred_platform_checks() {
 
     // A deferred round that finished late must leave the successful verification in place.
     assert!(!tip_coverage::update(&mut dashboard.conn, &defer, now).unwrap());
-    assert!(!dashboard.text("/?fragment=all").contains(unverified));
+    assert!(!dashboard.text("/tips").contains(unverified));
 }
 
 #[test]
@@ -911,16 +914,16 @@ fn owed_families_are_status_and_a_platform_without_machines_says_nothing() {
         };
         assert!(tip_coverage::update(&mut dashboard.conn, &update, now).unwrap());
     }
-    let page = dashboard.text("/");
+    // The macos families are owed to tip rounds: status on the tips page, and not something a
+    // person acts on, so the home page does not mention them.
+    let home = dashboard.text("/");
+    assert!(!home.contains("Tip coverage"), "{home}");
+    assert!(!home.contains("macos checks"), "{home}");
+    let page = dashboard.text("/tips");
     // No windows machine is registered, so nothing can close that gap.
     assert!(!page.contains("windows checks"), "{page}");
-    // The macos families are owed to tip rounds: shown, but not as something a person acts on.
     let line = page
         .find("macos checks have been unverified since bbb1234")
         .unwrap();
-    if let Some(attention) = page.find("Needs a person") {
-        let status = page.find("Tip coverage").unwrap();
-        assert!(attention < status && status < line, "{page}");
-    }
-    assert!(page.find("Tip coverage").unwrap() < line);
+    assert!(page.find("Tip coverage").unwrap() < line, "{page}");
 }

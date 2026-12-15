@@ -1,4 +1,5 @@
-//! The `tips` page: the newest `staging` commit, the last verified one, where the last rounds'
+//! The `tips` page: the newest `staging` commit, the last verified one, the candidate and
+//! master coverage (or, without native schedules, the families still owed), where the last rounds'
 //! time went, the batches each machine holds, open regressions, the checks tip verification
 //! missed in the last seven days by family, and the checks switched off as flaky.
 // Pages are built from many small fragments; building them with `format!` reads better than
@@ -193,6 +194,35 @@ fn flaky_section(conn: &Connection) -> Result<(String, usize), ReadError> {
     Ok((off, flaky.len()))
 }
 
+/// The candidate, master and rolling native coverage, or the families tip rounds still owe;
+/// empty when there is nothing to report. A coverage host whose repair is overdue is also a
+/// card on the home page (`attention::cards`).
+fn coverage_section(conn: &Connection, now: Timestamp) -> Result<String, ReadError> {
+    let lines = super::attention::owed_lines(conn, now)?;
+    let Some(first) = lines.first() else {
+        return Ok(String::new());
+    };
+    let title = if first.starts_with("<strong>Candidate</strong>") {
+        "Candidate and master coverage"
+    } else if first.starts_with("<strong>Release train") || first.starts_with("<strong>No release")
+    {
+        "Train and master coverage"
+    } else {
+        "Tip coverage"
+    };
+    let body: String = lines
+        .iter()
+        .map(|line| {
+            if line.starts_with("<details ") {
+                line.clone()
+            } else {
+                format!("<p>{line}</p>")
+            }
+        })
+        .collect();
+    Ok(c::section(title, &body, None, Some("coverage"), 3))
+}
+
 /// The `tips` page.
 pub(crate) fn options(
     conn: &Connection,
@@ -249,6 +279,7 @@ pub(crate) fn options(
     let (off, flaky_count) = flaky_section(conn)?;
     let (missed, miss_count) = misses_section(conn, now)?;
     let body = summary
+        + &coverage_section(conn, now)?
         + &c::section("Recent tips", &recent, Some(tips.len()), None, 3)
         + &c::section("Recent rounds", &rounds, Some(round_count), None, 3)
         + &c::section("Batches machines hold", &running, Some(held), None, 3)

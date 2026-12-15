@@ -491,7 +491,7 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
         INSERT INTO promoted_commits VALUES ('aaaa777','aaaa777','2026-11-17T09:00:00Z',1);",
     )
     .unwrap();
-    let before = page(&conn, "/");
+    let before = page(&conn, "/tips");
     assert!(before.contains("waived · excluded from qualified throughput"));
     assert_harness_advisory(&conn, now);
     assert!(
@@ -504,7 +504,7 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
         at,
     )
     .unwrap();
-    let pending = page(&conn, "/");
+    let pending = page(&conn, "/tips");
     assert!(pending.contains("24h Rolling Matrix Coverage</strong> · unmeasured"));
     assert!(!pending.contains("Rolling Matrix Coverage</strong> · 100"));
     let machine = MachineId::new("m-j").unwrap();
@@ -540,7 +540,9 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
         )
         .unwrap();
     }
-    let body = page(&conn, "/");
+    // Coverage is status: it is on the tips page, and nothing on the home page.
+    assert!(!page(&conn, "/").contains("Candidate and master coverage"));
+    let body = page(&conn, "/tips");
     for text in [
         "Candidate and master coverage",
         "6h Platform Smoke",
@@ -556,7 +558,89 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
     }
     assert!(!body.contains("<offline>"));
     candidate_round::publish(&conn, &Policy::default()).unwrap();
-    assert!(!page(&conn, "/").contains("Platform Smoke"));
+    assert!(!page(&conn, "/tips").contains("Platform Smoke"));
+}
+
+/// Coverage whose host repair is overdue needs a person to restore the host or record a waiver,
+/// so the home page shows it as a card; coverage that is on schedule shows only on the tips page.
+#[test]
+fn overdue_native_coverage_is_a_card_that_needs_a_person() {
+    use ignite_core::tipround::{native::Schedule, shared::Policy};
+    use ignite_store::hub::candidate_round;
+    let now = Timestamp::parse(NOW).unwrap();
+    // The home page of a hub whose one schedule was published `ago` seconds before now.
+    let home_after = |ago: f64| {
+        let conn = seeded();
+        let mut policy = Policy::default();
+        policy.candidate.enabled = true;
+        let schedule = Schedule {
+            cloud: false,
+            family: "a-smoke".to_owned(),
+            hours: 6,
+            host: Some("jarvis".into()),
+            platform: Os::Macos,
+        };
+        candidate_round::publish_schedules(&conn, &policy, &[schedule], now.plus_seconds(-ago))
+            .unwrap();
+        page(&conn, "/")
+    };
+    let home = home_after(600.0);
+    assert!(!home.contains("a-smoke"), "{home}");
+    let home = home_after(3.0 * 86_400.0);
+    let attention = home.find("Needs a person").expect("an attention section");
+    let card = home
+        .find("a-smoke coverage on macos is")
+        .expect("an overdue card");
+    assert!(attention < card, "{home}");
+    assert!(home.contains("on jarvis: restore the host or record an operator waiver"));
+    assert!(!home.contains("Candidate and master coverage"));
+}
+
+/// While a release train is configured, the legacy candidate fields stay empty, so the coverage
+/// section reports the train instead of an idle candidate.
+#[test]
+fn coverage_reports_the_release_train_instead_of_the_idle_candidate() {
+    use ignite_core::tipround::{
+        native::Schedule,
+        shared::{
+            Policy,
+            train::{Settings, VERSION},
+        },
+    };
+    use ignite_store::hub::candidate_round;
+    let conn = seeded();
+    let now = Timestamp::parse(NOW).unwrap();
+    let mut policy = Policy {
+        train: Some(Settings {
+            reference: "refs/builds/cut".into(),
+            interval_hours: 6,
+            defer_after_minutes: 120,
+        }),
+        train_version: Some(VERSION),
+        ..Policy::default()
+    };
+    policy.candidate.enabled = true;
+    policy.candidate.canonical_hosts = [(Os::Macos, "jarvis".into())].into();
+    let schedule = Schedule {
+        cloud: false,
+        family: "a-smoke".to_owned(),
+        hours: 6,
+        host: Some("jarvis".into()),
+        platform: Os::Macos,
+    };
+    // A train needs its canonical verifier to report the train protocol.
+    conn.execute("UPDATE machines SET train_version=?1", [VERSION])
+        .unwrap();
+    candidate_round::publish_schedules(&conn, &policy, &[schedule], now).unwrap();
+    let tips = page(&conn, "/tips");
+    assert!(tips.contains("Train and master coverage"), "{tips}");
+    assert!(
+        tips.contains("<strong>No release train has been cut.</strong>"),
+        "{tips}"
+    );
+    assert!(tips.contains("Next scheduled boundary"), "{tips}");
+    assert!(tips.contains("No recorded master promotion"), "{tips}");
+    assert!(!tips.contains("no pending candidate"), "{tips}");
 }
 
 fn assert_harness_advisory(conn: &Connection, now: Timestamp) {
@@ -568,7 +652,7 @@ fn assert_harness_advisory(conn: &Connection, now: Timestamp) {
         ],
     )
     .unwrap();
-    let advisory = page(conn, "/");
+    let advisory = page(conn, "/tips");
     assert!(advisory.contains("Harness advisory observed"));
     assert!(advisory.contains("model:example · input"));
     assert!(advisory.contains("&lt;transport&gt;"));

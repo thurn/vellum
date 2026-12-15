@@ -160,7 +160,6 @@ fn page(
     cards: &[HomeCard],
     forecasts: &Forecasts,
     attention_cards: Vec<String>,
-    owed_lines: &[String],
     seq: &str,
     settings: &FleetSettings,
     editable: Option<&str>,
@@ -380,27 +379,6 @@ fn page(
             count,
         )
     };
-    let owed_part = if owed_lines.is_empty() {
-        String::new()
-    } else {
-        let title = if owed_lines[0].starts_with("<strong>Candidate</strong>") {
-            "Candidate and master coverage"
-        } else {
-            "Tip coverage"
-        };
-        entries.push((title.into(), "tip-coverage".into(), None, 0));
-        let lines: String = owed_lines
-            .iter()
-            .map(|line| {
-                if line.starts_with("<details ") {
-                    line.clone()
-                } else {
-                    format!("<p>{line}</p>")
-                }
-            })
-            .collect();
-        c::part(title, &lines, "tip-coverage", None)
-    };
     entries.extend([
         ("Active".into(), "active".into(), Some(active.len()), 0),
         ("All".into(), "all".into(), Some(total), 0),
@@ -447,10 +425,7 @@ fn page(
         body: attention::nav(root)
             + quota
             + &c::title("Tickets", "", "What is in progress, and everything open.")
-            + &c::with_toc(
-                &nav,
-                &(attention_part + &owed_part + &active_part + &all_part + &status),
-            ),
+            + &c::with_toc(&nav, &(attention_part + &active_part + &all_part + &status)),
         feed: Some(Feed {
             seq: seq.to_owned(),
             tickets: None,
@@ -476,7 +451,6 @@ pub(crate) fn options(
 ) -> Result<PageOptions, ReadError> {
     let (cards, forecasts) = home_data(conn)?;
     let attention_cards = attention::cards(conn, root, now)?;
-    let owed_lines = attention::owed_lines(conn, now)?;
     let settings = fleet_settings::settings(conn)?;
     let quota = quota::strip(conn, root, &settings, now)?;
     Ok(page(
@@ -484,7 +458,6 @@ pub(crate) fn options(
         &cards,
         &forecasts,
         attention_cards,
-        &owed_lines,
         seq,
         &settings,
         editable,

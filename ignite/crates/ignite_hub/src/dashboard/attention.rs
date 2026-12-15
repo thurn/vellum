@@ -407,7 +407,8 @@ fn long_held_items(
 #[path = "native.rs"]
 mod native;
 
-/// Tip coverage gaps that only wait for tip rounds, shown as status on the home page.
+/// Candidate and native coverage, or tip coverage gaps that only wait for tip rounds, shown as
+/// status on the `tips` page.
 pub(super) fn owed_lines(conn: &Connection, now: Timestamp) -> Result<Vec<String>, ReadError> {
     let active = tip_coverage::native::active(conn)?;
     if !active.is_empty() || !tip_coverage::waiver::active(conn, now)?.is_empty() {
@@ -467,6 +468,7 @@ fn warning_items(
         .machine_warnings(now)
         .map(|line| (Tone::Amber, esc(&line)))
         .collect();
+    found.extend(native::overdue_items(conn, root, now)?);
     found.extend(machine_items(conn, &settings, now)?);
     found.extend(usage_items(conn, now)?);
     found.extend(regression_items(conn, &settings, root, now)?);

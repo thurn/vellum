@@ -1,7 +1,8 @@
 //! The candidate and the last verified master are separate from rolling coverage.
 use super::super::tips::short;
-use super::{Connection, ReadError, Timestamp, age, esc};
+use super::{Connection, ReadError, Timestamp, Tone, age, c, esc};
 use ignite_core::tipround::native::Coverage;
+use ignite_core::tipround::shared::Status;
 use ignite_store::hub::candidate_round;
 use rusqlite::OptionalExtension;
 
@@ -11,25 +12,11 @@ pub(super) fn lines(
     rows: &[Coverage],
 ) -> Result<Vec<String>, ReadError> {
     let last = last_promotion(conn, now)?;
-    let state = candidate_round::status(conn)?.map_or_else(
-        || "unavailable".into(),
-        |status| {
-            if let Some(blocked) = status.blocked {
-                format!("blocked · {}", esc(&blocked))
-            } else if let Some(pin) = status.pinned {
-                format!(
-                    "checking {} · {} platforms finished",
-                    commit_label(pin.as_str()),
-                    status.completed.len()
-                )
-            } else if status.waiting > 0 {
-                format!("{} landings waiting", status.waiting)
-            } else {
-                "no pending candidate".to_owned()
-            }
-        },
-    );
-    let mut lines = vec![format!("<strong>Candidate</strong> · {state} · {last}")];
+    let status = candidate_round::status(conn)?;
+    let mut lines = match status.as_ref().filter(|status| status.train.is_some()) {
+        Some(status) => train_lines(conn, status, now, &last)?,
+        None => vec![candidate_line(status.as_ref(), &last)],
+    };
     if conn.table_exists(None, "harness_advisories")? {
         let mut seen = conn.prepare_cached(
             "SELECT a.prefix, a.platform, json_extract(a.key_json,'$.check'),
@@ -110,6 +97,90 @@ pub(super) fn lines(
         );
     }
     Ok(lines)
+}
+
+/// A card for each coverage schedule whose host repair is overdue: its platform stays
+/// unverified until someone restores the host or records an operator waiver. Coverage that is
+/// merely in progress or owed is status, shown only on the `tips` page.
+pub(super) fn overdue_items(
+    conn: &Connection,
+    root: &str,
+    now: Timestamp,
+) -> Result<Vec<(Tone, String)>, ReadError> {
+    let link = c::link(&format!("{root}tips#coverage"), "Tips", None, "");
+    Ok(ignite_store::hub::tip_coverage::native::active(conn)?
+        .iter()
+        .filter(|row| row.repair(now))
+        .map(|row| {
+            let schedule = &row.schedule;
+            let host = schedule.host.as_deref().unwrap_or("no eligible host");
+            (
+                Tone::Red,
+                format!(
+                    "{} coverage on {} is {} overdue on {}: restore the host or record an \
+                     operator waiver ({link})",
+                    esc(&schedule.family),
+                    schedule.platform.as_str(),
+                    esc(&age(now, Some(&row.due.to_string()))),
+                    esc(host),
+                ),
+            )
+        })
+        .collect())
+}
+
+/// While a release train runs, the legacy candidate fields stay empty, so the section reports the
+/// train instead, in the words `ignite fleet` uses: its phase, cut, head, blocker, boundaries
+/// and the evidence each host still owes.
+fn train_lines(
+    conn: &Connection,
+    status: &Status,
+    now: Timestamp,
+    last: &str,
+) -> Result<Vec<String>, ReadError> {
+    let report = ignite_store::hub::train::report(conn, Some(&status.policy), now)?;
+    let mut lines: Vec<String> = report
+        .map(|report| report.lines())
+        .unwrap_or_default()
+        .iter()
+        .map(|line| esc(line.trim_start()))
+        .collect();
+    match lines.first_mut() {
+        Some(first) => *first = format!("<strong>{first}</strong>"),
+        None => lines.push("<strong>No release train has been cut.</strong>".into()),
+    }
+    let mut chars = last.chars();
+    let last: String = chars
+        .next()
+        .map(|first| first.to_ascii_uppercase())
+        .into_iter()
+        .chain(chars)
+        .collect();
+    lines.insert(1, last);
+    Ok(lines)
+}
+
+/// The legacy candidate round: what it checks or waits for, and the last master promotion.
+fn candidate_line(status: Option<&Status>, last: &str) -> String {
+    let state = status.map_or_else(
+        || "unavailable".into(),
+        |status| {
+            if let Some(blocked) = &status.blocked {
+                format!("blocked · {}", esc(blocked))
+            } else if let Some(pin) = &status.pinned {
+                format!(
+                    "checking {} · {} platforms finished",
+                    commit_label(pin.as_str()),
+                    status.completed.len()
+                )
+            } else if status.waiting > 0 {
+                format!("{} landings waiting", status.waiting)
+            } else {
+                "no pending candidate".to_owned()
+            }
+        },
+    );
+    format!("<strong>Candidate</strong> · {state} · {last}")
 }
 
 fn badge(row: &Coverage, now: Timestamp) -> String {
