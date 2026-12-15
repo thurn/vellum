@@ -112,26 +112,32 @@ fixed in the same session. Newest first.
   the source list and tries the two uses separately. A test in `hand_mana`
   checks the shortfall, the same payment with one more mana from hand, and
   tapping three artifacts whose mana abilities the player cannot afford.
+- **Waterbend could be offered with too little mana.** The payment check counted
+  an artifact with a priced mana ability twice, once as a tap for waterbend and
+  again as a mana source. It now includes those artifacts in the source list and
+  tries the two uses separately. A test in `hand_mana` checks the shortfall, the
+  same payment with one more mana from hand, and tapping three artifacts whose
+  mana abilities the player cannot afford.
 
-- **Playing a land from a shared graveyard could panic when it asked for
-  life.** The question looked up the land's owner before the land left the
-  graveyard. The active player now makes the choice. The shared graveyard test
-  in `land_plays` checks who gets the question, pays the life and controls
-  the untapped land.
+- **Playing a land from a shared graveyard could panic when it asked for life.**
+  The question looked up the land's owner before the land left the graveyard.
+  The active player now makes the choice. The shared graveyard test in
+  `land_plays` checks who gets the question, pays the life and controls the
+  untapped land.
 
-- **Drawing multiple cards with the top card revealed could panic after
-  the first draw.** A creature that counted cards in hand made the layer
-  results stale. The draw loop now refreshes them before checking whether
-  to reveal the next card. A test in `revealed_top` checks both the opponent's
-  knowledge of the second card and the creature's power after the draws.
+- **Drawing multiple cards with the top card revealed could panic after the
+  first draw.** A creature that counted cards in hand made the layer results
+  stale. The draw loop now refreshes them before checking whether to reveal the
+  next card. A test in `revealed_top` checks both the opponent's knowledge of
+  the second card and the creature's power after the draws.
 
-- **Casting a spell with Pentad Prism could panic while Simian Spirit Guide
-  was in hand.** The payment sequence ordered every mana source as a permanent,
-  even when the plan used no mana from hand. It also tried to tap any hand card
-  it chose. Both payment paths now share source selection, and the sequence
+- **Casting a spell with Pentad Prism could panic while Simian Spirit Guide was
+  in hand.** The payment sequence ordered every mana source as a permanent, even
+  when the plan used no mana from hand. It also tried to tap any hand card it
+  chose. Both payment paths now share source selection, and the sequence
   activates a chosen hand card by exiling it. A regression in `hand_mana` checks
-  how many charge counters manual and automatic payments spend and verifies
-  that the Guide stays in hand or moves to exile exactly once.
+  how many charge counters manual and automatic payments spend and verifies that
+  the Guide stays in hand or moves to exile exactly once.
   [Fixing commit](https://github.com/thurn/vellum/commit/75c6fff24c1349f58428fbe9943b21b0c6ecf6f4).
 
 - **`Amount::Power(Objects::This)` and `Amount::Toughness(Objects::This)`
