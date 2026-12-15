@@ -676,6 +676,7 @@ impl Snapshot {
             holds_tip: self.tip_blockers.contains(ticket.id.as_str()),
             top_epic_p0,
             baseline_verification: ticket.metadata.contains_key(VERIFICATION_KEY),
+            nightly_audit: ticket.metadata.contains_key("nightly_audit"),
             // The caller sets it from `allocation::saved_work`, which reads the records.
             saved_work: SavedWork::None,
             allocation: own.unwrap_or(shares::DEFAULT_TICKET_ALLOCATION),

@@ -8,6 +8,7 @@ fn ready() -> ReadyTicket {
         holds_tip: false,
         top_epic_p0: false,
         baseline_verification: false,
+        nightly_audit: false,
         saved_work: SavedWork::None,
         epic: crate::shares::Group::General,
         allocation: 100,

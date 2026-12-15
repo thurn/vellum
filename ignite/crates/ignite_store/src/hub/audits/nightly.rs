@@ -146,6 +146,29 @@ pub fn mark(conn: &Connection, offer: &Offer, ticket: &TicketId) -> Result<()> {
     Ok(())
 }
 
+/// Whether `ticket` is an unfinished nightly audit with less than its expected four-core run
+/// time plus one hour left before its night expires.
+pub fn is_urgent(conn: &Connection, ticket: &TicketId, now: Timestamp) -> Result<bool> {
+    let row: Option<(f64, f64, String)> = conn
+        .query_row(
+            "SELECT limit_s, spent_s, expires FROM audit_nights WHERE ticket = ?1",
+            params![ticket.as_str()],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()?;
+    let Some((limit_s, spent_s, expires)) = row else {
+        return Ok(false);
+    };
+    let left_s = limit_s - spent_s;
+    if left_s < 1.0 {
+        return Ok(false);
+    }
+    let expires = parse::<Timestamp>("night expiry", &expires)?;
+    let remaining_s = expires.seconds_since(now);
+    let expected_s = left_s / 4.0;
+    Ok(remaining_s > 0.0 && remaining_s < expected_s + 3600.0)
+}
+
 /// The aggregate shortfall includes offers still waiting for a worker and failed work.
 pub fn status(conn: &Connection) -> Result<(f64, f64)> {
     Ok(conn.query_row(

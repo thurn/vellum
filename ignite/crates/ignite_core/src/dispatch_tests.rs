@@ -52,6 +52,7 @@ fn ticket(name: &str, epic: Option<&str>) -> ReadyTicket {
         holds_tip: false,
         top_epic_p0: false,
         baseline_verification: false,
+        nightly_audit: false,
         saved_work: SavedWork::None,
         epic: epic.map_or(Group::General, |value| Group::Epic(id(value))),
         allocation: 100,

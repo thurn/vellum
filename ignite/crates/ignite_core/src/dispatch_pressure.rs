@@ -180,11 +180,12 @@ impl From<String> for HandoffWait {
 }
 
 /// Whether `ticket` may use the build slot reserved while `master` is held back: a regression,
-/// tip blocker, justiciar, incident, or (while `master` is held back) a P0 ticket of the active
-/// top-weight epic.
+/// tip blocker, justiciar, incident, nightly audit, or (while `master` is held back) a P0 ticket
+/// of the active top-weight epic.
 pub fn uses_stall_slot(ticket: &ReadyTicket, master_held: bool) -> bool {
     ticket.holds_tip
         || ticket.kind == TicketKind::Regression
+        || ticket.nightly_audit
         || ticket
             .labels
             .iter()

@@ -75,6 +75,8 @@ pub struct ReadyTicket {
     /// carries `baseline_verification`). A checks-only machine takes one, as it takes a ticket
     /// that holds `master` back.
     pub baseline_verification: bool,
+    /// A nightly audit ticket with a civil-night deadline.
+    pub nightly_audit: bool,
     /// The committed work the ticket already has to finish and land.
     pub saved_work: SavedWork,
     /// The group it shares workers in ([`crate::shares::group_of`]).
@@ -595,6 +597,8 @@ pub enum Stage {
     /// A ticket with saved work (a saved branch or a reverted landing): finished work ahead of
     /// all new work, unfinished work ahead of its group's new work in the group's place.
     Resume,
+    /// A nightly audit ticket, offered ahead of ordinary epic work so it finishes before morning.
+    NightlyAudit,
     /// An improvement ticket, ahead of the groups because improvements are under their share.
     Improvement,
     /// A ticket in its group's place in the epic order.
@@ -629,6 +633,17 @@ pub fn order<'a>(
         })
         .collect();
     resumed.sort_by(|a, b| resume_order(a, b));
+    let mut nightly_audits: Vec<&ReadyTicket> = ready
+        .iter()
+        .filter(|t| {
+            t.nightly_audit
+                && t.kind != TicketKind::Regression
+                && !t.holds_tip
+                && t.saved_work != SavedWork::Finished
+                && t.allocation > 0
+        })
+        .collect();
+    nightly_audits.sort_by(|a, b| queue_order(a, b));
     let improvements = improvements.map_or_else(Vec::new, |unit| improvement_order(ready, unit));
     let groups = epic_order.iter().flat_map(|group| {
         let mut tickets: Vec<&ReadyTicket> = ready
@@ -648,6 +663,7 @@ pub fn order<'a>(
         .map(|t| (t, Stage::Justiciar))
         .chain(regressions.into_iter().map(|t| (t, Stage::Regression)))
         .chain(resumed.into_iter().map(|t| (t, Stage::Resume)))
+        .chain(nightly_audits.into_iter().map(|t| (t, Stage::NightlyAudit)))
         .chain(improvements.into_iter().map(|t| (t, Stage::Improvement)))
         .chain(groups.map(|t| {
             let stage = if t.saved_work == SavedWork::None {

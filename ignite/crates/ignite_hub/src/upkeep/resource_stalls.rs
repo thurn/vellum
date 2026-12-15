@@ -306,15 +306,18 @@ fn shed_for_stall(
     if waiting.status != Status::Open || !is_stall_priority(conn, &waiting, now)? {
         return Ok(());
     }
-    let Some(since) = tail_since(samples, |sample| {
-        sample.next_ticket.as_ref() == Some(waiting_id) && starts_held_at_limit(sample)
-    }) else {
-        return Ok(());
-    };
-    let waited = latest.at.seconds_since(since);
-    if waited < STALL_SHED_SECONDS {
+    let nightly_audit = waiting.metadata.contains_key("nightly_audit");
+    if nightly_audit && !ignite_store::hub::audits::nightly::is_urgent(conn, &waiting.id, now)? {
         return Ok(());
     }
+    let waited = tail_since(samples, |sample| {
+        sample.next_ticket.as_ref() == Some(waiting_id) && starts_held_at_limit(sample)
+    })
+    .map(|since| latest.at.seconds_since(since));
+    if !nightly_audit && waited.is_none_or(|w| w < STALL_SHED_SECONDS) {
+        return Ok(());
+    }
+    let waited = waited.unwrap_or(0.0);
     let Some(candidate) = stall_shed_candidate(conn, &machine.id, now)? else {
         return Ok(());
     };

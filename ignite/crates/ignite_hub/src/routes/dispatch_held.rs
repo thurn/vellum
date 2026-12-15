@@ -345,6 +345,7 @@ pub fn is_stall_priority(conn: &Connection, ticket: &Ticket, now: Timestamp) -> 
         .labels
         .iter()
         .any(|l| l == JUSTICIAR || l == INCIDENT_LABEL)
+        || ticket.metadata.contains_key("nightly_audit")
         || holds_master_id(conn, ticket.id.as_str())?
     {
         return Ok(true);
@@ -355,8 +356,25 @@ pub fn is_stall_priority(conn: &Connection, ticket: &Ticket, now: Timestamp) -> 
     Ok(master_is_held(conn, now)? && is_top_epic_p0(conn, ticket)?)
 }
 
+/// Open, unreserved nightly audit tickets that still need a worker.
+fn open_nightly_audit_ids(conn: &Connection, now: Timestamp) -> Result<Vec<String>> {
+    let mut select = conn.prepare_cached(
+        "SELECT t.id FROM tickets t
+         WHERE t.status = 'open'
+           AND t.assignee IS NULL
+           AND (t.allocation IS NULL OR t.allocation > 0)
+           AND json_extract(t.metadata, '$.nightly_audit') IS NOT NULL
+           AND NOT EXISTS (
+               SELECT 1 FROM reservations r WHERE r.ticket = t.id AND r.expires_at > ?1
+           )",
+    )?;
+    Ok(select
+        .query_map([now.to_string()], |row| row.get(0))?
+        .collect::<rusqlite::Result<_>>()?)
+}
+
 /// Whether `machine` (`name`, `os`, `families`) can run any ticket currently holding `master`
-/// back, so one build slot should be kept free on it.
+/// back or an open nightly audit, so one build slot should be kept free on it.
 pub(super) fn stall_reserve_for(
     conn: &Connection,
     requirements: &Requirements,
@@ -365,7 +383,10 @@ pub(super) fn stall_reserve_for(
     (name, os, families): (&str, Os, &[String]),
     now: Timestamp,
 ) -> Result<bool> {
-    for id in master_held_ids(conn, now)? {
+    for id in master_held_ids(conn, now)?
+        .into_iter()
+        .chain(open_nightly_audit_ids(conn, now)?)
+    {
         let Some(ticket) = tickets::load(conn, &id)? else {
             continue;
         };

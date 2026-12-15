@@ -379,6 +379,7 @@ fn ordinary_probe(now: Timestamp) -> ReadyTicket {
         holds_tip: false,
         top_epic_p0: false,
         baseline_verification: false,
+        nightly_audit: false,
         saved_work: SavedWork::None,
         epic: Group::General,
         allocation: 1,

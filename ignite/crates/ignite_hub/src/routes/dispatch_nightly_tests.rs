@@ -141,3 +141,122 @@ fn held_cloud_providers_leave_the_fleet_one_ticket_per_matrix_and_report_the_mis
         .collect();
     assert_eq!(titles, ["Nightly missed audit went unverified"]);
 }
+
+fn seed_p2_epic(db: &mut rusqlite::Connection, now: Timestamp, count: usize) -> Vec<String> {
+    use ignite_core::protocol::tickets::{BatchRequest, Operation, TicketFields, TicketType};
+    use ignite_store::hub::batch;
+
+    let batch::BatchOutcome::Applied(epic_reply) = batch::apply(
+        db,
+        &BatchRequest {
+            preconditions: Vec::new(),
+            ops: vec![Operation::Create {
+                request_key: None,
+                fields: TicketFields {
+                    title: Some("Busy epic".into()),
+                    ticket_type: Some(TicketType::Epic),
+                    workers: Some(Some(5000)),
+                    ..TicketFields::default()
+                },
+                parent: None,
+                deps: Vec::new(),
+            }],
+        },
+        "tester",
+        "",
+        now,
+    )
+    .unwrap() else {
+        panic!("epic create failed");
+    };
+    let epic = epic_reply.results[0].id.to_string();
+    let p2_ops: Vec<Operation> = (0..count)
+        .map(|i| Operation::Create {
+            request_key: None,
+            fields: TicketFields {
+                title: Some(format!("P2 work {i}")),
+                priority: Some(2),
+                body: Some(format!("Edit `app/src/work_{i}.rs`")),
+                ..TicketFields::default()
+            },
+            parent: Some(epic.clone()),
+            deps: Vec::new(),
+        })
+        .collect();
+    let batch::BatchOutcome::Applied(p2_reply) = batch::apply(
+        db,
+        &BatchRequest {
+            preconditions: Vec::new(),
+            ops: p2_ops,
+        },
+        "tester",
+        "",
+        now,
+    )
+    .unwrap() else {
+        panic!("p2 create failed");
+    };
+    p2_reply
+        .results
+        .into_iter()
+        .map(|r| r.id.to_string())
+        .collect()
+}
+
+#[test]
+fn nightly_audit_is_claimed_ahead_of_a_full_fleet_queue_of_p2_epic_tickets() {
+    use ignite_core::dispatch_pressure::DispatchPressure;
+
+    let now = at(15. * 3600.);
+    let pin = "a".repeat(40);
+    let mut db = night_with_cloud_on_hold(now, &pin);
+    let p2_ids = seed_p2_epic(&mut db, now, 4);
+
+    // Claim the first P2 ticket on m-1, leaving one build slot before m-1's limit of 2 (6 cores).
+    assert_eq!(
+        post(
+            &mut db,
+            "/claims",
+            &json!({
+                "machine": "m-1",
+                "session": "local_busy",
+                "ticket": p2_ids[0],
+                "tree": "tree-01",
+            }),
+            now,
+        )
+        .0,
+        200
+    );
+
+    let mut upkeep = Upkeep::new(None).unwrap().with_local_offset(|| -480);
+    let filed = upkeep.pass(&mut db, now).unwrap().tickets_filed;
+    assert_eq!(filed.len(), 2);
+    for id in &filed {
+        let row = tickets::load(&db, id).unwrap().unwrap();
+        assert_eq!(row.allocation, Some(1000));
+    }
+
+    let pressure = DispatchPressure {
+        build_slots: 6,
+        build_slots_free: 5,
+        slot_holders: [p2_ids[0].parse().unwrap()].into_iter().collect(),
+        ..DispatchPressure::default()
+    };
+    let mut room = free("m-1", &["local_a"]);
+    room["idle_workers"][0]["app"] = json!("third");
+    room["admit_cores"] = json!(6.0);
+    room["pressure"] = serde_json::to_value(&pressure).unwrap();
+    room["families"] = json!(["full"]);
+    let (status, offer) = post(&mut db, "/next", &room, now);
+    assert_eq!(status, 200, "{offer}");
+    let offered = offer["ticket"].as_str().expect("audit should be offered");
+    assert!(
+        filed.iter().any(|id| id == offered),
+        "expected nightly audit, got {offered} ({offer})"
+    );
+    assert_eq!(
+        post(&mut db, "/claims", &claim_reserved(&offer, "local_a"), now).0,
+        200
+    );
+}

@@ -46,6 +46,13 @@ fn stage_chip(stage: Stage) -> String {
                 "Saved work: finished work goes ahead of all new work, unfinished work ahead of its pool's.",
             ),
         ),
+        Stage::NightlyAudit => c::chip(
+            "Nightly audit",
+            Tone::Blue,
+            Some(
+                "A nightly audit with a deadline before morning, offered ahead of ordinary epic work.",
+            ),
+        ),
         Stage::Improvement => c::chip(
             "Improvement",
             Tone::Blue,

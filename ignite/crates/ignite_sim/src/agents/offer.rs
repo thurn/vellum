@@ -217,6 +217,7 @@ impl Offer<'_> {
             holds_tip: false,
             top_epic_p0: false,
             baseline_verification: false,
+            nightly_audit: false,
             saved_work: if self.book.finished(ticket) {
                 SavedWork::Finished
             } else {

@@ -322,3 +322,75 @@ fn native_sweep_alert_skips_cloud_during_quota_hold_and_auto_closes_when_recover
     let row = tickets::load(&conn, ticket_id).unwrap().unwrap();
     assert_eq!(row.status, ignite_core::protocol::tickets::Status::Closed);
 }
+
+#[test]
+fn urgent_nightly_audit_waiting_at_limit_sheds_newest_p2_build() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    machine(&conn, "m-cygnus", Os::Linux);
+
+    let audit_id = create_ticket(
+        &mut conn,
+        TicketFields {
+            title: Some("Run the nightly full matrix".to_owned()),
+            labels: Some(vec!["tier:light".to_owned(), "audit".to_owned()]),
+            allocation: Some(Some(1000)),
+            metadata: Some(
+                [(
+                    "nightly_audit".to_owned(),
+                    serde_json::json!({
+                        "commit": "a".repeat(40),
+                        "family": "full",
+                        "night": "2026-12-14"
+                    }),
+                )]
+                .into(),
+            ),
+            ..TicketFields::default()
+        },
+        None,
+    );
+    // 7200 CPU s -> 1800 s (30 min) expected on 4 cores; + 1 h = 90 min before expiry (at 540 min).
+    conn.execute(
+        "INSERT INTO audit_nights(night, family, commit_sha, expires, limit_s, spent_s, matrix, ticket)
+         VALUES ('2026-12-14', 'full', ?1, ?2, 7200.0, 0.0, 1, ?3)",
+        params!["a".repeat(40), at(540).to_string(), audit_id.as_str()],
+    )
+    .unwrap();
+
+    let old_build = create_build(&mut conn, "Old P2 build", "app/src/old.rs");
+    let new_build = create_build(&mut conn, "New P2 build", "app/src/new.rs");
+    claim_on(&conn, &old_build, "m-cygnus", "cli-1", 400);
+    claim_on(&conn, &new_build, "m-cygnus", "cli-2", 401);
+
+    let waiting = MachineSnapshot {
+        next_ticket: Some(audit_id.clone()),
+        start_block: Some(StartBlock::Trees),
+        start_reason: Some(format!(
+            "{audit_id} {BUILD_LIMIT_WAIT} on m-cygnus: 2 build tickets held, limit 2"
+        )),
+        idle_workers: 1,
+        ready_tickets: 1,
+        ..healthy()
+    };
+
+    // 120 minutes before expiry (> 90 min): does not shed yet.
+    record(&conn, "m-cygnus", 420..=420, waiting.clone());
+    upkeep.pass(&mut conn, at(420)).unwrap();
+    assert!(shed::take(&conn, "m-cygnus").unwrap().is_none());
+
+    // 85 minutes before expiry (< 90 min): sheds the newest P2 build ticket.
+    record(&conn, "m-cygnus", 455..=455, waiting);
+    upkeep.pass(&mut conn, at(455)).unwrap();
+    let order = shed::take(&conn, "m-cygnus")
+        .unwrap()
+        .expect("urgent nightly audit should shed a build ticket");
+    assert_eq!(order.to, Some(1));
+    assert!(
+        tickets::comments(&conn, audit_id.as_str())
+            .unwrap()
+            .iter()
+            .any(|c| c.text.contains(&format!("shed {new_build}"))),
+        "expected shed comment on {audit_id}"
+    );
+}

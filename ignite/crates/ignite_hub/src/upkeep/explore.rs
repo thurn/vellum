@@ -184,7 +184,8 @@ pub(super) fn schedule(conn: &mut Connection, now: Timestamp, offset: i32) -> Re
             needs_os: needs_os.map(Some),
             ticket_type: Some(TicketType::Task),
             status: Some(Status::Open),
-            priority: Some(4),
+            priority: Some(1),
+            allocation: Some(Some(1000)),
             ..TicketFields::default()
         };
         let request = BatchRequest {
