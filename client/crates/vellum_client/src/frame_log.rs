@@ -249,11 +249,13 @@ pub struct Dragging {
     pub missed_target: u64,
 }
 
-/// Recorded once on the first shown frame when the client started in recovery mode.
+/// Captured on the first shown frame and written once the Start screen has its text.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RecoveryEvent {
     pub reason: String,
     pub console_open: bool,
+    pub has_banner: bool,
+    pub has_suggestion: bool,
 }
 
 /// One line of the log.
@@ -301,6 +303,7 @@ pub struct FrameLog {
     created: Instant,
     pause_at: Option<u64>,
     summary: Summary,
+    recovery: Option<RecoveryEvent>,
     /// Whether a frame has been drawn at or after the pause.
     reached_pause: bool,
     /// Suspension, or a resume still waiting for its first presented frame.
@@ -347,6 +350,7 @@ impl FrameLog {
             created: Instant::now(),
             pause_at: run.pause_at_ms.map(|ms| (ms * 1e6) as u64),
             summary: Summary::default(),
+            recovery: None,
             reached_pause: false,
             presentation_lifecycle: None,
             last_frame: None,
@@ -623,13 +627,24 @@ impl FrameLog {
         self.send(Line::Tier(tiered));
     }
 
-    /// Records that the client started in recovery mode and whether the console was open on the
-    /// first shown frame.
-    pub fn recovery(&self, reason: impl Into<String>, console_open: bool) {
-        self.send(Line::Recovery(RecoveryEvent {
-            reason: reason.into(),
-            console_open,
-        }));
+    /// Remember the first presentation even while the glyph worker is still busy.
+    pub(crate) fn recovery(&mut self, reason: String, client: &app_client::Client) {
+        self.recovery = Some(RecoveryEvent {
+            reason,
+            console_open: client.console_open(),
+            has_banner: client.console_scrollback_len() >= 2,
+            has_suggestion: client.console_ghost().is_some(),
+        });
+    }
+
+    /// The phone smoke takes its screenshot when this line arrives. Wait for the labels
+    /// and the console text to reach the screen before reporting the first frame's state.
+    pub(crate) fn recovery_ready(&mut self) {
+        if self.summary.missing_glyphs == 0
+            && let Some(event) = self.recovery.take()
+        {
+            self.send(Line::Recovery(event));
+        }
     }
 
     /// Notes a sound the client asked for in a frame.

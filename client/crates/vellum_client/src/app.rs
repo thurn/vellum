@@ -355,11 +355,14 @@ impl AppFeed {
                 .as_ref()
                 .and_then(ConsoleService::recovery_reason)
             {
-                log.recovery(reason, client.console_open());
+                log.recovery(reason, client);
             }
             timing::first_frame(&mut self.measures);
             // One short line, once, which `just client smoke` waits for.
             println!("{FIRST_SHOWN} at {:.1} ms", ticked.tick as f64 / 1e6);
+        }
+        if ticked.assets_idle && client.console_open() {
+            log.recovery_ready();
         }
     }
 }

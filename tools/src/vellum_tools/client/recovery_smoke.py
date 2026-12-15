@@ -17,9 +17,14 @@ RECOVERY_MARKER_JSON = '{"reason":"asked","detail":"smoke recovery","at":"2026-1
 
 
 def recovery_console_open(parsed: list[dict[str, Any]]) -> bool:
-    """True once the frame log reports entering recovery mode with the console open."""
+    """Wait for readable text and check that the first frame opened the recovery console."""
     return any(
-        "recovery" in line and line["recovery"].get("console_open") for line in parsed
+        event.get("reason") == "asked"
+        and event.get("console_open")
+        and event.get("has_banner")
+        and event.get("has_suggestion")
+        for line in parsed
+        if (event := line.get("recovery"))
     )
 
 
