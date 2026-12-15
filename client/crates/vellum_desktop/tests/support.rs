@@ -19,7 +19,7 @@ static NEXT_ID: AtomicU64 = AtomicU64::new(0);
 
 /// Ignite can reuse a test binary compiled in a different tree. Nextest supplies the host
 /// from this run's build. Plain `cargo test` supplies its path at compile time.
-pub fn desktop_host(cargo_path: &str) -> PathBuf {
+pub fn host_executable(cargo_path: &str) -> PathBuf {
     std::env::var_os("NEXTEST_BIN_EXE_vellum_desktop")
         .map_or_else(|| PathBuf::from(cargo_path), PathBuf::from)
 }
