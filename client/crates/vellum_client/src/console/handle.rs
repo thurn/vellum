@@ -17,12 +17,18 @@ pub struct ConsoleHandle {
 }
 
 impl ConsoleHandle {
-    /// Runs `line` on the console service thread and waits for its [`Reply`].
-    #[must_use]
-    pub fn run(&self, line: &str) -> Reply {
+    /// Enables [`vellum_session::InspectSnapshot`] publishing on the attached [`Sessions`],
+    /// if one is present.
+    pub(super) fn enable_inspect(&self) {
         if let Some(s) = self.sessions.get() {
             s.enable_inspect();
         }
+    }
+
+    /// Runs `line` on the console service thread and waits for its [`Reply`].
+    #[must_use]
+    pub fn run(&self, line: &str) -> Reply {
+        self.enable_inspect();
         let (tx, rx) = channel();
         if self
             .sender
@@ -38,9 +44,7 @@ impl ConsoleHandle {
     /// Computes grammar and game-state completions for `line` at byte offset `cursor`.
     #[must_use]
     pub fn complete(&self, line: &str, cursor: usize) -> Completions {
-        if let Some(s) = self.sessions.get() {
-            s.enable_inspect();
-        }
+        self.enable_inspect();
         let clamped = clamp_char_boundary(line, cursor);
         let (tx, rx) = channel();
         if self

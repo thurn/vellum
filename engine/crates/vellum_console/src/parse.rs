@@ -139,8 +139,16 @@ pub fn split_commands(line: &str) -> Vec<(usize, &str)> {
     segments
 }
 
+/// Maximum length in bytes of a console command line or editor buffer (64 KiB).
+pub const MAX_COMMAND_BYTES: usize = 65_536;
+
 /// Expands unquoted `!!` references to the previous command in history.
 pub fn expand_bang(line: &str, last_command: Option<&str>) -> Result<String, ParseError> {
+    if line.len() > MAX_COMMAND_BYTES {
+        return Err(ParseError::CommandTooLong {
+            max_bytes: MAX_COMMAND_BYTES,
+        });
+    }
     let mut out = String::with_capacity(line.len());
     let bytes = line.as_bytes();
     let mut in_quotes = false;
@@ -151,6 +159,11 @@ pub fn expand_bang(line: &str, last_command: Option<&str>) -> Result<String, Par
             let ch = line[i..].chars().next().expect("valid utf-8 boundary");
             if ch == '\\' && i + 1 < bytes.len() {
                 let next = line[i + 1..].chars().next().expect("valid utf-8 boundary");
+                if out.len() + 1 + next.len_utf8() > MAX_COMMAND_BYTES {
+                    return Err(ParseError::CommandTooLong {
+                        max_bytes: MAX_COMMAND_BYTES,
+                    });
+                }
                 out.push(ch);
                 out.push(next);
                 i += 1 + next.len_utf8();
@@ -159,18 +172,38 @@ pub fn expand_bang(line: &str, last_command: Option<&str>) -> Result<String, Par
             if ch == '"' {
                 in_quotes = false;
             }
+            if out.len() + ch.len_utf8() > MAX_COMMAND_BYTES {
+                return Err(ParseError::CommandTooLong {
+                    max_bytes: MAX_COMMAND_BYTES,
+                });
+            }
             out.push(ch);
             i += ch.len_utf8();
         } else if bytes[i] == b'"' {
             in_quotes = true;
+            if out.len() + 1 > MAX_COMMAND_BYTES {
+                return Err(ParseError::CommandTooLong {
+                    max_bytes: MAX_COMMAND_BYTES,
+                });
+            }
             out.push('"');
             i += 1;
         } else if bytes[i] == b'!' && i + 1 < bytes.len() && bytes[i + 1] == b'!' {
             let prev = last_command.ok_or(ParseError::NoPreviousCommand)?;
+            if out.len().saturating_add(prev.len()) > MAX_COMMAND_BYTES {
+                return Err(ParseError::CommandTooLong {
+                    max_bytes: MAX_COMMAND_BYTES,
+                });
+            }
             out.push_str(prev);
             i += 2;
         } else {
             let ch = line[i..].chars().next().expect("valid utf-8 boundary");
+            if out.len() + ch.len_utf8() > MAX_COMMAND_BYTES {
+                return Err(ParseError::CommandTooLong {
+                    max_bytes: MAX_COMMAND_BYTES,
+                });
+            }
             out.push(ch);
             i += ch.len_utf8();
         }
@@ -287,6 +320,9 @@ impl ParsedCommand {
 pub enum ParseError {
     Empty,
     NoPreviousCommand,
+    CommandTooLong {
+        max_bytes: usize,
+    },
     UnclosedQuote,
     UnknownCommand(String),
     UnknownFlag {
@@ -316,6 +352,9 @@ impl fmt::Display for ParseError {
         match self {
             Self::Empty => write!(f, "empty command"),
             Self::NoPreviousCommand => write!(f, "no previous command for '!!'"),
+            Self::CommandTooLong { max_bytes } => {
+                write!(f, "command exceeds maximum length of {max_bytes} bytes")
+            }
             Self::UnclosedQuote => write!(f, "unclosed double quote"),
             Self::UnknownCommand(name) => write!(f, "unknown command '{name}'"),
             Self::UnknownFlag { command, flag } => {

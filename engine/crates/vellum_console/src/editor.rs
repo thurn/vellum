@@ -2,7 +2,7 @@
 
 use crate::complete::{Completer, CompletionContext, Item, longest_common_prefix};
 use crate::history::History;
-use crate::parse::expand_bang;
+use crate::parse::{MAX_COMMAND_BYTES, expand_bang};
 
 /// A keyboard or clipboard input event handled by [`LineEditor`].
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -186,25 +186,34 @@ impl LineEditor {
         }
     }
 
-    /// Inserts pasted text at the cursor, replacing embedded newlines with spaces.
+    /// Inserts pasted text at the cursor, replacing embedded newlines with spaces and
+    /// truncating to keep the buffer within [`MAX_COMMAND_BYTES`].
     pub fn paste(&mut self, text: &str) {
-        let sanitized: String = text
-            .chars()
-            .map(|c| if c == '\n' || c == '\r' { ' ' } else { c })
-            .collect();
         self.dismiss_transient();
+        let budget = MAX_COMMAND_BYTES.saturating_sub(self.buffer.len());
+        let mut sanitized = String::with_capacity(text.len().min(budget));
+        for c in text.chars() {
+            let c = if c == '\n' || c == '\r' { ' ' } else { c };
+            if sanitized.len() + c.len_utf8() > budget {
+                break;
+            }
+            sanitized.push(c);
+        }
         self.buffer.insert_str(self.cursor, &sanitized);
         self.cursor += sanitized.len();
     }
 
-    /// Replaces the entire buffer with `text` (used by phone native text fields) and moves the
-    /// cursor to the end.
+    /// Replaces the entire buffer with `text` (used by phone native text fields), truncating
+    /// to [`MAX_COMMAND_BYTES`], and moves the cursor to the end.
     pub fn replace_text(&mut self, text: &str) {
         self.dismiss_transient();
         self.buffer.clear();
         for c in text.chars() {
-            self.buffer
-                .push(if c == '\n' || c == '\r' { ' ' } else { c });
+            let c = if c == '\n' || c == '\r' { ' ' } else { c };
+            if self.buffer.len() + c.len_utf8() > MAX_COMMAND_BYTES {
+                break;
+            }
+            self.buffer.push(c);
         }
         self.cursor = self.buffer.len();
     }
@@ -224,6 +233,9 @@ impl LineEditor {
             let text = item.text.clone();
             let start = menu.replace_start;
             let end = start + menu.current_len;
+            if self.buffer.len() - (end - start) + text.len() > MAX_COMMAND_BYTES {
+                return false;
+            }
             self.buffer.replace_range(start..end, &text);
             menu.current_len = text.len();
             menu.selected = Some(index);
@@ -235,7 +247,11 @@ impl LineEditor {
             return false;
         };
         let start = completions.replace.start;
-        self.buffer.replace_range(completions.replace, &item.text);
+        let end = completions.replace.end;
+        if self.buffer.len() - (end - start) + item.text.len() > MAX_COMMAND_BYTES {
+            return false;
+        }
+        self.buffer.replace_range(start..end, &item.text);
         self.cursor = start + item.text.len();
         true
     }
@@ -305,8 +321,10 @@ impl LineEditor {
                     return EditorAction::Close;
                 }
                 self.dismiss_transient();
-                self.buffer.insert(self.cursor, ch);
-                self.cursor += ch.len_utf8();
+                if self.buffer.len() + ch.len_utf8() <= MAX_COMMAND_BYTES {
+                    self.buffer.insert(self.cursor, ch);
+                    self.cursor += ch.len_utf8();
+                }
                 EditorAction::None
             }
             other => {
@@ -333,8 +351,7 @@ impl LineEditor {
                     && let Some(ghost) = self.ghost_text(completer, ctx)
                 {
                     self.history_nav = None;
-                    self.buffer.push_str(&ghost);
-                    self.cursor = self.buffer.len();
+                    self.append_capped(&ghost);
                     return;
                 }
                 self.history_nav = None;
@@ -363,8 +380,7 @@ impl LineEditor {
                 {
                     self.history_nav = None;
                     let take = next_word_boundary(&ghost, 0);
-                    self.buffer.push_str(&ghost[..take]);
-                    self.cursor = self.buffer.len();
+                    self.append_capped(&ghost[..take]);
                     return;
                 }
                 self.history_nav = None;
@@ -413,12 +429,20 @@ impl LineEditor {
             Key::CtrlY => {
                 self.dismiss_transient();
                 if !self.kill_buffer.is_empty() {
-                    self.buffer.insert_str(self.cursor, &self.kill_buffer);
-                    self.cursor += self.kill_buffer.len();
+                    let budget = MAX_COMMAND_BYTES.saturating_sub(self.buffer.len());
+                    let slice = truncate_utf8(&self.kill_buffer, budget);
+                    self.buffer.insert_str(self.cursor, slice);
+                    self.cursor += slice.len();
                 }
             }
             _ => {}
         }
+    }
+
+    fn append_capped(&mut self, text: &str) {
+        let budget = MAX_COMMAND_BYTES.saturating_sub(self.buffer.len());
+        self.buffer.push_str(truncate_utf8(text, budget));
+        self.cursor = self.buffer.len();
     }
 
     fn dismiss_transient(&mut self) {
@@ -623,12 +647,16 @@ impl LineEditor {
             }
             Key::Char(ch) => {
                 if let Some(search) = &mut self.reverse_search {
-                    search.query.push(ch);
+                    if search.query.len() + ch.len_utf8() <= MAX_COMMAND_BYTES {
+                        search.query.push(ch);
+                    }
                     let start = self.history.entries().len();
                     search.matched_index =
                         find_older_match(self.history.entries(), &search.query, start);
                     if let Some(idx) = search.matched_index {
-                        self.buffer = self.history.entries()[idx].clone();
+                        self.buffer =
+                            truncate_utf8(&self.history.entries()[idx], MAX_COMMAND_BYTES)
+                                .to_owned();
                         self.cursor = self.buffer.len();
                     }
                 }
@@ -664,6 +692,17 @@ impl LineEditor {
             }
         }
     }
+}
+
+fn truncate_utf8(s: &str, max_bytes: usize) -> &str {
+    if s.len() <= max_bytes {
+        return s;
+    }
+    let mut end = max_bytes;
+    while end > 0 && !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    &s[..end]
 }
 
 fn find_older_match(entries: &[String], query: &str, before_index: usize) -> Option<usize> {

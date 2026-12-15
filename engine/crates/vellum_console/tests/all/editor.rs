@@ -316,3 +316,35 @@ fn history_dedup_space_prefixed_unsaved_semicolon_and_bang_bang() {
         EditorAction::Submit("status".to_owned())
     );
 }
+
+#[test]
+fn line_editor_caps_buffer_at_64kib() {
+    use vellum_console::MAX_COMMAND_BYTES;
+
+    let reg = Registry::<()>::with_defaults(true);
+    let completer = Completer::new(&reg);
+    let ctx = FakeContext::default();
+    let mut editor = LineEditor::new();
+
+    editor.paste(&"a".repeat(60_000));
+    assert_eq!(editor.buffer().len(), 60_000);
+    editor.paste(&"b".repeat(20_000));
+    assert_eq!(editor.buffer().len(), MAX_COMMAND_BYTES);
+    assert_eq!(editor.cursor(), MAX_COMMAND_BYTES);
+
+    // Additional keystrokes at the cap are ignored rather than growing the buffer.
+    editor.handle_key(Key::Char('z'), &completer, &ctx);
+    assert_eq!(editor.buffer().len(), MAX_COMMAND_BYTES);
+
+    // Multi-byte UTF-8 replacement truncates cleanly on a character boundary.
+    editor.replace_text(&"é".repeat(40_000));
+    assert_eq!(editor.buffer().len(), MAX_COMMAND_BYTES);
+    assert_eq!(editor.cursor(), MAX_COMMAND_BYTES);
+
+    // Killing and yanking back cannot exceed the cap.
+    editor.handle_key(Key::CtrlU, &completer, &ctx);
+    assert!(editor.buffer().is_empty());
+    editor.paste("prefix");
+    editor.handle_key(Key::CtrlY, &completer, &ctx);
+    assert_eq!(editor.buffer().len(), MAX_COMMAND_BYTES);
+}

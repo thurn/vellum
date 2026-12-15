@@ -205,3 +205,35 @@ fn highlight_marks_unknown_verbs_and_unresolved_args_as_error() {
     let ok_int = highlight(&reg, "life you 12", &ctx);
     assert_eq!(ok_int[4].class, TokenClass::Number);
 }
+
+#[test]
+fn expand_bang_rejects_expansion_over_64kib() {
+    use vellum_console::{MAX_COMMAND_BYTES, ParseError, expand_bang};
+
+    let big_last = "a".repeat(60_000);
+    assert_eq!(
+        expand_bang("!! !!", Some(&big_last)),
+        Err(ParseError::CommandTooLong {
+            max_bytes: MAX_COMMAND_BYTES,
+        })
+    );
+    let bomb = "!!".repeat(30_000);
+    assert_eq!(
+        expand_bang(&bomb, Some(&big_last)),
+        Err(ParseError::CommandTooLong {
+            max_bytes: MAX_COMMAND_BYTES,
+        })
+    );
+    let exact = "x".repeat(MAX_COMMAND_BYTES);
+    assert_eq!(
+        expand_bang(&exact, None).expect("exact limit").len(),
+        MAX_COMMAND_BYTES
+    );
+    let over = "x".repeat(MAX_COMMAND_BYTES + 1);
+    assert_eq!(
+        expand_bang(&over, None),
+        Err(ParseError::CommandTooLong {
+            max_bytes: MAX_COMMAND_BYTES,
+        })
+    );
+}

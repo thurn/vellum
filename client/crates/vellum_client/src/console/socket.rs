@@ -25,9 +25,10 @@ use std::os::unix::fs::PermissionsExt;
 #[cfg(unix)]
 use std::os::unix::net::{UnixListener, UnixStream as Stream};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use app_client::Input;
 use vellum_host::{Drive, Inbox, spawn_named};
@@ -36,6 +37,47 @@ use windows::{Stream, listen, wake};
 
 use super::ConsoleHandle;
 use crate::live::{Answer, FrameOps};
+
+/// Maximum number of concurrent console socket connection threads.
+pub const MAX_CONCURRENT_CONNECTIONS: usize = 32;
+
+/// Maximum accepted request line length in bytes (including the trailing newline).
+const MAX_REQUEST_LINE_BYTES: usize = 65_536;
+
+/// Read and write timeout applied to each accepted console socket connection.
+const IO_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// Short write timeout used when rejecting a connection over the concurrency cap.
+const REJECT_TIMEOUT: Duration = Duration::from_millis(500);
+
+/// RAII permit tracking one active console socket connection thread.
+struct ConnectionPermit(Arc<AtomicUsize>);
+
+impl ConnectionPermit {
+    fn try_acquire(active: &Arc<AtomicUsize>, limit: usize) -> Option<Self> {
+        let mut current = active.load(Ordering::Acquire);
+        loop {
+            if current >= limit {
+                return None;
+            }
+            match active.compare_exchange_weak(
+                current,
+                current + 1,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            ) {
+                Ok(_) => return Some(Self(Arc::clone(active))),
+                Err(actual) => current = actual,
+            }
+        }
+    }
+}
+
+impl Drop for ConnectionPermit {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Release);
+    }
+}
 
 /// A frame-thread request read by the socket listener and not yet drained by the frame thread.
 enum FrameRequest {
@@ -165,6 +207,7 @@ impl ConsoleSocket {
             .map_err(|error| format!("the console socket {}: {error}", path.display()))?;
         let shutdown = Arc::new(AtomicBool::new(false));
         let stop = Arc::clone(&shutdown);
+        let active = Arc::new(AtomicUsize::new(0));
         let listener = spawn_named("console socket", move || {
             while !stop.load(Ordering::Acquire) {
                 let stream = match accept() {
@@ -178,10 +221,23 @@ impl ConsoleSocket {
                 if stop.load(Ordering::Acquire) {
                     break;
                 }
+                let Some(permit) =
+                    ConnectionPermit::try_acquire(&active, MAX_CONCURRENT_CONNECTIONS)
+                else {
+                    let _ = stream.set_write_timeout(Some(REJECT_TIMEOUT));
+                    respond_and_drain(
+                        stream,
+                        &Err("too many concurrent console connections".to_owned()),
+                        Duration::from_millis(20),
+                        4096,
+                    );
+                    continue;
+                };
                 let console = console.clone();
                 let bridge = bridge.clone();
                 // One thread per connection so a slow request never blocks another.
                 let _ = spawn_named("console connection", move || {
+                    let _permit = permit;
                     serve(stream, &console, bridge);
                 });
             }
@@ -248,21 +304,31 @@ impl Drop for ConsoleSocket {
 
 /// Reads one request line from `stream`, dispatches it, and writes the reply.
 fn serve(mut stream: Stream, console: &ConsoleHandle, bridge: Option<FrameBridge>) {
-    let mut line = String::new();
-    #[cfg(unix)]
-    {
-        let timeout = Some(std::time::Duration::from_secs(10));
-        let _ = stream.set_read_timeout(timeout);
-        let _ = stream.set_write_timeout(timeout);
-    }
+    let timeout = Some(IO_TIMEOUT);
+    let _ = stream.set_read_timeout(timeout);
+    let _ = stream.set_write_timeout(timeout);
+    let mut buf = Vec::new();
     if BufReader::new(&mut stream)
-        .take(65536)
-        .read_line(&mut line)
+        .take(MAX_REQUEST_LINE_BYTES as u64)
+        .read_until(b'\n', &mut buf)
         .is_err()
-        || !line.ends_with('\n')
     {
         return;
     }
+    if !buf.ends_with(b"\n") {
+        if buf.len() >= MAX_REQUEST_LINE_BYTES {
+            respond_and_drain(
+                stream,
+                &Err("request line too long".to_owned()),
+                Duration::from_millis(200),
+                262_144,
+            );
+        }
+        return;
+    }
+    let Ok(line) = String::from_utf8(buf) else {
+        return respond(stream, &Err("request line is not valid UTF-8".to_owned()));
+    };
     let line = line.trim_end_matches(['\r', '\n']);
     let trimmed = line.trim();
 
@@ -389,4 +455,35 @@ fn respond(mut stream: Stream, answer: &Answer) {
         Err(why) => format!("error\n{why}"),
     };
     let _ = stream.write_all(text.as_bytes());
+}
+
+/// Writes `answer`, signals EOF on the write half, and drains unread request bytes up to
+/// `max_drain` within `drain_timeout` so Unix peers read the error reply instead of seeing
+/// `ECONNRESET` from closing a socket with unread data in its receive buffer.
+fn respond_and_drain(
+    mut stream: Stream,
+    answer: &Answer,
+    drain_timeout: Duration,
+    max_drain: usize,
+) {
+    let text = match answer {
+        Ok(body) => format!("ok\n{body}"),
+        Err(why) => format!("error\n{why}"),
+    };
+    let _ = stream.write_all(text.as_bytes());
+    #[cfg(unix)]
+    {
+        let _ = stream.shutdown(std::net::Shutdown::Write);
+        let _ = stream.set_read_timeout(Some(drain_timeout));
+        let mut sink = [0_u8; 4096];
+        let mut drained = 0usize;
+        while drained < max_drain {
+            match stream.read(&mut sink) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => drained += n,
+            }
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = (drain_timeout, max_drain);
 }

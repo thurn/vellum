@@ -12,6 +12,7 @@ use super::{Answer, ConsoleHandle};
 use crate::console::{ConsoleContext, ServiceWork, completion_context};
 
 pub(super) fn edit(console: &ConsoleHandle, request: &str) -> Answer {
+    console.enable_inspect();
     let (tx, rx) = channel();
     let _ = console
         .sender

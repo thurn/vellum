@@ -490,3 +490,139 @@ fn report_command_writes_console_txt() {
 
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn socket_rejects_oversized_lines_and_caps_connections() {
+    use vellum_client::console::socket::{ConsoleSocket, MAX_CONCURRENT_CONNECTIONS};
+
+    let (root, dirs) = temp_dirs("socket-limits");
+    let replays_dir = dirs.data.join("replays");
+    std::fs::create_dir_all(&replays_dir).expect("create replays dir");
+
+    let sessions = Arc::new(Sessions::new(&vellum_cards::CARDS, None, |_| {}));
+    let service = ConsoleService::for_sessions(sessions, dummy_inbox(), Some(replays_dir));
+    let socket = ConsoleSocket::start_service_only(
+        &root,
+        std::process::id(),
+        service.handle().expect("console handle"),
+    )
+    .expect("start console socket");
+    let path = socket.path().to_str().expect("socket path");
+
+    // Oversized line (> 64 KiB without a newline) gets an explicit error reply.
+    let huge = format!("run {}", "a".repeat(70_000));
+    let reply = crate::live::exchange(path, &huge);
+    assert_eq!(reply, "error\nrequest line too long");
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::net::UnixStream;
+
+        let mut held = Vec::with_capacity(MAX_CONCURRENT_CONNECTIONS);
+        for _ in 0..MAX_CONCURRENT_CONNECTIONS {
+            held.push(UnixStream::connect(path).expect("hold socket connection"));
+        }
+        // Wait briefly for the listener thread to accept all held connections.
+        let mut rejected = false;
+        for _ in 0..50 {
+            let answer = crate::live::exchange(path, "run status");
+            if answer == "error\ntoo many concurrent console connections" {
+                rejected = true;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(
+            rejected,
+            "expected connection over MAX_CONCURRENT_CONNECTIONS to be rejected"
+        );
+        // Dropping the idle connections frees permits for subsequent requests.
+        drop(held);
+        let mut recovered = false;
+        for _ in 0..50 {
+            let answer = crate::live::exchange(path, "run status");
+            if answer.starts_with("ok\n") {
+                recovered = true;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(
+            recovered,
+            "expected socket to accept requests again after idle connections close"
+        );
+    }
+
+    drop(socket);
+    service.close();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn terminal_edit_does_not_block_on_hung_game() {
+    use vellum_client::console::socket::ConsoleSocket;
+
+    let (root, dirs) = temp_dirs("edit-hung");
+    let replays_dir = dirs.data.join("replays");
+    std::fs::create_dir_all(&replays_dir).expect("create replays dir");
+    let (views_tx, views_rx) = channel();
+    let sessions = Arc::new(
+        Sessions::new(&vellum_cards::CARDS, Some(replays_dir.clone()), move |u| {
+            let _ = views_tx.send(u);
+        })
+        .with_budget(Budget {
+            iterations: 32,
+            trees: 1,
+            parallel: false,
+        }),
+    );
+
+    // Hang the game thread before ConsoleService enables inspect snapshots.
+    let spin_guard = fault::spin_after_first_decision();
+    let start = start_game("legacy-jeskai-control", "random", 13).expect("start game");
+    let session = sessions
+        .start_game(&start, None)
+        .expect("launch threaded game");
+
+    let first_update = wait_for_decision(&views_rx, Duration::from_secs(10));
+    assert_eq!(first_update.session, session);
+    let Status::Deciding { decision } = &first_update.view.status else {
+        unreachable!("wait_for_decision only returns Deciding");
+    };
+    sessions
+        .choose(decision.id, CandidateIndex(0))
+        .expect("send first answer");
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while sessions.status().thread_state != vellum_session::ThreadState::Playing {
+        assert!(Instant::now() < deadline, "game thread never took answer");
+        std::thread::yield_now();
+    }
+
+    let service =
+        ConsoleService::for_sessions(Arc::clone(&sessions), dummy_inbox(), Some(replays_dir));
+    let socket = ConsoleSocket::start_service_only(
+        &root,
+        std::process::id(),
+        service.handle().expect("console handle"),
+    )
+    .expect("start console socket");
+    let path = socket.path().to_str().expect("socket path");
+
+    let edit_start = Instant::now();
+    for key in ["\"s\"", "\"t\"", "\"a\""] {
+        let answer = crate::live::exchange(path, &format!("edit 1 {key}"));
+        assert!(answer.starts_with("ok\n"), "edit {key} failed: {answer}");
+    }
+    assert!(
+        edit_start.elapsed() < Duration::from_secs(1),
+        "terminal edit stalled on hung game: {:?}",
+        edit_start.elapsed()
+    );
+
+    drop(socket);
+    service.close();
+    // Release the spinning thread before closing `sessions`, which joins the game thread.
+    drop(spin_guard);
+    sessions.close();
+    let _ = std::fs::remove_dir_all(&root);
+}

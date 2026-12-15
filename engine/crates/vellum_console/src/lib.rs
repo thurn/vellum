@@ -21,8 +21,8 @@ pub use editor::{CompletionMenu, EditorAction, Key, LineEditor, ReverseSearch};
 pub use highlight::highlight;
 pub use history::{HISTORY_FILE_NAME, History, MAX_HISTORY_LINES};
 pub use parse::{
-    ObjectRef, ParseError, ParsedArg, ParsedCommand, ParsedFlag, Token, ZONE_NAMES, expand_bang,
-    parse_command, parse_line, parse_zone, split_commands, tokenize,
+    MAX_COMMAND_BYTES, ObjectRef, ParseError, ParsedArg, ParsedCommand, ParsedFlag, Token,
+    ZONE_NAMES, expand_bang, parse_command, parse_line, parse_zone, split_commands, tokenize,
 };
 pub use registry::{Registry, Runner, help_runner, stub_runner};
 pub use reply::{Line, Reply, Span, TokenClass};

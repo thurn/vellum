@@ -116,9 +116,17 @@ pub(super) fn completion_context(ctx: &mut super::ConsoleContext) -> ConsoleComp
     } else {
         Vec::new()
     };
+    let live_session = ctx
+        .sessions()
+        .is_some_and(|sessions| sessions.status().session.is_some());
     let saves_for_game = saves.clone();
     if let Ok(snap) = ctx.inspect_snapshot() {
         ConsoleCompletionContext::from_snapshot(&snap, saves_for_game)
+    } else if live_session {
+        ConsoleCompletionContext {
+            saves,
+            ..Default::default()
+        }
     } else {
         ctx.read_game_or_save(move |game| ConsoleCompletionContext::from_game(game, saves_for_game))
             .unwrap_or_else(|_| ConsoleCompletionContext {
