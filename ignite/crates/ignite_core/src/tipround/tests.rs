@@ -1,5 +1,7 @@
 use super::*;
 
+mod train;
+
 fn names(count: usize) -> Vec<CheckName> {
     (0..count)
         .map(|i| CheckName::new(format!("unit:t{i:05}")).unwrap())

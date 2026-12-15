@@ -39,8 +39,8 @@ pub mod native;
 pub mod shared;
 pub mod waiver;
 pub use candidate::{
-    AcceptedLanding, CandidateDecision, CandidateRound, CandidateWindow, EarlyCut,
-    should_cut_candidate,
+    AcceptedLanding, CandidateDecision, CandidateRound, CandidateWindow, EarlyCut, TrainDecision,
+    TrainWindow, should_cut_candidate, should_cut_train,
 };
 mod decisions;
 pub use decisions::{CheckDecision, Decision, ROUND_DECISION_LIMIT, prefix_has_exact_evidence};

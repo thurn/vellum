@@ -36,6 +36,10 @@ impl fmt::Display for TimeError {
 impl std::error::Error for TimeError {}
 
 const MILLIS_PER_DAY: i64 = 86_400_000;
+const MILLIS_PER_HOUR: i64 = 3_600_000;
+const MILLIS_PER_MINUTE: i64 = 60_000;
+const PACIFIC_DAYLIGHT_MINUTES: i32 = -420;
+const PACIFIC_STANDARD_MINUTES: i32 = -480;
 
 impl Timestamp {
     pub const EPOCH: Timestamp = Timestamp { millis: 0 };
@@ -200,20 +204,38 @@ pub(crate) fn civil_from_days(days: i64) -> (i64, i64, i64) {
 /// from 2 AM on the second Sunday of March to 2 AM on the first Sunday of November, and -480
 /// otherwise. Reports give times in Pacific time whatever machine prints them.
 pub fn pacific_offset_minutes(time: Timestamp) -> i32 {
-    let day = time.millis().div_euclid(86_400_000);
-    let (year, _, _) = civil_from_days(day);
+    let (year, _, _) = civil_from_days(time.days());
     // The first Sunday on or after a date; the epoch was a Thursday.
     let sunday_from = |month, from| {
         let days = days_from_civil(year, month, from);
         days + (3 - days).rem_euclid(7)
     };
-    let hour = 3_600_000;
-    let starts = (sunday_from(3, 8) * 24 + 10) * hour; // 2 AM PST is 10:00 UTC.
-    let ends = (sunday_from(11, 1) * 24 + 9) * hour; // 2 AM PDT is 09:00 UTC.
+    let starts = (sunday_from(3, 8) * 24 + 10) * MILLIS_PER_HOUR; // 2 AM PST is 10:00 UTC.
+    let ends = (sunday_from(11, 1) * 24 + 9) * MILLIS_PER_HOUR; // 2 AM PDT is 09:00 UTC.
     if (starts..ends).contains(&time.millis()) {
-        -420
+        PACIFIC_DAYLIGHT_MINUTES
     } else {
-        -480
+        PACIFIC_STANDARD_MINUTES
+    }
+}
+
+/// The UTC instant of the most recent Pacific wall-clock slot. A repeated hour
+/// has one slot at its first occurrence. A nonexistent hour has no slot.
+pub(crate) fn latest_pacific_boundary(time: Timestamp, interval_hours: u32) -> Timestamp {
+    assert!(interval_hours > 0 && 24_u32.is_multiple_of(interval_hours));
+    let interval = i64::from(interval_hours) * MILLIS_PER_HOUR;
+    let local_now = time.millis() + i64::from(pacific_offset_minutes(time)) * MILLIS_PER_MINUTE;
+    let mut local = local_now - local_now.rem_euclid(interval);
+    loop {
+        // Resolve the offset at the boundary itself. A poll after the clocks
+        // change can still belong to a slot that began before the change.
+        for offset in [PACIFIC_DAYLIGHT_MINUTES, PACIFIC_STANDARD_MINUTES] {
+            let utc = Timestamp::from_millis(local - i64::from(offset) * MILLIS_PER_MINUTE);
+            if utc <= time && pacific_offset_minutes(utc) == offset {
+                return utc;
+            }
+        }
+        local -= interval;
     }
 }
 
