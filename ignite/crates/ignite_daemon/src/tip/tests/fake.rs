@@ -27,6 +27,7 @@ pub(super) type Run = (MachineId, Commit, Vec<CheckName>, bool);
 #[derive(Default)]
 pub(super) struct FakeWork {
     pub(super) gated: Mutex<Vec<Commit>>,
+    pub(super) during_gate: Mutex<Option<Box<dyn FnOnce() + Send>>>,
     pub(super) gate_fails: Mutex<bool>,
     pub(super) checks: Mutex<HashMap<Commit, Vec<TipCheck>>>,
     pub(super) outcomes: Mutex<HashMap<(Commit, CheckName), Outcome>>,
@@ -259,9 +260,12 @@ impl FakeWork {
 }
 
 impl TipWork for FakeWork {
-    fn staging_gate(&self, _ctx: &Context, commit: &Commit) -> Result<bool> {
+    fn staging_gate(&self, _ctx: &Context, commit: &Commit) -> Result<Option<Vec<CheckName>>> {
         self.gated.lock().unwrap().push(commit.clone());
-        Ok(!*self.gate_fails.lock().unwrap())
+        if let Some(race) = self.during_gate.lock().unwrap().take() {
+            race();
+        }
+        Ok((!*self.gate_fails.lock().unwrap()).then(Vec::new))
     }
 
     fn checks(&self, ctx: &Context, at: &Commit, phase: ListingPhase) -> Result<TipSet> {

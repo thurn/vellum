@@ -111,6 +111,8 @@ pub(super) fn record_intent(
         return Err(reject("another train operation needs a remote observation"));
     }
     let entry = Effect {
+        races: Vec::new(),
+        displaced_catches: Vec::new(),
         repair,
         intent: mutation.clone(),
         intended_at: now,

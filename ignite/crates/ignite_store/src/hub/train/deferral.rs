@@ -39,9 +39,15 @@ pub(crate) fn next(
         return Ok(match effect.intent.operation {
             op @ (Operation::RevertTrain(_)
             | Operation::RevertStaging(_)
+            | Operation::Propagate(_)
             | Operation::Exclude(_)) => Some(op),
             _ => None,
         });
+    }
+    if matches!(record.phase, Phase::Verifying | Phase::Repairing)
+        && let Some(d) = super::propagation::next(conn, record)?
+    {
+        return Ok(Some(Operation::Propagate(d.source)));
     }
     if record.phase == Phase::Verifying {
         for d in dispositions(conn, pin.train)? {

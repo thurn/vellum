@@ -318,11 +318,12 @@ impl TipWork for CheckTipWork {
         listing.map(Some)
     }
 
-    fn staging_gate(&self, ctx: &Context, commit: &Commit) -> Result<bool> {
+    fn staging_gate(&self, ctx: &Context, commit: &Commit) -> Result<Option<Vec<CheckName>>> {
         let mut options = options(false, true);
         options.stage = RunStage::Gate;
         self.at(ctx, commit, &[], |tree| {
-            self.checks.gate(ctx, tree, &options).run.passed()
+            let gated = self.checks.gate(ctx, tree, &options);
+            gated.run.passed().then_some(gated.displaced_catches)
         })
     }
 

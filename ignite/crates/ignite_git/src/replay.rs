@@ -39,13 +39,40 @@ pub fn replay(repo: &Path, head: &Commit, tip: &Commit) -> Result<Rebase> {
         ],
     )?;
 
-    apply(repo, tip, commits.lines().map(cmd::commit), landed_since)
+    apply(
+        repo,
+        tip,
+        commits.lines().map(cmd::commit),
+        landed_since,
+        None,
+    )
 }
 
 /// Replays only the specified patches, in caller order. No other ancestor is included.
 pub fn replay_selected(repo: &Path, tip: &Commit, commits: &[Commit]) -> Result<Rebase> {
     objects::require_merge_tree(repo)?;
-    apply(repo, tip, commits.iter().cloned().map(Ok), 0)
+    apply(repo, tip, commits.iter().cloned().map(Ok), 0, None)
+}
+
+/// A repair may edit a line twice. Replaying its intermediate versions
+/// separately could conflict even when staging already has the final edit.
+/// Use the recorded base even when the branches share more recent history.
+pub fn replay_range(
+    repo: &Path,
+    tip: &Commit,
+    base: &Commit,
+    commits: &[Commit],
+) -> Result<Rebase> {
+    objects::require_merge_tree(repo)?;
+    let end = commits
+        .last()
+        .ok_or_else(|| Error::Invalid("empty repair range".into()))?;
+    if !refs::is_ancestor(repo, base, end)? || refs::commits_between(repo, base, end)? != commits {
+        return Err(Error::Invalid(
+            "the repair range differs from the recorded commits".into(),
+        ));
+    }
+    apply(repo, tip, std::iter::once(Ok(end.clone())), 0, Some(base))
 }
 
 fn apply(
@@ -53,12 +80,16 @@ fn apply(
     tip: &Commit,
     commits: impl Iterator<Item = Result<Commit>>,
     landed_since: u32,
+    base: Option<&Commit>,
 ) -> Result<Rebase> {
     let mut parent = tip.clone();
     let mut parent_tree = objects::tree_of(repo, tip)?;
     for commit in commits {
         let commit = commit?;
-        let original_parent = objects::parent_of(repo, &commit)?;
+        let original_parent = match base {
+            Some(base) => base.clone(),
+            None => objects::parent_of(repo, &commit)?,
+        };
         let tree = match objects::merge(repo, &original_parent, &parent, &commit)? {
             Merged::Clean(tree) => tree,
             Merged::Conflict(files) => return Ok(Rebase::Conflict { files }),

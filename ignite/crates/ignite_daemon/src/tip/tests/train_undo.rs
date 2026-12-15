@@ -21,12 +21,12 @@ impl Fleet {
         }
     }
 
-    fn decisions(&self) -> Vec<Disposition> {
+    pub(super) fn decisions(&self) -> Vec<Disposition> {
         let id = self.active().pin.train;
         journal::dispositions(&self.db.lock().unwrap(), id).unwrap()
     }
 
-    fn recover(&self) -> TipOutcome {
+    pub(super) fn recover(&self) -> TipOutcome {
         self.local().round(&self.linux, 0).unwrap().unwrap().1
     }
 
@@ -36,7 +36,7 @@ impl Fleet {
         });
     }
 
-    fn broken(&self, tip: &Commit) -> TipCheck {
+    pub(super) fn broken(&self, tip: &Commit) -> TipCheck {
         self.receipts();
         let mut policy = Policy::from_config(&self.linux.config);
         policy.builds.insert("unit".into());

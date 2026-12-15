@@ -314,8 +314,8 @@ pub trait TipWork: Send + Sync {
         rerun: bool,
         pre_move: bool,
     ) -> Vec<TipRun>;
-    fn staging_gate(&self, _ctx: &Context, _commit: &Commit) -> Result<bool> {
-        Ok(false)
+    fn staging_gate(&self, _ctx: &Context, _commit: &Commit) -> Result<Option<Vec<CheckName>>> {
+        Ok(None)
     }
     /// Starts a round at `commit`: the first landing tree its work leases there stays leased
     /// to the round until [`TipWork::end_round`], and later work at `commit` runs in it.

@@ -5,6 +5,7 @@ use ignite_core::protocol::tell::told_text;
 use ignite_core::protocol::tickets::{
     CULPRIT_AFFINITY_KEY, CulpritAffinity, REVERTED_KEY, Status, TicketDetail, regression_culprit,
 };
+use ignite_core::tipround::shared::train::ADAPTATION_KEY;
 
 use crate::clid::Resume;
 
@@ -56,7 +57,7 @@ pub(super) fn deliver_tell(state: &mut State, holder: &SessionId, detail: &Ticke
     });
 }
 
-/// The transcript a regression or reverted ticket should use, when available.
+/// Resume the author of a regression, a reverted landing or a train repair when available.
 pub(super) fn handoff(
     detail: &TicketDetail,
     reserved: &Reserved,
@@ -64,8 +65,11 @@ pub(super) fn handoff(
 ) -> Option<Resume> {
     let ticket = &detail.ticket;
     let reverted = ticket.metadata.contains_key(REVERTED_KEY);
+    let adaptation = ticket.metadata.get(ADAPTATION_KEY);
     let culprit = if reverted {
         Some(ticket.id.clone())
+    } else if let Some(repair) = adaptation {
+        Some(TicketId::new(repair.get("ticket")?.as_str()?).ok()?)
     } else if ticket.labels.iter().any(|label| label == "regression") {
         regression_culprit(ticket)
     } else {
@@ -88,6 +92,10 @@ pub(super) fn handoff(
     };
     let prompt = match &culprit {
         Some(_) if reverted => reverted_prompt(detail, reserved),
+        Some(original) if adaptation.is_some() => format!(
+            "Your release repair for {original} needs adaptation on staging. Run `ignite start {}` and follow the ticket.",
+            start_arguments(reserved)
+        ),
         Some(culprit) => regression_prompt(reserved, &ticket.title, culprit),
         None => String::new(),
     };

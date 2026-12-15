@@ -15,6 +15,9 @@ pub use report::{BranchDecision, MissingEvidence, Report};
 /// a writer that cannot distinguish a train from an ordinary candidate.
 pub const VERSION: u16 = 1;
 
+/// Metadata identifying the original repair for a staging adaptation.
+pub const ADAPTATION_KEY: &str = "train_adaptation";
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
     pub reference: String,
@@ -145,6 +148,12 @@ pub struct Append {
 pub struct Effect {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repair: Option<Box<Append>>,
+    /// Earlier staging tips that advanced without the gated patch. Each
+    /// observation fences the previous push before a fresh gate can replace it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub races: Vec<(Mutation, Observation)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub displaced_catches: Vec<crate::ids::CheckName>,
     pub intent: Mutation,
     pub intended_at: Timestamp,
     pub observed: Option<Observation>,
@@ -281,6 +290,20 @@ pub enum Action {
     },
     /// Check the claim, grant a short lease and record its first intent atomically.
     Append(Box<Append>),
+    /// A clean replay with no tree change needs fresh covering passes.
+    Forward {
+        mutation: Mutation,
+        passes: Vec<ResultKey>,
+        displaced_catches: Vec<crate::ids::CheckName>,
+    },
+    /// No target means the replay or gate failed before any push.
+    ForwardFailed {
+        lease: Lease,
+        base: Commit,
+        target: Option<Commit>,
+        remote: Commit,
+        reason: String,
+    },
     Intent(Mutation),
     Observed {
         lease: Lease,
@@ -318,6 +341,10 @@ pub struct Response {
     pub lease: Option<Lease>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effect: Option<Effect>,
+    /// Original range for the claimed staging propagation, even when a
+    /// later repair has already advanced the train.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forward: Option<Box<Append>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub groups: Vec<LandingGroup>,
     /// Original groups to undo, in integration order, separate from cut membership.

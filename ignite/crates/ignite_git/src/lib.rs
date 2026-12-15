@@ -148,6 +148,16 @@ impl Git for GitCli {
         replay::replay_selected(repo, tip, commits)
     }
 
+    fn replay_range(
+        &self,
+        repo: &Path,
+        tip: &Commit,
+        base: &Commit,
+        commits: &[Commit],
+    ) -> Result<Rebase> {
+        replay::replay_range(repo, tip, base, commits)
+    }
+
     fn reconcile(
         &self,
         repo: &Path,

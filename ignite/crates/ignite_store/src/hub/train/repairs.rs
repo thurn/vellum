@@ -236,13 +236,21 @@ pub(crate) fn append(
 /// Each confirmed fix has its own staging obligation, even if two attempts
 /// repaired the same original receipt. The effect retains the original range.
 pub(super) fn enqueue(tx: &Transaction<'_>, pin: &Pin, request: &Append) -> Result<()> {
+    // A later attempt can reuse the ticket. Snapshot the failures this
+    // repair addressed before the owner changes on another generation.
+    let evidence = owned(tx, &request.ticket)?
+        .into_iter()
+        .flat_map(|(_, repair)| repair.evidence)
+        .filter(|s| s.pin == request.target.pin)
+        .filter_map(|s| s.result)
+        .collect();
     let decision = Disposition {
         pin: pin.clone(),
         source: pin.head.clone(),
         train: BranchDisposition::Applied(pin.head.clone()),
         staging: BranchDisposition::Pending,
         owner: request.ticket.clone(),
-        evidence: Vec::new(),
+        evidence,
         verified_replacement: None,
     };
     tx.execute(

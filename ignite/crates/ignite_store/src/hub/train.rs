@@ -19,6 +19,7 @@ use crate::{Result, StoreError};
 pub(super) mod deferral;
 mod journal;
 mod progress;
+pub(super) mod propagation;
 pub mod repairs;
 mod reporting;
 pub mod restoration;
@@ -361,6 +362,11 @@ pub fn set_phase(tx: &Transaction<'_>, lease: &Lease, phase: Phase, now: Timesta
     ) || unfinished(tx, train.pin.train)?.is_some()
     {
         return Err(reject("the train cannot change phase now"));
+    }
+    if phase == Phase::Promoting && propagation::next(tx, &train)?.is_some() {
+        return Err(reject(
+            "a staging repair still needs a verdict or an adaptation owner",
+        ));
     }
     transition(tx, &mut train, phase)
 }

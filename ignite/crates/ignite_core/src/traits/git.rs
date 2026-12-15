@@ -165,6 +165,18 @@ pub trait Git: Send + Sync {
         Err(git_not_supported("replay selected commits"))
     }
 
+    /// Applies the net change of an exact range as one commit with one receipt.
+    /// An unchanged tree returns the tip itself.
+    fn replay_range(
+        &self,
+        _repo: &Path,
+        _tip: &Commit,
+        _base: &Commit,
+        _commits: &[Commit],
+    ) -> Result<Rebase> {
+        Err(git_not_supported("replay an exact range"))
+    }
+
     /// Writes a merge with the exact tree of the commit the caller validated and two
     /// distinct parents in the given order. The caller publishes it separately.
     fn reconcile(

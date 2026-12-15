@@ -1,0 +1,286 @@
+//! Apply only the confirmed repair range. Staging can move while its gate
+//! runs, so even a conflict or an empty replay needs a fresh tip check.
+
+use std::sync::Mutex;
+
+use ignite_core::ids::{CheckName, Commit};
+use ignite_core::protocol::Outcome;
+use ignite_core::protocol::hub::ResultKey;
+use ignite_core::tipround::shared::train::{Action, Append, Lease, Mutation, Operation, Response};
+use ignite_core::traits::{Error, Push, Rebase, Result};
+
+use super::{Claim, candidate, remote, require_running, send};
+use crate::land::lease::try_acquire;
+use crate::server::Context;
+use crate::steps;
+use crate::tip::{ListingPhase, TipOutcome, TipVerifier, touches};
+
+struct Gated {
+    target: Commit,
+    displaced: Vec<CheckName>,
+    passes: Vec<ResultKey>,
+}
+
+impl TipVerifier {
+    pub(super) fn propagate(
+        &self,
+        ctx: &Context,
+        source: &Commit,
+        lease: Lease,
+        response: &Response,
+    ) -> Result<TipOutcome> {
+        let operation = Operation::Propagate(source.clone());
+        if let Some(effect) = &response.effect {
+            if effect.intent.operation != operation || effect.finalized_at.is_some() {
+                return Err(Error::Conflict(
+                    "another train write needs observation".into(),
+                ));
+            }
+            return observe(ctx, lease, &effect.intent, None);
+        }
+        let repair = response
+            .forward
+            .as_ref()
+            .filter(|r| {
+                r.work.commits.last() == Some(source) && r.target.pin.train == lease.pin.train
+            })
+            .ok_or_else(|| Error::Conflict("missing confirmed repair range".into()))?;
+        let record = response
+            .status
+            .active
+            .as_ref()
+            .filter(|r| r.pin == lease.pin)
+            .ok_or_else(|| Error::Conflict("the train changed before staging replay".into()))?;
+        let decision = response
+            .dispositions
+            .iter()
+            .find(|d| d.source == *source)
+            .ok_or_else(|| Error::Conflict("missing staging obligation".into()))?;
+        let staging = &ctx.config.repository.staging;
+        let holder = format!("{}:propagate:{}", ctx.machine, lease.serial);
+        let claim = Claim(Mutex::new(lease));
+        claim.renewing(ctx, self.renew_every, || {
+            ctx.git.fetch_commit(source)?;
+            let base = ctx.git.tip(staging)?;
+            if !ctx.git.is_ancestor(&record.cut, &base)?
+                || remote(ctx)?.as_ref() != Some(&record.pin.head)
+            {
+                return Err(Error::Conflict(
+                    "the staging or train history changed".into(),
+                ));
+            }
+            let gated = self.gate_repair(ctx, repair, &base, &decision.evidence)?;
+            require_running()?;
+            self.require_machine_on()?;
+            let payload =
+                serde_json::json!({"machine":ctx.machine, "ticket":repair.ticket, "source":source});
+            let Ok(held) = try_acquire(ctx, &holder, payload)? else {
+                // The next poll starts with a new replay and gate.
+                return Ok(TipOutcome::Recovered);
+            };
+            if ctx.git.tip(staging)? != base {
+                return Ok(TipOutcome::Recovered);
+            }
+            candidate::require_current_policy(ctx)?;
+            if remote(ctx)?.as_ref() != Some(&record.pin.head) || !held.confirmed() {
+                return Err(Error::Conflict(
+                    "the staging lease or train head changed".into(),
+                ));
+            }
+            claim.with_lease(ctx, |lease| {
+                let gated = match gated {
+                    Ok(gated) => gated,
+                    Err(reason) => {
+                        send(
+                            ctx,
+                            Action::ForwardFailed {
+                                lease,
+                                base: base.clone(),
+                                target: None,
+                                remote: base,
+                                reason,
+                            },
+                        )?;
+                        return Ok(TipOutcome::Recovered);
+                    }
+                };
+                let mutation = Mutation {
+                    lease,
+                    operation,
+                    expected_ref: Some(base),
+                    target: gated.target,
+                };
+                if !steps::refuse_stop(&format!("the repair push to {staging} has begun")) {
+                    return Err(Error::Conflict("the staging replay was stopped".into()));
+                }
+                let _critical = steps::critical();
+                let result = publish(ctx, &mutation, gated.passes, gated.displaced);
+                steps::allow_stop();
+                result
+            })
+        })
+    }
+
+    fn gate_repair(
+        &self,
+        ctx: &Context,
+        repair: &Append,
+        base: &Commit,
+        failures: &[ResultKey],
+    ) -> Result<std::result::Result<Gated, String>> {
+        let start = &repair.target.pin.head;
+        let target = match ctx
+            .git
+            .replay_range(&ctx.repo, base, start, &repair.work.commits)?
+        {
+            Rebase::Conflict { files } => {
+                return Ok(Err(format!(
+                    "The patch conflicted in {}.",
+                    files.join(", ")
+                )));
+            }
+            Rebase::Clean { onto, head, .. } if onto == *base => head,
+            Rebase::Clean { .. } => {
+                return Err(Error::Conflict("wrong staging replay base".into()));
+            }
+        };
+        let Some(displaced) = self.work.staging_gate(ctx, &target)? else {
+            return Ok(Err("The staging landing gate did not pass.".into()));
+        };
+        let mut passes = Vec::new();
+        if target == *base {
+            // An empty replay proves the net patch is present. The ordinary
+            // gate sees no diff, so independently verify checks whose inputs
+            // cover the original changed paths on this exact staging tree.
+            let end = repair.work.commits.last().expect("confirmed range");
+            let paths = ctx.git.changed(start, end)?;
+            let listing = self.candidate_checks(ctx, base, ListingPhase::All)?;
+            let mut names = Vec::new();
+            // A broad build can cover every path and still miss the
+            // regression. Require each original check at its new input hash.
+            for failed in failures {
+                let Some(check) = listing.checks.iter().find(|c| {
+                    c.runnable && c.check == failed.check && c.key.platform == failed.platform
+                }) else {
+                    return Ok(Err(format!(
+                        "The original check {} could not run on staging.",
+                        failed.check
+                    )));
+                };
+                if !names.contains(&check.check) {
+                    names.push(check.check.clone());
+                    passes.push(check.key.clone());
+                }
+            }
+            for path in &paths {
+                let Some(check) = listing
+                    .checks
+                    .iter()
+                    .find(|c| c.runnable && touches(std::slice::from_ref(path), &c.inputs))
+                else {
+                    return Ok(Err(format!("No runnable check covered {path}.")));
+                };
+                if !names.contains(&check.check) {
+                    names.push(check.check.clone());
+                    passes.push(check.key.clone());
+                }
+            }
+            if names.is_empty() {
+                return Ok(Err("No check covered the empty replay.".into()));
+            }
+            let runs = self.try_probe(ctx, base, &names, true)?;
+            if !passes.iter().all(|key| {
+                runs.iter().any(|r| {
+                    r.check == key.check
+                        && r.outcome == Outcome::Pass
+                        && r.input_hash.as_ref() == Some(&key.hash)
+                })
+            }) {
+                return Ok(Err(
+                    "The covering checks did not prove an equivalent repair.".into(),
+                ));
+            }
+        }
+        Ok(Ok(Gated {
+            target,
+            displaced,
+            passes,
+        }))
+    }
+}
+
+fn publish(
+    ctx: &Context,
+    mutation: &Mutation,
+    passes: Vec<ResultKey>,
+    displaced_catches: Vec<CheckName>,
+) -> Result<TipOutcome> {
+    let base = mutation.expected_ref.as_ref().expect("staging tip");
+    let (_, grant) = send(
+        ctx,
+        Action::Forward {
+            mutation: mutation.clone(),
+            passes,
+            displaced_catches,
+        },
+    )?;
+    if *base == mutation.target {
+        return Ok(TipOutcome::Recovered);
+    }
+    let intent = grant
+        .effect
+        .filter(|e| e.intent == *mutation && e.finalized_at.is_none())
+        .ok_or_else(|| Error::Conflict("the hub did not record this staging replay".into()))?
+        .intent;
+    let mut refused = None;
+    if grant.push_authorized {
+        match ctx.git.push_expected(
+            &ctx.repo,
+            &intent.target,
+            &ctx.config.repository.staging,
+            base,
+        ) {
+            Ok(Push::Rejected { reason }) | Err(Error::Conflict(reason)) => refused = Some(reason),
+            Ok(Push::Pushed { .. }) | Err(_) => {}
+        }
+    }
+    observe(ctx, mutation.lease.clone(), &intent, refused)
+}
+
+fn observe(
+    ctx: &Context,
+    lease: Lease,
+    intent: &Mutation,
+    refused: Option<String>,
+) -> Result<TipOutcome> {
+    let head = ctx.git.tip(&ctx.config.repository.staging)?;
+    let base = intent.expected_ref.as_ref().expect("staging tip");
+    if head == intent.target || (head != *base && ctx.git.is_ancestor(&intent.target, &head)?) {
+        send(
+            ctx,
+            Action::Observed {
+                lease,
+                effect: intent.id(),
+                remote: Some(intent.target.clone()),
+            },
+        )?;
+    } else if head != *base || refused.is_some() {
+        send(
+            ctx,
+            Action::ForwardFailed {
+                lease,
+                base: base.clone(),
+                target: Some(intent.target.clone()),
+                remote: head,
+                reason: refused.unwrap_or_else(|| "Staging advanced before the push.".into()),
+            },
+        )?;
+    } else {
+        // The request may still reach the remote. No new intent is safe
+        // until the expected tip changes or the write is confirmed.
+        return Err(Error::Conflict(
+            "the staging push still needs a remote observation".into(),
+        ));
+    }
+    Ok(TipOutcome::Recovered)
+}

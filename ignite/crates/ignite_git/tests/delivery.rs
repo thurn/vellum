@@ -743,3 +743,48 @@ fn the_fake_checks_patch_order_and_the_validated_tree_before_reconciliation() {
     );
     assert!(git.pushes().is_empty());
 }
+
+#[test]
+fn a_repair_range_applies_only_its_net_patch_and_recognizes_the_final_tree() {
+    let scratch = Scratch::new("repair-range");
+    let repo = scratch.path("repo");
+    fs::create_dir_all(&repo).unwrap();
+    init(&repo);
+    write(&repo, "a", "original\n");
+    let common = commit_all(&repo, "common");
+    write(&repo, "private", "another repair\n");
+    let base = commit_all(&repo, "only on the train");
+    write(&repo, "a", "intermediate\n");
+    let first = commit_all(&repo, "first");
+    write(&repo, "a", "fixed\n");
+    let last = commit_all(&repo, "second");
+    git(&repo, &["checkout", "--detach", common.as_str()]);
+    write(&repo, "later", "unrelated\n");
+    let staging = commit_all(&repo, "other landing");
+    let range = [first, last.clone()];
+    let apply = |tip| cli(&repo).replay_range(&repo, tip, &base, &range).unwrap();
+    let Rebase::Clean { head: applied, .. } = apply(&staging) else {
+        panic!()
+    };
+    assert_eq!(
+        refs::commits_between(&repo, &staging, &applied).unwrap(),
+        std::slice::from_ref(&applied)
+    );
+    assert_eq!(git(&repo, &["show", &format!("{applied}:a")]), "fixed\n");
+    assert_eq!(
+        git(&repo, &["ls-tree", "--name-only", applied.as_str()]),
+        "a\nlater\n"
+    );
+    assert!(
+        cli(&repo)
+            .replay_range(&repo, &staging, &base, &[last])
+            .is_err()
+    );
+    write(&repo, "a", "fixed\n");
+    let same = commit_all(&repo, "independently fixed");
+    assert!(matches!(apply(&same), Rebase::Clean {head, ..} if head == same));
+    write(&repo, "a", "different\n");
+    let changed = commit_all(&repo, "conflicting landing");
+    assert!(matches!(apply(&changed), Rebase::Conflict {files} if files == ["a"]));
+    assert_eq!(head(&repo), changed);
+}

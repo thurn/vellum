@@ -624,6 +624,8 @@ fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
         ..shared::Status::default()
     });
     let effect = Effect {
+        races: vec![],
+        displaced_catches: vec![],
         repair: None,
         intent: mutation.clone(),
         intended_at: Timestamp::EPOCH,
@@ -631,23 +633,7 @@ fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
         finalized_at: None,
     };
     round_trip(&effect);
-    for action in [
-        Action::Claim {
-            pin,
-            operation: mutation.operation.clone(),
-        },
-        Action::Intent(mutation.clone()),
-        Action::Observed {
-            lease: lease.clone(),
-            effect: mutation.id(),
-            remote: Some(mutation.target),
-        },
-    ] {
-        round_trip(&shared::Command::Train(Box::new(Request {
-            version: VERSION,
-            action,
-        })));
-    }
+    round_trip_propagation(mutation);
     round_trip(&shared::Reply {
         train: Some(Box::new(Response {
             version: VERSION,
@@ -660,6 +646,7 @@ fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
             batch: None,
             lease: Some(lease),
             effect: Some(effect),
+            forward: None,
             groups: vec![LandingGroup {
                 receipt: Commit::new("bbbb").unwrap(),
                 accepted_at: Timestamp::EPOCH,
@@ -674,4 +661,36 @@ fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
         })),
         ..shared::Reply::default()
     });
+}
+
+fn round_trip_propagation(mutation: shared::train::Mutation) {
+    use shared::train::*;
+    for action in [
+        Action::Claim {
+            pin: mutation.lease.pin.clone(),
+            operation: mutation.operation.clone(),
+        },
+        Action::Forward {
+            mutation: mutation.clone(),
+            passes: vec![],
+            displaced_catches: vec![],
+        },
+        Action::ForwardFailed {
+            lease: mutation.lease.clone(),
+            base: mutation.expected_ref.clone().unwrap(),
+            target: Some(mutation.target.clone()),
+            remote: Commit::new("eeee").unwrap(),
+            reason: "Staging advanced.".into(),
+        },
+        Action::Observed {
+            lease: mutation.lease.clone(),
+            effect: mutation.id(),
+            remote: Some(mutation.target),
+        },
+    ] {
+        round_trip(&shared::Command::Train(Box::new(Request {
+            version: VERSION,
+            action,
+        })));
+    }
 }

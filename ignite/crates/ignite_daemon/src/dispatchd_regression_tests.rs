@@ -205,3 +205,23 @@ fn the_worker_already_holding_a_regression_receives_the_late_attribution() {
     assert_eq!(fake.sent()[0].session, session(worker));
     assert!(fake.sent()[0].text.contains(attribution));
 }
+
+#[test]
+fn an_adaptation_resumes_the_repair_author_with_a_staging_ticket() {
+    let rig = rig(&[]);
+    let fake = cli(&rig, 2);
+    let mut adaptation = detail("A", "open", None, &["train-adaptation"], "");
+    landed_on(&mut adaptation, &rig.ctx.machine);
+    adaptation.ticket.metadata.insert(
+        ignite_core::tipround::shared::train::ADAPTATION_KEY.into(),
+        json!({"ticket":"T.1"}),
+    );
+    rig.hub.insert_ticket(adaptation);
+    reserve_for(&rig, "A", "reservation-2");
+    tick(&rig);
+    let resume = fake.resumes()[0].clone().unwrap();
+    assert_eq!(resume.culprit, Some(ticket_id("T.1")));
+    assert!(resume.prompt.contains("staging"));
+    assert!(resume.prompt.contains("ignite start A --reservation 7f3a"));
+    assert_eq!(resume.fresh_reason, None);
+}

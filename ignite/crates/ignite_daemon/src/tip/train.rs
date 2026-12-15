@@ -22,6 +22,7 @@ use super::verify::count;
 use super::{ListingPhase, TipCheck, TipOutcome, TipVerifier, meter};
 use crate::server::Context;
 
+mod propagate;
 mod undo;
 
 fn reference(ctx: &Context) -> Result<&str> {

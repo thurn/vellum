@@ -5,8 +5,8 @@ use ignite_core::config::Os;
 use ignite_core::ids::MachineId;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
-    Action, BranchDisposition, EffectId, Operation, Phase, Record, Response, Rollback, Status,
-    VERSION,
+    Action, BranchDisposition, Effect, EffectId, Operation, Phase, Record, Response, Rollback,
+    Status, VERSION,
 };
 use ignite_core::tipround::shared::{Command, Policy, Reply};
 use rusqlite::{Connection, Transaction, params};
@@ -110,9 +110,12 @@ fn writer(
             None
         }
         Action::Claim { .. } | Action::Diverged { .. } | Action::Append(_) => None,
-        Action::Intent(mutation) | Action::Defer { mutation, .. } => Some(&mutation.lease),
+        Action::Intent(mutation)
+        | Action::Forward { mutation, .. }
+        | Action::Defer { mutation, .. } => Some(&mutation.lease),
         Action::BrokenBuild { lease, .. }
         | Action::ExclusionBlocked { lease, .. }
+        | Action::ForwardFailed { lease, .. }
         | Action::Retain { lease, .. }
         | Action::Renew(lease)
         | Action::Batch { lease, .. }
@@ -147,9 +150,28 @@ fn claimable(record: &Record, operation: &Operation) -> bool {
     }
 }
 
-fn require_claim(tx: &Transaction<'_>, record: &Record, operation: &Operation) -> Result<()> {
+fn require_claim(
+    tx: &Transaction<'_>,
+    record: &Record,
+    operation: &Operation,
+    response: &mut Response,
+) -> Result<()> {
     if !claimable(record, operation) {
         return Err(reject("the operation does not match the train phase"));
+    }
+    if matches!(operation, Operation::Verify(_) | Operation::Exclude(_)) {
+        let plan = train::restoration::plan(tx, record.pin.train)?;
+        if matches!(operation, Operation::Verify(_)) {
+            if !plan.ready() {
+                return Err(reject("resolve the train exclusions before verification"));
+            }
+            response.rechecks = plan.rechecks();
+        } else {
+            if plan.pending_staging || plan.operation().as_ref() != Some(operation) {
+                return Err(reject("this exclusion is not pending"));
+            }
+            response.exclusions = plan.undo;
+        }
     }
     // Only Append can authorize a repair. A canonical host may
     // take over its lease solely to settle a recorded intent.
@@ -174,7 +196,11 @@ fn drain(tx: &Transaction<'_>, active: Option<&Record>, action: &Action) -> Resu
                 .is_some_and(|e| e.intent.operation == *operation)
                 || (record.phase == Phase::Reconciling && *operation == Operation::Reconcile)
         }
-        Action::Observed { .. } | Action::Renew(_) => true,
+        Action::Observed { .. }
+        | Action::Renew(_)
+        | Action::ForwardFailed {
+            target: Some(_), ..
+        } => true,
         Action::Intent(m) => {
             record.phase == Phase::Reconciling && m.operation == Operation::Reconcile
         }
@@ -204,6 +230,7 @@ fn response_for(policy: &Policy) -> Response {
         batch: None,
         lease: None,
         effect: None,
+        forward: None,
         groups: Vec::new(),
         exclusions: Vec::new(),
         rechecks: Vec::new(),
@@ -362,21 +389,7 @@ fn execute(
         Action::Poll { .. } | Action::Diverged { .. } => {}
         Action::Append(request) => train::repairs::append(tx, machine, request, response, now)?,
         Action::Claim { pin, operation } => {
-            require_claim(tx, record, operation)?;
-            if matches!(operation, Operation::Verify(_) | Operation::Exclude(_)) {
-                let plan = train::restoration::plan(tx, pin.train)?;
-                if matches!(operation, Operation::Verify(_)) {
-                    if !plan.ready() {
-                        return Err(reject("resolve the train exclusions before verification"));
-                    }
-                    response.rechecks = plan.rechecks();
-                } else {
-                    if plan.pending_staging || plan.operation().as_ref() != Some(operation) {
-                        return Err(reject("this exclusion is not pending"));
-                    }
-                    response.exclusions = plan.undo;
-                }
-            }
+            require_claim(tx, record, operation, response)?;
             let lease = train::claim(tx, pin, operation, machine, now, expiry)?;
             if let Operation::Verify(os) = operation {
                 if state.status.completed.contains(os) {
@@ -397,6 +410,9 @@ fn execute(
                         operation: operation.clone(),
                     },
                 )?;
+            }
+            if matches!(operation, Operation::Propagate(_)) {
+                train::propagation::claimed(tx, record, operation, response)?;
             }
             response.lease = Some(lease);
         }
@@ -430,6 +446,22 @@ fn execute(
             verifier::validate(state, verifier(platform)?, evidence)?;
             train::save_evidence(tx, lease, evidence, now)?;
             train::deferral::broken(tx, lease, build, now)?;
+        }
+        Action::Forward {
+            mutation,
+            passes,
+            displaced_catches,
+        } => {
+            train::propagation::begin(tx, mutation, passes, displaced_catches, now, response)?;
+        }
+        Action::ForwardFailed {
+            lease,
+            base,
+            target,
+            remote,
+            reason,
+        } => {
+            train::propagation::failed(tx, lease, base, target.as_ref(), remote, reason, now)?;
         }
         _ => journal(tx, record, platform, action, now, response)?,
     }
@@ -476,6 +508,9 @@ fn journal(
             train::deferral::retain(tx, lease, rejected_at.as_ref(), now)?;
         }
         Action::Intent(mutation) => {
+            if matches!(mutation.operation, Operation::Propagate(_)) {
+                return Err(reject("a staging repair requires a fresh gate"));
+            }
             if matches!(mutation.operation, Operation::RevertTrain(_)) {
                 return Err(reject(
                     "a train revert requires its landing groups and proof",
@@ -505,26 +540,20 @@ fn journal(
             response.effect = train::effect(tx, effect)?;
             if completion == train::Completion::Finalized {
                 let saved = response.effect.as_ref().expect("observed effect");
-                let intent = &saved.intent;
-                if let Some(repair) = &saved.repair {
-                    train::repairs::finish(tx, repair, &intent.lease.writer, now)?;
-                }
-                match effect.operation {
-                    Operation::RevertStaging(_) => super::accept(tx, &intent.target, now, true)?,
-                    Operation::Reconcile => {
-                        let joined = if intent.expected_ref.as_ref() == Some(&intent.target) {
-                            &record.pin.head
-                        } else {
-                            &intent.target
-                        };
-                        selection::reconciled(tx, &record.pin.head, joined, now)?;
-                    }
-                    _ => {}
-                }
+                finish(tx, record, saved, now)?;
             }
         }
         Action::Disposition { lease, disposition } => {
             let (_, operation) = train::authorize(tx, lease, now)?;
+            if matches!(operation, Operation::Propagate(_))
+                || train::dispositions(tx, record.pin.train)?.iter().any(|d| {
+                    d.source == disposition.source
+                        && d.staging == BranchDisposition::Pending
+                        && matches!(&d.train, BranchDisposition::Applied(fix) if *fix == d.source)
+                })
+            {
+                return Err(reject("report the staging gate or its observed push"));
+            }
             if disposition.verified_replacement.is_some()
                 || matches!(
                     operation,
@@ -552,6 +581,28 @@ pub(super) fn settles_staging(command: &Command) -> bool {
         Action::Observed { effect, .. } => matches!(effect.operation, Operation::RevertStaging(_)),
         _ => false,
     }
+}
+
+/// Record the branch decision or receipt once, in the observation transaction.
+fn finish(tx: &mut Transaction<'_>, record: &Record, saved: &Effect, now: Timestamp) -> Result<()> {
+    let intent = &saved.intent;
+    if let Some(repair) = &saved.repair {
+        train::repairs::finish(tx, repair, &intent.lease.writer, now)?;
+    }
+    match intent.operation {
+        Operation::Propagate(_) => train::propagation::finish(tx, record, saved, now)?,
+        Operation::RevertStaging(_) => super::accept(tx, &intent.target, now, true)?,
+        Operation::Reconcile => {
+            let joined = if intent.expected_ref.as_ref() == Some(&intent.target) {
+                &record.pin.head
+            } else {
+                &intent.target
+            };
+            selection::reconciled(tx, &record.pin.head, joined, now)?;
+        }
+        _ => {}
+    }
+    Ok(())
 }
 
 #[cfg(test)]

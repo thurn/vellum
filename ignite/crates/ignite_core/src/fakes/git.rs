@@ -391,6 +391,16 @@ impl Git for FakeGit {
             .ok_or_else(|| Error::NotFound(format!("no selected replay on {tip} for {commits:?}")))
     }
 
+    fn replay_range(
+        &self,
+        repo: &Path,
+        tip: &Commit,
+        _base: &Commit,
+        commits: &[Commit],
+    ) -> Result<Rebase> {
+        self.replay_selected(repo, tip, commits)
+    }
+
     fn reconcile(
         &self,
         _repo: &Path,

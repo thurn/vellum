@@ -46,6 +46,9 @@ impl TipVerifier {
         self.round_preflight.clear();
         candidate::require_current_policy(ctx)?;
         let (lease, response) = claim(ctx, pin, op.clone())?;
+        if let Operation::Propagate(source) = op {
+            return self.propagate(ctx, source, lease, &response);
+        }
         if let Some(effect) = &response.effect {
             if effect.intent.operation != *op || effect.finalized_at.is_some() {
                 return Err(Error::Conflict("another train effect owns the ref".into()));
@@ -522,7 +525,7 @@ impl TipVerifier {
         let Ok(Some(target)) = self.test_undo(ctx, &base, check, &undone) else {
             return retain();
         };
-        if !self.work.staging_gate(ctx, &target).unwrap_or(false) {
+        if !matches!(self.work.staging_gate(ctx, &target), Ok(Some(_))) {
             return retain();
         }
         let holder = format!("{}:train-revert:{}", ctx.machine, record.pin.train.0);
