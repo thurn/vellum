@@ -159,11 +159,7 @@ fn pay_units<L: Layout, const MEMORY: bool>(
     let human = s.profile().taps_mana == Some(player);
     let mut units: L::Queue<Unit<L::Slot, L::Mana>, 64> = Default::default();
     units_of::<L, MEMORY>(sources, cost, plan, &mut units, |c, n| {
-        match (c.is_hand(), human) {
-            (true, _) => super::hand::members::<L>(c.members, n),
-            (false, true) => human_taps(s, c.members, c.count(), n),
-            (false, false) => s.mana_payment_sources(c.members, n),
-        }
+        payment_members(s, c, n, human)
     })?;
     let mut kinds = Default::default();
     if plan.colors & colors::CHOSEN == 0 {
@@ -396,6 +392,22 @@ fn push_pool<L: Layout>(
 pub(super) fn tapped_source<L: Layout>(s: &State<L>, slot: L::Slot) -> Permanent<L> {
     s.permanent_at(slot)
         .expect("a mana source on the battlefield")
+}
+
+/// Selects the sources a plan uses from one class. Only permanents have a battlefield
+/// order. Copies of a card in hand are interchangeable (see [`super::hand::members`]).
+#[inline]
+pub(super) fn payment_members<L: Layout>(
+    s: &State<L>,
+    c: &Class<L>,
+    n: u8,
+    human: bool,
+) -> Result<L::Queue<L::Slot, 64>, Full> {
+    match (c.is_hand(), human) {
+        (true, _) => super::hand::members::<L>(c.members, n),
+        (false, true) => human_taps(s, c.members, c.count(), n),
+        (false, false) => s.mana_payment_sources(c.members, n),
+    }
 }
 
 /// The `n` members of a source class (`members`, of size `count`) the human's payment taps:

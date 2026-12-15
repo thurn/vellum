@@ -41,7 +41,7 @@ static MINE: CardDef = vellum_card::definition::card(
 );
 
 /// "Remove a charge counter from this artifact: Add one mana of any color."
-static PRISM: CardDef = vellum_card::definition::card(
+pub(super) static PRISM: CardDef = vellum_card::definition::card(
     "Test Prism",
     &[Face {
         types: Types::ARTIFACT,

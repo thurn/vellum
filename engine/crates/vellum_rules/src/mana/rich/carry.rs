@@ -13,11 +13,13 @@ use crate::replacement::event::{self, Sink};
 use crate::state::{AbilityRef, PendingTrigger, State, TriggeredAbility};
 use crate::table::GameTable;
 
-use super::super::KINDS;
-use super::super::pay::{activate_consuming, activate_restricted, human_taps, tapped_source};
+use super::super::pay::{
+    activate_consuming, activate_restricted, human_taps, payment_members, tapped_source,
+};
 use super::super::remembered::{self, Paying};
 use super::super::solver::Plan;
 use super::super::sources::{Sources, allowed};
+use super::super::{KINDS, hand};
 use super::{RichActivation, Sequence, Step};
 
 /// Carries out a rich plan's sequence inside the payment's event group (`mana::pay`).
@@ -49,14 +51,12 @@ pub(in crate::mana) fn pay<L: Layout>(
     // One count per class. `CLASSES` bounds the classes only in `Small`: a `Large` payer may
     // control more kinds of source, as a Lands deck with seventeen different lands does.
     let mut class_used = vec![0usize; sources.classes().len()];
-    let mut class_slots: Vec<Vec<L::Slot>> = Vec::with_capacity(sources.classes().len());
+    let mut class_slots = vec![Vec::new(); sources.classes().len()];
     for (i, c) in sources.classes().iter().enumerate() {
-        let slots = if human {
-            human_taps(s, c.members, c.count(), plan.taps[i])?
-        } else {
-            s.mana_payment_sources(c.members, plan.taps[i])?
-        };
-        class_slots.push(slots.as_slice().to_vec());
+        let n = plan.taps[i];
+        if n != 0 {
+            class_slots[i] = payment_members(s, c, n, human)?.as_slice().to_vec();
+        }
     }
     let mut extra_counts = vec![0u8; sources.extras.len()];
     for step in &seq.steps {
@@ -100,7 +100,10 @@ pub(in crate::mana) fn pay<L: Layout>(
         let slot = class_slots[ci][class_used[ci]];
         class_used[ci] += 1;
         let color = ManaColor::ALL[usize::from(color_ix)];
-        if c.is_restricted() {
+        if c.is_hand() {
+            // Leave the mana in the pool for a later activation's price or the final cost.
+            hand::activate(s, t, sink, player, slot, color)?;
+        } else if c.is_restricted() {
             activate_restricted(s, t, sink, tapped_source(s, slot), color)?;
             let last = s.player(player).remembered_mana().len() - 1;
             remembered::spend(s, t, player, last, paying)?;

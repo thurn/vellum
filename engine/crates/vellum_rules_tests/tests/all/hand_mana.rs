@@ -3,12 +3,13 @@
 //! when the battlefield pays, and counts as mana for what the player could cast later.
 
 use super::LAND;
-use super::cast::{Game, ISLAND, cast};
+use super::cast::{BEAR, Game, ISLAND, cast};
+use super::counter_mana::PRISM;
 use crate::facade::card::{
     Ability, CardDef, Cost, CostAction, CostPart, Face, ManaColor, ManaSet, Types,
 };
 use crate::facade::ids::Slot;
-use crate::facade::state::Zone;
+use crate::facade::state::{CounterKind, Zone};
 use crate::facade::table::Capability;
 use crate::facade::{CardTable, DecisionKind, GameTable, Opt, Payment, Profile};
 use vellum_kernel::format::Format;
@@ -161,6 +162,65 @@ fn hand_mana_can_pay_the_price_of_a_mana_ability() {
         ),
         Some(true)
     );
+}
+
+/// The Prism can pay both parts of {1}{W} with two counters. With one counter it
+/// must make {W}, and the card in hand pays {1}. A manual payment can choose to
+/// save a counter even when the Prism could pay the whole cost.
+#[test]
+fn a_payment_with_charge_counters_exiles_only_the_chosen_hand_card() {
+    for (payment, human, counters, use_guide) in [
+        (Payment::KeepMostPayable, false, 2, false),
+        (Payment::KeepMostPayable, true, 2, false),
+        (Payment::KeepMostPayable, false, 1, true),
+        (Payment::KeepMostPayable, true, 1, true),
+        (Payment::Greedy, false, 1, true),
+        (Payment::Manual, true, 2, true),
+    ] {
+        static CARDS: CardTable = CardTable::new(&[&LAND, &GUIDE, &PRISM, &BEAR]);
+        let deck = &[
+            (37, LAND.name),
+            (1, GUIDE.name),
+            (1, PRISM.name),
+            (1, BEAR.name),
+        ];
+        let mut g = Game::with(&CARDS, deck, Profile::EXACT);
+        g.s.set_profile(Profile {
+            payment,
+            taps_mana: human.then_some(g.me),
+            ..Profile::EXACT
+        });
+        let guide = g.give(g.me, GUIDE.name, Zone::Hand);
+        let before = g.s.object(guide).incarnation();
+        let prism = g.give(g.me, PRISM.name, Zone::Battlefield);
+        g.s.board()
+            .set_counters(prism, CounterKind::Charge, counters)
+            .unwrap();
+        let spell = g.give(g.me, BEAR.name, Zone::Hand);
+        g.pick(cast(spell));
+        if payment == Payment::Manual {
+            g.pick(Opt::Mana {
+                slot: guide,
+                color: ManaColor::Red,
+            });
+        }
+        settle(&mut g);
+        assert_eq!(zone(&g, spell), Zone::Stack);
+        assert_eq!(
+            zone(&g, guide),
+            if use_guide { Zone::Exile } else { Zone::Hand }
+        );
+        assert_eq!(
+            g.s.object(guide).incarnation(),
+            before + u16::from(use_guide)
+        );
+        assert_eq!(
+            g.s.counters_of(prism, CounterKind::Charge),
+            counters + u8::from(use_guide) - 2
+        );
+        assert!(!g.s.object(prism).is_tapped());
+        assert_eq!(g.s.player(g.me).mana().amounts(), [0; 6]);
+    }
 }
 
 #[test]
