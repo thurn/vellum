@@ -2619,7 +2619,81 @@
       ]
     }
   ],
+  "Channeled Dragonfire": [
+    {
+      "published_at": "2025-04-04",
+      "hash": "df4dce88c49c",
+      "scenario": [
+        "tapping a 7-power creature pays {R}{R}, colored mana is not reduced"
+      ]
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "ed8d8bf0c7be",
+      "scenario": [
+        "from the graveyard tapping a 3-power creature, pays {2}{R}{R} and deals 2, then exiled"
+      ]
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "0133d89afdc0",
+      "scenario": [
+        "from the graveyard tapping a 3-power creature, pays {2}{R}{R} and deals 2, then exiled"
+      ]
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "f401aa5f3fa6",
+      "scenario": [
+        "cast from the graveyard though never cast before"
+      ]
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "3b758e7371cb",
+      "untestable": "This is the ordinary rule that its controller gets priority before anyone else acts in their own turn, not anything of harmonize's; every scenario that casts it from the graveyard casts it at its controller's first priority."
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "78a6d6ccf0fd",
+      "covered": "ReducingKeyword::Harmonize"
+    },
+    {
+      "published_at": "2025-04-04",
+      "hash": "c0d95a0836a9",
+      "scenario": [
+        "not at instant speed, cannot be cast on the opponent's turn"
+      ]
+    }
+  ],
   "Charging Rhino": [],
+  "Chemister's Insight": [
+    {
+      "published_at": "2018-10-05",
+      "hash": "ea4f02030155",
+      "untestable": "This is the ordinary rule that its controller gets priority before anyone else acts in their own turn, not anything of jump-start's; every scenario that casts it from the graveyard casts it at its controller's first priority."
+    },
+    {
+      "published_at": "2018-10-05",
+      "hash": "a9f7107ce787",
+      "scenario": [
+        "in the graveyard on the opponent's turn, cast at instant speed"
+      ]
+    },
+    {
+      "published_at": "2018-10-05",
+      "hash": "da805c39c002",
+      "scenario": [
+        "cast from the graveyard with jump-start, draws two, then exiled",
+        "countered while jump-started, it is exiled"
+      ]
+    },
+    {
+      "published_at": "2018-10-05",
+      "hash": "fe30eca1a3e5",
+      "covered": "CostKeyword::JumpStart"
+    }
+  ],
   "Chord of Calling": [
     {
       "published_at": "2020-08-07",
