@@ -4,33 +4,35 @@
 //! Implements: none. Revolt is an ability word, and [`super`] runs the zone change itself.
 
 use vellum_card::{Span, Types};
+use vellum_kernel::{Number as _, PlayerSet};
 
 use super::PreparedMove;
 use crate::fixed::Full;
-use crate::layout::Layout;
+use crate::layout::{Layout, Table};
 use crate::state::{Count, State, TurnFlag, Zone};
 use crate::table::GameTable;
-use vellum_kernel::PlayerSet;
 
-/// Notes of each permanent of the batch that leaves the battlefield that a permanent its
-/// controller controlled left this turn (see CR 603.6c: "Leaves-the-battlefield abilities
-/// trigger when a permanent moves from the battlefield to another zone"). Phasing out moves
-/// nothing (see CR 702.26d), so it never comes here.
+/// Finds each player who controlled a permanent in `moves` that is leaving the battlefield
+/// (see CR 603.6c: "Leaves-the-battlefield abilities trigger when a permanent moves from the
+/// battlefield to another zone"). Phasing out moves nothing (see CR 702.26d), so it never
+/// comes here. Read before any tally write marks `derived_dirty`.
 #[cold]
 #[inline(never)]
-pub(super) fn note_left_battlefield<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    moves: &[PreparedMove<L>],
-) {
-    let left = PlayerSet::of(
+pub(super) fn left_battlefield<L: Layout>(s: &State<L>, moves: &[PreparedMove<L>]) -> PlayerSet {
+    PlayerSet::of(
         moves
             .iter()
             .filter(|&&(_, from, dest, _, _)| {
                 from == Zone::Battlefield && dest != Zone::Battlefield
             })
             .map(|&(slot, ..)| s.controller(slot)),
-    );
+    )
+}
+
+/// Flags each controller in `left` as having had a permanent leave the battlefield this turn.
+#[cold]
+#[inline(never)]
+pub(super) fn flag_left_battlefield<L: Layout>(s: &mut State<L>, t: &GameTable, left: PlayerSet) {
     for controller in left.in_seat_order() {
         s.flag_turn(t, TurnFlag::LeftBattlefield, controller);
     }
@@ -54,6 +56,9 @@ pub(super) fn counts_graveyard(t: &GameTable) -> bool {
 /// its front face's characteristics in a graveyard, so that face says whether it is a
 /// permanent card.
 ///
+/// Collects all counts before writing them so that marking `derived_dirty` for a static
+/// ability that reads a tally in layers does not dirty derived state mid-batch.
+///
 /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
 /// [CR 700.11]: https://yawgatog.com/resources/magic-rules/#R70011
 #[cold]
@@ -67,21 +72,42 @@ pub(super) fn note_put_into_graveyards<L: Layout>(
     t: &GameTable,
     moves: &[PreparedMove<L>],
 ) -> Result<(), Full> {
+    let counts_died = t
+        .tally_place(Count::CreaturesDied, Span::ThisTurn)
+        .is_some();
+    let counts_descended = t.tally_place(Count::Descended, Span::ThisTurn).is_some();
+    let mut died: L::PerPlayer<L::Count> = Table::filled(L::Count::ZERO);
+    let mut descended: L::PerPlayer<L::Count> = Table::filled(L::Count::ZERO);
     for &(slot, from, dest, _, _) in moves {
         if dest != Zone::Graveyard {
             continue;
         }
-        if from == Zone::Battlefield && s.types(t, slot).intersects(Types::CREATURE) {
-            let controller = s.controller(slot);
-            s.count(t, Count::CreaturesDied, controller)?;
-        }
-        let object = s.object(slot);
-        let card =
-            (s.card_def(t, slot)).filter(|_| !object.is_token() && !L::TOKEN_POOL.contains(slot));
-        if let Some(owner) = object.owner()
-            && card.is_some_and(|def| def.front().types.intersects(Types::PERMANENT))
+        if counts_died && from == Zone::Battlefield && s.types(t, slot).intersects(Types::CREATURE)
         {
-            s.count(t, Count::Descended, owner)?;
+            let controller = s.controller(slot);
+            let n = &mut died[controller.index()];
+            *n = n.checked_add(L::Count::ONE).ok_or(Full::here())?;
+        }
+        if counts_descended {
+            let object = s.object(slot);
+            let card = (s.card_def(t, slot))
+                .filter(|_| !object.is_token() && !L::TOKEN_POOL.contains(slot));
+            if let Some(owner) = object.owner()
+                && card.is_some_and(|def| def.front().types.intersects(Types::PERMANENT))
+            {
+                let n = &mut descended[owner.index()];
+                *n = n.checked_add(L::Count::ONE).ok_or(Full::here())?;
+            }
+        }
+    }
+    for player in s.players().in_seat_order() {
+        let n = died[player.index()];
+        if !n.is_zero() {
+            s.count_by(t, Count::CreaturesDied, player, n)?;
+        }
+        let n = descended[player.index()];
+        if !n.is_zero() {
+            s.count_by(t, Count::Descended, player, n)?;
         }
     }
     Ok(())

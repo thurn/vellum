@@ -540,18 +540,6 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     }
     leaving::look_back(s, t, moves.as_slice(), reasons)?;
     s.record_departing_sources(t, moves.iter().map(|&(slot, ..)| slot))?;
-    // Revolt asks whether a permanent its controller controlled left the battlefield this
-    // turn, so the controller is read now, before the move ends what the permanent was. One AND
-    // in a game with no card that asks.
-    if t.can(Capability::LeftBattlefield) {
-        left::note_left_battlefield(s, t, moves.as_slice());
-    }
-    // Morbid and descend count what goes to a graveyard: the controller of a creature that dies
-    // and the owner of a permanent card are read before the move. Two loads of the table in a
-    // game with no card that asks.
-    if left::counts_graveyard(t) {
-        left::note_put_into_graveyards(s, t, moves.as_slice())?;
-    }
     // The cards of merged or melded permanents going to a graveyard or library, which their
     // owners arrange once the batch has moved ([`piles`]): one AND while no permanent is made
     // of several cards, read before the moves end what the stores hold of them.
@@ -572,6 +560,20 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         None => crate::PlayerSet::NOBODY,
         Some(shuffled) => shuffled::reveal(s, sink, shuffled, moves.as_slice()),
     };
+    // Revolt, morbid and descend read pre-move controllers and types before any tally write
+    // marks `derived_dirty` for a static ability that reads a tally in layers. One AND and two
+    // loads of the table in a game with no card that asks.
+    let left = if t.can(Capability::LeftBattlefield) {
+        left::left_battlefield(s, moves.as_slice())
+    } else {
+        crate::PlayerSet::NOBODY
+    };
+    if left::counts_graveyard(t) {
+        left::note_put_into_graveyards(s, t, moves.as_slice())?;
+    }
+    if !left.is_empty() {
+        left::flag_left_battlefield(s, t, left);
+    }
     let first = moves.as_slice().as_ptr();
     // The permanents the batch puts onto the battlefield, in the order they move.
     let mut arrived: L::Queue<L::Slot, N> = Default::default();

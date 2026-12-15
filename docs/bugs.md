@@ -4258,3 +4258,22 @@ fixed in the same session. Newest first.
   `tap_outlet_applies_mana_changes` in
   `engine/crates/vellum_rules/tests/all/outlet_payment.rs` and `check_outlets`
   in `engine/crates/vellum_rules/src/reference.rs`.
+
+- **`note_put_into_graveyards` and `event.rs` read derived types and controllers
+  after tally writes marked `derived_dirty`, and `game::life::gain` converted
+  life gain to `L::Count` even without a `LifeGained` tally place.** When
+  `Tallies::in_layers` was true, `note_left_battlefield` marked `derived_dirty`
+  before `note_put_into_graveyards` and `putters` read derived types and
+  controllers, and `note_put_into_graveyards` itself called `s.count` mid-loop
+  before reading the next permanent's types and controller, panicking with
+  `derived read while dirty` on a multi-creature wipe. Separately,
+  `game::life::gain_events` converted `amount` with `L::Count::try_from_i64`
+  unconditionally, returning `Full` in `Small` for life gains over 255 even when
+  no card counted `LifeGained`. Fixed `event.rs` to move revolt/graveyard notes
+  after `putters` and read `left_battlefield` before writing tallies, changed
+  `note_put_into_graveyards` to accumulate per-player counts before calling
+  `s.count_by`, and gated the `LifeGained` conversion in `game/life.rs` behind
+  `tally_place(Count::LifeGained, Span::ThisTurn).is_some()`. Prevention:
+  `multi_creature_wipe_with_layer_tally_and_revolt_counts_every_death` and
+  `large_life_gain_with_flag_only_does_not_overflow_small_count` in
+  `engine/crates/vellum_rules_tests/tests/all/tallies.rs`.

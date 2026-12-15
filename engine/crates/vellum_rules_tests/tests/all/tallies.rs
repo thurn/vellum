@@ -561,3 +561,108 @@ fn a_static_ability_reads_this_turns_tallies_as_they_change() {
     assert_eq!(g.s.power(&g.t, vigilante), 1);
     assert_eq!(g.s.power(&g.t, greven), 1);
 }
+
+/// "Destroy all creatures."
+static WIPE: CardDef = sorcery!(
+    "Test Wipe",
+    vellum_card::effect::build::destroy(Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::Types(Types::CREATURE),
+    })
+);
+
+/// "If a permanent left the battlefield under your control this turn, draw a card."
+static REVOLT_DRAW: CardDef = sorcery!(
+    "Test Revolt Draw",
+    if_then(
+        Condition::PermanentLeftBattlefield(Players::You),
+        &draw(you(), 1)
+    )
+);
+
+/// An artifact whose static ability grants +2/+0 to your creatures as long as a creature died
+/// this turn, keeping `Tallies::in_layers()` on even while creatures die in a single batch.
+static MORBID_BANNER: CardDef = CardDef {
+    name: "Test Morbid Banner",
+    shape: vellum_card::definition::Shape::Single,
+    tokens: &[],
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::Types(Types::CREATURE),
+            },
+            condition: Some(Condition::Compare(
+                Amount::Tally(Players::EachPlayer, Tally::CreaturesDied, Span::ThisTurn),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            )),
+            modifications: &[Modification::ModifyPt(2, 0)],
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+};
+
+static WIPE_CARDS: CardTable =
+    CardTable::new(&[&LAND, &BEAR, &WIPE, &REVOLT_DRAW, &DESCENT, &MORBID_BANNER]);
+
+const WIPE_DECK: &Decklist = &[
+    (20, "Test Land"),
+    (8, "Test Bear"),
+    (4, "Test Wipe"),
+    (4, "Test Revolt Draw"),
+    (2, "Test Descent"),
+    (2, "Test Morbid Banner"),
+];
+
+/// Destroying multiple creatures in one batch while `LeftBattlefield`, `CreaturesDied`,
+/// `Descended` and a layer-reading tally static ability are all active must read pre-move
+/// types and controllers before any tally write marks `derived_dirty`.
+#[test]
+fn multi_creature_wipe_with_layer_tally_and_revolt_counts_every_death() {
+    let mut g = Game::with(&WIPE_CARDS, WIPE_DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    assert!(g.t.tallies().in_layers());
+    g.give(me, "Test Morbid Banner", Zone::Battlefield);
+    g.give(me, "Test Bear", Zone::Battlefield);
+    g.give(me, "Test Bear", Zone::Battlefield);
+    g.give(them, "Test Bear", Zone::Battlefield);
+    g.current();
+
+    cast_from_library(&mut g, me, "Test Wipe", None);
+    assert_eq!(tally(&g, Count::CreaturesDied, me), 2);
+    assert_eq!(tally(&g, Count::CreaturesDied, them), 1);
+    assert_eq!(tally(&g, Count::Descended, me), 2);
+    assert_eq!(tally(&g, Count::Descended, them), 1);
+    // Revolt holds and the morbid banner pumps a new creature entering this turn.
+    let before = hand(&g, me);
+    cast_from_library(&mut g, me, "Test Revolt Draw", None);
+    assert_eq!(hand(&g, me), before + 1);
+    let survivor = g.give(me, "Test Bear", Zone::Battlefield);
+    g.current();
+    assert_eq!(g.s.power(&g.t, survivor), 4);
+}
+
+/// Gaining more than 255 life in `Small` when `Capability::LifeGainRules` is active (flag only)
+/// and no card reads the `LifeGained` count must not spuriously return `Full`.
+#[test]
+fn large_life_gain_with_flag_only_does_not_overflow_small_count() {
+    static ONLY_ANY: CardTable = CardTable::new(&[&LAND, &SALVE, &ANY_GAINED]);
+    const DECK: &Decklist = &[
+        (20, "Test Land"),
+        (10, "Test Salve"),
+        (10, "Test Any Gained"),
+    ];
+    let mut g = Game::with(&ONLY_ANY, DECK, Profile::EXACT);
+    let me = g.me;
+    assert_eq!(g.t.tally_place(Count::LifeGained, Span::ThisTurn), None);
+    let before = g.s.player(me).life();
+    let mut game = vellum_rules::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    vellum_rules::game::life::gain(&mut game, me, 300).expect("flag-only gain fits Small");
+    assert_eq!(g.s.player(me).life(), before + 300);
+    let before_hand = hand(&g, me);
+    cast_from_library(&mut g, me, "Test Any Gained", None);
+    assert_eq!(hand(&g, me), before_hand + 1);
+}

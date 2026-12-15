@@ -75,7 +75,11 @@ fn gain_events<L: Layout>(
             .flag_turn(game.table, TurnFlag::LifeGained, player);
     }
     // See CR 119.9: gaining 0 life adds nothing to the life gained this turn.
-    if amount > L::Life::ZERO {
+    if amount > L::Life::ZERO
+        && (game.table)
+            .tally_place(Count::LifeGained, Span::ThisTurn)
+            .is_some()
+    {
         let by = L::Count::try_from_i64(amount.to_i64()).ok_or(Full::here())?;
         game.state
             .count_by(game.table, Count::LifeGained, player, by)?;
