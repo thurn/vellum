@@ -1,0 +1,176 @@
+//! Proofs belong to one generation. A deferred landing, in contrast, remains
+//! excluded across generations and cuts until a replacement is verified.
+
+use std::collections::HashSet;
+
+use ignite_core::time::Timestamp;
+use ignite_core::tipround::shared::train::{
+    BranchDisposition, Disposition, Evidence, Lease, Operation, Phase, Pin, TrainId,
+};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
+
+use super::{authorize, decode, json, list, reject, sql_id};
+use crate::Result;
+
+pub fn evidence(conn: &Connection, pin: &Pin) -> Result<Vec<Evidence>> {
+    let reports: Vec<Evidence> = list(
+        conn,
+        "SELECT evidence_json FROM train_evidence WHERE train=?1 AND generation=?2 ORDER BY platform",
+        params![sql_id(pin.train.0)?, sql_id(pin.generation)?],
+    )?;
+    if reports.iter().any(|report| report.pin != *pin) {
+        return Err(reject(
+            "the requested head does not match the recorded generation",
+        ));
+    }
+    Ok(reports)
+}
+
+/// Each host submits a cumulative snapshot. An out-of-order retry cannot erase
+/// an obligation or a verdict, or combine results from two different policies.
+pub fn save_evidence(
+    tx: &Transaction<'_>,
+    lease: &Lease,
+    report: &Evidence,
+    now: Timestamp,
+) -> Result<()> {
+    let (train, operation) = authorize(tx, lease, now)?;
+    if train.phase != Phase::Verifying
+        || report.pin != train.pin
+        || operation != Operation::Verify(report.platform)
+    {
+        return Err(reject(
+            "the evidence is for a different verifier or train head",
+        ));
+    }
+    let required: HashSet<_> = report.required.iter().collect();
+    let passed: HashSet<_> = report.passed.iter().collect();
+    let failed: HashSet<_> = report.failed.iter().collect();
+    if !passed.is_subset(&required) || !failed.is_subset(&required) || !passed.is_disjoint(&failed)
+    {
+        return Err(reject("the train evidence has inconsistent verdicts"));
+    }
+    let pin = &report.pin;
+    let platform = report.platform.as_str();
+    let prior = tx
+        .query_row(
+            "SELECT evidence_json FROM train_evidence
+             WHERE train=?1 AND generation=?2 AND platform=?3",
+            params![sql_id(pin.train.0)?, sql_id(pin.generation)?, platform],
+            |row| row.get::<_, String>(0),
+        )
+        .optional()?;
+    if let Some(text) = prior {
+        let old: Evidence = decode(&text)?;
+        if old.policy_hash != report.policy_hash
+            || (old.listing_complete && !report.listing_complete)
+            || old.required.iter().any(|k| !required.contains(k))
+            || old.passed.iter().any(|k| !passed.contains(k))
+            || old.failed.iter().any(|k| !failed.contains(k))
+        {
+            return Err(reject("the report would replace earlier train evidence"));
+        }
+    }
+    tx.execute(
+        "INSERT INTO train_evidence(train,generation,platform,evidence_json) VALUES(?1,?2,?3,?4)
+         ON CONFLICT(train,generation,platform) DO UPDATE SET evidence_json=excluded.evidence_json",
+        params![
+            sql_id(pin.train.0)?,
+            sql_id(pin.generation)?,
+            platform,
+            json(report)?
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn dispositions(conn: &Connection, id: TrainId) -> Result<Vec<Disposition>> {
+    list(
+        conn,
+        "SELECT disposition_json FROM train_dispositions WHERE train=?1 ORDER BY source",
+        [sql_id(id.0)?],
+    )
+}
+
+/// A new cut need not include the original receipt. Keep consulting the last
+/// decision about each source, even if several trains have passed since then.
+pub fn exclusions(conn: &Connection) -> Result<Vec<Disposition>> {
+    list(
+        conn,
+        "SELECT disposition_json FROM train_dispositions d WHERE d.excluded
+         AND NOT EXISTS (SELECT 1 FROM train_dispositions newer
+                         WHERE newer.source=d.source AND newer.train>d.train)
+         ORDER BY d.train,d.source",
+        [],
+    )
+}
+
+/// The hub distinguishes a deferred landing from a repair being propagated.
+/// Only a verified replacement can clear a previous exclusion.
+pub fn save_disposition(
+    tx: &Transaction<'_>,
+    lease: &Lease,
+    decision: &Disposition,
+    exclude: bool,
+    now: Timestamp,
+) -> Result<()> {
+    let (train, operation) = authorize(tx, lease, now)?;
+    let (Operation::Exclude(source)
+    | Operation::RevertTrain(source)
+    | Operation::RevertStaging(source)
+    | Operation::Propagate(source)
+    | Operation::Repair(source)) = operation
+    else {
+        return Err(reject("the lease does not name a landing"));
+    };
+    if train.pin != decision.pin || source != decision.source {
+        return Err(reject("the disposition is for another head or source"));
+    }
+    let previous = tx
+        .query_row(
+            "SELECT excluded,disposition_json FROM train_dispositions
+             WHERE source=?1 ORDER BY train DESC LIMIT 1",
+            [source.as_str()],
+            |row| Ok((row.get::<_, bool>(0)?, row.get::<_, String>(1)?)),
+        )
+        .optional()?;
+    let mut excluded = exclude;
+    if let Some((carried, text)) = previous {
+        let old: Disposition = decode(&text)?;
+        if old.owner != decision.owner
+            || (old.verified_replacement.is_some()
+                && old.verified_replacement != decision.verified_replacement)
+        {
+            return Err(reject(
+                "the disposition would replace its owner or verified repair",
+            ));
+        }
+        if old.pin.train == train.pin.train
+            && ((old.train != BranchDisposition::Pending
+                && decision.train == BranchDisposition::Pending)
+                || (old.staging != BranchDisposition::Pending
+                    && decision.staging == BranchDisposition::Pending)
+                || old
+                    .evidence
+                    .iter()
+                    .any(|key| !decision.evidence.contains(key)))
+        {
+            return Err(reject(
+                "the report would erase a branch decision or its evidence",
+            ));
+        }
+        excluded |= carried;
+    }
+    tx.execute(
+        "INSERT INTO train_dispositions(train,source,excluded,disposition_json) VALUES(?1,?2,?3,?4)
+         ON CONFLICT(train,source) DO UPDATE SET excluded=excluded.excluded,
+         disposition_json=excluded.disposition_json",
+        params![
+            sql_id(train.pin.train.0)?,
+            source.as_str(),
+            excluded && decision.verified_replacement.is_none(),
+            json(decision)?
+        ],
+    )?;
+    Ok(())
+}

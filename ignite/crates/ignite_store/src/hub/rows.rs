@@ -3,6 +3,25 @@
 //! protocol's types is the job of each table's module.
 
 crate::tables! {
+    TrainRecord = "train_records" {
+        id: i64, record_json: String, pending_boundary: Option<String>, rollback_json: Option<String>,
+    }
+    TrainGroup = "train_groups" {
+        train: i64, position: i64, receipt: String, group_json: String,
+    }
+    TrainLease = "train_leases" {
+        serial: i64, train: i64, generation: i64, operation: String, writer: String, expires_at: String,
+    }
+    TrainEffect = "train_effects" {
+        train: i64, generation: i64, operation: String, effect_json: String,
+    }
+    TrainEvidence = "train_evidence" {
+        train: i64, generation: i64, platform: String, evidence_json: String,
+    }
+    TrainDisposition = "train_dispositions" {
+        train: i64, source: String, excluded: bool, disposition_json: String,
+    }
+
     NightlyStreak = "nightly_streak" {
         check_name: String, first_pass: String, last_pass: String,
     }
@@ -130,54 +149,29 @@ crate::tables! {
     }
 
     FleetChange = "fleet_changes" {
-        seq: i64,
-        at: String,
-        actor: String,
-        summary: String,
+        seq: i64, at: String, actor: String, summary: String,
         /// JSON: the fleet settings after the change.
         settings: String,
     }
 
     ProviderUsage = "provider_usage" {
-        provider: String,
-        at: String,
-        machine: String,
-        status: String,
-        label: Option<String>,
-        percent_used: Option<f64>,
-        resets_at: Option<String>,
-        note: Option<String>,
+        provider: String, at: String, machine: String, status: String, label: Option<String>,
+        percent_used: Option<f64>, resets_at: Option<String>, note: Option<String>,
     }
 
     MachineSnapshot = "machine_snapshots" {
-        machine: String,
-        at: String,
-        free_disk_gib: Option<i64>,
-        reclaimable_bytes: Option<i64>,
-        reclaimable_measured_at: Option<String>,
-        next_ticket: Option<String>,
-        next_ticket_disk_gib: Option<i64>,
-        start_block: Option<String>,
-        start_reason: Option<String>,
-        cpu_percent: Option<i64>,
-        queued_cores: i64,
-        swap_used_mb: Option<i64>,
-        idle_workers: i64,
-        working_workers: i64,
-        stalled_workers: i64,
-        down_workers: i64,
-        ready_tickets: i64,
-        capacity: Option<String>,
-        last_disk_cleanup_at: Option<String>,
-        active_memory_pressure: Option<i64>,
-        fseventsd_rss_mib: Option<i64>,
-        state_free_bytes: Option<i64>,
+        machine: String, at: String, free_disk_gib: Option<i64>, reclaimable_bytes: Option<i64>,
+        reclaimable_measured_at: Option<String>, next_ticket: Option<String>,
+        next_ticket_disk_gib: Option<i64>, start_block: Option<String>,
+        start_reason: Option<String>, cpu_percent: Option<i64>, queued_cores: i64,
+        swap_used_mb: Option<i64>, idle_workers: i64, working_workers: i64,
+        stalled_workers: i64, down_workers: i64, ready_tickets: i64, capacity: Option<String>,
+        last_disk_cleanup_at: Option<String>, active_memory_pressure: Option<i64>,
+        fseventsd_rss_mib: Option<i64>, state_free_bytes: Option<i64>,
     }
 
     MachineTreeVolumes = "machine_tree_volumes" {
-        machine: String,
-        observed_at: String,
-        volumes: String,
+        machine: String, observed_at: String, volumes: String,
     }
 
     PlacementDeferral = "placement_deferrals" { ticket: String, first_at: String }
@@ -207,16 +201,8 @@ crate::tables! {
     Alias = "aliases" { alias: String, id: String }
 
     Machine = "machines" {
-        id: String,
-        name: String,
-        os: String,
-        cores: i64,
-        memory_mb: i64,
-        families: String,
-        version: String,
-        last_seen: String,
-        cli_apps: String,
-        replaced_by: Option<String>,
+        id: String, name: String, os: String, cores: i64, memory_mb: i64, families: String,
+        version: String, last_seen: String, cli_apps: String, replaced_by: Option<String>,
     }
 
     TicketOperation = "ticket_operations" {
@@ -227,17 +213,9 @@ crate::tables! {
     }
 
     Worker = "workers" {
-        machine: String,
-        session: String,
-        app: String,
-        role: String,
-        state: String,
-        ticket: Option<String>,
-        files: String,
-        command: Option<String>,
-        command_since: Option<String>,
-        command_running: bool,
-        state_since: Option<String>,
+        machine: String, session: String, app: String, role: String, state: String,
+        ticket: Option<String>, files: String, command: Option<String>,
+        command_since: Option<String>, command_running: bool, state_since: Option<String>,
         last_running_at: Option<String>,
     }
 

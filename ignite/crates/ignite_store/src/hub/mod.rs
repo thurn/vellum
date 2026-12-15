@@ -69,6 +69,7 @@ pub mod tip_rounds;
 pub mod tip_streaks;
 pub mod tips;
 pub mod tokens;
+pub mod train;
 pub mod transcripts;
 pub mod verdicts;
 pub mod write_queue;
@@ -615,6 +616,11 @@ pub const MIGRATIONS: &[Migration] = &[
         // The build-ticket limit a machine had when a ticket was handed to it, which shedding
         // counts from after the limit falls for a tip round.
         sql: "ALTER TABLE handoffs ADD COLUMN build_limit INTEGER;",
+        code: None,
+    },
+    Migration {
+        version: 107,
+        sql: include_str!("train.sql"),
         code: None,
     },
 ];

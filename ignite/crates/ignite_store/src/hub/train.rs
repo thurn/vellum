@@ -1,0 +1,391 @@
+//! Persistent release trains. The hub runs each request in an immediate transaction
+//! so authorization, journal updates and any related ticket writes commit together.
+//! Commit the intent before touching Git. A new lease can inspect an unfinished
+//! operation, but only the first insertion authorizes a push.
+
+use std::collections::HashSet;
+
+use ignite_core::ids::{Commit, MachineId};
+use ignite_core::time::Timestamp;
+use ignite_core::tipround::shared::train::{
+    LandingGroup, Lease, Operation, Phase, Pin, Record, Rollback, Status, TrainId,
+};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
+use serde::{Serialize, de::DeserializeOwned};
+
+use super::results::parse;
+use crate::{Result, StoreError};
+
+mod journal;
+mod progress;
+pub use journal::{Completion, Intent, effect, intent, observe, unfinished};
+pub use progress::{dispositions, evidence, exclusions, save_disposition, save_evidence};
+
+#[cfg(test)]
+mod tests;
+
+fn reject(reason: &str) -> StoreError {
+    StoreError::Rejected(reason.into())
+}
+
+fn sql_id(value: u64) -> Result<i64> {
+    i64::try_from(value).map_err(|_| reject("train identifier exceeds SQLite's integer range"))
+}
+
+fn json(value: &impl Serialize) -> Result<String> {
+    serde_json::to_string(value).map_err(|e| StoreError::Invalid(format!("train record: {e}")))
+}
+
+fn decode<T: DeserializeOwned>(text: &str) -> Result<T> {
+    serde_json::from_str(text).map_err(|e| StoreError::Invalid(format!("train record: {e}")))
+}
+
+fn list<T: DeserializeOwned>(
+    conn: &Connection,
+    sql: &str,
+    args: impl rusqlite::Params,
+) -> Result<Vec<T>> {
+    let mut query = conn.prepare(sql)?;
+    query
+        .query_map(args, |row| row.get::<_, String>(0))?
+        .map(|row| decode(&row?))
+        .collect()
+}
+
+/// Includes the newest missed boundary even after reconciliation frees the train.
+pub fn status(conn: &Connection) -> Result<Status> {
+    let mut query = conn.prepare(
+        "SELECT record_json, pending_boundary, rollback_json FROM train_records ORDER BY id DESC LIMIT 1",
+    )?;
+    let mut rows = query.query([])?;
+    let Some(row) = rows.next()? else {
+        return Ok(Status::default());
+    };
+    let record: Record = decode(&row.get::<_, String>(0)?)?;
+    Ok(Status {
+        active: (record.phase != Phase::Complete).then_some(record),
+        pending_boundary: row
+            .get::<_, Option<String>>(1)?
+            .map(|s| parse("pending boundary", &s))
+            .transpose()?,
+        rollback: row
+            .get::<_, Option<String>>(2)?
+            .map(|s| decode(&s))
+            .transpose()?,
+    })
+}
+
+pub fn record(conn: &Connection, id: TrainId) -> Result<Option<Record>> {
+    conn.query_row(
+        "SELECT record_json FROM train_records WHERE id=?1",
+        [sql_id(id.0)?],
+        |row| row.get::<_, String>(0),
+    )
+    .optional()?
+    .map(|s| decode(&s))
+    .transpose()
+}
+
+pub fn groups(conn: &Connection, id: TrainId) -> Result<Vec<LandingGroup>> {
+    list(
+        conn,
+        "SELECT group_json FROM train_groups WHERE train=?1 ORDER BY position",
+        [sql_id(id.0)?],
+    )
+}
+
+/// The caller selects eligible receipts from the integration history. Membership
+/// is written exactly once. A late receipt cannot amend a cut, even on retry.
+pub fn start(
+    tx: &Transaction<'_>,
+    expected_master: &Commit,
+    cutoff: Timestamp,
+    cut: &Commit,
+    members: &[LandingGroup],
+    now: Timestamp,
+) -> Result<Record> {
+    let mut receipts = HashSet::new();
+    if members.is_empty()
+        || cutoff > now
+        || members.iter().any(|g| {
+            g.accepted_at > cutoff
+                || g.commits.last() != Some(&g.receipt)
+                || !receipts.insert(&g.receipt)
+        })
+    {
+        return Err(reject("invalid train cutoff or membership"));
+    }
+    let latest = tx
+        .query_row(
+            "SELECT record_json, pending_boundary FROM train_records ORDER BY id DESC LIMIT 1",
+            [],
+            |row| Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?)),
+        )
+        .optional()?;
+    let mut id = TrainId(1);
+    if let Some((text, pending)) = latest {
+        let previous: Record = decode(&text)?;
+        if previous.phase != Phase::Complete
+            || previous.cutoff >= cutoff
+            || previous.pin.head != *expected_master
+            || pending.is_some_and(|boundary| boundary > cutoff.to_string())
+        {
+            return Err(reject("another train is active or the cut is stale"));
+        }
+        id = TrainId(previous.pin.train.0 + 1);
+    }
+    let train = Record {
+        pin: Pin {
+            train: id,
+            generation: 1,
+            head: cut.clone(),
+        },
+        expected_master: expected_master.clone(),
+        cutoff,
+        cut: cut.clone(),
+        started_at: now,
+        phase: Phase::Preparing,
+        blocked: None,
+        first_failure_at: None,
+        defer_at: None,
+        escalate_at: now.plus_seconds(6.0 * 3600.0),
+    };
+    tx.execute(
+        "INSERT INTO train_records(id,record_json) VALUES(?1,?2)",
+        params![sql_id(id.0)?, json(&train)?],
+    )?;
+    let mut insert = tx.prepare(
+        "INSERT INTO train_groups(train,position,receipt,group_json) VALUES(?1,?2,?3,?4)",
+    )?;
+    for (position, group) in members.iter().enumerate() {
+        insert.execute(params![
+            sql_id(id.0)?,
+            position as i64,
+            group.receipt.as_str(),
+            json(group)?
+        ])?;
+    }
+    Ok(train)
+}
+
+fn current(conn: &Connection, pin: &Pin) -> Result<Record> {
+    record(conn, pin.train)?
+        .filter(|r| r.phase != Phase::Complete && r.pin == *pin)
+        .ok_or_else(|| reject("the train is closed or its head or generation changed"))
+}
+
+/// Different verifiers can work concurrently. Reclaiming an expired operation
+/// changes its serial, even when the previous holder comes back.
+pub fn claim(
+    tx: &Transaction<'_>,
+    pin: &Pin,
+    operation: &Operation,
+    writer: &MachineId,
+    now: Timestamp,
+    expires_at: Timestamp,
+) -> Result<Lease> {
+    current(tx, pin)?;
+    if expires_at <= now {
+        return Err(reject("the train lease would already have expired"));
+    }
+    let key = json(operation)?;
+    let existing = tx
+        .query_row(
+            "SELECT serial, writer, expires_at FROM train_leases
+         WHERE train=?1 AND generation=?2 AND operation=?3",
+            params![sql_id(pin.train.0)?, sql_id(pin.generation)?, key],
+            |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                ))
+            },
+        )
+        .optional()?;
+    if let Some((serial, holder, expiry)) = existing {
+        let until = parse::<Timestamp>("lease expiry", &expiry)?;
+        if until > now {
+            if holder != writer.as_str() {
+                return Err(reject("another writer holds the train lease"));
+            }
+            return Ok(Lease {
+                pin: pin.clone(),
+                writer: writer.clone(),
+                serial: serial as u64,
+                expires_at: until,
+            });
+        }
+    }
+    issue(tx, pin, &key, writer, expires_at)
+}
+
+fn issue(
+    tx: &Transaction<'_>,
+    pin: &Pin,
+    key: &str,
+    writer: &MachineId,
+    expires_at: Timestamp,
+) -> Result<Lease> {
+    let serial: i64 = tx.query_row(
+        "INSERT OR REPLACE INTO train_leases(train,generation,operation,writer,expires_at)
+         VALUES(?1,?2,?3,?4,?5) RETURNING serial",
+        params![
+            sql_id(pin.train.0)?,
+            sql_id(pin.generation)?,
+            key,
+            writer.as_str(),
+            expires_at.to_string()
+        ],
+        |row| row.get(0),
+    )?;
+    Ok(Lease {
+        pin: pin.clone(),
+        writer: writer.clone(),
+        serial: serial as u64,
+        expires_at,
+    })
+}
+
+/// Extending a live claim invalidates copies of the earlier lease. The effect
+/// keeps its original identity and intent across the renewal.
+pub fn renew(
+    tx: &Transaction<'_>,
+    lease: &Lease,
+    now: Timestamp,
+    expires_at: Timestamp,
+) -> Result<Lease> {
+    let (_, operation) = authorize(tx, lease, now)?;
+    if expires_at <= lease.expires_at {
+        return Err(reject("the renewal must extend the train lease"));
+    }
+    issue(
+        tx,
+        &lease.pin,
+        &json(&operation)?,
+        &lease.writer,
+        expires_at,
+    )
+}
+
+/// The route authenticates the machine. Compare every field of its claim to
+/// the hub's copy, including the operation, which is absent from the wire lease.
+pub fn authorize(
+    tx: &Transaction<'_>,
+    lease: &Lease,
+    now: Timestamp,
+) -> Result<(Record, Operation)> {
+    let train = current(tx, &lease.pin)?;
+    if lease.expires_at <= now {
+        return Err(reject("the train lease expired"));
+    }
+    let operation = tx
+        .query_row(
+            "SELECT operation FROM train_leases WHERE serial=?1 AND train=?2 AND generation=?3
+         AND writer=?4 AND expires_at=?5",
+            params![
+                sql_id(lease.serial)?,
+                sql_id(lease.pin.train.0)?,
+                sql_id(lease.pin.generation)?,
+                lease.writer.as_str(),
+                lease.expires_at.to_string()
+            ],
+            |row| row.get::<_, String>(0),
+        )
+        .optional()?
+        .ok_or_else(|| reject("the train lease was replaced or revoked"))?;
+    Ok((train, decode(&operation)?))
+}
+
+fn save(tx: &Transaction<'_>, train: &Record) -> Result<()> {
+    tx.execute(
+        "UPDATE train_records SET record_json=?1 WHERE id=?2",
+        params![json(train)?, sql_id(train.pin.train.0)?],
+    )?;
+    Ok(())
+}
+
+/// No verifier or repair writer may carry a claim across a phase transition,
+/// even if the head did not move.
+fn transition(tx: &Transaction<'_>, train: &mut Record, phase: Phase) -> Result<()> {
+    train.phase = phase;
+    train.blocked = None;
+    tx.execute(
+        "DELETE FROM train_leases WHERE train=?1",
+        [sql_id(train.pin.train.0)?],
+    )?;
+    save(tx, train)
+}
+
+/// Only the hub decides when evidence allows promotion or a repair is needed.
+/// Git observations drive the other transitions.
+pub fn set_phase(tx: &Transaction<'_>, lease: &Lease, phase: Phase, now: Timestamp) -> Result<()> {
+    let (mut train, _) = authorize(tx, lease, now)?;
+    if !matches!(
+        (train.phase, phase),
+        (Phase::Verifying, Phase::Repairing | Phase::Promoting)
+            | (Phase::Repairing, Phase::Verifying)
+    ) || unfinished(tx, train.pin.train)?.is_some()
+    {
+        return Err(reject("the train cannot change phase now"));
+    }
+    transition(tx, &mut train, phase)
+}
+
+pub fn set_blocked(
+    tx: &Transaction<'_>,
+    lease: &Lease,
+    reason: Option<String>,
+    now: Timestamp,
+) -> Result<()> {
+    let (mut train, _) = authorize(tx, lease, now)?;
+    train.blocked = reason;
+    save(tx, &train)
+}
+
+/// Later findings and repairs keep the original repair window.
+pub fn note_failure(
+    tx: &Transaction<'_>,
+    lease: &Lease,
+    defer_after_minutes: u32,
+    now: Timestamp,
+) -> Result<()> {
+    let (mut train, _) = authorize(tx, lease, now)?;
+    if train.first_failure_at.is_none() {
+        train.first_failure_at = Some(now);
+        train.defer_at = Some(now.plus_seconds(f64::from(defer_after_minutes) * 60.0));
+        save(tx, &train)?;
+    }
+    Ok(())
+}
+
+pub fn pending_boundary(
+    tx: &Transaction<'_>,
+    lease: &Lease,
+    boundary: Timestamp,
+    now: Timestamp,
+) -> Result<()> {
+    let (train, _) = authorize(tx, lease, now)?;
+    if boundary > train.cutoff && boundary <= now {
+        tx.execute(
+            "UPDATE train_records SET pending_boundary=?1 WHERE id=?2
+             AND (pending_boundary IS NULL OR pending_boundary<?1)",
+            params![boundary.to_string(), sql_id(train.pin.train.0)?],
+        )?;
+    }
+    Ok(())
+}
+
+pub fn set_rollback(
+    tx: &Transaction<'_>,
+    lease: &Lease,
+    rollback: Option<&Rollback>,
+    now: Timestamp,
+) -> Result<()> {
+    authorize(tx, lease, now)?;
+    tx.execute(
+        "UPDATE train_records SET rollback_json=?1 WHERE id=?2",
+        params![rollback.map(json).transpose()?, sql_id(lease.pin.train.0)?],
+    )?;
+    Ok(())
+}
