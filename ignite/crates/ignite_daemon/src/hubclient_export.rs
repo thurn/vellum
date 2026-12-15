@@ -1,6 +1,12 @@
 //! Reading a complete ticket export over the private API.
 
-use super::{HubClient, MAX_EXPORT_BYTES, Result, TicketId, WholeTicket, decode};
+use std::time::Duration;
+
+use super::{HubClient, MAX_EXPORT_BYTES, REQUEST_TIMEOUT, Result, TicketId, WholeTicket, decode};
+
+/// A page can include one ticket whose history takes longer than an ordinary request to
+/// download, even when the hub answers immediately and the connection is making progress.
+const EXPORT_TIMEOUT: Duration = Duration::from_mins(5);
 
 impl HubClient {
     /// `GET /export`, whose body is JSON Lines: one whole ticket per line.
@@ -19,7 +25,13 @@ impl HubClient {
             for (key, value) in &query {
                 request = request.query(*key, value);
             }
-            request.call()
+            request
+                .config()
+                .timeout_global(Some(EXPORT_TIMEOUT))
+                .timeout_connect(Some(REQUEST_TIMEOUT))
+                .timeout_per_read(Some(REQUEST_TIMEOUT))
+                .build()
+                .call()
         })?;
         let body = self.ok("/export", answer)?.body;
         body.split(|byte| *byte == b'\n')
