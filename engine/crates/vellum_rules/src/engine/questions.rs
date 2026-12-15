@@ -101,9 +101,10 @@ pub fn decision<L: Layout>(
         Pending::Exert { attacker } => combat::attack_choices::decision(s, attacker),
         Pending::Enlist { attacker, .. } => combat::attack_choices::enlist_decision(s, attacker),
         Pending::KeepTapped { kept } => turn::untap_choice::decision(s, t, kept),
-        // The question is about the land entering, for this much life.
+        // The active player plays the land (see CR 305.3). A shared graveyard card
+        // has no owner until the move, and a card played from exile may belong to someone else.
         Pending::EnterPayingLife { slot, life } => Ok(options(
-            crate::replacement::entering_player(s, slot, None),
+            s.turn().active(),
             DecisionKind::YesNo,
             &[Opt::Yes, Opt::No],
             Prompt::new(Purpose::PayLife).count(u16::from(life)),

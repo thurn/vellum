@@ -69,7 +69,7 @@ static OPAL: CardDef = CardDef {
 };
 
 /// "As this land enters, you may pay 3 life. If you don't, it enters tapped."
-static SPRINGS: CardDef = CardDef {
+pub(super) static SPRINGS: CardDef = CardDef {
     name: "Test Springs",
     shape: vellum_card::definition::Shape::Single,
     faces: &[Face {

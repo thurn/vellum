@@ -14,6 +14,7 @@ use vellum_card::trigger::{Subject, Trigger, TriggerEvent};
 use super::LAND;
 use super::cast::{BEAR, DIVER, Game, ISLAND, PONDER, cast};
 use super::chosen::{CAVERN, GOBLIN};
+use super::entering::SPRINGS;
 use super::paid_entry::VALE;
 use crate::facade::bitboard::Bitboard;
 use crate::facade::card::Purpose;
@@ -394,8 +395,13 @@ fn a_graveyard_land_that_cannot_enter_keeps_its_place_in_the_graveyard() {
 
 #[test]
 fn shared_deck_graveyard_land_play_asks_and_enters_for_the_playing_seat() {
-    static SHARED_CARDS: CardTable = CardTable::new(&[&CAVERN, &GOBLIN, &CRUCIBLE]);
-    let deck: &Decklist = &[(20, CAVERN.name), (20, GOBLIN.name), (20, CRUCIBLE.name)];
+    check_shared_land(&CAVERN, Purpose::CreatureType);
+    check_shared_land(&SPRINGS, Purpose::PayLife);
+}
+
+fn check_shared_land(land: &'static CardDef, purpose: Purpose) {
+    static SHARED_CARDS: CardTable = CardTable::new(&[&CAVERN, &SPRINGS, &GOBLIN, &CRUCIBLE]);
+    let deck: &Decklist = &[(20, land.name), (20, GOBLIN.name), (20, CRUCIBLE.name)];
     let t = GameTable::new(Format::SHARED_DECK, &SHARED_CARDS, [deck, &[]]).unwrap();
     let mut s: State = State::new(&t, 7, Profile::EXACT).unwrap();
     crate::begin(&t, &mut s);
@@ -412,7 +418,7 @@ fn shared_deck_graveyard_land_play_asks_and_enters_for_the_playing_seat() {
         .library(Seat::P0)
         .iter()
         .copied()
-        .find(|&slot| s.definition(slot).name(&t) == CAVERN.name)
+        .find(|&slot| s.definition(slot).name(&t) == land.name)
         .expect("a land that chooses as it enters in the shared library");
     let crucible = s
         .library(Seat::P0)
@@ -449,13 +455,15 @@ fn shared_deck_graveyard_land_play_asks_and_enters_for_the_playing_seat() {
         .expect("P1 should be offered the shared graveyard land");
     apply(&mut s, &t, &mut x, &mut Replay, Choice(ix as u16));
     let d = crate::facade::engine::decision(&s, &t, &mut x.events).unwrap();
-    assert_eq!(
-        (d.prompt.purpose, d.decider),
-        (Purpose::CreatureType, Seat::P1)
-    );
+    assert_eq!((d.prompt.purpose, d.decider), (purpose, Seat::P1));
     assert_eq!(s.object(gy_land).zone(), Zone::Graveyard);
     assert_eq!(s.object(gy_land).owner(), None);
+    let life = s.player(Seat::P1).life();
     apply(&mut s, &t, &mut x, &mut Replay, Choice(0));
+    if purpose == Purpose::PayLife {
+        assert_eq!(s.player(Seat::P1).life(), life - 3);
+        assert!(!s.object(gy_land).is_tapped());
+    }
     assert_eq!(s.object(gy_land).zone(), Zone::Battlefield);
     assert_eq!(s.object(gy_land).owner(), Some(Seat::P1));
     assert_eq!(s.controller(gy_land), Seat::P1);
