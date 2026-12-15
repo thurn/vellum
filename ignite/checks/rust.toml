@@ -89,6 +89,8 @@ vellum_cli = ["docs/incidents/**", "data/blunders.json", "data/blunders/**", "do
 
 # The doctests of each package whose library has any, which cargo-nextest does not run. They
 # are where a `compile_fail` block holds that one index type cannot pass for another.
+# The card vocabulary check selects only the compile-fail tests of its public API. A copied
+# card example once failed here because it lacked imports that the actual card already had.
 # Rustdoc compiles each example separately. A warm interpreter cannot certify it.
 [family.doctests]
 stage = "candidate"

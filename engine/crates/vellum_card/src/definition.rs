@@ -293,20 +293,9 @@ pub static FACE_DOWN_WARD_CARD: CardDef = CardDef {
 /// Panics if [`CardDef::check`] rejects the definition. In a `static`, this panic
 /// is a compile error.
 ///
-/// The example uses [`add_mana`](crate::effect::build::add_mana), which is reserved
+/// [`add_mana`](crate::effect::build::add_mana) is reserved
 /// for mana abilities. A spell that adds a fixed kind of mana as it resolves uses
 /// [`add_mana_of_kind`](crate::effect::build::add_mana_of_kind).
-///
-/// ```compile_fail
-/// use vellum_card::prelude::*;
-///
-/// pub static CARD: CardDef = card(
-///     "Dark Ritual",
-///     &[Face::EMPTY
-///         .types(Types::INSTANT)
-///         .abilities(&[Ability::spell().effect(&add_mana(you(), ManaSet::one(ManaColor::Black)))])],
-/// );
-/// ```
 pub const fn card(name: &'static str, faces: &'static [Face]) -> CardDef {
     card_with_shape(name, Shape::Single, faces)
 }

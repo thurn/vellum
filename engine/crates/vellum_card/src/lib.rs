@@ -27,6 +27,8 @@
 //! <https://yawgatog.com/resources/magic-rules/>.
 
 pub mod ability;
+#[cfg(doctest)]
+mod api_compile_fail;
 pub mod characteristics;
 pub mod check;
 pub mod combo;

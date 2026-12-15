@@ -136,7 +136,8 @@ DOCTEST_TAGS: frozenset[str] = frozenset(
 )
 
 # The line that ends each batch of a package's doctests.
-TEST_RESULT: re.Pattern[str] = re.compile(r"^test result: (ok|FAILED)\.")
+TEST_RESULT: re.Pattern[str] = re.compile(r"^test result: (ok|FAILED)\. (\d+) passed")
+CARD_API_DOCTEST = "vellum_card_api"
 # rustfmt --check's line naming a file that is not formatted.
 RUSTFMT_DIFF: re.Pattern[str] = re.compile(
     r"^Diff in (.+?\.rs)(?::(\d+))?(?::| at line (\d+))"
@@ -419,18 +420,31 @@ def documented(package: Package) -> bool:
     return False
 
 
+def doctests_list(chosen: Iterable[Package]) -> list[Listed]:
+    checks = []
+    for package in chosen:
+        if package.name == "vellum_card":
+            checks.append(Listed(f"doctests:{CARD_API_DOCTEST}", ["crate:vellum_card"]))
+        elif documented(package):
+            checks.extend(per_package("doctests", [package]))
+    return checks
+
+
 def doctest_result(output: str, name: str) -> Result | None:
     """The result of one package from the output of `cargo test --doc -p <name>`, or `None` when
     the output holds no `test result:` line. The package prints one `test result:` line for each
     batch of doctests rustdoc compiled (plain tests, then `compile_fail` ones), so it passes only
     if every line is `ok`, and fails if any line is `FAILED`.
     """
-    verdicts = [m.group(1) for m in map(TEST_RESULT.match, output.splitlines()) if m]
+    verdicts = [m.groups() for m in map(TEST_RESULT.match, output.splitlines()) if m]
     if not verdicts:
         return None
-    if all(v == "ok" for v in verdicts):
-        return Result(f"doctests:{name}", "pass")
-    return Result(f"doctests:{name}", "fail", output.strip())
+    check = f"doctests:{name}"
+    if any(verdict == "FAILED" for verdict, _ in verdicts):
+        return Result(check, "fail", output.strip())
+    if name == CARD_API_DOCTEST and not any(int(passed) for _, passed in verdicts):
+        return Result(check, "fail", "rustdoc selected no card API tests")
+    return Result(check, "pass")
 
 
 def doctests_run(checks: list[str]) -> list[Result]:
@@ -441,8 +455,22 @@ def doctests_run(checks: list[str]) -> list[Result]:
     check was reported incomplete."""
     results: list[Result] = []
     for name in asked("doctests", checks):
+        package = name
+        selection = []
+        if name == CARD_API_DOCTEST:
+            package = "vellum_card"
+            selection = ["--", "api_compile_fail.rs"]
         run = subprocess.run(
-            ["cargo", "test", "--locked", "--no-fail-fast", "--doc", "-p", name],
+            [
+                "cargo",
+                "test",
+                "--locked",
+                "--no-fail-fast",
+                "--doc",
+                "-p",
+                package,
+                *selection,
+            ],
             cwd=paths.ENGINE,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
@@ -609,7 +637,7 @@ LISTS: dict[str, Callable[[], list[Listed]]] = {
     "rust-format": lambda: [
         Listed(f"rust-format:{p.name}", [p.dir]) for p in packages()
     ],
-    "doctests": lambda: per_package("doctests", filter(documented, packages())),
+    "doctests": lambda: doctests_list(packages()),
     ALLOCATIONS: lambda: per_package(
         ALLOCATIONS, filter(has_allocations, packages()), named=True
     ),

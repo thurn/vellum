@@ -4,24 +4,7 @@
 //! rules text (which appears in its text box) and/or the text that appears in its type line."
 //!
 //! A word is a value of a type with a private field, and the only way to its value is
-//! `read`, which takes the [`Words`] of the object whose text names it. A reader that forgot
-//! an object's text changes would not compile:
-//!
-//! ```compile_fail
-//! use vellum_card::{ColorWords, Colors};
-//!
-//! // A color word is not a color until it is read through an object's words.
-//! let red: Colors = ColorWords::new(Colors::RED).0;
-//! ```
-//!
-//! ```compile_fail
-//! use vellum_card::{Filter, Subtype};
-//!
-//! // Nor is a subtype a filter names.
-//! if let Filter::SubtypeWord(word) = Filter::Subtype(Subtype::Aura) {
-//!     let aura: Subtype = word.0;
-//! }
-//! ```
+//! `read`, which takes the [`Words`] of the object whose text names it.
 //!
 //! Only words used as what they are change ([CR 612.2]): "A text-changing effect changes
 //! only those words that are used in the correct way (for example, a Magic color word being

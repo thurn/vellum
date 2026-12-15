@@ -6,13 +6,6 @@
 //! [`crate::Modification::grant`], [`crate::CastingOption::overload`],
 //! [`crate::Castings::only`]). [`crate::FaceIx`], which face of a card, is the sixth.
 //!
-//! ```compile_fail
-//! use vellum_card::{AbilityIx, SpecIx};
-//!
-//! // The first target is not the first ability.
-//! let ability: AbilityIx = SpecIx::new(0);
-//! ```
-//!
 //! The place of a chosen target in a stack entry's list of them is not one of these: no
 //! definition names it, and the kernel defines it.
 

@@ -125,6 +125,15 @@ def test_has_doctest_skips_text_blocks() -> None:
     assert not rust.has_doctest("/// ```text\n/// not rust\n/// ```\n")
 
 
+def test_card_api_doctests_replace_the_package_check_and_require_a_match() -> None:
+    package = rust.Package("vellum_card", "engine/crates/vellum_card", [])
+    assert rust.doctests_list([package]) == [
+        ignite.Listed("doctests:vellum_card_api", ["crate:vellum_card"])
+    ]
+    result = rust.doctest_result("test result: ok. 0 passed", "vellum_card_api")
+    assert result is not None and result.outcome == "fail"
+
+
 def test_unformatted_names_each_file_once() -> None:
     output = "Diff in /w/rust/a.rs:12:\n-x\n+y\nDiff in /w/rust/a.rs:40:\nDiff in /w/rust/b.rs at line 3:\n"
     assert rust.unformatted(output) == {
