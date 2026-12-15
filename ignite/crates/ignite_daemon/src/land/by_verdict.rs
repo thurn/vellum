@@ -339,6 +339,7 @@ impl Landing {
             }
             steps::step(format!("running the gate in {}", held.tree));
             let pass = super::base::Pass {
+                repair: None,
                 holder: &holder,
                 tree: &tree,
                 borrowable: false,

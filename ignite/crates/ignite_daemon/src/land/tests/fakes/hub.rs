@@ -118,6 +118,15 @@ impl Hub for LeaseHub {
         &self,
         command: &ignite_core::tipround::shared::Command,
     ) -> Result<ignite_core::tipround::shared::Reply> {
+        if matches!(command, ignite_core::tipround::shared::Command::Train(_)) {
+            return ignite_store::hub::candidate_round::apply_by(
+                self.regression_db.lock().unwrap().as_mut().unwrap(),
+                &"m-1".parse().unwrap(),
+                command,
+                self.clock.now(),
+            )
+            .map_err(|error| Error::Conflict(error.to_string()));
+        }
         assert_eq!(command, &ignite_core::tipround::shared::Command::Recovery);
         if let Some(db) = self.regression_db.lock().unwrap().as_mut() {
             return ignite_store::hub::candidate_round::apply(db, command, self.clock.now())
@@ -172,6 +181,13 @@ impl Hub for LeaseHub {
         self.hub.claim(claim)
     }
     fn ticket(&self, id: &TicketId) -> Result<TicketDetail> {
+        if let Some(db) = self.regression_db.lock().unwrap().as_ref()
+            && let Some(detail) =
+                ignite_store::hub::tickets::get(db, id.as_str(), false, false, self.clock.now())
+                    .unwrap()
+        {
+            return Ok(detail);
+        }
         self.hub.ticket(id)
     }
     fn pending_releases(

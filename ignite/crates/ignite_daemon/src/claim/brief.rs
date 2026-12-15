@@ -224,6 +224,25 @@ fn resumed_line(resumed: &Resumed) -> String {
     line
 }
 
+fn tree_lines(rows: &mut Vec<(&'static str, String)>, brief: &TicketBrief, tree: &TreeView) {
+    let at = match tree.at {
+        Some(at) => format!("  at {}", tree.how.phrase(at)),
+        None => String::new(),
+    };
+    rows.push(("tree", format!("{}{at}", tree.path.display())));
+    if let Some(target) = &brief.repair_target {
+        rows.push((
+            "train",
+            format!(
+                "{} generation {} at {}",
+                target.pin.train.0,
+                target.pin.generation,
+                short(&target.pin.head)
+            ),
+        ));
+    }
+}
+
 /// The brief that `ignite start` and `ignite brief` print.
 pub fn render(brief: &TicketBrief, tree: &TreeView) -> String {
     let ticket = &brief.ticket;
@@ -232,11 +251,7 @@ pub fn render(brief: &TicketBrief, tree: &TreeView) -> String {
         "ticket",
         format!("{}  {}", ticket.id, first_line(&ticket.title)),
     ));
-    let at = match tree.at {
-        Some(at) => format!("  at {}", tree.how.phrase(at)),
-        None => String::new(),
-    };
-    rows.push(("tree", format!("{}{at}", tree.path.display())));
+    tree_lines(&mut rows, brief, tree);
     if let Some(note) = tree.note {
         rows.push(("note", note.to_owned()));
     }
@@ -397,6 +412,7 @@ fn reverted_line(ticket: &Ticket) -> Option<String> {
 pub fn json(brief: &TicketBrief, tree: &TreeView) -> Value {
     json!({
         "ticket": brief.ticket,
+        "repair_target": brief.repair_target,
         "companions":brief.companions,
         "epic_design": brief.epic_design,
         "needs": brief.needs,

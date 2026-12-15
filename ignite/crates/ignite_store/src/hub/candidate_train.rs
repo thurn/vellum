@@ -76,7 +76,20 @@ pub(super) fn publish(tx: &Transaction<'_>, policy: &Policy) -> Result<bool> {
     Ok(true)
 }
 
-fn writer(conn: &Connection, machine: &MachineId, policy: &Policy, action: &Action) -> Result<Os> {
+fn writer(
+    conn: &Connection,
+    machine: &MachineId,
+    policy: &Policy,
+    action: &Action,
+) -> Result<Option<Os>> {
+    // An authenticated ticket holder needs no verifier privileges. Observation
+    // still requires the exact live lease issued to this machine.
+    if matches!(action, Action::Append(_))
+        || matches!(action, Action::Observed {lease, effect, ..}
+            if lease.writer == *machine && matches!(effect.operation, Operation::Repair(_)))
+    {
+        return Ok(None);
+    }
     let platform = attempt::canonical(conn, machine, policy)?;
     let lease = match action {
         Action::Poll { platform: os, .. }
@@ -89,7 +102,7 @@ fn writer(conn: &Connection, machine: &MachineId, policy: &Policy, action: &Acti
             }
             None
         }
-        Action::Claim { .. } | Action::Diverged { .. } => None,
+        Action::Claim { .. } | Action::Diverged { .. } | Action::Append(_) => None,
         Action::Intent(mutation) | Action::Defer { mutation, .. } => Some(&mutation.lease),
         Action::BrokenBuild { lease, .. }
         | Action::Retain { lease, .. }
@@ -103,7 +116,11 @@ fn writer(conn: &Connection, machine: &MachineId, policy: &Policy, action: &Acti
     if lease.is_some_and(|l| l.writer != *machine) {
         return Err(reject("the authenticated writer does not own this lease"));
     }
-    Ok(platform)
+    Ok(Some(platform))
+}
+
+fn verifier(platform: Option<Os>) -> Result<Os> {
+    platform.ok_or_else(|| reject("a canonical verifier is required"))
 }
 
 fn claimable(record: &Record, operation: &Operation) -> bool {
@@ -121,6 +138,20 @@ fn claimable(record: &Record, operation: &Operation) -> bool {
             Phase::Repairing | Phase::Verifying | Phase::Reconciling
         ),
     }
+}
+
+fn require_claim(tx: &Transaction<'_>, record: &Record, operation: &Operation) -> Result<()> {
+    if !claimable(record, operation) {
+        return Err(reject("the operation does not match the train phase"));
+    }
+    // Only Append can authorize a repair. A canonical host may
+    // take over its lease solely to settle a recorded intent.
+    if matches!(operation, Operation::Repair(_))
+        && train::unfinished(tx, record.pin.train)?.is_none_or(|e| e.intent.operation != *operation)
+    {
+        return Err(reject("a new repair requires a claimed ticket"));
+    }
+    Ok(())
 }
 
 fn drain(tx: &Transaction<'_>, active: Option<&Record>, action: &Action) -> Result<()> {
@@ -173,7 +204,7 @@ fn response_for(policy: &Policy) -> Response {
 }
 
 pub(super) fn apply(
-    tx: &Transaction<'_>,
+    tx: &mut Transaction<'_>,
     machine: Option<&MachineId>,
     command: &Command,
     policy: Policy,
@@ -252,14 +283,14 @@ pub(super) fn apply(
             response.evidence = train::evidence(tx, &record.pin)?;
         }
         if matches!(action, Action::Poll { .. }) {
-            response.recovery = train::deferral::next(tx, record, platform, now)?;
+            response.recovery = train::deferral::next(tx, record, verifier(platform)?, now)?;
         }
         if let Action::Poll { remote, .. } = action
             && !draining
             && response.recovery.is_none()
             && record.phase == Phase::Verifying
             && remote.as_ref() == Some(&record.pin.head)
-            && !state.status.completed.contains(&platform)
+            && platform.is_some_and(|os| !state.status.completed.contains(&os))
         {
             reply.selected = Some(record.pin.head.clone());
         }
@@ -302,11 +333,11 @@ fn sync(tx: &Transaction<'_>, state: &mut State, record: Option<&Record>) -> Res
 
 #[allow(clippy::too_many_arguments)]
 fn execute(
-    tx: &Transaction<'_>,
+    tx: &mut Transaction<'_>,
     state: &mut State,
     record: &Record,
     machine: &MachineId,
-    platform: Os,
+    platform: Option<Os>,
     action: &Action,
     now: Timestamp,
     reply: &mut Reply,
@@ -315,10 +346,9 @@ fn execute(
     let expiry = now.plus_seconds(tips::CLAIM_SECONDS);
     match action {
         Action::Poll { .. } | Action::Diverged { .. } => {}
+        Action::Append(request) => train::repairs::append(tx, machine, request, response, now)?,
         Action::Claim { pin, operation } => {
-            if !claimable(record, operation) {
-                return Err(reject("the operation does not match the train phase"));
-            }
+            require_claim(tx, record, operation)?;
             let lease = train::claim(tx, pin, operation, machine, now, expiry)?;
             if let Operation::Verify(os) = operation {
                 if state.status.completed.contains(os) {
@@ -345,7 +375,7 @@ fn execute(
         Action::Renew(lease) => response.lease = Some(train::renew(tx, lease, now, expiry)?),
         Action::Batch { lease, claim } => {
             let (_, operation) = train::authorize(tx, lease, now)?;
-            if operation != Operation::Verify(platform)
+            if operation != Operation::Verify(verifier(platform)?)
                 || claim.commit != record.pin.head
                 || claim.machine != *machine
             {
@@ -354,10 +384,10 @@ fn execute(
             response.batch = Some(tips::claim_batch(tx, claim, now)?);
         }
         Action::Verify { lease, request } => {
-            *reply = verifier::verify(tx, state, platform, lease, request, now)?;
+            *reply = verifier::verify(tx, state, verifier(platform)?, lease, request, now)?;
         }
         Action::Evidence { lease, evidence } => {
-            verifier::report(tx, state, platform, lease, evidence, now)?;
+            verifier::report(tx, state, verifier(platform)?, lease, evidence, now)?;
         }
         Action::BrokenBuild {
             lease,
@@ -369,7 +399,7 @@ fn execute(
             {
                 return Err(reject("the build has no failed result"));
             }
-            verifier::validate(state, platform, evidence)?;
+            verifier::validate(state, verifier(platform)?, evidence)?;
             train::save_evidence(tx, lease, evidence, now)?;
             train::deferral::broken(tx, lease, build, now)?;
         }
@@ -379,9 +409,9 @@ fn execute(
 }
 
 fn journal(
-    tx: &Transaction<'_>,
+    tx: &mut Transaction<'_>,
     record: &Record,
-    platform: Os,
+    platform: Option<Os>,
     action: &Action,
     now: Timestamp,
     response: &mut Response,
@@ -393,8 +423,15 @@ fn journal(
             result,
             owner,
         } => {
-            response.push_authorized =
-                train::deferral::begin(tx, mutation, sources, result, owner, platform, now)?;
+            response.push_authorized = train::deferral::begin(
+                tx,
+                mutation,
+                sources,
+                result,
+                owner,
+                verifier(platform)?,
+                now,
+            )?;
             response.effect = train::effect(tx, &mutation.id())?;
         }
         Action::Retain { lease, rejected_at } => {
@@ -408,6 +445,9 @@ fn journal(
             }
             if let Operation::RevertStaging(source) = &mutation.operation {
                 train::deferral::pending(tx, record, source)?;
+            }
+            if matches!(mutation.operation, Operation::Repair(_)) {
+                return Err(reject("a repair push requires a gated append"));
             }
             if !claimable(record, &mutation.operation) {
                 return Err(reject("the operation does not match the train phase"));
@@ -426,7 +466,11 @@ fn journal(
             let completion = train::observe(tx, lease, effect, remote.as_ref(), now)?;
             response.effect = train::effect(tx, effect)?;
             if completion == train::Completion::Finalized {
-                let intent = &response.effect.as_ref().expect("observed effect").intent;
+                let saved = response.effect.as_ref().expect("observed effect");
+                let intent = &saved.intent;
+                if let Some(repair) = &saved.repair {
+                    train::repairs::finish(tx, repair, &intent.lease.writer, now)?;
+                }
                 match effect.operation {
                     Operation::RevertStaging(_) => super::accept(tx, &intent.target, now, true)?,
                     Operation::Reconcile => {

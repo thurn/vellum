@@ -22,7 +22,7 @@
 //! [`TreeDesk`], so this module is tested against fakes of them.
 
 mod activity;
-mod base;
+pub(crate) mod base;
 mod brief;
 mod finish;
 pub use finish::{CloseVerb, HeldInfo, ReleaseVerb};
@@ -37,6 +37,8 @@ pub(crate) mod fakes;
 mod off_checks_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod train_tests;
 #[cfg(test)]
 mod unlanded_tests;
 #[cfg(test)]
@@ -639,7 +641,9 @@ impl Claims {
 
     fn brief_reply(&self, held: &Held, staging: &str) -> Reply {
         let brief = match &held.brief {
-            Some(brief) if brief.epic_design.is_none() => brief.clone(),
+            Some(brief) if brief.epic_design.is_none() && brief.repair_target.is_none() => {
+                brief.clone()
+            }
             // The common rules and selected sections can change without editing the child.
             _ => match self.desk.brief(&held.ticket, &held.session) {
                 Ok(brief) => {
@@ -690,6 +694,7 @@ fn held_from_row(row: &rows::Tree, now: Timestamp) -> Option<Held> {
             .as_deref()
             .unwrap_or_default()
             .trim_start_matches("bundle:")
+            .trim_start_matches("train:")
             .trim_start_matches("stack:ready:")
             .to_owned(),
         at: None,

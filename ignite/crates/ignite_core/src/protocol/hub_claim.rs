@@ -24,6 +24,22 @@ pub struct DependencyNote {
     pub close_reason: Option<String>,
 }
 
+/// The hub keeps the binding even when the original train can no longer accept a fix.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RepairTarget {
+    #[default]
+    Ordinary,
+    Inactive,
+    Active(TrainRepairTarget),
+}
+
+impl RepairTarget {
+    pub fn ordinary(&self) -> bool {
+        matches!(self, Self::Ordinary)
+    }
+}
+
 /// The active release train that this ticket may repair.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TrainRepairTarget {

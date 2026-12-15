@@ -54,6 +54,7 @@ pub(super) struct MovedTip {
 
 /// What one pass of a landing gates, and where.
 pub(super) struct Pass<'a> {
+    pub repair: Option<&'a ignite_core::protocol::hub::TrainRepairTarget>,
     /// The name the landing leases landing trees under.
     pub holder: &'a str,
     pub tree: &'a GateTree,
@@ -107,7 +108,8 @@ impl Landing {
                 }
                 return Ok(gated);
             };
-            if steps::stop_requested() {
+            // Only train verifiers attribute repair failures. Never file them on staging.
+            if pass.repair.is_some() || steps::stop_requested() {
                 return Ok(gated);
             }
             if self.fixed_since_base(ctx, pass, &failed, &mut gated) {

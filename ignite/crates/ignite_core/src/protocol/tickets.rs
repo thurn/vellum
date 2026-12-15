@@ -1,12 +1,11 @@
-//! The ticket routes. They keep the ticket service's contract, so the shapes here match its
-//! JSON: `GET /tickets`, `GET /tickets/<id>`, `GET /graph`, `POST /batch`, `POST /leases/<name>`,
-//! `GET /leases`, `GET /export` and `POST /import`. The change feed is a long poll,
-//! `GET /feed?since=<seq>&wait=<seconds>`, instead of a WebSocket, and events are gone.
+//! JSON for tickets, the graph, batches, leases, exports and imports.
+//! Clients long poll `GET /feed?since=<seq>&wait=<seconds>` for changes.
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Deserializer, Serialize};
 
+pub use super::hub::RepairTarget;
 use crate::config::Os;
 use crate::ids::{Commit, MachineId, Seq, SessionId, TicketId, TreeId};
 use crate::time::Timestamp;
@@ -14,11 +13,10 @@ use crate::time::Timestamp;
 /// The label that marks an automatic escalation to a justiciar.
 pub const JUSTICIAR_LABEL: &str = "justiciar";
 
-/// The label on the ticket held by an operator-appointed incident commander.
+/// The label for an operator-appointed incident commander.
 pub const INCIDENT_LABEL: &str = "incident";
 
-/// The label on a ticket the hub files when nothing in an epic can start. Its worker is briefed
-/// with the justiciar guide.
+/// When no child can start, the hub files a ticket with this label and the justiciar guide.
 pub const GRAPH_REPAIR_LABEL: &str = "graph-repair";
 
 /// The label on the vizier's meta-ticket and on each round copied from it.
@@ -472,6 +470,8 @@ pub struct EpicDesign {
 /// `GET /tickets/<id>`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TicketDetail {
+    #[serde(default, skip_serializing_if = "RepairTarget::ordinary")]
+    pub repair_target: RepairTarget,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub warm_products: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

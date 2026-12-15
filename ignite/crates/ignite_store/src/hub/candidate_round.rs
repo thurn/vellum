@@ -478,13 +478,13 @@ fn execute(
             ..Reply::default()
         });
     }
-    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let mut tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let policy = policy(&tx)?
         .filter(|p| p.candidate.enabled)
         .ok_or_else(|| StoreError::Rejected("shared candidate rounds are disabled".into()))?;
     let prior = meta::get::<State>(&tx, KEY)?.unwrap_or_default();
     if policy.train.is_some() || matches!(command, Command::Train(_)) {
-        let reply = trains::apply(&tx, machine, command, policy, prior, now)?;
+        let reply = trains::apply(&mut tx, machine, command, policy, prior, now)?;
         tx.commit()?;
         return Ok(reply);
     }
@@ -586,9 +586,7 @@ fn dispatch(
         Command::Begin { commit, platform } => {
             reply.waivers = super::tip_coverage::waiver::available(tx, now)?;
             reply.serial = Some(state.begin(tx, commit, *platform, now)?);
-            let mut required = witnesses::required(tx, &state.pin_history)?;
-            required.extend(super::audits::graduates(tx, &state.pin_history)?);
-            reply.displaced_catches = Some(required);
+            reply.displaced_catches = Some(witnesses::for_attempt(tx, state)?);
             state.started.insert(*platform, now);
         }
         Command::Advanced {

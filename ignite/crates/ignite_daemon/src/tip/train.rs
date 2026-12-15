@@ -41,7 +41,7 @@ fn remote(ctx: &Context) -> Result<Option<Commit>> {
 }
 
 /// Use the authenticated shared route. A missing envelope is never a grant.
-pub(super) fn send(ctx: &Context, action: Action) -> Result<(Reply, Response)> {
+pub(crate) fn send(ctx: &Context, action: Action) -> Result<(Reply, Response)> {
     let mut reply = ctx.hub.candidate_round(&Command::Train(Box::new(Request {
         version: VERSION,
         action,
@@ -148,6 +148,25 @@ impl TipVerifier {
         let Some(record) = &response.status.active else {
             return Ok(None);
         };
+        // A worker can disappear after the remote accepts its repair. A
+        // canonical host can take over the expired lease to report the ref,
+        // but even the original worker must never repeat the push.
+        if let Some(effect) = response.effect.as_ref().filter(|e| e.repair.is_some()) {
+            if observed.as_ref() == Some(&effect.intent.target)
+                && effect.intent.lease.expires_at <= ctx.clock.now()
+            {
+                let (lease, _) = claim(ctx, &record.pin, effect.intent.operation.clone())?;
+                send(
+                    ctx,
+                    Action::Observed {
+                        lease,
+                        effect: effect.intent.id(),
+                        remote: observed,
+                    },
+                )?;
+            }
+            return Ok(None);
+        }
         if let Some(operation) = response.recovery {
             return Ok(Some(Selected {
                 commit: record.pin.head.clone(),

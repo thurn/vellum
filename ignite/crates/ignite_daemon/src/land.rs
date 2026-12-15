@@ -74,6 +74,7 @@ mod replies;
 mod resolve;
 mod stack;
 mod timeline;
+mod train;
 mod tree;
 mod watch;
 
@@ -386,6 +387,7 @@ impl Landing {
                 };
                 steps::step(format!("running the gate in {}", gate_tree.tree));
                 let pass = base::Pass {
+                    repair: None,
                     holder: &holder,
                     tree: &gate_tree,
                     borrowable: gate_tree.tree != held.tree,
@@ -650,7 +652,6 @@ impl Landing {
         record: &LandingRecord,
         park_at: &Commit,
     ) -> Settled {
-        let ticket = &record.landed.ticket;
         let closed =
             match self
                 .records
@@ -660,6 +661,18 @@ impl Landing {
                 Err(Error::Unreachable(_)) => "the ticket closes when the hub returns".to_owned(),
                 Err(error) => format!("the hub refused the record ({error}); it is kept"),
             };
+        self.free_after_push(ctx, req, held, park_at, closed)
+    }
+
+    fn free_after_push(
+        &self,
+        ctx: &Context,
+        req: &Request,
+        held: &TicketTree,
+        park_at: &Commit,
+        closed: String,
+    ) -> Settled {
+        let ticket = &held.ticket;
         if ctx.tree.as_ref() != Some(&held.tree) {
             return Settled {
                 closed,

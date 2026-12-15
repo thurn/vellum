@@ -476,16 +476,17 @@ fn fields(train: &Record, repair: &Repair) -> TicketFields {
         train.pin.head,
     );
     let context = json!({"base": train.expected_master, "repair": repair});
+    let mut labels = vec![filing::HUB_LABEL.into(), label.into(), "tier:high".into()];
+    // Cloud Git credentials cannot push a private train ref.
+    if label == repairs::LABEL {
+        labels.push("needs:fleet".into());
+    }
     TicketFields {
         title: Some(title),
         body: Some(body),
         priority: Some(0),
         ticket_type: Some(TicketType::Bug),
-        labels: Some(vec![
-            filing::HUB_LABEL.into(),
-            label.into(),
-            "tier:high".into(),
-        ]),
+        labels: Some(labels),
         metadata: Some(BTreeMap::from([("release_train".into(), context)])),
         ..TicketFields::default()
     }

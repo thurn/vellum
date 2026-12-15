@@ -212,15 +212,15 @@ fn a_restarted_hub_keeps_one_cut_and_rejects_a_stale_pass() {
     assert_ne!(attribution.serial, other.serial);
     let wrong_phase = report(&conn, &attribution, Os::Macos, false);
     assert!(send(&mut conn, &mac(), wrong_phase, later).is_err());
-    let repair = intent(
+    let exclusion = intent(
         &mut conn,
         &pin,
-        Operation::Repair(sha("bbbb")),
+        Operation::Exclude(sha("bbbb")),
         Some("bbbb"),
         "dddd",
         later,
     );
-    let next = send(&mut conn, &linux(), observe(&repair), later)
+    let next = send(&mut conn, &linux(), observe(&exclusion), later)
         .unwrap()
         .status
         .active
@@ -641,4 +641,24 @@ fn an_ordinary_failure_cannot_claim_the_build_exception_or_skip_attribution() {
         assert!(train::unfinished(&conn, pin.train).unwrap().is_none());
         assert!(train::dispositions(&conn, pin.train).unwrap().is_empty());
     }
+}
+
+#[test]
+fn a_verifier_cannot_initiate_a_repair_without_the_owners_checkout() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let pin = start(&mut conn);
+    for (writer, os) in [(linux(), Os::Linux), (mac(), Os::Macos)] {
+        let lease = claim(&mut conn, &writer, &pin, Operation::Verify(os), NOW);
+        let failure = report(&conn, &lease, os, false);
+        send(&mut conn, &writer, failure, NOW).unwrap();
+    }
+    assert_eq!(
+        train::status(&conn).unwrap().active.unwrap().phase,
+        Phase::Repairing
+    );
+    let action = Action::Claim {
+        pin,
+        operation: Operation::Repair(sha("bbbb")),
+    };
+    assert!(send(&mut conn, &linux(), action, NOW).is_err());
 }

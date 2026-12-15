@@ -75,6 +75,12 @@ impl Landing {
         args: &LandArgs,
     ) -> Result<Reply, Stop> {
         let lease = self.local(ctx)?;
+        if let Some(target) = lease.repair {
+            if args.asynchronous || lease.bundle || lease.stack.is_some() {
+                return Err(refuse("Land a train repair on its own with ignite land."));
+            }
+            return self.land_repair(ctx, req, args, target.pin.train);
+        }
         let Some(mut s) = lease.stack else {
             if !args.asynchronous {
                 return self.land_in_mode(ctx, req, args);
@@ -297,6 +303,15 @@ impl Landing {
         caller: Option<u32>,
     ) -> Result<Option<Reply>, Stop> {
         let lease = self.local(ctx)?;
+        if let Some(target) = lease.repair {
+            let mut current = ctx.clone();
+            crate::manifests::refresh_tip_policy(&mut current);
+            let held = self.held_tree(ctx, false)?;
+            let target = super::train::target(&current, &held, target.pin.train)?;
+            let (tip, name) = crate::claim::base::train_base(&current, &target).map_err(io)?;
+            current.config.repository.staging.clone_from(&name);
+            return Self::sync_onto(&current, &held, &tip, &name).map(Some);
+        }
         let Some(mut s) = lease.stack else {
             return Ok(None);
         };

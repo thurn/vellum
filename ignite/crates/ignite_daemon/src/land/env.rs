@@ -358,6 +358,7 @@ impl LandTrees for MachineTrees {
                 .map_err(invalid)?,
             branch: row.branch.map(|name| {
                 name.trim_start_matches("bundle:")
+                    .trim_start_matches("train:")
                     .trim_start_matches("stack:ready:")
                     .to_owned()
             }),

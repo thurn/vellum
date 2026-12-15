@@ -14,6 +14,7 @@ mod races;
 mod release;
 mod repo;
 mod stack;
+mod train;
 mod verdict;
 mod watch;
 

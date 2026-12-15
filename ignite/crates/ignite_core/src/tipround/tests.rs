@@ -624,6 +624,7 @@ fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
         ..shared::Status::default()
     });
     let effect = Effect {
+        repair: None,
         intent: mutation.clone(),
         intended_at: Timestamp::EPOCH,
         observed: None,

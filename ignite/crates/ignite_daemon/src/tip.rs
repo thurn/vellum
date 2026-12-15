@@ -59,7 +59,7 @@ mod run_plan;
 mod split;
 mod state;
 mod sweep;
-mod train;
+pub(crate) mod train;
 mod verify;
 mod waiver;
 mod work;

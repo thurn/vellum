@@ -12,8 +12,7 @@ use ignite_core::admission::Worked;
 use ignite_core::dispatch_pressure::{DispatchPressure, QueueRecovery};
 use ignite_core::ids::{Commit, Handle, MachineId, SessionId, TicketId, TreeId};
 use ignite_core::protocol::client::{Exit, Reply};
-use ignite_core::protocol::hub::ReleaseCause;
-use ignite_core::protocol::hub::{AdhocClaim, Claim, Close, Release, TicketBrief};
+use ignite_core::protocol::hub::{AdhocClaim, Claim, Close, Release, ReleaseCause, TicketBrief};
 use ignite_core::protocol::tickets::TicketDetail;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Hub, Result};
@@ -181,27 +180,30 @@ impl TreeDeskOver {
 
     /// The ticket's saved branch on the remote, if it has one.
     fn saved_head(&self, ticket: &TicketId) -> Result<Option<Commit>> {
-        match refs::remote_tip(
-            self.repo(),
-            self.remote(),
-            &self.trees.config().save_branch(ticket),
-        ) {
+        let branch = self.trees.config().save_branch(ticket);
+        match refs::remote_tip(self.repo(), self.remote(), &branch) {
             Ok(commit) => Ok(Some(commit)),
             Err(Error::NotFound(_)) => Ok(None),
             Err(error) => Err(error),
         }
     }
 
-    fn saved(&self, path: &Path, saved: save::Saved) -> Result<Saved> {
-        let base = ignite_core::refname::tracking_ref(self.remote(), &self.staging);
+    fn work_base(&self, tree: &TreeId) -> Result<String> {
+        Ok(match self.trees.continuation(tree)?.repair {
+            Some(target) => target.pin.head.to_string(),
+            None => ignite_core::refname::tracking_ref(self.remote(), &self.staging),
+        })
+    }
+
+    fn saved(&self, path: &Path, saved: save::Saved, tree: &TreeId) -> Result<Saved> {
+        let base = self.work_base(tree)?;
         let range = format!("{base}..{}", saved.commit);
         let count = git(path, &["rev-list", "--count", &range])?;
         let commits = count
             .trim()
             .parse()
             .map_err(|error| Error::Io(format!("invalid saved commit count: {error}")))?;
-        // The work is already pushed, so a failed diff must not fail the release: the ticket
-        // then goes back with no saved files, as it did before they were recorded.
+        // The work is already pushed. A failed diff can only lose the file list.
         let files = changed::since_fork(path, &base, &saved.commit).unwrap_or_default();
         Ok(Saved {
             branch: saved.branch,
@@ -330,13 +332,13 @@ impl TreeDesk for TreeDeskOver {
         let message = format!("wip: {ticket} saved at release\n\n{}", trees::SAVED_TRAILER);
         let branch = self.trees.config().save_branch(ticket);
         let saved = save::save(&path, self.remote(), &branch, &message)?;
-        self.saved(&path, saved)
+        self.saved(&path, saved, tree)
     }
 
     fn save_stack(&self, stack: &trees::continuation::Stack) -> Result<Vec<(TicketId, Saved)>> {
         let path = self.path(&stack.request.tree);
         let saved = self.trees.save_stack(stack, &path)?;
-        let into = |(ticket, saved)| Ok((ticket, self.saved(&path, saved)?));
+        let into = |(ticket, saved)| Ok((ticket, self.saved(&path, saved, &stack.request.tree)?));
         saved.into_iter().map(into).collect()
     }
 
@@ -367,13 +369,11 @@ impl TreeDesk for TreeDeskOver {
                     && still_orphaned()?)
             },
         )?
-        .map(|saved| self.saved(path, saved))
+        .map(|saved| self.saved(path, saved, tree))
         .transpose()
     }
 
-    /// Frees the tree without depending on the network: the tip comes from a fetch if one works,
-    /// and otherwise from the last fetch's remote-tracking ref, so a network failure cannot
-    /// leave the tree leased.
+    /// Fall back to the last fetched tip so a network failure cannot leave the tree leased.
     fn reset(&self, tree: &ignite_core::ids::TreeId, caller: Option<u32>) -> Result<()> {
         let tip = refs::remote_tip(self.repo(), self.remote(), &self.staging)
             .or_else(|_| refs::cached_tip(self.repo(), self.remote(), &self.staging))?;
@@ -381,7 +381,7 @@ impl TreeDesk for TreeDeskOver {
     }
 
     fn unlanded(&self, tree: &TreeId) -> Result<Vec<String>> {
-        let base = ignite_core::refname::tracking_ref(self.remote(), &self.staging);
+        let base = self.work_base(tree)?;
         refs::unlanded(&self.path(tree), &base)
     }
 

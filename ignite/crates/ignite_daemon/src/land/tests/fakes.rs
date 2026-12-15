@@ -143,8 +143,12 @@ impl Git for TestGit {
             });
         }
         let old = repo.base[tree].clone();
-        let position = |c: &Commit| repo.history.iter().position(|h| h == c).unwrap();
-        let landed_since = u32::try_from(position(tip) - position(&old)).unwrap();
+        let mut at = tip;
+        let mut landed_since = 0;
+        while at != &old {
+            at = &repo.parent[at];
+            landed_since += 1;
+        }
         let head = if old == *tip {
             repo.checked_out[tree].clone()
         } else if repo.history.contains(&repo.checked_out[tree]) {
@@ -209,6 +213,34 @@ impl Git for TestGit {
         repo.pushes.push((tree.to_path_buf(), commit.clone()));
         if self.push_lands_then_fails.swap(false, Ordering::SeqCst) {
             return Err(Error::Unreachable("connection reset".to_owned()));
+        }
+        Ok(Push::Pushed {
+            commit: commit.clone(),
+        })
+    }
+
+    fn push_expected(
+        &self,
+        _tree: &Path,
+        commit: &Commit,
+        branch: &str,
+        expected: &Commit,
+    ) -> Result<Push> {
+        if let Some(hook) = self.on_branch_push.lock().unwrap().take() {
+            hook();
+        }
+        let mut repo = self.repo.lock().unwrap();
+        if repo.other_tips.get(branch) != Some(expected)
+            || repo.parent.get(commit) != Some(expected)
+        {
+            return Ok(Push::Rejected {
+                reason: "the remote moved".into(),
+            });
+        }
+        repo.branch_pushes.push((branch.into(), commit.clone()));
+        repo.other_tips.insert(branch.into(), commit.clone());
+        if self.push_lands_then_fails.swap(false, Ordering::SeqCst) {
+            return Err(Error::Unreachable("connection reset".into()));
         }
         Ok(Push::Pushed {
             commit: commit.clone(),
@@ -289,6 +321,7 @@ pub type Unbuildable = (&'static str, Vec<(&'static str, &'static str)>);
 pub struct CacheGate {
     pub checks: Vec<(&'static str, Vec<&'static str>)>,
     pub failing: Mutex<HashSet<String>>,
+    pub displaced: Mutex<Vec<CheckName>>,
     /// The checks each pass ran, in order.
     pub passes: Mutex<Vec<Vec<String>>>,
     /// Run at the start of each pass, first queued first: what other landings do meanwhile.
@@ -447,6 +480,7 @@ impl LandGate for CacheGate {
             scoped,
             carried,
             known_failing: known.into_iter().collect(),
+            displaced_catches: self.displaced.lock().unwrap().clone(),
             ..GateRun::default()
         };
         self.leave(&judged, &mut gated);

@@ -2,20 +2,21 @@
 //!
 //! With `repository.green` set, new work starts at `green`, the newest tip whose build checks
 //! passed, because a landing can reach `staging` and fail to compile there until a tip round
-//! reverts it. Two cases start elsewhere:
+//! reverts it. Three cases start elsewhere:
 //!
+//! - A release repair starts at the head of the active train that owns it.
 //! - A ticket whose dependency landed after `green` last moved must still get that
 //!   dependency's code, and must not wait for `green` to catch up. It starts at the newest
 //!   landed commit of its dependencies that `green` does not hold.
 //! - A regression ticket starts at the `staging` tip, because its failure is at the tip and a
 //!   build that does not compile is not in `green`.
 //!
-//! Without `repository.green`, or while that branch does not exist yet, the start is the
+//! For ordinary work without `repository.green`, or while that branch does not exist yet, the start is the
 //! `staging` tip, as it was before `green` existed.
 
 use ignite_core::ids::{Commit, TicketId};
-use ignite_core::protocol::tickets::{EdgeKind, TicketDetail};
-use ignite_core::traits::Result;
+use ignite_core::protocol::tickets::{EdgeKind, RepairTarget, TicketDetail};
+use ignite_core::traits::{Error, Result};
 
 use super::TicketDesk;
 use crate::server::Context;
@@ -62,9 +63,49 @@ pub fn green_or_tip(ctx: &Context) -> Result<(Commit, String)> {
     Ok((commit, repository.staging.clone()))
 }
 
+/// Use the remote read to refresh the tracking ref that scopes the gate. An
+/// unfinished push must be reconciled with the hub before a tree uses it.
+pub(crate) fn train_base(
+    ctx: &Context,
+    target: &ignite_core::protocol::hub::TrainRepairTarget,
+) -> Result<(Commit, String)> {
+    let name = ctx
+        .config
+        .repository
+        .train
+        .as_ref()
+        .filter(|_| ctx.config.effective_train().is_some())
+        .ok_or_else(|| Error::Conflict("Train repairs are disabled on this machine".into()))?;
+    let head = ctx.git.tip(name)?;
+    if head != target.pin.head {
+        return Err(Error::Conflict(
+            "The train ref and hub disagree on the head".into(),
+        ));
+    }
+    Ok((head, name.clone()))
+}
+
 /// Where the tree of `detail`'s ticket starts; `None` for an ad hoc ticket, which has no
 /// dependencies.
 pub fn choose(ctx: &Context, desk: &dyn TicketDesk, detail: Option<&TicketDetail>) -> Result<Base> {
+    match detail.map(|d| &d.repair_target) {
+        Some(RepairTarget::Inactive) => {
+            return Err(Error::Conflict(
+                "The release repair is no longer active".into(),
+            ));
+        }
+        Some(RepairTarget::Active(target)) => {
+            let mut current = ctx.clone();
+            crate::manifests::refresh_tip_policy(&mut current);
+            let (commit, branch) = train_base(&current, target)?;
+            return Ok(Base {
+                commit,
+                how: How::Branch(branch),
+                note: None,
+            });
+        }
+        _ => {}
+    }
     let staging = &ctx.config.repository.staging;
     let at_tip = || -> Result<Base> {
         Ok(Base {

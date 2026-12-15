@@ -58,6 +58,7 @@ impl LandTrees for TestTrees {
         bundle: bool,
     ) -> Result<()> {
         *self.continuation.lock().unwrap() = crate::trees::continuation::Lease {
+            repair: None,
             bundle,
             stack: Some(s.clone()),
         };

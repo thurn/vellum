@@ -75,6 +75,15 @@ fn validate(train: &Record, mutation: &Mutation) -> Result<()> {
 }
 
 pub fn intent(tx: &Transaction<'_>, mutation: &Mutation, now: Timestamp) -> Result<Intent> {
+    record_intent(tx, mutation, None, now)
+}
+
+pub(super) fn record_intent(
+    tx: &Transaction<'_>,
+    mutation: &Mutation,
+    repair: Option<Box<ignite_core::tipround::shared::train::Append>>,
+    now: Timestamp,
+) -> Result<Intent> {
     let (train, operation) = authorize(tx, &mutation.lease, now)?;
     if operation != mutation.operation {
         return Err(reject("the lease is for a different operation"));
@@ -93,6 +102,7 @@ pub fn intent(tx: &Transaction<'_>, mutation: &Mutation, now: Timestamp) -> Resu
         return Err(reject("another train operation needs a remote observation"));
     }
     let entry = Effect {
+        repair,
         intent: mutation.clone(),
         intended_at: now,
         observed: None,
@@ -197,6 +207,9 @@ pub fn observe(
         Operation::Repair(_) | Operation::RevertTrain(_) | Operation::Exclude(_) => {
             train.pin.generation += 1;
             train.pin.head = entry.intent.target;
+            if let Some(repair) = entry.repair.as_deref() {
+                super::repairs::enqueue(tx, &train.pin, repair)?;
+            }
             transition(tx, &mut train, Phase::Verifying)?;
         }
         Operation::Promote => transition(tx, &mut train, Phase::Reconciling)?,

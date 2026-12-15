@@ -12,26 +12,32 @@ impl Landing {
             let held = self.held_tree(ctx, false)?;
             let (tip, onto) =
                 crate::claim::green_or_tip(ctx).map_err(|e| Box::new(error_reply(&e)))?;
-            let lines = match Self::rebase(ctx, &held, &tip)? {
-                Rebased {
-                    landed_since: 0, ..
-                } => {
-                    vec![line(
-                        "current",
-                        format!("already at {onto} {}", short(&tip)),
-                    )]
-                }
-                Rebased { landed_since, .. } => vec![line(
-                    "rebased",
-                    format!(
-                        "onto {onto} {} ({landed_since} commits landed since)",
-                        short(&tip)
-                    ),
-                )],
-            };
-            Ok(Reply::text(Exit::Success, render(&lines)))
+            Self::sync_onto(ctx, &held, &tip, &onto)
         };
         run().unwrap_or_else(|stop| *stop)
+    }
+
+    pub(super) fn sync_onto(
+        ctx: &Context,
+        held: &TicketTree,
+        tip: &super::Commit,
+        onto: &str,
+    ) -> Result<Reply, Stop> {
+        let lines = match Self::rebase(ctx, held, tip)? {
+            Rebased {
+                landed_since: 0, ..
+            } => {
+                vec![line("current", format!("already at {onto} {}", short(tip)))]
+            }
+            Rebased { landed_since, .. } => vec![line(
+                "rebased",
+                format!(
+                    "onto {onto} {} ({landed_since} commits landed since)",
+                    short(tip)
+                ),
+            )],
+        };
+        Ok(Reply::text(Exit::Success, render(&lines)))
     }
 
     /// Step 1: the ticket tree the request came from, held by the asking session and on its

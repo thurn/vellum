@@ -60,6 +60,7 @@ fn stacked(phase: Phase) -> World {
         phase,
     };
     let lease = Lease {
+        repair: None,
         bundle: false,
         stack: Some(stack),
     };

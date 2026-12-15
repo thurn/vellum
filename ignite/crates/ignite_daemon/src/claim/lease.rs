@@ -50,16 +50,18 @@ impl BuildChoice {
 }
 
 impl super::Claims {
-    pub(super) fn keep_bundle(
+    fn keep_claim(
         &self,
         tree: &ignite_core::ids::TreeId,
         session: &ignite_core::ids::SessionId,
         ticket: &TicketId,
-        bundle: bool,
+        brief: &ignite_core::protocol::hub::TicketBrief,
     ) -> ignite_core::traits::Result<()> {
         use crate::trees::continuation;
         let db = super::lock(&self.db);
-        if bundle {
+        if let Some(target) = &brief.repair_target {
+            continuation::claim_repair(&db, tree, session, ticket, target)
+        } else if !brief.companions.is_empty() {
             continuation::claim_bundle(&db, tree, session, ticket)
         } else {
             continuation::finish_claim(&db, tree, session, ticket)
@@ -163,8 +165,8 @@ impl super::Claims {
         };
         match self.desk.claim(&claim) {
             Ok(brief) => {
-                if let Err(e) = self.keep_bundle(&tree, session, id, !brief.companions.is_empty()) {
-                    eprintln!("ignite could not restore this bundle. {e}");
+                if let Err(e) = self.keep_claim(&tree, session, id, &brief) {
+                    eprintln!("ignite could not restore this claim. {e}");
                     return;
                 }
                 self.forget_released();
@@ -187,7 +189,8 @@ impl super::Claims {
     ) -> Result<ignite_core::protocol::hub::TicketBrief, Box<ignite_core::protocol::client::Reply>>
     {
         use std::fmt::Write;
-        let guarded = may_bundle(claim, detail);
+        let guarded =
+            may_bundle(claim, detail) || detail.is_some_and(|d| !d.repair_target.ordinary());
         if guarded && let Err(error) = self.guard_claim(claim, lease_id) {
             let _ = self.reset_tree(&claim.tree, pid);
             return Err(Box::new(super::failure(
@@ -218,17 +221,13 @@ impl super::Claims {
                 claim.tree, brief.ticket.id
             );
         }
-        if (guarded || !brief.companions.is_empty())
-            && let Err(error) = self.keep_bundle(
-                &claim.tree,
-                &claim.session,
-                &brief.ticket.id,
-                !brief.companions.is_empty(),
-            )
+        if (guarded || !brief.companions.is_empty() || brief.repair_target.is_some())
+            && let Err(error) =
+                self.keep_claim(&claim.tree, &claim.session, &brief.ticket.id, &brief)
         {
             return Err(Box::new(super::failure(
                 &error,
-                "cannot preserve the bundle in this tree",
+                "cannot preserve the claim in this tree",
             )));
         }
         Ok(brief)

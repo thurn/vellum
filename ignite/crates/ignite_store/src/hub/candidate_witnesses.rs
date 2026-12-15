@@ -64,6 +64,15 @@ pub(super) fn required(conn: &Connection, commits: &[Commit]) -> Result<BTreeSet
     Ok(result)
 }
 
+pub(super) fn for_attempt(conn: &Connection, state: &State) -> Result<BTreeSet<CheckName>> {
+    let mut checks = required(conn, &state.pin_history)?;
+    checks.extend(crate::hub::audits::graduates(conn, &state.pin_history)?);
+    if let Some(pin) = &state.train_pin {
+        checks.extend(crate::hub::train::repairs::displaced(conn, pin.train)?);
+    }
+    Ok(checks)
+}
+
 pub(super) fn prefix(history: &[Commit], commit: &Commit) -> Vec<Commit> {
     history
         .iter()

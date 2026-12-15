@@ -122,11 +122,11 @@ impl Fleet {
         self.intent(&self.active().pin, Operation::Cut, &cut)
     }
 
-    fn repair(&self) -> Commit {
+    fn exclude(&self) -> Commit {
         let pin = self.active().pin;
         self.phase(&pin, Phase::Repairing);
         let head = commit("ffee003");
-        let change = self.intent(&pin, Operation::Repair(head.clone()), &head);
+        let change = self.intent(&pin, Operation::Exclude(pin.head.clone()), &head);
         self.world.git.set_tip(REF, head.clone());
         train::send(
             &self.linux,
@@ -240,13 +240,13 @@ fn a_mismatch_after_intent_never_authorizes_a_second_write() {
 }
 
 #[test]
-fn a_repair_generation_outside_staging_is_the_only_tree_a_new_verb_can_build() {
+fn a_new_train_generation_outside_staging_is_the_only_tree_a_new_verb_can_build() {
     let fleet = Fleet::new();
     let original = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
     let verb = TipRoundVerb::new(fleet.world.work.clone(), "test", "local", None);
     let stale = TipRoundVerb::selected_request(&original, Seq(0), &fleet.linux.repo);
     fleet.land("cccc002", false);
-    let head = fleet.repair();
+    let head = fleet.exclude();
     fleet.world.git.set_not_ancestor(&head, &commit("cccc002"));
     assert_ne!(verb.run(&fleet.linux, &stale).exit, Exit::Success);
     assert!(fleet.world.work.runs().is_empty());
@@ -283,7 +283,7 @@ fn only_the_shipped_head_may_be_absent_from_staging() {
 
     let fleet = Fleet::new();
     fleet.local().next_target(&fleet.linux).unwrap().unwrap();
-    let head = fleet.repair();
+    let head = fleet.exclude();
     fleet.land("cccc002", false);
     fleet.world.git.set_tip("master", head.clone());
     fleet.world.git.set_not_ancestor(&head, &commit("cccc002"));

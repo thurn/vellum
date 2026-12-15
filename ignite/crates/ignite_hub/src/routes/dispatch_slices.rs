@@ -153,6 +153,17 @@ pub(super) fn complete(
     let id = landed.ticket.as_str();
     let expected = members(tx, id)?;
     let actual = &landed.work.bundle;
+    for ticket in std::iter::once(&landed.ticket).chain(expected.iter().map(|m| &m.ticket)) {
+        if !repairs::target(tx, ticket)
+            .map_err(|e| store_failure(&e))?
+            .ordinary()
+        {
+            return Err(conflict(
+                "A train repair cannot receive a staging receipt",
+                None,
+            ));
+        }
+    }
     if expected.is_empty() && actual.is_empty() {
         return Ok(landed.work.clone());
     }

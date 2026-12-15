@@ -542,8 +542,8 @@ impl LandTrees for CloudLandTrees {
             "Cloud cannot stack a second ticket in its only checkout".to_owned(),
         ))
     }
-    fn continuation(&self, _tree: &TreeId) -> Result<crate::trees::continuation::Lease> {
-        Ok(crate::trees::continuation::Lease::default())
+    fn continuation(&self, tree: &TreeId) -> Result<crate::trees::continuation::Lease> {
+        self.inner.continuation(tree)
     }
     fn transfer(
         &self,

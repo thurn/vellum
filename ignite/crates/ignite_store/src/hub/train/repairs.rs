@@ -3,14 +3,19 @@
 use std::collections::BTreeMap;
 
 use ignite_core::config::Os;
-use ignite_core::ids::{Commit, TicketId};
+use ignite_core::ids::{Commit, MachineId, TicketId};
 use ignite_core::protocol::hub::{RegressionReport, ResultKey, TrainRepairTarget};
-use ignite_core::tipround::shared::train::{LandingGroup, Phase, Pin, Record, TrainId};
+use ignite_core::time::Timestamp;
+use ignite_core::tipround::shared::train::{
+    Append, BranchDisposition, Disposition, LandingGroup, Mutation, Operation, Phase, Pin, Record,
+    Response, TrainId,
+};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
 
-use super::{decode, json, sql_id};
+use super::{decode, json, reject, sql_id};
 use crate::Result;
+use crate::hub::{batch, emergency, tickets, tips};
 
 pub const LABEL: &str = "train-repair";
 pub const INFRASTRUCTURE_LABEL: &str = "train-infrastructure";
@@ -100,12 +105,7 @@ fn owned(conn: &Connection, ticket: &TicketId) -> Result<Option<(Record, Repair)
     .transpose()
 }
 
-/// Distinguish ordinary tickets from train repairs whose train has sealed.
-pub enum Target {
-    Ordinary,
-    Inactive,
-    Active(TrainRepairTarget),
-}
+pub use ignite_core::protocol::tickets::RepairTarget as Target;
 
 pub fn target(conn: &Connection, ticket: &TicketId) -> Result<Target> {
     let Some((train, repair)) = owned(conn, ticket)? else {
@@ -140,4 +140,146 @@ pub fn target(conn: &Connection, ticket: &TicketId) -> Result<Target> {
         source,
         defer_at,
     }))
+}
+
+/// A repair has no staging receipt. Keep its displaced checks on every
+/// subsequent verification of this train, including after writer recovery.
+pub(crate) fn displaced(
+    conn: &Connection,
+    train: TrainId,
+) -> Result<Vec<ignite_core::ids::CheckName>> {
+    super::list(
+        conn,
+        "SELECT DISTINCT json_quote(c.value)
+         FROM train_effects e, json_each(e.effect_json, '$.repair.work.displaced_catches') c
+         WHERE e.train=?1 AND json_extract(e.effect_json, '$.finalized_at') IS NOT NULL",
+        [sql_id(train.0)?],
+    )
+}
+
+/// A worker can request just one write for its own checkout. Only canonical
+/// verifiers can claim arbitrary operations or recover another writer's lease.
+pub(crate) fn append(
+    tx: &Transaction<'_>,
+    machine: &MachineId,
+    request: &Append,
+    response: &mut Response,
+    now: Timestamp,
+) -> Result<()> {
+    use ignite_core::protocol::tickets::Status;
+
+    let ticket = tickets::load(tx, request.ticket.as_str())?
+        .ok_or_else(|| reject("unknown repair ticket"))?;
+    if ticket.status != Status::InProgress
+        || ticket.machine.as_ref() != Some(machine)
+        || ticket.session.as_ref() != Some(&request.session)
+        || ticket.tree.as_ref() != Some(&request.tree)
+        || request.reference != response.reference
+        || !request.work.bundle.is_empty()
+        || request.work.emergency_heard.is_none()
+        || emergency::in_force(tx, now)?
+            .is_some_and(|e| e.refuses_landing(Some(&request.session), Some(&ticket.id)))
+    {
+        return Err(reject("the repair is not authorized for this checkout"));
+    }
+    let Target::Active(current) = target(tx, &ticket.id)? else {
+        return Err(reject("the repair no longer has a train"));
+    };
+    if current != request.target {
+        return Err(reject("the train repair target changed"));
+    }
+    let pin = &current.pin;
+    let head = request
+        .work
+        .commits
+        .last()
+        .ok_or_else(|| reject("empty repair"))?;
+    let operation = Operation::Repair(current.source.unwrap_or_else(|| head.clone()));
+    let mut record = super::current(tx, pin)?;
+    if record.blocked.is_some() {
+        return Err(reject("the release train is blocked"));
+    }
+    // Two owners can be repairing the same cut. The first append starts
+    // verification again. Invalidate those attempts before the next append.
+    if record.phase == Phase::Verifying {
+        if super::unfinished(tx, pin.train)?.is_some() {
+            return Err(reject("an earlier write needs observation"));
+        }
+        super::transition(tx, &mut record, Phase::Repairing)?;
+    }
+    let lease = super::claim(
+        tx,
+        pin,
+        &operation,
+        machine,
+        now,
+        now.plus_seconds(tips::CLAIM_SECONDS),
+    )?;
+    let mutation = Mutation {
+        lease: lease.clone(),
+        operation,
+        expected_ref: Some(pin.head.clone()),
+        target: head.clone(),
+    };
+    let grant = super::journal::record_intent(tx, &mutation, Some(Box::new(request.clone())), now)?;
+    response.push_authorized = grant == super::Intent::New;
+    response.effect = super::effect(tx, &mutation.id())?;
+    response.lease = Some(lease);
+    Ok(())
+}
+
+/// Each confirmed fix has its own staging obligation, even if two attempts
+/// repaired the same original receipt. The effect retains the original range.
+pub(super) fn enqueue(tx: &Transaction<'_>, pin: &Pin, request: &Append) -> Result<()> {
+    let decision = Disposition {
+        pin: pin.clone(),
+        source: pin.head.clone(),
+        train: BranchDisposition::Applied(pin.head.clone()),
+        staging: BranchDisposition::Pending,
+        owner: request.ticket.clone(),
+        evidence: Vec::new(),
+        verified_replacement: None,
+    };
+    tx.execute(
+        "INSERT INTO train_dispositions(train,source,excluded,disposition_json)
+         VALUES(?1,?2,0,?3) ON CONFLICT(train,source) DO NOTHING",
+        params![sql_id(pin.train.0)?, pin.head.as_str(), json(&decision)?],
+    )?;
+    Ok(())
+}
+
+/// Closing the owner must not create an integration receipt. If verification
+/// fails again, upkeep can reopen this owner with its original deadline.
+pub(crate) fn finish(
+    tx: &mut Transaction<'_>,
+    request: &Append,
+    machine: &MachineId,
+    now: Timestamp,
+) -> Result<()> {
+    use ignite_core::protocol::tickets::{BatchRequest, Operation, Status};
+    let id = request.ticket.as_str();
+    if tickets::load(tx, id)?.is_none_or(|ticket| ticket.status == Status::Closed) {
+        return Ok(());
+    }
+    let head = request
+        .work
+        .commits
+        .last()
+        .expect("a recorded repair has commits");
+    let batch = BatchRequest {
+        preconditions: vec![],
+        ops: vec![Operation::Close {
+            id: id.to_owned(),
+            reason: format!(
+                "Repaired release train {} at {head}. {}",
+                request.target.pin.train.0, request.work.note
+            ),
+            include_ready: false,
+        }],
+    };
+    crate::hub::fleet::release_reservation(tx, id)?;
+    match batch::apply_automatic_in(tx, &batch, request.session.as_str(), machine.as_str(), now)? {
+        batch::BatchOutcome::Applied(_) => Ok(()),
+        batch::BatchOutcome::Conflict(_) => Err(reject("the repair owner changed")),
+    }
 }

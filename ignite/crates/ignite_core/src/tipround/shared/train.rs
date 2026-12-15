@@ -127,10 +127,24 @@ impl Mutation {
     }
 }
 
+/// A repair is authorized by its in-progress ticket. Keep the entire gated
+/// range so recovery and propagation use the same commits after a restart.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Append {
+    pub reference: String,
+    pub target: crate::protocol::hub::TrainRepairTarget,
+    pub ticket: TicketId,
+    pub session: crate::ids::SessionId,
+    pub tree: crate::ids::TreeId,
+    pub work: crate::protocol::tickets::LandedWork,
+}
+
 /// A journal entry without an observation needs a remote read before recovery.
 /// A successful read can itself find that the ref is absent.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Effect {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repair: Option<Box<Append>>,
     pub intent: Mutation,
     pub intended_at: Timestamp,
     pub observed: Option<Observation>,
@@ -260,6 +274,8 @@ pub enum Action {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         rejected_at: Option<Commit>,
     },
+    /// Check the claim, grant a short lease and record its first intent atomically.
+    Append(Box<Append>),
     Intent(Mutation),
     Observed {
         lease: Lease,

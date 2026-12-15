@@ -122,8 +122,7 @@ pub(super) fn report(
     {
         return Err(reject("incomplete or conflicting canonical train evidence"));
     }
-    let mut required = super::super::witnesses::required(tx, &state.pin_history)?;
-    required.extend(crate::hub::audits::graduates(tx, &state.pin_history)?);
+    let required = super::super::witnesses::for_attempt(tx, state)?;
     if !required.is_empty() {
         let listed: HashSet<_> = all
             .iter()

@@ -10,6 +10,8 @@ use std::path::Path;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Lease {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repair: Option<ignite_core::protocol::hub::TrainRepairTarget>,
     pub bundle: bool,
     pub stack: Option<Stack>,
 }
@@ -45,13 +47,13 @@ pub(crate) fn pending(branch: &str) -> bool {
 pub fn load(db: &Connection, tree: &TreeId) -> Result<Lease> {
     let value:Option<String>=db.query_row("SELECT json_extract(m.value,'$.data') FROM trees t
       JOIN meta m ON m.key='continued/'||t.id
-      WHERE t.id=?1 AND t.state='leased' AND (branch LIKE 'bundle:%' OR branch LIKE 'stack:%') AND json_extract(m.value,'$.session')=t.session
+      WHERE t.id=?1 AND t.state='leased' AND (branch LIKE 'bundle:%' OR branch LIKE 'stack:%' OR branch LIKE 'train:%') AND json_extract(m.value,'$.session')=t.session
         AND json_extract(m.value,'$.ticket')=t.ticket AND json_extract(m.value,'$.at') IS t.leased_at",
         [tree.as_str()],|r|r.get(0)).optional().map_err(invalid)?;
     if let Some(raw) = value {
         return serde_json::from_str(&raw).map_err(invalid);
     }
-    let marked:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM trees WHERE state='leased' AND id=?1 AND (branch LIKE 'bundle:%' OR branch LIKE 'stack:%'))",[tree.as_str()],|r|r.get(0)).map_err(invalid)?;
+    let marked:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM trees WHERE state='leased' AND id=?1 AND (branch LIKE 'bundle:%' OR branch LIKE 'stack:%' OR branch LIKE 'train:%'))",[tree.as_str()],|r|r.get(0)).map_err(invalid)?;
     if marked {
         return Err(Error::Conflict(
             "Missing or stale continuation for this lease".into(),
@@ -117,6 +119,33 @@ pub(crate) fn finish_claim(
     Ok(())
 }
 
+pub(crate) fn claim_repair(
+    db: &Connection,
+    tree: &TreeId,
+    session: &SessionId,
+    ticket: &TicketId,
+    target: &ignite_core::protocol::hub::TrainRepairTarget,
+) -> Result<()> {
+    let tx = db.unchecked_transaction().map_err(invalid)?;
+    finish_claim(&tx, tree, session, ticket)?;
+    save(
+        &tx,
+        tree,
+        session,
+        ticket,
+        &Lease {
+            repair: Some(target.clone()),
+            ..Lease::default()
+        },
+    )?;
+    tx.execute(
+        "UPDATE trees SET branch='train:'||branch WHERE id=?1 AND branch NOT LIKE 'train:%'",
+        [tree.as_str()],
+    )
+    .map_err(invalid)?;
+    tx.commit().map_err(invalid)
+}
+
 pub(crate) fn claim_bundle(
     db: &Connection,
     tree: &TreeId,
@@ -131,6 +160,7 @@ pub(crate) fn claim_bundle(
         session,
         ticket,
         &Lease {
+            repair: None,
             bundle: true,
             stack: None,
         },
@@ -155,7 +185,7 @@ impl super::Trees {
             .map_err(invalid)
     }
 
-    pub(crate) fn continuation(&self, tree: &TreeId) -> Result<Lease> {
+    pub fn continuation(&self, tree: &TreeId) -> Result<Lease> {
         load(&self.lock().db, tree)
     }
 
@@ -185,6 +215,7 @@ impl super::Trees {
             &req.session,
             ticket,
             &Lease {
+                repair: None,
                 bundle,
                 stack: Some(stack.clone()),
             },

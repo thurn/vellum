@@ -95,6 +95,7 @@ pub struct FakeDesk {
 impl FakeDesk {
     pub fn add(&self, ticket: Ticket) {
         let detail = TicketDetail {
+            repair_target: ignite_core::protocol::tickets::RepairTarget::Ordinary,
             warm_products: Vec::new(),
             bundle: Vec::new(),
             ticket,
@@ -211,7 +212,12 @@ impl FakeDesk {
             saved_branch: None,
             attachments: Vec::new(),
             epic_design: None,
-            repair_target: None,
+            repair_target: match &detail.repair_target {
+                ignite_core::protocol::tickets::RepairTarget::Active(target) => {
+                    Some(target.clone())
+                }
+                _ => None,
+            },
         })
     }
 }
