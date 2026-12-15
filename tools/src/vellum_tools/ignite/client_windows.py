@@ -210,9 +210,10 @@ def run_tests(workspace: Path, checks: list[str]) -> list[Result]:
             text=True,
             errors="replace",
         ) as process:
-            assert process.stdout is not None
+            stdout = process.stdout
+            assert stdout is not None
             # Keep the test progress in Ignite's log even if Cargo never exits.
-            for line in process.stdout:
+            for line in stdout:
                 print(line, file=sys.stderr, end="", flush=True)
                 output.append(line)
             returncode = process.wait()

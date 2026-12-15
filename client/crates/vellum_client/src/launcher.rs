@@ -148,10 +148,15 @@ mod tests {
 
     #[test]
     fn the_data_home_ignores_a_relative_xdg_path() {
-        assert_eq!(data_home(Some("/x"), Some("/h")), Some(PathBuf::from("/x")));
+        let (xdg, home) = if cfg!(windows) {
+            (r"C:\x", r"C:\h")
+        } else {
+            ("/x", "/h")
+        };
+        assert_eq!(data_home(Some(xdg), Some(home)), Some(PathBuf::from(xdg)));
         assert_eq!(
-            data_home(Some("x"), Some("/h")),
-            Some(PathBuf::from("/h/.local/share"))
+            data_home(Some("x"), Some(home)),
+            Some(Path::new(home).join(".local").join("share"))
         );
         assert_eq!(data_home(None, None), None);
     }

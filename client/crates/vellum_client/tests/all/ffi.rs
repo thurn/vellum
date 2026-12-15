@@ -460,6 +460,11 @@ unsafe extern "C" fn woken(context: *mut c_void, generation: u64) {
 #[test]
 #[allow(unsafe_code)]
 fn with_no_recording_the_app_plays_a_live_game_whose_views_wake_the_host() {
+    if !super::close::isolated(
+        "ffi::with_no_recording_the_app_plays_a_live_game_whose_views_wake_the_host",
+    ) {
+        return;
+    }
     // A live app sets the process's write failure hook.
     let _hook = super::write_failures::hook_lock();
     let dir = folder("ffi-live");
@@ -515,8 +520,7 @@ fn with_no_recording_the_app_plays_a_live_game_whose_views_wake_the_host() {
 /// the audio thread and its decoders, the settings writer and the frame log's writer. The
 /// session's and games' threads are left out until their owners join them too.
 ///
-/// The registry is the process's. The tests run under nextest, which gives each test a process
-/// of its own, so the threads listed are this test's.
+/// The test runs in its own process, so the registry contains only its threads.
 fn left_running() -> Vec<String> {
     const JOINED: [&str; 10] = [
         "vellum-assets-",

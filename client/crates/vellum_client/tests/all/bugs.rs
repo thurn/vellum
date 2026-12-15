@@ -134,6 +134,11 @@ fn a_report_saved_from_a_replay_holds_the_picture_the_tree_and_the_logs() {
 
 #[test]
 fn a_windowless_report_retries_and_keeps_its_worker_receipt_off_screen_with_collection_off() {
+    if !super::close::isolated(
+        "bugs::a_windowless_report_retries_and_keeps_its_worker_receipt_off_screen_with_collection_off",
+    ) {
+        return;
+    }
     const DESCRIPTION: &str = "The start screen stopped responding";
     let temp = tempfile::tempdir().expect("an isolated desktop profile");
     let dirs = vellum_shell::Dirs {
@@ -178,9 +183,6 @@ fn a_windowless_report_retries_and_keeps_its_worker_receipt_off_screen_with_coll
 
     std::thread::scope(|scope| {
         let driver = scope.spawn(|| {
-            until("the desktop live socket opens", || {
-                socket.exists().then_some(())
-            });
             // Wait until `AppFeed::opened` creates the frame log, after renderer initialization,
             // so requests do not sit in the socket queue while the headless renderer starts up.
             wait_for_frame_loop(&dirs.logs);
@@ -261,11 +263,8 @@ impl<'a> QuitOnDrop<'a> {
 
 impl Drop for QuitOnDrop<'_> {
     fn drop(&mut self) {
-        if !self.sent
-            && self.socket.exists()
-            && let Some(path) = self.socket.to_str()
-        {
-            let _ = super::live::exchange(path, "quit");
+        if !self.sent {
+            let _ = super::live::try_exchange(self.socket, "quit");
         }
     }
 }

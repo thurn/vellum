@@ -130,9 +130,9 @@ fn run_client_cycle(dir: &Path, generation: u64) {
     );
 }
 
-/// The worker count is process-wide. Run each close test in a process where other tests cannot
-/// start a session between a client's close and the assertion that its workers stopped.
-fn isolated(test: &str) -> bool {
+/// Runs a test in its own process so its console address and worker registry belong to it.
+/// Returns true inside the child, where the test body should run.
+pub(super) fn isolated(test: &str) -> bool {
     isolated_with(test, &[])
 }
 
@@ -147,11 +147,11 @@ fn isolated_with(test: &str, env: &[(&str, &str)]) -> bool {
         .env(CHILD, "1")
         .envs(env.iter().copied())
         .output()
-        .expect("the close test runs in a child process");
+        .expect("the test runs in a child process");
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
         output.status.success() && stdout.contains("1 passed"),
-        "the isolated close test failed:\n{stdout}\n{}",
+        "the isolated test failed:\n{stdout}\n{}",
         String::from_utf8_lossy(&output.stderr)
     );
     false

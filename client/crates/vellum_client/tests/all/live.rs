@@ -3,14 +3,14 @@
 
 #![cfg(any(unix, windows))]
 
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
 #[cfg(unix)]
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
 #[cfg(windows)]
-use std::fs::File as UnixStream;
+use socket2::{Domain, SockAddr, Socket, Type};
 use vellum_client::app::{FIRST_SHOWN, LIVE_SOCKET};
 
 const CARD: &str = "card \"Staff of the Storyteller\"";
@@ -25,29 +25,36 @@ impl Drop for App {
     }
 }
 
-#[cfg(unix)]
-fn connect(path: &Path) -> std::io::Result<UnixStream> {
-    UnixStream::connect(path)
-}
-
-#[cfg(windows)]
-fn connect(path: &Path) -> std::io::Result<UnixStream> {
-    std::fs::OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open(path)
-}
-
 /// Sends `request` to the socket at `path` and reads the answer through the end of the
 /// connection.
 pub(super) fn exchange(path: &str, request: &str) -> String {
-    let mut stream = connect(Path::new(path)).expect("the socket accepts");
-    writeln!(stream, "{request}").expect("the request is sent");
+    try_exchange(Path::new(path), request).expect("the socket answers")
+}
+
+pub(super) fn try_exchange(path: &Path, request: &str) -> io::Result<String> {
+    #[cfg(unix)]
+    return exchange_stream(UnixStream::connect(path)?, request);
+
+    #[cfg(windows)]
+    {
+        if path.starts_with(r"\\.\pipe\") {
+            let pipe = std::fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(path)?;
+            return exchange_stream(pipe, request);
+        }
+        let socket = Socket::new(Domain::UNIX, Type::STREAM, None)?;
+        socket.connect(&SockAddr::unix(path)?)?;
+        exchange_stream(socket, request)
+    }
+}
+
+fn exchange_stream(mut stream: impl Read + Write, request: &str) -> io::Result<String> {
+    writeln!(stream, "{request}")?;
     let mut answer = String::new();
-    stream
-        .read_to_string(&mut answer)
-        .expect("the answer is read");
-    answer
+    stream.read_to_string(&mut answer)?;
+    Ok(answer)
 }
 
 /// Returns the first line of the answer and the rest.
