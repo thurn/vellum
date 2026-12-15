@@ -2,7 +2,7 @@
 //! `concede`, `undo`, `checkpoints`, `rewind`, and direct state surgery) and hidden-zone
 //! object collection.
 //!
-//! Both the client's [`ConsoleService`] and the offline `vellum_cli console` command register
+//! Both the client's `ConsoleService` and the offline `vellum_cli console` command register
 //! these runners against a [`ConsoleGameHost`] implementation.
 
 mod complete;

@@ -3,7 +3,7 @@
 //! [`vellum_console`] registry, writes the edited save beside the original (leaving the original
 //! untouched), and replays the new file to its end as a check.
 
-use std::io::IsTerminal as _;
+use std::io::{IsTerminal as _, Write as _};
 use std::path::{Path, PathBuf};
 
 use vellum_console::{Line, ParsedCommand, Registry, Reply, Span, TokenClass, quote_if_needed};
@@ -120,26 +120,7 @@ pub fn run_save(
 
     let reply = registry.run_line(line, None, &mut ctx);
     let saved = if reply.ok && ctx.modified {
-        let out_path = edited_path(save_path);
-        ctx.file
-            .save(&out_path)
-            .map_err(|err| format!("could not write {}: {err}", out_path.display()))?;
-        let reloaded = ReplayFile::load(&out_path, catalog.cards)
-            .map_err(|err| format!("could not reload {}: {err}", out_path.display()))?;
-        Game::from_replay_with_combos(
-            catalog.cards,
-            &reloaded,
-            SessionId(1),
-            OFFLINE_BUDGET,
-            catalog.combos,
-        )
-        .map_err(|err| {
-            format!(
-                "edited save {} failed replay check: {err}",
-                out_path.display()
-            )
-        })?;
-        Some(out_path)
+        Some(save_verified(catalog, save_path, &ctx.file)?)
     } else {
         None
     };
@@ -294,20 +275,58 @@ fn status(
     ])
 }
 
-/// Returns `<stem>.edited.json` beside `path`, or `<stem>.edited-<n>.json` if that exists.
-fn edited_path(path: &Path) -> PathBuf {
-    let raw_stem = path.file_stem().unwrap_or_default().to_string_lossy();
-    let stem = raw_stem.strip_suffix(".json").unwrap_or(&raw_stem);
-    let candidate = path.with_file_name(format!("{stem}.edited.json"));
-    if !candidate.exists() {
-        return candidate;
-    }
-    let mut n = 1;
+/// Checks the staged replay before publishing it beside the original under an unused name.
+fn save_verified(
+    catalog: &Catalog,
+    original: &Path,
+    replay: &ReplayFile,
+) -> Result<PathBuf, String> {
+    let directory = original
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let write_error = |err| {
+        format!(
+            "could not stage an edited save in {}: {err}",
+            directory.display()
+        )
+    };
+    let bytes = replay.to_bytes().map_err(|err| err.to_string())?;
+    let mut staged = tempfile::Builder::new()
+        .suffix(".partial")
+        .tempfile_in(directory)
+        .map_err(write_error)?;
+    staged.write_all(&bytes).map_err(write_error)?;
+    staged.as_file().sync_all().map_err(write_error)?;
+
+    let reloaded = ReplayFile::load(staged.path(), catalog.cards)
+        .map_err(|err| format!("could not reload the staged save: {err}"))?;
+    Game::replay_exactly_with_combos(catalog.cards, &reloaded, SessionId(1), catalog.combos)
+        .map_err(|err| format!("edited save failed replay check: {err}"))?;
+
+    let stem = original.file_stem().unwrap_or_default();
+    let mut n = 0u64;
     loop {
-        let numbered = path.with_file_name(format!("{stem}.edited-{n}.json"));
-        if !numbered.exists() {
-            return numbered;
+        let mut name = stem.to_os_string();
+        if n == 0 {
+            name.push(".edited.json");
+        } else {
+            name.push(format!(".edited-{n}.json"));
         }
-        n += 1;
+        let output = original.with_file_name(name);
+        match staged.persist_noclobber(&output) {
+            Ok(_) => return Ok(output),
+            Err(err) if err.error.kind() == std::io::ErrorKind::AlreadyExists => {
+                staged = err.file;
+                n += 1;
+            }
+            Err(err) => {
+                return Err(format!(
+                    "could not write {}: {}",
+                    output.display(),
+                    err.error
+                ));
+            }
+        }
     }
 }

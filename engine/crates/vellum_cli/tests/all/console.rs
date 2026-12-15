@@ -5,7 +5,6 @@ use vellum_cards::decks::{named, owned};
 use vellum_cards::{CARDS, COMBOS};
 use vellum_cli::console::run_save;
 use vellum_engine::Seat;
-use vellum_search::Budget;
 use vellum_session::protocol::{Candidate, DecisionView, Status, ZoneName};
 use vellum_session::{
     CandidateIndex, Game, PlayerView, ReplayFile, SessionId, StartGame, StopsSetting,
@@ -101,6 +100,7 @@ fn offline_save_status_exile_and_rewind_leave_original_untouched() {
         "status failed: {}",
         status.reply.to_plain_text()
     );
+    assert!(status.reply.to_plain_text().contains("turn "));
     assert!(status.saved.is_none());
     assert_eq!(std::fs::read(&save_path).unwrap(), original_bytes);
 
@@ -117,16 +117,12 @@ fn offline_save_status_exile_and_rewind_leave_original_untouched() {
     assert_eq!(exiled_path.parent(), save_path.parent());
     assert_ne!(exiled_path, save_path);
     assert_eq!(std::fs::read(&save_path).unwrap(), original_bytes);
+    let exiled_bytes = std::fs::read(&exiled_path).unwrap();
 
     let exiled_replay = ReplayFile::load(&exiled_path, &CARDS).expect("load exiled replay");
-    let (_, exiled_view) = Game::from_replay_with_combos(
-        &CARDS,
-        &exiled_replay,
-        SessionId(2),
-        Budget::DEFAULT,
-        COMBOS,
-    )
-    .expect("exiled replay replays to end");
+    let (_, exiled_view) =
+        Game::replay_exactly_with_combos(&CARDS, &exiled_replay, SessionId(2), COMBOS)
+            .expect("exiled replay replays to end");
     let exiled_obj = exiled_view
         .objects
         .iter()
@@ -145,18 +141,14 @@ fn offline_save_status_exile_and_rewind_leave_original_untouched() {
     let rewound_path = rewind.saved.expect("rewind writes edited save");
     assert_eq!(rewound_path.parent(), save_path.parent());
     assert_ne!(rewound_path, save_path);
+    assert_ne!(rewound_path, exiled_path);
     assert_eq!(std::fs::read(&save_path).unwrap(), original_bytes);
+    assert_eq!(std::fs::read(&exiled_path).unwrap(), exiled_bytes);
 
     let rewound_replay = ReplayFile::load(&rewound_path, &CARDS).expect("load rewound replay");
     assert_eq!(rewound_replay.human_answer_count(), original_answers - 1);
-    Game::from_replay_with_combos(
-        &CARDS,
-        &rewound_replay,
-        SessionId(3),
-        Budget::DEFAULT,
-        COMBOS,
-    )
-    .expect("rewound replay replays to end");
+    Game::replay_exactly_with_combos(&CARDS, &rewound_replay, SessionId(3), COMBOS)
+        .expect("rewound replay replays to end");
 
     let _ = std::fs::remove_dir_all(&dir);
 }
