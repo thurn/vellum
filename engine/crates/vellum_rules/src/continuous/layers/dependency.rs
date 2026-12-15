@@ -82,6 +82,7 @@ pub(super) fn apply_ordered<L: Layout>(
     segment: &[Apply<L>],
     begun: &mut Carried<L>,
     trials: &mut u64,
+    trace: &mut impl super::Trace<L>,
 ) -> Result<(), Full> {
     let mut applied = Ok(());
     // The effects still to apply, by their place in `segment`, which is timestamp order. A
@@ -114,7 +115,7 @@ pub(super) fn apply_ordered<L: Layout>(
             })
             .unwrap_or(0);
         let a = segment[pending.remove(next)];
-        applied = applied.and(apply_one(s, t, &a, begun));
+        applied = applied.and(apply_one(s, t, &a, begun, trace));
     }
     applied
 }

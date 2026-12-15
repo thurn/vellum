@@ -6303,6 +6303,7 @@ name = "vellum_rules"
 version = "0.1.0"
 dependencies = [
  "vellum_card",
+ "vellum_cards",
  "vellum_kernel",
  "vellum_workspace_hack",
 ]

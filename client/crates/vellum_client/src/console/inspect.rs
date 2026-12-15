@@ -3,11 +3,11 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
-use std::time::Duration;
 
-use vellum_console::{Line, ParsedArg, ParsedCommand, Registry, Reply, Span, TokenClass};
+use vellum_console::{Line, ParsedArg, ParsedCommand, Registry, Reply};
 use vellum_engine::ids::SlotId;
 use vellum_engine::{GameTable, Layout, Seat, State, Zone, ZoneKey};
+use vellum_session::console::{finish_reply, header_lines};
 use vellum_session::format::{format_board, object_name, permanent};
 use vellum_session::protocol::{ObjectView, PlayerState, PlayerView, ZoneName};
 use vellum_session::{InspectSnapshot, InspectState};
@@ -29,45 +29,6 @@ pub(super) fn register(registry: &mut Registry<ConsoleContext>) {
     registry.set_runner("find", find);
     registry.set_runner("check", check);
     registry.set_runner("diff", diff);
-}
-
-fn format_age(age: Duration) -> String {
-    let ms = age.as_millis();
-    if ms < 1_000 {
-        format!("{ms}ms")
-    } else if ms < 60_000 {
-        format!("{}s", age.as_secs())
-    } else {
-        format!("{}m {}s", age.as_secs() / 60, age.as_secs() % 60)
-    }
-}
-
-fn header_lines(snap: &InspectSnapshot) -> Vec<Line> {
-    let mut lines = vec![Line::from_spans(vec![Span::new(
-        TokenClass::Ghost,
-        format!(
-            "state at decision {}, {} ago",
-            snap.decision_index,
-            format_age(snap.age())
-        ),
-    )])];
-    if let Some(note) = &snap.checkpoint_note {
-        lines.push(Line::from_spans(vec![Span::new(
-            TokenClass::Error,
-            note.clone(),
-        )]));
-    }
-    lines
-}
-
-fn finish_reply(mut lines: Vec<Line>, showed_hidden: bool) -> Reply {
-    if showed_hidden {
-        lines.push(Line::from_spans(vec![Span::new(
-            TokenClass::Ghost,
-            "(shows hidden information)",
-        )]));
-    }
-    Reply::ok(lines)
 }
 
 fn seat_label(seat: Seat, human: Seat) -> String {

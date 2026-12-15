@@ -59,6 +59,14 @@ pub use vellum_rules::{
     refusal, saga_chapters, target_takes, view, wins_instead_of_drawing,
 };
 
+/// Read-only queries for an omniscient snapshot.
+pub mod inspect {
+    pub use vellum_rules::casting::{Action, Failure, why};
+    pub use vellum_rules::continuous::layers::inspect::{
+        AppliedLayer, Change, Characteristic, LayerReport, Source, object_layers,
+    };
+}
+
 /// The engine's decision operations for the [`Small`] layout.
 pub mod small {
     use super::{Answers, Choice, GameTable, Scratch, Small, State, Step};

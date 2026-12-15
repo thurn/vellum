@@ -224,12 +224,10 @@ pub(crate) fn priority_decision<L: Layout>(
         unreachable!("built with options");
     };
     list.push(Opt::Pass)?;
-    if turn::land_play_timing(s, player) {
-        if t.changes_land_plays() {
-            land_options_with_rule_changes(s, t, player, list)?;
-        } else if s.player(player).lands_played() < t.format().lands_each_turn() {
-            land_options(s, t, player, Bitboard::EMPTY, list)?;
-        }
+    if let Ok(lands) = playable_lands(s, t, player) {
+        Candidates::<L>::extend_options(list, collapse(s, lands), |out, slot| {
+            out.push(Opt::PlayLand(slot))
+        })?;
     }
     casting::priority_options(s, t, player, list)?;
     mana::instant_options(s, t, player, list)?;
@@ -243,44 +241,49 @@ pub(crate) fn priority_decision<L: Layout>(
     Ok(d)
 }
 
-/// Adds land options after applying any rules that change how many lands can be played or
-/// where they can come from. A game with neither rule uses the format's land limit directly.
-#[cold]
-#[inline(never)]
-fn land_options_with_rule_changes<L: Layout>(
+/// The lands available before interchangeable cards are collapsed. See [CR 305.1]:
+/// "A player who has priority may play a land card from their hand during a main phase
+/// of their turn when the stack is empty."
+///
+/// [CR 305.1]: https://yawgatog.com/resources/magic-rules/#R3051
+#[inline]
+pub(crate) fn playable_lands<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
-    out: &mut L::Queue<Opt<L>, OPTIONS>,
-) -> Result<(), Full> {
-    if land_plays::land_plays_left(s, t, player) == 0 {
-        return Ok(());
+) -> Result<Bitboard<L::Slot>, Refusal<L>> {
+    if !turn::land_play_timing(s, player) {
+        return Err(Refusal::Timing { by: None });
     }
-    let elsewhere = if t.rules_of(RuleKind::PlayLandsFrom).is_empty() {
+    let elsewhere = if t.changes_land_plays() {
+        other_lands(s, t, player)?
+    } else if s.player(player).lands_played() < t.format().lands_each_turn() {
         Bitboard::EMPTY
     } else {
-        rule_lands(s, t, player)
+        return Err(Refusal::LandPlayed);
     };
-    land_options(s, t, player, elsewhere, out)
-}
-
-/// Adds the land plays from hand, exile under a permission, and the supplied lands a rule
-/// change lets the player play from their graveyard or the top of their library.
-#[inline]
-fn land_options<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    elsewhere: Bitboard<L::Slot>,
-    out: &mut L::Queue<Opt<L>, OPTIONS>,
-) -> Result<(), Full> {
     let mut lands =
         turn::hand(s, player).filter(|slot| land_face(s, t, slot).is_some()) | elsewhere;
     if s.cast_permissions().next().is_some() {
         lands |= permitted_lands(s, t, player);
     }
-    Candidates::<L>::extend_options(out, collapse(s, lands), |out, slot| {
-        out.push(Opt::PlayLand(slot))
+    Ok(lands)
+}
+
+#[cold]
+#[inline(never)]
+fn other_lands<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> Result<Bitboard<L::Slot>, Refusal<L>> {
+    if land_plays::land_plays_left(s, t, player) == 0 {
+        return Err(Refusal::LandPlayed);
+    }
+    Ok(if t.rules_of(RuleKind::PlayLandsFrom).is_empty() {
+        Bitboard::EMPTY
+    } else {
+        rule_lands(s, t, player)
     })
 }
 

@@ -7,6 +7,8 @@
 
 mod complete;
 mod game_commands;
+mod inspect;
+pub use inspect::{finish_reply, header_lines};
 mod surgery;
 
 pub use complete::{ViewOnlyContext, collect_hidden_objects};
@@ -21,6 +23,11 @@ use crate::{Game, ReplayFile, Rewind};
 pub trait ConsoleGameHost {
     /// Whether a live game or offline save is currently available.
     fn has_game(&self) -> bool;
+
+    /// Live hosts read the published snapshot. An offline game can capture one directly.
+    fn snapshot(&mut self) -> Result<std::sync::Arc<crate::InspectSnapshot>, Reply> {
+        self.read_game(|game| std::sync::Arc::new(game.inspect_snapshot_now()))
+    }
 
     /// Returns the current [`PlayerView`], or a console error reply if none is available.
     fn current_view(&mut self) -> Result<PlayerView, Reply>;
@@ -60,4 +67,5 @@ pub trait ConsoleGameHost {
 pub fn register_game_commands<C: ConsoleGameHost + 'static>(registry: &mut Registry<C>) {
     game_commands::register(registry);
     surgery::register(registry);
+    inspect::register(registry);
 }

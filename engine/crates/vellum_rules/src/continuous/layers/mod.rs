@@ -11,6 +11,7 @@ mod dependency;
 mod emblems;
 pub mod entering;
 mod granted;
+pub mod inspect;
 mod key;
 mod merged;
 mod other_zones;
@@ -20,6 +21,7 @@ mod text;
 mod together;
 
 use applying::Applying;
+use inspect::{Stage, Trace};
 use key::{Apply, Target};
 use text::reader;
 
@@ -85,7 +87,7 @@ pub(crate) fn refresh_stale<L: Layout>(
 ) -> Result<(), Full> {
     debug_assert!(s.is_derived_stale());
     sink.work.layer_recomputes += 1;
-    recompute(s, t, &mut sink.work.dependency_trials)
+    recompute(s, t, &mut sink.work.dependency_trials, &mut ())
 }
 
 /// [`refresh`], for a tool that changed a state through the board door
@@ -147,14 +149,19 @@ pub(crate) fn over_or_refreshed<L: Layout>(
 // there the recompute's saving and restoring of registers runs on every call (1.6% of the
 // count gate's instructions when it was).
 #[inline(never)]
-fn recompute<L: Layout>(s: &mut State<L>, t: &GameTable, trials: &mut u64) -> Result<(), Full> {
+fn recompute<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    trials: &mut u64,
+    trace: &mut impl Trace<L>,
+) -> Result<(), Full> {
     let Some(mut s) = s.rederive() else {
         return Ok(());
     };
     let mut granted: Granted<L> = None;
     let mut passes = 1;
     let (listed, applied) = loop {
-        let (listed, applied) = apply_layers(&mut s, t, granted.as_ref(), trials);
+        let (listed, applied) = apply_layers(&mut s, t, granted.as_ref(), trials, trace);
         if passes == PASSES || !t.can(Capability::GrantsLayerEffect) {
             break (listed, applied);
         }
@@ -259,6 +266,7 @@ fn apply_layers<L: Layout>(
     t: &GameTable,
     granted: Option<&<L as Layout>::Queue<GrantedTo<L>, 8>>,
     trials: &mut u64,
+    trace: &mut impl Trace<L>,
 ) -> (Result<(), Full>, Applied<L>) {
     // Made at the first effect that applies: most recomputes have none, and the list is big.
     let mut list: Option<Applying<L>> = None;
@@ -343,6 +351,7 @@ fn apply_layers<L: Layout>(
             listed = listed.and(list_static(s, t, &mut list, on, ability, spec));
         }
     }
+    trace.record(s, Stage::Base);
     listed = listed.and(list_off_faces(s, t, &mut list, granted));
     if t.can(Capability::DesignatedAbilities) {
         match crate::objects::designation::withhold(s, t) {
@@ -352,11 +361,13 @@ fn apply_layers<L: Layout>(
             }
             Err(full) => listed = Err(full),
         }
+        trace.record(s, Stage::Designation);
     }
     // Layer 3 for the type lines, after every permanent's layer 1 values: nothing listed
     // above reads them (`apply::holds_from_base`).
     let text = if s.changes_text() {
         let (text, full) = text::type_lines(s, t);
+        trace.record(s, Stage::Text);
         listed = listed.and(full);
         text
     } else {
@@ -380,9 +391,10 @@ fn apply_layers<L: Layout>(
             let split = (list.as_slice()).partition_point(|a| a.layer <= Layer::PtModifying);
             let (to_7c, after) = list.as_slice().split_at(split);
             let mut begun = None;
-            let first = apply_in_order(s, t, to_7c, &mut begun, trials);
+            let first = apply_in_order(s, t, to_7c, &mut begun, trials, trace);
             let counters_res = apply::counters(s);
-            let second = apply_in_order(s, t, after, &mut begun, trials);
+            trace.record(s, Stage::Counters);
+            let second = apply_in_order(s, t, after, &mut begun, trials, trace);
             listed = listed.and(first).and(counters_res).and(second);
             for a in list.iter() {
                 let removes_abilities = a.change.removes_abilities();
@@ -392,7 +404,10 @@ fn apply_layers<L: Layout>(
                 applied.protection |= matches!(a.change, LayerChange::AddProtection(_));
             }
         }
-        None if has_pt_counters => listed = listed.and(apply::counters(s)),
+        None if has_pt_counters => {
+            listed = listed.and(apply::counters(s));
+            trace.record(s, Stage::Counters);
+        }
         None => {}
     }
     let applying = list.as_ref().map_or(&[][..], |l| l.as_slice());
@@ -459,6 +474,7 @@ fn apply_in_order<L: Layout>(
     list: &[Apply<L>],
     begun: &mut Option<L::Queue<Begun<L>, 32>>,
     trials: &mut u64,
+    trace: &mut impl Trace<L>,
 ) -> Result<(), Full> {
     let mut applied = Ok(());
     let mut head = 0;
@@ -467,10 +483,12 @@ fn apply_in_order<L: Layout>(
         let end = head + list[head..].partition_point(|a| a.layer == layer);
         let segment = &list[head..end];
         if segment.len() > 1 && dependency::may_depend(s, t, segment) {
-            applied = applied.and(dependency::apply_ordered(s, t, segment, begun, trials));
+            applied = applied.and(dependency::apply_ordered(
+                s, t, segment, begun, trials, trace,
+            ));
         } else {
             for a in segment {
-                applied = applied.and(apply_one(s, t, a, begun));
+                applied = applied.and(apply_one(s, t, a, begun, trace));
             }
         }
         head = end;
@@ -486,6 +504,7 @@ fn apply_one<L: Layout>(
     t: &GameTable,
     a: &Apply<L>,
     begun: &mut Option<L::Queue<Begun<L>, 32>>,
+    trace: &mut impl Trace<L>,
 ) -> Result<(), Full> {
     let members = members(s, t, a, begun.as_ref());
     let mut applied = Ok(());
@@ -504,7 +523,7 @@ fn apply_one<L: Layout>(
         return applied;
     };
     let by = reader(s, a);
-    applied.and(apply::apply_to_members(
+    let result = applied.and(apply::apply_to_members(
         s,
         t,
         members,
@@ -512,7 +531,9 @@ fn apply_one<L: Layout>(
         a.change,
         by,
         granted::granter(s, a),
-    ))
+    ));
+    trace.record(s, Stage::Effect(a));
+    result
 }
 
 /// The permanents `a` applies to now, or none if it does not apply. A static ability's

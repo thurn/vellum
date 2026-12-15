@@ -17,6 +17,10 @@ impl ConsoleGameHost for ConsoleContext {
             || self.offline_save().is_some()
     }
 
+    fn snapshot(&mut self) -> Result<std::sync::Arc<vellum_session::InspectSnapshot>, Reply> {
+        self.inspect_snapshot()
+    }
+
     fn current_view(&mut self) -> Result<PlayerView, Reply> {
         if let Some(sessions) = self.sessions()
             && sessions.status().session.is_some()

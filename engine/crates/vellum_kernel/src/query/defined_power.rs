@@ -40,7 +40,7 @@ impl<L: Layout> State<L> {
     #[inline]
     pub(crate) fn pt_elsewhere(&self, t: &GameTable, slot: L::Slot) -> (L::Pt, L::Pt) {
         if t.can(Capability::DefinesPt) {
-            self.defined_pt(t, slot)
+            self.trace_pt(t, slot, |_, _, _| {})
         } else {
             let (power, toughness) = self.copiable_pt(t, slot);
             (L::Pt::from(power), L::Pt::from(toughness))
@@ -51,7 +51,12 @@ impl<L: Layout> State<L> {
     /// game comes here only with such a card in it.
     #[cold]
     #[inline(never)]
-    fn defined_pt(&self, t: &GameTable, slot: L::Slot) -> (L::Pt, L::Pt) {
+    pub fn trace_pt(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        mut record: impl FnMut(vellum_card::Layer, L::Pt, L::Pt),
+    ) -> (L::Pt, L::Pt) {
         let (power, toughness) = self.copiable_pt(t, slot);
         let (mut power, mut toughness) = (L::Pt::from(power), L::Pt::from(toughness));
         let values = self.copiable(slot);
@@ -89,6 +94,7 @@ impl<L: Layout> State<L> {
                         if let Some(tough) = tough {
                             toughness = number(tough);
                         }
+                        record(vellum_card::Layer::PtDefining, power, toughness);
                     }
                     Modification::Control
                     | Modification::AddTypes(_)
@@ -135,6 +141,7 @@ impl<L: Layout> State<L> {
             for modification in super::zone_characteristics::self_static_parts(values, t) {
                 if let Modification::SetBasePt(p, tough) = modification {
                     (power, toughness) = (base(p), base(tough));
+                    record(vellum_card::Layer::PtSetting, power, toughness);
                 }
             }
         }

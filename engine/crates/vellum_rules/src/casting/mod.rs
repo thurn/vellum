@@ -57,7 +57,8 @@ pub use costs::{
     cost_being_cast, cost_in_hand,
 };
 pub use legal::{
-    castable_from_graveyard, miracle_payable, payable_responses, phyrexian_least_life, pointless,
+    Action, Failure, castable_from_graveyard, miracle_payable, payable_responses,
+    phyrexian_least_life, pointless, why,
 };
 pub(crate) use legal::{priority_options, refusal};
 pub use parts::mana_before_parts;

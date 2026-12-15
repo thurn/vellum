@@ -124,13 +124,27 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub(crate) fn elsewhere(&self, t: &GameTable, slot: L::Slot) -> SoFar {
+        self.trace_elsewhere(t, slot, |_, _, _| {})
+    }
+
+    /// Reads the same characteristics as a query outside the battlefield. Inspection
+    /// records the values after each applicable effect (see CR 613.1). A missing
+    /// source means the card's own characteristics or static abilities.
+    pub fn trace_elsewhere(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        mut record: impl FnMut(Option<Reach<L>>, Option<Layer>, SoFar),
+    ) -> SoFar {
         if self.exiled_face_down(slot) {
-            return SoFar {
+            let empty = SoFar {
                 types: Types::NONE,
                 supertypes: Supertypes::NONE,
                 subtypes: GameSubtypes::NONE,
                 colors: Colors::NONE,
             };
+            record(None, None, empty);
+            return empty;
         }
         let what = self.copiable(slot);
         let mut so_far = SoFar {
@@ -139,9 +153,11 @@ impl<L: Layout> State<L> {
             subtypes: what.subtypes(t),
             colors: what.base_colors(t),
         };
+        record(None, None, so_far);
         let self_static = what.facts(t).has_off_battlefield_static();
         if self_static {
             self.apply_self_static_types(t, slot, what, &mut so_far);
+            record(None, Some(Layer::Type), so_far);
         }
         let mut colors_pending = self_static || t.can(Capability::DefinesColor);
         for &reach in self.elsewhere.iter() {
@@ -150,6 +166,7 @@ impl<L: Layout> State<L> {
             };
             if colors_pending && change.layer() >= Layer::Color {
                 so_far.colors = self.colors_without_reach(t, slot);
+                record(None, Some(Layer::Color), so_far);
                 colors_pending = false;
             }
             // Escape and retrace are abilities, read by `escape_from` and `retrace_from`: no
@@ -162,10 +179,12 @@ impl<L: Layout> State<L> {
             let words = self.words_of(reach.source);
             if crate::filter::passes_so_far(&filter, self, t, slot, you, &words, &so_far) {
                 apply(t, &mut so_far, change);
+                record(Some(reach), Some(change.layer()), so_far);
             }
         }
         if colors_pending {
             so_far.colors = self.colors_without_reach(t, slot);
+            record(None, Some(Layer::Color), so_far);
         }
         so_far
     }

@@ -100,6 +100,7 @@ pub(super) fn options<L: Layout, const TARGETS: bool>(
                 From::Priority,
                 ways.increase,
                 true,
+                || {},
             )
             .is_none()
         {
@@ -128,6 +129,7 @@ pub(super) fn refusal<L: Layout, const TARGETS: bool>(
     face: &'static Face,
     ways: Ways,
     in_own_hand: bool,
+    prohibited: &mut bool,
 ) -> Option<Refusal<L>> {
     let player = now.player;
     let mut most = Some(Refusal::Timing { by: None });
@@ -150,6 +152,7 @@ pub(super) fn refusal<L: Layout, const TARGETS: bool>(
             From::Priority,
             ways.increase,
             true,
+            || *prohibited = true,
         );
         // One cast that may be made is no refusal.
         super::keep_furthest(&mut most, refused?);

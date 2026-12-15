@@ -59,6 +59,7 @@ pub(super) fn refusal<L: Layout>(
     t: &GameTable,
     now: &Situation<L>,
     slot: L::Slot,
+    prohibited: &mut bool,
 ) -> Result<Option<Refusal<L>>, Full> {
     let mut most = None;
     for costs in option_sets::<false>(
@@ -67,7 +68,17 @@ pub(super) fn refusal<L: Layout>(
         || false,
         |condition| crate::interpret::holds_for(s, t, slot, now.player, condition),
     ) {
-        let Some(reason) = refused(s, t, now, slot, FaceIx::BACK, costs, From::Priority, 0) else {
+        let Some(reason) = super::refusal::checked(
+            s,
+            t,
+            now,
+            slot,
+            FaceIx::BACK,
+            costs,
+            From::Priority,
+            0,
+            || *prohibited = true,
+        ) else {
             return Ok(None);
         };
         keep_furthest(&mut most, reason);

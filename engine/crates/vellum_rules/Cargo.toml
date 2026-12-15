@@ -14,6 +14,8 @@ vellum_card = { path = "../vellum_card" }
 vellum_kernel = { path = "../vellum_kernel" }
 
 [dev-dependencies]
+# Exercise inspection against real cards in place of test-only definitions.
+vellum_cards = { path = "../vellum_cards", features = ["scenarios"] }
 # Every shared dependency with the whole workspace's features, so that a build of this
 # package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
 vellum_workspace_hack = { path = "../vellum_workspace_hack" }

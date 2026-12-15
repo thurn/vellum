@@ -3,8 +3,7 @@
 //!
 //! Implements: none. Reruns the checks of the casting rules (CR 601.3) to name the one a card fails.
 
-use crate::bitboard::Bitboard;
-use crate::card::{Face, FaceIx, ObjectAbility, Types};
+use crate::card::{Castings, Face, FaceIx, ObjectAbility, Types};
 use crate::continuous::rule_change;
 use crate::decision::Refusal;
 use crate::fixed::Full;
@@ -18,7 +17,7 @@ use super::super::start;
 use super::super::timing::instant_speed;
 use super::activation::activatable;
 use super::ways::{Ways, free_as_instant, free_by_rule};
-use super::{Situation, preparation, refused, special, window};
+use super::{Situation, preparation, refused_on_face, special, window};
 
 /// Keeps in `most` whichever of it and `r` got further through [`refused`]'s checks, which
 /// run in the order of `progress`.
@@ -44,10 +43,6 @@ pub(super) fn keep_furthest<L: Layout>(most: &mut Option<Refusal<L>>, r: Refusal
 /// may not play it as a land, if that passes as many. None if one way is legal, if they may
 /// activate one of its abilities where it lies (cycling from a hand), or if the card has no
 /// face to cast and `land` is none.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads each face the card may be cast as"
-)]
 pub(crate) fn refusal<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -59,9 +54,25 @@ pub(crate) fn refusal<L: Layout>(
     if activates_now(s, t, &now, slot) {
         return Ok(None);
     }
+    cast(s, t, &now, slot, land, &mut false)
+}
+
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads each face the card may be cast as"
+)]
+pub(super) fn cast<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L>,
+    slot: L::Slot,
+    land: Option<Refusal<L>>,
+    prohibited: &mut bool,
+) -> Result<Option<Refusal<L>>, Full> {
+    let player = now.player;
     let Some(def) = s.card_def(t, slot) else {
         return if s.prepare_spells_for(player).contains(slot) {
-            preparation::refusal(s, t, &now, slot)
+            preparation::refusal(s, t, now, slot, prohibited)
         } else {
             Ok(land)
         };
@@ -77,8 +88,21 @@ pub(crate) fn refusal<L: Layout>(
     let ways = Ways::of(s, t, player, slot, From::Priority);
     let in_own_hand = zone == Zone::Hand && s.object(slot).owner() == Some(player);
     let mut most = land;
+    let check = |face, costs, from, increase, banned: &mut bool| {
+        checked(s, t, now, slot, face, costs, from, increase, || {
+            *banned = true;
+        })
+    };
     for f in def.face_ixs() {
         let face = def.face(f);
+        if !face.playable() && ways.printed_graveyard && face.casts_disturbed() {
+            for costs in super::ways::disturbed(ways).graveyard_sets(face) {
+                let Some(r) = check(f, costs, From::Priority, 0, prohibited) else {
+                    return Ok(None);
+                };
+                keep_furthest(&mut most, r);
+            }
+        }
         if !face.playable() || face.types.intersects(Types::LAND) {
             continue;
         }
@@ -95,20 +119,20 @@ pub(crate) fn refusal<L: Layout>(
                 keep_furthest(&mut most, Refusal::Timing { by: None });
                 continue;
             }
-            let Some(r) = refused(s, t, &now, slot, f, costs, from, increase) else {
+            let Some(r) = check(f, costs, from, increase, prohibited) else {
                 return Ok(None);
             };
             keep_furthest(&mut most, r);
         }
         if ways.foretold() {
-            match foretold_refusal(s, t, &now, slot, f, face, ways, from) {
+            match foretold_refusal(s, t, now, slot, f, face, ways, from, prohibited) {
                 None => return Ok(None),
                 Some(r) => keep_furthest(&mut most, r),
             }
         }
         // Sneak's casts, in its caster's declare blockers step (see CR 702.190a).
         if window::open(s, t, player) && ways.plain && !ways.alternative {
-            match window::refusal(s, t, &now, slot, f, face, ways, in_own_hand) {
+            match window::refusal(s, t, now, slot, f, face, ways, in_own_hand, prohibited) {
                 None => return Ok(None),
                 Some(r) => keep_furthest(&mut most, r),
             }
@@ -123,7 +147,7 @@ pub(crate) fn refusal<L: Layout>(
                     continue;
                 }
                 let free = from.without_paying();
-                let Some(r) = refused(s, t, &now, slot, f, costs, free, ways.increase) else {
+                let Some(r) = check(f, costs, free, ways.increase, prohibited) else {
                     return Ok(None);
                 };
                 keep_furthest(&mut most, r);
@@ -132,29 +156,82 @@ pub(crate) fn refusal<L: Layout>(
     }
     for (face, costs) in special::casts(s, t, player, slot, def, ways) {
         let from = ways.from(From::Priority);
-        let Some(r) = refused(s, t, &now, slot, face, costs, from, ways.increase) else {
+        let Some(r) = check(face, costs, from, ways.increase, prohibited) else {
             return Ok(None);
         };
         keep_furthest(&mut most, r);
     }
-    // Only sorcery speed, where a face could be cast at instant speed but for the limit.
     if most == Some(Refusal::Timing { by: None }) {
-        let instant = (def.face_ixs().map(|f| def.face(f))).find(|face| {
-            face.playable()
-                && super::cast_condition_holds(s, t, player, slot, face)
-                && (instant_speed(s, t, face, player)
-                    || (ways.may_be_free() && free_as_instant(s, t, player, slot, face)))
-        });
-        if let Some(face) = instant {
-            let limit = RuleKind::CastOnlyAsSorcery;
-            most = Some(Refusal::Timing {
-                by: rule_change::maker(s, t, limit, player, face)
-                    .and_then(|slot| s.permanent_at(slot)),
-            });
-        }
+        most = Some(timing_refusal(s, t, player, slot, ways, def));
     }
     now.complete()?;
     Ok(most)
+}
+
+/// Names the source of a sorcery-speed restriction only when the card could
+/// otherwise be cast at instant speed.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "checks each castable face for instant speed"
+)]
+fn timing_refusal<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ways: Ways,
+    def: &crate::card::CardDef,
+) -> Refusal<L> {
+    let instant = def.face_ixs().map(|f| def.face(f)).find(|face| {
+        face.playable()
+            && super::cast_condition_holds(s, t, player, slot, face)
+            && (instant_speed(s, t, face, player)
+                || (ways.may_be_free() && free_as_instant(s, t, player, slot, face)))
+    });
+    let by = instant.and_then(|face| {
+        rule_change::maker(s, t, RuleKind::CastOnlyAsSorcery, player, face)
+            .and_then(|slot| s.permanent_at(slot))
+    });
+    Refusal::Timing { by }
+}
+
+/// Checks whether the proposed face may be cast with these casting options.
+#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+pub(super) fn checked<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+    face_index: FaceIx,
+    costs: Castings,
+    from: From,
+    increase: u8,
+    prohibited: impl FnOnce(),
+) -> Option<Refusal<L>> {
+    let face = s.copiable(slot).turned(t, face_index).face(t);
+    // The free cost and its flash permission must come from the same rule (see CR 118.9a).
+    let timing_checked = from == From::PriorityFree
+        && costs.is_free()
+        && !face.types.intersects(Types::LAND)
+        && free_as_instant(s, t, now.player, slot, face)
+        && !rule_change::cast_only_as_sorcery(s, t, now.player, face);
+    refused_on_face(
+        s,
+        t,
+        now,
+        slot,
+        face_index,
+        face,
+        costs,
+        from,
+        increase,
+        timing_checked,
+        prohibited,
+    )
 }
 
 /// Whether the priority holder may activate one of the abilities of the object in `slot` now,
@@ -171,11 +248,7 @@ fn activates_now<L: Layout>(
     if !facts.activates() {
         return false;
     }
-    let prohibited = rule_change::prohibitions(s, t, now.player);
-    if !prohibited.is_empty()
-        && rule_change::unprohibited(s, t, prohibited, now.player, Bitboard::single(slot))
-            .is_empty()
-    {
+    if super::activation::prohibited(s, t, now.player, slot) {
         return false;
     }
     let lost = !s.has_every_ability(slot);
@@ -198,6 +271,7 @@ fn foretold_refusal<L: Layout, const TARGETS: bool>(
     face: &Face,
     ways: Ways,
     from: From,
+    prohibited: &mut bool,
 ) -> Option<Refusal<L>> {
     let player = now.player;
     let mut most = Some(Refusal::Timing { by: None });
@@ -209,7 +283,9 @@ fn foretold_refusal<L: Layout, const TARGETS: bool>(
     }) {
         keep_furthest(
             &mut most,
-            refused(s, t, now, slot, f, costs, from, ways.increase)?,
+            checked(s, t, now, slot, f, costs, from, ways.increase, || {
+                *prohibited = true;
+            })?,
         );
     }
     most

@@ -118,7 +118,7 @@ fn resolve_object_slot(
     )
 }
 
-fn resolve_object_in_state<L: Layout>(
+pub(super) fn resolve_object_in_state<L: Layout>(
     state: &State<L>,
     table: &GameTable,
     view: &PlayerView,
@@ -134,7 +134,7 @@ fn resolve_object_in_state<L: Layout>(
             candidates.push((obj.slot, name.clone()));
         }
     }
-    if filter == ObjectFilter::Editable {
+    if matches!(filter, ObjectFilter::Editable | ObjectFilter::Any) {
         for hidden in collect_hidden_objects(state, table, view) {
             if !candidates.iter().any(|(slot, _)| *slot == hidden.slot) {
                 candidates.push((hidden.slot, hidden.name));
@@ -158,8 +158,14 @@ fn resolve_object_in_state<L: Layout>(
             .ok_or_else(|| format!("no object '{name}#{index}'"))?,
     };
 
-    let slot = find_slot_by_id(state, matched.0)
-        .ok_or_else(|| format!("object @{} is no longer in the game", matched.0.0))?;
+    let slot = if filter == ObjectFilter::Any {
+        L::Slot::from_num(matched.0.0)
+            .filter(|&s| state.object(s).zone() != Zone::Nowhere)
+            .and_then(SlotId::to)
+    } else {
+        find_slot_by_id(state, matched.0)
+    }
+    .ok_or_else(|| format!("object @{} is no longer in the game", matched.0.0))?;
     Ok((slot, matched.1))
 }
 

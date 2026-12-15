@@ -40,7 +40,9 @@ mod refusal;
 pub(super) mod special;
 pub(crate) mod split_second;
 mod ways;
+mod why;
 mod window;
+pub use why::{Action, Failure, why};
 
 use activation::activation_options;
 pub use activation::pointless;
@@ -145,10 +147,6 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
 
 /// Checks whether the proposed face may be cast with these casting options.
 #[allow(clippy::too_many_arguments)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the face being cast (see CR 709.3b)"
-)]
 fn refused<L: Layout, const TARGETS: bool>(
     s: &State<L>,
     t: &GameTable,
@@ -159,25 +157,7 @@ fn refused<L: Layout, const TARGETS: bool>(
     from: From,
     increase: u8,
 ) -> Option<Refusal<L>> {
-    let face = s.copiable(slot).turned(t, face_index).face(t);
-    // The free cost and its flash permission must come from the same rule (see CR 118.9a).
-    let timing_checked = from == From::PriorityFree
-        && costs.is_free()
-        && !face.types.intersects(Types::LAND)
-        && ways::free_as_instant(s, t, now.player, slot, face)
-        && !rule_change::cast_only_as_sorcery(s, t, now.player, face);
-    refused_on_face(
-        s,
-        t,
-        now,
-        slot,
-        face_index,
-        face,
-        costs,
-        from,
-        increase,
-        timing_checked,
-    )
+    refusal::checked(s, t, now, slot, face_index, costs, from, increase, || {})
 }
 
 /// Why `player` may not cast the card in `slot` with this face and these casting options:
@@ -209,14 +189,17 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     from: From,
     increase: u8,
     timing_checked: bool,
+    prohibited: impl FnOnce(),
 ) -> Option<Refusal<L>> {
     let player = now.player;
     // A rule change that prohibits the cast (CR 601.3 above) is told as a timing refusal.
     let spell = || s.copiable(slot).turned(t, face_index);
     let min_x = || u64::from(x_range_start(face, costs, from.free()).unwrap_or(0));
-    if (!timing_checked && !in_time(s, t, now, face, from))
-        || prohibits_cast(s, t, player, slot, spell, face, min_x, &now.probe)
-    {
+    if !timing_checked && !in_time(s, t, now, face, from) {
+        return Some(Refusal::Timing { by: None });
+    }
+    if prohibits_cast(s, t, player, slot, spell, face, min_x, &now.probe) {
+        prohibited();
         return Some(Refusal::Timing { by: None });
     }
     // Share one capability test for both restrictions on the face. A permission
@@ -407,10 +390,8 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
         let timing_checked =
             !special && def.faces.len() == 1 && (!(free_rule || sneak) || timely.contains(slot));
         let from = ways.from(from);
-        let in_own_hand = || {
-            let object = s.object(slot);
-            object.zone() == Zone::Hand && object.owner() == Some(player)
-        };
+        let in_own_hand =
+            || s.object(slot).zone() == Zone::Hand && s.object(slot).owner() == Some(player);
         for f in def.face_ixs() {
             let face = def.face(f);
             if !face.playable() || SEARCH && !face.permits_cast_while_searching() {
@@ -444,6 +425,7 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
                             from,
                             ways.increase,
                             timing_checked,
+                            || {},
                         )
                         .is_none()
                     {

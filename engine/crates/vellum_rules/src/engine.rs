@@ -35,7 +35,7 @@ pub use crate::decision::interchangeable;
 pub(crate) use crate::decision::{collapse, collapse_in_order};
 pub use questions::decision;
 pub use questions::refusal;
-pub(crate) use questions::{controlled, land_face, priority_decision};
+pub(crate) use questions::{controlled, land_face, playable_lands, priority_decision};
 use questions::{only_idle, perform_machine};
 
 /// The position a player sees the open decision in. That is the state itself, except while

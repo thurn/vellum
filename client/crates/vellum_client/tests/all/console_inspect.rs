@@ -357,3 +357,35 @@ fn inspect_panicking_save_shows_last_checkpoint() {
     offline.close();
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn console_inspects_objects_and_actions_from_the_same_snapshot() {
+    let sync = SyncSession::new("legacy-jeskai-control", "random", 7).expect("start game");
+    let service = ConsoleService::for_sessions(sync.sessions(), sync.inbox(), None);
+    let found = service.run("find Island").to_plain_text();
+    let id = found
+        .lines()
+        .find(|line| line.contains("Island [Library"))
+        .and_then(|line| line.split_whitespace().next())
+        .expect("an Island in a library");
+    for (cmd, expected) in [("object", "printed"), ("why", "play land")] {
+        let reply = service.run(&format!("{cmd} {id}"));
+        let text = reply.to_plain_text();
+        assert!(reply.ok, "{text}");
+        assert!(
+            text.starts_with("state at decision") && text.contains("ago"),
+            "{text}"
+        );
+        assert!(text.contains("Island") && text.contains(expected), "{text}");
+        assert!(text.ends_with("(shows hidden information)"), "{text}");
+    }
+    let by_name = service.run("object Island#2");
+    assert!(
+        by_name.ok && by_name.to_plain_text().contains("current"),
+        "{}",
+        by_name.to_plain_text()
+    );
+    let missing = service.run("why @65535");
+    assert!(!missing.ok && missing.to_plain_text().contains("no object"));
+    service.close();
+}

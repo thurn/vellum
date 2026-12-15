@@ -25,7 +25,7 @@ use super::super::parts;
 use super::super::targets::{Itself, targetable_through};
 use super::super::timing::{activated, sorcery_timing};
 use super::others::{ActivationRows, activation_rows, granted, has_others, has_others_derived};
-use super::{Situation, split_second};
+use super::{Failure, Situation, split_second};
 
 /// The permanents that pay for an ability with themselves, and so cannot also tap for its
 /// mana.
@@ -37,6 +37,18 @@ pub(in crate::casting) fn spent_by_cost<S: SlotId>(slot: S, a: &Ability) -> Bitb
         b.insert(slot);
     }
     b
+}
+
+/// Checks one source against the same prohibitions as the priority scan.
+pub(super) fn prohibited<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> bool {
+    let rules = rule_change::prohibitions(s, t, player);
+    !rules.is_empty()
+        && rule_change::unprohibited(s, t, rules, player, Bitboard::single(slot)).is_empty()
 }
 
 /// A level bar can only be activated from the preceding level (see CR 717.2a).
@@ -69,23 +81,41 @@ pub(super) fn activatable<L: Layout, const TARGETS: bool>(
     };
     let a = source.face(t).ability(index);
     a.kind() == AbilityKind::Activated
-        && activatable_printed::<L, TARGETS, true>(s, t, now, slot, ability, a)
+        && activation_failure::<L, TARGETS, true>(s, t, now, slot, ability, a).is_none()
 }
 
-fn activatable_printed<L: Layout, const TARGETS: bool, const CHECK_LIMIT: bool>(
+pub(super) fn tap_failure<L: Layout>(s: &State<L>, slot: L::Slot) -> Option<Failure> {
+    let o = s.object(slot);
+    // CR 118.3: "a permanent that's already tapped can't be tapped to pay a cost". CR
+    // 602.5a: "A creature's activated ability with the tap symbol ... in its activation
+    // cost can't be activated unless the creature has been under its controller's control
+    // since the start of their most recent turn."
+    if o.is_tapped() {
+        return Some(Failure::Tapped);
+    }
+    if s.derived(slot).types.intersects(Types::CREATURE)
+        && o.is_summoning_sick()
+        && !s.derived(slot).keywords.contains(Keywords::HASTE)
+    {
+        return Some(Failure::SummoningSickness);
+    }
+    None
+}
+
+pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIMIT: bool>(
     s: &State<L>,
     t: &GameTable,
     now: &Situation<L, TARGETS>,
     slot: L::Slot,
     ability: ObjectAbility,
     a: &Ability,
-) -> bool {
+) -> Option<Failure> {
     let player = now.player;
     let o = s.object(slot);
     // See CR 113.6b: "An ability that states which zones it functions in functions only from
     // those zones."
     if !a.zones().contains(o.zone()) {
-        return false;
+        return Some(Failure::Zone);
     }
     // CR 602.5b: "the restriction continues to apply to that object even if its
     // controller changes."
@@ -94,23 +124,15 @@ fn activatable_printed<L: Layout, const TARGETS: bool, const CHECK_LIMIT: bool>(
         && t.can(Capability::AbilityUsedThisTurn)
         && !limit_allows(s, t, slot, ability, a)
     {
-        return false;
+        return Some(Failure::Limit);
     }
-    if a.cost().does(CostAction::Tap) {
-        // CR 118.3: "a permanent that's already tapped can't be tapped to pay a cost". CR
-        // 602.5a: "A creature's activated ability with the tap symbol ... in its activation
-        // cost can't be activated unless the creature has been under its controller's control
-        // since the start of their most recent turn."
-        if o.is_tapped()
-            || (s.derived(slot).types.intersects(Types::CREATURE)
-                && o.is_summoning_sick()
-                && !s.derived(slot).keywords.contains(Keywords::HASTE))
-        {
-            return false;
-        }
+    if a.cost().does(CostAction::Tap)
+        && let Some(reason) = tap_failure(s, slot)
+    {
+        return Some(reason);
     }
     if a.cost().untaps() && !can_untap(s, slot) {
-        return false;
+        return Some(Failure::Cost);
     }
     // CR 118.3: "A player can't pay a cost without having the necessary resources to pay it
     // fully."
@@ -124,12 +146,12 @@ fn activatable_printed<L: Layout, const TARGETS: bool, const CHECK_LIMIT: bool>(
             s.ability_words(slot, ability),
         )
     {
-        return false;
+        return Some(Failure::Cost);
     }
     if a.cost().pays_player_resources_or_chooses()
         && !player_resources_payable(s, t, player, a.cost().parts())
     {
-        return false;
+        return Some(Failure::Cost);
     }
     // See CR 118.3: "A player can't pay a cost without having the necessary resources to pay
     // it fully." A cost that removes counters from the permanent needs that many on it, of
@@ -137,7 +159,7 @@ fn activatable_printed<L: Layout, const TARGETS: bool, const CHECK_LIMIT: bool>(
     if let Some((kind, n)) = a.cost().removes()
         && crate::zones::counters::any::on(s, slot, kind) < u64::from(n)
     {
-        return false;
+        return Some(Failure::Cost);
     }
     let timely = if let Some(loyalty) = a.cost().loyalty_change() {
         // CR 606.6: "A loyalty ability with a negative loyalty cost ... can't be activated
@@ -149,9 +171,16 @@ fn activatable_printed<L: Layout, const TARGETS: bool, const CHECK_LIMIT: bool>(
         // that turn." The timing first, so that most decisions read no tracker. A rule
         // change may put "any time they could cast an instant" where the rule has the main
         // phase.
-        payable
-            && (sorcery_timing(s, player) || rule_change::loyalty_as_instant(s, t, slot))
-            && !s.tracked(Tracker::LoyaltyActivated, slot)
+        if !payable {
+            return Some(Failure::Cost);
+        }
+        if !sorcery_timing(s, player) && !rule_change::loyalty_as_instant(s, t, slot) {
+            return Some(Failure::Timing);
+        }
+        if s.tracked(Tracker::LoyaltyActivated, slot) {
+            return Some(Failure::Limit);
+        }
+        true
     } else {
         // CR 602.5d: "Activated abilities that read 'Activate only as a sorcery' mean the
         // player must follow the timing rules for casting a sorcery spell".
@@ -170,13 +199,16 @@ fn activatable_printed<L: Layout, const TARGETS: bool, const CHECK_LIMIT: bool>(
         }
     };
     if !timely {
-        return false;
+        return Some(Failure::Timing);
     }
     // Check the mana before finding targets.
     let paid = activation_mana_payable(s, t, now, slot, ability, a)
         || (t.can(Capability::Phyrexian) && phyrexian_payable(s, t, player, slot, a));
-    paid && (!TARGETS
-        || targetable_through(
+    if !paid {
+        return Some(Failure::Mana);
+    }
+    (TARGETS
+        && !targetable_through(
             s,
             t,
             Some(a),
@@ -186,6 +218,7 @@ fn activatable_printed<L: Layout, const TARGETS: bool, const CHECK_LIMIT: bool>(
             Some(s.object_ref(slot)),
             || s.ability_words(slot, ability),
         ))
+    .then_some(Failure::Target)
 }
 
 /// Whether the ability's activation limit ([`Limit`]) and its "Activate only if" condition let
@@ -537,7 +570,8 @@ fn activation_options_for<L: Layout, const TARGETS: bool, const CHECK_EXTRAS: bo
             let a = face.ability(FaceAbility::Own(i));
             debug_assert_eq!(a.kind(), AbilityKind::Activated);
             if (!lost || s.has(slot, ability))
-                && activatable_printed::<L, TARGETS, CHECK_EXTRAS>(s, t, now, slot, ability, a)
+                && activation_failure::<L, TARGETS, CHECK_EXTRAS>(s, t, now, slot, ability, a)
+                    .is_none()
                 && !(prunes && has_no_effect(s, t, slot, ability, a))
             {
                 out.push(Opt::Activate { slot, ability })?;
@@ -601,7 +635,7 @@ fn extra_activation_options<L: Layout, const TARGETS: bool>(
             continue;
         }
         let legal = if let Some(a) = printed {
-            activatable_printed::<L, TARGETS, true>(s, t, now, slot, ability, a)
+            activation_failure::<L, TARGETS, true>(s, t, now, slot, ability, a).is_none()
         } else {
             (!lost || s.has(slot, ability)) && activatable(s, t, now, slot, ability)
         };
