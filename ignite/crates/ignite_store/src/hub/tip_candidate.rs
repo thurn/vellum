@@ -77,7 +77,7 @@ pub fn allow_newer_candidate(conn: &Connection, landed_commit: &str) -> Result<(
 }
 
 /// Whether `commit` has a recorded failed verdict or a failure a round observed at it.
-fn has_failed(conn: &Connection, commit: &Commit) -> Result<bool> {
+pub(super) fn has_failed(conn: &Connection, commit: &Commit) -> Result<bool> {
     let failed: Option<bool> = conn
         .query_row(
             "SELECT failure IS NOT NULL OR observed_failures IS NOT NULL

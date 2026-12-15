@@ -92,7 +92,13 @@ fn exhaust(conn: &mut Connection, missing: u32, fails: bool) {
 fn pinned_at_bbbb(conn: &mut Connection) {
     setup(conn);
     accept(conn, &sha("bbbb"), Timestamp::EPOCH, false).unwrap();
-    accept(conn, &sha("cccc"), Timestamp::EPOCH, false).unwrap();
+    accept(
+        conn,
+        &sha("cccc"),
+        Timestamp::EPOCH.plus_seconds(60.0),
+        false,
+    )
+    .unwrap();
     assert_eq!(
         apply(
             conn,
@@ -129,6 +135,67 @@ fn a_pin_that_ran_out_of_budget_is_verified_again_while_its_missing_results_fall
     // A round that verified nothing more hands the candidate on to the newest commit.
     exhaust(&mut conn, 4, false);
     assert_eq!(poll(&mut conn, 240.0), Some(sha("cccc")));
+}
+
+#[test]
+fn a_repair_waits_for_a_clean_budget_retry_but_not_for_a_stalled_one() {
+    let mut conn = open_in_memory().unwrap();
+    pinned_at_bbbb(&mut conn);
+    accept(&conn, &sha("cccc"), Timestamp::EPOCH, true).unwrap();
+    exhaust(&mut conn, 5396, false);
+    assert_eq!(poll(&mut conn, 61.0), Some(sha("bbbb")));
+    exhaust(&mut conn, 10, false);
+    assert_eq!(poll(&mut conn, 62.0), Some(sha("bbbb")));
+    // Even below both cut thresholds, the repair is still urgent once progress stops.
+    exhaust(&mut conn, 10, false);
+    assert_eq!(poll(&mut conn, 63.0), Some(sha("cccc")));
+}
+
+#[test]
+fn an_observed_failure_lets_a_repair_displace_a_budget_retry() {
+    let mut conn = open_in_memory().unwrap();
+    pinned_at_bbbb(&mut conn);
+    accept(&conn, &sha("cccc"), Timestamp::EPOCH, true).unwrap();
+    let report = serde_json::from_value(serde_json::json!({
+        "commit": "bbbb",
+        "checks": [{"check": "unit:test", "hash": "ac".repeat(32), "platform": null}]
+    }))
+    .unwrap();
+    crate::hub::tips::note_check_failures(&mut conn, &report).unwrap();
+    exhaust(&mut conn, 10, false);
+    assert_eq!(poll(&mut conn, 61.0), Some(sha("cccc")));
+}
+
+#[test]
+fn a_later_repair_does_not_hide_an_operator_cut() {
+    let mut conn = open_in_memory().unwrap();
+    pinned_at_bbbb(&mut conn);
+    apply(
+        &mut conn,
+        &Command::Urgent {
+            staging: None,
+            commit: sha("cccc"),
+            reason: EarlyCut::Operator,
+        },
+        Timestamp::EPOCH,
+    )
+    .unwrap();
+    accept(&conn, &sha("dddd"), Timestamp::EPOCH, true).unwrap();
+    exhaust(&mut conn, 10, false);
+    let next = apply(
+        &mut conn,
+        &Command::Poll {
+            master: sha("aaaa"),
+            staging: sha("dddd"),
+            platform: Os::Linux,
+            history: vec![sha("bbbb"), sha("cccc"), sha("dddd")],
+            green: None,
+            revert: false,
+        },
+        Timestamp::EPOCH.plus_seconds(61.0),
+    )
+    .unwrap();
+    assert_eq!(next.selected, Some(sha("dddd")));
 }
 
 #[test]

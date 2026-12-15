@@ -31,7 +31,6 @@ mod harness;
 mod retry;
 #[path = "candidate_shares.rs"]
 mod shares;
-use retry::BudgetRetry;
 #[path = "candidate_witnesses.rs"]
 mod witnesses;
 pub use witnesses::accept_catches;
@@ -69,7 +68,7 @@ struct State {
     idle_attempts: BTreeMap<Os, u32>,
     /// The last pin that stopped only because the CPU budget ran out, and how many checks
     /// it left without a verdict. See [`State::settle`].
-    budget_retry: Option<BudgetRetry>,
+    budget_retry: Option<retry::BudgetRetry>,
     /// This pin's reservations per platform, in CPU seconds at the platform's price.
     reserved_by: BTreeMap<Os, f64>,
     /// The verifiers' own estimates for the checks admitted on this pin, before pricing.
@@ -199,10 +198,11 @@ fn receipts(
             });
         }
         if let Some(reason) = row.get::<_, Option<String>>(2)? {
-            urgent = Some(
-                serde_json::from_value(serde_json::Value::String(reason))
-                    .map_err(|e| StoreError::Invalid(e.to_string()))?,
-            );
+            let cut = serde_json::from_value(serde_json::Value::String(reason))
+                .map_err(|e| StoreError::Invalid(e.to_string()))?;
+            if urgent.is_none() || cut != EarlyCut::Repair {
+                urgent = Some(cut);
+            }
         }
     }
     Ok((pending, urgent))
@@ -323,7 +323,7 @@ impl State {
                     commit,
                     work_due: !s.completed.contains(&platform),
                 });
-        let decision = match retry::cut(self.budget_retry.as_ref(), s, master, history) {
+        let decision = match retry::cut(conn, self.budget_retry.as_ref(), s, master, history)? {
             Some(commit) => CandidateDecision::Cut(commit),
             None => should_cut_candidate(
                 &s.policy.candidate,

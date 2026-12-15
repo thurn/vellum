@@ -10,6 +10,7 @@ use rusqlite::Connection;
 use ignite_core::config::Os;
 use ignite_core::ids::Commit;
 use ignite_core::time::Timestamp;
+use ignite_core::tipround::EarlyCut;
 use ignite_core::tipround::shared::{Obstacle, Status, failed};
 
 use super::{Result, State};
@@ -31,20 +32,29 @@ pub(super) struct BudgetRetry {
     pub(super) due: bool,
 }
 
-/// The commit to cut again in place of the newest staging commit, when the last pin ran out of
-/// budget and no urgent event asks for a newer one. See [`State::settle`].
+/// A repair for a previous failure used to displace a candidate that had only run out
+/// of CPU allowance. That brought new, untested changes into the next round. Finish the
+/// current prefix while it makes progress. The repair receipt stays pending for the next
+/// cut. A failure reported before the final verdict still lets the repair through.
 pub(super) fn cut(
+    conn: &Connection,
     retry: Option<&BudgetRetry>,
     status: &Status,
     master: &Commit,
     history: &[Commit],
-) -> Option<Commit> {
-    let retry = retry.filter(|r| r.due)?;
-    (status.urgent.is_none()
-        && status.pinned.is_none()
-        && retry.commit != *master
-        && history.contains(&retry.commit))
-    .then(|| retry.commit.clone())
+) -> Result<Option<Commit>> {
+    let Some(retry) = retry.filter(|r| r.due) else {
+        return Ok(None);
+    };
+    if status.pinned.is_some() || retry.commit == *master || !history.contains(&retry.commit) {
+        return Ok(None);
+    }
+    let keep = match status.urgent {
+        None => true,
+        Some(EarlyCut::Repair) => !super::super::tip_candidate::has_failed(conn, &retry.commit)?,
+        Some(_) => false,
+    };
+    Ok(keep.then(|| retry.commit.clone()))
 }
 
 impl State {
