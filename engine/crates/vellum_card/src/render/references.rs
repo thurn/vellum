@@ -545,25 +545,7 @@ impl Ctx {
                 )
             }
             Amount::Life(players) => format!("{} life total", self.possessive(players)),
-            Amount::SpellsCast(players) => {
-                format!(
-                    "the number of spells {} cast this turn",
-                    self.player(players)
-                )
-            }
-            Amount::SpellsCastThisGame(players) => {
-                format!(
-                    "the number of spells {} cast this game",
-                    self.player(players)
-                )
-            }
             Amount::Speed(players) => format!("{} speed", self.possessive(players)),
-            Amount::CardsDrawn(players) => {
-                format!(
-                    "the number of cards {} drew this turn",
-                    self.player(players)
-                )
-            }
             Amount::Tally(players, tally, span) => self.tally_amount(players, tally, span),
             Amount::Most(players, inner) | Amount::Fewest(players, inner) => {
                 self.among_players(amount, players, *inner)
@@ -690,10 +672,7 @@ impl Ctx {
             | Amount::Fewest(..)
             | Amount::Devotion { .. }
             | Amount::If { .. }
-            | Amount::SpellsCast(_)
-            | Amount::SpellsCastThisGame(_)
             | Amount::Speed(_)
-            | Amount::CardsDrawn(_)
             | Amount::Tally(..)
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated

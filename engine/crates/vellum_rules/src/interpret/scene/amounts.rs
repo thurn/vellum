@@ -11,7 +11,7 @@ use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AbilityRef, Count, PendingTrigger};
+use crate::state::{AbilityRef, PendingTrigger};
 
 use super::{Known, Scene, party};
 
@@ -215,17 +215,12 @@ impl<L: Layout> Scene<'_, L> {
                 let life = |p| self.s.player(p).life().to_i64();
                 self.players(players).in_seat_order().map(life).sum()
             }
-            Amount::SpellsCastThisGame(players) => self.spells_cast_this_game(players),
             // No speed is 0 (see CR 702.179f).
             Amount::Speed(players) => self
                 .players(players)
                 .in_seat_order()
                 .map(|player| i64::from(self.s.speed(player)))
                 .sum(),
-            // Counted for each player this turn, in a game with a card that reads the count
-            // (`vellum_kernel`'s `Capability::SpellsCast` and `Capability::CardsDrawn`).
-            Amount::SpellsCast(players) => self.counted(players, Count::SpellsCast),
-            Amount::CardsDrawn(players) => self.counted(players, Count::CardsDrawn),
             // See CR 700.11 and see CR 700.13: each player's tally of the span, summed
             // (`scene::amounts::tally`).
             Amount::Tally(players, tally, span) => self.tally(players, tally, span),
@@ -437,26 +432,6 @@ impl<L: Layout> Scene<'_, L> {
             n = n.saturating_add(symbols.saturating_mul(mult));
         }
         n
-    }
-
-    /// The game-wide total for players named by the effect.
-    fn spells_cast_this_game(&self, players: Players) -> i64 {
-        self.players(players)
-            .in_seat_order()
-            .map(|player| self.s.spells_cast_this_game(player).to_i64())
-            .fold(0, i64::saturating_add)
-    }
-
-    /// The total of `count` this turn over the players `players` names.
-    fn counted(&self, players: Players, count: Count) -> i64 {
-        let who = self.players(players);
-        let each = who.in_seat_order();
-        each.map(|player| {
-            self.s
-                .counted(self.t, count, vellum_card::Span::ThisTurn, player)
-                .to_i64()
-        })
-        .sum()
     }
 
     /// The value of `amount` as its instruction is reached (CR 608.2h), never less than zero

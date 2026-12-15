@@ -158,10 +158,7 @@ impl Amount {
             | Amount::Devotion { players, .. }
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
-            | Amount::SpellsCast(players)
-            | Amount::SpellsCastThisGame(players)
             | Amount::Speed(players)
-            | Amount::CardsDrawn(players)
             | Amount::Tally(players, ..)
             | Amount::Party(players) => players.walk(visit),
             Amount::Most(players, amount) | Amount::Fewest(players, amount) => {
@@ -219,12 +216,7 @@ impl Condition {
             | Condition::RingTempted { players, .. }
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
-            | Condition::AttackedThisTurn(players)
-            | Condition::GainedLifeThisTurn(players)
-            | Condition::DealtDamageThisTurn(players)
-            | Condition::LostLifeThisTurn(players)
-            | Condition::CastSpellOfColor(players, _)
-            | Condition::PermanentLeftBattlefield(players) => players.walk(visit),
+            | Condition::CastSpellOfColor(players, _) => players.walk(visit),
             Condition::Compare(left, _, right) => {
                 left.walk(visit);
                 right.walk(visit);

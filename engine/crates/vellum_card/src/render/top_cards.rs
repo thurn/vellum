@@ -55,10 +55,7 @@ impl Ctx {
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::If { .. }
-            | Amount::SpellsCast(_)
-            | Amount::SpellsCastThisGame(_)
             | Amount::Speed(_)
-            | Amount::CardsDrawn(_)
             | Amount::Tally(..)
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated

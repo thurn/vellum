@@ -103,20 +103,9 @@ impl Ctx {
             Condition::CompletedDungeonNamed(players, name) => {
                 self.completed_dungeon(players, name, false)
             }
-            Condition::AttackedThisTurn(players) => {
-                format!("{} attacked this turn", self.player(players))
-            }
-            Condition::LostLifeThisTurn(players) => {
-                format!("{} lost life this turn", self.player(players))
-            }
             Condition::CastSpellOfColor(players, colors) => {
                 self.cast_spell_of_color(players, colors, true)
             }
-            Condition::GainedLifeThisTurn(players) => {
-                format!("{} gained life this turn", self.player(players))
-            }
-            Condition::DealtDamageThisTurn(players) => self.dealt_damage(players, true),
-            Condition::PermanentLeftBattlefield(players) => self.left_battlefield(players, "a"),
             Condition::MeldPair(partner) => {
                 let noun = self.noun(partner, Kind::Permanent);
                 format!(
@@ -312,21 +301,16 @@ impl Ctx {
             Condition::CompletedDungeonNamed(players, name) => {
                 self.completed_dungeon(players, name, true)
             }
-            Condition::AttackedThisTurn(players) => {
-                format!("{} didn't attack this turn", self.player(players))
-            }
-            Condition::LostLifeThisTurn(players) => {
-                format!("{} didn't lose life this turn", self.player(players))
-            }
             Condition::CastSpellOfColor(players, colors) => {
                 self.cast_spell_of_color(players, colors, false)
             }
-            Condition::GainedLifeThisTurn(players) => {
-                format!("{} didn't gain life this turn", self.player(players))
-            }
-            Condition::DealtDamageThisTurn(players) => self.dealt_damage(players, false),
-            Condition::PermanentLeftBattlefield(players) => self.left_battlefield(players, "no"),
             Condition::Not(inner) => self.condition(*inner),
+            Condition::Compare(left, comparison, right)
+                if let Some(inverted) = invert_comparison(comparison)
+                    && let Some(text) = self.tally_condition(left, inverted, right) =>
+            {
+                text
+            }
             Condition::HasChosenName(Objects::Those) if self.done_this_way.is_some() => {
                 format!(
                     "no card with the chosen name was {} this way",
@@ -541,10 +525,7 @@ impl Ctx {
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::If { .. }
-            | Amount::SpellsCast(_)
-            | Amount::SpellsCastThisGame(_)
             | Amount::Speed(_)
-            | Amount::CardsDrawn(_)
             | Amount::Tally(..)
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
@@ -615,10 +596,7 @@ impl Ctx {
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::If { .. }
-            | Amount::SpellsCast(_)
-            | Amount::SpellsCastThisGame(_)
             | Amount::Speed(_)
-            | Amount::CardsDrawn(_)
             | Amount::Tally(..)
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
@@ -771,4 +749,14 @@ impl Ctx {
         };
         (format!("{one} {who}"), format!("{many} {who}"))
     }
+}
+
+const fn invert_comparison(comparison: Comparison) -> Option<Comparison> {
+    Some(match comparison {
+        Comparison::AtLeast => Comparison::LessThan,
+        Comparison::MoreThan => Comparison::AtMost,
+        Comparison::AtMost => Comparison::MoreThan,
+        Comparison::LessThan => Comparison::AtLeast,
+        Comparison::Equal => return None,
+    })
 }

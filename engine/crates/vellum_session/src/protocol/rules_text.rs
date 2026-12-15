@@ -349,7 +349,12 @@ fn reads_turn_spell_count(t: &GameTable, card: impl CardId, face: FaceIx) -> boo
             reads |= matches!(
                 node,
                 vellum_card::Node::Amount(
-                    Amount::SpellsCastBefore | Amount::SpellsCast(Players::EachPlayer)
+                    Amount::SpellsCastBefore
+                        | Amount::Tally(
+                            Players::EachPlayer,
+                            vellum_card::Tally::SpellsCast,
+                            vellum_card::Span::ThisTurn,
+                        ),
                 )
             );
         });

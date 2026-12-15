@@ -643,12 +643,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::RingTempted { .. }
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
-        | Condition::AttackedThisTurn(_)
-        | Condition::GainedLifeThisTurn(_)
-        | Condition::DealtDamageThisTurn(_)
-        | Condition::LostLifeThisTurn(_)
         | Condition::CastSpellOfColor(..)
-        | Condition::PermanentLeftBattlefield(_)
         | Condition::MeldPair(_)
         | Condition::Not(_)
         | Condition::All(_)
@@ -695,10 +690,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
         | Amount::If { .. }
-        | Amount::SpellsCast(_)
-        | Amount::SpellsCastThisGame(_)
         | Amount::Speed(_)
-        | Amount::CardsDrawn(_)
         | Amount::Tally(..)
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated

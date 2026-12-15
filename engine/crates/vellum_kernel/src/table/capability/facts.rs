@@ -121,8 +121,6 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::EnteredThisTurn(_)) | Node::Filter(Filter::EnteredThisTurn) => {
             Capability::EnteredThisTurn.bit()
         }
-        Node::Condition(Condition::GainedLifeThisTurn(_)) => Capability::LifeGained.bit(),
-        Node::Condition(Condition::DealtDamageThisTurn(_)) => Capability::DealtDamageThisTurn.bit(),
         Node::Amount(Amount::Speed(_)) => Capability::Speed.bit() | Capability::PlayerMarks.bit(),
         Node::Condition(Condition::ItIs(_)) => {
             Capability::DayNight.bit() | Capability::PlayerMarks.bit()
@@ -137,10 +135,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             TurnFlag::of_tally(*tally).map_or(Capabilities::NONE, |flag| flag.capability().bit())
         }
         Node::Amount(Amount::Tally(_, tally, span)) => tally_capabilities(*tally, *span),
-        Node::Amount(Amount::SpellsCastThisGame(_)) => Capability::SpellsCastThisGame.bit(),
-        Node::Amount(Amount::SpellsCast(_) | Amount::SpellsCastBefore) => {
-            Capability::SpellsCast.bit()
-        }
+        Node::Amount(Amount::SpellsCastBefore) => Capability::SpellsCast.bit(),
         Node::Amount(Amount::TimesReplicated) => Capability::Replicate.bit(),
         Node::Amount(Amount::ManaValue(Objects::This)) if works_on_stack => {
             Capability::ReadsDepartedSpell.bit()
@@ -151,7 +146,6 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::ReadsDepartedTriggeringSpell.bit()
         }
         Node::Amount(Amount::PlayerCounters(..)) => Capability::PlayerCounters.bit(),
-        Node::Amount(Amount::CardsDrawn(_)) => Capability::CardsDrawn.bit(),
         Node::Amount(Amount::ColorsSpent) => Capability::ColorsSpent.bit(),
         Node::Amount(Amount::ManaSpent(Objects::This))
         | Node::Condition(Condition::SpentMana(_)) => Capability::ManaSpent.bit(),
@@ -159,11 +153,6 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::ManaSpent.bit() | Capability::ManaSpentOnAnySpell.bit()
         }
         Node::Condition(Condition::DrewInDrawStep(_)) => Capability::DrewInDrawStep.bit(),
-        Node::Condition(Condition::AttackedThisTurn(_)) => Capability::AttackersDeclared.bit(),
-        Node::Condition(Condition::LostLifeThisTurn(_)) => Capability::LifeLost.bit(),
-        Node::Condition(Condition::PermanentLeftBattlefield(_)) => {
-            Capability::LeftBattlefield.bit()
-        }
         Node::Filter(Filter::AttackedThisTurn) => Capability::AttackedThisTurn.bit(),
         Node::Condition(Condition::CastSpellOfColor(..)) => Capability::SpellColorsCast.bit(),
         Node::Condition(Condition::Cast(_)) => Capability::RemembersCast.bit(),
@@ -236,9 +225,9 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
             {
                 reads.push((Count::ManaSpentOnSpells, Span::ThisTurn));
             }
-            let before = reads.len();
-            ability.walk(&mut tally_reader(&mut reads));
-            if reads.len() > before && ability.kind() == AbilityKind::Static {
+            let mut seen = false;
+            ability.walk(&mut tally_reader(&mut reads, &mut seen));
+            if seen && ability.layer().is_some() {
                 layers = true;
             }
         }
@@ -255,10 +244,12 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
                 None
             };
             if let Some(condition) = condition {
-                condition.walk(&mut tally_reader(&mut reads));
+                let mut seen = false;
+                condition.walk(&mut tally_reader(&mut reads, &mut seen));
             }
             if let Some((_, ability)) = option.trigger() {
-                ability.walk(&mut tally_reader(&mut reads));
+                let mut seen = false;
+                ability.walk(&mut tally_reader(&mut reads, &mut seen));
             }
         }
     }
@@ -266,8 +257,11 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 }
 
 /// A visitor that adds to `reads` each count and span a tally node reads, skipping the tally of
-/// a comparison read from its flag.
-fn tally_reader(reads: &mut Vec<(Count, Span)>) -> impl FnMut(Node<'_>) + '_ {
+/// a comparison read from its flag, and sets `seen` if any [`Amount::Tally`] is visited.
+fn tally_reader<'a>(
+    reads: &'a mut Vec<(Count, Span)>,
+    seen: &'a mut bool,
+) -> impl FnMut(Node<'_>) + 'a {
     let mut flagged: Option<*const Amount> = None;
     move |node| {
         if let Node::Condition(Condition::Compare(
@@ -277,14 +271,17 @@ fn tally_reader(reads: &mut Vec<(Count, Span)>) -> impl FnMut(Node<'_>) + '_ {
         )) = node
             && tally.reads_flag(*span, *cmp, i64::from(*n)).is_some()
         {
+            *seen = true;
             flagged = Some(core::ptr::from_ref(left));
-        } else if let Node::Amount(amount @ Amount::Tally(_, tally, span)) = node
-            && flagged != Some(core::ptr::from_ref(amount))
-            && let Some(count) = Count::of_tally(*tally)
-            && *span != Span::ThisGame
-            && !reads.contains(&(count, *span))
-        {
-            reads.push((count, *span));
+        } else if let Node::Amount(amount @ Amount::Tally(_, tally, span)) = node {
+            *seen = true;
+            if flagged != Some(core::ptr::from_ref(amount))
+                && let Some(count) = Count::of_tally(*tally)
+                && *span != Span::ThisGame
+                && !reads.contains(&(count, *span))
+            {
+                reads.push((count, *span));
+            }
         }
     }
 }

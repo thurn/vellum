@@ -87,35 +87,6 @@ pub enum Condition {
     ///
     /// [CR 103.1]: https://yawgatog.com/resources/magic-rules/#R1031
     StartingPlayer(Players),
-    /// "If you attacked this turn", "unless you attacked this turn": there is such a player,
-    /// and every one declared at least one creature as an attacker this turn. A creature put
-    /// onto the battlefield attacking never "attacked" for effects ([CR 508.4]): "for the
-    /// purposes of trigger events and effects, ... never 'attacked.'" Kept only in a game with
-    /// a card that reads it (`vellum_kernel`'s `Count`).
-    ///
-    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
-    AttackedThisTurn(Players),
-    /// "If you lost life this turn", "an opponent who lost life this turn": there is such a
-    /// player, and every one lost life this turn, to damage, to an effect or by paying it
-    /// ([CR 119.3]): "If an effect causes a player to gain life or lose life, that player's
-    /// life total is adjusted accordingly." Kept only in a game with a card that reads it
-    /// (`vellum_kernel`'s `Count::LifeLost`). Light Up the Stage's spectacle and Bloodchief
-    /// Ascension ask it of an opponent; Kaito, Bane of Nightmares counts the opponents it holds
-    /// for ([`crate::Amount::PlayersWho`]).
-    ///
-    /// [CR 119.3]: https://yawgatog.com/resources/magic-rules/#R1193
-    LostLifeThisTurn(Players),
-    /// "If a permanent left the battlefield under your control this turn" (revolt): there is
-    /// such a player, and for every one a permanent they controlled moved from the battlefield
-    /// to another zone this turn, whatever moved it and wherever it went ([CR 603.6c]):
-    /// "Leaves-the-battlefield abilities trigger when a permanent moves from the battlefield
-    /// to another zone". A permanent that phases out does not leave ([CR 702.26d]). Kept only
-    /// in a game with a card that reads it (`vellum_kernel`'s `TurnFlag::LeftBattlefield`).
-    /// Fatal Push, Hidden Stockpile and Renegade Rallier ask it of their controller.
-    ///
-    /// [CR 603.6c]: https://yawgatog.com/resources/magic-rules/#R6036c
-    /// [CR 702.26d]: https://yawgatog.com/resources/magic-rules/#R70226d
-    PermanentLeftBattlefield(Players),
     /// "If you cast it": there is such an object, and every one is a permanent that was a
     /// spell its controller cast, which became that permanent as it resolved. A copy of a
     /// spell was not cast ([CR 707.10]): "a copy of a spell isn't cast". A permanent that was
@@ -187,15 +158,6 @@ pub enum Condition {
     /// "If an opponent has cast a blue or black spell this turn": at least one of
     /// the named players cast a spell with any of these colors this turn.
     CastSpellOfColor(Players, Colors),
-    /// Each named player gained a positive amount of life this turn.
-    GainedLifeThisTurn(Players),
-    /// "If an opponent was dealt damage this turn" (bloodthirst, see CR 702.54a): at least one
-    /// of the named players was dealt more than 0 damage this turn, by any source, after
-    /// prevention. Damage dealt to a planeswalker a player controls is not dealt to that
-    /// player. Kept only in a game with a card that reads it (`vellum_kernel`'s
-    /// `TurnFlag::DealtDamage`). Stormblood Berserker, Bloodrage Vampire and Bloodlord of
-    /// Vaasgoth ask it of an opponent.
-    DealtDamageThisTurn(Players),
     /// "If you win", and with [`Condition::Not`], "if you don't win" or "if you lose": the
     /// instruction before was a clash ([`crate::KeywordEffect::Clash`]) and the ability's
     /// controller won it ([CR 701.30d]): "A player wins a clash if that player revealed a card
@@ -285,12 +247,7 @@ impl Condition {
             | Condition::RingTempted { players, .. }
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
-            | Condition::AttackedThisTurn(players)
-            | Condition::GainedLifeThisTurn(players)
-            | Condition::DealtDamageThisTurn(players)
-            | Condition::LostLifeThisTurn(players)
-            | Condition::CastSpellOfColor(players, _)
-            | Condition::PermanentLeftBattlefield(players) => players.needs_a_resolution(),
+            | Condition::CastSpellOfColor(players, _) => players.needs_a_resolution(),
             Condition::Compare(left, _, right) => {
                 left.needs_a_resolution() || right.needs_a_resolution()
             }
@@ -345,12 +302,7 @@ impl Condition {
             | Condition::RingTempted { players, .. }
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
-            | Condition::AttackedThisTurn(players)
-            | Condition::GainedLifeThisTurn(players)
-            | Condition::DealtDamageThisTurn(players)
-            | Condition::LostLifeThisTurn(players)
-            | Condition::CastSpellOfColor(players, _)
-            | Condition::PermanentLeftBattlefield(players) => players.names_paid(),
+            | Condition::CastSpellOfColor(players, _) => players.names_paid(),
             Condition::Compare(left, _, right) => left.names_paid() || right.names_paid(),
             Condition::Is(objects, _)
             | Condition::EnteredThisTurn(objects)
@@ -415,12 +367,7 @@ impl Condition {
                 | Condition::RingTempted { .. }
                 | Condition::CompletedDungeon(_)
                 | Condition::CompletedDungeonNamed(..)
-                | Condition::AttackedThisTurn(_)
-                | Condition::GainedLifeThisTurn(_)
-                | Condition::DealtDamageThisTurn(_)
-                | Condition::LostLifeThisTurn(_)
-                | Condition::CastSpellOfColor(..)
-                | Condition::PermanentLeftBattlefield(_) => false,
+                | Condition::CastSpellOfColor(..) => false,
             }
     }
 }
@@ -439,6 +386,88 @@ impl Condition {
         Comparison::AtLeast,
         Amount::Fixed(1),
     );
+
+    /// "If you attacked this turn", "unless you attacked this turn": at least one of `players`
+    /// declared at least one creature as an attacker this turn. A creature put onto the
+    /// battlefield attacking never "attacked" for effects ([CR 508.4]): "for the purposes of
+    /// trigger events and effects, ... never 'attacked.'" Kept only in a game with a card that
+    /// reads it (`vellum_kernel`'s `Count`).
+    ///
+    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+    #[allow(non_snake_case)]
+    pub const fn AttackedThisTurn(players: Players) -> Self {
+        Self::Compare(
+            Amount::Tally(
+                players,
+                super::Tally::AttackersDeclared,
+                super::Span::ThisTurn,
+            ),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        )
+    }
+
+    /// "If you lost life this turn", "an opponent who lost life this turn": at least one of
+    /// `players` lost life this turn, to damage, to an effect or by paying it ([CR 119.3]): "If
+    /// an effect causes a player to gain life or lose life, that player's life total is adjusted
+    /// accordingly." Kept only in a game with a card that reads it (`vellum_kernel`'s
+    /// `Count::LifeLost`). Light Up the Stage's spectacle and Bloodchief Ascension ask it of an
+    /// opponent; Kaito, Bane of Nightmares counts the opponents it holds for
+    /// ([`crate::Amount::PlayersWho`]).
+    ///
+    /// [CR 119.3]: https://yawgatog.com/resources/magic-rules/#R1193
+    #[allow(non_snake_case)]
+    pub const fn LostLifeThisTurn(players: Players) -> Self {
+        Self::Compare(
+            Amount::Tally(players, super::Tally::LifeLost, super::Span::ThisTurn),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        )
+    }
+
+    /// "If a permanent left the battlefield under your control this turn" (revolt): for at least
+    /// one of `players`, a permanent they controlled moved from the battlefield to another zone
+    /// this turn, whatever moved it and wherever it went ([CR 603.6c]): "Leaves-the-battlefield
+    /// abilities trigger when a permanent moves from the battlefield to another zone". A permanent
+    /// that phases out does not leave ([CR 702.26d]). Kept only in a game with a card that reads it
+    /// (`vellum_kernel`'s `TurnFlag::LeftBattlefield`). Fatal Push, Hidden Stockpile and Renegade
+    /// Rallier ask it of their controller.
+    ///
+    /// [CR 603.6c]: https://yawgatog.com/resources/magic-rules/#R6036c
+    /// [CR 702.26d]: https://yawgatog.com/resources/magic-rules/#R70226d
+    #[allow(non_snake_case)]
+    pub const fn PermanentLeftBattlefield(players: Players) -> Self {
+        Self::Compare(
+            Amount::Tally(players, super::Tally::PermanentsLeft, super::Span::ThisTurn),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        )
+    }
+
+    /// At least one of `players` gained a positive amount of life this turn.
+    #[allow(non_snake_case)]
+    pub const fn GainedLifeThisTurn(players: Players) -> Self {
+        Self::Compare(
+            Amount::Tally(players, super::Tally::LifeGained, super::Span::ThisTurn),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        )
+    }
+
+    /// "If an opponent was dealt damage this turn" (bloodthirst, see CR 702.54a): at least one
+    /// of the named players was dealt more than 0 damage this turn, by any source, after
+    /// prevention. Damage dealt to a planeswalker a player controls is not dealt to that
+    /// player. Kept only in a game with a card that reads it (`vellum_kernel`'s
+    /// `TurnFlag::DealtDamage`). Stormblood Berserker, Bloodrage Vampire and Bloodlord of
+    /// Vaasgoth ask it of an opponent.
+    #[allow(non_snake_case)]
+    pub const fn DealtDamageThisTurn(players: Players) -> Self {
+        Self::Compare(
+            Amount::Tally(players, super::Tally::DealtDamage, super::Span::ThisTurn),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        )
+    }
 }
 
 /// How one [`Amount`] is held against another.

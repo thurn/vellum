@@ -98,8 +98,10 @@ impl RuleChanges {
             rule.what,
             Governed::SpellCosts {
                 spells: Filter::Any,
-                change: vellum_card::SpellCost::MoreBy(&vellum_card::Amount::SpellsCast(
-                    Players::You
+                change: vellum_card::SpellCost::MoreBy(&vellum_card::Amount::Tally(
+                    Players::You,
+                    vellum_card::Tally::SpellsCast,
+                    vellum_card::Span::ThisTurn,
                 )),
             }
         ) {

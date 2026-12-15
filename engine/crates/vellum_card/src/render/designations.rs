@@ -39,7 +39,12 @@ impl Ctx {
     /// A resolution threshold that revolt replaces uses a second sentence with "instead".
     fn revolt_alternative(&mut self, ability: &Ability) -> Option<String> {
         let Behavior::Data(Effect::If {
-            condition: revolt @ Condition::PermanentLeftBattlefield(_),
+            condition:
+                revolt @ Condition::Compare(
+                    Amount::Tally(_, crate::Tally::PermanentsLeft, crate::Span::ThisTurn),
+                    Comparison::AtLeast,
+                    Amount::Fixed(1),
+                ),
             then:
                 Effect::If {
                     condition:

@@ -366,7 +366,18 @@ const DAMAGED_OPPONENT: Witness = Witness {
 
 /// Whether an ability's condition asks if a player was dealt damage this turn.
 fn asks_if_damage_was_dealt(ability: &Ability) -> bool {
-    matches!(ability.condition(), Some(Condition::DealtDamageThisTurn(_)))
+    matches!(
+        ability.condition(),
+        Some(Condition::Compare(
+            vellum_card::Amount::Tally(
+                _,
+                vellum_card::Tally::DealtDamage,
+                vellum_card::Span::ThisTurn
+            ),
+            vellum_card::Comparison::AtLeast,
+            vellum_card::Amount::Fixed(1),
+        ))
+    )
 }
 
 /// Whether an instruction of `def` keeps permanents from untapping in their controller's next

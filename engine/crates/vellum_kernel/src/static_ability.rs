@@ -303,10 +303,7 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
         | Amount::If { .. }
-        | Amount::SpellsCast(_)
-        | Amount::SpellsCastThisGame(_)
         | Amount::Speed(_)
-        | Amount::CardsDrawn(_)
         | Amount::Tally(..)
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated

@@ -201,10 +201,7 @@ impl Ctx {
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::If { .. }
-            | Amount::SpellsCast(_)
-            | Amount::SpellsCastThisGame(_)
             | Amount::Speed(_)
-            | Amount::CardsDrawn(_)
             | Amount::Tally(..)
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
@@ -254,10 +251,7 @@ impl Ctx {
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::If { .. }
-            | Amount::SpellsCast(_)
-            | Amount::SpellsCastThisGame(_)
             | Amount::Speed(_)
-            | Amount::CardsDrawn(_)
             | Amount::Tally(..)
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
@@ -317,10 +311,7 @@ impl Ctx {
                         | Amount::Life(_)
                         | Amount::Most(..)
                         | Amount::Fewest(..)
-                        | Amount::SpellsCast(_)
-                        | Amount::SpellsCastThisGame(_)
                         | Amount::Speed(_)
-                        | Amount::CardsDrawn(_)
                         | Amount::Tally(..)
                         | Amount::SpellsCastBefore
                         | Amount::TimesReplicated
@@ -518,10 +509,7 @@ impl Ctx {
                 | Amount::PlayersWho(..)
                 | Amount::Devotion { .. }
                 | Amount::If { .. }
-                | Amount::SpellsCast(_)
-                | Amount::SpellsCastThisGame(_)
                 | Amount::Speed(_)
-                | Amount::CardsDrawn(_)
                 | Amount::Tally(..)
                 | Amount::SpellsCastBefore
                 | Amount::TimesReplicated
@@ -590,10 +578,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Life(_)
             | Amount::Most(..)
             | Amount::Fewest(..)
-            | Amount::SpellsCast(_)
-            | Amount::SpellsCastThisGame(_)
             | Amount::Speed(_)
-            | Amount::CardsDrawn(_)
             | Amount::Tally(..)
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated

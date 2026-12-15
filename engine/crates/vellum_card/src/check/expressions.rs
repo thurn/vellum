@@ -141,10 +141,7 @@ impl Scope<'_> {
             | Amount::Devotion { players, .. }
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
-            | Amount::SpellsCast(players)
-            | Amount::SpellsCastThisGame(players)
             | Amount::Speed(players)
-            | Amount::CardsDrawn(players)
             | Amount::Party(players) => self.players(players),
             // A tally kept as yes or no is a number only inside a comparison with 0 or 1
             // ([`Scope::compared`]).

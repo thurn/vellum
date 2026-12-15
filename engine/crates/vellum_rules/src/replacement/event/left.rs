@@ -10,6 +10,7 @@ use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::state::{Count, State, TurnFlag, Zone};
 use crate::table::GameTable;
+use vellum_kernel::PlayerSet;
 
 /// Notes of each permanent of the batch that leaves the battlefield that a permanent its
 /// controller controlled left this turn (see CR 603.6c: "Leaves-the-battlefield abilities
@@ -22,11 +23,16 @@ pub(super) fn note_left_battlefield<L: Layout>(
     t: &GameTable,
     moves: &[PreparedMove<L>],
 ) {
-    for &(slot, from, dest, _, _) in moves {
-        if from == Zone::Battlefield && dest != Zone::Battlefield {
-            let controller = s.controller(slot);
-            s.flag_turn(t, TurnFlag::LeftBattlefield, controller);
-        }
+    let left = PlayerSet::of(
+        moves
+            .iter()
+            .filter(|&&(_, from, dest, _, _)| {
+                from == Zone::Battlefield && dest != Zone::Battlefield
+            })
+            .map(|&(slot, ..)| s.controller(slot)),
+    );
+    for controller in left.in_seat_order() {
+        s.flag_turn(t, TurnFlag::LeftBattlefield, controller);
     }
 }
 

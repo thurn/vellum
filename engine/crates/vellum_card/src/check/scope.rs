@@ -523,12 +523,7 @@ impl Scope<'_> {
             | Condition::RingTempted { players, .. }
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
-            | Condition::AttackedThisTurn(players)
-            | Condition::GainedLifeThisTurn(players)
-            | Condition::DealtDamageThisTurn(players)
-            | Condition::LostLifeThisTurn(players)
-            | Condition::CastSpellOfColor(players, _)
-            | Condition::PermanentLeftBattlefield(players) => self.players(players),
+            | Condition::CastSpellOfColor(players, _) => self.players(players),
             Condition::Paid(kind) => {
                 let casting = self.face.casting;
                 let mut i = 0;

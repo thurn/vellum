@@ -105,22 +105,6 @@ pub enum Amount {
     /// read for each of them in your place: its "you" is that player. Zero with no such
     /// player.
     Most(Players, &'static Amount),
-    /// "The number of spells [players] cast this turn", or of several players, their total. A spell
-    /// counts from the moment it becomes cast ([CR 601.2i]): "the spell becomes cast." Kept only in
-    /// a game with a card that reads it (`vellum_kernel`'s `Count`).
-    ///
-    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
-    SpellsCast(Players),
-    /// Spells these players have cast since the game began, including countered spells.
-    SpellsCastThisGame(Players),
-    /// "The number of cards [players] drew this turn", or of several players, their total
-    /// ([CR 121.1]): "A player draws a card by putting the top card of their library into their
-    /// hand." A draw that was replaced never happened and does not count ([CR 614.6]): "If an event
-    /// is replaced, it never happens."
-    ///
-    /// [CR 121.1]: https://yawgatog.com/resources/magic-rules/#R1211
-    /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
-    CardsDrawn(Players),
     /// "For each other spell that was cast before it this turn", storm's count ([CR 702.40a]):
     /// "When you cast this spell, copy it for each other spell that was cast before it this
     /// turn." Every player's spells count. It is read as a "when you cast" ability triggers
@@ -343,10 +327,7 @@ impl Amount {
             Amount::PlayerCounters(players, _)
             | Amount::Life(players)
             | Amount::Devotion { players, .. }
-            | Amount::SpellsCast(players)
-            | Amount::SpellsCastThisGame(players)
             | Amount::Speed(players)
-            | Amount::CardsDrawn(players)
             | Amount::Tally(players, ..)
             | Amount::Party(players) => players.needs_a_resolution(),
             Amount::Most(players, amount) | Amount::Fewest(players, amount) => {
@@ -401,10 +382,7 @@ impl Amount {
             | Amount::Devotion { players, .. }
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
-            | Amount::SpellsCast(players)
-            | Amount::SpellsCastThisGame(players)
             | Amount::Speed(players)
-            | Amount::CardsDrawn(players)
             | Amount::Tally(players, ..)
             | Amount::Party(players) => players.names_paid(),
             Amount::Most(players, amount) | Amount::Fewest(players, amount) => {
@@ -427,5 +405,33 @@ impl Amount {
             | Amount::Blockers { of: objects, .. }
             | Amount::ColorsOf(objects) => objects.names_paid(),
         }
+    }
+
+    /// "The number of spells [players] cast this turn", or of several players, their total. A spell
+    /// counts from the moment it becomes cast ([CR 601.2i]): "the spell becomes cast." Kept only in
+    /// a game with a card that reads it (`vellum_kernel`'s `Count`).
+    ///
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    #[allow(non_snake_case)]
+    pub const fn SpellsCast(players: Players) -> Self {
+        Self::Tally(players, super::Tally::SpellsCast, super::Span::ThisTurn)
+    }
+
+    /// Spells these players have cast since the game began, including countered spells.
+    #[allow(non_snake_case)]
+    pub const fn SpellsCastThisGame(players: Players) -> Self {
+        Self::Tally(players, super::Tally::SpellsCast, super::Span::ThisGame)
+    }
+
+    /// "The number of cards [players] drew this turn", or of several players, their total
+    /// ([CR 121.1]): "A player draws a card by putting the top card of their library into their
+    /// hand." A draw that was replaced never happened and does not count ([CR 614.6]): "If an event
+    /// is replaced, it never happens."
+    ///
+    /// [CR 121.1]: https://yawgatog.com/resources/magic-rules/#R1211
+    /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
+    #[allow(non_snake_case)]
+    pub const fn CardsDrawn(players: Players) -> Self {
+        Self::Tally(players, super::Tally::CardsDrawn, super::Span::ThisTurn)
     }
 }

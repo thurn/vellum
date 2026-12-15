@@ -193,7 +193,7 @@ impl Ctx {
         previous: Option<&Effect>,
     ) -> Vec<String> {
         if otherwise.is_none()
-            && let Condition::Not(inner @ Condition::AttackedThisTurn(_)) = condition
+            && let Some(inner) = attacked_this_turn_negated(condition)
         {
             let unless = self.condition(*inner);
             let mut clauses = self.effect(then);
@@ -450,16 +450,16 @@ impl Ctx {
             // card": an instruction Oracle would join with ", then" starts a sentence of its
             // own with "Then" when an "unless" follows it.
             let then_unless = previous.is_some_and(|before| {
-                matches!(
-                    effect,
-                    Effect::Unless { effect: inner, .. }
-                        | Effect::If {
-                            condition: Condition::Not(Condition::AttackedThisTurn(_)),
+                matches!(effect, Effect::Unless { effect: inner, .. } if joined_by_then(before, inner))
+                    || matches!(
+                        effect,
+                        Effect::If {
+                            condition,
                             then: inner,
                             otherwise: None,
-                        }
-                        if joined_by_then(before, inner)
-                )
+                        } if attacked_this_turn_negated(*condition).is_some()
+                            && joined_by_then(before, inner)
+                    )
             });
             let joined_gain = and && matches!(effect, Effect::AddPlayerCounters { .. });
             self.continued =
@@ -729,5 +729,22 @@ fn push_joined(clauses: &mut Vec<String>, clause: String, then: bool) {
             last.push_str(&clause);
         }
         _ => clauses.push(clause),
+    }
+}
+
+/// The inner "attacked this turn" condition when `condition` negates it, for "unless you
+/// attacked this turn".
+const fn attacked_this_turn_negated(condition: Condition) -> Option<&'static Condition> {
+    if let Condition::Not(
+        inner @ Condition::Compare(
+            Amount::Tally(_, crate::Tally::AttackersDeclared, crate::Span::ThisTurn),
+            crate::Comparison::AtLeast,
+            Amount::Fixed(1),
+        ),
+    ) = condition
+    {
+        Some(inner)
+    } else {
+        None
     }
 }

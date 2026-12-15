@@ -436,8 +436,14 @@ impl Ctx {
         players: Players,
         who: &str,
     ) -> String {
-        if matches!(change, SpellCost::MoreBy(&Amount::SpellsCast(Players::You)))
-            && spells == Filter::Any
+        if matches!(
+            change,
+            SpellCost::MoreBy(&Amount::Tally(
+                Players::You,
+                crate::Tally::SpellsCast,
+                crate::Span::ThisTurn,
+            ))
+        ) && spells == Filter::Any
             && players == Players::EachPlayer
         {
             return "each spell a player casts costs {1} more to cast for each other spell that player has cast this turn".to_owned();
@@ -620,10 +626,7 @@ impl Ctx {
             | Amount::Life(_)
             | Amount::Most(..)
             | Amount::Fewest(..)
-            | Amount::SpellsCast(_)
-            | Amount::SpellsCastThisGame(_)
             | Amount::Speed(_)
-            | Amount::CardsDrawn(_)
             | Amount::Tally(..)
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated

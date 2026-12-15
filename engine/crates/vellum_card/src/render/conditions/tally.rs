@@ -112,7 +112,7 @@ impl Ctx {
                 | Players::DefendingPlayer
                 | Players::GiftRecipient
                 | Players::Chosen
-                | Players::MostLife => None,
+                | Players::MostLife => Some(format!("{who} didn't {} {when}", base_verb(tally)?)),
             },
             None => self.tally_counted(&who, you, tally, span, comparison, n),
         }

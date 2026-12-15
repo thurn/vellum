@@ -85,7 +85,14 @@ impl<L: Layout> SpellCosts<L> {
                     unreachable!("a rule change about what a spell costs");
                 };
                 if spells == Filter::Any
-                    && matches!(change, SpellCost::MoreBy(&Amount::SpellsCast(Players::You)))
+                    && matches!(
+                        change,
+                        SpellCost::MoreBy(&Amount::Tally(
+                            Players::You,
+                            vellum_card::Tally::SpellsCast,
+                            vellum_card::Span::ThisTurn,
+                        ))
+                    )
                 {
                     // See CR 601.2f and see CR 601.2i: the new spell has yet to become cast.
                     any.0 += *spells_cast.get_or_insert_with(|| {
@@ -341,7 +348,11 @@ fn count_of<L: Layout>(
 ) -> Result<u32, Full> {
     match change {
         SpellCost::LessBy(amount) => interpret::amount_for(s, t, slot, controller, *amount),
-        SpellCost::MoreBy(&Amount::SpellsCast(Players::You)) => Ok(s
+        SpellCost::MoreBy(&Amount::Tally(
+            Players::You,
+            vellum_card::Tally::SpellsCast,
+            vellum_card::Span::ThisTurn,
+        )) => Ok(s
             .counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, caster)
             .to_u32_saturating()),
         SpellCost::MoreBy(amount) => interpret::amount_for(s, t, slot, caster, *amount),

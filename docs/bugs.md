@@ -4205,3 +4205,21 @@ fixed in the same session. Newest first.
   `State::chosen_x` in `compared_with` behind `Capability::ReadsChosen`.
   Prevention: `chosen_player_filter_and_chosen_type_target_spec` in
   `engine/crates/vellum_rules_tests/tests/all/chosen_filters.rs`.
+  `engine/crates/vellum_rules/tests/all/chosen_filters.rs`.
+
+- **`tallies_read` marked rule-change static abilities as reading tallies in
+  layers, and `note_left_battlefield` read derived controllers mid-batch.**
+  `vellum_kernel/src/table/capability/facts.rs` checked
+  `ability.kind() == AbilityKind::Static` instead of
+  `ability.layer().is_some()`, so a rule-change static ability reading a tally
+  (such as Damping Sphere's spell-count tax) turned on `Tallies::in_layers` and
+  caused every tally write to mark `derived_dirty`. When multiple permanents
+  left the battlefield in one batch,
+  `vellum_rules/src/replacement/event/left.rs` (`note_left_battlefield`) called
+  `s.flag_turn` after reading the first permanent's controller and panicked with
+  `derived read while dirty` when reading the second permanent's controller.
+  Fixed `tallies_read` to check `ability.layer().is_some()` and whether any
+  tally was visited in the ability, and changed `note_left_battlefield` to
+  collect controllers into a `PlayerSet` before flagging turns. Prevention:
+  `vellum_kernel`'s `derived read while dirty` debug assertion catches any
+  derived read after a tally write in the Lucca corpus and rules tests.

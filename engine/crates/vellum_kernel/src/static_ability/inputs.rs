@@ -197,10 +197,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::Counters(..)
             | Amount::Life(_)
             | Amount::Most(..)
-            | Amount::SpellsCast(_)
-            | Amount::SpellsCastThisGame(_)
             | Amount::Speed(_)
-            | Amount::CardsDrawn(_)
             | Amount::Tally(..)
             | Amount::SpellsCastBefore
             | Amount::PlayerCounters(..)
@@ -266,10 +263,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
         | Amount::If { .. }
-        | Amount::SpellsCast(_)
-        | Amount::SpellsCastThisGame(_)
         | Amount::Speed(_)
-        | Amount::CardsDrawn(_)
         | Amount::Tally(..)
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated
@@ -315,10 +309,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
         | Amount::If { .. }
-        | Amount::SpellsCast(_)
-        | Amount::SpellsCastThisGame(_)
         | Amount::Speed(_)
-        | Amount::CardsDrawn(_)
         | Amount::Tally(..)
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated
@@ -361,10 +352,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
         | Amount::If { .. }
-        | Amount::SpellsCast(_)
-        | Amount::SpellsCastThisGame(_)
         | Amount::Speed(_)
-        | Amount::CardsDrawn(_)
         | Amount::Tally(..)
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated

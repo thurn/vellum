@@ -188,7 +188,7 @@ impl Ctx {
         };
         match condition {
             Some(Condition::Compare(
-                Amount::SpellsCastThisGame(Players::You),
+                Amount::Tally(Players::You, crate::Tally::SpellsCast, crate::Span::ThisGame),
                 Comparison::Equal,
                 Amount::Fixed(0),
             )) => format!(

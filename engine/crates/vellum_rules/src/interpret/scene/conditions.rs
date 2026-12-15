@@ -12,7 +12,7 @@ use vellum_kernel::memos::{AbilityKey, ObjectMarks};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Count, State, Tracker, TurnFlag};
+use crate::state::{Count, State, Tracker};
 
 use super::Scene;
 
@@ -182,43 +182,10 @@ impl<L: Layout> Scene<'_, L> {
                     self.every(players, |s, p| s.dungeon_place(p).has_completed(dungeon))
                 })
             }
-            // See CR 508.4: whether each of the players declared at least one creature as an
-            // attacker this turn, counted in a game with a card that asks
-            // (`vellum_kernel`'s `Capability::AttackersDeclared`).
-            Condition::AttackedThisTurn(players) => self.every(players, |s, p| {
-                !s.counted(
-                    self.t,
-                    Count::AttackersDeclared,
-                    vellum_card::Span::ThisTurn,
-                    p,
-                )
-                .is_zero()
-            }),
-            // See CR 119.3: whether each player gained or lost life this turn, tracked in a
-            // game with a card that asks (`Capability::LifeGained` or `Capability::LifeLost`).
-            Condition::GainedLifeThisTurn(players) => {
-                self.every(players, |s, p| s.turn_flagged(TurnFlag::LifeGained, p))
-            }
-            Condition::LostLifeThisTurn(players) => self.every(players, |s, p| {
-                !s.counted(self.t, Count::LifeLost, vellum_card::Span::ThisTurn, p)
-                    .is_zero()
-            }),
-            // See CR 702.54a (`combat::damage`'s note of damage dealt to a player): whether any of
-            // the players was dealt damage this turn, noted in a game with a card that asks
-            // (`Capability::DealtDamageThisTurn`).
-            Condition::DealtDamageThisTurn(players) => self
-                .players(players)
-                .any(|p| self.s.turn_flagged(TurnFlag::DealtDamage, p)),
-            // See CR 603.6c: whether a permanent each of the players controlled left the
-            // battlefield this turn, noted in a game with a card that asks
-            // (`vellum_kernel`'s `Capability::LeftBattlefield`).
             Condition::CastSpellOfColor(players, colors) => {
                 let colors = ColorWords::new(colors).read(&self.words());
                 self.players(players)
                     .any(|p| self.s.colors_cast(p).intersects(colors))
-            }
-            Condition::PermanentLeftBattlefield(players) => {
-                self.every(players, |s, p| s.turn_flagged(TurnFlag::LeftBattlefield, p))
             }
             // See CR 701.42a (`actions::meld`).
             Condition::MeldPair(partner) => self.meld_pair(partner).is_some(),

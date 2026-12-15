@@ -58,12 +58,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::RingTempted { .. }
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
-        | Condition::AttackedThisTurn(_)
-        | Condition::GainedLifeThisTurn(_)
-        | Condition::DealtDamageThisTurn(_)
-        | Condition::LostLifeThisTurn(_)
         | Condition::CastSpellOfColor(..)
-        | Condition::PermanentLeftBattlefield(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_) => false,
@@ -107,12 +102,7 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
         | Condition::RingTempted { .. }
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
-        | Condition::AttackedThisTurn(_)
-        | Condition::GainedLifeThisTurn(_)
-        | Condition::DealtDamageThisTurn(_)
-        | Condition::LostLifeThisTurn(_)
         | Condition::CastSpellOfColor(..)
-        | Condition::PermanentLeftBattlefield(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_) => false,
@@ -157,12 +147,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::RingTempted { .. }
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
-        | Condition::AttackedThisTurn(_)
-        | Condition::GainedLifeThisTurn(_)
-        | Condition::DealtDamageThisTurn(_)
-        | Condition::LostLifeThisTurn(_)
-        | Condition::CastSpellOfColor(..)
-        | Condition::PermanentLeftBattlefield(_) => false,
+        | Condition::CastSpellOfColor(..) => false,
     }
 }
 
@@ -319,12 +304,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::RingTempted { .. }
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
-        | Condition::AttackedThisTurn(_)
-        | Condition::GainedLifeThisTurn(_)
-        | Condition::DealtDamageThisTurn(_)
-        | Condition::LostLifeThisTurn(_)
         | Condition::CastSpellOfColor(..)
-        | Condition::PermanentLeftBattlefield(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_) => false,
@@ -397,12 +377,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::RingTempted { .. }
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
-        | Condition::AttackedThisTurn(_)
-        | Condition::GainedLifeThisTurn(_)
-        | Condition::DealtDamageThisTurn(_)
-        | Condition::LostLifeThisTurn(_)
         | Condition::CastSpellOfColor(..)
-        | Condition::PermanentLeftBattlefield(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_) => false,
@@ -511,10 +486,7 @@ fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
         | Amount::If { .. }
-        | Amount::SpellsCast(_)
-        | Amount::SpellsCastThisGame(_)
         | Amount::Speed(_)
-        | Amount::CardsDrawn(_)
         | Amount::Tally(..)
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated
@@ -680,12 +652,7 @@ pub fn holds<L: Layout>(
         | Condition::RingTempted { .. }
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
-        | Condition::AttackedThisTurn(_)
-        | Condition::GainedLifeThisTurn(_)
-        | Condition::DealtDamageThisTurn(_)
-        | Condition::LostLifeThisTurn(_)
         | Condition::CastSpellOfColor(..)
-        | Condition::PermanentLeftBattlefield(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_) => {
