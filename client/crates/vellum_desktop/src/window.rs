@@ -38,6 +38,19 @@ pub enum UserEvent {
     Pad(PadEvent),
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     ReduceMotion(bool),
+    /// The player chose `Vellum → Uninstall Vellum…` from the macOS menu bar.
+    #[cfg(target_os = "macos")]
+    Uninstall,
+}
+
+/// How the window's event loop ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Exit {
+    Quit,
+    /// The player confirmed an in-app uninstall; the host should wipe local state and the bundle
+    /// once the client and instance lock are released.
+    #[cfg(target_os = "macos")]
+    Uninstall,
 }
 
 /// What the window's client is started with.
@@ -61,8 +74,9 @@ type Layer = crate::macos::Surface;
 #[cfg(not(target_os = "macos"))]
 type Layer = ();
 
-/// Opens the window and runs until it closes or the library asks to quit.
-pub fn run(launch: Launch) -> Result<(), String> {
+/// Opens the window and runs until it closes, the library asks to quit, or the player confirms
+/// an in-app uninstall.
+pub fn run(launch: Launch) -> Result<Exit, String> {
     let event_loop = EventLoop::<UserEvent>::with_user_event()
         .build()
         .map_err(|error| format!("no event loop: {error}"))?;
@@ -89,6 +103,8 @@ pub fn run(launch: Launch) -> Result<(), String> {
         clock: Clock::start(),
         running: None,
         error: None,
+        #[cfg(target_os = "macos")]
+        uninstall: false,
     };
     // On macOS, winit's run-loop observers and its `sendEvent:` override stay installed after
     // the event loop is dropped, and they look up the application delegate and panic state
@@ -107,7 +123,15 @@ pub fn run(launch: Launch) -> Result<(), String> {
     #[cfg(not(target_os = "macos"))]
     let ran = event_loop.run_app(&mut app);
     ran.map_err(|error| format!("the event loop failed: {error}"))?;
-    app.error.map_or(Ok(()), Err)
+    #[cfg(target_os = "macos")]
+    let exit = if app.uninstall {
+        Exit::Uninstall
+    } else {
+        Exit::Quit
+    };
+    #[cfg(not(target_os = "macos"))]
+    let exit = Exit::Quit;
+    app.error.map_or(Ok(exit), Err)
 }
 
 struct App {
@@ -118,6 +142,8 @@ struct App {
     clock: Clock,
     running: Option<Running>,
     error: Option<String>,
+    #[cfg(target_os = "macos")]
+    uninstall: bool,
 }
 
 /// How frames are paced: a display link on macOS, winit's redraw requests elsewhere.
@@ -142,6 +168,8 @@ struct Running {
     gamepad: Gamepad,
     #[cfg(target_os = "macos")]
     _motion_observer: Option<crate::macos_motion::MotionObserver>,
+    #[cfg(target_os = "macos")]
+    _uninstall_menu: Option<crate::macos_uninstall::UninstallMenu>,
     motion: Option<bool>,
     /// The rate the ticks ask the display for.
     hz: f32,
@@ -218,6 +246,8 @@ impl App {
             gamepad,
             #[cfg(target_os = "macos")]
             _motion_observer: crate::macos_motion::MotionObserver::new(self.proxy.clone()),
+            #[cfg(target_os = "macos")]
+            _uninstall_menu: crate::macos_uninstall::UninstallMenu::install(self.proxy.clone()),
             motion,
             window,
             translator,
@@ -606,6 +636,16 @@ impl ApplicationHandler<UserEvent> for App {
                 if let Some(running) = &mut self.running {
                     running.reduce_motion(reduced);
                     running.resume();
+                }
+            }
+            #[cfg(target_os = "macos")]
+            UserEvent::Uninstall => {
+                if crate::macos_uninstall::confirm() {
+                    self.uninstall = true;
+                    // Skip clean-exit recording so `exiting` does not recreate `update/launches.json`.
+                    self.launch.guarded = None;
+                    self.running = None;
+                    event_loop.exit();
                 }
             }
             UserEvent::Wake => {

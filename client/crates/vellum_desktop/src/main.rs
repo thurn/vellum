@@ -4,7 +4,8 @@
 //!
 //! Before it loads a version, the host's launch guard (`guard`) chooses it, so that a version
 //! that crashes the process is not loaded again. `--channel public` or `--channel canary`
-//! puts the install on that release channel.
+//! puts the install on that release channel. On macOS, `--uninstall` removes the app bundle and
+//! all per-user Vellum data under `~/Library/`.
 //!
 //! The host links no Vellum crate but `vellum_update`, which says where versions are on disk. The
 //! developer's static `vellum` binary keeps its own host (`vellum_host`'s winit host), from which
@@ -51,6 +52,8 @@ mod linux_motion;
 mod macos;
 #[cfg(target_os = "macos")]
 mod macos_motion;
+#[cfg(any(target_os = "macos", test))]
+mod macos_uninstall;
 #[cfg(feature = "test-hooks")]
 mod memory;
 mod offscreen;
@@ -91,6 +94,13 @@ use crate::library::{Source, ValidatedLibrary, Validator, seed_anchor, seed_fact
 use crate::swap::Version;
 
 /// What the command line asked for.
+#[cfg_attr(
+    feature = "test-hooks",
+    expect(
+        clippy::struct_excessive_bools,
+        reason = "independent command-line flags"
+    )
+)]
 #[derive(Debug, Default, PartialEq, Eq)]
 struct Options {
     #[cfg(feature = "test-hooks")]
@@ -118,12 +128,15 @@ struct Options {
     after_music: bool,
     /// The release channel to write into `current.json`.
     channel: Option<String>,
+    /// Remove the installed macOS app bundle and all local Vellum state, then exit.
+    #[cfg(target_os = "macos")]
+    uninstall: bool,
 }
 
-/// Reads the command line. A release build takes only `--channel public` or
-/// `--channel canary`, which puts the install on that release channel, and ignores any other
-/// flag, as the system may pass some of its own (macOS's `-psn_` for a launch from the Finder).
-/// A test build also takes the test flags, and refuses any other.
+/// Reads the command line. A release build takes `--channel public` or `--channel canary`
+/// (and `--uninstall` on macOS), and ignores any other flag, as the system may pass some of its
+/// own (macOS's `-psn_` for a launch from the Finder). A test build also takes the test flags,
+/// and refuses any other.
 fn options(arguments: impl IntoIterator<Item = String>) -> Result<Options, String> {
     let mut options = Options::default();
     let mut arguments = arguments.into_iter();
@@ -134,6 +147,11 @@ fn options(arguments: impl IntoIterator<Item = String>) -> Result<Options, Strin
                 return Err(format!("--channel takes public or canary, not {value}"));
             }
             options.channel = Some(value);
+            continue;
+        }
+        #[cfg(target_os = "macos")]
+        if flag == "--uninstall" {
+            options.uninstall = true;
             continue;
         }
         test_flag(&mut options, &flag, &mut arguments)?;
@@ -213,7 +231,8 @@ fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            let message = if error == instance::ALREADY_RUNNING {
+            let passthrough = error == instance::ALREADY_RUNNING || is_uninstall_error(&error);
+            let message = if passthrough {
                 error
             } else {
                 dialog::friendly(&error)
@@ -238,6 +257,11 @@ fn run() -> Result<(), String> {
         Some(dir) => dir.clone(),
         None => vellum_update::installed_base().ok_or("no home folder")?,
     };
+    #[cfg(target_os = "macos")]
+    if options.uninstall {
+        macos_uninstall::ensure_not_running(&data_dir)?;
+        return macos_uninstall::run(data_dir);
+    }
     log_panics(&data_dir.join("logs").join("vellum.log"));
     let lock = if options.fixture.is_none() && !options.offscreen {
         instance::lock(&data_dir)?
@@ -289,12 +313,15 @@ fn run() -> Result<(), String> {
                 after_music: options.after_music,
             },
         )
-        .map(|commit| trial = commit)
+        .map(|commit| {
+            trial = commit;
+            window::Exit::Quit
+        })
     } else {
         window::run(window::Launch {
             api,
             validator,
-            data_dir,
+            data_dir: data_dir.clone(),
             version,
             seed,
             fixture: options.fixture,
@@ -302,6 +329,11 @@ fn run() -> Result<(), String> {
             guarded: window_guard,
         })
     };
+    #[cfg(target_os = "macos")]
+    if matches!(result, Ok(window::Exit::Uninstall)) {
+        drop(lock);
+        return macos_uninstall::run(data_dir);
+    }
     // A clean offscreen run is recorded as the window's is (`window::App::exiting`), which
     // records its own, since on macOS Cmd+Q never returns here.
     if result.is_ok()
@@ -310,7 +342,17 @@ fn run() -> Result<(), String> {
     {
         eprintln!("guard: the clean exit could not be recorded: {error}");
     }
-    result
+    result.map(|_| ())
+}
+
+#[cfg(target_os = "macos")]
+fn is_uninstall_error(error: &str) -> bool {
+    error == macos_uninstall::RUNNING_ERROR || error.starts_with(macos_uninstall::ERROR_PREFIX)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn is_uninstall_error(_error: &str) -> bool {
+    false
 }
 
 /// Appends the host's own panics to `log`, the error log the library also writes, then runs the
@@ -522,6 +564,11 @@ mod tests {
         let key = parse(&["--public-key", "/tmp/pub.key", "--offscreen"]).unwrap();
         assert_eq!(key.public_key, Some(PathBuf::from("/tmp/pub.key")));
         assert!(parse(&["--public-key"]).is_err());
+        #[cfg(target_os = "macos")]
+        {
+            let uninstall = parse(&["--uninstall"]).unwrap();
+            assert!(uninstall.uninstall);
+        }
     }
 
     #[test]
