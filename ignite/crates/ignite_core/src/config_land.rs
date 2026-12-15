@@ -191,8 +191,13 @@ impl Config {
                     return Err(invalid("must have its own remote and tracking refs"));
                 }
             }
-            let saved = remote_ref(repo.saved_prefix());
-            if name.starts_with(&saved) || overlaps(name, saved.trim_end_matches('/')) {
+            // A saved branch and a custom ref can map to the same tracking ref.
+            // The prefix may end in a partial name, such as "work-".
+            let conflicts = |reference: &str, prefix: &str| {
+                reference.starts_with(prefix) || overlaps(reference, prefix.trim_end_matches('/'))
+            };
+            let saved = repo.saved_prefix();
+            if conflicts(name, &remote_ref(saved)) || conflicts(&tracking(name), &tracking(saved)) {
                 return Err(invalid("must be separate from repository.saved"));
             }
         } else if self.train.enabled {
@@ -385,6 +390,20 @@ threshold = 0.004
         )
         .unwrap_err();
         assert_eq!(error.key, "repository.saved");
+    }
+
+    #[test]
+    fn fetching_a_train_cannot_overwrite_saved_work() {
+        for saved in ["a/tickets/", "refs/heads/a/tickets/", "a/tickets/T"] {
+            let text = MINIMAL.replace(
+                "[repository]",
+                &format!("[repository]\nsaved = '{saved}'\ntrain = 'refs/a/tickets/T1'"),
+            );
+            assert_eq!(
+                Config::parse("settings", &text).unwrap_err().key,
+                "repository.train"
+            );
+        }
     }
 
     #[test]
