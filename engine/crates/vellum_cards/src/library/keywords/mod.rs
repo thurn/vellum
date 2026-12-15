@@ -7,6 +7,7 @@ use crate::names;
 pub mod ascend;
 pub mod banding;
 pub mod boast;
+pub mod combat_choices;
 pub mod combat_triggers;
 pub mod damage_counters;
 pub mod deathtouch;
@@ -188,5 +189,35 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         "keywords::combat_triggers",
         combat_triggers::PROTESTER,
         combat_triggers::MELEE_SCENARIOS,
+    ),
+    (
+        "keywords::combat_choices",
+        names::SAMURAI_OF_THE_PALE_CURTAIN,
+        combat_choices::BUSHIDO_SCENARIOS,
+    ),
+    (
+        "keywords::combat_choices",
+        names::HERO_OF_BLADEHOLD,
+        combat_choices::BATTLE_CRY_SCENARIOS,
+    ),
+    (
+        "keywords::combat_choices",
+        names::KRAUL_HARPOONER,
+        combat_choices::UNDERGROWTH_FIGHT_SCENARIOS,
+    ),
+    (
+        "keywords::combat_choices",
+        names::PAIN_SEER,
+        combat_choices::UNTAP_TRIGGER_SCENARIOS,
+    ),
+    (
+        "keywords::combat_choices",
+        names::WITHERBLOOM_APPRENTICE,
+        combat_choices::MAGECRAFT_SCENARIOS,
+    ),
+    (
+        "keywords::combat_choices",
+        names::HEXING_SQUELCHER,
+        combat_choices::WARD_GRANT_SCENARIOS,
     ),
 ];
