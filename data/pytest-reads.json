@@ -500,6 +500,9 @@
     "tools/tests/test_phase_bridge_b7_triggers_counters.py": [
       "tools/tests/fixtures/phase-bridge-b7-triggers-counters.json"
     ],
+    "tools/tests/test_phase_bridge_b7_triggers_events.py": [
+      "tools/tests/fixtures/phase-bridge-b7-triggers-events.json"
+    ],
     "tools/tests/test_phase_bridge_b6_combat_requirements.py": [
       "tools/tests/fixtures/phase-bridge-b6_combat_requirements.json"
     ],
