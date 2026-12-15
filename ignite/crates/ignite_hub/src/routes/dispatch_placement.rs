@@ -8,7 +8,7 @@ use rusqlite::Connection;
 use ignite_core::capacity::CapacityReport;
 use ignite_core::config::Os;
 use ignite_core::dispatch::{self, ReadyTicket};
-use ignite_core::dispatch_pressure::DispatchPressure;
+use ignite_core::dispatch_pressure::{Budget, DispatchPressure};
 use ignite_core::fleet::{FleetSettings, MachineState};
 use ignite_core::ids::{IdError, TicketId};
 use ignite_core::machine_speed::Speed;
@@ -134,10 +134,13 @@ impl<'a> Placement<'a> {
     pub(super) fn order<'t>(
         &self,
         tickets: impl Iterator<Item = &'t ReadyTicket>,
+        budget: &Budget<'_>,
     ) -> impl Iterator<Item = &'t ReadyTicket> {
         let mut ordered: Vec<_> = tickets.collect();
         if self.asker.cloud {
             ordered.sort_by_key(|t| self.adaptive.priority(t));
+        } else {
+            ordered.sort_by_key(|t| budget.borrows_stall_slot(t));
         }
         ordered.into_iter()
     }

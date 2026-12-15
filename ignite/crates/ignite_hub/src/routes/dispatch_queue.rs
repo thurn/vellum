@@ -240,7 +240,7 @@ fn dispatch_ready(
     };
     let eligible = || dispatch::eligible_tickets(free, &ready, &epic_order, improvements);
     let candidates = placement
-        .order(eligible())
+        .order(eligible(), &capacity.budget)
         .filter_map(|ticket| Some((ticket, candidate_for(ticket)?)));
     let name = free.name.as_deref().unwrap_or(machine);
     let repair_can_start = |repair: &ReadyTicket| {
@@ -506,7 +506,12 @@ impl Snapshot {
             (name, free.os, &free.families),
             now,
         )?;
-        Ok(Budget::new(pressure, free.admit_cores, now).with_stall_reserve(reserve))
+        let budget =
+            Budget::new(pressure, free.admit_cores, now).with_stall_reserve(reserve.is_some());
+        if matches!(reserve, Some(held::Reserve::Master)) {
+            return Ok(budget.with_verification_blockers(self.verification_blockers(conn)?));
+        }
+        Ok(budget)
     }
 
     /// The cap on a group's workers: the smallest `max_workers` of the group's own ticket and
@@ -660,15 +665,7 @@ impl Snapshot {
         };
         let group = self.group(&ticket.id);
         let own = ticket.local_allocation();
-        let top_epic_p0 = shares::priority_band(own) == 0
-            && self.top_epic_weight.is_some_and(|top| {
-                matches!(
-                    &group,
-                    Group::Epic(epic)
-                        if self.allocation(&group) == Some(top)
-                            && self.nodes.get(epic).is_some_and(|node| !node.closed)
-                )
-            });
+        let top_epic_p0 = self.top_epic_p0(&group, own);
         ReadyTicket {
             pins,
             needs_os,

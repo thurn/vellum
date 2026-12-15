@@ -1,13 +1,13 @@
 //! Which machines can take a ticket that holds `master` back.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use rusqlite::{Connection, params};
 
 use ignite_core::config::Os;
 use ignite_core::dispatch::{JUSTICIAR, ReadyTicket, TicketKind, families_fit, label};
 use ignite_core::fleet::{FleetSettings, MachineState};
-use ignite_core::ids::MachineId;
+use ignite_core::ids::{MachineId, TicketId};
 use ignite_core::mix::{self, ProviderLoad};
 use ignite_core::plan_usage::{Hold, model_for_tier};
 use ignite_core::protocol::hub::{MachineFree, ProviderOffer, Reservation};
@@ -373,6 +373,58 @@ fn open_nightly_audit_ids(conn: &Connection, now: Timestamp) -> Result<Vec<Strin
         .collect::<rusqlite::Result<_>>()?)
 }
 
+impl super::Snapshot {
+    pub(super) fn top_epic_p0(&self, group: &Group, allocation: Option<u32>) -> bool {
+        priority_band(allocation) == 0
+            && self.top_epic_weight.is_some_and(|top| {
+                matches!(group, Group::Epic(epic)
+                    if self.allocation(group) == Some(top)
+                        && self.nodes.get(epic).is_some_and(|node| !node.closed))
+            })
+    }
+
+    /// The acceptance child waits directly on the work filed under its epic. Ignore old
+    /// verification rounds and dependencies outside the epic's worker group.
+    pub(super) fn verification_blockers(&self, conn: &Connection) -> Result<BTreeSet<TicketId>> {
+        let mut query = conn.prepare_cached(
+            "SELECT id FROM tickets WHERE status != 'closed'
+             AND json_extract(metadata, '$.verifies_acceptance') = parent",
+        )?;
+        let mut verifiers = BTreeMap::new();
+        for row in query.query_map([], |row| row.get::<_, String>(0))? {
+            let id = row?;
+            let Some(ticket) = tickets::load(conn, &id)? else {
+                continue;
+            };
+            let group = self.group(&ticket.id);
+            if self.top_epic_p0(&group, ticket.local_allocation())
+                && matches!(&group, Group::Epic(epic) if Some(epic) == ticket.parent.as_ref())
+            {
+                verifiers.insert(id, group);
+            }
+        }
+        let mut blockers = BTreeSet::new();
+        for id in &self.ready {
+            let Some(waiters) = self.dependents.get(id.as_str()) else {
+                continue;
+            };
+            if waiters
+                .iter()
+                .filter_map(|w| verifiers.get(w))
+                .any(|group| *group == self.group(id))
+            {
+                blockers.insert(id.clone());
+            }
+        }
+        Ok(blockers)
+    }
+}
+
+pub(super) enum Reserve {
+    Master,
+    NightlyAudit,
+}
+
 /// Whether `machine` (`name`, `os`, `families`) can run any ticket currently holding `master`
 /// back or an open nightly audit, so one build slot should be kept free on it.
 pub(super) fn stall_reserve_for(
@@ -382,10 +434,15 @@ pub(super) fn stall_reserve_for(
     heard: &HashSet<String>,
     (name, os, families): (&str, Os, &[String]),
     now: Timestamp,
-) -> Result<bool> {
-    for id in master_held_ids(conn, now)?
+) -> Result<Option<Reserve>> {
+    for (id, reason) in master_held_ids(conn, now)?
         .into_iter()
-        .chain(open_nightly_audit_ids(conn, now)?)
+        .map(|id| (id, Reserve::Master))
+        .chain(
+            open_nightly_audit_ids(conn, now)?
+                .into_iter()
+                .map(|id| (id, Reserve::NightlyAudit)),
+        )
     {
         let Some(ticket) = tickets::load(conn, &id)? else {
             continue;
@@ -402,10 +459,10 @@ pub(super) fn stall_reserve_for(
         let resolved = resolved_files(&files, landed);
         let required = requirements.for_ticket(&ticket, ticket.needs_os, &resolved);
         if families_fit(&required.families, os, families) {
-            return Ok(true);
+            return Ok(Some(reason));
         }
     }
-    Ok(false)
+    Ok(None)
 }
 
 /// Whether the registered `machine` (by ID) should reserve a build slot while `master` is held
@@ -421,14 +478,15 @@ pub(super) fn stall_reserve_for_machine(
         return Ok(false);
     };
     let heard = pins::heard_machines(conn, now)?;
-    stall_reserve_for(
+    Ok(stall_reserve_for(
         conn,
         requirements,
         landed,
         &heard,
         (&name, os, &families),
         now,
-    )
+    )?
+    .is_some())
 }
 
 /// What [`retry_reservation`] found among the idle workers' live reservations.

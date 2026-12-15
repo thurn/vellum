@@ -128,7 +128,9 @@ fn project_next_start(
         .map(|_| ())
     };
     let mut no_provider = None;
-    let candidates = dispatch::order(&ready, &order, improvements_due(conn, machine)?)
+    let mut ordered = dispatch::order(&ready, &order, improvements_due(conn, machine)?);
+    ordered.sort_by_key(|(ticket, _)| capacity.budget.borrows_stall_slot(ticket));
+    let candidates = ordered
         .into_iter()
         .map(|(ticket, _)| ticket)
         .filter(|ticket| {

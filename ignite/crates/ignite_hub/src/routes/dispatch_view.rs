@@ -264,7 +264,13 @@ fn waiting(
     });
     let epic_order = shares::epic_order(&demand);
     let mut waiting = Vec::new();
-    for (ticket, stage) in dispatch::order(&ready, &epic_order, improvements) {
+    let mut ordered = dispatch::order(&ready, &epic_order, improvements);
+    ordered.sort_by_key(|(ticket, _)| {
+        seats
+            .iter()
+            .any(|seat| seat.budget.borrows_stall_slot(ticket))
+    });
+    for (ticket, stage) in ordered {
         waiting.push(hand_out(seats, silent, ticket, stage, now));
     }
     let listed: HashSet<&TicketId> = waiting.iter().map(|w| &w.id).collect();

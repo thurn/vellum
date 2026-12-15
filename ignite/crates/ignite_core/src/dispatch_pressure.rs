@@ -205,6 +205,9 @@ pub struct Budget<'a> {
     /// True while `master` is held back by a regression, incident, justiciar, or freeze ticket
     /// that this machine can use, keeping one build slot free for stall-priority work.
     stall_reserve: bool,
+    /// Ready dependencies of a top epic's active P0 acceptance verification. Only the
+    /// competitive queue can lend them a slot after trying recovery work.
+    verification_blockers: BTreeSet<TicketId>,
 }
 
 impl<'a> Budget<'a> {
@@ -229,6 +232,7 @@ impl<'a> Budget<'a> {
             latest_heavy: None,
             now,
             stall_reserve: false,
+            verification_blockers: BTreeSet::new(),
         }
     }
 
@@ -238,6 +242,30 @@ impl<'a> Budget<'a> {
     pub fn with_stall_reserve(mut self, reserve: bool) -> Self {
         self.stall_reserve = reserve;
         self
+    }
+
+    #[must_use]
+    pub fn with_verification_blockers(mut self, blockers: BTreeSet<TicketId>) -> Self {
+        self.verification_blockers = blockers;
+        self
+    }
+
+    fn at_reserve(&self) -> bool {
+        self.stall_reserve
+            && (self
+                .build_limit
+                .is_some_and(|limit| self.heavy >= limit.saturating_sub(1))
+                || (self.pressure.build_slots > 0 && self.free_build_slots() <= 1))
+    }
+
+    /// Try these tickets last when they need the reserve. They still have to pass every
+    /// ordinary pressure check against the full limit, including the handoff ramp.
+    pub fn borrows_stall_slot(&self, ticket: &ReadyTicket) -> bool {
+        self.at_reserve()
+            && ticket.needs_build_slot
+            && self.verification_blockers.contains(&ticket.id)
+            && ticket.allocation == crate::shares::DEFAULT_TICKET_ALLOCATION
+            && !uses_stall_slot(ticket, true)
     }
 
     /// An occupied slot counts as build work even when the ticket was expected to be light.
@@ -285,14 +313,10 @@ impl<'a> Budget<'a> {
     /// Explanation when `ticket` took the build slot reserved while `master` is held back,
     /// because ordinary build tickets would have been blocked by the build limit or last slot.
     pub fn reserved_slot_note(&self, ticket: &ReadyTicket, machine: &str) -> Option<String> {
-        if !self.stall_reserve || !ticket.needs_build_slot || !uses_stall_slot(ticket, true) {
-            return None;
-        }
-        let at_ordinary_limit = self
-            .build_limit
-            .is_some_and(|limit| self.heavy >= limit.saturating_sub(1));
-        let last_physical_slot = self.pressure.build_slots > 0 && self.free_build_slots() <= 1;
-        if !at_ordinary_limit && !last_physical_slot {
+        if !self.at_reserve()
+            || !ticket.needs_build_slot
+            || !(uses_stall_slot(ticket, true) || self.borrows_stall_slot(ticket))
+        {
             return None;
         }
         let mut details = Vec::new();
@@ -319,6 +343,7 @@ impl<'a> Budget<'a> {
             return None;
         }
         let stall_priority = uses_stall_slot(ticket, self.stall_reserve);
+        let reserve = self.stall_reserve && !self.borrows_stall_slot(ticket);
         let mut waits = Vec::new();
         let build = ticket.needs_build_slot;
         if build {
@@ -330,7 +355,7 @@ impl<'a> Budget<'a> {
                         "{BUILD_SLOT_WAIT} on {machine}: no slot available to tickets ({total} configured)"
                     ),
                 });
-            } else if !stall_priority && self.stall_reserve && self.free_build_slots() <= 1 {
+            } else if !stall_priority && reserve && self.free_build_slots() <= 1 {
                 waits.push(HandoffWait {
                     block: Some(StartBlock::Trees),
                     reason: format!(
@@ -352,7 +377,7 @@ impl<'a> Budget<'a> {
                 )));
             }
         } else {
-            self.pacing_waits(build, machine, &mut waits);
+            self.pacing_waits(build, reserve, machine, &mut waits);
         }
 
         let mut waits = waits.into_iter();
@@ -365,7 +390,13 @@ impl<'a> Budget<'a> {
         Some(first)
     }
 
-    fn pacing_waits(&self, build: bool, machine: &str, waits: &mut Vec<HandoffWait>) {
+    fn pacing_waits(
+        &self,
+        build: bool,
+        reserve: bool,
+        machine: &str,
+        waits: &mut Vec<HandoffWait>,
+    ) {
         if self.pressure.queue_backlogged() {
             waits.push(pacing(self.pressure.backlog_reason()));
         }
@@ -373,13 +404,13 @@ impl<'a> Budget<'a> {
             return;
         }
         if let Some(limit) = self.build_limit {
-            let ordinary_limit = if self.stall_reserve {
+            let ordinary_limit = if reserve {
                 limit.saturating_sub(1)
             } else {
                 limit
             };
             if self.heavy >= ordinary_limit {
-                let note = if self.stall_reserve {
+                let note = if reserve {
                     " (1 slot reserved while master is held back)"
                 } else {
                     ""
