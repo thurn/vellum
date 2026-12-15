@@ -229,11 +229,11 @@ fn justiciar_verdict(
     subject: &str,
     ticket: &Ticket,
 ) -> Result<Verdict> {
-    if let Some((platform, family)) = resource_stalls::parse_owed_coverage(subject) {
+    if let Some(platform) = resource_stalls::parse_owed_coverage(subject) {
         return Ok(
-            if resource_stalls::owed_coverage_cleared(conn, platform, family, world.now)? {
+            if resource_stalls::owed_coverage_cleared(conn, platform, world.now)? {
                 Verdict::ConfirmedClear(format!(
-                    "`{family}` on {platform} is no longer owed in tip coverage."
+                    "tip coverage on {platform} has caught up on its long-owed families."
                 ))
             } else {
                 Verdict::Present
