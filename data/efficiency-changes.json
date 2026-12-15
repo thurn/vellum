@@ -2310,5 +2310,10 @@
     "label": "When a script test names an unambiguous card, Ignite plays only that card's moments to discover its checks.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The landing gate checks affected recording names with the engine CLI alone and leaves the full recording checks to candidate verification.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

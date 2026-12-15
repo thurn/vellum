@@ -208,7 +208,11 @@ def test_legacy_scenario_edits_require_recording_references_on_linux() -> None:
     family = tomllib.loads(manifest.read_text())["family"][name]
     config = tomllib.loads((REPO / "ignite.toml").read_text())
     assert family["platforms"] == "any"
+    assert family["stage"] == "candidate" and family["legacy_stage"] == "gate"
     assert not family.get("always", False)
+    assert not family.get("zero_extra_builds_always_when")
+    assert name not in config["rules"]["protected"]
+    assert name in config["rules"]["rollback_protected"]
     assert name in config["machine"]["cygnus"]["families"]
     assert name not in config["pool"]["cloud"]["skips"]
     assert set(family["needs"]) == {"engine-bins", "python-env"}
@@ -221,6 +225,28 @@ def test_legacy_scenario_edits_require_recording_references_on_linux() -> None:
     ):
         assert any(p.fullmatch(changed) for p in paths)
     assert not any(p.fullmatch("tools/worker/intake/src/index.ts") for p in paths)
+
+
+def test_scenario_names_are_checked_on_linux_without_a_native_client() -> None:
+    config = tomllib.loads((REPO / "ignite.toml").read_text())
+    families = tomllib.loads((REPO / "ignite/checks/client.toml").read_text())["family"]
+    source = families["client-source"]
+    assert "client-source" in config["machine"]["cygnus"]["families"]
+    assert "client-source" not in config["pool"]["cloud"]["skips"]
+    assert source["always"] and source["platforms"] == "any"
+    assert source["needs"] == ["python-env"] and source["compiles_in_adapter"]
+    assert source["list"].endswith("client-source list --stage {stage}")
+    native = families["client-validation"]
+    for path in (
+        "engine/cards/cards_2018/dom/damping_sphere.rs",
+        "engine/crates/vellum_cards/src/library/costs.rs",
+        "engine/crates/vellum_cli/src/specs/mod.rs",
+        "engine/crates/vellum_rules/src/lib.rs",
+    ):
+        assert not any(
+            pattern(glob).fullmatch(path)
+            for glob in native["zero_extra_builds_always_when"]
+        )
 
 
 def test_cygnus_evidence_requires_every_listed_check_and_local_measurement() -> None:

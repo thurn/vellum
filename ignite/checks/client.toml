@@ -761,9 +761,21 @@ adapter = "jsonl"
 platforms = "any"
 needs = ["python-env"]
 always = true
-list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-source list"
+# A scenario rename used to reach the macOS recorder with a stale corpus line.
+# At the gate, use the stage's changed paths to check just the affected names.
+# Only that check builds the engine CLI. The static rules still need only Python.
+compiles_in_adapter = true
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-source list --stage {stage}"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-source run {checks}"
+# The gate listing depends on these paths. Each check hashes its own runtime inputs.
+digest_inputs = [
+  "engine/cards/*/*/*.rs",
+  "engine/crates/vellum_cards/src/library/**",
+  "engine/crates/vellum_cli/src/specs/**",
+  "data/client/corpus.txt",
+]
 inputs = [
+  "tools/src/vellum_tools/ignite/stage_history.py",
   "tools/src/vellum_tools/cache_prune.py",
   "tools/src/vellum_tools/client/crate_levels.py",
   "tools/src/vellum_tools/client/purity.py",

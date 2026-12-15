@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
 
+from vellum_tools.ignite import client
 from vellum_tools.ignite import recording_references as refs
 
 CORPUS = "alpha/cast\nalpha/gone\nbeta/cast\nopening-hand\n"
@@ -76,7 +78,7 @@ def test_a_failed_name_generation_fails_every_named_check(
 def test_broken_card_and_fixture_references_fail_before_recording(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from vellum_tools.ignite import client, client_validation
+    from vellum_tools.ignite import client_validation
 
     root = tree(tmp_path)
     data = root / "data/client"
@@ -131,3 +133,67 @@ def test_a_gate_lists_only_the_checks_its_paths_can_rename(
         "recording-references:beta",
         "recording-references:fixture-lines",
     ]
+
+
+def test_source_gate_checks_only_names_the_edit_can_change(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    root: Path = tree(tmp_path)
+    library = root / refs.LIBRARY / "paid.rs"
+    library.parent.mkdir(parents=True)
+    library.write_text("const ALPHA: &str = names::ALPHA;")
+    namer = root / refs.NAMERS / "mod.rs"
+    namer.parent.mkdir(parents=True)
+    namer.touch()
+    history: Path = root / "history.json"
+    monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(history))
+    monkeypatch.delenv("IGNITE_RESULTS", raising=False)
+    monkeypatch.setattr(client.paths, "REPO", root)
+    check: str = "client-source:corpus-names"
+
+    def listing(path: str, stage: str = "gate") -> dict[str, str]:
+        history.write_text(json.dumps({"changed_paths": [path]}))
+        assert client.main(["client-source", "list", "--stage", stage]) == 0
+        entries = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+        assert any(e["check"] == "client-source:corpus-references" for e in entries)
+        return {e["check"]: e["digest"] for e in entries if e["check"] == check}
+
+    calls: list[list[str]] = []
+
+    def generate(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        assert kwargs["cwd"] == root / "engine"
+        if args[0] == "cargo":
+            assert args[-2:] == ["--bin", "vellum_cli"]
+            return subprocess.CompletedProcess[str](args, 0, "", "")
+        assert args[1] == "corpus-names"
+        calls.append(Path(args[2]).read_text().splitlines())
+        return subprocess.CompletedProcess[str](
+            args, 0, "alpha/cast\nbeta/cast\nopening-hand\n", ""
+        )
+
+    monkeypatch.setattr(subprocess, "run", generate)
+    alpha = "engine/cards/one/set/alpha.rs"
+    beta = "engine/cards/one/set/beta.rs"
+    assert not listing("engine/crates/vellum_rules/src/lib.rs")
+    for stage in ("author", "candidate", "legacy"):
+        assert not listing(alpha, stage)
+    beta_digest = listing(beta)[check]
+    for path in (alpha, library.relative_to(root).as_posix()):
+        assert listing(path)[check] != beta_digest
+        assert client.main(["client-source", "run", check]) == 1
+        assert json.loads(capsys.readouterr().out)["message"] == (
+            "data/client/corpus.txt:2: no recording named 'alpha/gone'"
+        )
+        assert calls.pop() == ["alpha/cast", "alpha/gone"]
+    assert listing(beta)
+    assert client.source_run([check])[0].outcome == "pass"
+    assert calls.pop() == ["beta/cast"]
+    assert listing(namer.relative_to(root).as_posix())
+    assert client.source_run([check])[0].outcome == "fail"
+    assert calls.pop() == CORPUS.splitlines()
+    library.unlink()
+    assert listing(library.relative_to(root).as_posix())
+    assert client.source_run([check])[0].outcome == "fail"
+    assert calls.pop() == CORPUS.splitlines()
