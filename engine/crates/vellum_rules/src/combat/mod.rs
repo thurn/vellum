@@ -466,6 +466,8 @@ fn unblockable<L: Layout>(
     attacker: L::Slot,
     blocker: L::Slot,
 ) -> bool {
+    // See CR 702.147a: "“Decayed” means “This creature can’t block” and “When this creature
+    // attacks, sacrifice it at end of combat.”"
     if s.derived(blocker).keywords.contains(Keywords::DECAYED) {
         return true;
     }

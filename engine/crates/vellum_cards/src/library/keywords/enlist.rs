@@ -29,5 +29,8 @@ pub const SCENARIOS: &[Scenario] =
                 Resolve,
                 advance_to(1, TurnStep::EndOfCombat),
                 THEM.life(15),
+                ME.pt(SKYKNIGHT, 5, 2),
+                advance_to(2, TurnStep::Upkeep),
+                ME.pt(SKYKNIGHT, 2, 2),
             ]),
     ];

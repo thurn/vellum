@@ -245,7 +245,7 @@ pub struct Ability {
     /// by its effect, for as long as that says. A game numbers the rule changes its cards
     /// name here, so one a body starts is named here too.
     rule: Option<&'static RuleChange>,
-    /// The paragraph and condition flags, packed to keep `Ability` at 128 bytes.
+    /// The paragraph, condition and attack choice flags, packed to keep `Ability` at 128 bytes.
     flags: u8,
     /// The zones it works in: its kind's unless its card says otherwise ([`zones`]).
     zones: ZoneSet,
@@ -256,6 +256,7 @@ const _: () = assert!(size_of::<Ability>() == 128);
 
 const SHARES_PARAGRAPH: u8 = 1 << 0;
 const CONDITION_AT_TRIGGER_ONLY: u8 = 1 << 1;
+const ENLIST: u8 = 1 << 2;
 
 /// The builders: one for each kind of ability.
 impl Ability {

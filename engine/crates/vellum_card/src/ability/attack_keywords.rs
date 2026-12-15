@@ -7,11 +7,11 @@ use crate::cost::CostAction;
 use crate::effect::build::{delay_with, sacrifice};
 use crate::effect::{Amount, Effect, Objects, Players};
 use crate::filter::Filter;
-use crate::ids::{TurnStep, Zone, ZoneSet};
+use crate::ids::{TurnStep, Zone};
 use crate::phrases::creature_you_control;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
-use super::{Ability, AbilityKind, Behavior, OfKind};
+use super::{Ability, AbilityKind, Behavior, ENLIST};
 
 /// Exalted's trigger: "Whenever a creature you control attacks alone" (CR 702.83a).
 static EXALTED_TRIGGER: Trigger =
@@ -139,10 +139,8 @@ impl Ability {
     /// [CR 702.154a]: https://yawgatog.com/resources/magic-rules/#R702154a
     pub const fn enlist() -> Ability {
         Ability {
-            of_kind: OfKind::Enlist,
-            zones: ZoneSet::BATTLEFIELD,
-            body: Behavior::Data(&ENLIST_PUMP),
-            ..Ability::of(AbilityKind::Triggered)
+            flags: ENLIST,
+            ..Ability::triggered(&Trigger::REFLEXIVE).effect(&ENLIST_PUMP)
         }
     }
 
@@ -196,6 +194,6 @@ impl Ability {
 
     /// Whether this is [`Ability::enlist`].
     pub const fn is_enlist(&self) -> bool {
-        matches!(self.of_kind, OfKind::Enlist)
+        self.flags & ENLIST != 0
     }
 }
