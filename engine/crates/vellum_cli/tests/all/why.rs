@@ -58,6 +58,8 @@ fn prints_both_tree_branches() {
             "pass",
             "--rollouts",
             "1",
+            "--family",
+            "turnbudget72/hidden/rollout/tuned",
             "--tree",
             "--work",
             "100k",
@@ -66,6 +68,7 @@ fn prints_both_tree_branches() {
     )
     .unwrap();
     let tree = out.split_once("\nTree (100000 steps").unwrap().1;
+    assert!(tree.contains("\nTurn search used "), "{tree}");
     for prefix in ["A \"cast Oust\"  ", "B \"pass\"  "] {
         let (visits, mean) = tree
             .lines()
@@ -93,8 +96,10 @@ fn tree_report_counts_the_ordinary_search_visits() {
     let mut scratch = Scratch::new();
     let obs = observe(&at.s, &at.t, &mut scratch, at.d.decider);
     let candidates = labels(&at.t, &at.s, &at.d);
-    let choices = ["cast Oust", "pass"]
+    let mut choices = ["cast Oust", "pass"]
         .map(|name| Choice(candidates.iter().position(|label| label == name).unwrap() as u16));
+    // Ask for the roots in reverse order so a report indexed by candidate order fails.
+    choices.sort_unstable_by_key(|choice| std::cmp::Reverse(choice.index()));
     for family in [
         "pimc8/hidden/rollout/tuned",
         "ismcts4/hidden/rollout/tuned",

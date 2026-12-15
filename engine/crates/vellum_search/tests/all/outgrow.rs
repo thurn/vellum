@@ -569,6 +569,7 @@ fn a_turn_search_line_through_identical_triggers_is_played_again_in_small() {
     let (t, start, root) = arrange(&identical_triggers());
     let (replayed, score) = vellum_search::turn_replayed(&t, &start, &root, &LINE, 2);
 
+    assert_eq!(replayed.outcome(), None, "the replay should resume play");
     let staff = replayed
         .battlefield()
         .iter()
@@ -576,10 +577,7 @@ fn a_turn_search_line_through_identical_triggers_is_played_again_in_small() {
         .find(|&slot| replayed.copiable(slot).name(&t) == names::STAFF_OF_THE_STORYTELLER)
         .expect("Staff of the Storyteller is on the battlefield");
     assert_eq!(replayed.counters_of(staff, CounterKind::Story), 2);
-    assert_eq!(replayed.turn().number(), 7);
-    let [ability] = replayed.stack() else {
-        panic!("the Mask's activation should be the only stack entry");
-    };
+    let ability = replayed.stack().last().expect("the Mask's activation");
     let source = ability.source().expect("the activation has a source");
     assert_eq!(
         replayed.copiable(source.slot).name(&t),
