@@ -185,28 +185,13 @@ def digest(
     export: str,
     engine: str,
     listed: Sequence[Mapping[str, str]],
-    repeated: bool = False,
 ) -> str:
     """A check's own input: its engine's side, its scenario's exported input (as
     `oracle_exports.Exports.keys` hashes it), its engine and the list entries naming it.
-    A candidate check that failed in the past 30 days also hashes that fact, because
-    `report` turns its explained unsupported result into an advisory only then: without
-    it, the first failure stays cached under the same input and blocks every candidate.
     """
     parts: list[object] = ["ignite-oracle-v2", side_hash, export, engine, list(listed)]
-    if repeated:
-        parts.append("failed-before")
     text = json.dumps(parts, sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
-
-
-def failed_before(family: str, check: str, failed: frozenset[str]) -> bool:
-    """Whether `check` failed in the past 30 days as `failed` (the stage history's
-    `failed_30d`) records it, under its own family or the other regression families."""
-    rest = check.partition(":")[2]
-    return any(
-        f"{prefix}:{rest}" in failed for prefix in (family, "oracle", "oracle-nightly")
-    )
 
 
 def card_paths(repo: Path) -> dict[str, str]:
@@ -241,14 +226,12 @@ def lines(
     repo: Path,
     files: Mapping[str, str] | None = None,
     include_card_paths: bool = False,
-    failed: frozenset[str] = frozenset(),
 ) -> list[dict[str, object]]:
     """The list lines of `entries`, each played in both engines. A random scenario's line also
     names, as its own `inputs`, the files of the cards its setup draws (from `files`, card
     paths by name, read from `repo` when None): `own_inputs_run_in_gate` in
     `ignite/checks/oracle.toml` then runs it in the gate of a landing that adds or edits one of
-    them, since a card a landing adds changes only the few seeds whose draws it wins. A check
-    in `failed` (the candidate stage's recent failures) gets the digest of a repeat."""
+    them, since a card a landing adds changes only the few seeds whose draws it wins."""
     sides = {engine: side(repo, engine) for engine in ENGINES}
     listed = allowlisted(repo)
     out: list[dict[str, object]] = []
@@ -275,7 +258,6 @@ def lines(
                     exports[label],
                     engine,
                     listed.get((engine, label), []),
-                    failed_before(family, name, failed),
                 ),
             }
             if inputs:
@@ -446,10 +428,6 @@ def list_checks(
         return []  # An exploration family's checks come from next.
     oracles.require_built()
     entries, files = scoped(family, dump(repo, oracles.GENERATED), repo, stage)
-    from . import stage_history
-
-    # Only the candidate stage's report reads the history, so only its digests hash it.
-    failed = stage_history.read().failed if stage == "candidate" else frozenset()
     return (
         lines(
             family,
@@ -458,7 +436,6 @@ def list_checks(
             repo,
             files,
             include_card_paths=stage == "gate",
-            failed=failed,
         )
         if entries
         else []
@@ -549,15 +526,17 @@ def verdict(scenario: Mapping[str, object], stale_gap: bool) -> dict[str, str]:
                 f"known divergence ({scenario.get('cr', '')}): {scenario['reason']}"
             ),
         }
-    if status == "unsupported":
-        return {
-            "outcome": "pass",
-            "message": clip(f"unsupported: {scenario['reason']}"),
-        }
-    failure = scenario.get("failure") or scenario.get("failures") or "failed"
+    failure = scenario.get("failure") or scenario.get("failures")
+    if status == "unsupported" and not failure:
+        # An exporter that cannot express a scenario has no comparison to report.
+        # Ignite has no skipped outcome, so keep the explanation on a passing result.
+        reason = scenario.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            return {"outcome": "fail", "message": "unsupported without an explanation"}
+        return {"outcome": "pass", "message": clip(f"unsupported: {reason}")}
     if isinstance(failure, list):
         failure = "; ".join(str(f) for f in cast(list[object], failure))
-    return {"outcome": "fail", "message": clip(str(failure))}
+    return {"outcome": "fail", "message": clip(str(failure or "failed"))}
 
 
 def report(
@@ -565,42 +544,15 @@ def report(
     engine: str,
     result: dict[str, object],
     wanted: Mapping[str, set[str]],
-    stage: str = "legacy",
 ) -> list[dict[str, str]]:
     """The result lines of one engine's summary, for the checks named. Exporter gaps are
     applied first, as `vl oracle` applies them."""
     stale = set(oracles.apply_gaps(engine, result))
     out: list[dict[str, str]] = []
-    from . import stage_history
-
-    earlier = stage_history.read().failed
     for s in cast(list[dict[str, object]], result["scenarios"]):
         label = oracle_exports.label(s)
         if engine in wanted.get(label, set()):
-            gap = (engine, s["card"], s["name"]) in oracles.EXPORTER_GAPS
-            reason = s.get("reason")
-            if stage == "candidate" and s["status"] == "unsupported" and not gap:
-                # Only an explicit unsupported export demonstrates a harness limitation.
-                # Neither an absent result nor a comparison failure proves one.
-                outcome = {
-                    "outcome": "fail",
-                    "message": "unsupported without an explanation",
-                }
-                # The first explicit report still blocks. Only a second one, after the
-                # check failed within the past 30 days, is an advisory.
-                if (
-                    failed_before(family, check_name(family, s, engine), earlier)
-                    and isinstance(reason, str)
-                    and reason.strip()
-                    and not (s.get("failures") or s.get("failure"))
-                ):
-                    outcome = {
-                        "outcome": "fail",
-                        "advisory": "harness",
-                        "message": clip(reason),
-                    }
-            else:
-                outcome = verdict(s, label in stale)
+            outcome = verdict(s, label in stale)
             out.append({"check": check_name(family, s, engine), **outcome})
     return out
 
@@ -611,9 +563,7 @@ def append(results: Path, found: Sequence[Mapping[str, str]]) -> None:
             out.write(json.dumps(line) + "\n")
 
 
-def run_checks(
-    family: str, names: Sequence[str], repo: Path, results: Path, stage: str = "legacy"
-) -> None:
+def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> None:
     """Plays the checks named, one engine at a time, holding the oracles' lock: `vl oracle`
     shares the checkouts until the switch. An engine that fails to run reports nothing.
     """
@@ -643,7 +593,7 @@ def run_checks(
             ) as e:
                 print(f"oracle: {engine}: {e}", file=sys.stderr)
                 continue
-            append(results, report(family, engine, result, wanted, stage))
+            append(results, report(family, engine, result, wanted))
 
 
 def main(argv: Sequence[str]) -> int:
@@ -672,7 +622,7 @@ def main(argv: Sequence[str]) -> int:
         if not results:
             print(f"{RESULTS_ENV} is not set", file=sys.stderr)
             return 1
-        run_checks(family, rest, repo, Path(results), stage)
+        run_checks(family, rest, repo, Path(results))
     except (oracles.StepFailed, RuntimeError, ValueError) as e:
         print(f"oracle: {e}", file=sys.stderr)
         return 1

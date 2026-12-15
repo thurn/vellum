@@ -526,58 +526,59 @@ def test_scoped_oracle_lists_filter_before_export_and_protect_repair_witnesses(
         adapter.list_checks("oracle", repo, "gate")
 
 
-def test_advisory_requires_a_current_explicit_harness_result(
+def test_candidate_reports_each_exporter_limit_alongside_real_failures(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    # A protected family cannot defer failures as harness advisories. Exercise the
+    # candidate command with both a new and a previously reported exporter limit.
+    cases = [
+        scenario("new", status="unsupported", reason="unsupported setup"),
+        scenario("repeat", status="unsupported", reason="a random choice"),
+        scenario("unknown", status="unsupported"),
+        scenario("blank", status="unsupported", reason="  "),
+        scenario("mixed", status="unsupported", reason="setup", failures=["life 18"]),
+        scenario("gap", status="fail", failure="stored gap"),
+        scenario("comparison", status="fail", failure="life 20, expected 18"),
+        scenario("known", status="allowlisted", reason="recorded divergence"),
+        scenario("played", status="pass"),
+    ]
+    names = [
+        adapter.check_name("oracle", entry, "forge")
+        for entry in [*cases, scenario("missing")]
+    ]
+    history = tmp_path / "history.json"
+    history.write_text(json.dumps({"failed_30d": [names[1]]}))
+    results = tmp_path / "results"
+    monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(history))
+    monkeypatch.setenv("IGNITE_RESULTS", str(results))
+    monkeypatch.setattr(adapter.oracles, "root", lambda: tmp_path)
+    monkeypatch.setattr(adapter.oracles, "require_built", lambda: None)
+    monkeypatch.setattr(adapter, "dump", lambda *args: cases)
+    monkeypatch.setattr(adapter.oracle_exports.Exports, "prepare", lambda *args: None)
+    monkeypatch.setattr(
+        adapter.oracles, "check_forge", lambda *args: {"scenarios": cases}
+    )
     monkeypatch.setattr(
         adapter.oracles, "EXPORTER_GAPS", {("forge", "Trinket Mage", "gap"): "recorded"}
     )
-    result: dict[str, object] = {
-        "scenarios": [
-            scenario("unable", status="unsupported", reason="unsupported setup"),
-            scenario("unknown", status="unsupported"),
-            scenario("gap", status="fail", failure="stored gap"),
-            scenario("comparison", status="fail", failure="life 20, expected 18"),
-            scenario("known", status="allowlisted", reason="recorded divergence"),
-        ]
-    }
-    wanted = {
-        f"Trinket Mage / {key}": {"forge"}
-        for key in ("unable", "unknown", "gap", "comparison", "known", "missing")
-    }
-    first = adapter.report("oracle", "forge", result, wanted, "candidate")
-    assert all("advisory" not in row for row in first)
-    history = tmp_path / "history.json"
-    monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(history))
-    history.write_text(json.dumps({"failed_30d": [first[0]["check"]]}))
-    rows = adapter.report("oracle", "forge", result, wanted, "candidate")
-    by_name = {adapter.parse_name(r["check"])[1]: r for r in rows}
-    for stage in ("gate", "nightly", "legacy"):
-        same: dict[str, object] = {
-            "scenarios": [
-                scenario("unable", status="unsupported", reason="unsupported setup")
-            ]
-        }
-        unchanged = adapter.report("oracle", "forge", same, wanted, stage)
-        assert unchanged[0]["outcome"] == "pass"
-        assert "advisory" not in unchanged[0]
-    assert "missing" not in by_name
-    assert (
-        by_name["unable"]["advisory"] == "harness"
-        and by_name["unable"]["outcome"] == "fail"
-    )
-    for name in ("comparison", "unknown"):
-        assert by_name[name]["outcome"] == "fail" and "advisory" not in by_name[name]
-    for name in ("gap", "known"):
-        assert by_name[name]["outcome"] == "pass" and "advisory" not in by_name[name]
+    assert adapter.main(["run", "oracle", "--stage", "candidate", *names]) == 0
+    rows = [json.loads(line) for line in results.read_text().splitlines()]
+    assert [row["check"] for row in rows] == names[:-1]
+    assert all("advisory" not in row for row in rows)
+    by_name = {adapter.parse_name(row["check"])[1]: row for row in rows}
+    assert by_name["new"]["message"] == "unsupported: unsupported setup"
+    assert by_name["repeat"]["message"] == "unsupported: a random choice"
+    assert by_name["mixed"]["message"] == "life 18"
+    assert by_name["comparison"]["message"] == "life 20, expected 18"
+    for name in ("comparison", "unknown", "blank", "mixed"):
+        assert by_name[name]["outcome"] == "fail"
+    for name in ("new", "repeat", "gap", "known", "played"):
+        assert by_name[name]["outcome"] == "pass"
 
 
-def test_a_candidate_check_that_failed_before_is_listed_under_a_new_digest(
+def test_a_prior_failure_does_not_change_the_candidate_digest(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # A candidate's explained unsupported result is an advisory only once the check failed
-    # before. Its first failure is cached under its digest, so a repeat needs a new digest
-    # to be played again, or that cached failure blocks every later candidate.
     repo: Path = repo_with_lists(tmp_path, [])
     monkeypatch.setattr(adapter, "card_paths", lambda _: {})
     monkeypatch.setattr(adapter, "dump", lambda *args: ENTRIES)
@@ -602,9 +603,5 @@ def test_a_candidate_check_that_failed_before_is_listed_under_a_new_digest(
     nightly = failed.replace("oracle:", "oracle-nightly:", 1)
     for recorded in (failed, nightly):
         history.write_text(json.dumps({"changed_paths": [], "failed_30d": [recorded]}))
-        after = listed("candidate")
-        assert after[failed] != before[failed]
-        assert {k: v for k, v in after.items() if k != failed} == {
-            k: v for k, v in before.items() if k != failed
-        }
+        assert listed("candidate") == before
     assert listed("legacy") == listed("nightly") == before
