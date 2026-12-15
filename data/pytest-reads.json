@@ -490,6 +490,10 @@
       "engine/cards/cards_2024_h2/blb/thundertrap_trainer.rs",
       "tools/tests/fixtures/phase-bridge-b7-keywords-costs.json"
     ],
+    "tools/tests/test_phase_bridge_b7_keywords_numbered.py": [
+      "engine/cards/cards_2025_h1/tdm/voice_of_victory.rs",
+      "tools/tests/fixtures/phase-bridge-b7-keywords-numbered.json"
+    ],
     "tools/tests/test_phase_bridge_b7_triggers_counters.py": [
       "tools/tests/fixtures/phase-bridge-b7-triggers-counters.json"
     ],
