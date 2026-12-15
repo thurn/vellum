@@ -587,5 +587,8 @@ fn a_turn_search_line_through_identical_triggers_is_played_again_in_small() {
     );
     assert_eq!(ability.x, 1);
     assert_eq!(ability.spent_on_x().into_iter().sum::<u8>(), 1);
-    assert!(score.is_some(), "the line has a score");
+    assert!(
+        score.is_some_and(f64::is_finite),
+        "the line through Illusionary Mask should have a finite score, got {score:?}"
+    );
 }

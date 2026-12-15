@@ -67,12 +67,17 @@ fn prints_both_tree_branches() {
     .unwrap();
     let tree = out.split_once("\nTree (100000 steps").unwrap().1;
     for prefix in ["A \"cast Oust\"  ", "B \"pass\"  "] {
-        assert!(
-            tree.lines()
-                .filter_map(|line| line.strip_prefix(prefix))
-                .any(|stats| stats.contains(" visits, mean ")),
-            "{tree}"
-        );
+        let (visits, mean) = tree
+            .lines()
+            .find_map(|line| line.strip_prefix(prefix))
+            .and_then(|stats| stats.split_once(" visits, mean "))
+            .unwrap_or_else(|| panic!("missing statistics for {prefix:?} in {tree}"));
+        let visits = visits.parse::<u64>().expect("a visit count");
+        if visits == 0 {
+            assert_eq!(mean, "-", "{tree}");
+        } else {
+            assert!(mean.parse::<f64>().is_ok_and(f64::is_finite), "{tree}");
+        }
     }
 }
 
@@ -105,12 +110,16 @@ fn tree_report_counts_the_ordinary_search_visits() {
         let mut ordinary = LongSearch::new(&at.t, settings, seed);
         let mut traced = LongSearch::new(&at.t, settings, seed);
         let report = traced.choose_with_tree(obs, &at.d, choices, labels);
-        assert_eq!(report.choice, ordinary.choose(obs, &at.d, AgentDecision(0)));
+        assert_eq!(
+            report.choice,
+            ordinary.choose(obs, &at.d, AgentDecision(0)),
+            "{family}"
+        );
         let search = ordinary.last_search().unwrap();
         for (branch, choice) in report.branches.into_iter().zip(choices) {
             let i = usize::from(choice.index());
             let mut parent = branch.visits.count;
-            assert_eq!(parent, u64::from(search.visits[i]));
+            assert_eq!(parent, u64::from(search.visits[i]), "{family} choice {i}");
             if let Some(mean) = branch.visits.mean() {
                 let expected = search.rewards[i] / f64::from(search.visits[i]);
                 assert!((mean - expected).abs() < 1e-12, "{family}");
