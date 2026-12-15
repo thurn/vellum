@@ -360,6 +360,27 @@ impl Checks {
         prepared
     }
 
+    /// Idle discovery can skip a commit it already measured. The scheduled
+    /// run still needs the adapter's verdict for that commit on this machine.
+    fn commit_listing(&self, ctx: &Context, tree: &OpenTree, name: &str) -> Option<Listing> {
+        let head = self.trees.head(&tree.path).ok()?;
+        Some(Listing {
+            partial: false,
+            checks: vec![super::Listed {
+                check: CheckName::new(format!("{name}:{head}")).ok()?,
+                digest: Some(format!("{}:{head}", ctx.machine)),
+                candidate_required: false,
+                location: None,
+                inputs: Vec::new(),
+                package: None,
+                target: None,
+                refused: None,
+            }],
+            origin: Origin::Made { key: None },
+            reads: None,
+        })
+    }
+
     /// Lists one family, or takes its kept listing, and keys its checks. `None` when it has
     /// no listing, after recording why in `run`.
     fn prepare_family(
@@ -372,8 +393,12 @@ impl Checks {
         only: Option<&HashSet<CheckName>>,
     ) -> Option<Prepared> {
         let (name, family, key) = (work.name, work.family, work.key.clone());
-        let listed = self.list_family(ctx, tree, work, options, run);
-        let mut listing = Self::listed_or_noted(name, listed, run)?;
+        let mut listing = if family.schedule_commit && options.verb == "native" {
+            self.commit_listing(ctx, tree, name)?
+        } else {
+            let listed = self.list_family(ctx, tree, work, options, run);
+            Self::listed_or_noted(name, listed, run)?
+        };
         let keying = Stopwatch::start(ctx);
         let (mut keyed, mut broken, mut sources) =
             self.key_listing(ctx, tree, (name, family), &listing, only);

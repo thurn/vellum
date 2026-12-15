@@ -1,14 +1,24 @@
 //! A native sweep counts every listed check. An off switch leaves a gap.
-use crate::checks::{CheckRun, Checks, RunOptions};
+use crate::checks::{CheckRun, Checks, Failure, RunOptions, adapters};
 use crate::server::Context;
-use ignite_core::ids::{CheckName, TreeId};
+use ignite_core::ids::{CheckName, Commit, TreeId};
+use ignite_core::manifest::Kind;
 use ignite_core::protocol::{
     Class, Outcome,
-    hub::{CheckState, RunStage},
+    hub::{CheckState, ExplorationFind, RunStage, output_tail},
 };
 use ignite_core::traits::{CommandSpec, Error, Launcher, Reserve, Result, RunResult};
 use std::path::Path;
 use std::sync::Arc;
+
+#[derive(Default)]
+struct Sweep {
+    passed: u32,
+    total: u32,
+    failed: Option<CheckName>,
+    incomplete: Option<String>,
+    findings: Vec<(String, Failure)>,
+}
 
 impl Checks {
     /// Run a leased suite only at the assigned commit. The cloud worker
@@ -52,8 +62,21 @@ impl Checks {
             result = Err(Error::Conflict("native sweep stopped".into()));
         }
         let missing_manifest = matches!(result, Err(Error::NotFound(_)));
-        let (passed, total, failed, incomplete) =
-            result.unwrap_or_else(|error| (0, 0, None, Some(error.to_string())));
+        let Sweep {
+            passed,
+            total,
+            failed,
+            incomplete,
+            findings,
+        } = result.unwrap_or_else(|error| Sweep {
+            incomplete: Some(error.to_string()),
+            ..Sweep::default()
+        });
+        // Report only after checking the pin and cancellation. Until the hub
+        // accepts every finding, keep the assignment due at the same commit.
+        for (replay, failure) in findings {
+            ctx.hub.find(&self.finding(ctx, &target, replay, failure))?;
+        }
         Ok(ignite_core::tipround::native::Request::Report {
             family: job.schedule.family.clone(),
             platform: job.schedule.platform,
@@ -67,6 +90,29 @@ impl Checks {
         })
     }
 
+    fn finding(
+        &self,
+        ctx: &Context,
+        target: &Commit,
+        replay: String,
+        failure: Failure,
+    ) -> ExplorationFind {
+        let output = failure
+            .output
+            .as_ref()
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .and_then(|text| output_tail(&text))
+            .unwrap_or_else(|| failure.message.or(failure.at).unwrap_or_default());
+        ExplorationFind {
+            check: failure.check,
+            machine: ctx.machine.clone(),
+            host: self.settings.hostname.clone(),
+            commit: target.clone(),
+            replay,
+            output,
+        }
+    }
+
     #[cfg(test)]
     pub(crate) fn run_native(
         &self,
@@ -75,7 +121,8 @@ impl Checks {
         family: &str,
         reserve: bool,
     ) -> Result<(u32, u32, Option<CheckName>, Option<String>)> {
-        self.run_selection(ctx, tree, family, reserve, None)
+        let sweep = self.run_selection(ctx, tree, family, reserve, None)?;
+        Ok((sweep.passed, sweep.total, sweep.failed, sweep.incomplete))
     }
 
     fn run_selection(
@@ -85,24 +132,29 @@ impl Checks {
         family: &str,
         reserve: bool,
         selected: Option<&Vec<CheckName>>,
-    ) -> Result<(u32, u32, Option<CheckName>, Option<String>)> {
+    ) -> Result<Sweep> {
         let (checks, open) = self.open_for(ctx, tree, RunStage::TipAfter)?;
-        if !checks.families().any(|(name, f)| {
-            name == family
-                && if let Some(names) = selected {
+        let declaration = checks
+            .families()
+            .find_map(|(name, f)| (name == family).then_some(f))
+            .filter(|f| {
+                if let Some(names) = selected {
                     ctx.config.family_shares()
                         && !names.is_empty()
+                        && f.kind == Kind::Regression
                         && !f.scheduled(&ctx.config)
                         && !f.builds
                 } else {
                     f.scheduled(&ctx.config)
                 }
-        }) || crate::manifests::schedule_policy_changed(ctx)
-        {
+            });
+        let Some(declaration) =
+            declaration.filter(|_| !crate::manifests::schedule_policy_changed(ctx))
+        else {
             return Err(Error::NotFound(
                 "native family unavailable on this master".into(),
             ));
-        }
+        };
         let mut ctx = ctx.clone();
         if reserve {
             ctx.launcher = Arc::new(Reserved(ctx.launcher.clone()));
@@ -113,7 +165,9 @@ impl Checks {
             class: Class::Idle,
             stage: RunStage::TipAfter,
             reserve: reserve.then_some(Reserve::TipRound),
-            rerun: states.values().any(|state| *state == CheckState::Uncached),
+            // The adapter must validate the local measurement for this commit.
+            rerun: declaration.schedule_commit
+                || states.values().any(|state| *state == CheckState::Uncached),
             ticket: None,
             session: None,
         };
@@ -146,12 +200,33 @@ impl Checks {
             .iter()
             .find(|(_, o)| *o == Outcome::Fail)
             .map(|(check, _)| check.clone());
+        let mut findings = Vec::new();
+        let exploration = declaration.kind == Kind::Exploration;
+        if exploration {
+            let command = declaration.run.as_deref().unwrap_or_default();
+            for failure in run.failures.iter().filter(|f| f.outcome == Outcome::Fail) {
+                let replay = adapters::jsonl_run(command, &[&failure.check]).join(" ");
+                findings.push((replay, failure.clone()));
+            }
+        }
         let incomplete = (selected.is_some_and(|s| s.len() != total)
+            || (exploration
+                && (run
+                    .authoritative_listings
+                    .get(family)
+                    .is_none_or(|names| names.len() != total)
+                    || run.passed_keys.len() != total))
             || !run.passed()
             || passed != total
             || total == 0)
             .then(|| "the native suite has missing, disabled or incomplete checks".to_string());
-        Ok((passed as u32, total as u32, failed, incomplete))
+        Ok(Sweep {
+            passed: passed as u32,
+            total: total as u32,
+            failed,
+            incomplete,
+            findings,
+        })
     }
 }
 

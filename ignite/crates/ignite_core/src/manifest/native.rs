@@ -1,7 +1,7 @@
 //! A declaration has no effect until both candidate verification and the
 //! gate policy are enabled. Turning either off restores the old coverage.
 
-use super::{Family, Kind};
+use super::{Adapter, Family, Kind, Stage};
 use crate::config::Config;
 use serde::{Deserialize, Serialize};
 use std::num::NonZeroU16;
@@ -34,12 +34,31 @@ impl Family {
     pub fn scheduled(&self, config: &Config) -> bool {
         config.gate.zero_extra_builds
             && config.effective_candidate().is_some()
-            && self.kind == Kind::Regression
+            && (self.kind == Kind::Regression || config.family_shares())
             && self.native_tier == NativeTier::Scheduled
     }
 }
 
 pub(super) fn validate(family: &Family) -> Result<(), (String, String)> {
+    let exploration =
+        family.kind == Kind::Exploration && family.native_tier == NativeTier::Scheduled;
+    if exploration
+        && (family.adapter != Adapter::Jsonl
+            || !matches!(family.stage, Stage::Nightly | Stage::AfterMaster)
+            || family.schedule_hours.get() != 24)
+    {
+        return Err((
+            "native_tier".into(),
+            "a scheduled exploration requires a nightly JSONL inventory and schedule_hours = 24"
+                .into(),
+        ));
+    }
+    if family.schedule_commit && !exploration {
+        return Err((
+            "schedule_commit".into(),
+            "requires a scheduled exploration".into(),
+        ));
+    }
     if family.schedule_cloud
         && (family.native_tier != NativeTier::Scheduled
             || family.kind != Kind::Regression

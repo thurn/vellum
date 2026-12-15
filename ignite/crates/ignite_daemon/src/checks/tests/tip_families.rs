@@ -476,3 +476,232 @@ fn a_reserved_native_sweep_retries_the_pinned_target_after_preemption() {
     assert_eq!((row.passed, row.total), (1, 1));
     assert_eq!(row.target, None);
 }
+
+/// Use the repository's actual policy, products and families. The fake tree
+/// has one input directory and the scripted launcher supplies JSONL results.
+fn nightly_explorations() -> World {
+    use ignite_core::test_files::{read_dir, read_to_string};
+    let mut w = world("", &[], FakeHistory::default());
+    let config = Config::parse("ignite.toml", &read_to_string("ignite.toml").unwrap()).unwrap();
+    let dir = &config.repository.checks;
+    let files = read_dir(dir)
+        .unwrap()
+        .map(|entry| dir.join(entry.unwrap().file_name()))
+        .filter(|path| path.extension().is_some_and(|ext| ext == "toml"))
+        .map(|path| {
+            let text = read_to_string(&path).unwrap();
+            (path, text)
+        })
+        .collect::<Vec<_>>();
+    let mut manifest = Manifest::from_files(&files).unwrap();
+    assert!(manifest.share_errors(&config).is_empty());
+    manifest
+        .families
+        .retain(|_, d| d.family.kind == ignite_core::manifest::Kind::Exploration);
+    for (name, d) in &mut manifest.families {
+        d.family.inputs = vec!["src".to_owned().into()];
+        d.family.list = Some(format!("lister {name}"));
+        d.family.run = Some("runner {checks}".into());
+    }
+    for product in manifest.products.values_mut() {
+        product.inputs = vec!["src".to_owned().into()];
+    }
+    let settings = &mut Arc::get_mut(&mut w.checks).unwrap().settings;
+    settings.hostname = config.candidate_hosts()[&settings.os].clone();
+    settings.manifest = manifest;
+    w.ctx.config = config;
+    w
+}
+
+#[test]
+fn a_busy_day_sweeps_the_four_local_inventories_without_idle_or_cloud_work() {
+    use ignite_core::protocol::hub::MachineRegister;
+    use ignite_core::tipround::{
+        native::{self, Request as Sweep},
+        shared::Policy,
+    };
+    use ignite_store::hub::{candidate_round, fleet, open_in_memory, tip_coverage};
+
+    let mut w = nightly_explorations();
+    let config = &mut w.ctx.config;
+    config.audits.nightly_cloud_cpu_hours = 0.;
+    let mut nightly = w.checks.settings.manifest.clone();
+    nightly.select_stage(config, RunStage::TipAfter);
+    let jobs = native::schedules(config, &nightly);
+    let expected = [
+        "client-corpus",
+        "client-frame-trend",
+        "client-gate",
+        "client-interface-frame-limits",
+    ];
+    assert_eq!(
+        jobs.iter().map(|j| j.family.as_str()).collect::<Vec<_>>(),
+        expected
+    );
+    let idle = w.checks.exploration_families();
+    for job in &jobs {
+        assert!(!job.cloud && job.hours == 24);
+        assert!(idle.contains(&job.family));
+        assert!(nightly.families[&job.family].family.next.is_some());
+    }
+    for family in config.audits.families() {
+        assert!(idle.contains(family));
+        assert!(!jobs.iter().any(|j| j.family == *family));
+    }
+    let mut hub = open_in_memory().unwrap();
+    let due = Timestamp::EPOCH;
+    let host = &w.checks.settings.hostname;
+    fleet::register(
+        &hub,
+        &MachineRegister {
+            machine: w.ctx.machine.clone(),
+            name: host.clone(),
+            os: w.checks.settings.os,
+            cores: 4,
+            memory_mb: 4096,
+            families: Vec::new(),
+            version: String::new(),
+        },
+        due,
+    )
+    .unwrap();
+    candidate_round::publish_schedules(&hub, &Policy::from_config(config), &jobs, due).unwrap();
+    // No unreserved worker ran. Once overdue, all four borrow the existing
+    // preemptible core. The trend discovery has no new sample to offer.
+    let now = due.plus_seconds(native::RESERVE_AFTER_S);
+    let master = Commit::new("abc1234").unwrap();
+    let claim = Sweep::Claim {
+        master: master.clone(),
+    };
+    *w.launcher.listing.lock().unwrap() = r#"{"check":"client-corpus:first"}
+{"check":"client-corpus:last"}
+{"check":"client-interface-frame-limits:matrix"}
+{"check":"client-gate:board"}"#
+        .into();
+    for _ in &jobs {
+        let reply = tip_coverage::native::apply(&mut hub, &w.ctx.machine, &claim, now).unwrap();
+        assert!(reply.reserve);
+        let job = reply.job.unwrap();
+        assert!(!job.rotation && job.selected.is_empty());
+        let report = w
+            .checks
+            .native_report(&w.ctx, &tree(), &job, reply.reserve)
+            .unwrap();
+        tip_coverage::native::apply(&mut hub, &w.ctx.machine, &report, now).unwrap();
+    }
+    for row in tip_coverage::native::active(&hub).unwrap() {
+        assert_eq!(row.verified.as_ref(), Some(&master), "{row:?}");
+        assert_eq!(row.due, now.plus_seconds(86400.));
+    }
+    let stored = w.hub.stored_results();
+    assert_eq!(stored.len(), 5, "{stored:?}");
+    assert!(
+        stored
+            .iter()
+            .any(|r| r.key.check == name("client-frame-trend:abc1234"))
+    );
+    assert!(stored.iter().all(|r| r.stage == Some(RunStage::TipAfter)));
+    assert!(w.launcher.runs.lock().unwrap().iter().all(|s| s.cores == 1
+        && !s.grows
+        && s.reserve == Some(ignite_core::traits::Reserve::TipRound)));
+    assert!(w.hub.audit_work_requests().is_empty());
+}
+
+#[test]
+fn a_scheduled_exploration_requires_a_full_listing_and_reports_confirmed_failures() {
+    use ignite_core::tipround::native::{Coverage, Request as Sweep, schedules};
+    let w = nightly_explorations();
+    let family = "client-corpus";
+    let job = schedules(&w.ctx.config, &w.checks.settings.manifest)
+        .into_iter()
+        .find(|j| j.family == family)
+        .unwrap();
+    let mut job = Coverage::new(job, Timestamp::EPOCH);
+    job.target = Some(Commit::new("abc1234").unwrap());
+    let report = || w.checks.native_report(&w.ctx, &tree(), &job, true).unwrap();
+    assert!(matches!(
+        report(),
+        Sweep::Report {
+            total: 0,
+            incomplete: Some(_),
+            ..
+        }
+    ));
+    *w.launcher.listing.lock().unwrap() = r#"{"check":"client-corpus:first"}
+{"check":"client-corpus:last"}"#
+        .into();
+    w.launcher.script("client-corpus:last", &[None, None, None]);
+    let missing = report();
+    assert!(
+        matches!(
+            missing,
+            Sweep::Report {
+                passed: 1,
+                total: 2,
+                failed: None,
+                incomplete: Some(_),
+                ..
+            }
+        ),
+        "{missing:?}"
+    );
+    assert!(w.hub.exploration_finds().is_empty());
+    w.launcher
+        .script("client-corpus:last", &[Some("fail"), Some("fail")]);
+    let failed = report();
+    assert!(
+        matches!(&failed, Sweep::Report { passed: 1, total: 2, failed: Some(check), .. } if *check == name("client-corpus:last")),
+        "{failed:?}"
+    );
+    let finds = w.hub.exploration_finds();
+    assert_eq!(finds.len(), 1);
+    assert_eq!(finds[0].check, name("client-corpus:last"));
+    assert_eq!(Some(&finds[0].commit), job.target.as_ref());
+    assert_eq!(finds[0].replay, "runner client-corpus:last");
+    assert!(finds[0].output.contains("src/a.py:3"));
+}
+
+#[test]
+fn a_commit_sample_needs_a_capable_host_and_an_actual_verdict() {
+    use ignite_core::tipround::native::{Coverage, Request as Sweep, schedules};
+    let mut w = nightly_explorations();
+    let family = "client-frame-trend";
+    let manifest = &w.checks.settings.manifest;
+    let trend = |cfg: &Config| {
+        schedules(cfg, manifest)
+            .into_iter()
+            .find(|j| j.family == family)
+    };
+    let mut job = Coverage::new(trend(&w.ctx.config).unwrap(), Timestamp::EPOCH);
+    job.target = Some(Commit::new("abc1234").unwrap());
+    w.launcher
+        .script("client-frame-trend:abc1234", &[Some("cannot-run")]);
+    let report = w
+        .checks
+        .native_report(&w.ctx, &tree(), &job, false)
+        .unwrap();
+    assert!(
+        matches!(
+            report,
+            Sweep::Report {
+                passed: 0,
+                total: 1,
+                incomplete: Some(_),
+                ..
+            }
+        ),
+        "{report:?}"
+    );
+    assert!(w.hub.exploration_finds().is_empty());
+    let cfg = &mut w.ctx.config;
+    let host = job.schedule.host.unwrap();
+    cfg.machine.get_mut(&host).unwrap().families = Some(Vec::new());
+    let alternate = trend(cfg).unwrap();
+    assert_eq!(alternate.platform, Os::Linux);
+    assert_eq!(
+        alternate.host.as_ref(),
+        cfg.candidate_hosts().get(&Os::Linux)
+    );
+    cfg.gate.family_shares = false;
+    assert!(trend(cfg).is_none());
+}

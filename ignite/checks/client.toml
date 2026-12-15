@@ -1404,11 +1404,13 @@ inputs = [
 
 
 # The full native replay matrix measures the corpus limits in data/client/gates.json.
-# Run it on idle cores because expected frame-count changes can exceed those limits.
+# Idle work samples commits. The daily sweep checks the full matrix on one verifier.
 # Linux runs it with the native profile registered for cygnus's verifier (data/client/frame-calibration.json).
 [family.client-interface-frame-limits]
 stage = "nightly"
 cpu_minutes = 35.0
+native_tier = "scheduled"
+schedule_hours = 24
 legacy_stage = "gate"
 kind = "exploration"
 adapter = "jsonl"
@@ -1511,12 +1513,14 @@ inputs = [
 [family.client-corpus]
 stage = "nightly"
 cpu_minutes = 30.0
+native_tier = "scheduled"
+schedule_hours = 24
 legacy_stage = "gate"
-# The landing gate checks the corpus and fixtures. The full sweep runs on idle cores.
+# The landing gate checks fixtures. The scheduled sweep lists every card crate.
 kind = "exploration"
 # The adapter reports one result per card crate as soon as its sweep finishes.
 adapter = "jsonl"
-# The sweep uses the native the client recorder and inspector.
+# The sweep uses the native client recorder and inspector.
 platforms = ["macos", "windows", "linux"]
 defer_platforms = ["windows", "linux"]
 # The sweep needs both native binaries and starts from the corpus pack made by `client`.
@@ -1582,6 +1586,8 @@ inputs = [
 [family.client-gate]
 stage = "nightly"
 cpu_minutes = 30.0
+native_tier = "scheduled"
+schedule_hours = 24
 legacy_stage = "gate"
 kind = "exploration"
 adapter = "jsonl"
@@ -1876,6 +1882,8 @@ inputs = [
 [family.client-frame-trend]
 stage = "nightly"
 cpu_minutes = 30.0
+native_tier = "scheduled"
+schedule_hours = 24
 legacy_stage = "gate"
 compiles_in_adapter = true
 # Idle work samples verified commits and reports increases without holding a landing.
@@ -1886,7 +1894,10 @@ adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
 defer_platforms = ["windows", "linux"]
 needs = ["python-env", "client-headless"]
-# Both list and next offer the checkout's commit when its calibration's history lacks it.
+# Idle discovery skips commits already measured on this verifier. The scheduled
+# run asks for the pinned commit directly. The adapter checks native calibration
+# and reuses its recorded measurement if the idle sampler got there first.
+schedule_commit = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-frame-trend list"
 next = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-frame-trend next"
 # Record native counters on every run. The adapter takes the benchmark VM's guest locks only

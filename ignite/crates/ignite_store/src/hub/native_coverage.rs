@@ -476,6 +476,55 @@ mod tests {
     }
 
     #[test]
+    fn only_a_complete_daily_inventory_resets_the_deadline() {
+        let (mut conn, host, _) = setup();
+        let daily = Schedule {
+            hours: 24,
+            ..schedule()
+        };
+        publish(&conn, &[daily], now(0.)).unwrap();
+        let start = |conn: &mut Connection, master, seconds| {
+            let reply = apply(conn, &host, &claim(master), now(seconds)).unwrap();
+            assert!(reply.reserve);
+            reply.job.unwrap()
+        };
+        let first = start(&mut conn, "aaaa", 21600.);
+        let mut empty = report(&first, 0);
+        if let Request::Report { total, .. } = &mut empty {
+            *total = 0;
+        }
+        apply(&mut conn, &host, &empty, now(21601.)).unwrap();
+
+        let partial = start(&mut conn, "bbbb", 21901.);
+        assert_eq!(partial.target, first.target);
+        apply(&mut conn, &host, &report(&partial, 1), now(21902.)).unwrap();
+        let stopped = start(&mut conn, "bbbb", 22202.);
+        assert_eq!(stopped.target, first.target);
+        let mut interrupted = report(&stopped, 2);
+        if let Request::Report { incomplete, .. } = &mut interrupted {
+            *incomplete = Some("stopped before the sweep finished".into());
+        }
+        apply(&mut conn, &host, &interrupted, now(22203.)).unwrap();
+        let retry = start(&mut conn, "bbbb", 22503.);
+        assert_eq!(retry.target, first.target);
+        let mut failure = report(&retry, 1);
+        if let Request::Report { failed, .. } = &mut failure {
+            *failed = Some(ignite_core::ids::CheckName::new("ios:b").unwrap());
+        }
+        apply(&mut conn, &host, &failure, now(22504.)).unwrap();
+        let repaired = start(&mut conn, "cccc", 22804.);
+        assert_eq!(repaired.target.as_ref().unwrap().as_str(), "cccc");
+        assert_eq!(repaired.failure.as_deref(), Some("ios:b"));
+        assert_eq!(repaired.due, now(0.));
+        assert!(repaired.verified.is_none());
+        apply(&mut conn, &host, &report(&repaired, 2), now(22805.)).unwrap();
+        let row = active(&conn).unwrap().pop().unwrap();
+        assert_eq!(row.verified, repaired.target);
+        assert_eq!(row.due, now(22805. + 86400.));
+        assert!(row.failure.is_none());
+    }
+
+    #[test]
     fn nightly_cloud_work_is_separate_from_local_attempts_and_requires_the_live_pin() {
         let (mut conn, host, _) = setup();
         let mut nightly = schedule();

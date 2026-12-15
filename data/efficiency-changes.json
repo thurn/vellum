@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite schedules four daily client explorations on the fleet so agents can see which checks passed without investigating each inventory by hand.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Checking an untap cost only when the mana solver finds that cost reduced the champion benchmark from 930,126,587 to 929,228,140 instructions on the same verifier.",
     "metric": "ignite.gate-instructions",
     "expect": "down"

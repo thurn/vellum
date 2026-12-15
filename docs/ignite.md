@@ -4640,12 +4640,20 @@ soon as the evidence is in, without waiting for an agent.
 
 ## Exploration checks
 
-Exploration checks find bugs that nobody wrote a test for. They run on cores
-nobody else wants, and what they find is product work.
+Exploration checks find bugs that nobody wrote a test for. A finding is product
+work.
 
-- They run only in the `idle` class.
-- An exploration family declares a `next` command that produces checks nobody
-  has played, such as new scenario seeds.
+- Idle sampling uses each family's `next` command to discover checks nobody has
+  played, such as new scenario seeds.
+- A nightly JSONL family with a finite inventory can also declare
+  `native_tier = "scheduled"` and `schedule_hours = 24`. With family shares
+  enabled, the first eligible canonical verifier in platform order runs the full
+  `list` on a pinned `master` commit. After six hours overdue it can borrow one
+  core and a preemptible tree. An interruption keeps the pin. Only a nonempty
+  inventory with a pass for every check starts the next 24-hour interval.
+- For a family with `schedule_commit = true`, the inventory consists of
+  `<family>:<commit>`. The adapter must return a verdict for that commit even
+  when idle sampling has already recorded the measurement.
 - Up to three P2 exploration tickets wait for approval at once. A failure joins
   the pending ticket for its check family when one exists. If three tickets are
   already pending, a new family joins the ticket with the fewest recorded

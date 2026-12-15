@@ -101,6 +101,8 @@ pub struct Reply {
 
 /// Named native systems each owe a pass. Portable matrices owe one,
 /// and an any-of cross-build runs on its declared home platform.
+/// One eligible verifier covers a finite exploration inventory. The order
+/// of its platforms gives the preference when several hosts can run it.
 pub fn schedules(
     config: &crate::config::Config,
     manifest: &crate::manifest::Manifest,
@@ -123,8 +125,8 @@ pub fn schedules(
             continue;
         }
         let portable = [config.portable_scheduler(name).unwrap_or(Os::Linux)];
-        for &platform in family.platforms.tip_platforms().unwrap_or(&portable) {
-            let host = hosts
+        let eligible = |platform: Os| {
+            hosts
                 .get(&platform)
                 .filter(|hostname| {
                     config.machine(hostname).is_some_and(|m| {
@@ -132,7 +134,27 @@ pub fn schedules(
                             && m.families.as_ref().is_none_or(|list| list.contains(name))
                     })
                 })
-                .cloned();
+                .cloned()
+        };
+        let platforms = family.platforms.tip_platforms().unwrap_or(&portable);
+        if family.kind == crate::manifest::Kind::Exploration {
+            // Keep the debt visible even if no canonical host can run it.
+            let platform = platforms
+                .iter()
+                .copied()
+                .find(|&os| eligible(os).is_some())
+                .unwrap_or(platforms[0]);
+            schedules.push(Schedule {
+                family: name.clone(),
+                platform,
+                host: eligible(platform),
+                cloud: false,
+                hours: family.schedule_hours.get(),
+            });
+            continue;
+        }
+        for &platform in platforms {
+            let host = eligible(platform);
             // A deferred cross-build still runs at home. A deferred OS with
             // no eligible machine has no job, but a required OS stays visible.
             if host.is_none() && family.defer_platforms.contains(&platform) {

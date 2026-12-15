@@ -165,6 +165,9 @@ pub struct Family {
     /// Hours between successful scheduled passes. A zero interval is invalid.
     #[serde(default = "native::interval", skip_serializing_if = "native::ordinary")]
     pub schedule_hours: std::num::NonZeroU16,
+    /// The scheduled inventory is one check named `<family>:<commit>`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub schedule_commit: bool,
     /// Only a nightly portable suite may run in a leased cloud checkout.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub schedule_cloud: bool,
