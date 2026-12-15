@@ -18,6 +18,14 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     let mut found = ability
         .rule()
         .map_or(Capabilities::NONE, facts_read_by_rule);
+    if ability.kind() == AbilityKind::Spell
+        && ability
+            .targets()
+            .iter()
+            .any(|spec| spec.required_x_stat().is_some())
+    {
+        found |= Capability::XTargets.bit();
+    }
     if ability.cost_reduction().is_some() {
         found |= Capability::AbilityCostReduction.bit();
     }

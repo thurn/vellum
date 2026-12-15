@@ -278,6 +278,26 @@ impl TargetSpec {
         }
     }
 
+    /// The characteristic compared with X if this target must be chosen.
+    /// A target filter can compare at most one characteristic with X.
+    pub fn required_x_stat(&self) -> Option<crate::Stat> {
+        if self.required() == 0 {
+            return None;
+        }
+        let mut found = None;
+        self.filter.walk(&mut |node| {
+            if let crate::Node::Filter(Filter::Stat {
+                stat,
+                value: crate::StatValue::X,
+                ..
+            }) = node
+            {
+                found = Some(*stat);
+            }
+        });
+        found
+    }
+
     /// "Target spell".
     pub const fn spell() -> TargetSpec {
         TargetSpec::one(TargetKind::Spell, Filter::Any)

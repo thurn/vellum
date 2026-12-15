@@ -306,6 +306,24 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             |picks| cost_refusal(0, super::costs::add_mode_costs(base(0), modal, picks)),
         );
     }
+    if TARGETS
+        && let Some(least) = least
+        && t.can(Capability::XTargets)
+        && let Some(targets) = super::targets::x::XTargets::of(
+            s,
+            t,
+            face,
+            costs,
+            player,
+            Itself::casting(slot, face_index),
+        )
+    {
+        return targets.refusal(least, &now.probe, |x, raise| {
+            let mut cost = base(x);
+            cost.generic = target_costs::add(cost.generic, raise);
+            cost_refusal(x, cost)
+        });
+    }
     if let Some(refusal) = {
         let x = u64::from(least.unwrap_or(0));
         cost_refusal(x, base(x))
@@ -337,11 +355,12 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                     face,
                     player,
                     itself,
+                    0,
                     |raise| {
                         let x = u64::from(least.unwrap_or(0));
                         let mut cost = base(x);
                         cost.generic = target_costs::add(cost.generic, raise);
-                        cost_refusal(x, cost).is_none()
+                        Ok(cost_refusal(x, cost).is_none())
                     },
                 )
                 .unwrap_or(true))))

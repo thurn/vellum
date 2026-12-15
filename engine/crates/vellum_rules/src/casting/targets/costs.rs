@@ -83,6 +83,7 @@ pub(super) fn affordable<L: Layout>(
 /// spec that leaves the cost `payable` says it can pay with the raise that target brings.
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 pub(in crate::casting) fn some_payable<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -90,17 +91,18 @@ pub(in crate::casting) fn some_payable<L: Layout>(
     face: &Face,
     you: Seat,
     itself: Itself<L>,
-    mut payable: impl FnMut(i64) -> bool,
+    x: u64,
+    mut payable: impl FnMut(i64) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     let Some((n, spec)) = ability.and_then(|a| first_required(a.targets())) else {
         return Ok(true);
     };
     let spec_ix = SpecIx::new(n);
     let words = printed_on(s, itself, None);
-    let set = candidates_through(s, t, spec, you, itself, 0, None, words);
+    let set = candidates_through(s, t, spec, you, itself, x, None, words);
     for slot in set.objects.sorted(|slot| slot) {
         let target = Target::object(spec_ix, s.object_ref(slot));
-        if payable(target_raise(s, t, you, face, 0, &[target])?) {
+        if payable(target_raise(s, t, you, face, x, &[target])?)? {
             return Ok(true);
         }
     }
@@ -110,13 +112,13 @@ pub(in crate::casting) fn some_payable<L: Layout>(
             t,
             you,
             face,
-            0,
+            x,
             &[Target::player(spec_ix, player)],
-        )?) {
+        )?)? {
             return Ok(true);
         }
     }
-    Ok(set.abilities != 0)
+    Ok(set.abilities != 0 && payable(0)?)
 }
 
 /// The first target spec a spell must choose a target for, and its index.

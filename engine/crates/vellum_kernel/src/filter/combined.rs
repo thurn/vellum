@@ -12,6 +12,21 @@ use crate::query::zone_characteristics::SoFar;
 use crate::state::State;
 use crate::table::GameTable;
 
+impl<L: Layout> State<L> {
+    /// The characteristic used by a stat filter, including the announced X of a spell
+    /// on the stack (see [CR 202.3e]): "X is treated as the number chosen for it while
+    /// the object is on the stack."
+    ///
+    /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+    pub fn filter_stat(&self, t: &GameTable, slot: L::Slot, stat: Stat) -> i64 {
+        match stat {
+            Stat::ManaValue => i64::try_from(self.mana_value(t, slot)).unwrap_or(i64::MAX),
+            Stat::Power => crate::layout::Number::to_i64(self.power(t, slot)),
+            Stat::Toughness => crate::layout::Number::to_i64(self.toughness(t, slot)),
+        }
+    }
+}
+
 /// Whether `o` is an unblocked attacking creature (see [CR 509.1h]): "one with no creatures
 /// declared as blockers for it becomes an unblocked creature. This remains unchanged until
 /// the creature is removed from combat, an effect says that it becomes blocked or unblocked,
@@ -45,20 +60,24 @@ pub(super) fn combined<L: Layout>(
     slot: L::Slot,
     you: Seat,
     words: &Words,
-    x: u32,
+    wide: u64,
 ) -> bool {
+    let x = u32::try_from(wide).unwrap_or(u32::MAX);
     match *filter {
-        Filter::Not(f) => !f.matches_x(s, t, slot, you, words, x),
-        Filter::All(fs) => fs.iter().all(|f| f.matches_x(s, t, slot, you, words, x)),
-        Filter::AnyOf(fs) => fs.iter().any(|f| f.matches_x(s, t, slot, you, words, x)),
+        Filter::Not(f) => !f.matches_wide(s, t, slot, you, words, wide),
+        Filter::All(fs) => fs
+            .iter()
+            .all(|f| f.matches_wide(s, t, slot, you, words, wide)),
+        Filter::AnyOf(fs) => fs
+            .iter()
+            .any(|f| f.matches_wide(s, t, slot, you, words, wide)),
         // Out of line: most filters compare no stat.
         Filter::Stat { stat, cmp, value } => {
-            let have = match stat {
-                Stat::ManaValue => i64::try_from(s.mana_value(t, slot)).unwrap_or(i64::MAX),
-                Stat::Power => crate::layout::Number::to_i64(s.power(t, slot)),
-                Stat::Toughness => crate::layout::Number::to_i64(s.toughness(t, slot)),
+            let limit = match value {
+                vellum_card::StatValue::X => i64::try_from(wide).unwrap_or(i64::MAX),
+                _ => super::stat_value(value, x),
             };
-            cmp.holds_wide(have, super::stat_value(value, x))
+            cmp.holds_wide(s.filter_stat(t, slot, stat), limit)
         }
         // See CR 702.112b: "Only permanents can be or become renowned." The mark ends with its
         // permanent, so a card elsewhere has none.

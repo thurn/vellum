@@ -25,6 +25,7 @@ pub(super) mod distinct;
 mod face_down;
 mod protected;
 mod takes;
+pub(super) mod x;
 
 pub(crate) use change::{changed_targets, new_targets};
 use face_down::{face_down_targets, ordered_face_down_targets};
@@ -269,7 +270,7 @@ fn candidates_through<L: Layout>(
     spec: &TargetSpec,
     you: Seat,
     itself: Itself<L>,
-    x: u8,
+    x: u64,
     source: Option<ObjectRef<L>>,
     words: Words,
 ) -> TargetSet<L> {
@@ -280,7 +281,9 @@ fn candidates_through<L: Layout>(
     } = domain(s, t, spec, you, itself, source);
     TargetSet {
         objects: match compared_with(s, t, spec, x, source) {
-            Some(x) if !objects.is_empty() => spec.filter.select_x(s, t, objects, you, &words, x),
+            Some(x) if !objects.is_empty() => {
+                objects.filter(|slot| spec.filter.matches_wide(s, t, slot, you, &words, x))
+            }
             Some(_) | None => Bitboard::EMPTY,
         },
         players,
@@ -297,21 +300,21 @@ fn compared_with<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     spec: &TargetSpec,
-    x: u8,
+    x: u64,
     source: Option<ObjectRef<L>>,
-) -> Option<u32> {
+) -> Option<u64> {
     if t.can(Capability::ReadsSourcePower) && spec.filter.reads_source_power() {
-        source_power(s, t, source.map(|r| r.slot))
+        source_power(s, t, source.map(|r| r.slot)).map(u64::from)
     } else if t.can(Capability::ManaValueAmount) && spec.filter.reads_spell_targets() {
         // A spell target "that targets this creature" reads the ability's source as its X
         // ([`vellum_card::Filter::Targets`]).
-        Some(source.map_or(0, |r| crate::filter::source_as_x(r.slot)))
+        Some(source.map_or(0, |r| u64::from(crate::filter::source_as_x(r.slot))))
     } else if t.can(Capability::ReadsChosen) && spec.filter.reads_chosen() {
         // A target "of the chosen type" or "the chosen player controls" reads the value the
         // ability's source chose as it entered ([`State::chosen_x`]).
-        Some(source.map_or(0, |r| s.chosen_x(t, r.slot, &spec.filter)))
+        Some(source.map_or(0, |r| u64::from(s.chosen_x(t, r.slot, &spec.filter))))
     } else {
-        Some(u32::from(x))
+        Some(x)
     }
 }
 
@@ -436,7 +439,7 @@ pub(super) fn enough_candidates<L: Layout>(
     spec: &TargetSpec,
     you: Seat,
     itself: Itself<L>,
-    x: u8,
+    x: u64,
     source: Option<ObjectRef<L>>,
     words: impl FnOnce() -> Words,
 ) -> bool {
@@ -460,14 +463,14 @@ pub(super) fn enough_candidates<L: Layout>(
     };
     if !s.has_stacks() {
         return objects.at_least(need, |slot| {
-            spec.filter.matches_x(s, t, slot, you, &words, x)
+            spec.filter.matches_wide(s, t, slot, you, &words, x)
         });
     }
     let mut total = 0u64;
     let mut rest = objects;
     while let Some(slot) = rest.min(|slot| slot) {
         rest.remove(slot);
-        if spec.filter.matches_x(s, t, slot, you, &words, x) {
+        if spec.filter.matches_wide(s, t, slot, you, &words, x) {
             total = total.saturating_add(s.multiplicity(slot));
             if total >= u64::try_from(need).unwrap_or(u64::MAX) {
                 return true;
@@ -522,7 +525,7 @@ pub(super) fn targetable<L: Layout>(
     ability: Option<&Ability>,
     you: Seat,
     itself: Itself<L>,
-    x: u8,
+    x: u64,
     source: Option<ObjectRef<L>>,
 ) -> bool {
     ability.is_none_or(|ability| match ability.targets_or_modes() {
@@ -552,7 +555,7 @@ pub(super) fn targetable_through<L: Layout>(
     ability: Option<&Ability>,
     you: Seat,
     itself: Itself<L>,
-    x: u8,
+    x: u64,
     source: Option<ObjectRef<L>>,
     words: impl Fn() -> Words,
 ) -> bool {
@@ -664,7 +667,7 @@ pub(crate) fn target_trigger<L: Layout>(
         Some(ability),
         entry.controller(),
         Itself::top(entry),
-        vellum_kernel::UnsignedNumber::to_u8_saturating(entry.x),
+        vellum_kernel::UnsignedNumber::to_u64(entry.x),
         entry.source(),
         || s.entry_words(entry),
     ) {
@@ -691,7 +694,7 @@ fn entry_candidates<L: Layout>(
         spec,
         entry.controller(),
         itself,
-        vellum_kernel::UnsignedNumber::to_u8_saturating(entry.x),
+        vellum_kernel::UnsignedNumber::to_u64(entry.x),
         entry.source(),
         s.entry_words(entry),
     )

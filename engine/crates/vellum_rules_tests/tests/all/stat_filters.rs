@@ -4,17 +4,18 @@
 //! bound on toughness, the last known power of a source that left, and the one-value limit the
 //! definition check holds.
 
+use vellum_card::effect::build::{destroy, target};
 use vellum_card::prelude::{
     mana_value_at_least, mana_value_is_x, power_at_most, toughness_at_least,
 };
 use vellum_card::{
     Ability, Amount, CardDef, Castings, Comparison, CounterKind, Face, FaceIx, Filter, Malformed,
-    ManaCost, Stat, StatValue, TargetKind, TargetSpec, Types, Words, card,
+    ManaCost, Players, RuleChange, Stat, StatValue, TargetKind, TargetSpec, Types, Words, card,
 };
 use vellum_kernel::filter::Evaluate;
 
 use super::LAND;
-use super::cast::Game;
+use super::cast::{Game, cast, index_of};
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::{self, Reason, Sink};
 use crate::facade::state::{StackEntry, StackItem, Zone};
@@ -83,7 +84,97 @@ static X_SPELL: CardDef = card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &WALL, &MENTOR, &X_ARTIFACT, &X_SPELL]);
+/// {X}{1}: Destroy target nonland permanent with mana value X.
+static REMOVE: CardDef = card(
+    "Test Stat Removal",
+    &[Face::EMPTY
+        .cost(vellum_card::mana("{X}{1}"))
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell()
+            .target(&TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[Filter::Not(&Filter::Types(Types::LAND)), mana_value_is_x()]),
+            ))
+            .effect(&destroy(target()))])],
+);
+
+static FREE: CardDef = card(
+    "Test Free Spells",
+    &[Face::EMPTY
+        .cost(ManaCost::generic(5))
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange::cast_without_paying(
+            Players::You,
+            Filter::Any,
+            Some(Zone::Hand),
+        ))])],
+);
+
+/// Destroy target creature with power X.
+static POWER: CardDef = card(
+    "Test Power Removal",
+    &[Face::EMPTY
+        .cost(ManaCost::X)
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell()
+            .target(&TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::stat(Stat::Power, Comparison::Equal, StatValue::X),
+                ]),
+            ))
+            .effect(&destroy(target()))])],
+);
+
+/// Target a creature and an artifact with the same mana value X.
+static PAIR: CardDef = card(
+    "Test Matching Pair",
+    &[Face::EMPTY
+        .cost(ManaCost::X)
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell().targeting(&[
+            TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[Filter::Types(Types::CREATURE), mana_value_is_x()]),
+            ),
+            TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[Filter::Types(Types::ARTIFACT), mana_value_is_x()]),
+            ),
+        ])])],
+);
+
+/// Players cannot cast spells with mana value greater than two.
+static LIMIT: CardDef = card(
+    "Test Stat Cast Limit",
+    &[Face::EMPTY
+        .cost(ManaCost::generic(4))
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::EachPlayer,
+            what: vellum_card::Governed::CastSpells(Filter::stat(
+                Stat::ManaValue,
+                Comparison::MoreThan,
+                StatValue::Amount(&Amount::Fixed(2)),
+            )),
+            when: vellum_card::When::Never,
+        })])],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &BEAR,
+    &WALL,
+    &MENTOR,
+    &X_ARTIFACT,
+    &X_SPELL,
+    &REMOVE,
+    &FREE,
+    &POWER,
+    &PAIR,
+    &LIMIT,
+]);
 
 const DECK: &Decklist = &[
     (30, LAND.name),
@@ -92,6 +183,11 @@ const DECK: &Decklist = &[
     (1, MENTOR.name),
     (1, X_ARTIFACT.name),
     (1, X_SPELL.name),
+    (1, REMOVE.name),
+    (1, FREE.name),
+    (1, POWER.name),
+    (1, PAIR.name),
+    (1, LIMIT.name),
 ];
 
 fn game() -> Game {
@@ -124,6 +220,156 @@ fn mana_value_x_reads_the_announced_x_and_an_x_cost_on_the_battlefield_is_zero()
     let artifact = mine(&mut g, X_ARTIFACT.name);
     assert!(passes(&g, mana_value_is_x(), artifact, 0));
     assert!(!passes(&g, mana_value_is_x(), artifact, 1));
+}
+
+fn removal(g: &mut Game, lands: usize) -> Slot {
+    for _ in 0..lands {
+        mine(g, LAND.name);
+    }
+    g.give(g.me, REMOVE.name, Zone::Hand)
+}
+
+#[test]
+fn the_only_target_needs_an_affordable_nonzero_x() {
+    let mut g = game();
+    let spell = removal(&mut g, 2);
+    let bear = mine(&mut g, BEAR.name);
+    assert!(!g.offers_cast(spell));
+    mine(&mut g, LAND.name);
+    assert!(g.offers_cast(spell));
+    // The only legal X and target are chosen automatically.
+    g.pick(cast(spell));
+    assert_eq!(g.s.stack()[0].x, 2);
+    g.pass_both();
+    assert_eq!(g.s.object(bear).zone(), Zone::Graveyard);
+}
+
+#[test]
+fn mana_alone_does_not_make_a_required_target_available() {
+    let mut g = game();
+    let spell = removal(&mut g, 3);
+    assert!(!g.offers_cast(spell));
+}
+
+#[test]
+fn the_x_prompt_skips_gaps_and_resolution_rechecks_the_announced_value() {
+    let mut g = game();
+    let spell = removal(&mut g, 3);
+    let artifact = mine(&mut g, X_ARTIFACT.name);
+    let bear = mine(&mut g, BEAR.name);
+    g.pick(cast(spell));
+    let d = g.current();
+    assert_eq!(d.kind, DecisionKind::X);
+    assert_eq!(d.len(), 2);
+    assert_eq!(d.candidates.option(Choice(0)), Some(Opt::Number(0)));
+    assert_eq!(d.candidates.option(Choice(1)), Some(Opt::Number(2)));
+    g.pick(Opt::Number(2));
+    assert_eq!(
+        g.s.stack()[0].targets.as_slice()[0].as_object(),
+        Some(g.s.object_ref(bear))
+    );
+    // Turning the creature face down changes its mana value to zero without
+    // changing its identity. The spell loses its only legal target (CR 608.2b).
+    g.s.board().set_face(bear, FaceIx::DOWN);
+    g.pass_both();
+    assert_eq!(g.s.object(bear).zone(), Zone::Battlefield);
+    assert_eq!(g.s.object(artifact).zone(), Zone::Battlefield);
+}
+
+#[test]
+fn a_free_cast_requires_a_target_at_zero_even_with_mana_available() {
+    let mut g = game();
+    let spell = removal(&mut g, 3);
+    mine(&mut g, FREE.name);
+    mine(&mut g, BEAR.name);
+    let free = Opt::Cast {
+        slot: spell,
+        face: FaceIx::FRONT,
+        costs: Castings::FREE,
+    };
+    let d = g.current();
+    assert!(index_of(&d, cast(spell)).is_some());
+    assert!(index_of(&d, free).is_none());
+    let artifact = mine(&mut g, X_ARTIFACT.name);
+    g.pick(free);
+    assert_eq!(g.s.stack()[0].x, 0);
+    g.pass_both();
+    assert_eq!(g.s.object(artifact).zone(), Zone::Graveyard);
+}
+
+#[test]
+fn a_mana_value_limit_rules_out_an_otherwise_affordable_x() {
+    let mut g = game();
+    let spell = removal(&mut g, 3);
+    mine(&mut g, LIMIT.name);
+    mine(&mut g, BEAR.name);
+    assert!(!g.offers_cast(spell));
+    mine(&mut g, X_ARTIFACT.name);
+    g.pick(cast(spell));
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    assert_eq!(g.s.stack()[0].x, 0);
+}
+
+#[test]
+fn all_required_targets_must_work_for_the_same_x() {
+    let mut g = game();
+    let spell = g.give(g.me, PAIR.name, Zone::Hand);
+    mine(&mut g, LAND.name);
+    mine(&mut g, LAND.name);
+    mine(&mut g, BEAR.name);
+    mine(&mut g, X_ARTIFACT.name);
+    assert!(!g.offers_cast(spell));
+    mine(&mut g, MENTOR.name);
+    assert!(g.offers_cast(spell));
+}
+
+#[test]
+fn large_preserves_an_isolated_power_above_u32() {
+    use crate::facade::ids::LargeSlot;
+    use crate::facade::{Large, Replay, Scratch, Step, apply, next};
+    use vellum_kernel::SlotId as _;
+
+    let mut g = game();
+    g.give(g.me, LAND.name, Zone::Hand);
+    let small = g.give(g.me, POWER.name, Zone::Hand);
+    let spell: LargeSlot = small.to().unwrap();
+    let bear: LargeSlot = mine(&mut g, BEAR.name).to().unwrap();
+    mine(&mut g, WALL.name);
+    let mut large = g.s.widen();
+    let power = u64::from(u32::MAX) + 18;
+    let creature = large.current(large.object_ref(bear)).unwrap();
+    large
+        .add_counters(creature, CounterKind::PlusOne, power - 2, false)
+        .unwrap();
+    large
+        .add_mana(g.me, None, vellum_card::ManaColor::White, power + 100)
+        .unwrap();
+    let mut scratch = Scratch::<Large>::new();
+    let Step::Decide(d) = next(&mut large, &g.t, &mut scratch, &mut Replay) else {
+        panic!("expected priority");
+    };
+    let choice = (0..d.len())
+        .map(|i| Choice(u16::try_from(i).unwrap()))
+        .find(|&choice| {
+            matches!(d.candidates.option(choice), Some(Opt::Cast { slot, .. }) if slot == spell)
+        })
+        .expect("can cast the removal spell");
+    apply(&mut large, &g.t, &mut scratch, &mut Replay, choice);
+    let Step::Decide(d) = next(&mut large, &g.t, &mut scratch, &mut Replay) else {
+        panic!("expected the two creature powers");
+    };
+    assert_eq!(d.kind, DecisionKind::X);
+    assert_eq!(d.len(), 2);
+    assert_eq!(d.candidates.option(Choice(0)), Some(Opt::Number(2)));
+    assert_eq!(d.candidates.option(Choice(1)), Some(Opt::Number(power)));
+    apply(&mut large, &g.t, &mut scratch, &mut Replay, Choice(1));
+    // With only one legal target, the next choice is whether to play the land.
+    let Step::Decide(after) = next(&mut large, &g.t, &mut scratch, &mut Replay) else {
+        panic!("expected priority after resolution");
+    };
+    assert_eq!(after.kind, DecisionKind::Priority);
+    assert!(large.stack().is_empty());
+    assert_eq!(large.object(bear).zone(), Zone::Graveyard);
 }
 
 #[test]

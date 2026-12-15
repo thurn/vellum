@@ -510,9 +510,11 @@ pub enum Capability {
     SneakWindow,
     /// A card reads devotion, so the session checks which permanents show a devotion count.
     Devotion,
+    /// A spell requires a target whose mana value, power or toughness is compared with X.
+    XTargets,
 }
 
-const _: () = assert!((Capability::Devotion as u32) < Capabilities::BITS);
+const _: () = assert!((Capability::XTargets as u32) < Capabilities::BITS);
 
 pub(super) fn before_state_actions(capabilities: Capabilities, listens: Listens) -> Capabilities {
     let special = Capability::Ascend.bit()

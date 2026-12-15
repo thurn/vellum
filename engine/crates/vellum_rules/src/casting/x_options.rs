@@ -19,6 +19,7 @@ use crate::table::{Capability, GameTable};
 use super::costs::{Payability, total_cost, x_range_start};
 use super::graveyard;
 use super::steps::top;
+use super::targets::{Itself, costs as target_costs, x::XTargets};
 
 /// Upper bound for X search in `Large`, matching `Large::ManaSupply`'s `i64::MAX` cap.
 const MAX_X_CAP: u64 = i64::MAX as u64;
@@ -46,7 +47,7 @@ pub(super) fn x_options<L: Layout>(
         StackItem::Activated { .. } | StackItem::Triggered { .. } => 0,
     });
     let payability = Payability::of(s, t, entry);
-    let can_pay = |x: u64| -> Result<bool, Full> {
+    let pay_at = |x: u64, raise: i64| -> Result<bool, Full> {
         if c.from_graveyard_permission()
             && let StackItem::Spell { card, face, .. } = entry.item
             && graveyard::permitter(
@@ -65,18 +66,87 @@ pub(super) fn x_options<L: Layout>(
         };
         let mut probe = entry.clone();
         probe.x = x_count;
-        let Ok(cost) = total_cost(s, t, &probe, c) else {
+        let Ok(mut cost) = total_cost(s, t, &probe, c) else {
             return Ok(false);
         };
+        if raise != 0 {
+            cost.generic = target_costs::add(cost.generic, raise);
+        }
         payability.covers(s, t, c, entry, cost)
     };
 
+    if t.can(Capability::XTargets)
+        && let StackItem::Spell {
+            card, face, costs, ..
+        } = entry.item
+        && let Some(targets) = XTargets::of(
+            s,
+            t,
+            t.def(card).face(face),
+            costs,
+            c.player,
+            Itself::top(entry),
+        )
+    {
+        return targeted_x_options(&targets, least, pay_at);
+    }
+    let can_pay = |x| pay_at(x, 0);
     if t.rules_can_change_x_options()
         && let StackItem::Spell { card, face, .. } = entry.item
     {
         return x_options_under_rules(s, t, c, t.def(card).face(face), least, can_pay);
     }
     affordable_x_options::<L>(least, can_pay)
+}
+
+/// Find the payable prefix of each interval with the same legal targets. Keep
+/// every choice that fits. When compacting, use the first and last legal X so
+/// even a single legal X far from zero survives.
+#[cold]
+#[inline(never)]
+fn targeted_x_options<L: Layout>(
+    targets: &XTargets<'_, L>,
+    least: u64,
+    pay_at: impl Fn(u64, i64) -> Result<bool, Full>,
+) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+    let probe = rule_change::CastProbe::new();
+    let legal = |x| targets.allows(x, &probe, |raise| pay_at(x, raise));
+    let starts = targets.boundaries(least);
+    let mut values = Vec::new();
+    let mut last = None;
+    for (i, &start) in starts.iter().enumerate() {
+        if !legal(start)? {
+            continue;
+        }
+        let end = starts.get(i + 1).map_or(MAX_X_CAP, |next| next - 1);
+        let max = if start == end {
+            start
+        } else {
+            find_max_x(start, |x| Ok(x <= end && legal(x)?))?
+        };
+        last = Some(max);
+        let room = OPTIONS + 1 - values.len();
+        values.extend((start..=max).take(room));
+    }
+    if values.len() > OPTIONS {
+        if std::mem::size_of::<L::Count>() == 1 {
+            return Err(Full::here());
+        }
+        let first = values[0];
+        values.clear();
+        for x in canonical_x_values(first, last.expect("at least one legal X")) {
+            if legal(x)? {
+                values.push(x);
+            }
+        }
+    }
+    let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    for x in values {
+        out.push(Opt::Number(
+            L::Count::try_from_u64(x).ok_or_else(Full::here)?,
+        ))?;
+    }
+    Ok(out)
 }
 
 /// The rules that can lower costs or restrict the chosen X are read only in games with

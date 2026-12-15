@@ -110,7 +110,7 @@ pub(super) fn can_choose<L: Layout>(
     modal: &Modal,
     player: crate::ids::Seat,
     itself: Itself<L>,
-    x: u8,
+    x: u64,
 ) -> bool {
     let (min_choose, _) = mode_bounds(s, t, modal, player, itself);
     let legal = legal_modes(s, t, modal, player, itself, x).count_ones();
@@ -184,7 +184,7 @@ pub(super) fn legal_modes<L: Layout>(
     modal: &Modal,
     player: crate::ids::Seat,
     itself: Itself<L>,
-    x: u8,
+    x: u64,
 ) -> u8 {
     modal
         .modes
@@ -342,7 +342,7 @@ pub(super) fn decision<L: Layout>(
         modal,
         c.player,
         itself,
-        vellum_kernel::UnsignedNumber::to_u8_saturating(entry.x),
+        vellum_kernel::UnsignedNumber::to_u64(entry.x),
     );
     let costed = t.can(Capability::CostedModes) && modal.has_mode_costs();
     let legal = if costed {
@@ -421,7 +421,7 @@ fn pick<L: Layout>(
             modal,
             c.player,
             itself,
-            vellum_kernel::UnsignedNumber::to_u8_saturating(entry.x),
+            vellum_kernel::UnsignedNumber::to_u64(entry.x),
         );
         let available = if t.can(Capability::CostedModes) && modal.has_mode_costs() {
             payable_on_stack(s, t, c, entry, modal, picks, legal, min_choose)?

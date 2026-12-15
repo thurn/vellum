@@ -56,6 +56,17 @@ pub trait Evaluate {
         x: u32,
     ) -> bool;
 
+    /// Like [`Self::matches_x`], preserving the full X of a spell in the large layout.
+    fn matches_wide<L: Layout>(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        slot: L::Slot,
+        you: Seat,
+        words: &Words,
+        x: u64,
+    ) -> bool;
+
     /// The members of `within` that pass, where X is 0.
     fn select<L: Layout>(
         &self,
@@ -83,6 +94,22 @@ pub trait Evaluate {
 }
 
 impl Evaluate for Filter {
+    #[inline]
+    fn matches_wide<L: Layout>(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        slot: L::Slot,
+        you: Seat,
+        words: &Words,
+        x: u64,
+    ) -> bool {
+        match u32::try_from(x) {
+            Ok(x) => self.matches_x(s, t, slot, you, words, x),
+            Err(_) => combined(self, s, t, slot, you, words, x),
+        }
+    }
+
     fn matches_x<L: Layout>(
         &self,
         s: &State<L>,
@@ -210,7 +237,7 @@ impl Evaluate for Filter {
             | Filter::SharesCreatureTypeWithThis
             | Filter::Chosen(_)
             | Filter::Targets { .. }
-            | Filter::SharesColorWithThis => combined(self, s, t, slot, you, words, x),
+            | Filter::SharesColorWithThis => combined(self, s, t, slot, you, words, u64::from(x)),
         }
     }
 }

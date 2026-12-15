@@ -49,7 +49,7 @@ pub(crate) fn new_targets<L: Layout>(
         spec,
         entry.controller(),
         itself,
-        vellum_kernel::UnsignedNumber::to_u8_saturating(entry.x),
+        vellum_kernel::UnsignedNumber::to_u64(entry.x),
         source,
         words,
     );

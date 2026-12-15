@@ -115,7 +115,7 @@ pub(in crate::casting) fn fillable<L: Layout>(
     n: usize,
     you: Seat,
     itself: Itself<L>,
-    x: u8,
+    x: u64,
     source: Option<ObjectRef<L>>,
     words: Words,
 ) -> bool {
