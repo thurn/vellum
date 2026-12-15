@@ -7,6 +7,23 @@ use vellum_cli::specs::*;
 use vellum_session::Status;
 
 #[test]
+fn a_forced_target_does_not_hide_the_resolution_question() {
+    use vellum_card_names::names::FERTILE_IMAGINATION;
+    use vellum_session::prompt::Purpose;
+
+    let spec = spec(&TEST, FERTILE_IMAGINATION).unwrap();
+    let moment = spec
+        .moments()
+        .iter()
+        .find(|m| m.name.ends_with("-ask-1"))
+        .expect("the card type question after the sole opponent is targeted");
+    let yours = reach(&TEST, moment, View::Yours).unwrap();
+    assert!(matches!(yours.status, Status::Deciding { decision }
+        if decision.prompt.is(Purpose::CardType)));
+    reach(&TEST, moment, View::Theirs).expect("the opponent takes no extra targeting step");
+}
+
+#[test]
 fn a_card_without_hand_written_scenarios_gets_playable_moments() {
     let spec = spec(&TEST, vellum_card_names::names::HOLY_STRENGTH).unwrap();
     let moment = spec

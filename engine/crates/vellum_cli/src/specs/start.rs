@@ -4,6 +4,7 @@
 
 use std::sync::Arc;
 
+use vellum_engine::DecisionKind;
 use vellum_scenario::Action;
 use vellum_search::GameAgent;
 use vellum_session::protocol::{
@@ -63,6 +64,30 @@ pub fn start_guarded(
     Ok((sessions, progress))
 }
 
+/// When setup ends at resolution, the human still has to click a sole legal target
+/// that the scenario and the other seat take silently. Keep that click in setup so the
+/// live decision is the resolving spell’s question. A cast shown on its own still
+/// stops at targeting.
+fn setup_targets(catalog: &'static Catalog, moment: &Moment, viewer: Seat) -> Vec<Action> {
+    if !moment.play.is_empty() || !matches!(moment.board.actions.last(), Some(Action::Resolve)) {
+        return Vec::new();
+    }
+    let Ok(positions) = vellum_scenario::trace(catalog.cards, &moment.board) else {
+        return Vec::new();
+    };
+    positions
+        .last()
+        .into_iter()
+        .flat_map(|p| &p.forced)
+        .map(|forced| forced.answer)
+        .filter(|a| {
+            matches!(a, Action::Answer {
+            kind: DecisionKind::Target, player, ..
+        } if *player == viewer)
+        })
+        .collect()
+}
+
 /// The game of `moment` seen from `view`, set up for a session to start
 /// (`Sessions::start_prepared`), and what turns each view that game emits into the one the
 /// viewer is shown ([`Shown::show`]). The session's thread owns `guard`, if given, which tells
@@ -81,12 +106,14 @@ pub fn prepare(
 ) -> Result<(Prepared, Shown), String> {
     let progress = Shared::default();
     // An `AdvanceTo` or a `Resolve` holds the scripts rather than being taken.
-    let setup = moment
-        .board
-        .actions
-        .iter()
-        .filter(|a| !matches!(a, Action::AdvanceTo { .. } | Action::Resolve))
-        .count();
+    let targets = setup_targets(catalog, moment, view.seat());
+    let setup = targets.len()
+        + moment
+            .board
+            .actions
+            .iter()
+            .filter(|a| !matches!(a, Action::AdvanceTo { .. } | Action::Resolve))
+            .count();
     // A trailing `AdvanceTo` holds the hand-over until the game reaches its turn.
     if let Some(Action::AdvanceTo { turn, .. }) =
         moment.board.actions.iter().chain(moment.play).last()
@@ -95,7 +122,14 @@ pub fn prepare(
     }
     let (table, state) =
         vellum_scenario::position(catalog.cards, &moment.board).map_err(|e| e.to_string())?;
-    let actions = || moment.board.actions.iter().chain(moment.play);
+    let actions = || {
+        moment
+            .board
+            .actions
+            .iter()
+            .chain(&targets)
+            .chain(moment.play)
+    };
     let agent = |seat: Seat, guard: Option<crate::panics::Guard>| {
         let agent = Scripted::with_actions(actions(), seat, &table, Arc::clone(&progress))?;
         let agent = match guard {
@@ -193,7 +227,15 @@ pub fn start_review(
     emit: impl Fn([GameUpdate; 2], bool) + Send + 'static,
 ) -> Result<Sessions, String> {
     let progress = Shared::default();
-    let actions = || moment.board.actions.iter().chain(moment.play);
+    let targets = setup_targets(catalog, moment, Seat::P0);
+    let actions = || {
+        moment
+            .board
+            .actions
+            .iter()
+            .chain(&targets)
+            .chain(moment.play)
+    };
     if let Some(Action::AdvanceTo { turn, .. }) = actions().last() {
         boards::lock(&progress).until = Some(*turn);
     }
