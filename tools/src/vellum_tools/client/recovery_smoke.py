@@ -17,6 +17,12 @@ from typing import Any
 from .. import deps
 from . import app, live, paths
 
+HOST_NAME: str = "vellum_desktop.exe" if sys.platform == "win32" else "vellum_desktop"
+LIBRARY_EXT: str = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
+LIBRARY_NAME: str = (
+    "vellum_client" if sys.platform == "win32" else "libvellum_client"
+) + LIBRARY_EXT
+
 RECOVERY_MARKER_JSON = '{"reason":"asked","detail":"smoke recovery","at":"2026-12-14T00:00:00Z","version":"smoke"}\n'
 
 
@@ -43,20 +49,24 @@ def finish_recovery_smoke(label: str, log: str | None, png: Path) -> int:
     return 0
 
 
-def smoke_recovery_reload(
-    *, no_build: bool = False, frame_hang: bool = False, console: bool = False
-) -> int:
-    """Exercise the desktop panic reload or watchdog relaunch with a real offscreen frame."""
-    label = "smoke --frame-hang" if frame_hang else "smoke --recovery-reload"
-    if console:
-        label = "smoke --console-recovery"
-    ext = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
-    exe_ext = ".exe" if sys.platform == "win32" else ""
-    target_dir = paths.WORKSPACE / "target" / "debug"
-    lib_prefix = "" if sys.platform == "win32" else "lib"
-    library: Path | None = target_dir / f"{lib_prefix}vellum_client{ext}"
-    if not no_build:
-        lib_cmd = [
+def build_recovery_smoke() -> Path:
+    """Build the desktop host and game library for the recovery smokes."""
+    subprocess.run(
+        [
+            "cargo",
+            "build",
+            "--profile",
+            "test",
+            "-p",
+            "vellum_desktop",
+            "--features",
+            "test-hooks",
+        ],
+        cwd=paths.WORKSPACE,
+        check=True,
+    )
+    built = subprocess.run(
+        [
             "cargo",
             "rustc",
             "-p",
@@ -68,48 +78,58 @@ def smoke_recovery_reload(
             "cdylib",
             "--message-format",
             "json-render-diagnostics",
-        ]
-        lib_proc = subprocess.run(
-            lib_cmd,
-            cwd=paths.WORKSPACE,
-            capture_output=True,
-            text=True,
-        )
-        if lib_proc.returncode != 0:
-            sys.stderr.write(lib_proc.stderr)
-            return deps.CANNOT_RUN
-        library = None
-        for line in lib_proc.stdout.splitlines():
+        ],
+        cwd=paths.WORKSPACE,
+        stdout=subprocess.PIPE,
+        text=True,
+        check=True,
+    )
+    for line in built.stdout.splitlines():
+        try:
+            message = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if message.get("reason") == "compiler-artifact":
+            for filename in message.get("filenames", ()):
+                library = Path(filename)
+                if (
+                    library.suffix == LIBRARY_EXT
+                    and "vellum_client" in library.name
+                    and library.is_file()
+                ):
+                    return library
+    raise FileNotFoundError(f"cargo built no {LIBRARY_NAME} game library")
+
+
+def smoke_recovery_reload(
+    *,
+    no_build: bool = False,
+    frame_hang: bool = False,
+    console: bool = False,
+    library: Path | None = None,
+) -> int:
+    """Exercise the desktop panic reload or watchdog relaunch with a real offscreen frame."""
+    label = "smoke --frame-hang" if frame_hang else "smoke --recovery-reload"
+    if console:
+        label = "smoke --console-recovery"
+    target_dir = paths.WORKSPACE / "target" / "debug"
+    host = target_dir / HOST_NAME
+    if library is None:
+        if no_build:
+            library = target_dir / LIBRARY_NAME
+        else:
             try:
-                msg = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if msg.get("reason") == "compiler-artifact":
-                for filename in msg.get("filenames", ()):
-                    if (
-                        filename.endswith(ext)
-                        and "vellum_client" in Path(filename).name
-                    ):
-                        library = Path(filename)
-        built = subprocess.run(
-            [
-                "cargo",
-                "build",
-                "--profile",
-                "test",
-                "-p",
-                "vellum_desktop",
-                "--features",
-                "test-hooks",
-            ],
-            cwd=paths.WORKSPACE,
-        ).returncode
-        if built != 0:
-            return deps.CANNOT_RUN
-    host = target_dir / f"vellum_desktop{exe_ext}"
-    if library is None or not library.is_file() or not host.is_file():
-        print(f"{label}: FAILED: missing {host} or {library}")
-        return 1
+                library = build_recovery_smoke()
+            except subprocess.CalledProcessError as error:
+                print(f"{label}: FAILED: {error}", file=sys.stderr)
+                return deps.CANNOT_RUN
+            except FileNotFoundError as error:
+                print(f"{label}: FAILED: {error}", file=sys.stderr)
+                return 1
+    for binary in (host, library):
+        if not binary.is_file():
+            print(f"{label}: FAILED: missing {binary}")
+            return 1
     env = {k: v for k, v in os.environ.items() if k != "VELLUM_PROFILE"}
     env["VELLUM_NO_DIALOG"] = "1"
     with tempfile.TemporaryDirectory(prefix="vellum-smoke-recovery-") as tmp:

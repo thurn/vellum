@@ -373,6 +373,7 @@ def test_native_checks_track_production_crates_and_host_build_inputs() -> None:
     families = tomllib.loads((REPO / "ignite" / "checks" / "script.toml").read_text())[
         "family"
     ]
+    desktop_hosts = {"native-app", "native-swap"}
     for name in ("native-app", "native-swap", "native-ios", "native-android"):
         inputs = families[name]["inputs"]
         assert "crate-lib:vellum_client" in inputs
@@ -382,12 +383,16 @@ def test_native_checks_track_production_crates_and_host_build_inputs() -> None:
         assert "client/crates/**/stories/**" in inputs
         assert "data/deck-printings.csv" in inputs
         assert ("client/crates/vellum_client/tests/c/**" in inputs) == (
-            name in ("native-app", "native-swap")
+            name in desktop_hosts
         )
-
-    swap = families["native-swap"]["inputs"]
-    assert "crate-lib:vellum_desktop" in swap
-    assert "client/crates/vellum_desktop/tests/stubs/**" in swap
+        assert ("crate-lib:vellum_desktop" in inputs) == (name in desktop_hosts)
+        assert ("client/crates/vellum_desktop/tests/stubs/**" in inputs) == (
+            name in desktop_hosts
+        )
+    assert (
+        "tools/src/vellum_tools/client/recovery_smoke.py"
+        in families["native-app"]["inputs"]
+    )
     assert any(
         pattern(value).match("data/audio/assets/music/game-0.m4a")
         for value in families["native-ios"]["inputs"]

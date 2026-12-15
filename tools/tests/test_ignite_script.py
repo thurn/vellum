@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from vellum_tools import android_sdk, card_store, paths
+from vellum_tools.client import recovery_smoke
 from vellum_tools.ignite import native_app
 from vellum_tools.ignite import script as adapter
 
@@ -58,6 +59,95 @@ def test_the_manifest_declares_the_families_and_their_products() -> None:
     assert families["native-android"]["platforms"] == ["macos", "windows", "linux"]
     # A moment's check reads the engine only through its digest.
     assert not any(p.startswith("engine/") for p in script["inputs"])
+
+
+def test_native_app_lists_three_individually_selectable_smokes(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert native_app.main(["list", "native-app"]) == 0
+    assert [json.loads(line) for line in capsys.readouterr().out.splitlines()] == [
+        {"check": "native-app:smoke"},
+        {"check": "native-app:recovery-reload"},
+        {"check": "native-app:frame-hang"},
+    ]
+    assert native_app.main(["run", "native-app"]) == 2
+    assert native_app.main(["run", "native-swap", "native-app:frame-hang"]) == 2
+
+
+@pytest.mark.parametrize(
+    ("variants", "fail_reload"),
+    [
+        (("smoke",), False),
+        (("recovery-reload",), False),
+        (("frame-hang",), False),
+        (("recovery-reload", "frame-hang"), True),
+    ],
+)
+def test_native_app_runs_only_requested_smokes_and_shares_the_recovery_build(
+    variants: tuple[str, ...],
+    fail_reload: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    results = tmp_path / "results.jsonl"
+    monkeypatch.setenv("IGNITE_RESULTS", str(results))
+    calls: list[str] = []
+    library_path: Path = tmp_path / recovery_smoke.LIBRARY_NAME
+
+    def smoke() -> int:
+        calls.append("smoke")
+        return 0
+
+    def build() -> Path:
+        calls.append("build")
+        return library_path
+
+    def recover(*, frame_hang: bool, library: Path) -> int:
+        assert library == library_path
+        calls.append("frame-hang" if frame_hang else "recovery-reload")
+        return int(fail_reload and not frame_hang)
+
+    monkeypatch.setattr(native_app.app, "smoke", smoke)
+    monkeypatch.setattr(recovery_smoke, "build_recovery_smoke", build)
+    monkeypatch.setattr(recovery_smoke, "smoke_recovery_reload", recover)
+    assert native_app.main(
+        ["run", "native-app", *(f"native-app:{variant}" for variant in variants)]
+    ) == int(fail_reload)
+    assert calls == (["build"] if variants != ("smoke",) else []) + list(variants)
+    assert [(line["check"], line["outcome"]) for line in results_of(results)] == [
+        (
+            f"native-app:{variant}",
+            "fail" if fail_reload and variant == "recovery-reload" else "pass",
+        )
+        for variant in variants
+    ]
+
+
+@pytest.mark.parametrize("host_build_fails", [True, False])
+def test_native_app_reports_recovery_build_failure_for_each_requested_check(
+    host_build_fails: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    results = tmp_path / "results.jsonl"
+    monkeypatch.setenv("IGNITE_RESULTS", str(results))
+    cargo_commands: list[str] = []
+
+    def cargo(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        assert command[0] == "cargo"
+        cargo_commands.append(command[1])
+        if host_build_fails:
+            raise subprocess.CalledProcessError(101, command)
+        return subprocess.CompletedProcess[str](command, 0, stdout="")
+
+    monkeypatch.setattr(recovery_smoke.subprocess, "run", cargo)
+    checks = ["native-app:recovery-reload", "native-app:frame-hang"]
+    assert native_app.main(["run", "native-app", *checks]) == 1
+    assert cargo_commands == (["build"] if host_build_fails else ["build", "rustc"])
+    message = "vellum_desktop" if host_build_fails else recovery_smoke.LIBRARY_NAME
+    reports = results_of(results)
+    assert [(line["check"], line["outcome"]) for line in reports] == [
+        (check, "fail") for check in checks
+    ]
+    assert all(message in line["message"] for line in reports)
 
 
 def covered(path: str, patterns: list[str]) -> bool:

@@ -134,7 +134,8 @@ check_inputs = [
   "docs/sample-decks",
 ]
 
-# Launch the native desktop executable headlessly and wait for its start screen.
+# Launch the native desktop executable headlessly to check its start screen, library reload,
+# and watchdog relaunch.
 # The new family name gives it its own result history.
 # On Linux the desktop host runs headlessly on Vulkan, as `just client` does: cygnus passed it.
 # Windows is deferred because no fleet machine runs Windows, and Linux like cygnus's other
@@ -145,7 +146,7 @@ stage = "candidate"
 cpu_minutes = 10.0
 legacy_stage = "gate"
 compiles_in_adapter = true
-# The list is the fixed name in the adapter's CHECKS table.
+# The adapter lists the fixed desktop smoke names.
 list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
 native_tier = "candidate"
 kind = "regression"
@@ -162,11 +163,14 @@ inputs = [
   "Cargo.toml",
   # Hash the packages this build reaches, without their Rust integration tests.
   "crate-lib:vellum_client",
+  "crate-lib:vellum_desktop",
   # app_client/build.rs collects the story catalog from every client crate.
   "client/crates/*/Cargo.toml",
   "client/crates/**/stories/**",
   # vellum_client/build.rs compiles this C header test on the desktop.
   "client/crates/vellum_client/tests/c/**",
+  # vellum_desktop/build.rs compiles these C stubs.
+  "client/crates/vellum_desktop/tests/stubs/**",
   "data/client/*.json",
   "data/client/effects/**",
   "data/client/profiles/**",
@@ -197,6 +201,7 @@ inputs = [
   "tools/src/vellum_tools/client/packaging.py",
   "tools/src/vellum_tools/client/paths.py",
   "tools/src/vellum_tools/client/phone_build.py",
+  "tools/src/vellum_tools/client/recovery_smoke.py",
   "tools/src/vellum_tools/client/swap_check.py",
   "tools/src/vellum_tools/client/swap_run.py",
   "tools/src/vellum_tools/bugs.py",
