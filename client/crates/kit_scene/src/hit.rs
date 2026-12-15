@@ -157,6 +157,7 @@ fn uncovered_in_near(
     use_overlaps: bool,
     scratch: &mut Scratch,
 ) -> Option<Rect> {
+    scratch.forget_prepared();
     let Scratch {
         grid,
         overlaps,
@@ -185,8 +186,15 @@ fn uncovered_in_near(
 /// A point where the full frame pick reaches the target or one of its descendants. A
 /// crossing card can cover the centre of the sampled rectangle, and a narrow exposed edge
 /// may hold a press even when it holds no full cell. Try the cell centres in both cases.
+///
+/// When `covered_at_least` measured the same element just before, in the same frame, its grid
+/// is used as far as it got (`Scratch::prepared`) rather than built again: both build it from
+/// the same area with the same candidates, so the answer is the same.
 pub(crate) fn uncovered_point(frame: &Frame, index: u32, scratch: &mut Scratch) -> Option<Vec2> {
     scratch.last_free_rect = None;
+    let prepared = (scratch.prepared.take())
+        .filter(|&(at, _)| at == index)
+        .map(|(_, stage)| stage);
     let element = &frame.resolved[index as usize];
     if let Some(area) = visible_bounds(element)
         && area.width > 0.0
@@ -201,15 +209,17 @@ pub(crate) fn uncovered_point(frame: &Frame, index: u32, scratch: &mut Scratch) 
         }
     }
     let area = grid_area(frame, index);
-    scratch.overlaps.near_into(area, &mut scratch.near);
-    scratch.grid.build_candidates(
-        frame,
-        index,
-        &scratch.near,
-        area,
-        Shear::NONE,
-        &mut scratch.overlapping,
-    );
+    if prepared.is_none() {
+        scratch.overlaps.near_into(area, &mut scratch.near);
+        scratch.grid.build_candidates(
+            frame,
+            index,
+            &scratch.near,
+            area,
+            Shear::NONE,
+            &mut scratch.overlapping,
+        );
+    }
     if scratch.grid.clear_whole(frame, index, area) {
         let centre = Vec2::new(area.x + area.width / 2.0, area.y + area.height / 2.0);
         if hit_with_overlaps(frame, &scratch.overlaps, centre)
@@ -218,7 +228,9 @@ pub(crate) fn uncovered_point(frame: &Frame, index: u32, scratch: &mut Scratch) 
             return Some(centre);
         }
     }
-    scratch.grid.prepare_pick(frame, index);
+    if prepared < Some(Prepared::Picked) {
+        scratch.grid.prepare_pick(frame, index);
+    }
     if scratch.grid.pick_table.can_fast_path()
         && scratch
             .grid
@@ -227,9 +239,11 @@ pub(crate) fn uncovered_point(frame: &Frame, index: u32, scratch: &mut Scratch) 
     {
         return None;
     }
-    scratch
-        .grid
-        .build_cells_from_pick_table(frame, index, area, Shear::NONE);
+    if prepared < Some(Prepared::Cells) {
+        scratch
+            .grid
+            .build_cells_from_pick_table(frame, index, area, Shear::NONE);
+    }
     scratch.probes += scratch
         .grid
         .free_cells_prepared(frame, index, true, &mut scratch.free);
@@ -274,6 +288,21 @@ pub struct Scratch {
     open: Vec<bool>,
     cells: Vec<(Vec2, f32)>,
     pub(crate) last_free_rect: Option<Rect>,
+    /// The element `covered_at_least` last measured and how far it built `grid` for it, which
+    /// `uncovered_point` uses for the same element instead of building it again. Whoever lists
+    /// a new frame clears it (`forget_prepared`), since an index names another element there.
+    pub(crate) prepared: Option<(u32, Prepared)>,
+}
+
+/// How far `covered_at_least` built `Scratch::grid` for one element, in the order it builds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Prepared {
+    /// `Grid::build_candidates` over the element's `grid_area`, without a shear.
+    Candidates,
+    /// Then `Grid::prepare_pick`.
+    Picked,
+    /// Then `Grid::build_cells_from_pick_table` over the same area.
+    Cells,
 }
 
 impl Scratch {
@@ -281,6 +310,11 @@ impl Scratch {
     /// as the work of the frame the listing was made for.
     pub fn take_probes(&mut self) -> u64 {
         std::mem::take(&mut self.probes)
+    }
+
+    /// Forgets the grid `covered_at_least` left, before measuring in another frame.
+    pub(crate) fn forget_prepared(&mut self) {
+        self.prepared = None;
     }
 }
 
@@ -327,6 +361,7 @@ pub fn has_free_rect_in(
     min: Size,
     scratch: &mut Scratch,
 ) -> bool {
+    scratch.forget_prepared();
     let area = grid_area(frame, index);
     overlaps.near_into(area, &mut scratch.near);
     scratch.grid.build_candidates(
