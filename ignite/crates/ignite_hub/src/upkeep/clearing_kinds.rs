@@ -229,17 +229,6 @@ fn justiciar_verdict(
     subject: &str,
     ticket: &Ticket,
 ) -> Result<Verdict> {
-    if let Some(platform) = resource_stalls::parse_owed_coverage(subject) {
-        return Ok(
-            if resource_stalls::owed_coverage_cleared(conn, platform, world.now)? {
-                Verdict::ConfirmedClear(format!(
-                    "tip coverage on {platform} has caught up on its long-owed families."
-                ))
-            } else {
-                Verdict::Present
-            },
-        );
-    }
     if let Some((invariant, id)) = resource_stalls::Invariant::from_subject(subject) {
         let Some(machine) = world.machines.iter().find(|machine| machine.id == id) else {
             return Ok(Verdict::Present);
@@ -328,7 +317,6 @@ pub fn settles(fault: &Fault, metadata: &BTreeMap<String, Value>) -> bool {
         }
         category if category == justiciar::LABEL => {
             subject == justiciar::MASTER_LAG_SUBJECT
-                || resource_stalls::parse_owed_coverage(subject).is_some()
                 || resource_stalls::Invariant::from_subject(subject).is_some()
                 || subject.starts_with(resource_stalls::NATIVE_SWEEP_PREFIX)
                 || subject

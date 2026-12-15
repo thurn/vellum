@@ -10,7 +10,7 @@ use ignite_core::protocol::hub::shed::ShedOrder;
 use ignite_core::protocol::machine_state::{MachineSnapshot, PROVIDER_WAIT, StartBlock};
 use ignite_core::protocol::tickets::{BatchRequest, Operation, Status};
 use ignite_core::time::Timestamp;
-use ignite_core::tipround::{DeferredPlatform, OWED_LIMIT_S, format_age};
+use ignite_core::tipround::format_age;
 use ignite_store::Result;
 use ignite_store::hub::{batch, fleet, machine_snapshots, rows, shed, tickets};
 use rusqlite::Connection;
@@ -96,106 +96,6 @@ impl Invariant {
 /// Subject prefix for overdue native coverage repair alerts (`native-sweep/<platform>/<family>`).
 pub(super) const NATIVE_SWEEP_PREFIX: &str = "native-sweep/";
 
-/// Subject prefix for owed tip coverage that the tip rounds' own catch-up has not cleared
-/// (`owed-coverage/<platform>`).
-const OWED_COVERAGE_PREFIX: &str = "owed-coverage/";
-
-/// How long a family may stay owed in tip coverage before upkeep files a ticket for it. Once a
-/// family has been owed for [`OWED_LIMIT_S`], tip rounds already run its checks first and to the
-/// end even when a newer tip arrives, so a ticket at that point only duplicates the daemon's own
-/// remedy. On 2026-12-15 upkeep filed one high-tier P0 ticket per family as soon as it passed
-/// [`OWED_LIMIT_S`]: 17 Linux families and one macOS family, all behind the same overloaded
-/// Linux host, and each ticket's worker was told to run the checks the daemon was about to run.
-/// Two more days gives the catch-up time to finish before a person-level diagnosis is asked for.
-pub(super) const OWED_ESCALATE_S: f64 = OWED_LIMIT_S + 2.0 * 24.0 * 60.0 * 60.0;
-
-/// The platform of an owed-coverage subject. A subject filed before tickets were per platform
-/// (`owed-coverage/<platform>/<family>`) names its platform the same way.
-pub(super) fn parse_owed_coverage(subject: &str) -> Option<Os> {
-    let rest = subject.strip_prefix(OWED_COVERAGE_PREFIX)?;
-    let platform = rest.split_once('/').map_or(rest, |(platform, _)| platform);
-    match platform {
-        "macos" => Some(Os::Macos),
-        "windows" => Some(Os::Windows),
-        "linux" => Some(Os::Linux),
-        _ => None,
-    }
-}
-
-/// The families of `gap` owed for at least [`OWED_ESCALATE_S`] at `now`, oldest first. A family
-/// with no recorded start counts as owed since the gap began, which is at least that long.
-fn stuck(gap: &DeferredPlatform, now: Timestamp) -> Vec<&str> {
-    let mut stuck: Vec<(Option<Timestamp>, &str)> = gap
-        .families
-        .iter()
-        .map(|family| (gap.owed_since.get(family).copied(), family.as_str()))
-        .filter(|(since, _)| since.is_none_or(|since| now.seconds_since(since) >= OWED_ESCALATE_S))
-        .collect();
-    stuck.sort();
-    stuck.into_iter().map(|(_, family)| family).collect()
-}
-
-/// Whether `platform` no longer has a family owed for [`OWED_ESCALATE_S`].
-pub(super) fn owed_coverage_cleared(
-    conn: &Connection,
-    platform: Os,
-    now: Timestamp,
-) -> Result<bool> {
-    let coverage = ignite_store::hub::tip_coverage::get(conn, now)?;
-    if coverage.unregistered.contains(&platform) {
-        return Ok(true);
-    }
-    Ok(coverage
-        .platforms
-        .get(&platform)
-        .and_then(|verification| verification.deferred.as_ref())
-        .is_none_or(|gap| stuck(gap, now).is_empty()))
-}
-
-/// Files one ticket per platform whose tip coverage still owes a family after
-/// [`OWED_ESCALATE_S`], listing every such family. The ticket asks why the catch-up is not
-/// finishing, since running the checks is what tip rounds already do for an overdue family.
-fn file_owed_coverage(conn: &mut Connection, now: Timestamp, filed: &mut Vec<Filed>) -> Result<()> {
-    let coverage = ignite_store::hub::tip_coverage::get(conn, now)?;
-    for (platform, verification) in &coverage.platforms {
-        if coverage.unregistered.contains(platform) {
-            continue;
-        }
-        let Some(gap) = &verification.deferred else {
-            continue;
-        };
-        let families = stuck(gap, now);
-        if families.is_empty() {
-            continue;
-        }
-        let list = families
-            .iter()
-            .map(|family| format!("`{family}` ({})", gap.owed_age(family, now)))
-            .collect::<Vec<_>>()
-            .join(", ");
-        filed.push(justiciar::file_resource_stall(
-            conn,
-            &format!("{OWED_COVERAGE_PREFIX}{platform}"),
-            gap.since.to_string(),
-            format!("Owed tip coverage on {platform} is not catching up"),
-            format!(
-                "Tip coverage on {platform} has owed these families for over {} each: {list} \
-                 (unverified since `{}`; last verified `{}`). Tip rounds already run an owed \
-                 family's checks first and to the end once it has been owed for {}, so these \
-                 should have cleared on their own. Find why they did not, such as a host without \
-                 capacity, a check that never finishes or a scheduling fault, and fix that. Do \
-                 not run the families by hand.",
-                format_age(OWED_ESCALATE_S),
-                gap.since,
-                gap.last_good,
-                format_age(OWED_LIMIT_S),
-            ),
-            now,
-        )?);
-    }
-    Ok(())
-}
-
 pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
     let mut filed = Vec::new();
     for row in ignite_store::hub::tip_coverage::native::active(conn)? {
@@ -223,7 +123,6 @@ pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
             now,
         )?);
     }
-    file_owed_coverage(conn, now, &mut filed)?;
     for machine in fleet::machines(conn)? {
         let samples = samples(conn, &machine.id, now)?;
         let Some(latest) = fresh_latest(&samples, now) else {
@@ -674,85 +573,5 @@ fn one_overdue_native_family_creates_one_host_repair_until_recovered() {
         file(&mut conn, now.plus_seconds(172_801.0))
             .unwrap()
             .is_empty()
-    );
-}
-
-#[test]
-fn owed_coverage_waits_for_the_catch_up_and_files_one_ticket_per_platform() {
-    use ignite_core::ids::Commit;
-    use ignite_core::tipround::{PlatformVerification, TipCoverageUpdate};
-    use ignite_store::hub::{open_in_memory, tip_coverage};
-    use rusqlite::params;
-
-    let mut conn = open_in_memory().unwrap();
-    let now = Timestamp::EPOCH;
-    conn.execute(
-        "INSERT INTO machines (id, name, os, cores, memory_mb, families, version, last_seen)
-         VALUES ('m-linux', 'cygnus', 'linux', 16, 65536, '[]', 'v1', ?1)",
-        params![now.to_string()],
-    )
-    .unwrap();
-    let since = Commit::new("aaaa000").unwrap();
-    let last_good = Commit::new("9999000").unwrap();
-    let late = now.plus_seconds(12.0 * 3_600.0);
-    let owed = |families: &[(&str, Timestamp)]| PlatformVerification {
-        through: since.clone(),
-        deferred: Some(DeferredPlatform {
-            since: since.clone(),
-            last_good: last_good.clone(),
-            families: families.iter().map(|(f, _)| (*f).to_owned()).collect(),
-            owed_since: families
-                .iter()
-                .map(|(f, t)| ((*f).to_owned(), *t))
-                .collect(),
-            swept: std::collections::BTreeMap::new(),
-        }),
-    };
-    let initial = owed(&[("client-test", now), ("pyre", now), ("counts", late)]);
-    let set = |conn: &mut Connection, expected, replacement, at| {
-        let update = TipCoverageUpdate {
-            platform: Os::Linux,
-            checks_deferred: true,
-            expected,
-            replacement,
-        };
-        assert!(tip_coverage::update(conn, &update, at).unwrap());
-    };
-    set(&mut conn, None, initial.clone(), now);
-
-    // Past the daemon's own 24-hour catch-up, but not past the escalation: no ticket.
-    let before = now.plus_seconds(OWED_ESCALATE_S - 1.0);
-    assert!(
-        file(&mut conn, now.plus_seconds(25.0 * 3_600.0))
-            .unwrap()
-            .is_empty()
-    );
-    assert!(file(&mut conn, before).unwrap().is_empty());
-
-    // Two families cross the escalation together: one ticket for the platform names both.
-    let at = now.plus_seconds(OWED_ESCALATE_S);
-    let first = file(&mut conn, at).unwrap();
-    assert_eq!(first.len(), 1);
-    let ticket = tickets::get(&conn, &first[0].ticket, false, false, at)
-        .unwrap()
-        .unwrap()
-        .ticket;
-    assert!(ticket.title.contains("linux"));
-    assert!(ticket.body.contains("`client-test`") && ticket.body.contains("`pyre`"));
-    assert!(!ticket.body.contains("`counts`"));
-    assert!(!owed_coverage_cleared(&conn, Os::Linux, at).unwrap());
-
-    // A third family crossing later keeps the same ticket.
-    let later = late.plus_seconds(OWED_ESCALATE_S);
-    let second = file(&mut conn, later).unwrap();
-    assert_eq!(second.len(), 1);
-    assert_eq!(second[0].ticket, first[0].ticket);
-
-    // Once only a recently owed family remains, the platform counts as caught up.
-    set(&mut conn, Some(initial), owed(&[("counts", later)]), later);
-    assert!(owed_coverage_cleared(&conn, Os::Linux, later).unwrap());
-    assert_eq!(
-        parse_owed_coverage("owed-coverage/linux/pyre"),
-        Some(Os::Linux)
     );
 }
