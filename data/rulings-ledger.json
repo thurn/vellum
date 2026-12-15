@@ -250,21 +250,59 @@
       ]
     }
   ],
+  "Aerial Formation": [
+    {
+      "published_at": "2014-04-26",
+      "hash": "a6b383d18d7d",
+      "scenario": [
+        "Aerial Formation cast for free still pays {2}{U} for a second target"
+      ]
+    },
+    {
+      "published_at": "2014-04-26",
+      "hash": "044c800d475a",
+      "covered": "SpellCost::PerExtraTarget"
+    },
+    {
+      "published_at": "2014-04-26",
+      "hash": "f079c4b151d3",
+      "covered": "SpellCost::PerExtraTarget"
+    },
+    {
+      "published_at": "2014-04-26",
+      "hash": "793bd2b704f4",
+      "covered": "Effect::CopySpell"
+    },
+    {
+      "published_at": "2014-04-26",
+      "hash": "0d42784f355c",
+      "scenario": [
+        "Aerial Formation with zero targets costs {U}",
+        "Aerial Formation with two targets costs {2}{U}{U}"
+      ]
+    }
+  ],
   "Afflicted Deserter // Werewolf Ransacker": [
     {
       "published_at": "2011-01-22",
       "hash": "1aacf0cdc541",
-      "scenario": ["Declining to destroy the chosen artifact deals no damage"]
+      "scenario": [
+        "Declining to destroy the chosen artifact deals no damage"
+      ]
     },
     {
       "published_at": "2011-01-22",
       "hash": "c36686535e51",
-      "scenario": ["Copying the Ransacker does not trigger artifact destruction"]
+      "scenario": [
+        "Copying the Ransacker does not trigger artifact destruction"
+      ]
     },
     {
       "published_at": "2011-01-22",
       "hash": "48e420f2e1d6",
-      "scenario": ["Destroying an artifact token deals damage to its controller"]
+      "scenario": [
+        "Destroying an artifact token deals damage to its controller"
+      ]
     },
     {
       "published_at": "2013-07-01",
@@ -5099,6 +5137,20 @@
         "Force of Will for mana under Thalia costs one more",
         "a pitched Force of Will gives Mana Drain five mana"
       ]
+    }
+  ],
+  "Forensic Researcher": [
+    {
+      "published_at": "2024-02-02",
+      "hash": "6241b69a09d3",
+      "scenario": [
+        "Forensic Researcher cannot collect evidence from a graveyard of lands"
+      ]
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "51513c97d58d",
+      "untestable": "No player receives priority while a cost is being paid, so no scenario can give the opponent a chance to remove graveyard cards in the middle of the payment."
     }
   ],
   "Fork": [
@@ -10937,12 +10989,16 @@
     {
       "published_at": "2018-07-13",
       "hash": "1224cdf075ab",
-      "scenario": ["Two gains of five before the Angel enters make only one token"]
+      "scenario": [
+        "Two gains of five before the Angel enters make only one token"
+      ]
     },
     {
       "published_at": "2018-07-13",
       "hash": "9905719ae9f8",
-      "scenario": ["Two gains totaling five make an Angel on the opponent's turn"]
+      "scenario": [
+        "Two gains totaling five make an Angel on the opponent's turn"
+      ]
     },
     {
       "published_at": "2018-07-13",
@@ -10952,12 +11008,16 @@
     {
       "published_at": "2018-07-13",
       "hash": "48042fe53f3f",
-      "scenario": ["Life gained at the end step cannot trigger Resplendent Angel"]
+      "scenario": [
+        "Life gained at the end step cannot trigger Resplendent Angel"
+      ]
     },
     {
       "published_at": "2018-07-13",
       "hash": "86bb7bb335f4",
-      "scenario": ["Two gains of five before the Angel enters make only one token"]
+      "scenario": [
+        "Two gains of five before the Angel enters make only one token"
+      ]
     }
   ],
   "Rest in Peace": [
@@ -11686,12 +11746,16 @@
     {
       "published_at": "2020-06-23",
       "hash": "381f73c45a50",
-      "scenario": ["Exiling the Ghoul before the end step prevents its trigger"]
+      "scenario": [
+        "Exiling the Ghoul before the end step prevents its trigger"
+      ]
     },
     {
       "published_at": "2020-06-23",
       "hash": "3608abf43093",
-      "scenario": ["Gaining three life during the end step is too late"]
+      "scenario": [
+        "Gaining three life during the end step is too late"
+      ]
     }
   ],
   "Simian Spirit Guide": [
