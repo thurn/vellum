@@ -90,6 +90,7 @@ class FakeRunner:
         self.zip_members: list[dict[str, bytes]] = []
         # Whether the app copied into each disk image carried a stapled ticket.
         self.imaged_app_stapled: list[bool] = []
+        self.image_source: Path | None = None
         self.fail_when = fail_when
         self.reject_notary = reject_notary
 
@@ -101,8 +102,20 @@ class FakeRunner:
                 target.write_bytes(target.read_bytes() + b"-signed")
         if command[:2] == ["/usr/bin/hdiutil", "create"]:
             source = Path(command[command.index("-srcfolder") + 1])
+            self.image_source = source
             ticket = source / "Vellum.app" / "Contents" / "CodeResources"
             self.imaged_app_stapled.append(ticket.is_file())
+            assert (source / "Applications").readlink() == Path("/Applications")
+            assert (source / ".background.tiff").is_file()
+        if command[:2] == ["/usr/bin/hdiutil", "attach"]:
+            return _done(
+                command,
+                0,
+                plistlib.dumps(
+                    {"system-entities": [{"mount-point": str(self.image_source)}]}
+                ).decode(),
+            )
+        if command[:2] == ["/usr/bin/hdiutil", "convert"]:
             Path(command[-1]).write_bytes(b"fake-dmg")
         if command[:3] == ["/usr/bin/xcrun", "stapler", "staple"]:
             target = Path(command[3])
@@ -148,7 +161,9 @@ def _command_summary(cmd: list[str]) -> str:
     if tool == "ditto":
         return f"ditto:zip:{Path(cmd[-1]).name}"
     if tool == "hdiutil":
-        return f"hdiutil:create:{Path(cmd[-1]).name}"
+        return f"hdiutil:{cmd[1]}:{Path(cmd[-1]).name}"
+    if cmd[1:3] == ["-m", "vellum_tools.publish.macos_dmg_layout"]:
+        return "write Finder layout"
     if tool == "xcrun":
         sub = cmd[1]
         verb = cmd[2]
@@ -212,6 +227,7 @@ def test_real_mode_layout_plist_and_command_order(tmp_path: Path) -> None:
     dmg_name = f"Vellum-{COMMIT[:12]}.dmg"
     image_command = next(c for c in runner.commands if c[0] == "/usr/bin/hdiutil")
     assert image_command[image_command.index("-size") + 1] == "65m"
+    assert image_command[image_command.index("-format") + 1] == "UDRW"
     assert [_command_summary(c) for c in runner.commands] == [
         "codesign:sign:libvellum_game.dylib",
         "codesign:verify:libvellum_game.dylib",
@@ -223,7 +239,11 @@ def test_real_mode_layout_plist_and_command_order(tmp_path: Path) -> None:
         "notarytool:submit:Vellum.app.zip",
         "stapler:staple:Vellum.app",
         "stapler:validate:Vellum.app",
-        f"hdiutil:create:{dmg_name}",
+        "hdiutil:create:writable.dmg",
+        "hdiutil:attach:writable.dmg",
+        "write Finder layout",
+        "hdiutil:detach:stage",
+        f"hdiutil:convert:{dmg_name}",
         f"codesign:sign:{dmg_name}",
         f"codesign:verify:{dmg_name}",
         f"notarytool:submit:{dmg_name}",
@@ -403,6 +423,59 @@ def test_adhoc_package_passes_real_codesign_verify_on_macos(tmp_path: Path) -> N
         text=True,
     )
     assert verify_dmg.returncode == 0, verify_dmg.stderr
+
+    # Mount the finished, compressed image elsewhere to check the Finder alias
+    # still identifies the background and that the app inside is signed.
+    from ds_store import DSStore  # pyre-ignore[21]
+    from mac_alias import Alias  # pyre-ignore[21]
+
+    volume = tmp_path / "mounted elsewhere"
+    subprocess.run(
+        [
+            "/usr/bin/hdiutil",
+            "attach",
+            "-readonly",
+            "-noautoopen",
+            "-nobrowse",
+            "-mountpoint",
+            str(volume),
+            str(pkg.installer),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    try:
+        assert (volume / "Applications").readlink() == Path("/Applications")
+        background = volume / ".background.tiff"
+        assert background.is_file()
+        with DSStore.open(str(volume / ".DS_Store"), "r") as layout:
+            assert layout["."]["icvl"] == (b"type", b"icnv")
+            view = layout["."]["icvp"]
+            assert view["backgroundType"] == 2
+            assert view["arrangeBy"] == "none"
+            alias = Alias.from_bytes(view["backgroundImageAlias"])
+            assert alias.volume.name == "Vellum"
+            assert alias.target.filename == background.name
+            assert alias.target.cnid == background.stat().st_ino
+            assert layout["Vellum.app"]["Iloc"] == (168, 206)
+            assert layout["Applications"]["Iloc"] == (472, 206)
+        subprocess.run(
+            [
+                "/usr/bin/codesign",
+                "--verify",
+                "--deep",
+                "--strict",
+                str(volume / "Vellum.app"),
+            ],
+            check=True,
+            capture_output=True,
+        )
+    finally:
+        subprocess.run(
+            ["/usr/bin/hdiutil", "detach", str(volume)],
+            check=True,
+            capture_output=True,
+        )
 
 
 def test_seed_carries_base_only_when_optional_groups_are_in_manifest(

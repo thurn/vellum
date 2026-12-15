@@ -159,7 +159,9 @@
       "tools/src/vellum_tools/phase_draft/bridge"
     ],
     "tools/src/vellum_tools/publish/pack_macos.py": [
-      "client/crates/vellum_client/macos/icon.icns"
+      "client/crates/vellum_client/macos/icon.icns",
+      "tools/src/vellum_tools/publish/macos_dmg_background.tiff",
+      "tools/src/vellum_tools/publish/macos_dmg_layout.py"
     ],
     "tools/src/vellum_tools/publish/page.py": [
       "data/site"

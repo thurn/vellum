@@ -5,7 +5,11 @@ description = "Vellum's command line: the app, checks, slow CI and warm worktree
 # `publish` compresses with the standard library's `compression.zstd`, which Python 3.14 added.
 # A container whose `uv` chose 3.13 failed every publish test, so `uv` fetches 3.14 there.
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    # The macOS packager writes Finder view settings and an alias to the installer artwork.
+    "ds-store>=1.3; sys_platform == 'darwin'",
+    "mac-alias>=2.2; sys_platform == 'darwin'",
+]
 
 [project.scripts]
 vl = "vellum_tools.cli:entry"
@@ -16,6 +20,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+vellum_tools = ["publish/*.tiff"]
 
 [dependency-groups]
 dev = [

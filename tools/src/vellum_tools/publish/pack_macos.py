@@ -15,6 +15,7 @@ import plistlib
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import zipfile
 from collections.abc import Callable, Iterable
@@ -310,6 +311,98 @@ def _resolve_signing(
     return identity, notary_profile
 
 
+def _create_disk_image(runner: Runner, app_path: Path, dmg_path: Path) -> None:
+    with tempfile.TemporaryDirectory(
+        prefix=".vellum-dmg-", dir=dmg_path.parent
+    ) as scratch:
+        stage = Path(scratch) / "stage"
+        stage.mkdir()
+        shutil.copytree(app_path, stage / app_path.name, symlinks=True)
+        (stage / "Applications").symlink_to("/Applications")
+        shutil.copyfile(
+            Path(__file__).with_name("macos_dmg_background.tiff"),
+            stage / ".background.tiff",
+        )
+        # The hdiutil estimate can leave too little room for the app. Include
+        # the logical size of the payload and leave room for filesystem metadata.
+        payload_bytes = sum(path.lstat().st_size for path in stage.rglob("*"))
+        mib = 1024 * 1024
+        image_mib = (payload_bytes + mib - 1) // mib + 64
+        writable = Path(scratch) / "writable.dmg"
+        _run(
+            runner,
+            [
+                "/usr/bin/hdiutil",
+                "create",
+                "-volname",
+                APP_NAME,
+                "-srcfolder",
+                str(stage),
+                "-size",
+                f"{image_mib}m",
+                "-fs",
+                "HFS+",
+                "-format",
+                "UDRW",
+                str(writable),
+            ],
+        )
+        attached = _run(
+            runner,
+            [
+                "/usr/bin/hdiutil",
+                "attach",
+                "-nobrowse",
+                "-noautoopen",
+                "-plist",
+                str(writable),
+            ],
+        )
+        entities = plistlib.loads(attached.stdout.encode())["system-entities"]
+        volume = next(
+            (
+                str(entity["mount-point"])
+                for entity in entities
+                if "mount-point" in entity
+            ),
+            None,
+        )
+        if volume is None:
+            raise PackError("the writable installer image did not mount a volume")
+
+        detach = ["/usr/bin/hdiutil", "detach", volume]
+        try:
+            _run(
+                runner,
+                [
+                    sys.executable,
+                    "-m",
+                    "vellum_tools.publish.macos_dmg_layout",
+                    volume,
+                    app_path.name,
+                ],
+            )
+        finally:
+            try:
+                _run(runner, detach)
+            except PackError:
+                _run(runner, [*detach, "-force"])
+
+        _run(
+            runner,
+            [
+                "/usr/bin/hdiutil",
+                "convert",
+                str(writable),
+                "-format",
+                "UDZO",
+                "-ov",
+                "-o",
+                str(dmg_path),
+            ],
+        )
+
+
 def pack(
     commit: str,
     built: Path,
@@ -387,36 +480,7 @@ def pack(
             _run(runner, ["/usr/bin/xcrun", "stapler", "staple", str(app_path)])
             _run(runner, ["/usr/bin/xcrun", "stapler", "validate", str(app_path)])
 
-        with tempfile.TemporaryDirectory(
-            prefix=".vellum-dmg-", dir=target_dir
-        ) as dmg_scratch:
-            dmg_stage = Path(dmg_scratch) / "stage"
-            dmg_stage.mkdir()
-            shutil.copytree(app_path, dmg_stage / app_path.name, symlinks=True)
-            (dmg_stage / "Applications").symlink_to("/Applications")
-            # hdiutil's estimate can leave the image too small to copy the app. Size it
-            # from the logical byte counts and leave room for filesystem metadata.
-            payload_bytes = sum(path.lstat().st_size for path in dmg_stage.rglob("*"))
-            mib = 1024 * 1024
-            image_mib = (payload_bytes + mib - 1) // mib + 64
-            _run(
-                runner,
-                [
-                    "/usr/bin/hdiutil",
-                    "create",
-                    "-volname",
-                    APP_NAME,
-                    "-srcfolder",
-                    str(dmg_stage),
-                    "-size",
-                    f"{image_mib}m",
-                    "-ov",
-                    "-format",
-                    "UDZO",
-                    str(dmg_path),
-                ],
-            )
-
+        _create_disk_image(runner, app_path, dmg_path)
         _codesign(runner, dmg_path, resolved_identity, runtime=False)
 
         if not adhoc:

@@ -425,6 +425,8 @@ adapter = "jsonl"
 platforms = ["macos"]
 dispatch_paths = [
   "tools/src/vellum_tools/publish/pack_macos.py",
+  "tools/src/vellum_tools/publish/macos_dmg_background.tiff",
+  "tools/src/vellum_tools/publish/macos_dmg_layout.py",
 ]
 needs = ["python-env"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.native_app list native-package"
@@ -487,6 +489,8 @@ inputs = [
   "tools/src/vellum_tools/client/release_build.py",
   "tools/src/vellum_tools/publish/manifest.py",
   "tools/src/vellum_tools/publish/pack_macos.py",
+  "tools/src/vellum_tools/publish/macos_dmg_background.tiff",
+  "tools/src/vellum_tools/publish/macos_dmg_layout.py",
   "tools/src/vellum_tools/publish/pack_windows.py",
   "tools/src/vellum_tools/publish/store.py",
   "tools/src/vellum_tools/scryfall.py",
