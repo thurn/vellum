@@ -106,6 +106,18 @@ fixed in the same session. Newest first.
   last-known-power scenario checks that destroying it in response to its attack
   trigger still produces three tokens.
 
+- **Playing a land from a shared graveyard could panic when it asked for
+  life.** The question looked up the land's owner before the land left the
+  graveyard. The active player now makes the choice. The shared graveyard test
+  in `land_plays` checks who gets the question, pays the life and controls
+  the untapped land.
+
+- **Drawing multiple cards with the top card revealed could panic after
+  the first draw.** A creature that counted cards in hand made the layer
+  results stale. The draw loop now refreshes them before checking whether
+  to reveal the next card. A test in `revealed_top` checks both the opponent's
+  knowledge of the second card and the creature's power after the draws.
+
 - **Casting a spell with Pentad Prism could panic while Simian Spirit Guide
   was in hand.** The payment sequence ordered every mana source as a permanent,
   even when the plan used no mana from hand. It also tried to tap any hand card
