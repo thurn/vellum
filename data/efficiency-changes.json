@@ -2325,5 +2325,10 @@
     "label": "Scanning the frame's boxes once when a dense overlap query would collect at least as many grid entries as boxes cut median CPU time from 17.43 to 15.83 seconds (9.2%) across 46 headless replays with identical ordered faults, per-rule counts and 25,458 frames, including 15,647 visibility-only frames.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Focus listing reuses the candidate list, pick table and cell grid that the coverage test built for a table card when it then looks for the card's press point. In paired single-core runs of 52 interface replays it cut CPU by 4.9% on ordinary recordings (22.45 to 21.34 s) and 2.4% on stress boards (23.41 to 22.84 s), with identical targets, press points, frames and faults.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
