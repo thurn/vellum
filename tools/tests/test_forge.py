@@ -1097,9 +1097,9 @@ def test_the_aftermath_half_is_cast_by_name_from_the_graveyard() -> None:
 
 
 def test_a_payment_names_the_mana_sources_vellum_tapped() -> None:
-    # The harness taps these for mana before Forge's AI pays, so it cannot spend another
-    # source. A source of several colors is tapped for a color the cost needs, one that
-    # makes two mana is left to the AI, and an activated card's own tap is its cost.
+    # The harness taps these for mana before Forge's AI pays. A source of several
+    # colors is tapped for a color the cost needs, and an activated card's own tap
+    # pays its cost.
     # A land with no printed mana ability can tap to pay after gaining a basic land type.
     tap: Json = {"parts": [{"action": "Tap", "of": "This"}]}
 
@@ -1145,6 +1145,16 @@ def test_a_payment_names_the_mana_sources_vellum_tapped() -> None:
         "Coast",
         "Land Type Grant",
     ]
+    # The recorded two-mana tap pays the whole cost. If Forge chooses its own
+    # sources after the exporter drops that tap, it can leave extra mana floating.
+    trace[2] = {
+        "taps": ["Crypt"],
+        "mana": [
+            {"source": "Crypt", "color": "Colorless", "amount": 2, "restricted": False}
+        ],
+    }
+    assert forge.taps(activate, actions, trace, 0, cards, set()) == ["Crypt"]
+
     # A land can tap for mana to pay its own ability when that ability has no tap cost.
     trace[2] = {
         "taps": ["Mine"],

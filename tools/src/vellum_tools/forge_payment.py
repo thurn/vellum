@@ -354,10 +354,19 @@ def taps(
             tapped.append(tap)
         elif name in lands and cards.replaced_mana_source_text(name) is not None:
             tapped.append({"card": name, "printed_tap": True})
-        elif cards.taps_for_one_mana(name) or (
-            land_types_change
-            and name in lands
-            and not any(a["kind"] == "Mana" for a in cards.abilities(name))
+        elif (
+            cards.taps_for_one_mana(name)
+            # Replay a single fixed-output tap when the trace confirms what it made.
+            # Forge can float extra mana if its AI chooses a different set of sources.
+            or (
+                (printed := cards.mana_text(name)) is not None
+                and any(cards.made_text(name, m) == printed for m in produced)
+            )
+            or (
+                land_types_change
+                and name in lands
+                and not any(a["kind"] == "Mana" for a in cards.abilities(name))
+            )
         ):
             tapped.append(name)
     return tapped
