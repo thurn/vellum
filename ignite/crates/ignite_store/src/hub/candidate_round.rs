@@ -12,7 +12,7 @@ use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::{Command, Policy, Reply, Status};
 use ignite_core::tipround::{
     AcceptedLanding, CandidateDecision, CandidateRound, CandidateWindow, EarlyCut, TipCandidate,
-    should_cut_candidate,
+    native::Schedule, should_cut_candidate,
 };
 
 use super::incidents;
@@ -123,21 +123,22 @@ pub fn publish(conn: &Connection, policy: &Policy) -> Result<()> {
 pub fn publish_schedules(
     conn: &Connection,
     policy: &Policy,
-    schedules: &[ignite_core::tipround::native::Schedule],
+    schedules: &[Schedule],
+    now: Timestamp,
+) -> Result<()> {
+    publish_dispatch(conn, policy, schedules, &policy.rotation, now)
+}
+
+pub fn publish_dispatch(
+    conn: &Connection,
+    policy: &Policy,
+    schedules: &[Schedule],
+    rotations: &BTreeSet<String>,
     now: Timestamp,
 ) -> Result<()> {
     let tx = conn.unchecked_transaction()?;
     super::audits::nightly::reserve_matrices(&tx, &policy.matrix_minutes)?;
-    let schedules = super::tip_coverage::rotation::retain(&tx, policy, schedules)?;
-    super::tip_coverage::native::publish(
-        &tx,
-        if policy.candidate.enabled {
-            &schedules
-        } else {
-            &[]
-        },
-        now,
-    )?;
+    super::tip_coverage::rotation::publish(&tx, policy, schedules, rotations, now)?;
     if !policy.candidate.enabled && enabled(&tx)? {
         tx.execute("DELETE FROM meta WHERE key = ?1", [KEY])?;
         if let Some(mut selected) = super::tips::candidate(&tx)? {

@@ -43,7 +43,7 @@ impl Checks {
         } else {
             Err(wrong())
         };
-        if !at_target() || crate::manifests::candidate_policy_changed(ctx) {
+        if !at_target() || crate::manifests::schedule_policy_changed(ctx) {
             result = Err(wrong());
         }
         let missing_manifest = matches!(result, Err(Error::NotFound(_)));
@@ -92,7 +92,7 @@ impl Checks {
                 } else {
                     f.scheduled(&ctx.config)
                 }
-        }) || crate::manifests::candidate_policy_changed(ctx)
+        }) || crate::manifests::schedule_policy_changed(ctx)
         {
             return Err(Error::NotFound(
                 "native family unavailable on this master".into(),

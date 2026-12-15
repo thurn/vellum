@@ -231,3 +231,144 @@ zero_extra_builds_only = true
     }
     let _ = std::fs::remove_dir_all(&repo);
 }
+
+const SCHEDULED: &str = r#"
+[family.smoke]
+kind = "regression"
+adapter = "jsonl"
+platforms = ["linux"]
+list = "list"
+run = "run {checks}"
+inputs = ["src"]
+builds = true
+stage = "nightly"
+legacy_stage = "gate"
+cpu_minutes = 1
+native_tier = "scheduled"
+
+[family.matrix]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+list = "list {stage}"
+run = "run {checks}"
+inputs = ["src"]
+stage = "nightly"
+family_shares_only = true
+cpu_minutes = 120
+native_tier = "scheduled"
+schedule_hours = 24
+schedule_cloud = true
+"#;
+
+fn commit_schedule(repo: &Path, enabled: bool) {
+    let text = CONFIG.replace(
+        "[gate]",
+        &format!("[gate]\nzero_extra_builds = {enabled}\nfamily_shares = true"),
+    );
+    let text = format!(
+        r#"{text}
+os = "linux"
+[candidate]
+enabled = true
+canonical_hosts.linux = "local"
+[rules]
+auto_freeze = false
+rollback_protected = ["old"]
+[audits]
+persistent_percent = 2.0
+differential_families = ["random"]
+"#
+    );
+    std::fs::write(repo.join("ignite.toml"), text).unwrap();
+    git(repo, &["add", "."]);
+    git(repo, &["commit", "-q", "-m", "schedule"]);
+    git(repo, &["update-ref", "refs/remotes/origin/staging", "HEAD"]);
+}
+
+#[test]
+fn audit_debt_tightens_candidates_without_resetting_master_schedules() {
+    use ignite_core::config::Os;
+    use ignite_core::explore::{AuditRequest, Completion};
+    use ignite_core::protocol::Outcome;
+    use ignite_store::hub::{audits, candidate_round, tip_coverage::native};
+
+    let repo = scratch("scheduled");
+    git(&repo, &["init", "-q"]);
+    write_manifest(&repo, SCHEDULED);
+    commit_schedule(&repo, true);
+    let mut publisher = DispatchManifest {
+        repo: repo.clone(),
+        repository: Config::parse("ignite.toml", CONFIG).unwrap().repository,
+        published: None,
+        audit_ready: None,
+    };
+    let mut hub = ignite_store::hub::open_in_memory().unwrap();
+    let now = Timestamp::EPOCH;
+    publisher.refresh_at(&hub, now).unwrap();
+    let initial = native::active(&hub).unwrap();
+    assert_eq!(initial.len(), 2);
+    let policy = |db: &rusqlite::Connection| candidate_round::policy(db).unwrap().unwrap();
+    assert!(!policy(&hub).family_shares);
+    let master = publisher.published.clone().unwrap();
+    hub.execute(
+        "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at) VALUES(?1,?1,?2)",
+        rusqlite::params![master.as_str(), now.to_string()],
+    )
+    .unwrap();
+    let poll = AuditRequest::Poll {
+        master,
+        os: Os::Linux,
+        cores: 10,
+        available: vec!["random".into()],
+    };
+    assert!(audits::work(&mut hub, "host", &poll, now).unwrap().healthy);
+    publisher.refresh_at(&hub, now).unwrap();
+    let healthy = policy(&hub);
+    assert!(healthy.family_shares);
+    assert!(!healthy.builds.contains("smoke"));
+    assert_eq!(healthy.matrix_minutes["matrix"], 120);
+
+    let later = now.plus_seconds(25. * 3600.);
+    assert!(
+        audits::work(&mut hub, "peer", &poll, later)
+            .unwrap()
+            .healthy
+    );
+    let debt = audits::work(&mut hub, "host", &poll, later).unwrap();
+    assert!(debt.overdue && !debt.healthy);
+    publisher.refresh_at(&hub, later).unwrap();
+    let strict = policy(&hub);
+    assert!(!strict.family_shares && !strict.auto_freeze);
+    assert!(strict.protected.unwrap().contains("old"));
+    assert!(strict.builds.contains("smoke"));
+    assert!(strict.native["smoke"].contains(&Os::Linux));
+    assert_eq!(strict.matrix_minutes, healthy.matrix_minutes);
+    assert_eq!(native::active(&hub).unwrap(), initial);
+    assert_eq!(audits::health(&hub, later).unwrap(), (false, true));
+
+    let finish = AuditRequest::Finish(Completion {
+        id: debt.assigned.unwrap().id,
+        cpu_s: debt.debt_cpu_s,
+        outcome: Some(Outcome::Pass),
+        finds: vec![],
+        report: None,
+        stopped: false,
+    });
+    assert!(
+        audits::work(&mut hub, "host", &finish, later)
+            .unwrap()
+            .healthy
+    );
+    publisher.refresh_at(&hub, later).unwrap();
+    assert_eq!(policy(&hub), healthy);
+    assert_eq!(native::active(&hub).unwrap(), initial);
+
+    commit_schedule(&repo, false);
+    publisher.refresh_at(&hub, later).unwrap();
+    let rollback = policy(&hub);
+    assert!(rollback.candidate.enabled && rollback.builds.contains("smoke"));
+    assert!(rollback.matrix_minutes.is_empty());
+    assert!(native::active(&hub).unwrap().is_empty());
+    let _ = std::fs::remove_dir_all(&repo);
+}

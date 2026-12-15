@@ -20,6 +20,7 @@
 //! the main loop calls [`Reload::run`] after fast-forwarding the checkout, so the daemon reads
 //! the updated manifests without waiting for a restart.
 
+use std::collections::BTreeSet;
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, PoisonError, RwLock};
@@ -27,6 +28,7 @@ use std::sync::{Arc, PoisonError, RwLock};
 use ignite_core::config::{Config, Machine, Repository};
 use ignite_core::ids::Commit;
 use ignite_core::manifest::Manifest;
+use ignite_core::protocol::hub::RunStage;
 use ignite_core::traits::Git;
 
 use crate::trees::Trees;
@@ -278,16 +280,32 @@ fn dispatch_config(repo: &Path, commit: &Commit) -> Result<Config, String> {
     Ok(config)
 }
 
+fn reviewed_policy(ctx: &crate::server::Context) -> Option<Config> {
+    cloud_tip_config(ctx.git.as_ref(), &ctx.config.repository, false)
+}
+
+fn candidate_policy(ctx: &crate::server::Context) -> Option<Config> {
+    let mut config = reviewed_policy(ctx)?;
+    effective_gate(ctx, &mut config);
+    Some(config)
+}
+
+fn policy_changed(current: &Config, fresh: &Config) -> bool {
+    fresh.effective_candidate() != current.effective_candidate()
+        || fresh.audits != current.audits
+        || fresh.gate != current.gate
+        || fresh.rules.protected != current.rules.protected
+}
+
 /// A landing or a tip round can run across a committed switch. A cached
 /// startup context must not publish green or push under an obsolete policy.
 pub fn candidate_policy_changed(ctx: &crate::server::Context) -> bool {
-    cloud_tip_config(ctx.git.as_ref(), &ctx.config.repository, false).is_some_and(|mut config| {
-        effective_gate(ctx, &mut config);
-        config.effective_candidate() != ctx.config.effective_candidate()
-            || config.audits != ctx.config.audits
-            || config.gate != ctx.config.gate
-            || config.rules.protected != ctx.config.rules.protected
-    })
+    candidate_policy(ctx).is_some_and(|config| policy_changed(&ctx.config, &config))
+}
+
+/// A change in audit health alone cannot invalidate a scheduled pass on master.
+pub fn schedule_policy_changed(ctx: &crate::server::Context) -> bool {
+    reviewed_policy(ctx).is_some_and(|config| policy_changed(&ctx.config, &config))
 }
 
 /// Derive the gate before computing a verdict key. The committed ceiling stays intact
@@ -310,17 +328,27 @@ fn effective_gate(ctx: &crate::server::Context, config: &mut Config) {
 /// A configuration-only landing may change verifier assignments or restore the
 /// continuous policy while the daemon and its startup context stay alive.
 pub fn refresh_tip_policy(ctx: &mut crate::server::Context) {
-    if let Some(mut config) = cloud_tip_config(ctx.git.as_ref(), &ctx.config.repository, false) {
-        effective_gate(ctx, &mut config);
-        ctx.config.pool.adaptive_dispatch = config.pool.adaptive_dispatch;
-        ctx.config.gate = config.gate;
-        ctx.config.audits = config.audits;
-        ctx.config.candidate = config.candidate;
-        ctx.config.rules = config.rules;
-        ctx.config.machine = config.machine;
-        ctx.config.revert = config.revert;
-        ctx.config.tip = config.tip;
+    if let Some(config) = candidate_policy(ctx) {
+        apply_policy(ctx, config);
     }
+}
+
+/// Scheduled workers follow committed switches even while the gate requires full coverage.
+pub fn refresh_schedule_policy(ctx: &mut crate::server::Context) {
+    if let Some(config) = reviewed_policy(ctx) {
+        apply_policy(ctx, config);
+    }
+}
+
+fn apply_policy(ctx: &mut crate::server::Context, config: Config) {
+    ctx.config.pool.adaptive_dispatch = config.pool.adaptive_dispatch;
+    ctx.config.gate = config.gate;
+    ctx.config.audits = config.audits;
+    ctx.config.candidate = config.candidate;
+    ctx.config.rules = config.rules;
+    ctx.config.machine = config.machine;
+    ctx.config.revert = config.revert;
+    ctx.config.tip = config.tip;
 }
 
 /// Publishes the latest reviewed check declarations for dispatch. The hub runs in a separate
@@ -334,9 +362,19 @@ pub struct DispatchManifest {
 
 impl DispatchManifest {
     pub fn refresh(&mut self, conn: &rusqlite::Connection) -> Result<(), String> {
+        self.refresh_at(
+            conn,
+            ignite_core::traits::Clock::now(&ignite_core::time::SystemClock),
+        )
+    }
+
+    fn refresh_at(
+        &mut self,
+        conn: &rusqlite::Connection,
+        now: ignite_core::time::Timestamp,
+    ) -> Result<(), String> {
         let config = &self.repository;
         let commit = dispatch_commit(&self.repo, config)?;
-        let now = ignite_core::traits::Clock::now(&ignite_core::time::SystemClock);
         let ready =
             || ignite_store::hub::audits::health(conn, now).is_ok_and(|(healthy, _)| healthy);
         if self.published.as_ref() == Some(&commit)
@@ -352,19 +390,38 @@ impl DispatchManifest {
         ignite_store::hub::audits::publish(conn, &landed.audits)
             .map_err(|error| error.to_string())?;
         let audit_ready = landed.audits.enabled().then(ready);
-        if audit_ready == Some(false) {
-            landed.restore_legacy_gate();
-        }
         let errors = manifest.share_errors(&landed);
         if !errors.is_empty() && landed.family_shares() {
             return Err(errors.join("\n"));
         }
-        manifest.select_stage(&landed, ignite_core::protocol::hub::RunStage::TipBefore);
+        // The stricter gate can require the same checks on a candidate. It must
+        // leave master sweeps and already promoted nightly selections in place.
+        let mut nightly = manifest.clone();
+        nightly.select_stage(&landed, RunStage::TipAfter);
+        let schedules = ignite_core::tipround::native::schedules(&landed, &nightly);
+        let matrix_minutes = nightly.cloud_minutes(&landed);
+        let rotations: BTreeSet<_> = nightly
+            .families
+            .iter()
+            .filter(|(_, declared)| {
+                let family = &declared.family;
+                landed.family_shares()
+                    && !family.scheduled(&landed)
+                    && family.kind == ignite_core::manifest::Kind::Regression
+                    && !family.builds
+                    && family.cpu_minutes.is_some()
+            })
+            .map(|(name, _)| name.clone())
+            .collect();
+
+        if audit_ready == Some(false) {
+            landed.restore_legacy_gate();
+        }
+        manifest.select_stage(&landed, RunStage::TipBefore);
         ignite_hub::routes::dispatch::publish_check_families(conn, &manifest)
             .map_err(|error| error.to_string())?;
         let mut policy = ignite_core::tipround::shared::Policy::from_config(&landed);
-        policy.matrix_minutes = manifest.cloud_minutes(&landed);
-        let schedules = ignite_core::tipround::native::schedules(&landed, &manifest);
+        policy.matrix_minutes = matrix_minutes;
         for (name, declared) in &manifest.families {
             let family = &declared.family;
             if landed.family_shares() {
@@ -378,12 +435,7 @@ impl DispatchManifest {
                         .map(|prefix| format!("{name}:{prefix}")),
                 );
             }
-            if landed.family_shares()
-                && !family.scheduled(&landed)
-                && family.kind == ignite_core::manifest::Kind::Regression
-                && !family.builds
-                && family.cpu_minutes.is_some()
-            {
+            if policy.family_shares && rotations.contains(name) {
                 policy.rotation.insert(name.clone());
                 if family.harness_advisories {
                     policy.advisory_families.insert(name.clone());
@@ -406,11 +458,8 @@ impl DispatchManifest {
                 .filter(|(_, d)| d.family.builds && !d.family.scheduled(&landed))
                 .map(|(name, _)| name.clone()),
         );
-        ignite_store::hub::candidate_round::publish_schedules(
-            conn,
-            &policy,
-            &schedules,
-            ignite_core::traits::Clock::now(&ignite_core::time::SystemClock),
+        ignite_store::hub::candidate_round::publish_dispatch(
+            conn, &policy, &schedules, &rotations, now,
         )
         .map_err(|error| error.to_string())?;
         ignite_hub::routes::dispatch::adaptive::publish(conn, landed.pool.adaptive_dispatch)

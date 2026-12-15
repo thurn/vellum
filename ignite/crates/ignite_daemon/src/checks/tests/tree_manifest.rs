@@ -622,3 +622,105 @@ pub(crate) fn candidate_recordings() -> Vec<crate::tip::TipCheck> {
     }
     cached
 }
+
+#[test]
+fn scheduled_reports_reuse_full_results_and_still_run_the_nightly_matrix_during_audit_debt() {
+    use crate::manifests::{refresh_schedule_policy, refresh_tip_policy, schedule_policy_changed};
+    use ignite_core::explore::AuditReply;
+    use ignite_core::tipround::native::{Coverage, Request as Sweep, schedules};
+
+    let mut world = held_world();
+    tree_config(
+        &world,
+        "os = \"macos\"\n[candidate]\nenabled = true\n[audits]\npersistent_percent = 2.0",
+    );
+    let committed = fs::read_to_string(world.dir.join("ignite.toml"))
+        .unwrap()
+        .replace(
+            "[gate]",
+            "[gate]\nzero_extra_builds = true\nfamily_shares = true",
+        );
+    let staging = Commit::new("ba5e123").unwrap();
+    world.git.set_file(&staging, "ignite.toml", &committed);
+    world.hub.script_audit_work(AuditReply {
+        enabled: true,
+        overdue: true,
+        ..AuditReply::default()
+    });
+    refresh_tip_policy(&mut world.ctx);
+    assert!(!world.ctx.config.gate.zero_extra_builds);
+    let smoke = format!(
+        "{TREE_MANIFEST}native_tier = \"scheduled\"\nstage = \"nightly\"\ncpu_minutes = 1\n"
+    );
+    let matrix = smoke
+        .replace("family.unit", "family.matrix")
+        .replace("--tree", "--{stage}");
+    tree_declares(
+        &world,
+        &format!(
+            "{smoke}{matrix}family_shares_only = true\nschedule_hours = 24\nschedule_cloud = true\n"
+        ),
+    );
+    let strict = world.checks.run(
+        &world.ctx,
+        &tree(),
+        &[name("unit:a"), name("unit:b")],
+        &RunOptions {
+            stage: RunStage::TipBefore,
+            class: Class::Tip,
+            ..options(false)
+        },
+    );
+    assert!(strict.passed());
+    let executions = world.launcher.commands("runner").len();
+    assert!(executions > 0);
+
+    let listing = &world.launcher.listing;
+    listing
+        .lock()
+        .unwrap()
+        .push_str("{\"check\":\"matrix:full\"}\n");
+    let mut worker = world.ctx.clone();
+    refresh_schedule_policy(&mut worker);
+    let (checks, _) = world
+        .checks
+        .open_for(&worker, &tree(), RunStage::TipAfter)
+        .unwrap();
+    let jobs = schedules(&worker.config, &checks.settings.manifest);
+    assert_eq!(jobs.len(), 2);
+    for schedule in jobs {
+        let cloud = schedule.cloud;
+        let mut job = Coverage::new(schedule, Timestamp::EPOCH);
+        job.target = Some(Commit::new("abc1234").unwrap());
+        let report = world
+            .checks
+            .native_report(&worker, &tree(), &job, false)
+            .unwrap();
+        let expected = if cloud { 1 } else { 2 };
+        assert!(
+            matches!(report, Sweep::Report { passed, total, incomplete: None, .. }
+            if passed == expected && total == expected),
+            "{report:?}"
+        );
+    }
+    let runs = world.launcher.commands("runner");
+    assert_eq!(runs.len(), executions + 1, "{runs:?}");
+    assert_eq!(runs.last().unwrap(), &["runner", "matrix:full"]);
+    let lists = world.launcher.commands("lister");
+    assert!(lists.iter().any(|args| args[1] == "--nightly"));
+    assert_eq!(world.hub.audit_work_requests().len(), 1);
+
+    world.git.set_file(
+        &staging,
+        "ignite.toml",
+        &committed.replace("zero_extra_builds = true", "zero_extra_builds = false"),
+    );
+    assert!(schedule_policy_changed(&worker));
+    refresh_schedule_policy(&mut worker);
+    assert!(
+        world
+            .checks
+            .run_native(&worker, &tree(), "unit", false)
+            .is_err()
+    );
+}

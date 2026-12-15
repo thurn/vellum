@@ -6,19 +6,26 @@ use ignite_core::tipround::{
     native::{Coverage, Schedule},
     shared::Policy,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-pub(crate) fn retain(
+/// A stricter candidate policy stops new deferrals. Only a committed
+/// change to the schedule can withdraw work from a promoted prefix.
+pub(crate) fn publish(
     conn: &Connection,
     policy: &Policy,
     schedules: &[Schedule],
-) -> Result<Vec<Schedule>> {
+    rotations: &BTreeSet<String>,
+    now: Timestamp,
+) -> Result<()> {
+    if !policy.candidate.enabled {
+        return native::publish(conn, &[], now);
+    }
     let mut next = schedules.to_vec();
-    if !policy.rotation.is_empty() {
+    if !rotations.is_empty() {
         for row in native::active(conn)? {
             let schedule = row.schedule;
             if row.rotation
-                && policy.rotation.contains(&schedule.family)
+                && rotations.contains(&schedule.family)
                 && policy.candidate.canonical_hosts.get(&schedule.platform)
                     == schedule.host.as_ref()
             {
@@ -26,7 +33,7 @@ pub(crate) fn retain(
             }
         }
     }
-    Ok(next)
+    native::publish(conn, &next, now)
 }
 
 pub(crate) fn select(

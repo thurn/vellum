@@ -56,7 +56,10 @@ fn only_current_attempts_select_checks_for_an_immutable_promoted_nightly_run() {
     rotation::assign(&db, &mut row).unwrap();
     assert_eq!(row.selected, [key("unit:low").check]);
     assert_eq!(row.target.as_ref(), Some(&commit));
-    policy.rotation.clear();
+    let rotations = std::mem::take(&mut policy.rotation);
+    publish_dispatch(&db, &policy, &[], &rotations, now).unwrap();
+    assert!(native::active(&db).unwrap()[0].rotation);
+    assert!(apply(&mut db, &defer(serial, selected.clone()), now).is_err());
     publish(&db, &policy).unwrap();
     assert!(native::active(&db).unwrap().is_empty());
     assert!(apply(&mut db, &defer(serial, selected), now).is_err());

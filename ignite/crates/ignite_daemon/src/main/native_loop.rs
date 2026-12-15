@@ -22,7 +22,7 @@ impl Parts {
             loop {
                 thread::sleep(Duration::from_secs(60));
                 ticker.round(|| {
-                    crate::manifests::refresh_tip_policy(&mut ctx);
+                    crate::manifests::refresh_schedule_policy(&mut ctx);
                     if !ctx.config.gate.zero_extra_builds
                         || ctx.config.effective_candidate().is_none()
                         || !ctx
@@ -70,7 +70,7 @@ fn sweep(ctx: &Context, checks: &Checks, host: &dyn IdleHost) -> Result<()> {
             missing_manifest: false,
         },
     };
-    if !crate::manifests::candidate_policy_changed(ctx) {
+    if !crate::manifests::schedule_policy_changed(ctx) {
         ctx.hub.native_sweep(&report)?;
     }
     Ok(())

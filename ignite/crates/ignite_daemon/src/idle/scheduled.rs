@@ -132,13 +132,11 @@ impl Idle {
         ticket: &ignite_core::ids::TicketId,
     ) -> Result<(bool, String)> {
         let _work = self.work()?;
-        // A matrix report is refused when the policy the daemon started with differs from
-        // the one on the staging tip (`candidate_policy_changed`). On 2026-12-13 the
-        // `oracle-nightly` matrix failed that way in 17 seconds, with "the checkout does not
-        // match its assigned master", because this verb, unlike the others that run checks,
-        // never read the tip's policy.
+        // A session can start with an older policy than the one that funded its matrix.
+        // Read the committed schedule policy on the staging tip so audit debt does not
+        // hide the active matrix budget.
         let mut current = ctx.clone();
-        crate::manifests::refresh_tip_policy(&mut current);
+        crate::manifests::refresh_schedule_policy(&mut current);
         let ctx = &current;
         self.flush_audit(ctx)?;
         let request = AuditRequest::Nightly {
