@@ -539,8 +539,8 @@
         "why": "Measured 2,460 with 50% headroom, rounded up."
       },
       "worst_frame_draw_calls": {
-        "max": 16,
-        "why": "Documented Baseline draw-call ceiling for the floor renderer."
+        "max": 17,
+        "why": "Frame 31 batches the simultaneous effects and controls into 15 calls. The clockwork table adds one call for its mechanism and one for its glass."
       },
       "worst_frame_upload_bytes": {
         "max": 327680,
