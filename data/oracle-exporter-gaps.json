@@ -445,12 +445,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Soul Warden",
-    "scenario": "Soul Warden sees three creatures returning alongside it",
-    "gap": "XMage asks for another ordering choice for the three identical triggers; Vellum elides that choice, so the exporter has no answer to send."
-  },
-  {
-    "oracle": "xmage",
     "card": "Orcish Bowmasters",
     "scenario": "An opponent's Brainstorm triggers three times and grows the same Army",
     "gap": "XMage asks for the order of the three identical draw triggers. Vellum elides that choice, so the exporter has no answer to send."
@@ -1510,12 +1504,6 @@
     "card": "Natural Order",
     "scenario": "Phyrexian Altar pays Natural Order's green from many creatures",
     "gap": "Forge reports Natural Order uncastable with one Forest, Phyrexian Altar, a green creature and forty vanilla creatures, though the Forest's {G} and three creatures sacrificed to the Altar (one for {G}) pay {2}{G}{G} and the green creature pays the additional cost. Forge casts it in the six-permanent scenario with two Forests, where the Altar also makes one {G}, so its castability check fails only on the larger board."
-  },
-  {
-    "oracle": "forge",
-    "card": "Stuffy Doll",
-    "scenario": "generated 25: face an opponent attack on the battlefield",
-    "gap": "the opponent declares no attackers on turn 4 and Forge skips the end of combat step of a combat with no attackers, so the harness never gets the priority there that the scenario waits for"
   },
   {
     "oracle": "forge",
