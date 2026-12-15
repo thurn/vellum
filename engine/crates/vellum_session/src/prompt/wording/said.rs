@@ -538,14 +538,9 @@ impl Holes<'_> {
                 ),
             }),
             Purpose::Miracle => Said::may(Msg::prompt_miracle_title()),
-            // Composed: Rhox's "You may have this creature assign its combat damage as though
-            // it weren't blocked." in each damage step, answered as the own-target warning is.
-            Purpose::AssignAsUnblocked => Said {
-                title: Msg::prompt_assign_as_unblocked_title(),
-                yes: Msg::prompt_assign_as_unblocked_yes(),
-                no: Msg::prompt_assign_as_unblocked_no(),
-                ..Said::default()
-            },
+            // Composed. Arena answers an optional untap with Take Action and Decline
+            // (`qF4GF-vfc8Y` 1:06:28.5). This is the same choice before combat damage.
+            Purpose::AssignAsUnblocked => Said::may(Msg::prompt_assign_as_unblocked_title()),
             Purpose::Madness => Said::may(named(
                 self.source,
                 |card| Msg::prompt_madness_title(card),

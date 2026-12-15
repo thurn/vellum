@@ -162,6 +162,14 @@ impl Label {
         label
     }
 
+    /// The count in the gold badge at the lower left of a permanent.
+    #[must_use]
+    pub fn devotion(count: u64) -> Self {
+        let mut label = Self::default();
+        label.unsigned_with_tone(count, badge::PLAQUE_INK, Tone::Printed);
+        label
+    }
+
     /// A Roman numeral assembled from the badge atlas's letter glyphs.
     #[must_use]
     pub fn roman(mut chapter: u8, ink: [u8; 4]) -> Self {
@@ -272,6 +280,15 @@ impl Label {
     }
 }
 
+/// An asterisk is blue even when the other number is printed. Damage still takes precedence.
+fn stat(now: i64, printed: Option<i32>, text: Option<&str>) -> ([u8; 4], Tone) {
+    if text.is_some_and(|s| s.contains('*')) {
+        return (color::STAT_DEFINED_INK, Tone::Printed);
+    }
+    let tone = Tone::of(now, printed.or_else(|| text?.parse().ok()));
+    (tone.ink(), tone)
+}
+
 /// The plaque's label and fill: power and toughness for a creature, loyalty for a
 /// planeswalker, defense for a battle, or none.
 #[must_use]
@@ -291,17 +308,25 @@ pub fn plaque(object: &ObjectView, face: Option<&ListedFace>) -> Option<(Label, 
     let mut label = Label::default();
     if let Some(pt) = object.pt {
         let printed = face.and_then(|face| face.printed);
-        let power = Tone::of(pt.power, printed.map(|[power, _]| power));
-        let toughness = if object.damage > 0 {
-            Tone::Down
+        let (power_ink, power) = stat(
+            pt.power,
+            printed.map(|[n, _]| n),
+            face.and_then(|f| f.text.power.as_deref()),
+        );
+        let (toughness_ink, toughness) = if object.damage > 0 {
+            (Tone::Down.ink(), Tone::Down)
         } else {
-            Tone::of(pt.toughness, printed.map(|[_, toughness]| toughness))
+            stat(
+                pt.toughness,
+                printed.map(|[_, n]| n),
+                face.and_then(|f| f.text.toughness.as_deref()),
+            )
         };
-        label.number_with_tone(pt.power, power.ink(), power);
+        label.number_with_tone(pt.power, power_ink, power);
         label.push(SLASH, badge::PLAQUE_INK);
         label.number_with_tone(
             pt.toughness.saturating_sub(object.damage).max(0),
-            toughness.ink(),
+            toughness_ink,
             toughness,
         );
         return Some((label, fill));

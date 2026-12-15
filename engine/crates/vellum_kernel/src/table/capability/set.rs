@@ -127,7 +127,7 @@ mod tests {
     fn a_capability_in_the_third_word_is_set_and_read_alone() {
         // No capability is declared at bit 128 or above yet, so the third word is tested with
         // a hand-made set beside the last capability.
-        let last = Capability::SneakWindow;
+        let last = Capability::Devotion;
         let third = Capabilities([0, 0, 1 << 5]);
         let both = Capabilities::of(last) | third;
         assert!(both.contains(last) && !third.contains(last));

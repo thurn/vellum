@@ -488,11 +488,10 @@ prompt-miracle =
     .title = Reveal for miracle?
 
 # Composed: no recording shows a creature that may assign its combat damage as though it
-# weren't blocked. A question answered "Yes" or "No", as the own-target warning below is.
+# weren't blocked. Arena answers "Untap Xander's Lounge?" with Take Action and Decline
+# (qF4GF-vfc8Y 1:06:28.5).
 prompt-assign-as-unblocked =
     .title = Assign damage as though unblocked?
-    .yes = Yes
-    .no = No
 
 # Composed: modelled on proliferate's prompt above, because no recording shows a card spliced.
 # Each pick reveals a card from the hand, and Done casts the spell with those picked or none.

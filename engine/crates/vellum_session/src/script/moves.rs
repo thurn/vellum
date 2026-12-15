@@ -297,6 +297,16 @@ impl Builder<'_> {
         slot: ObjectId,
         cause: Option<Subject>,
     ) {
+        // The public top stays beside its library. Do not also put it in Revealed Cards.
+        // A card drawn before the next view still needs its own reveal.
+        if self
+            .after
+            .objects
+            .get(&slot)
+            .is_some_and(|o| o.revealed_top)
+        {
+            return;
+        }
         let opposing_hand = (self.table.objects.get(&slot))
             .filter(|o| o.zone == ZoneName::Hand && o.owner != Side::YOU)
             .map(|o| o.owner);

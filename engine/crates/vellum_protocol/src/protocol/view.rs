@@ -433,6 +433,10 @@ pub struct ObjectView {
     /// A face-down permanent's "Ward {2}", told to both players (CR 702.21a).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ward: Option<String>,
+    /// The controller's devotion to the colors the permanent's ability counts (CR 700.5).
+    /// This count does not include changes to the creature's power or toughness.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub devotion: Option<u64>,
     /// Live counts for conditional abilities, shown only when the player inspects the object.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub condition_progress: Vec<ConditionProgress>,
@@ -535,6 +539,10 @@ pub struct ObjectView {
     /// Never set for the opponent's cards.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub private: bool,
+    /// A rule keeps this library's current top card revealed to every player. A card
+    /// remembered from a previous look or reveal does not get the open preview.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub revealed_top: bool,
     /// In a player's own graveyard: that player may cast or play it from there, under
     /// flashback, escape or another permission, whatever the step and whether they could pay.
     /// The table shows it at the end of its owner's hand row, face up and ringed apart from the

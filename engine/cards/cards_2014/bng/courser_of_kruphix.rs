@@ -74,6 +74,10 @@ pub mod scenarios {
                 ME.has(Zone::Hand, Card::Forest, 1),
                 ME.has(Zone::Hand, Card::Plains, 1),
                 ME.library_top(&[Card::Island]),
+                ME.plays(Card::Forest),
+                Resolve,
+                ME.life(19),
+                ME.library_top(&[Card::Island]),
             ]),
     ];
 }

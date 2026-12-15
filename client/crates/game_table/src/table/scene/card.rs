@@ -26,6 +26,22 @@ type Drawn<'a> = (
     (Option<Pose>, bool, (bool, Option<u64>)),
 );
 
+/// The flags shared by a card in its slot and the same card held up for inspection.
+fn card_flags(object: &SceneObject, shown: &ObjectView) -> u32 {
+    let mut state = 0;
+    if object.tapped {
+        state |= TAPPED;
+    }
+    if object.pose.turn > 0.5 {
+        state |= StateBits::FACE_DOWN;
+    }
+    state |= u32::from(shown.phased_out) * PHASED_OUT;
+    state |= u32::from(shown.hidden_pick && shown.owner == vellum_protocol::protocol::Side::YOU)
+        * PICKED;
+    state |= u32::from(object.overlapped) * OVERLAPPED;
+    state
+}
+
 /// Dim a card the tray shows for inspection but the hand choice cannot take.
 fn dim_unavailable_hand_pick(slot: ObjectId, view: &PlayerView, look: &mut Look) {
     if let Status::Deciding { decision } = &view.status
@@ -61,17 +77,7 @@ impl Table {
         let face_record = kept_face(shown, earlier).unwrap_or(shown);
         let (listed, face) =
             faces.listed_board_of(face_record, face_record.name.as_deref().unwrap_or(""));
-        if object.tapped {
-            state |= TAPPED;
-        }
-        if object.pose.turn > 0.5 {
-            state |= StateBits::FACE_DOWN;
-        }
-        state |= u32::from(shown.phased_out) * PHASED_OUT;
-        state |=
-            u32::from(shown.hidden_pick && shown.owner == vellum_protocol::protocol::Side::YOU)
-                * PICKED;
-        state |= u32::from(object.overlapped) * OVERLAPPED;
+        state |= card_flags(object, shown);
         // The desktop hand and stack show the full frame. The phone uses the board frame
         // (`scanOrFrame` in `ui/src/mobile/faces.tsx`).
         let full = (matches!(face_record.zone, ZoneName::Hand | ZoneName::Stack)
@@ -157,6 +163,14 @@ impl Table {
         let note = (dress.badges).write((shown, listed, object.copies), &on, builder);
         if let Some(note) = note {
             builder.annotate(at, FACE_NOTE, note);
+        }
+        if shown.revealed_top
+            && !under_way
+            && held_at.is_none()
+            && !self.in_tray(slot)
+            && object.pose.turn < 0.5
+        {
+            self.write_public_top(shown, object.pose, (face, back), builder);
         }
         builder.clear_owner();
     }

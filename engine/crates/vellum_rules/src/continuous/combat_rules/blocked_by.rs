@@ -72,11 +72,7 @@ fn greater_power_cant_block<L: Layout>(
 ///
 /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
 #[inline]
-pub(crate) fn blocker_bounds<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    attacker: L::Slot,
-) -> (u16, u16) {
+pub fn blocker_bounds<L: Layout>(s: &State<L>, t: &GameTable, attacker: L::Slot) -> (u16, u16) {
     let of_kind = t.rules_of(RuleKind::BlockedBy);
     if of_kind.is_empty() {
         return (1, u16::MAX);

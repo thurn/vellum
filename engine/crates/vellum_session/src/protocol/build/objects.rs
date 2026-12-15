@@ -1,9 +1,10 @@
 //! Per-object subviews: hand costs, combat roles, and counters.
 
+use vellum_card::{Amount, Designation, Node, Players};
 use vellum_engine::state::{AttackTarget, CombatRole, Memo, Object};
 use vellum_engine::{GameTable, Layout, Observation, SlotId as _};
 
-use super::super::{Combat, CounterView, DesignationView, ObjectId};
+use super::super::{Combat, CounterView, DesignationView, LevelBar, ObjectId};
 
 pub(super) fn cost_in_hand<L: Layout>(
     t: &GameTable,
@@ -151,4 +152,110 @@ fn earthbent<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -> bool {
     s.delayed()
         .iter()
         .any(|d| d.of.ability.is_earthbend() && d.info.object == Some(object))
+}
+
+/// Mark only the current top, including a shared library. During a cast or a land play
+/// the new top can still be hidden (see [CR 401.5](https://yawgatog.com/resources/magic-rules/#R4015):
+/// "the new top card won't be revealed and can't be looked at until the spell becomes cast").
+pub(super) fn mark_revealed_tops<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    objects: &mut [super::ObjectView],
+) {
+    let state = obs.shown();
+    let rules = t.rules_of(vellum_engine::state::RuleKind::Player);
+    for player in state.players().in_seat_order() {
+        let reveals = state.rules_for(player).common(rules).iter().any(|id| {
+            matches!(t.rule(id).what, vellum_card::Governed::Player(changes)
+                if changes.contains(vellum_card::PlayerRules::TOP_CARD_REVEALED))
+        });
+        if reveals
+            && let Some(&top) = obs.library(player).last()
+            && let Ok(i) = objects.binary_search_by_key(&ObjectId::of(top), |o| o.slot)
+        {
+            objects[i].revealed_top = objects[i].name.is_some()
+                && state.players().in_seat_order().all(|p| state.knows(p, top));
+        }
+    }
+}
+
+/// Chapter counts are public only for face-up permanents.
+pub(super) fn saga_chapters<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+    face_up_permanent: bool,
+) -> Option<u8> {
+    if !face_up_permanent || !t.can(vellum_engine::table::Capability::Saga) {
+        return None;
+    }
+    vellum_engine::saga_chapters(obs.shown(), t, slot)
+}
+
+/// The level bars of the face up of the permanent in `slot`, in the order its text prints them,
+/// each with the paragraph that says it ([`super::ObjectView::class_bars`]); none unless it is a
+/// face-up Class on the battlefield, as `on_battlefield` says. A game with no Class pays one
+/// capability test.
+pub(super) fn class_bars<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+    on_battlefield: bool,
+) -> Vec<LevelBar> {
+    let face = obs.object(slot).face();
+    if !on_battlefield
+        || face.is_face_down()
+        || !t.can(vellum_engine::table::Capability::DesignatedAbilities)
+    {
+        return Vec::new();
+    }
+    let Some(card) = obs.card(slot) else {
+        return Vec::new();
+    };
+    let abilities = t.def(card).face(face).abilities;
+    (abilities.iter().enumerate())
+        .filter_map(|(i, a)| match a.designation() {
+            Designation::LevelUp(level) => Some(LevelBar {
+                level,
+                nth: super::ability_order(
+                    abilities,
+                    u8::try_from(i).expect("a face has fewer than 256 abilities"),
+                )
+                .1,
+            }),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Arena displays the devotion a permanent reads even when it is not a creature
+/// (`3yHFc9e6JEM` 26:00). Read its current abilities so that copies count as well.
+pub(super) fn devotion<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> Option<u64> {
+    let object = obs.object(slot);
+    if !t.can(vellum_engine::table::Capability::Devotion)
+        || !object.on_battlefield()
+        || object.face().is_face_down()
+    {
+        return None;
+    }
+    let state = obs.shown();
+    let colors = state.abilities(t, slot).find_map(|(_, ability)| {
+        let mut found = None;
+        ability.walk(&mut |node| {
+            if let Node::Amount(Amount::Devotion {
+                players: Players::You,
+                colors,
+            }) = node
+            {
+                found.get_or_insert(*colors);
+            }
+        });
+        found
+    })?;
+    let count = state.devotion_of(t, obs.controller(slot), colors);
+    Some(u64::try_from(count).unwrap_or(u64::MAX))
 }

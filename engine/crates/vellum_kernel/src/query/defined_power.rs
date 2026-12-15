@@ -252,7 +252,7 @@ impl<L: Layout> State<L> {
     /// of a stack counted.
     #[cold]
     #[inline(never)]
-    fn devotion_of(&self, t: &GameTable, you: Seat, colors: vellum_card::Colors) -> usize {
+    pub fn devotion_of(&self, t: &GameTable, you: Seat, colors: vellum_card::Colors) -> usize {
         (self.battlefield().iter())
             .filter(|&&slot| self.controller(slot) == you)
             .map(|&slot| {

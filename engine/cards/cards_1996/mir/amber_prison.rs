@@ -178,5 +178,23 @@ pub mod scenarios {
                 ME.picks_up_to(PRISON),
                 ME.tapped(Prop::Vanilla, 1),
             ]),
+        Scenario::new("Amber Prison stays tapped while Rubinia Soulsinger untaps")
+            .interaction(&[Card::RubiniaSoulsinger])
+            .at(2, P1, TurnStep::End)
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(PRISON).tapped(),
+                    Permanent::new(Card::RubiniaSoulsinger).tapped(),
+                ],
+            )
+            .library(P0, &[Card::Island; 3])
+            .actions(&[
+                ME.picks_up_to(PRISON),
+                ME.done_picking(),
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.tapped(PRISON, 1),
+                ME.tapped(Card::RubiniaSoulsinger, 0),
+            ]),
     ];
 }

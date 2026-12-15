@@ -77,5 +77,13 @@ pub mod scenarios {
             .battlefield(P1, &[Card::Forest, Card::Forest, Card::Forest])
             .hand(P0, &[WOODS, Card::Forest])
             .actions(&[ME.pt_in(Zone::Hand, WOODS, 1, 2)]),
+        Scenario::new("People of the Woods grows when a third Forest enters")
+            .battlefield(P0, &[WOODS, Card::Forest, Card::Forest])
+            .hand(P0, &[Card::Forest])
+            .actions(&[
+                ME.pt(WOODS, 1, 2),
+                ME.plays(Card::Forest),
+                ME.pt(WOODS, 1, 3),
+            ]),
     ];
 }

@@ -4434,6 +4434,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Source-bound untap and control effects",
+      "rule": "A permanent kept tapped or controlled by another permanent’s effect for as long as that source stays in place has no extra mark. The source explains the effect. When it ends, a creature that changes controllers moves back to its controller’s side."
+    },
+    {
+      "kind": "not-seen",
       "name": "Special actions from the hand",
       "rule": "Pressing a hand card with plot, foretell or suspend opens the choice of ways to use it, as a card with two ways to cast does: its cast face as a card, dimmed when it cannot be cast now, beside one card for each special action captioned \"Plot\", \"Foretell\" or \"Suspend\" as Boseiju's ability is captioned \"Channel\". Choosing one pays its cost, exiles the card at once and leaves priority with its player. No recording shows a special action taken from the hand."
     },
@@ -4567,12 +4572,21 @@
     {
       "kind": "not-seen",
       "name": "Words: assigning damage as though unblocked",
-      "rule": "A blocked creature whose controller may have it assign its combat damage as though it weren't blocked, as Rhox's ability says, asks in each combat damage step it deals damage in: \"Assign damage as though unblocked?\", answered \"Yes\" or \"No\" as the own-target warning is."
+      "rule": "Before combat damage, the controller of a blocked creature that may assign damage as though it were unblocked sees \"Assign damage as though unblocked?\" with \"Take Action\" and \"Decline\".",
+      "arena": {
+        "does": "Arena asks \"Untap Xander's Lounge?\" with \"Take Action\" and \"Decline\".",
+        "evidence": [
+          {
+            "recording": "qF4GF-vfc8Y",
+            "time": "1:06:28.5"
+          }
+        ]
+      }
     },
     {
       "kind": "not-seen",
       "name": "Words: keeping permanents tapped",
-      "rule": "The untap step's question to the active player about the permanents they may choose not to untap is composed from Arena's pick of lands to untap: \"Keep permanents tapped.\", over the tapped permanents that may stay tapped, answered by Submit and the number picked, Submit 0 untapping them all.",
+      "rule": "The active player picks which highlighted permanents to keep tapped on the battlefield under \"Keep permanents tapped.\" The button says \"Submit\" and the number picked. \"Submit 0\" untaps all of them. No player gets priority in the untap step.",
       "arena": {
         "does": "Arena picks permanents to untap from the battlefield under \"Untap up to two lands.\", with Submit and the number picked.",
         "evidence": [

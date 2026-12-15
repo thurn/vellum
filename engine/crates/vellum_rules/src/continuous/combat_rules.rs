@@ -21,7 +21,8 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
-pub(crate) use blocked_by::{blocker_bounds, refuses_blocker};
+pub use blocked_by::blocker_bounds;
+pub(crate) use blocked_by::refuses_blocker;
 
 /// The combat requirements and restrictions in force about the creature in `slot`
 /// ([`RuleKind::OF_A_CREATURE_IN_COMBAT`]), which the declarations of attackers and blockers

@@ -48,6 +48,9 @@ pub(crate) struct Declare {
     attack_all: HashSet<ObjectId>,
     /// Blockers the engine still offers after assigning their first block.
     repeatable: Vec<ObjectId>,
+    /// Attackers that can take only a limited number of blockers (see CR 509.1b).
+    /// The engine checks the declaration on confirmation. Until then the picks live here.
+    limits: Vec<(Subject, u16)>,
     /// The creatures declared and aimed, in the order they were.
     pairs: Vec<Pair>,
     /// The creatures declared whose aim the next click gives.
@@ -85,6 +88,7 @@ impl Declare {
             attack_all_able: HashSet::new(),
             attack_all: HashSet::new(),
             repeatable: Vec::new(),
+            limits: Vec::new(),
             pairs: Vec::new(),
             aiming: Vec::new(),
             aims: None,
@@ -132,6 +136,26 @@ impl Declare {
                 declare.repeatable.push(slot);
             }
         }
+        if purpose == Purpose::Block
+            && !table
+                .t
+                .rules_of(vellum_engine::state::RuleKind::BlockedBy)
+                .is_empty()
+        {
+            for &attacker in table.s.battlefield() {
+                if table.s.object(attacker).is_attacking() {
+                    let (_, max) = vellum_engine::blocker_bounds(table.s, table.t, attacker);
+                    if max < u16::MAX {
+                        declare.limits.push((
+                            Subject::Object {
+                                slot: ObjectId(attacker.num()),
+                            },
+                            max,
+                        ));
+                    }
+                }
+            }
+        }
         Some(declare)
     }
 
@@ -148,6 +172,18 @@ impl Declare {
             .iter()
             .copied()
             .filter(move |&to| !self.pairs.contains(&Pair { from: slot, to }))
+            .filter(move |&to| {
+                self.limits.iter().all(|&(attacker, max)| {
+                    attacker != to
+                        || self.pairs.iter().filter(|p| p.to == to).count() < usize::from(max)
+                })
+            })
+    }
+
+    /// Reconsider the remaining blockers after each choice, including a choice taken back.
+    fn eligible(&self, slot: ObjectId) -> bool {
+        !self.declared(slot)
+            && (self.limits.is_empty() || self.available_aims(slot).next().is_some())
     }
 
     /// What every creature awaiting an aim can be aimed at.
@@ -261,7 +297,7 @@ impl Declare {
             self.attack_all.remove(&slot);
             return Clicked::Changed;
         }
-        if !self.able.iter().any(|&(able, _)| able == slot) {
+        if !self.able.iter().any(|&(able, _)| able == slot) || !self.eligible(slot) {
             return Clicked::Same;
         }
         self.declare(slot);
@@ -286,7 +322,7 @@ impl Declare {
             .filter(|&slot| marked_as_declared.insert(slot))
             .map(card);
         let able = (self.able.iter().map(|&(slot, _)| slot))
-            .filter(|&slot| !self.declared(slot))
+            .filter(|&slot| self.eligible(slot))
             .map(card);
         view.marks = (declared.map(marked(Mark::Selected)))
             .chain(able.map(marked(Mark::Eligible)))

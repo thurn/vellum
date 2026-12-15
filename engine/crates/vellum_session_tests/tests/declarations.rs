@@ -387,6 +387,28 @@ fn blockers_are_declared_by_clicks_and_aimed_at_their_attackers() {
     );
 }
 
+#[test]
+fn the_last_allowed_block_removes_other_blockers_until_undone() {
+    const BOARD: Scenario = Scenario::new("two possible blockers but only one allowed")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[TRINKET_MAGE, ELITE_SPELLBINDER])
+        .battlefield(P1, &[vellum_cards::names::CHARGING_RHINO])
+        .library(P0, &[ISLAND; 6])
+        .library(P1, &[ISLAND; 6]);
+    let mut play = blocking(&BOARD);
+    let first = play.named(TRINKET_MAGE, ZoneName::Battlefield, Side::YOU)[0];
+    let second = play.named(ELITE_SPELLBINDER, ZoneName::Battlefield, Side::YOU)[0];
+    let open = play.prompt();
+    let one = play.on(first).unwrap();
+    assert!(one.contains("confirm[1 Blocker]"));
+    assert!(!one.contains("eligible"));
+    assert_eq!(play.on(second).unwrap(), one);
+    assert_eq!(play.on(first).unwrap(), open);
+    assert!(play.on(second).unwrap().contains("confirm[1 Blocker]"));
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    assert_eq!(play.view.players.you().life, 20);
+}
+
 /// No blockers is the decline button's answer.
 #[test]
 fn no_block_is_declared_by_its_button() {

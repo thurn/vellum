@@ -90,6 +90,16 @@
       "at": "end",
       "shows": "button \"Submit 0\" interactive disabled primary"
     },
+    "Words: assigning damage as though unblocked": {
+      "recording": "rhox/that-says-no-deals-its-damage-to-its-blocker-ask-3",
+      "at": "prompt:1",
+      "shows": "text \"Assign damage as though unblocked?\""
+    },
+    "Words: keeping permanents tapped": {
+      "recording": "amber-prison/stays-tapped-while-rubinia-soulsinger-untaps-ask-0",
+      "at": "prompt:1",
+      "shows": "text \"Keep permanents tapped.\""
+    },
     "Words: Tiered": {
       "recording": "fire-magic/firaga-costs-six-mana-and-deals-three-to-each-creature-0",
       "at": "end",
@@ -577,6 +587,11 @@
       "recording": "wolfir-silverheart/pairs-as-it-enters-is-unpaired-when-its-partner-leaves-and-pairs-again",
       "at": "end",
       "shows": "card \"Wolfir Silverheart\" battlefield.yours.creatures"
+    },
+    "Source-bound untap and control effects": {
+      "recording": "kill-switch/locks-other-artifacts-until-it-untaps",
+      "at": "step:10.0.0",
+      "shows": "Portable Hole stays tapped through its controller's untap step while Kill Switch is tapped."
     },
     "Soulshift": {
       "recording": "venerable-kumo/soulshift-4-returns-the-spirit-of-mana-value-4-not-the-one-of-5",

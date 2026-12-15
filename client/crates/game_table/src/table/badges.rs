@@ -394,6 +394,11 @@ impl Badges {
         // A copy's label on the foot, at its left.
         let x = -corner.x + self.tuning().counter.left * self.em();
         let mut x = x;
+        if copies > 0
+            && let Some(count) = object.devotion
+        {
+            x += self.write_devotion(count, corner, (card, on), &mut left, builder);
+        }
         if let Some(line) = self.tags.copy(object).filter(|_| on.show_copy_label) {
             x += self.copy_label(line, x, (card, on), builder)
                 + self.tuning().copy.padding_x * self.em();

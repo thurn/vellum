@@ -237,13 +237,17 @@ aluren/waives-the-cost-of-a-creature-lurrus-lets-you-cast-from-a-graveyard
 amber-prison/ability-1
 amber-prison/bounced
 amber-prison/kept-tapped-keeps-target-tapped
+amber-prison/kept-tapped-keeps-target-tapped-ask-4
 amber-prison/lands-tapped
 amber-prison/leaving-frees-the-target
 amber-prison/leaving-frees-the-target-pass
 amber-prison/lock-persists-if-target-changes-controller
-amber-prison/lock-persists-if-target-changes-controller-next-turn
+amber-prison/lock-persists-if-target-changes-controller-ask-7
 amber-prison/lock-persists-if-target-changes-controller-pass
 amber-prison/locks-an-already-tapped-land
+amber-prison/stays-tapped-while-rubinia-soulsinger-untaps
+amber-prison/stays-tapped-while-rubinia-soulsinger-untaps-ask-0
+amber-prison/stays-tapped-while-rubinia-soulsinger-untaps-pass
 amber-prison/stops-main
 amber-prison/stops-their-end
 amber-prison/untapping-frees-target-on-the-next-untap-step
@@ -1018,7 +1022,9 @@ channeled-dragonfire/tapping-a-7-power-creature-pays-rr-colored-mana-is-not-redu
 charge/gives-your-creatures-11-for-the-turn
 charge/gives-your-creatures-11-for-the-turn-0
 charging-rhino/a-single-creature-blocks-charging-rhino
+charging-rhino/a-single-creature-blocks-charging-rhino-ask-2
 charging-rhino/only-one-of-two-creatures-blocks-charging-rhino
+charging-rhino/only-one-of-two-creatures-blocks-charging-rhino-ask-2
 charging-rhino/only-one-of-two-creatures-may-block-a-creature-that-cant-be-blocked-by-more-than-one
 chart-a-course/discards-a-card-when-you-did-not-attack-in-a-shared-game
 chart-a-course/discards-a-card-when-you-did-not-attack-in-a-shared-game-0
@@ -3113,6 +3119,7 @@ juggernaut/a-summoning-sick-juggernaut-stays-out-of-combat
 juggernaut/an-able-juggernaut-must-attack
 juggernaut/need-not-pay-to-attack
 juggernaut/only-the-bear-can-block-juggernaut
+juggernaut/only-the-bear-can-block-juggernaut-ask-1
 junkblade-bruiser/casting-junkblade-bruiser-for-5-mana-crosses-4-before-it-enters
 junkblade-bruiser/casting-junkblade-bruiser-for-5-mana-crosses-4-before-it-enters-0
 junkblade-bruiser/demonic-tutor-giant-growth-and-lightning-bolt-cross-expend-4-on-junkblade-bruiser
@@ -4331,6 +4338,7 @@ pentad-prism/pays-for-a-spell-with-its-counters-and-stays-at-none
 pentad-prism/sunburst-gives-pentad-prism-one-counter-for-blue-and-colorless-mana
 people-of-the-woods/a-defined-toughness-that-falls-below-the-damage-marked-kills-the-creature
 people-of-the-woods/dies-when-a-forest-is-destroyed-after-combat-damage
+people-of-the-woods/grows-when-a-third-forest-enters
 people-of-the-woods/in-a-hand-counts-its-owners-forests
 people-of-the-woods/with-no-forests-dies
 personal-tutor/can-leave-an-available-sorcery-unfound
@@ -4695,6 +4703,7 @@ rubinia-soulsinger/ability-1
 rubinia-soulsinger/bounced
 rubinia-soulsinger/kept-tapped-holds-the-creature-until-it-untaps
 rubinia-soulsinger/kept-tapped-keeps-the-creature
+rubinia-soulsinger/kept-tapped-keeps-the-creature-ask-3
 rubinia-soulsinger/kept-tapped-keeps-the-creature-next-turn
 rubinia-soulsinger/kept-tapped-keeps-the-creature-pass
 rubinia-soulsinger/leaving-gives-the-creature-back
@@ -4790,6 +4799,7 @@ shadowspear/bounced
 shadowspear/equipped-creature-gets-11-trample-and-lifelink-in-combat
 shadowspear/equipped-creature-gets-11-trample-and-lifelink-in-combat-bounced-0
 shadowspear/equipped-creature-gets-11-trample-and-lifelink-in-combat-pass
+shadowspear/lets-a-spell-target-a-creature-that-had-hexproof
 shadowspear/stops-main
 shadowspear/stops-their-end
 shadowspear/unattached-shadowspear-removes-indestructible-so-a-destroy-effect-works
@@ -5123,6 +5133,7 @@ soul-warden/sees-an-opponents-creature-enter
 soul-warden/sees-three-creatures-returning-alongside-it
 sower-of-temptation/a-creature-stolen-for-as-long-as-its-thief-remains-returns-as-the-thief-leaves
 sower-of-temptation/bounced-in-response-steals-nothing
+sower-of-temptation/dies-and-the-creature-returns-to-its-owner
 sower-of-temptation/s-creature-returns-when-sower-leaves
 sower-of-temptation/s-creature-returns-when-sower-leaves-0
 sowing-mycospawn/kicked-sowing-mycospawn-exiles-a-land-and-searches
@@ -5890,6 +5901,7 @@ tormods-crypt/exiles-an-opponents-graveyard
 tormods-crypt/exiles-an-opponents-graveyard-bounced-0
 tormods-crypt/exiles-an-opponents-graveyard-next-turn
 treetop-rangers/a-creature-with-flying-blocks-treetop-rangers
+treetop-rangers/a-creature-with-flying-blocks-treetop-rangers-ask-2
 treetop-rangers/a-creature-with-reach-and-no-flying-cannot-block-treetop-rangers
 treetop-rangers/only-a-creature-with-flying-may-block-a-creature-that-cant-be-blocked-except-by-fliers
 tribal-flames/counts-a-nonbasic-land-with-two-basic-land-types-as-two
@@ -5914,11 +5926,14 @@ trinket-mage/finds-portable-hole
 trinket-mage/searches-with-a-known-library-top
 troll-of-khazad-dm/palace-guard-alone-cannot-block-troll-of-khazad-dm
 troll-of-khazad-dm/palace-guard-and-two-creatures-block-troll-of-khazad-dm
+troll-of-khazad-dm/palace-guard-and-two-creatures-block-troll-of-khazad-dm-ask-2
 troll-of-khazad-dm/palace-guard-and-two-creatures-block-troll-of-khazad-dm-ask-3
+troll-of-khazad-dm/palace-guard-and-two-creatures-block-troll-of-khazad-dm-ask-4
 troll-of-khazad-dm/swampcycling-troll-on-the-opponents-turn
 troll-of-khazad-dm/swampcycling-troll-on-your-turn-costs-one-mana
 troll-of-khazad-dm/swampcycling-troll-on-your-turn-costs-one-mana-0
 troll-of-khazad-dm/swampcycling-troll-on-your-turn-costs-one-mana-ways-0
+troll-of-khazad-dm/three-creatures-can-block-troll-of-khazad-dm-ask-3
 troll-of-khazad-dm/two-creatures-cannot-block-troll-of-khazad-dm
 tropical-island/pays-for-green-and-blue-spells
 tropical-island/pays-for-green-and-blue-spells-1

@@ -20,10 +20,11 @@
 
 use vellum_card_names::names::ISLAND;
 use vellum_engine::TurnStep;
-use vellum_engine::card::CardDef;
+use vellum_engine::card::{CardDef, Governed, Purpose};
 use vellum_scenario::{Action, P0, Permanent, Scenario};
 use vellum_session::prompt::ShapeBody;
-use vellum_session::protocol::{PlayerView, Status, ViewDigest};
+use vellum_session::protocol::{Combat, PlayerView, Status, ViewDigest};
+use vellum_session::script::Subject;
 
 use super::{Moment, Unreached, View, trace};
 use crate::Catalog;
@@ -209,6 +210,8 @@ pub fn generate(
 
 struct Recorded {
     conditions: [Vec<String>; 2],
+    /// Some decisions are made in a turn step without a source on the stack.
+    step_choices: Option<usize>,
     /// Two looks can ask the same question and offer the same cards but require different
     /// numbers of them, so keep a live picker for each required count.
     split_pick_count: Option<u16>,
@@ -216,9 +219,39 @@ struct Recorded {
 
 impl Recorded {
     fn same_question(&self, other: &Self) -> bool {
-        self.split_pick_count == other.split_pick_count
+        self.step_choices == other.step_choices
+            && self.split_pick_count == other.split_pick_count
             && question_of(&self.conditions[0]) == question_of(&other.conditions[0])
     }
+}
+
+/// Keep the live decision for a permanent that may stay tapped or limits its
+/// own blockers. A second candidate changes what the player can select.
+fn step_choices(view: &PlayerView, def: &CardDef) -> Option<usize> {
+    let Status::Deciding { decision } = &view.status else {
+        return None;
+    };
+    let prompt = &decision.prompt;
+    let involved = match prompt.purpose {
+        Purpose::KeepTapped => view.objects.iter().any(|o| {
+            o.name.as_deref() == Some(def.name)
+                && prompt
+                    .marks
+                    .iter()
+                    .any(|m| m.on == Subject::Object { slot: o.slot })
+        }),
+        Purpose::Block => {
+            def.front().abilities.iter().any(|a| {
+                a.rule()
+                    .is_some_and(|r| matches!(r.what, Governed::BlockedBy { .. }))
+            }) && view.objects.iter().any(|o| {
+                o.name.as_deref() == Some(def.name)
+                    && matches!(o.combat, Some(Combat::Attacking { .. }))
+            })
+        }
+        _ => false,
+    };
+    involved.then_some(prompt.marks.len())
 }
 
 fn split_pick_count(view: &PlayerView) -> Option<u16> {
@@ -259,9 +292,11 @@ fn record(
                 traced.map(|(reached, _)| reached).map_err(String::from)
             });
             let yours = yours?;
+            let theirs = theirs?;
             Ok(Recorded {
+                step_choices: step_choices(&yours, def).or_else(|| step_choices(&theirs, def)),
                 split_pick_count: split_pick_count(&yours),
-                conditions: [snapshot(&yours, def), snapshot(&theirs?, def)],
+                conditions: [snapshot(&yours, def), snapshot(&theirs, def)],
             })
         })
         .collect()
@@ -291,7 +326,8 @@ fn select(
             format!("casting {}", def.name),
             format!("asking about {}", def.name),
         ];
-        r.conditions.iter().flatten().any(|c| mine.contains(c))
+        r.step_choices.is_some()
+            || r.conditions.iter().flatten().any(|c| mine.contains(c))
             || r.conditions.iter().any(|seat| before_the_game(seat))
     };
     let label = |c: &Candidate| c.title.rsplit(" · ").next().map(str::to_owned);

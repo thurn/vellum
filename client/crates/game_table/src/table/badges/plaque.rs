@@ -1,15 +1,53 @@
 //! The plaque at a permanent's foot: its power and toughness, its loyalty or its defense.
 
 use glam::{Affine3A, Vec2};
-use kit_base::tokens::badge;
+use kit_base::tokens::{badge, color};
 use kit_frame::frame::FrameBuilder;
 use vellum_protocol::protocol::ObjectView;
 
 use super::{Badges, On, Plate};
 use crate::faces::ListedFace;
-use game_art::badges::plaque;
+use game_art::badges::{Label, plaque};
 
 impl Badges {
+    /// The number at the left foot changes with devotion, independently of the plaque at
+    /// the right (`3yHFc9e6JEM` 25:59.8 to 26:00.0). Return the space it takes beside a tag.
+    pub(super) fn write_devotion(
+        &self,
+        count: u64,
+        corner: Vec2,
+        (card, on): (Affine3A, &On),
+        left: &mut usize,
+        builder: &mut FrameBuilder,
+    ) -> f32 {
+        let label = Label::devotion(count);
+        let em = self.em();
+        let tuning = self.tuning().counter;
+        let height = tuning.height * em;
+        let (numerals, width) = self.fit_label(
+            &label,
+            self.tuning().plaque.numerals * em,
+            tuning.padding * em,
+            height,
+            corner.x - tuning.left * em,
+        );
+        let plate = Plate {
+            at: -corner
+                + Vec2::new(
+                    tuning.left * em + width / 2.0,
+                    tuning.bottom * em + height / 2.0,
+                ),
+            size: Vec2::new(width, height),
+            radius: tuning.gap * em,
+            border: tuning.border * em,
+            fill: color::GOLD,
+            edge: badge::PLAQUE_BORDER,
+            numerals,
+        };
+        let _ = self.badge(&plate, (None, &label), (card, on), left, builder);
+        width + tuning.gap * em
+    }
+
     /// Draws the plaque of `object`, its power and toughness, its loyalty or its defense, at
     /// the foot of a card's right edge, if it has one.
     pub(super) fn write_plaque(

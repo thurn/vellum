@@ -80,6 +80,12 @@
       "note": "A number raised or lowered against the printed one, as Arena inks it: deep inks on a card's pale plaque, bright ones on the dark surfaces."
     },
     {
+      "name": "stat-defined-ink",
+      "kind": "color",
+      "value": "#1664a5",
+      "note": "The blue number in place of a printed star, dark enough for a pale plaque."
+    },
+    {
       "name": "stat-down-ink",
       "kind": "color",
       "value": "#c0141a"
@@ -2132,6 +2138,10 @@
       "LABEL_CHARACTER_WIDTH": {
         "value": 0.55,
         "note": "About how wide a character of a label is, as a share of its type's size: an estimate on the generous side, which decides only whether a row of labels fits, such as the settings sheet's tabs."
+      },
+      "PUBLIC_TOP_SCALE": {
+        "value": 1.25,
+        "note": "The minimum height of a library's public preview relative to the card on the pile."
       },
       "INPUT_ACTION_COLUMN": {
         "value": 1.25,

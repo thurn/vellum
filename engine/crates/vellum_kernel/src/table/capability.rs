@@ -508,9 +508,11 @@ pub enum Capability {
     /// an unblocked attacker to its owner's hand, and the spell remembers what that creature
     /// was attacking.
     SneakWindow,
+    /// A card reads devotion, so the session checks which permanents show a devotion count.
+    Devotion,
 }
 
-const _: () = assert!((Capability::SneakWindow as u32) < Capabilities::BITS);
+const _: () = assert!((Capability::Devotion as u32) < Capabilities::BITS);
 
 pub(super) fn before_state_actions(capabilities: Capabilities, listens: Listens) -> Capabilities {
     let special = Capability::Ascend.bit()

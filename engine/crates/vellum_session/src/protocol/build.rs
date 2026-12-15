@@ -2,7 +2,7 @@
 
 use vellum_card::definition::Shape;
 use vellum_engine::card::{
-    Ability, AbilityKind, CastingKind, Designation, FaceIx, Keywords, Part, Purpose, Types,
+    Ability, AbilityKind, CastingKind, FaceIx, Keywords, Part, Purpose, Types,
 };
 use vellum_engine::event::{Event, LossCause};
 use vellum_engine::layout::Queue;
@@ -15,15 +15,18 @@ use vellum_engine::{
 };
 
 use super::{
-    CardType, CastDuration, DecisionId, Facing, Keyword, LevelBar, ObjectId, ObjectView,
-    PlayerView, Players, SHARED_PILE_SIDE, SharedPiles, Side, StackItem, Status, StopsSetting,
-    TurnView, decision_view, game_events, halt_view, outcome_view, own_number, stack_item,
+    CardType, CastDuration, DecisionId, Facing, Keyword, ObjectId, ObjectView, PlayerView, Players,
+    SHARED_PILE_SIDE, SharedPiles, Side, StackItem, Status, StopsSetting, TurnView, decision_view,
+    game_events, halt_view, outcome_view, own_number, stack_item,
 };
 
 mod objects;
 pub(super) mod players;
 
-use objects::{combat_view, cost_in_hand, counter_views, designations, face_down_ward};
+use objects::{
+    class_bars, combat_view, cost_in_hand, counter_views, designations, face_down_ward,
+    saga_chapters,
+};
 use players::{companion_payer, player_state};
 pub(crate) use players::{side, side_in};
 
@@ -227,6 +230,9 @@ pub fn player_view<L: Layout>(
 /// graveyard is marked for the viewer alone, since the table shows its cards in one hand.
 fn finish_objects<L: Layout>(t: &GameTable, obs: Observation<'_, L>, objects: &mut [ObjectView]) {
     objects.sort_by_key(|o| o.slot);
+    if t.looks_at_library_top() {
+        objects::mark_revealed_tops(t, obs, objects);
+    }
     let state = obs.shown();
     let mut graveyard = vellum_engine::castable_from_graveyard(state, t, obs.viewer());
     if !state.shares_zones() {
@@ -560,6 +566,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
                 .map(|&(_, k)| k)
                 .collect()
         }),
+        devotion: objects::devotion(t, obs, slot),
         condition_progress: super::progress::of(t, obs, slot),
         cost: cost_in_hand(t, obs, slot),
         mana_ability: on_battlefield && has_mana_ability(t, obs, slot),
@@ -592,6 +599,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
             .map(|partner| ObjectId(partner.num())),
         hidden_pick: owner == Side::YOU && obs.hidden_picks().contains(slot),
         private: private(obs, slot, owner),
+        revealed_top: false,
         castable_from_graveyard: false,
         castable_from_exile: false,
         castable_from_exile_later: false,
@@ -617,55 +625,6 @@ fn private<L: Layout>(obs: Observation<'_, L>, slot: L::Slot, owner: Side) -> bo
             .opponents_of(obs.viewer())
             .in_seat_order()
             .all(|opponent| !obs.shown().knows(opponent, slot))
-}
-
-/// Chapter counts are public only for face-up permanents.
-fn saga_chapters<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    slot: L::Slot,
-    face_up_permanent: bool,
-) -> Option<u8> {
-    if !face_up_permanent || !t.can(vellum_engine::table::Capability::Saga) {
-        return None;
-    }
-    vellum_engine::saga_chapters(obs.shown(), t, slot)
-}
-
-/// The level bars of the face up of the permanent in `slot`, in the order its text prints them,
-/// each with the paragraph that says it ([`ObjectView::class_bars`]); none unless it is a
-/// face-up Class on the battlefield, as `on_battlefield` says. A game with no Class pays one
-/// capability test.
-fn class_bars<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    slot: L::Slot,
-    on_battlefield: bool,
-) -> Vec<LevelBar> {
-    let face = obs.object(slot).face();
-    if !on_battlefield
-        || face.is_face_down()
-        || !t.can(vellum_engine::table::Capability::DesignatedAbilities)
-    {
-        return Vec::new();
-    }
-    let Some(card) = obs.card(slot) else {
-        return Vec::new();
-    };
-    let abilities = t.def(card).face(face).abilities;
-    (abilities.iter().enumerate())
-        .filter_map(|(i, a)| match a.designation() {
-            Designation::LevelUp(level) => Some(LevelBar {
-                level,
-                nth: ability_order(
-                    abilities,
-                    u8::try_from(i).expect("a face has fewer than 256 abilities"),
-                )
-                .1,
-            }),
-            _ => None,
-        })
-        .collect()
 }
 
 /// The name of the card the permanent in `slot` really is, when a copy effect shows another

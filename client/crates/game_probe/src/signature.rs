@@ -422,6 +422,7 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
         object.doesnt_untap,
         object.skips_next_untap,
         object.hidden_pick,
+        object.revealed_top,
         object
             .really
             .as_deref()
@@ -446,6 +447,7 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
         bits,
         object.facing,
         combat,
+        object.devotion.map(|count| count.max(1).ilog10()),
         object.pt.map(|pt| {
             (
                 pt.power < 0,

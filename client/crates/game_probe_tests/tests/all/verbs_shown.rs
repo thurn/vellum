@@ -715,3 +715,42 @@ fn looked_at_cards_go_back_over_a_leading_arrow_end() {
     }
     checks_pass(&show);
 }
+
+// Overlap and duplicate checks cannot tell whether a second face is required,
+// or whether the preview is large enough to read beside the original.
+#[test]
+fn only_a_public_library_top_has_a_larger_preview() {
+    use kit_frame::frame::AnchorBox;
+    for (width, height) in [(1728.0, 1117.0), (393.0, 852.0)] {
+        for side in [Side::YOU, Side::OPPONENT] {
+            for public in [false, true] {
+                let mut view = ViewBuilder::new();
+                view.card(ZoneName::Library, side, "Island");
+                let top = view.card(ZoneName::Library, side, "Forest");
+                top.name = Some("Forest".into());
+                top.revealed_top = public;
+                let id = u32::from(top.slot.0);
+                view.script(ScriptBuilder::reset().build());
+                let mut show =
+                    Show::new(Table::new(crate::test_data::data(), window(width, height)));
+                show.push(Box::new(view.update()), Vec::new());
+                let mut buffer = empty_frame();
+                let drawn = frame(&mut show, &mut buffer, 1_000 * MS);
+                let face = card(&drawn, REVEALED_FACE + id);
+                assert_eq!(face.is_some(), public, "{side:?} on {width}x{height}");
+                if let Some(face) = face {
+                    let original = AnchorBox::around(card(&drawn, id).unwrap().corners);
+                    let preview = AnchorBox::around(face.corners);
+                    assert!(preview.half.y > original.half.y);
+                    assert!(
+                        (preview.centre - original.centre)
+                            .abs()
+                            .cmpge(preview.half + original.half)
+                            .any()
+                    );
+                    assert!(duplicates(&drawn, &context()).is_empty());
+                }
+            }
+        }
+    }
+}

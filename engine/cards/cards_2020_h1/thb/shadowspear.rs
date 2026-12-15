@@ -101,5 +101,18 @@ pub mod scenarios {
             Resolve,
             THEM.has(Zone::Graveyard, Card::DarksteelMyr, 1),
         ]),
+        Scenario::new("Shadowspear lets a spell target a creature that had hexproof")
+            .interaction(&[Card::SylvanCaryatid, Card::LightningBolt])
+            .battlefield(P0, &[SPEAR, Card::Mountain, Card::Mountain])
+            .battlefield(P1, &[Card::SylvanCaryatid])
+            .hand(P0, &[Card::LightningBolt])
+            .actions(&[
+                ME.activates(SPEAR, 1),
+                Resolve,
+                ME.casts(Card::LightningBolt),
+                ME.targets(Card::SylvanCaryatid),
+                Resolve,
+                THEM.has(Zone::Graveyard, Card::SylvanCaryatid, 1),
+            ]),
     ];
 }

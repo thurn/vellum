@@ -2251,6 +2251,10 @@ recordings do not show them.
   when the pair ends. No recording shows soulbond.
 - **Soulshift.** Soulshift's trigger asks the existing may-return pick over
   Spirit cards in the graveyard. No recording shows soulshift.
+- **Source-bound untap and control effects.** A permanent kept tapped or
+  controlled by another permanent’s effect for as long as that source stays in
+  place has no extra mark. The source explains the effect. When it ends, a
+  creature that changes controllers moves back to its controller’s side.
 - **Special actions from the hand.** Pressing a hand card with plot, foretell or
   suspend opens the choice of ways to use it, as a card with two ways to cast
   does: its cast face as a card, dimmed when it cannot be cast now, beside one
@@ -2434,18 +2438,17 @@ recordings do not show them.
   the inspector with the reason under its face: "Tapped", "Summoning sickness",
   "Defender needs <subtype>" (reflecting text-changing effects), or "Can't
   attack".
-- **Words: assigning damage as though unblocked.** A blocked creature whose
-  controller may have it assign its combat damage as though it weren't blocked,
-  as Rhox's ability says, asks in each combat damage step it deals damage in:
-  "Assign damage as though unblocked?", answered "Yes" or "No" as the own-target
-  warning is.
-- **Words: keeping permanents tapped.** The untap step's question to the active
-  player about the permanents they may choose not to untap is composed from
-  Arena's pick of lands to untap: "Keep permanents tapped.", over the tapped
-  permanents that may stay tapped, answered by Submit and the number picked,
-  Submit 0 untapping them all. Arena picks permanents to untap from the
-  battlefield under "Untap up to two lands.", with Submit and the number picked
-  (gIhJjyoJ0_M 20:07.0, iRr-GeSF0lI 25:17.5).
+- **Words: assigning damage as though unblocked.** Before combat damage, the
+  controller of a blocked creature that may assign damage as though it were
+  unblocked sees "Assign damage as though unblocked?" with "Take Action" and
+  "Decline". Arena asks "Untap Xander's Lounge?" with "Take Action" and
+  "Decline" (qF4GF-vfc8Y 1:06:28.5).
+- **Words: keeping permanents tapped.** The active player picks which
+  highlighted permanents to keep tapped on the battlefield under "Keep
+  permanents tapped." The button says "Submit" and the number picked. "Submit 0"
+  untaps all of them. No player gets priority in the untap step. Arena picks
+  permanents to untap from the battlefield under "Untap up to two lands.", with
+  Submit and the number picked (gIhJjyoJ0_M 20:07.0, iRr-GeSF0lI 25:17.5).
 - **Words: prompts the recordings lack.** Each is composed from the nearest
   prompt Arena shows. One other card to exile as a cost: "Exile another card."
   For a return-to-hand cost, "Return a permanent you control to its owner's

@@ -334,3 +334,33 @@ fn compact_quantities_render_on_piles_stack_and_stats() {
         );
     }
 }
+
+// The generic checks see the card as one element. Only the drawn glyphs tell us
+// whether its devotion count has been confused with its modified toughness.
+#[test]
+fn devotion_and_modified_toughness_have_distinct_badges() {
+    use vellum_protocol::protocol::{CardType, PowerToughness, Side, ZoneName};
+    use vellum_protocol::testing::ViewBuilder;
+
+    let mut view = ViewBuilder::new();
+    let permanent = view.card(
+        ZoneName::Battlefield,
+        Side::YOU,
+        "Daxos, Blessed by the Sun",
+    );
+    permanent.types = vec![CardType::Creature];
+    permanent.devotion = Some(3);
+    permanent.pt = Some(PowerToughness {
+        power: 2,
+        toughness: 4,
+    });
+    for (width, height) in [(1728.0, 1117.0), (393.0, 852.0)] {
+        let mut show = badged(
+            Show::new(Table::new(crate::test_data::data(), window(width, height))),
+            &view.update(),
+        );
+        let mut scratch = empty_frame();
+        let drawn = frame(&mut show, &mut scratch, 1_000 * MS);
+        assert_badges(&drawn, &show, &[(0, "2/4"), (0, "3")]);
+    }
+}

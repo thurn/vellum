@@ -22,6 +22,46 @@ fn named<'a>(view: &'a PlayerView, name: &str) -> Vec<&'a ObjectView> {
 }
 
 #[test]
+fn both_seats_see_devotion_independently_of_creature_stats() {
+    const DAXOS: &str = names::DAXOS_BLESSED_BY_THE_SUN;
+    const GOD: &str = names::HELIOD_SUN_CROWNED;
+    const BOARD: Scenario = Scenario::new("devotion and a counter")
+        .permanents(
+            P0,
+            &[
+                Permanent::new(DAXOS).counters(vellum_engine::state::CounterKind::PlusOne, 1),
+                Permanent::new(GOD),
+            ],
+        )
+        .battlefield(
+            P1,
+            &[names::SAVANNAH_LIONS, names::PURPHOROS_GOD_OF_THE_FORGE],
+        );
+    let (table, mut state) = vellum_scenario::position(&vellum_cards::CARDS, &BOARD).unwrap();
+    vellum_engine::rederive(&mut state, &table).unwrap();
+    for viewer in [P0, P1] {
+        let view = vellum_session::protocol::player_view(
+            &table,
+            vellum_engine::Observation::new(&state, viewer),
+            vellum_session::protocol::Moment::Playing,
+            vellum_session::StopsSetting::SMART,
+            &[],
+        );
+        let creature = named(&view, DAXOS)[0];
+        assert_eq!(creature.devotion, Some(3));
+        assert_eq!(creature.pt.unwrap().toughness, 4);
+        let god = named(&view, GOD)[0];
+        assert_eq!(god.devotion, Some(3));
+        assert!(god.pt.is_none());
+        assert_eq!(
+            named(&view, names::PURPHOROS_GOD_OF_THE_FORGE)[0].devotion,
+            Some(1)
+        );
+        assert_eq!(named(&view, names::SAVANNAH_LIONS)[0].devotion, None);
+    }
+}
+
+#[test]
 fn both_seats_see_the_controllers_delirium_progress() {
     const CARD: &str = names::DRAGONS_RAGE_CHANNELER;
     const THREE: &[&str] = &[

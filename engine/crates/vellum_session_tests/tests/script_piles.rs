@@ -27,6 +27,33 @@ use vellum_session::protocol::{Moment, player_view};
 use vellum_session::script::{Heard, Screen};
 
 #[test]
+fn playing_a_land_moves_the_public_preview_to_the_next_card_for_both_seats() {
+    use vellum_scenario::prelude::ME;
+    const BOARD: Scenario = Scenario::new("a revealed land and its replacement")
+        .battlefield(P0, &[vellum_cards::names::ORACLE_OF_MUL_DAYA])
+        .library(P0, &[ISLAND, SWAMP, COUNTERSPELL])
+        .actions(&[
+            ME.plays(ISLAND),
+            ME.plays(SWAMP),
+            advance_to(1, TurnStep::BeginningOfCombat),
+        ]);
+    let frames = views(&BOARD, |_, _, _| {});
+    for seat in [0, 1] {
+        let mut names = Vec::new();
+        for frame in &frames {
+            let view = &frame[seat];
+            for card in view.objects.iter().filter(|o| o.revealed_top) {
+                assert_eq!(card.zone, ZoneName::Library);
+                assert_eq!(view.players.at(card.owner).library.last(), Some(&card.slot));
+                names.push(card.name.as_deref().unwrap());
+            }
+        }
+        names.dedup();
+        assert_eq!(names, [ISLAND, SWAMP, COUNTERSPELL]);
+    }
+}
+
+#[test]
 fn warp_trigger_shows_its_reminder_words_to_both_players() {
     const SCENE: Scenario = Scenario::new("Warp and exile")
         .hand(P0, &[QUANTUM_RIDDLER])

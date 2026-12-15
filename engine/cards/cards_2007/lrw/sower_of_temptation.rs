@@ -51,6 +51,25 @@ pub mod scenarios {
                 ME.has(Zone::Hand, SOWER, 1),
                 THEM.controls(Prop::Vanilla, 1),
             ]),
+        Scenario::new("Sower of Temptation dies and the creature returns to its owner")
+            .interaction(&[Card::LightningBolt])
+            .hand(P0, &[SOWER])
+            .battlefield(P0, &[Card::Island; 4])
+            .battlefield(P1, &[Prop::Vanilla, Card::Mountain])
+            .hand(P1, &[Card::LightningBolt])
+            .actions(&[
+                ME.casts(SOWER),
+                Resolve,
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.controls(Prop::Vanilla, 1),
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.casts(Card::LightningBolt),
+                THEM.targets(SOWER),
+                Resolve,
+                ME.has(Zone::Graveyard, SOWER, 1),
+                THEM.controls(Prop::Vanilla, 1),
+            ]),
         // If Sower leaves before its ability resolves, the duration never starts and the
         // ability does nothing (see CR 611.2b).
         Scenario::new("Sower of Temptation bounced in response steals nothing")
