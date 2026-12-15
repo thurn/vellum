@@ -249,9 +249,9 @@ impl Verb for WhyVerb {
             Ok(opened) => opened,
             Err(reply) => return reply,
         };
-        let families: Vec<&str> = match wanted.split_once(':') {
-            Some((family, _)) if checks.families().any(|(n, _)| n == family) => vec![family],
-            _ => checks.families().map(|(name, _)| name).collect(),
+        let families = match why_record::discover(&checks, ctx, &tree, wanted) {
+            Ok(names) => names,
+            Err(reply) => return reply,
         };
         let mut run = CheckRun::default();
         let prepared = checks.prepare(ctx, &tree, &families, &options, &mut run);
@@ -266,19 +266,11 @@ impl Verb for WhyVerb {
         let (family, keyed) = match (exact, found.as_slice()) {
             (Some(one), _) | (None, [one]) => *one,
             (None, []) if !flags.contains(&"--inputs") => {
-                return why_record::outside_a_tree(&checks, wanted, false);
+                return why_record::hub_record(&checks, wanted, &families);
             }
-            (None, []) => return Reply::text(Exit::Usage, format!("no check matches {wanted}")),
+            (None, []) => return why_record::no_match(wanted),
             (None, many) => {
-                let names: Vec<&str> = many
-                    .iter()
-                    .take(5)
-                    .map(|(_, k)| k.listed.check.as_str())
-                    .collect();
-                return Reply::text(
-                    Exit::Usage,
-                    format!("{} checks match {wanted}: {}", many.len(), names.join(", ")),
-                );
+                return why_record::ambiguous(wanted, many.iter().map(|(_, k)| &k.listed.check));
             }
         };
         let hit = checks.cache().lookup(std::slice::from_ref(&keyed.key));

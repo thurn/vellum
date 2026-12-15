@@ -473,9 +473,12 @@ The verbs an agent uses while working:
   shows what a ticket waits on and what waits on it.
 
 - `ignite why <check>` prints a check's record: its cost, its failures, where it
-  runs and why. Outside a build tree, such as in the main checkout, it prints
-  only the hub's record, since the cache and the gate's choice depend on a
-  tree's change.
+  runs and why. A family name searches only that family. For a substring or
+  glob, Ignite searches saved listings and the hub's records before building
+  anything. If the check is new, use `ignite why <family>:<check>` to list that
+  family. Add `--inputs` to see what the check hashes. Outside a build tree,
+  such as in the main checkout, Ignite prints only the hub's record, since the
+  inputs, cache and gate's choice depend on the tree.
 
 - `ignite status` and `ignite doctor` print the machine's state and health. If
   `[hub] url` reaches the hub's read-only listener, every write is answered 405;

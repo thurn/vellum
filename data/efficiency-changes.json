@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite uses saved check names to answer ambiguous why queries and avoids building unrelated products during diagnosis.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Session fuzz tests print the first failing game before shrinking so an interrupted run no longer costs hours of replay to identify the failure.",
     "metric": "bead.agent-minutes",
     "expect": "down"

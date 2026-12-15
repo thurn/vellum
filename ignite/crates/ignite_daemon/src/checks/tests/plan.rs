@@ -409,6 +409,9 @@ fn check_runs_the_gate_and_answers_the_rest_from_the_cache() {
     );
 }
 
+#[path = "why.rs"]
+mod why;
+
 #[test]
 fn why_prints_the_record_and_the_inputs() {
     let world = seeded();

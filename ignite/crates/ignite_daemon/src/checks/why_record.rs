@@ -1,7 +1,7 @@
-//! The part of `ignite why` that reads only the hub's record of a check: its family, runs,
-//! failures, cost, state and fix outcomes. Outside a build tree, `ignite why` prints only this part, since
-//! listing the checks of a tree and hashing their inputs may build products, and reading a
-//! record must change nothing.
+//! Check discovery and history for `ignite why`. A family can require a build just to list
+//! its checks. Search the names we already have before asking for a fresh listing.
+
+use std::collections::BTreeSet;
 
 use ignite_core::ids::CheckName;
 use ignite_core::manifest::Kind;
@@ -9,8 +9,9 @@ use ignite_core::protocol::builds::{Counts, Repairs};
 use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::hub::{CheckFix, CheckState, CheckStats};
 
-use super::Checks;
 use super::verbs::{matches, render};
+use super::{Checks, OpenTree};
+use crate::server::Context;
 
 /// The lines that name a check, its family and its record.
 pub(super) fn head_lines(
@@ -150,7 +151,196 @@ fn removed_check(checks: &Checks, wanted: &str) -> Reply {
         }
         return Reply::text(Exit::Success, render(&lines));
     }
-    Reply::text(Exit::Usage, format!("the hub has no record of {wanted}"))
+    no_match(wanted)
+}
+
+pub(super) fn no_match(wanted: &str) -> Reply {
+    Reply::text(
+        Exit::Usage,
+        format!(
+            "no known check matches {wanted}. Use `ignite why <family>:<check>` to search that family in a build tree."
+        ),
+    )
+}
+
+pub(super) fn ambiguous<'a>(
+    wanted: &str,
+    found: impl ExactSizeIterator<Item = &'a CheckName>,
+) -> Reply {
+    let count = found.len();
+    let names: Vec<_> = found.take(5).map(CheckName::as_str).collect();
+    Reply::text(
+        Exit::Usage,
+        format!(
+            "{count} checks match {wanted}: {}. Use `ignite why <family>:<check>` with one full name.",
+            names.join(", ")
+        ),
+    )
+}
+
+/// A family takes precedence over a product of the same name. An unrecognized prefix
+/// can still be part of a substring, a glob or a Rust path such as `module::test`.
+fn scope<'a>(checks: &Checks, wanted: &'a str) -> Result<Option<&'a str>, Reply> {
+    let manifest = &checks.settings.manifest;
+    let prefix = wanted.split_once(':').map_or(wanted, |(name, _)| name);
+    if wanted.is_empty() || wanted.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err(no_match(wanted));
+    }
+    if manifest.families.contains_key(prefix) {
+        if checks.families().any(|(name, _)| name == prefix) {
+            return Ok(Some(prefix));
+        }
+        return Err(Reply::text(
+            Exit::Usage,
+            format!(
+                "this machine does not run the {prefix} family. Run `ignite why {prefix}:<check>` on a machine that does."
+            ),
+        ));
+    }
+    if manifest.products.contains_key(prefix) && !wanted.contains("::") {
+        let families = checks
+            .families()
+            .filter(|(_, family)| {
+                family
+                    .needs
+                    .iter()
+                    .chain(family.list_needs.iter().flatten())
+                    .any(|p| p == prefix)
+            })
+            .map(|(name, _)| name)
+            .collect::<Vec<_>>();
+        let hint = families.first().map_or_else(
+            || "Use `ignite why <family>:<check>`.".to_owned(),
+            |name| {
+                format!(
+                    "Used by {}. Try `ignite why {name}:<check>`.",
+                    families.join(", ")
+                )
+            },
+        );
+        return Err(Reply::text(
+            Exit::Usage,
+            format!("{prefix} is a build product. {hint}"),
+        ));
+    }
+    if crate::deploy::parse_handle(wanted).is_some()
+        || wanted.split_once('-').is_some_and(|(verb, id)| {
+            verb.len() == 1
+                && verb.as_bytes()[0].is_ascii_uppercase()
+                && !id.is_empty()
+                && id.bytes().all(|c| c.is_ascii_digit())
+        })
+    {
+        return Err(Reply::text(
+            Exit::Usage,
+            format!(
+                "{wanted} is an operation handle. Use `ignite wait {wanted}` to see its result."
+            ),
+        ));
+    }
+    Ok(None)
+}
+
+/// Only a qualified query explicitly asks for a fresh listing. For a bare search,
+/// prefer the tree's kept listing, then the latest local names, then the hub.
+/// A stale name can suggest a family but never supplies the tree's inputs.
+pub(super) fn discover<'a>(
+    checks: &'a Checks,
+    ctx: &Context,
+    tree: &OpenTree,
+    wanted: &'a str,
+) -> Result<Vec<&'a str>, Reply> {
+    let scope = scope(checks, wanted)?;
+    if let Some(name) = scope
+        && wanted.contains(':')
+    {
+        return Ok(vec![name]);
+    }
+    let all: Vec<_> = checks
+        .families()
+        .filter(|(name, _)| scope.is_none_or(|s| s == *name))
+        .collect();
+    let kept = checks.kept_listings(ctx, tree, &all);
+    let mut found = BTreeSet::new();
+    let mut unknown = Vec::new();
+    for &(name, _) in &all {
+        let listing = kept
+            .get(name)
+            .map(|(_, listing)| listing.clone())
+            .or_else(|| checks.latest_listing(name).map(Into::into));
+        if let Some(listing) = listing {
+            found.extend(
+                listing
+                    .checks
+                    .iter()
+                    .filter(|c| matches(wanted, c.check.as_str()))
+                    .map(|c| c.check.clone()),
+            );
+        } else {
+            unknown.push(name);
+        }
+    }
+    // A check may have been removed locally or added since the newest listing.
+    // Its record can still explain the query when no local names match.
+    if found.is_empty() {
+        unknown = all.iter().map(|(name, _)| *name).collect();
+    }
+    let records = super::sources::stats_of(checks.history.as_ref(), unknown.into_iter(), &[], None);
+    for record in records.into_values() {
+        found.extend(
+            record
+                .checks
+                .into_iter()
+                .map(|s| s.check)
+                .filter(|c| matches(wanted, c.as_str())),
+        );
+    }
+    if found.len() > 1 {
+        return Err(ambiguous(wanted, found.iter()));
+    }
+    if let Some(check) = found.first() {
+        return Ok(all
+            .into_iter()
+            .map(|(name, _)| name)
+            .filter(|name| *name == check.family())
+            .collect());
+    }
+    if let Some(name) = scope {
+        return Ok(vec![name]);
+    }
+    // A substring such as `it:case` or a glob such as `un*:case` can identify
+    // a family even before its first listing. A Rust path has no such prefix.
+    if let Some((prefix, rest)) = wanted.split_once(':')
+        && !rest.starts_with(':')
+        && !prefix.is_empty()
+    {
+        let mut candidates = all.iter().map(|(name, _)| *name).filter(|name| {
+            if prefix.contains(['*', '?']) {
+                matches(prefix, name)
+            } else {
+                name.ends_with(prefix)
+            }
+        });
+        match (candidates.next(), candidates.next()) {
+            (Some(one), None) => return Ok(vec![one]),
+            (None, _) => return Ok(Vec::new()),
+            _ => {}
+        }
+    }
+    // A new check can be absent from both inventories. Without a family,
+    // try only listings that need no build.
+    Ok(all
+        .into_iter()
+        .filter(|(name, family)| {
+            !kept.contains_key(*name)
+                && family
+                    .list_needs
+                    .as_ref()
+                    .unwrap_or(&family.needs)
+                    .is_empty()
+        })
+        .map(|(name, _)| name)
+        .collect())
 }
 
 /// `ignite why <check>` from outside any build tree: the record of the one check the hub knows
@@ -163,12 +353,17 @@ pub(super) fn outside_a_tree(checks: &Checks, wanted: &str, inputs: bool) -> Rep
             "ignite why --inputs reads a tree's inputs: run it in a build tree",
         );
     }
-    let families: Vec<&str> = match wanted.split_once(':') {
-        Some((family, _)) if checks.families().any(|(n, _)| n == family) => vec![family],
-        _ => checks.families().map(|(name, _)| name).collect(),
+    let families = match scope(checks, wanted) {
+        Ok(Some(name)) => vec![name],
+        Ok(None) => checks.families().map(|(name, _)| name).collect(),
+        Err(reply) => return reply,
     };
+    hub_record(checks, wanted, &families)
+}
+
+pub(super) fn hub_record(checks: &Checks, wanted: &str, families: &[&str]) -> Reply {
     let mut found: Vec<(String, CheckStats)> = Vec::new();
-    for family in families {
+    for &family in families {
         let Ok(reply) = checks.history.stats(family) else {
             continue;
         };
@@ -183,17 +378,7 @@ pub(super) fn outside_a_tree(checks: &Checks, wanted: &str, inputs: bool) -> Rep
         (Some(index), _) => found.swap_remove(index),
         (None, 1) => found.remove(0),
         (None, 0) => return removed_check(checks, wanted),
-        (None, count) => {
-            let names: Vec<&str> = found
-                .iter()
-                .take(5)
-                .map(|(_, s)| s.check.as_str())
-                .collect();
-            return Reply::text(
-                Exit::Usage,
-                format!("{count} checks match {wanted}: {}", names.join(", ")),
-            );
-        }
+        (None, _) => return ambiguous(wanted, found.iter().map(|(_, s)| &s.check)),
     };
     let mut lines = head_lines(checks, stats.check.as_str(), &family, Some(&stats));
     lines.push((
