@@ -115,9 +115,10 @@ instructions = 862_171_730
 # Lands speed-ups lowered it to 723,535,761. The agents' combo entries raised it to 876,587,347
 # (reason 1), Jarvis's count of the same commit: Jarvis and Multivac run the same guest and tools,
 # and their counts of one commit differed by 4,480 instructions. "Another target" among a spell's
-# targets raised it by Jarvis's 618,295 to 877,205,642 (reason 5).
+# targets raised it by Jarvis's 618,295 to 877,205,642 (reason 5). The recorded revision lowered
+# it to 866,925,222. Decayed and enlist added 45,287 instructions (reason 5).
 [profile.m-2c8c786b]
-revision = "d46921031bdb80c89514b7e3211462f4f76da9f0"
+revision = "fd023bef345807f17ff9ed9b0a9f36add9755655"
 fixture = "lucca-champion-decisions/v1"
 
 [profile.m-2c8c786b.runtime]
@@ -129,4 +130,4 @@ rustc = "rustc 1.98.1 (48a229cea 2026-09-01)"
 gungraun = "gungraun-runner 0.20.0"
 
 [profile.m-2c8c786b.limits]
-instructions = 877_205_642
+instructions = 866_970_509
