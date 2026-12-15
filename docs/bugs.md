@@ -22,6 +22,38 @@ fixed in the same session. Newest first.
   `vellum_rules_tests/tests/all/combat/attack_cost.rs` and the `combat` family
   in `shared_games_of_every_family`.
 
+- **Casting a convoke spell in a game with a target-priced tax could produce an
+  empty target decision.** In `fuzz_games_keep_the_invariants`, Player 1 cast
+  Stoke the Flames using three lands and a red creature for convoke in a game
+  whose libraries included Icefall Regent. Because `targets::costs::priced` was
+  true, `targets::costs::affordable` filtered every target through
+  `mana::payable_without_outlets`, which ignores convoke, delve, Phyrexian life
+  and mana outlets, and ran even when the target did not increase the spell's
+  cost. All targets were dropped and `debug_assert!(!d.is_empty())` fired.
+  `affordable` now keeps any target with `raise <= 0` and checks increased costs
+  through `Payability::covers`. Prevention: the non-empty decision invariant in
+  `fuzz_games_keep_the_invariants`.
+
+- **Starting an emerge cast with a priced self-sacrificing mana artifact led to
+  an empty decision.** In a shrinking fuzz game, Player 1 began casting
+  Crabomination for its emerge from artifact cost with Chromatic Star on the
+  battlefield, and the emerge sacrifice choice (`casting::reduced::decision`)
+  returned no candidates, hitting `debug_assert!(!d.is_empty())` in
+  `vellum_rules/src/engine.rs`. When checking whether an emerge or harmonize
+  cast was payable (`casting::legal::reduced_cost::refused`), the fallback path
+  for games with priced, rich, or restricted mana (`pays_fallback`) did not
+  exclude the candidate permanent (`kept`), so it counted Chromatic Star's
+  priced mana ability (`{1}, {T}, Sacrifice: Add one mana of any color`) as able
+  to pay for the spell even though Star also had to stay on the battlefield to
+  be sacrificed for emerge. Once the spell was on the stack, `reduced::choices`
+  excluded `kept` and found no payable candidate. `reduced_cost::refused` now
+  checks reduced-cost payability through `Funds::pays_for` with `kept` excluded
+  (and threads `kept` into `whole_cost_payable` and `PermanentCost` as well).
+  Prevention:
+  `a_priced_self_sacrificing_mana_artifact_is_not_spent_on_its_own_emerge` in
+  `vellum_rules_tests/tests/all/sacrifice_costs.rs`, alongside the non-empty
+  decision invariant in `fuzz_games_keep_the_invariants`.
+
 - **`Amount::Power(Objects::This)` and `Amount::Toughness(Objects::This)`
   returned 0 after the source left the battlefield.** In
   `vellum_rules/src/interpret/scene/amounts.rs`, `Amount::Power` and

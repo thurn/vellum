@@ -187,15 +187,47 @@ static MARTYR: CardDef = CardDef {
     }],
 };
 
+/// {1} Artifact. "{1}, {T}, Sacrifice this artifact: Add one mana of any color."
+/// Like Chromatic Star, its mana ability is priced and sacrifices itself.
+static STAR: CardDef = CardDef {
+    name: "Test Star",
+    shape: vellum_card::definition::Shape::Single,
+    tokens: &[],
+    faces: &[Face {
+        cost: ManaCost::generic(1),
+        types: Types::ARTIFACT,
+        abilities: &[Ability::mana(
+            vellum_card::Cost::of(ManaCost::generic(1), &[CostPart::TAP, CostPart::SACRIFICE]),
+            ManaSet::any_color(1),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+};
+
+/// Land. "{T}: Add {R}."
+static MOUNTAIN: CardDef = CardDef {
+    name: "Test Mountain",
+    shape: vellum_card::definition::Shape::Single,
+    tokens: &[],
+    faces: &[Face {
+        types: Types::LAND,
+        abilities: &[Ability::tap_for_mana(ManaSet::one(ManaColor::Red))],
+        ..Face::EMPTY
+    }],
+};
+
 static CARDS: CardTable = CardTable::new(&[
-    &ISLAND, &CRYPT, &TREASURE, &ELF, &BEAR, &WISH, &MEND, &HULK, &SPAWN, &ROCK, &BAUBLE, &CHARM,
-    &MARTYR, &COUNTER, &MANY,
+    &ISLAND, &MOUNTAIN, &CRYPT, &TREASURE, &STAR, &ELF, &BEAR, &WISH, &MEND, &HULK, &SPAWN, &ROCK,
+    &BAUBLE, &CHARM, &MARTYR, &COUNTER, &MANY,
 ]);
 
 const DECK: &Decklist = &[
-    (16, "Test Island"),
+    (12, "Test Island"),
+    (4, "Test Mountain"),
     (2, "Test Crypt"),
     (2, "Test Treasure"),
+    (2, "Test Star"),
     (2, "Test Elf"),
     (2, "Test Bear"),
     (2, "Test Bargain Wish"),
@@ -545,6 +577,50 @@ fn a_permanent_whose_mana_ability_sacrifices_it_is_not_spent_on_its_own_emerge()
         [0; 6],
         "no treasure mana"
     );
+    assert_eq!(g.s.object(hulk).zone(), Zone::Stack);
+}
+
+#[test]
+fn a_priced_self_sacrificing_mana_artifact_is_not_spent_on_its_own_emerge() {
+    // Three Mountains and a 1-MV Star ({1}, {T}, Sacrifice: Add one mana of any color):
+    // sacrificing Star for emerge reduces {3}{U} to {2}{U}, which three Mountains can pay only
+    // by also sacrificing Star for {U}. The emerge cast must not be offered.
+    let mut g = game(Payment::KeepMostPayable);
+    for _ in 0..3 {
+        g.give(g.me, MOUNTAIN.name, Zone::Battlefield);
+    }
+    g.give(g.me, STAR.name, Zone::Battlefield);
+    let hulk = g.give(g.me, HULK.name, Zone::Hand);
+    assert!(
+        index_of(&g.current(), cast_with(hulk, FIRST)).is_none(),
+        "three mountains cannot pay {{2}}{{U}} without sacrificing the star for mana"
+    );
+
+    // With an Island and two Mountains, {2}{U} is payable without the Star's mana ability.
+    let mut g = game(Payment::KeepMostPayable);
+    g.give(g.me, ISLAND.name, Zone::Battlefield);
+    for _ in 0..2 {
+        g.give(g.me, MOUNTAIN.name, Zone::Battlefield);
+    }
+    let star = g.give(g.me, STAR.name, Zone::Battlefield);
+    let hulk = g.give(g.me, HULK.name, Zone::Hand);
+    g.pick(cast_with(hulk, FIRST));
+    assert_eq!(g.s.object(star).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(hulk).zone(), Zone::Stack);
+
+    // With four Mountains, a 0-MV Bauble and a Star, sacrificing Bauble leaves {3}{U}, which
+    // Star filters with one Mountain while three Mountains pay {3}; sacrificing Star would
+    // leave {2}{U} with no blue source. Only Bauble is a completable emerge sacrifice.
+    let mut g = game(Payment::KeepMostPayable);
+    for _ in 0..4 {
+        g.give(g.me, MOUNTAIN.name, Zone::Battlefield);
+    }
+    let bauble = g.give(g.me, BAUBLE.name, Zone::Battlefield);
+    let star = g.give(g.me, STAR.name, Zone::Battlefield);
+    let hulk = g.give(g.me, HULK.name, Zone::Hand);
+    g.pick(cast_with(hulk, FIRST));
+    assert_eq!(g.s.object(bauble).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(star).zone(), Zone::Graveyard);
     assert_eq!(g.s.object(hulk).zone(), Zone::Stack);
 }
 

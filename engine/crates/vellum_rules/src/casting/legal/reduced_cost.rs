@@ -13,13 +13,57 @@ use crate::decision::Refusal;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
+use vellum_kernel::layout::PaymentCost;
 
 use super::super::costs::fit_cost;
 use super::super::mana_payment;
 use super::super::reduced::{self, Reduced};
 use super::super::targets::{Itself, targetable};
-use super::Situation;
-use super::payment::pays_fallback;
+use super::payment::pays_without_spending_mana;
+use super::{Funds, OBJECT_PAYMENT_KEYWORDS, Situation, convoke, delve, mana};
+
+/// Whether the caster can pay `cost` (with base `reduced_base` before spell cost changes)
+/// without spending any permanent in `kept`: via plain, restricted, or rich/priced mana
+/// (`Funds::pays_for`), object-paying keywords, or Phyrexian life.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn pays_reduced<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    funds: &Funds<L>,
+    (slot, face_index, face, costs): (L::Slot, FaceIx, &'static Face, Castings),
+    reduced_base: ManaCost<u64>,
+    cost: PaymentCost<L>,
+    x: u64,
+    kept: Bitboard<L::Slot>,
+    paying: mana::Paying<L>,
+) -> bool {
+    let pays_cost = |cost: PaymentCost<L>| {
+        funds.pays_for(s, t, cost, kept, paying)
+            || (t.can(Capability::PaysWithObjects)
+                && face.keywords.intersects(OBJECT_PAYMENT_KEYWORDS)
+                && ((delve::delves(face)
+                    && delve::delve_pays(s, t, funds, now.player, slot, face_index, costs, cost))
+                    || convoke::part_of(face).is_some_and(|index| {
+                        convoke::convoke_pays(
+                            s, t, funds, now.player, slot, face_index, index, cost,
+                        )
+                    })))
+    };
+    if pays_cost(cost) {
+        return true;
+    }
+    if t.can(Capability::Phyrexian) && cost.phyrexian() > 0 {
+        return (1..=mana::life_symbols(s, t, now.player, cost.phyrexian())).any(|life| {
+            now.apply_spell_cost(s, t, slot, face, x, reduced_base.paying_life(life))
+                .and_then(fit_cost::<L>)
+                .is_ok_and(pays_cost)
+        });
+    }
+    false
+}
 
 /// Why the card in `slot` can't be cast as `face` for its emerge or harmonize cost `chosen`,
 /// whose part takes the permanent to sacrifice or tap, with the total cost `base` before that
@@ -41,29 +85,45 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     chosen: Reduced,
 ) -> Option<Refusal<L>> {
     let player = now.player;
-    let tries = |by, kept: Bitboard<L::Slot>| {
-        let cost = now.apply_spell_cost(s, t, slot, face, x, reduced::reduce(base, by));
+    let paying = mana::Paying::casting(s, t, slot, face_index);
+    let no_mana = t.can(Capability::CantSpendMana) && face.cant_spend_mana();
+    let tries = |by, mut kept: Bitboard<L::Slot>| {
+        let reduced_base = reduced::reduce(base, by);
+        let cost = now.apply_spell_cost(s, t, slot, face, x, reduced_base);
         let Ok(cost) = cost.and_then(fit_cost::<L>) else {
             now.probe.mark_incomplete();
             return Some(Refusal::Mana);
         };
-        let Some(funds) = now.funds(s, t) else {
-            return Some(Refusal::Mana);
+        let pays = if no_mana {
+            pays_without_spending_mana(
+                s, t, now, slot, face_index, face, costs, cost, increase, false, x,
+            )
+        } else {
+            let Some(funds) = now.funds(s, t) else {
+                return Some(Refusal::Mana);
+            };
+            if t.can(Capability::HandMana) && funds.has_source(slot) {
+                kept.insert(slot);
+            }
+            pays_reduced(
+                s,
+                t,
+                now,
+                funds,
+                (slot, face_index, face, costs),
+                reduced_base,
+                cost,
+                x,
+                kept,
+                paying,
+            )
         };
-        let pays = funds.pays(s, t, cost, kept)
-            || (t.can_any([
-                Capability::RemembersMana,
-                Capability::PricedMana,
-                Capability::ManaChanges,
-                Capability::PaysWithObjects,
-                Capability::Phyrexian,
-            ]) && pays_fallback(
-                s, t, now, funds, cost, player, slot, face_index, face, costs, increase, false, x,
-            ));
         if !pays {
             return Some(Refusal::Mana);
         }
-        match mana_payment::whole_cost_payable(s, t, player, slot, face_index, face, costs, cost) {
+        match mana_payment::whole_cost_payable(
+            s, t, player, slot, face_index, face, costs, cost, kept,
+        ) {
             Ok(true) => None,
             Ok(false) => Some(Refusal::Cost),
             Err(_) => {

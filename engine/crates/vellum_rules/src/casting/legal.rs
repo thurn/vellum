@@ -254,7 +254,17 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         }
         // CR 601.2h: the player pays the total cost, including any parts funded by earlier parts.
         let payable = if t.can(Capability::MovesPermanentToCast) {
-            mana_payment::whole_cost_payable(s, t, player, slot, face_index, face, costs, cost)
+            mana_payment::whole_cost_payable(
+                s,
+                t,
+                player,
+                slot,
+                face_index,
+                face,
+                costs,
+                cost,
+                Bitboard::EMPTY,
+            )
         } else {
             parts::spell_payable(s, t, player, slot, face, costs)
         };

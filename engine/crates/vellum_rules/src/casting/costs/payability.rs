@@ -60,7 +60,7 @@ impl<L: Layout> Payability<L> {
             return convoke::entry_pays(s, t, c, cost);
         }
         let available = match &self.other {
-            Some(other) => other.payable(s, t, cost, self.paying)?,
+            Some(other) => other.payable(s, t, cost, self.exclude, self.paying)?,
             None => match ActivationPayment::of_entry(s, t, entry, cost) {
                 Some(payment) => payment.payable(s, t, cost)?,
                 None => mana::payable(s, t, c.player, cost, self.exclude, self.paying)?,

@@ -76,9 +76,17 @@ impl<L: Layout> PermanentCost<L> {
         s: &State<L>,
         t: &GameTable,
         mana: PaymentCost<L>,
+        exclude: Bitboard<L::Slot>,
         paying: Paying<L>,
     ) -> Result<bool, Full> {
-        self.payable_within(s, t, mana, paying, outlets::most_activations::<L>(mana))
+        self.payable_within(
+            s,
+            t,
+            mana,
+            exclude,
+            paying,
+            outlets::most_activations::<L>(mana),
+        )
     }
 
     /// [`Self::payable`] with at most `activations` outlet activations before the payment.
@@ -87,6 +95,7 @@ impl<L: Layout> PermanentCost<L> {
         s: &State<L>,
         t: &GameTable,
         mana: PaymentCost<L>,
+        exclude: Bitboard<L::Slot>,
         paying: Paying<L>,
         activations: u64,
     ) -> Result<bool, Full> {
@@ -97,7 +106,7 @@ impl<L: Layout> PermanentCost<L> {
             return Ok(true);
         }
         if !self
-            .plans(s, t, &mut Sink::off(), mana, true, paying)?
+            .plans(s, t, &mut Sink::off(), mana, exclude, true, paying)?
             .is_empty()
         {
             return Ok(true);
@@ -110,20 +119,12 @@ impl<L: Layout> PermanentCost<L> {
         // nothing here can say yes.
         if activations > 0
             && outlets::offered(s, t, self.player)
-            && mana::payable(s, t, self.player, mana, Bitboard::EMPTY, paying)?
+            && mana::payable(s, t, self.player, mana, exclude, paying)?
         {
             let keeps = |after: &State<L>, cost| {
-                self.payable_within(after, t, cost, paying, activations - 1)
+                self.payable_within(after, t, cost, exclude, paying, activations - 1)
             };
-            return outlets::payable_through(
-                s,
-                t,
-                self.player,
-                mana,
-                Bitboard::EMPTY,
-                paying,
-                &keeps,
-            );
+            return outlets::payable_through(s, t, self.player, mana, exclude, paying, &keeps);
         }
         Ok(false)
     }
@@ -132,12 +133,14 @@ impl<L: Layout> PermanentCost<L> {
         parts::spell_payable(s, t, self.player, self.slot, self.face, self.costs)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn plans(
         &self,
         s: &State<L>,
         t: &GameTable,
         sink: &mut Sink<L>,
         cost: PaymentCost<L>,
+        exclude: Bitboard<L::Slot>,
         greedy: bool,
         paying: Paying<L>,
     ) -> Result<Plans<L>, Full> {
@@ -147,7 +150,7 @@ impl<L: Layout> PermanentCost<L> {
             sink,
             self.player,
             cost,
-            Bitboard::EMPTY,
+            exclude,
             greedy,
             paying,
             |sources, plan| {
@@ -185,9 +188,10 @@ pub(super) fn whole_cost_payable<L: Layout>(
     face: &'static Face,
     costs: Castings,
     mana: PaymentCost<L>,
+    exclude: Bitboard<L::Slot>,
 ) -> Result<bool, Full> {
     match PermanentCost::of(player, slot, face, costs) {
-        Some(other) => other.payable(s, t, mana, Paying::casting(s, t, slot, face_index)),
+        Some(other) => other.payable(s, t, mana, exclude, Paying::casting(s, t, slot, face_index)),
         None => parts::spell_payable(s, t, player, slot, face, costs),
     }
 }
@@ -208,15 +212,16 @@ pub(super) fn plans<L: Layout>(
         return payment.plans(s, t, sink, cost, greedy);
     }
     let paying = Paying::entry(s, t, entry);
+    let exclude = spent_by_entry(s, t, entry);
     match PermanentCost::of_entry(t, entry) {
-        Some(other) => other.plans(s, t, sink, *cost, greedy, paying),
+        Some(other) => other.plans(s, t, sink, *cost, exclude, greedy, paying),
         None => mana::plans(
             s,
             t,
             sink,
             entry.controller(),
             *cost,
-            spent_by_entry(s, t, entry),
+            exclude,
             greedy,
             paying,
         ),
@@ -315,7 +320,7 @@ pub(super) fn options<L: Layout>(
             crate::continuous::layers::refresh(&mut after, t, &mut sink)?;
             Ok(rest)
         })?;
-        if other.payable(&after, t, rest, paying)? {
+        if other.payable(&after, t, rest, exclude, paying)? {
             allowed.push(option)?;
         }
     }

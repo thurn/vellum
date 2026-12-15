@@ -52,15 +52,17 @@ pub(super) fn affordable<L: Layout>(
     let chosen = Queue::as_slice(&entry.targets);
     let now = target_raise(s, t, c.player, face, x, chosen)?;
     let cost = super::super::costs::total_cost(s, t, entry, c)?;
-    let paying = crate::mana::Paying::entry(s, t, entry);
-    let exclude = super::super::costs::spent_by_entry(s, t, entry);
+    let payability = super::super::costs::Payability::of(s, t, entry);
     let pays = |target: Target<L>| -> Result<bool, Full> {
         let mut with: L::Queue<Target<L>, { crate::state::TARGETS }> = entry.targets.clone();
         with.push(target)?;
         let raise = target_raise(s, t, c.player, face, x, Queue::as_slice(&with))? - now;
+        if raise <= 0 {
+            return Ok(true);
+        }
         let mut raised = cost;
         raised.generic = add(raised.generic, raise);
-        crate::mana::payable_without_outlets(s, t, c.player, raised, exclude, paying)
+        payability.covers(s, t, c, entry, raised)
     };
     let mut objects = Bitboard::EMPTY;
     for slot in set.objects.sorted(|slot| slot) {

@@ -78,13 +78,13 @@ fn casting_keeps<L: Layout>(
     move |after, cost| {
         let entry = top(after);
         let paying = Paying::entry(after, t, entry);
+        let spent = spent_by_entry(after, t, entry);
         if let Some(other) = PermanentCost::of_entry(t, entry) {
-            return other.payable(after, t, cost, paying);
+            return other.payable(after, t, cost, spent, paying);
         }
         if let Some(payment) = ActivationPayment::of_entry(after, t, entry, cost) {
             return payment.payable(after, t, cost);
         }
-        let spent = spent_by_entry(after, t, entry);
         mana::payable(after, t, entry.controller(), cost, spent, paying)
     }
 }
