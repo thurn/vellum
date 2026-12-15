@@ -11,6 +11,7 @@ mod ladder;
 mod multiplayer;
 mod playground;
 mod playground_history;
+mod prove;
 mod review;
 mod screen;
 mod script_check;
