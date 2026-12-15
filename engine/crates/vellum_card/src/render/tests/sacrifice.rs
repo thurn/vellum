@@ -3,8 +3,62 @@
 
 use super::{one_face, render};
 use crate::prelude::{
-    Ability, CardDef, Face, Filter, Players, Types, defending_player, sacrifice_chosen,
+    Ability, CardDef, Effect, Face, Filter, Players, TargetSpec, Types, defending_player, discard,
+    draw, gain_life, lose_life, sacrifice_chosen, sequence, target_player, when_enters,
+    whenever_attacks, you,
 };
+
+#[test]
+fn a_paired_trigger_joins_instructions_for_each_subject() {
+    static INSTRUCTIONS: Effect = sequence(&[
+        sacrifice_chosen(
+            target_player(),
+            Filter::Types(Types::CREATURE.union(Types::PLANESWALKER)),
+            1,
+        ),
+        discard(target_player(), 1),
+        lose_life(target_player(), 3),
+        draw(you(), 1),
+        gain_life(you(), 3),
+    ]);
+    static OPPONENT: TargetSpec = TargetSpec::opponent();
+    static CARD: CardDef = one_face(
+        "Test Paired Trigger",
+        &[Face::EMPTY.types(Types::CREATURE).abilities(&[
+            when_enters(&INSTRUCTIONS).target(&OPPONENT),
+            whenever_attacks(&INSTRUCTIONS)
+                .target(&OPPONENT)
+                .in_paragraph_before(),
+        ])],
+    );
+    assert_eq!(
+        render(&CARD),
+        "Whenever this creature enters or attacks, target opponent sacrifices a creature or \
+         planeswalker of their choice, discards a card, and loses 3 life. You draw a card and gain 3 life."
+    );
+}
+
+#[test]
+fn instructions_for_different_players_keep_their_subjects() {
+    use crate::SpecIx;
+    use crate::render::render_ability;
+
+    const SECOND: Players = Players::Target(SpecIx::new(1));
+    static TARGETS: [TargetSpec; 2] = [TargetSpec::opponent(), TargetSpec::player()];
+    static INSTRUCTIONS: Effect = sequence(&[
+        sacrifice_chosen(target_player(), Filter::Types(Types::CREATURE), 1),
+        discard(SECOND, 1),
+        lose_life(SECOND, 3),
+        draw(you(), 1),
+        gain_life(Players::EachOpponent, 3),
+    ]);
+    let ability = Ability::spell().targeting(&TARGETS).effect(&INSTRUCTIONS);
+    assert_eq!(
+        render_ability(&ability),
+        "Target opponent sacrifices a creature of their choice. Target player discards a card. \
+         That player loses 3 life. Draw a card. Each opponent gains 3 life."
+    );
+}
 
 /// Barter in Blood: "Each player sacrifices two creatures of their choice."
 #[test]

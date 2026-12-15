@@ -397,8 +397,8 @@ impl Ctx {
         })]
     }
 
-    /// Each instruction's clauses in turn, two that Oracle text joins with ", then" joined
-    /// so: "draw a card, then discard a card".
+    /// Each instruction's clauses in turn, with adjacent instructions joined where Oracle
+    /// text puts them in one sentence.
     pub(super) fn sequence(&mut self, effects: &[Effect]) -> Vec<String> {
         if let Some(clauses) = Self::choose_exiled_to_play(effects) {
             return clauses;
@@ -434,19 +434,20 @@ impl Ctx {
         let mut clauses: Vec<String> = Vec::new();
         clauses.extend(self.choose_unmentioned_target(effects));
         let mut previous: Option<&Effect> = None;
-        let mut effects = effects.iter().peekable();
-        while let Some(effect) = effects.next() {
-            if let Some(clause) = effects.peek().and_then(|&next| {
-                self.hidden_put(effect, next)
-                    .or_else(|| self.chosen_put(previous, effect, next))
-                    .or_else(|| self.chosen_hand_from_among(previous, effect, next))
-                    .or_else(|| self.chosen_exile(effect, next))
-                    .or_else(|| self.chosen_return_to_hand(effect, next))
-                    .or_else(|| self.chosen_at_random(effect, next))
-                    .or_else(|| self.revealed_hand_discard_all(effect, next))
-                    .or_else(|| self.grant_hexproof_together(effect, next))
-            }) {
-                effects.next();
+        let mut remaining = effects;
+        while let [effect, rest @ ..] = remaining {
+            if let Some((clause, count)) = self.join_player_instructions(remaining) {
+                let (joined, rest) = remaining.split_at(count);
+                clauses.push(clause);
+                previous = joined.last();
+                remaining = rest;
+                continue;
+            }
+            remaining = rest;
+            if let [next, rest @ ..] = remaining
+                && let Some(clause) = self.join_pair(previous, effect, next)
+            {
+                remaining = rest;
                 let then = previous.is_some_and(|before| joined_by_then(before, effect));
                 push_joined(&mut clauses, clause, then);
                 previous = None;
@@ -497,6 +498,23 @@ impl Ctx {
             previous = Some(effect);
         }
         clauses
+    }
+
+    /// Renders two adjacent instructions when their combined wording depends on both.
+    fn join_pair(
+        &mut self,
+        previous: Option<&Effect>,
+        effect: &Effect,
+        next: &Effect,
+    ) -> Option<String> {
+        self.hidden_put(effect, next)
+            .or_else(|| self.chosen_put(previous, effect, next))
+            .or_else(|| self.chosen_hand_from_among(previous, effect, next))
+            .or_else(|| self.chosen_exile(effect, next))
+            .or_else(|| self.chosen_return_to_hand(effect, next))
+            .or_else(|| self.chosen_at_random(effect, next))
+            .or_else(|| self.revealed_hand_discard_all(effect, next))
+            .or_else(|| self.grant_hexproof_together(effect, next))
     }
 
     /// Render an instruction whose wording can depend on the preceding instruction.

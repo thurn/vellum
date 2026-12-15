@@ -1,11 +1,61 @@
 //! Which instructions Oracle text joins into one sentence: with ", then" or with "and".
 
 use super::Ctx;
+use super::clauses::subject_of;
+use super::words::list;
 use crate::effect::{Amount, Arrival, Effect, Objects, Players};
 use crate::{Duration, Governed, RuleChange, When};
 use crate::{Keywords, Modification, SpecIx, TargetSpec};
 
 impl Ctx {
+    /// Joins a target player's sacrifice, discard and life loss, or the controller's draw
+    /// and life gain. The first instruction names the subject for the whole sentence.
+    pub(super) fn join_player_instructions(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<(String, usize)> {
+        if self.may {
+            return None;
+        }
+        let (first, rest) = match effects {
+            [
+                sacrifice @ Effect::SacrificeChosen {
+                    player: Players::Target(_),
+                    ..
+                },
+                discard @ Effect::Discard { .. },
+                lose @ Effect::LoseLife { .. },
+                ..,
+            ] if subject_of(sacrifice) == subject_of(discard)
+                && subject_of(sacrifice) == subject_of(lose) =>
+            {
+                (sacrifice, &effects[1..3])
+            }
+            [
+                draw @ Effect::Draw {
+                    player: Players::You,
+                    ..
+                },
+                Effect::GainLife {
+                    player: Players::You,
+                    ..
+                },
+                ..,
+            ] => (draw, &effects[1..2]),
+            _ => return None,
+        };
+        let state_you = self.state_you;
+        self.state_you = true;
+        let mut parts = self.effect(first);
+        self.state_you = false;
+        for effect in rest {
+            self.continued = true;
+            parts.extend(self.effect(effect));
+        }
+        self.state_you = state_you;
+        Some((list(&parts, "and"), 1 + rest.len()))
+    }
+
     /// Joins a control change, untap and haste grant for one target creature.
     pub(super) fn control_and_haste(&mut self, effects: &[Effect]) -> Option<String> {
         let [
