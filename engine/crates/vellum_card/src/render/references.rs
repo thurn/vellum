@@ -679,6 +679,16 @@ impl Ctx {
                 counted(n, singular, plural),
                 self.objects_possessive(*objects)
             ),
+            Amount::Half {
+                of: Amount::X,
+                round_up,
+            } => {
+                let direction = if round_up { "up" } else { "down" };
+                format!(
+                    "half {} {plural}, rounded {direction}",
+                    self.amount(Amount::X)
+                )
+            }
             other @ (Amount::Times(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }

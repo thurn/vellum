@@ -254,6 +254,25 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
     )
 }
 
+/// Whether Oracle starts a new sentence with "Then", as with a draw for half the X counters
+/// the preceding instruction put on a permanent.
+pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool {
+    matches!(
+        (before, after),
+        (_, Effect::Amass { .. } | Effect::Shuffle { .. })
+            | (
+                Effect::AddCounters {
+                    count: Amount::X,
+                    ..
+                },
+                Effect::Draw {
+                    count: Amount::Half { of: Amount::X, .. },
+                    ..
+                }
+            )
+    )
+}
+
 /// Whether Oracle text joins two instructions with "and": a player losing life and you
 /// gaining it, one player gaining life and getting counters, creating tokens and exiling cards,
 /// or putting counters on something and drawing a card (Yawgmoth, Thran Physician).
@@ -311,7 +330,8 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect) -> bool {
                 player: Players::You
             }
         ) | (
-            // "Put a -1/-1 counter on up to one target creature and draw a card".
+            // "Put a -1/-1 counter on up to one target creature and draw a card" or
+            // "put a +1/+1 counter on this creature and draw a card".
             Effect::AddCounters {
                 objects: Objects::Target(_),
                 ..
@@ -319,6 +339,16 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect) -> bool {
             Effect::Draw {
                 player: Players::You,
                 ..
+            }
+        ) | (
+            Effect::AddCounters {
+                objects: Objects::This,
+                count: Amount::Fixed(1),
+                ..
+            },
+            Effect::Draw {
+                player: Players::You,
+                count: Amount::Fixed(1),
             }
         ) | (
             // "You gain 3 life and draw a card", "you gain 1 life and scry 1".

@@ -4,7 +4,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use super::joins::{joined_by_and, joined_by_then};
+use super::joins::{joined_by_and, joined_by_then, starts_sentence_with_then};
 use super::words::{colors, list};
 use crate::effect::{Amount, Condition, Effect, Objects, Players, Regeneration};
 use crate::filter::Filter;
@@ -487,9 +487,8 @@ impl Ctx {
                 last.push_str(" and ");
                 last.push_str(&more.remove(0));
             }
-            let after_another_instruction = previous.is_some()
-                && matches!(effect, Effect::Amass { .. } | Effect::Shuffle { .. });
-            if (then_unless || after_another_instruction)
+            if (then_unless
+                || previous.is_some_and(|before| starts_sentence_with_then(before, effect)))
                 && let Some(first) = more.first_mut()
             {
                 *first = format!("then {first}");
