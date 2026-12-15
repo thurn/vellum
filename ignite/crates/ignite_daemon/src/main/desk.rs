@@ -520,6 +520,10 @@ impl Host for DaemonHost {
         }))
     }
 
+    fn holds_claim(&self, session: &SessionId, ticket: &TicketId) -> bool {
+        self.claims.holds_claim(session, ticket)
+    }
+
     fn command(&self, session: &SessionId) -> Option<SessionCommand> {
         let command = self.server()?.current_command(session)?;
         let text = match &command.arg {

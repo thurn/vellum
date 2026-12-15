@@ -187,7 +187,7 @@ impl CliDaemon {
         let ticket_held = slot
             .ticket
             .as_ref()
-            .is_some_and(|ticket| self.host.holders().get(&session) == Some(ticket));
+            .is_some_and(|ticket| self.host.holds_claim(&session, ticket));
         let waiting = self.database(|conn| store::undelivered(conn, session.as_str()))?;
         // `ignite tell --now` ends the running turn on purpose, so that end says nothing about
         // whether the worker is stuck.
@@ -414,7 +414,7 @@ impl CliDaemon {
         let (Some(session), Some(ticket)) = (&slot.session, &slot.ticket) else {
             return Ok(());
         };
-        if self.host.holders().get(session) == Some(ticket) {
+        if self.host.holds_claim(session, ticket) {
             return Ok(());
         }
         self.retire_slot(row, session)

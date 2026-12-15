@@ -36,6 +36,44 @@ fn claim_with_unfinished_work(rig: &Rig, session: &SessionId) {
 }
 
 #[test]
+fn cli_e2e_a_released_ticket_frees_its_slot_while_the_tree_reset_is_pending() {
+    let rig = Rig::new("release-before-reset");
+    let session = rig.begin();
+    rig.wait_turn(&session, 1);
+    claim_with_unfinished_work(&rig, &session);
+    let ticket = TicketId::new(TICKET).unwrap();
+    {
+        let claims = lock(&rig.host.claims);
+        let world = claims.as_ref().unwrap();
+        *lock(&world.trees.reset_fails) = true;
+        world
+            .claims
+            .release_session(
+                &world.ctx,
+                &session,
+                &ticket,
+                "done",
+                ReleaseCause::TakenBack,
+            )
+            .unwrap();
+        assert!(lock(&world.trees.resets).is_empty());
+    }
+    // The lease survives until the claims loop can reset the tree.
+    assert_eq!(rig.host.holders().get(&session), Some(&ticket));
+    rig.daemon.step().unwrap();
+    assert_eq!(rig.daemon.check(&session), SessionCheck::Gone);
+    assert_eq!(rig.invocations(), 1);
+
+    let claims = lock(&rig.host.claims);
+    let world = claims.as_ref().unwrap();
+    *lock(&world.trees.reset_fails) = false;
+    world.claims.tick(&world.ctx);
+    assert_eq!(lock(&world.trees.resets).len(), 1);
+    assert_eq!(lock(&world.desk.releases).len(), 1);
+    assert_eq!(lock(&world.trees.saved)[&ticket], ["unfinished.rs"]);
+}
+
+#[test]
 fn cli_e2e_a_turn_that_reports_success_but_stays_alive_releases_and_saves_its_ticket() {
     let rig = Rig::new("result-with-live-child");
     rig.script(1, &[Init, Done, Shell]);

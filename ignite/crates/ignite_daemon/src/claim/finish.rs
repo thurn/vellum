@@ -82,6 +82,16 @@ pub struct HeldInfo {
 }
 
 impl Claims {
+    /// A release drops the claim before resetting the tree. A landing frees the tree
+    /// directly, so refresh the claims before deciding whether to resume a CLI worker.
+    pub(crate) fn holds_claim(&self, session: &SessionId, ticket: &TicketId) -> bool {
+        self.forget_released();
+        lock(&self.state)
+            .held
+            .values()
+            .any(|held| &held.session == session && &held.ticket == ticket)
+    }
+
     /// Snapshot of the ticket and tree held by `session`, if any.
     pub fn held_for_session(&self, session: &SessionId) -> Option<HeldInfo> {
         let state = lock(&self.state);

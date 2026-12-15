@@ -139,6 +139,11 @@ pub trait Host: Send + Sync {
     fn holders(&self) -> BTreeMap<SessionId, TicketId> {
         self.ticket_holders().into_iter().collect()
     }
+    /// Whether a CLI turn can still act on this claim. A tree lease can outlast a
+    /// successful release while the daemon retries the reset.
+    fn holds_claim(&self, session: &SessionId, ticket: &TicketId) -> bool {
+        self.holders().get(session) == Some(ticket)
+    }
     fn command(&self, session: &SessionId) -> Option<SessionCommand>;
     /// When a session that holds a ticket tree last ran a command, from a clock that is saved
     /// across daemon restarts. [`Host::command`] comes from memory, so it knows nothing of a

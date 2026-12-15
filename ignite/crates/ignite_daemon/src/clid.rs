@@ -535,7 +535,7 @@ impl CliDaemon {
                 if slot
                     .ticket
                     .as_ref()
-                    .is_some_and(|ticket| self.host.holders().get(&session) != Some(ticket))
+                    .is_some_and(|ticket| !self.host.holds_claim(&session, ticket))
                 {
                     return self.retire_slot(row, &session);
                 }

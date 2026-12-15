@@ -132,6 +132,12 @@ impl Host for E2eHost {
     fn ticket_holders(&self) -> Vec<(SessionId, TicketId)> {
         lock(&self.holders).clone().into_iter().collect()
     }
+    fn holds_claim(&self, session: &SessionId, ticket: &TicketId) -> bool {
+        match lock(&self.claims).as_ref() {
+            Some(world) => world.claims.holds_claim(session, ticket),
+            None => self.holders().get(session) == Some(ticket),
+        }
+    }
     fn stop_ticket_work(&self, _session: &SessionId, _ticket: &TicketId) -> Result<()> {
         Ok(())
     }

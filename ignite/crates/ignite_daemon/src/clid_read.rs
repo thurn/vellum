@@ -278,7 +278,7 @@ impl CliDaemon {
         };
         self.turns.end(&session, slot.turn)?;
         if let Some(ticket) = &slot.ticket
-            && self.host.holders().get(&session) == Some(ticket)
+            && self.host.holds_claim(&session, ticket)
         {
             self.host
                 .release(&session, ticket, note, ReleaseCause::TakenBack)?;
@@ -311,7 +311,9 @@ impl CliDaemon {
              ended before its first request.",
             row.app
         );
-        if let Some(ticket) = &slot.ticket {
+        if let Some(ticket) = &slot.ticket
+            && self.host.holds_claim(&session, ticket)
+        {
             self.host
                 .release(&session, ticket, &note, ReleaseCause::TakenBack)?;
         }
