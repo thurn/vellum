@@ -112,6 +112,31 @@ CardFieldReader = Callable[[object, Build], list[tuple[str, Ability]]]
 TriggerList = Callable[[list[Node], Build], tuple[set[int], list[Ability]] | None]
 
 
+class TriggerRegistry(Registry[TriggerReader]):
+    """Trigger readers can validate their node before common modifiers are consumed."""
+
+    def __init__(self) -> None:
+        super().__init__("mode", "trigger")
+        self.validators: dict[str, Callable[[Node], None]] = {}
+
+    def register(
+        self,
+        key: str,
+        reader: TriggerReader,
+        *,
+        validate: Callable[[Node], None] | None = None,
+    ) -> TriggerReader:
+        super().register(key, reader)
+        if validate is not None:
+            self.validators[key] = validate
+        return reader
+
+    def validate(self, mode: object, node: Node) -> None:
+        validator = self.validators.get(mode) if isinstance(mode, str) else None
+        if validator is not None:
+            validator(node)
+
+
 def duration_key(value: object) -> object:
     """A duration's key in `DURATIONS`: the tag itself (`"UntilEndOfTurn"`), or the one key
     of a duration with data (`{"ForAsLongAs": {...}}` is `"ForAsLongAs"`)."""
@@ -127,7 +152,7 @@ CONDITIONS: Registry[Reader] = Registry("condition", bridge_only=True)
 EFFECTS: Registry[Reader] = Registry("effect")
 FOLDS: Ordered[Fold] = Ordered("sub_ability", bridge_only=True)
 DURATIONS: Registry[DurationReader] = Registry("duration")
-TRIGGERS: Registry[TriggerReader] = Registry("mode", "trigger")
+TRIGGERS = TriggerRegistry()
 # `OncePerTurn` is keyed by its wording: `OncePerTurn:only-once`,
 # `OncePerTurn:first-time` or `OncePerTurn:do-once` (see `triggers.constraint_key`).
 CONSTRAINTS: Registry[Modifier] = Registry("constraint", bridge_only=True)

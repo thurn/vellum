@@ -5,10 +5,10 @@
 use crate::{Token, TokenBack};
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{
-    add_counters, create_tapped_tokens, create_tokens, draw, gain_life, lose_life, scry, sequence,
-    this, those, you,
+    add_counters, create_tapped_tokens, create_tokens, draw, explore, gain_life, lose_life, scry,
+    sequence, target, this, those, you,
 };
-use vellum_card::phrases::whenever_attacks;
+use vellum_card::phrases::{creature_you_control, whenever_attacks};
 use vellum_card::{
     Ability, Amount, Army, CardDef, Condition, Cost, CostPart, CounterKind, Effect, Filter,
     KeywordEffect, Keywords, LayerSpec, ManaColor, ManaCost, ManaSet, Modification, Objects,
@@ -88,6 +88,18 @@ pub static TREASURE: CardDef = card(
         },
     )])],
 );
+
+/// The predefined Map artifact token. Its controller can sacrifice it at sorcery speed
+/// to have a creature they control explore.
+pub static MAP: CardDef = Token::MapToken
+    .abilities(&[Ability::activated(Cost::of(
+        ManaCost::generic(1),
+        &[CostPart::TAP, CostPart::SACRIFICE],
+    ))
+    .target(&TargetSpec::permanent(creature_you_control()))
+    .as_a_sorcery()
+    .effect(&explore(target()))])
+    .card();
 
 /// The Eldrazi Spawn token created by spells and abilities that give it a mana ability.
 pub static ELDRAZI_SPAWN: CardDef = Token::EldraziSpawnToken

@@ -437,3 +437,34 @@ pub const CYCLED: &[Scenario] =
                 ME.has(Zone::Hand, names::ISLAND, 1),
             ]),
     ];
+
+/// Sentinel's enters and attack triggers each make a Map, even in the same turn.
+pub const ENTERS_OR_ATTACKS: &[Scenario] =
+    &[
+        Scenario::new("Sentinel of the Nameless City enters and attacks for two Maps")
+            .interaction(&[names::LIGHTNING_GREAVES])
+            .battlefield(
+                P0,
+                &[
+                    names::FOREST,
+                    names::FOREST,
+                    names::FOREST,
+                    names::LIGHTNING_GREAVES,
+                ],
+            )
+            .hand(P0, &[names::SENTINEL_OF_THE_NAMELESS_CITY])
+            .actions(&[
+                ME.casts(names::SENTINEL_OF_THE_NAMELESS_CITY),
+                Resolve,
+                Resolve,
+                ME.controls(crate::tokens::MAP_TOKEN, 1),
+                ME.activates(names::LIGHTNING_GREAVES, 1),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(names::SENTINEL_OF_THE_NAMELESS_CITY),
+                Resolve,
+                ME.controls(crate::tokens::MAP_TOKEN, 2),
+                ME.tapped(names::SENTINEL_OF_THE_NAMELESS_CITY, 0),
+            ]),
+    ];

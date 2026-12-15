@@ -32,6 +32,7 @@ def abilities(value: object, build: Build | None = None) -> list[Ability]:
     build = build if build is not None else Build()
     node = Node(value, "trigger")
     mode = node.take("mode")
+    TRIGGERS.validate(mode, node)
     description = node.fields.get("description")
     build.description = description if isinstance(description, str) else ""
     condition = node.fields.get("condition")

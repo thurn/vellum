@@ -1,0 +1,399 @@
+{
+  "Sentinel of the Nameless City": {
+    "mode": "EntersOrAttacks",
+    "execute": {
+      "kind": "Spell",
+      "effect": {
+        "type": "Token",
+        "name": "Map",
+        "power": {
+          "type": "Fixed",
+          "value": 0
+        },
+        "toughness": {
+          "type": "Fixed",
+          "value": 0
+        },
+        "types": [
+          "Artifact",
+          "Map"
+        ],
+        "colors": [],
+        "keywords": [],
+        "tapped": false,
+        "count": {
+          "type": "Fixed",
+          "value": 1
+        },
+        "owner": {
+          "type": "Controller"
+        },
+        "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "sorcery_speed": false,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+    },
+    "valid_card": {
+      "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+      "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever this creature enters or attacks, create a Map token.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+  },
+  "Elder Gargaroth": {
+    "mode": "AttacksOrBlocks",
+    "execute": {
+      "kind": "Spell",
+      "effect": {
+        "type": "GenericEffect",
+        "static_abilities": [],
+        "duration": null,
+        "target": null
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "sorcery_speed": false,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "modal": {
+        "min_choices": 1,
+        "max_choices": 1,
+        "mode_count": 3,
+        "mode_descriptions": [
+          "Create a 3/3 green Beast creature token.",
+          "You gain 3 life.",
+          "Draw a card."
+        ],
+        "allow_repeat_modes": false
+      },
+      "mode_abilities": [
+        {
+          "kind": "Spell",
+          "effect": {
+            "type": "Token",
+            "name": "Beast",
+            "power": {
+              "type": "Fixed",
+              "value": 3
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 3
+            },
+            "types": [
+              "Creature",
+              "Beast"
+            ],
+            "colors": [
+              "Green"
+            ],
+            "keywords": [],
+            "tapped": false,
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "owner": {
+              "type": "Controller"
+            },
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        {
+          "kind": "Spell",
+          "effect": {
+            "type": "GainLife",
+            "amount": {
+              "type": "Fixed",
+              "value": 3
+            },
+            "player": "controller"
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        {
+          "kind": "Spell",
+          "effect": {
+            "type": "Draw",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        }
+      ],
+      "forward_result": false
+    },
+    "valid_card": {
+      "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+      "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever this creature attacks or blocks",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+  },
+  "Dusk Urchins": {
+    "mode": "AttacksOrBlocks",
+    "execute": {
+      "kind": "Spell",
+      "effect": {
+        "type": "PutCounter",
+        "counter_type": "M1M1",
+        "count": {
+          "type": "Fixed",
+          "value": 1
+        },
+        "target": {
+          "type": "SelfRef"
+        }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "sorcery_speed": false,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+    },
+    "valid_card": {
+      "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+      "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever this creature attacks or blocks, put a -1/-1 counter on it.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+  },
+  "Dread Osseosaur": {
+    "mode": "EntersOrAttacks",
+    "execute": {
+      "kind": "Spell",
+      "effect": {
+        "type": "Mill",
+        "count": {
+          "type": "Fixed",
+          "value": 2
+        },
+        "target": {
+          "type": "Controller"
+        },
+        "destination": "Graveyard"
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "sorcery_speed": false,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": true,
+      "forward_result": false
+    },
+    "valid_card": {
+      "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+      "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever this creature enters or attacks, you may mill two cards.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+  },
+  "Haliya, Ascendant Cadet": {
+    "mode": "EntersOrAttacks",
+    "execute": {
+      "kind": "Spell",
+      "effect": {
+        "type": "PutCounter",
+        "counter_type": "P1P1",
+        "count": {
+          "type": "Fixed",
+          "value": 1
+        },
+        "target": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": "You",
+          "properties": []
+        }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "sorcery_speed": false,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+    },
+    "valid_card": {
+      "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+      "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever Haliya enters or attacks, put a +1/+1 counter on target creature you control.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+  },
+  "Bloodhall Priest": {
+    "mode": "EntersOrAttacks",
+    "execute": {
+      "kind": "Spell",
+      "effect": {
+        "type": "DealDamage",
+        "amount": {
+          "type": "Fixed",
+          "value": 2
+        },
+        "target": {
+          "type": "Any"
+        }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "sorcery_speed": false,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+    },
+    "valid_card": {
+      "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+      "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever this creature enters or attacks, if you have no cards in hand, this creature deals 2 damage to any target.",
+    "constraint": null,
+    "condition": {
+      "type": "QuantityComparison",
+      "lhs": {
+        "type": "Ref",
+        "qty": {
+          "type": "HandSize"
+        }
+      },
+      "comparator": "EQ",
+      "rhs": {
+        "type": "Fixed",
+        "value": 0
+      }
+    },
+    "batched": false
+  },
+  "Seedglaive Mentor constraint": {
+    "type": "OncePerTurn"
+  }
+}

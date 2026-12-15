@@ -28,17 +28,7 @@ pub static CARD: CardDef = Printed::GetLost
     .card()
     .creating(&[&MAP]);
 
-pub use crate::tokens::MAP_TOKEN;
-
-pub static MAP: CardDef = Token::MapToken
-    .abilities(&[Ability::activated(Cost::of(
-        ManaCost::generic(1),
-        &[CostPart::TAP, CostPart::SACRIFICE],
-    ))
-    .target(&TargetSpec::permanent(creature_you_control()))
-    .as_a_sorcery()
-    .effect(&explore(target()))])
-    .card();
+pub use crate::tokens::{MAP, MAP_TOKEN};
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

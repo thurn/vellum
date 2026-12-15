@@ -857,6 +857,16 @@
       ]
     }
   ],
+  "Archon of Cruelty": [
+    {
+      "published_at": "2021-06-18",
+      "hash": "3c72de002d98",
+      "scenario": [
+        "Archon's enters trigger makes the opponent choose a sacrifice before discarding",
+        "Archon wins before the opponent can put Blood Artist's death trigger on the stack"
+      ]
+    }
+  ],
   "Armasaur Guide": [
     {
       "published_at": "2024-11-08",
@@ -11886,6 +11896,45 @@
       "scenario": [
         "Fork's copy of Giant Growth targeting Seedglaive Mentor is a first time"
       ]
+    }
+  ],
+  "Sentinel of the Nameless City": [
+    {
+      "published_at": "2023-11-10",
+      "hash": "620a15c5d77b",
+      "covered": "Effect::Explore"
+    },
+    {
+      "published_at": "2023-11-10",
+      "hash": "dbef3a8ccec3",
+      "covered": "Effect::Explore"
+    },
+    {
+      "published_at": "2023-11-10",
+      "hash": "274d6b3a133e",
+      "covered": "Effect::Explore"
+    },
+    {
+      "published_at": "2023-11-10",
+      "hash": "90df66ed7a7f",
+      "covered": "A creature that explores a nonbasic land gets no counter"
+    },
+    {
+      "published_at": "2023-11-10",
+      "hash": "48981d87699f",
+      "scenario": [
+        "Sentinel sacrifices its Map to explore and leaves a nonland on top"
+      ]
+    },
+    {
+      "published_at": "2023-11-10",
+      "hash": "12240c755123",
+      "covered": "Effect::Explore"
+    },
+    {
+      "published_at": "2023-11-10",
+      "hash": "419d17869816",
+      "covered": "Effect::Explore"
     }
   ],
   "Shadowspear": [

@@ -165,17 +165,21 @@ class Ability:
     effects: tuple[str, ...] = ()
     targets: tuple[str, ...] = ()
 
+    def effect_expression(self) -> str:
+        """The effect body alone, for an inline effect or a static shared by abilities."""
+        if len(self.effects) > 1:
+            return f"sequence(&[{', '.join(self.effects)}])"
+        return self.effects[0] if self.effects else ""
+
     def expression(self) -> str:
         builder = self.builder
         if len(self.targets) == 1:
             builder += f".target(&{self.targets[0]})"
         elif self.targets:
             builder += f".targeting(&[{', '.join(self.targets)}])"
-        if not self.effects:
+        result = self.effect_expression()
+        if not result:
             return builder
-        result = self.effects[0]
-        if len(self.effects) > 1:
-            result = f"sequence(&[{', '.join(self.effects)}])"
         if not self.targets and builder == "Ability::triggered(&Trigger::ENTERS)":
             return f"when_enters(&{result})"
         if not self.targets and builder == "Ability::triggered(&Trigger::ATTACKS)":

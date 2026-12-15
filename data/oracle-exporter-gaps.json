@@ -1738,5 +1738,23 @@
     "card": "Generated",
     "scenario": "Generated 86",
     "gap": "The random scenario casts Channeled Dragonfire for {R} while Talon Gates of Madara's mana ability, {1}, {T}: Add one mana of any color, is among the sources Vellum taps. When the harness replays that activation with the mana Vellum recorded, Forge's mana pool does not hold the recorded mana, and the harness stops with \"Forge lacks the recorded mana\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Archon of Cruelty",
+    "scenario": "generated 18: face an opponent attack on the battlefield",
+    "gap": "XMage asks which permanent to sacrifice when the defender has only one eligible permanent. Vellum sacrifices it automatically, so the next exported choice is a hand card for the discard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Archon of Cruelty",
+    "scenario": "generated 20: face an opponent attack on the battlefield",
+    "gap": "XMage asks which permanent to sacrifice when the defender has only one eligible permanent. Vellum sacrifices it automatically, so the next exported choice is a hand card for the discard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Archon of Cruelty",
+    "scenario": "generated 21: face an opponent attack on the battlefield",
+    "gap": "XMage asks which permanent to sacrifice when the defender has only one eligible permanent. Vellum sacrifices it automatically, so the next exported choice is a hand card for the discard."
   }
 ]

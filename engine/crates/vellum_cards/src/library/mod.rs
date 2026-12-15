@@ -97,6 +97,11 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         names::ARMASAUR_GUIDE,
         attackers_count::ATTACK_WITH,
     ),
+    (
+        "triggers",
+        names::SENTINEL_OF_THE_NAMELESS_CITY,
+        triggers::ENTERS_OR_ATTACKS,
+    ),
     ("library", names::UNDERCITY_SEWERS, library::SURVEIL),
     ("library", names::CURATE, library::SURVEIL_AND_DRAW),
     (

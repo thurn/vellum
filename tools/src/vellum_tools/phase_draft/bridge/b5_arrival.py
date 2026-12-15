@@ -2,7 +2,7 @@
 `tapped` and `enters_attacking` flags and the player a `Token` names as its `owner`.
 
 A `Token` is read only when it is one of the predefined tokens Vellum's shared token
-module defines (Treasure, Food, Clue), whose characteristics Phase spells out in full; any
+module defines (Treasure, Food, Clue, Map), whose characteristics Phase spells out in full; any
 other token raises `effect:Token.name`. Its `owner` is the player who creates it (CR 111.2):
 `Controller` is `you()`; an opponent is read only from the exact wording the description
 gives ("target opponent creates", "each opponent creates"); "its controller creates" is the
@@ -30,6 +30,7 @@ PREDEFINED: dict[str, tuple[str, list[str]]] = {
     "Treasure": ("TREASURE", ["Artifact", "Treasure"]),
     "Food": ("FOOD", ["Artifact", "Food"]),
     "Clue": ("CLUE", ["Artifact", "Clue"]),
+    "Map": ("MAP", ["Artifact", "Map"]),
 }
 ZERO = {"type": "Fixed", "value": 0}
 
