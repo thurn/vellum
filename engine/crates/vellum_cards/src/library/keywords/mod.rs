@@ -7,6 +7,7 @@ use crate::names;
 pub mod ascend;
 pub mod banding;
 pub mod boast;
+pub mod cast_from_zone;
 pub mod combat_choices;
 pub mod combat_triggers;
 pub mod damage_counters;
@@ -223,5 +224,45 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         "keywords::combat_choices",
         names::HEXING_SQUELCHER,
         combat_choices::WARD_GRANT_SCENARIOS,
+    ),
+    (
+        "keywords::cast_from_zone",
+        names::LIVING_END,
+        cast_from_zone::SUSPEND_SCENARIOS,
+    ),
+    (
+        "keywords::cast_from_zone",
+        names::FIERY_TEMPER,
+        cast_from_zone::MADNESS_SCENARIOS,
+    ),
+    (
+        "keywords::cast_from_zone",
+        names::SLICKSHOT_SHOW_OFF,
+        cast_from_zone::PLOT_SCENARIOS,
+    ),
+    (
+        "keywords::cast_from_zone",
+        names::KAYAS_ONSLAUGHT,
+        cast_from_zone::FORETELL_SCENARIOS,
+    ),
+    (
+        "keywords::cast_from_zone",
+        names::EPHEMERATE,
+        cast_from_zone::REBOUND_SCENARIOS,
+    ),
+    (
+        "keywords::cast_from_zone",
+        names::SIX,
+        cast_from_zone::RETRACE_SCENARIOS,
+    ),
+    (
+        "keywords::cast_from_zone",
+        names::CUT_RIBBONS,
+        cast_from_zone::AFTERMATH_SCENARIOS,
+    ),
+    (
+        "keywords::cast_from_zone",
+        names::LUNARCH_VETERAN,
+        cast_from_zone::DISTURB_SCENARIOS,
     ),
 ];
