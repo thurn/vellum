@@ -54,10 +54,10 @@ pub fn verb_side(
         false,
     ));
     verbs.push((
-        Box::new(crate::main::NativeSweep {
-            checks: checks.clone(),
-            trees: landing_trees.clone(),
-        }),
+        Box::new(crate::main::NativeSweep::new(
+            checks.clone(),
+            landing_trees.clone(),
+        )),
         false,
     ));
     let tip_work = CheckTipWork {

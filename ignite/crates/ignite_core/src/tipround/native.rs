@@ -8,6 +8,10 @@ use serde::{Deserialize, Serialize};
 
 pub const RESERVE_AFTER_S: f64 = 6.0 * 3600.0;
 pub const REPAIR_AFTER_S: f64 = 24.0 * 3600.0;
+/// How long one family's sweep may hold a host's native verb while another family is due.
+/// A daemon lease lasts as long: a sweep past its turn asks for the next family, and a
+/// stopped matrix resumes on its pin from the checks that already passed there.
+pub const TURN_S: f64 = 1800.0;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Schedule {
@@ -35,6 +39,10 @@ pub struct Coverage {
     pub attempt: i64,
     pub next_try: Timestamp,
     pub measured: Option<Timestamp>,
+    /// When the latest turn began. Due families take turns oldest first, so an interrupted
+    /// matrix with an early deadline cannot keep later deadlines waiting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub claimed: Option<Timestamp>,
     pub passed: u32,
     pub total: u32,
     pub failure: Option<String>,
@@ -54,6 +62,7 @@ impl Coverage {
             attempt: 0,
             next_try: now,
             measured: None,
+            claimed: None,
             passed: 0,
             total: 0,
             failure: None,
@@ -68,6 +77,11 @@ impl Coverage {
     pub fn repair(&self, now: Timestamp) -> bool {
         self.overdue(now) >= REPAIR_AFTER_S
     }
+    /// Whether a running sweep has had its turn and should yield to another due family.
+    pub fn turn_over(&self, now: Timestamp) -> bool {
+        self.claimed
+            .is_some_and(|claimed| now.seconds_since(claimed) >= TURN_S)
+    }
 }
 
 /// The authenticated host asks for one family. A retry keeps the master's
@@ -77,6 +91,10 @@ impl Coverage {
 pub enum Request {
     Claim {
         master: Commit,
+        /// The family whose sweep is still running on the host after its turn. The hub
+        /// offers any other due family and never this one, whose attempt is still live.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        yielding: Option<String>,
     },
     Report {
         family: String,

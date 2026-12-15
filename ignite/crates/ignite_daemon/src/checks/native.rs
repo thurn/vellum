@@ -1,11 +1,11 @@
 //! A native sweep counts every listed check. An off switch leaves a gap.
-use crate::checks::{CheckRun, Checks, Failure, RunOptions, adapters};
+use crate::checks::{CheckRun, Checks, Failure, Keyed, RunOptions, adapters};
 use crate::server::Context;
 use ignite_core::ids::{CheckName, Commit, TreeId};
 use ignite_core::manifest::Kind;
 use ignite_core::protocol::{
     Class, Outcome,
-    hub::{CheckState, ExplorationFind, RunStage, output_tail},
+    hub::{CachedResult, CheckState, ExplorationFind, RunStage, output_tail},
 };
 use ignite_core::traits::{CommandSpec, Error, Launcher, Reserve, Result, RunResult};
 use std::path::Path;
@@ -166,10 +166,17 @@ impl Checks {
             stage: RunStage::TipAfter,
             reserve: reserve.then_some(Reserve::TipRound),
             // The adapter must validate the local measurement for this commit.
-            rerun: declaration.schedule_commit
-                || states.values().any(|state| *state == CheckState::Uncached),
+            rerun: declaration.schedule_commit,
             ticket: None,
             session: None,
+        };
+        // A sweep that yielded its turn, or was stopped by a landing, resumes on its pin from
+        // the checks that already passed with exactly these inputs. A failure runs again, and
+        // so does a check an audit made uncached.
+        let reusable = |keyed: &Keyed, hit: &CachedResult| {
+            hit.outcome == Outcome::Pass
+                && hit.key == keyed.key
+                && states.get(&keyed.listed.check) != Some(&CheckState::Uncached)
         };
         let mut run = CheckRun::default();
         let mut prepared = checks.prepare(&ctx, &open, &[family], &options, &mut run);
@@ -189,7 +196,7 @@ impl Checks {
                 &mut run,
             );
         }
-        checks.run_prepared(&ctx, &open, prepared, &options, &mut run);
+        checks.run_prepared_keeping(&ctx, &open, prepared, &options, &mut run, None, &reusable);
         let passed = run
             .outcomes
             .iter()

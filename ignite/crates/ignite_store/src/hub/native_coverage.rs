@@ -107,6 +107,7 @@ pub fn claim_cloud(
         owned,
         &Request::Claim {
             master: master.clone(),
+            yielding: None,
         },
         now,
         Some(expires),
@@ -148,43 +149,9 @@ fn dispatch(
     now: Timestamp,
     night_end: Option<Timestamp>,
 ) -> Result<Reply> {
-    let mut reply = Reply::default();
     match request {
-        Request::Claim { master } => {
-            if let Some(mut row) = owned
-                .filter(|r| r.due <= now && r.next_try <= now)
-                // For equal deadlines, prefer the sweep that has been eligible
-                // longest. Each lease and retry advances next_try, even when
-                // the first start and pinned master stay the same.
-                .min_by_key(|r| (r.due, r.next_try))
-            {
-                reply.reserve = row.reserve(now);
-                if row.rotation {
-                    super::rotation::assign(conn, &mut row)?;
-                }
-                if row.target.is_none() {
-                    row.target = Some(master.clone());
-                    row.started = Some(now);
-                }
-                // Never reuse an assignment from a previous policy, even when
-                // rollback and reactivation occur in the same clock tick.
-                row.attempt =
-                    conn.query_row("SELECT (random() & 9223372036854775807) | 1", [], |r| {
-                        r.get(0)
-                    })?;
-                // The cloud dispatcher owns its job for the nightly window.
-                // An ordinary daemon lease only has to span its retry interval.
-                row.next_try = night_end.unwrap_or_else(|| now.plus_seconds(1800.0));
-                if row.rotation {
-                    row.started.get_or_insert(now);
-                    let selected = std::mem::take(&mut row.selected);
-                    save(conn, &row)?;
-                    row.selected = selected;
-                } else {
-                    save(conn, &row)?;
-                }
-                reply.job = Some(row);
-            }
+        Request::Claim { master, yielding } => {
+            return claim(conn, owned, master, yielding.as_deref(), now, night_end);
         }
         Request::Report {
             family,
@@ -252,7 +219,58 @@ fn dispatch(
             save(conn, &row)?;
         }
     }
+    Ok(Reply::default())
+}
 
+/// Lease the next due sweep of `owned`, never the `yielding` family that is still running.
+/// A cloud lease ends with the nightly allocation at `night_end`.
+fn claim(
+    conn: &Connection,
+    owned: impl Iterator<Item = Coverage>,
+    master: &ignite_core::ids::Commit,
+    yielding: Option<&str>,
+    now: Timestamp,
+    night_end: Option<Timestamp>,
+) -> Result<Reply> {
+    let mut reply = Reply::default();
+    if let Some(mut row) = owned
+        .filter(|r| r.due <= now && r.next_try <= now)
+        .filter(|r| yielding != Some(r.schedule.family.as_str()))
+        // Due sweeps take turns: the one whose last turn began longest
+        // ago goes first, and one never claimed before any other. An
+        // interrupted matrix keeps its early deadline and its pin, but
+        // a later deadline still gets the next turn. Among equals,
+        // prefer the earlier deadline, then the one eligible longest.
+        .min_by_key(|r| (r.claimed, r.due, r.next_try))
+    {
+        reply.reserve = row.reserve(now);
+        if row.rotation {
+            super::rotation::assign(conn, &mut row)?;
+        }
+        if row.target.is_none() {
+            row.target = Some(master.clone());
+            row.started = Some(now);
+        }
+        // Never reuse an assignment from a previous policy, even when
+        // rollback and reactivation occur in the same clock tick.
+        row.attempt = conn.query_row("SELECT (random() & 9223372036854775807) | 1", [], |r| {
+            r.get(0)
+        })?;
+        // The cloud dispatcher owns its job for the nightly window.
+        // An ordinary daemon lease only has to span its retry interval.
+        row.next_try =
+            night_end.unwrap_or_else(|| now.plus_seconds(ignite_core::tipround::native::TURN_S));
+        row.claimed = Some(now);
+        if row.rotation {
+            row.started.get_or_insert(now);
+            let selected = std::mem::take(&mut row.selected);
+            save(conn, &row)?;
+            row.selected = selected;
+        } else {
+            save(conn, &row)?;
+        }
+        reply.job = Some(row);
+    }
     Ok(reply)
 }
 
@@ -277,6 +295,7 @@ mod tests {
     fn claim(master: &str) -> Request {
         Request::Claim {
             master: Commit::new(master).unwrap(),
+            yielding: None,
         }
     }
     fn report(job: &Coverage, passed: u32) -> Request {
@@ -404,6 +423,77 @@ mod tests {
         assert_eq!(retry.schedule, second.schedule);
         assert!(apply(&mut conn, &host, &report(&second, 2), now(3601.0)).is_err());
         apply(&mut conn, &host, &report(&retry, 2), now(3602.0)).unwrap();
+    }
+
+    /// A large matrix due first and interrupted on its pin used to win every claim against
+    /// daily sweeps due later. Due sweeps now take turns, oldest turn first, and the matrix
+    /// keeps its pin and its deadline while it waits.
+    #[test]
+    fn an_interrupted_early_matrix_takes_turns_with_later_daily_deadlines() {
+        let (mut conn, host, _) = setup();
+        let daily = |family: &str| Schedule {
+            family: family.into(),
+            hours: 24,
+            ..schedule()
+        };
+        let yielding = |family: &str| Request::Claim {
+            master: Commit::new("bbbb").unwrap(),
+            yielding: Some(family.into()),
+        };
+        let matrix = apply(&mut conn, &host, &claim("aaaa"), now(0.))
+            .unwrap()
+            .job
+            .unwrap();
+        // Alone, a running sweep keeps its turn: its own family is never offered.
+        assert!(
+            apply(&mut conn, &host, &yielding("ios"), now(1800.))
+                .unwrap()
+                .job
+                .is_none()
+        );
+        let all = [schedule(), daily("nightly-a"), daily("nightly-b")];
+        publish(&conn, &all, now(3000.)).unwrap();
+        let interrupt = |conn: &mut Connection, job: &Coverage, seconds: f64| {
+            let mut stopped = report(job, 1);
+            if let Request::Report { incomplete, .. } = &mut stopped {
+                *incomplete = Some("native sweep stopped".into());
+            }
+            apply(conn, &host, &stopped, now(seconds)).unwrap();
+        };
+        let take = |conn: &mut Connection, request: &Request, seconds: f64| {
+            apply(conn, &host, request, now(seconds))
+                .unwrap()
+                .job
+                .unwrap()
+        };
+        let mut order = Vec::new();
+        let mut running = matrix.clone();
+        for turn in 0..3 {
+            let at = 3600. + f64::from(turn) * 1800.;
+            let next = take(&mut conn, &yielding(&running.schedule.family), at);
+            interrupt(&mut conn, &running, at + 1.);
+            order.push(next.schedule.family.clone());
+            running = next;
+        }
+        assert_eq!(order, ["nightly-a", "nightly-b", "ios"]);
+        assert_eq!(running.target, matrix.target);
+        assert_eq!((running.due, running.started), (now(0.), matrix.started));
+        assert!(apply(&mut conn, &host, &report(&matrix, 2), now(9000.)).is_err());
+        apply(&mut conn, &host, &report(&running, 2), now(9001.)).unwrap();
+        for (family, at) in [("nightly-a", 9400.), ("nightly-b", 9402.)] {
+            let job = take(&mut conn, &claim("cccc"), at);
+            assert_eq!(job.schedule.family, family);
+            apply(&mut conn, &host, &report(&job, 2), now(at + 1.)).unwrap();
+        }
+        for row in active(&conn).unwrap() {
+            let pin = if row.schedule.family == "ios" {
+                "aaaa"
+            } else {
+                "bbbb"
+            };
+            assert_eq!(row.verified.unwrap().as_str(), pin);
+            assert!(row.failure.is_none() && row.due > now(9000.));
+        }
     }
 
     #[test]

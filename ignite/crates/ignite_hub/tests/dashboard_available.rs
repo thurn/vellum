@@ -515,6 +515,7 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
             &machine,
             &Sweep::Claim {
                 master: target.clone(),
+                yielding: None,
             },
             at,
         )

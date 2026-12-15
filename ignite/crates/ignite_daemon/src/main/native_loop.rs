@@ -7,16 +7,15 @@ use crate::server::{Verb, error_reply};
 use ignite_core::protocol::Class;
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::tipround::native::{self, Coverage};
+use std::sync::Mutex;
 
 impl Parts {
     pub(super) fn spawn_native(&self, server: Arc<Server>) {
         let mut ctx = self.ctx.clone();
-        let sweep = Arc::new(NativeSweep {
-            checks: self.checks.clone(),
-            trees: Arc::new(MachineTrees {
-                trees: self.trees.clone(),
-            }),
+        let trees = Arc::new(MachineTrees {
+            trees: self.trees.clone(),
         });
+        let sweep = Arc::new(NativeSweep::new(self.checks.clone(), trees));
         let dispatch = self.headless_dispatch.clone();
         let jobs = ServerJobs {
             server,
@@ -49,21 +48,54 @@ impl Parts {
 }
 
 pub(crate) struct NativeSweep {
-    pub checks: Arc<Checks>,
-    pub trees: Arc<dyn LandTrees>,
+    checks: Arc<Checks>,
+    trees: Arc<dyn LandTrees>,
+    /// The next family's assignment, claimed when the running sweep used up its turn and was
+    /// asked to stop. It starts once that sweep has ended, so one reserved core stays enough.
+    next: Mutex<Option<native::Reply>>,
 }
 
 impl NativeSweep {
     pub(crate) const NAME: &'static str = "native-sweep";
 
+    pub(crate) fn new(checks: Arc<Checks>, trees: Arc<dyn LandTrees>) -> Self {
+        Self {
+            checks,
+            trees,
+            next: Mutex::default(),
+        }
+    }
+
     fn claim(self: &Arc<Self>, ctx: &Context, server: &Server) -> Result<()> {
-        // A sweep can outlive a daemon restart. Claiming again could replace the
-        // attempt whose commands are still running or spend a second reserved core.
-        if server.running_internal(Self::NAME).is_some() {
+        // A sweep can outlive a daemon restart. Claiming its family again would replace the
+        // attempt whose commands are still running, and starting another sweep beside it
+        // would spend a second reserved core. After its turn, it yields to another due family.
+        if let Some((handle, request)) = server.running_internal(Self::NAME) {
+            let running =
+                request.and_then(|r| r.args.first().and_then(|a| serde_json::from_str(a).ok()));
+            if self.queued().is_some() {
+                return Ok(());
+            }
+            let Some(claim) = running.and_then(|job| Self::yielding(ctx, &job).transpose()) else {
+                return Ok(());
+            };
+            let reply = ctx.hub.native_sweep(&claim?)?;
+            // Without a stop, the claimed lease lapses and the family is offered again later.
+            if reply.job.is_some() && server.stop_internal(&handle) {
+                *self.queued() = Some(reply);
+            }
             return Ok(());
         }
-        let master = ctx.git.tip(&ctx.config.repository.master)?;
-        let reply = ctx.hub.native_sweep(&native::Request::Claim { master })?;
+        let queued = self.queued().take();
+        let reply = if let Some(reply) = queued {
+            reply
+        } else {
+            let master = ctx.git.tip(&ctx.config.repository.master)?;
+            ctx.hub.native_sweep(&native::Request::Claim {
+                master,
+                yielding: None,
+            })?
+        };
         let Some(job) = reply.job else { return Ok(()) };
         if !reply.reserve {
             return self.execute(ctx, &job, false);
@@ -78,6 +110,24 @@ impl NativeSweep {
         };
         server.start_internal(self.clone(), request);
         Ok(())
+    }
+
+    fn queued(&self) -> std::sync::MutexGuard<'_, Option<native::Reply>> {
+        self.next
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// The claim that asks for another due family once `running` has had its turn. A sweep
+    /// still inside its turn, or one started before turns were recorded, keeps running.
+    pub(crate) fn yielding(ctx: &Context, running: &Coverage) -> Result<Option<native::Request>> {
+        if !running.turn_over(ctx.clock.now()) {
+            return Ok(None);
+        }
+        Ok(Some(native::Request::Claim {
+            master: ctx.git.tip(&ctx.config.repository.master)?,
+            yielding: Some(running.schedule.family.clone()),
+        }))
     }
 
     fn execute(&self, ctx: &Context, job: &Coverage, reserve: bool) -> Result<()> {

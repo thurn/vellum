@@ -4815,6 +4815,11 @@ work.
   `list` on a pinned `master` commit. After six hours overdue it can borrow one
   core and a preemptible tree. An interruption keeps the pin. Only a nonempty
   inventory with a pass for every check starts the next 24-hour interval.
+- A host runs one scheduled sweep at a time, and due sweeps take turns: the one
+  whose last turn began longest ago goes next. After 30 minutes a running sweep
+  is stopped if another family is due, and later resumes on its pin and keeps
+  its deadline. On resume, a check that passed there with the same inputs is not
+  run again, unless an audit made it uncached or the family samples each commit.
 - For a family with `schedule_commit = true`, the inventory consists of
   `<family>:<commit>`. The adapter must return a verdict for that commit even
   when idle sampling has already recorded the measurement.

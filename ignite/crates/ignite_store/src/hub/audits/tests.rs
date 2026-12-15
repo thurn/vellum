@@ -719,7 +719,10 @@ fn native_and_cloud_reports_survive_a_returning_hosts_debt_and_repayment() {
     policy.family_shares = false;
     candidate_round::publish_schedules(&db, &policy, &schedules, now).unwrap();
     let host = MachineId::new("m-macos").unwrap();
-    let claim = Request::Claim { master: pin() };
+    let claim = Request::Claim {
+        master: pin(),
+        yielding: None,
+    };
     let job = native::apply(&mut db, &host, &claim, now)
         .unwrap()
         .job

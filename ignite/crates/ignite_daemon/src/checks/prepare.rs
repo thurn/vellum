@@ -573,7 +573,6 @@ impl Checks {
     }
 
     /// [`Checks::run_prepared`], stopping before new builds or attempts once `stop` is raised.
-    #[allow(clippy::type_complexity)]
     pub(crate) fn run_prepared_with_stop(
         &self,
         ctx: &Context,
@@ -582,6 +581,22 @@ impl Checks {
         options: &RunOptions,
         run: &mut CheckRun,
         stop: Option<&std::sync::atomic::AtomicBool>,
+    ) {
+        self.run_prepared_keeping(ctx, tree, prepared, options, run, stop, &|_, _| true);
+    }
+
+    /// [`Checks::run_prepared_with_stop`], answering a check from the cache only where `keep`
+    /// accepts its cached result. Every other check runs.
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    pub(crate) fn run_prepared_keeping(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        prepared: Vec<Prepared>,
+        options: &RunOptions,
+        run: &mut CheckRun,
+        stop: Option<&std::sync::atomic::AtomicBool>,
+        keep: &(dyn Fn(&Keyed, &CachedResult) -> bool + Sync),
     ) {
         let head = options
             .session
@@ -594,7 +609,10 @@ impl Checks {
         let families: Vec<(String, Vec<(Keyed, Option<CachedResult>)>)> = prepared
             .into_iter()
             .map(|family| {
-                let items = family.keyed.into_iter().map(|k| (k, hits.next().flatten()));
+                let items = family.keyed.into_iter().map(|k| {
+                    let hit = hits.next().flatten().filter(|hit| keep(&k, hit));
+                    (k, hit)
+                });
                 (family.family, items.collect())
             })
             .collect();

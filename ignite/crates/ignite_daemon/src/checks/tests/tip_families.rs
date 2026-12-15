@@ -370,6 +370,13 @@ inputs=["src"]
     (world, hub)
 }
 
+fn claim_at(master: Commit) -> ignite_core::tipround::native::Request {
+    ignite_core::tipround::native::Request::Claim {
+        master,
+        yielding: None,
+    }
+}
+
 /// The last tree is unavailable to ordinary sweeps. A reserved sweep can
 /// start there, yield to a landing, then finish at the original master.
 #[test]
@@ -378,7 +385,7 @@ fn a_reserved_native_sweep_retries_the_pinned_target_after_preemption() {
     use crate::main::NativeSweep;
     use crate::steps::{Kind, Work};
     use ignite_core::ids::Handle;
-    use ignite_core::tipround::native::{RESERVE_AFTER_S, Request};
+    use ignite_core::tipround::native::RESERVE_AFTER_S;
     use ignite_core::traits::Reserve;
     use ignite_store::hub::tip_coverage::native;
     use std::time::Duration;
@@ -389,17 +396,16 @@ fn a_reserved_native_sweep_retries_the_pinned_target_after_preemption() {
     let f = crate::trees::tests::Fixture::new(0, 1);
     let mut source = FakeTrees::new(&world.dir, &[]);
     source.head = f.tip();
-    let sweep = NativeSweep {
-        checks: daemon(
-            &world,
-            ignite_store::local::open_in_memory().unwrap(),
-            source,
-        ),
-        trees: Arc::new(MachineTrees {
-            trees: f.trees.clone(),
-        }),
-    };
-    let claim = Request::Claim { master: f.tip() };
+    let checks = daemon(
+        &world,
+        ignite_store::local::open_in_memory().unwrap(),
+        source,
+    );
+    let trees = Arc::new(MachineTrees {
+        trees: f.trees.clone(),
+    });
+    let sweep = NativeSweep::new(checks, trees);
+    let claim = claim_at(f.tip());
     let early = native::apply(&mut hub, &ctx.machine, &claim, due).unwrap();
     assert!(!early.reserve);
     let report = sweep
@@ -409,9 +415,7 @@ fn a_reserved_native_sweep_retries_the_pinned_target_after_preemption() {
     native::apply(&mut hub, &ctx.machine, &report, due).unwrap();
 
     let now = due.plus_seconds(RESERVE_AFTER_S);
-    let next = Request::Claim {
-        master: Commit::new("abcdef0").unwrap(),
-    };
+    let next = claim_at(Commit::new("abcdef0").unwrap());
     let late = native::apply(&mut hub, &ctx.machine, &next, now).unwrap();
     assert!(late.reserve);
     let job = late.job.unwrap();
@@ -576,6 +580,7 @@ fn a_busy_day_sweeps_the_four_local_inventories_without_idle_or_cloud_work() {
     let master = Commit::new("abc1234").unwrap();
     let claim = Sweep::Claim {
         master: master.clone(),
+        yielding: None,
     };
     *w.launcher.listing.lock().unwrap() = r#"{"check":"client-corpus:first"}
 {"check":"client-corpus:last"}
