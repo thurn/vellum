@@ -410,19 +410,14 @@ impl<L: Layout> Policy<'_, L> {
         pick: &mut super::super::Pick<'_, '_>,
     ) -> vellum_engine::Choice {
         use vellum_engine::SignedNumber as _;
-        let defender = d.about.sole().and_then(|attacker| {
-            match self.obs.object(attacker).attack_target()? {
-                AttackTarget::Player(p) => Some(p),
-                AttackTarget::Planeswalker(slot) | AttackTarget::Battle(slot) => {
-                    Some(self.obs.controller(slot))
-                }
-                AttackTarget::Removed => None,
-            }
-        });
+        let defender = d
+            .about
+            .sole()
+            .and_then(|attacker| self.obs.shown().defending_player(attacker));
         let defender_has_untapped = self.obs.battlefield().iter().any(|&slot| {
-            let controller = self.obs.controller(slot);
-            let is_defender = defender.map_or(controller != self.me, |p| controller == p);
-            is_defender && self.creature(slot) && !self.obs.object(slot).is_tapped()
+            Some(self.obs.controller(slot)) == defender
+                && self.creature(slot)
+                && !self.obs.object(slot).is_tapped()
         });
         pick.choose_fixed(d, |c| {
             if let Some(slot) = c.object() {
@@ -430,7 +425,7 @@ impl<L: Layout> Policy<'_, L> {
                     return Some(0);
                 }
                 let power = self.obs.derived(slot).power.to_i32_saturating();
-                Some(if power >= 2 { 10 + power } else { 0 })
+                Some(if power >= 2 { power } else { 0 })
             } else {
                 Some(1)
             }

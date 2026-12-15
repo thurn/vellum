@@ -27,11 +27,18 @@ def printed_line(build: Build, line: str, keyword: str) -> str:
     return line
 
 
-def decayed(value: object, build: Build) -> str:
+def decayed(value: object, build: Build) -> Ability:
     if value is not None:
         raise Unsupported(f"keyword:Decayed: unsupported {value!r}", "keyword:Decayed")
     printed_line(build, "Decayed", "Decayed")
-    return "Keywords::DECAYED"
+    # The flag prevents blocking. The attack trigger needs the index of the delayed
+    # sacrifice that follows it on this face (Ability::decayed accepts up to 7).
+    delayed = build.next_index() + 1
+    if delayed > 7:
+        raise Unsupported("decayed: delayed ability out of range", "keyword:Decayed")
+    build.flags.append("Keywords::DECAYED")
+    build.following.append("Ability::decayed_sacrifice()")
+    return Ability(f"Ability::decayed({delayed})")
 
 
 def enlist(value: object, build: Build) -> Ability:

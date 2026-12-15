@@ -56,14 +56,28 @@ def test_coalition_skyknight_has_enlist(phase: dict[str, card_store.Json]) -> No
     assert build.description == "Enlist"
 
 
-def test_rot_curse_rakshasa_has_decayed_flag(
+def test_rot_curse_rakshasa_has_decayed_flag_and_triggers(
     phase: dict[str, card_store.Json],
 ) -> None:
     rakshasa = phase["rot_curse_rakshasa"]
     build = printed(rakshasa)
     drafted = keyword(entry(rakshasa, "Decayed"), build)
-    assert drafted == "Keywords::DECAYED"
+    assert build.flags == ["Keywords::DECAYED"]
+    assert isinstance(drafted, Ability)
+    assert drafted.expression() == "Ability::decayed(1)"
+    assert build.following == ["Ability::decayed_sacrifice()"]
     assert build.description == "Decayed"
+
+
+def test_decayed_links_to_the_sacrifice_after_other_abilities() -> None:
+    build = Build(oracle_lines=["Decayed"], placed=2)
+    drafted = keyword("Decayed", build)
+    assert isinstance(drafted, Ability)
+    assert drafted.expression() == "Ability::decayed(3)"
+    assert build.following == ["Ability::decayed_sacrifice()"]
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        keyword("Decayed", Build(oracle_lines=["Decayed"], placed=7))
+    assert raised.value.node_kind == "keyword:Decayed"
 
 
 def test_jadar_with_keyword_decayed_filter(phase: dict[str, card_store.Json]) -> None:

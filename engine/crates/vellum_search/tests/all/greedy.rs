@@ -272,6 +272,35 @@ fn answer_for(scenario: &Scenario, purpose: Purpose) -> (Option<&'static str>, O
     (live.name_of(&d, c), d.candidates.option(c))
 }
 
+/// When attacking our own Siege, the opposing player protects it. Our untapped
+/// creatures can pay for enlist and only the protector's creatures deter the policy.
+#[test]
+fn enlist_uses_the_strongest_partner_when_the_protector_has_no_creature_untapped() {
+    use names::{COALITION_SKYKNIGHT, GRIZZLY_BEARS, HILL_GIANT, INVASION_OF_ZENDIKAR};
+    use vellum_scenario::prelude::{ME, advance_to};
+
+    const ATTACK: Scenario = Scenario::new("enlist against a Siege")
+        .battlefield(
+            P0,
+            &[
+                INVASION_OF_ZENDIKAR,
+                COALITION_SKYKNIGHT,
+                GRIZZLY_BEARS,
+                HILL_GIANT,
+            ],
+        )
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(COALITION_SKYKNIGHT),
+            ME.chooses(DecisionKind::AttackTarget, INVASION_OF_ZENDIKAR),
+            ME.done_attacking(),
+        ]);
+    assert_eq!(answer_for(&ATTACK, Purpose::Enlist).0, Some(HILL_GIANT));
+    let defended = ATTACK.battlefield(P1, &[GRIZZLY_BEARS]);
+    assert_eq!(answer_for(&defended, Purpose::Enlist).1, Some(Opt::Done));
+}
+
 /// A crew cost is paid with the creature least worth keeping untapped, where any other
 /// choice of a permanent takes the one worth most: of a Snapcaster Mage, a Trinket Mage and
 /// an Elite Spellbinder, the policy values the Trinket Mage least and the Spellbinder most.

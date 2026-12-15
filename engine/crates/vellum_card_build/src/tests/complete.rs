@@ -104,6 +104,36 @@ fn keywords_with_abilities_and_bushido_are_complete() {
 }
 
 #[test]
+fn decayed_from_the_store_links_the_attack_trigger_to_its_sacrifice() {
+    let source =
+        vellum_test_files::read_to_string("engine/crates/vellum_card/src/characteristics.rs")
+            .unwrap();
+    let engine = Keywords::parse(&source).unwrap();
+    let zombie = card("Zombie", "Creature — Zombie", "{B}", "Decayed");
+    let completed = complete_from_store(&zombie, &engine).unwrap();
+    assert_eq!(completed.keywords, ["DECAYED"]);
+    assert_eq!(
+        completed.abilities,
+        [
+            "vellum_card::Ability::DECAYED[0]",
+            "vellum_card::Ability::DECAYED[1]"
+        ]
+    );
+
+    let knight = card("Knight", "Creature — Knight", "{1}{B}", "Flanking, decayed");
+    let completed = complete_from_store(&knight, &engine).unwrap();
+    assert_eq!(completed.keywords, ["FLANKING", "DECAYED"]);
+    assert_eq!(
+        completed.abilities,
+        [
+            "vellum_card::Ability::flanking()",
+            "vellum_card::Ability::decayed(2)",
+            "vellum_card::Ability::decayed_sacrifice()"
+        ]
+    );
+}
+
+#[test]
 fn a_creature_with_no_text_or_only_keywords_is_complete() {
     let k = keywords();
     let bear = card("Bear", "Creature — Bear", "{1}{G}", "");
