@@ -9,7 +9,7 @@ const UNDO: &str = "eeee004";
 const STAGED: &str = "ffff005";
 
 impl Fleet {
-    fn receipts(&self) {
+    pub(super) fn receipts(&self) {
         let conn = self.db.lock().unwrap();
         for landing in self.world.work.landings.lock().unwrap().iter() {
             conn.execute(
@@ -30,7 +30,7 @@ impl Fleet {
         self.local().round(&self.linux, 0).unwrap().unwrap().1
     }
 
-    fn clean(&self, target: &str) {
+    pub(super) fn clean(&self, target: &str) {
         self.world.git.script_revert(RevertOutcome::Clean {
             commit: commit(target),
         });
@@ -266,7 +266,7 @@ impl Fleet {
     /// After a release-only revert the merge keeps the staging tree,
     /// including any deliberately retained work. The next cut sees this
     /// merge on its first-parent line and the revert only on its second.
-    fn ship(&self) {
+    pub(super) fn ship(&self) {
         let record = self.active();
         let head = &record.pin.head;
         let staging = self.world.git.tip("staging").unwrap();
@@ -314,7 +314,7 @@ impl Fleet {
         );
     }
 
-    fn later_cut(&self, sha: &str, replacement: bool) {
+    pub(super) fn later_cut(&self, sha: &str, replacement: bool) {
         let at = self.linux.clock.now().plus_seconds(1.);
         let receipt = commit(sha);
         let mut db = self.db.lock().unwrap();
@@ -339,7 +339,7 @@ impl Fleet {
         self.world.clock.advance(6. * 3600.);
     }
 
-    fn defer_and_ship(&self, retained: bool) {
+    pub(super) fn defer_and_ship(&self, retained: bool) {
         let tip = commit(CUT);
         self.broken(&tip);
         self.clean(UNDO);

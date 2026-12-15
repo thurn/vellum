@@ -12,14 +12,14 @@ const JOIN: &str = "abcd007";
 const FRESH: &str = "abcd008";
 
 impl Fleet {
-    fn history(&self, from: &str, to: &str, commits: &[&str]) {
+    pub(super) fn history(&self, from: &str, to: &str, commits: &[&str]) {
         self.world.work.histories.lock().unwrap().insert(
             (commit(from), commit(to)),
             commits.iter().map(|s| commit(s)).collect(),
         );
     }
 
-    fn seal(&self) {
+    pub(super) fn seal(&self) {
         let target = self.world.git.tip(REF).unwrap_or_else(|_| commit(CUT));
         self.world.work.set_checks(&target, vec![check("a", 'e')]);
         assert_eq!(self.recover(), TipOutcome::TrainChecked);
@@ -27,7 +27,7 @@ impl Fleet {
         assert_eq!(self.active().phase, Phase::Promoting);
     }
 
-    fn merge(&self, staging: &str, target: &str) {
+    pub(super) fn merge(&self, staging: &str, target: &str) {
         let base = commit(staging);
         let head = self.world.master();
         self.world.git.set_not_ancestor(&head, &base);
@@ -36,7 +36,7 @@ impl Fleet {
             .set_reconciliation(&base, &head, &base, commit(target));
     }
 
-    fn interrupted(&self, operation: Operation, base: &str, target: &str) -> Mutation {
+    pub(super) fn interrupted(&self, operation: Operation, base: &str, target: &str) -> Mutation {
         let (_, claim) = train::send(
             &self.linux,
             Action::Claim {
@@ -60,7 +60,7 @@ impl Fleet {
         mutation
     }
 
-    fn complete(&self) {
+    pub(super) fn complete(&self) {
         let db = self.db.lock().unwrap();
         assert!(journal::status(&db).unwrap().active.is_none());
         assert_eq!(journal::delivery_history(&db).unwrap().shipments.len(), 1);

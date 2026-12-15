@@ -305,3 +305,179 @@ fn a_custom_ref_can_be_reused_only_under_the_observed_lease() {
         "refs/heads/main"
     );
 }
+
+/// Runs git and reports whether it succeeded, for a command that is expected to conflict.
+fn succeeds(dir: &std::path::Path, args: &[&str]) -> bool {
+    std::process::Command::new("git")
+        .current_dir(dir)
+        .args(args)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .output()
+        .unwrap()
+        .status
+        .success()
+}
+
+fn branches(remote: &std::path::Path) -> Vec<String> {
+    git(
+        remote,
+        &["for-each-ref", "--format=%(refname)", "refs/heads"],
+    )
+    .lines()
+    .map(str::to_owned)
+    .collect()
+}
+
+/// Two trains in a row on a real remote. The first train ships without a landing that failed
+/// there, because `main` is moved by fast-forward to the train's own reverted head. The reverse
+/// revert conflicts on `staging`, so `staging` keeps the landing. Reconciling joins the shipped
+/// head into `staging` without taking either tree, and the second train, cut from the joined
+/// `staging`, ships only the repaired landing. The remote never lists a branch for the train.
+// One scenario, read top to bottom; splitting it would hide the order that matters.
+#[allow(clippy::too_many_lines)]
+#[test]
+fn consecutive_trains_ship_by_fast_forward_and_advertise_no_new_branch() {
+    let scratch = Scratch::new("trains");
+    let (remote, clone) = remote_and_clone(&scratch);
+    let cli = GitCli {
+        repo: clone.clone(),
+        remote: "origin".to_owned(),
+    };
+    let train = "refs/ignite/train";
+    let base = cli.tip("main").unwrap();
+    let show = |commit: &ignite_core::ids::Commit, path: &str| {
+        let spec = format!("{commit}:{path}");
+        std::process::Command::new("git")
+            .current_dir(&clone)
+            .args(["show", &spec])
+            .output()
+            .ok()
+            .filter(|out| out.status.success())
+            .map(|out| String::from_utf8(out.stdout).unwrap())
+    };
+
+    // Staging takes a good landing and one that breaks, and the first train is cut there.
+    git(&clone, &["checkout", "--quiet", "-b", "staging"]);
+    write(&clone, "good.txt", "good\n");
+    commit_all(&clone, "good");
+    write(&clone, "bad.txt", "BROKEN\n");
+    let bad = commit_all(&clone, "bad");
+    let cut = refs::head(&clone).unwrap();
+    assert!(matches!(
+        cli.push(&clone, &cut, "staging").unwrap(),
+        Push::Pushed { .. }
+    ));
+    assert!(matches!(
+        cli.replace_observed(&clone, &cut, train, None).unwrap(),
+        Push::Pushed { .. }
+    ));
+
+    // Another landing reaches staging while the train runs, and edits the broken file, so
+    // the train's revert of `bad` cannot be repeated on staging.
+    write(&clone, "bad.txt", "BROKEN again\n");
+    write(&clone, "later.txt", "later\n");
+    let later = commit_all(&clone, "later");
+    assert!(matches!(
+        cli.push_expected(&clone, &later, "staging", &cut).unwrap(),
+        Push::Pushed { .. }
+    ));
+    assert_eq!(cli.tip(train).unwrap(), cut, "new work never joins a train");
+
+    // The train drops the failed landing on a side branch and replaces its head under lease.
+    git(&clone, &["checkout", "--quiet", "--detach", cut.as_str()]);
+    git(&clone, &["revert", "--no-edit", bad.as_str()]);
+    let shipped = refs::head(&clone).unwrap();
+    assert!(matches!(
+        cli.replace_observed(&clone, &shipped, train, Some(&cut))
+            .unwrap(),
+        Push::Pushed { .. }
+    ));
+    git(&clone, &["checkout", "--quiet", "--detach", later.as_str()]);
+    assert!(!succeeds(&clone, &["revert", "--no-edit", bad.as_str()]));
+    git(&clone, &["revert", "--abort"]);
+    assert!(
+        show(&later, "bad.txt").is_some(),
+        "staging keeps the landing"
+    );
+
+    // A restarted promoter repeats the push. Only the first can move `main`, and only by
+    // fast-forward to the exact head the train verified.
+    let restarted = GitCli {
+        repo: clone.clone(),
+        remote: "origin".to_owned(),
+    };
+    assert!(matches!(
+        restarted
+            .push_expected(&clone, &shipped, "main", &base)
+            .unwrap(),
+        Push::Pushed { .. }
+    ));
+    assert!(matches!(
+        cli.push_expected(&clone, &shipped, "main", &base).unwrap(),
+        Push::Rejected { .. }
+    ));
+    assert_eq!(cli.tip("main").unwrap(), shipped);
+    assert!(refs::is_ancestor(&clone, &base, &shipped).unwrap());
+    assert!(show(&shipped, "bad.txt").is_none());
+    assert_eq!(show(&shipped, "good.txt").as_deref(), Some("good\n"));
+    assert!(
+        show(&shipped, "later.txt").is_none(),
+        "later work stays behind"
+    );
+
+    // Reconciliation: staging is the first parent and the shipped head the second, and the
+    // merge keeps staging's tree, with the retained landing and the later work.
+    git(&clone, &["checkout", "--quiet", "--detach", later.as_str()]);
+    git(
+        &clone,
+        &[
+            "merge",
+            "--quiet",
+            "--no-ff",
+            "-s",
+            "ours",
+            "-m",
+            "reconcile",
+            shipped.as_str(),
+        ],
+    );
+    let joined = refs::head(&clone).unwrap();
+    assert_eq!(git(&clone, &["rev-parse", "HEAD^1"]).trim(), later.as_str());
+    assert_eq!(
+        git(&clone, &["rev-parse", "HEAD^2"]).trim(),
+        shipped.as_str()
+    );
+    assert!(matches!(
+        cli.push_expected(&clone, &joined, "staging", &later)
+            .unwrap(),
+        Push::Pushed { .. }
+    ));
+    assert_eq!(show(&joined, "bad.txt").as_deref(), Some("BROKEN again\n"));
+    assert_eq!(show(&joined, "later.txt").as_deref(), Some("later\n"));
+
+    // The repair lands on staging, and the next train is cut from the joined history, so
+    // master moves by fast-forward again and now carries both the repair and the later work.
+    write(&clone, "bad.txt", "repaired\n");
+    let repair = commit_all(&clone, "repair");
+    cli.push_expected(&clone, &repair, "staging", &joined)
+        .unwrap();
+    assert!(matches!(
+        cli.replace_observed(&clone, &repair, train, Some(&shipped))
+            .unwrap(),
+        Push::Pushed { .. }
+    ));
+    assert!(matches!(
+        cli.push_expected(&clone, &repair, "main", &shipped)
+            .unwrap(),
+        Push::Pushed { .. }
+    ));
+    assert_eq!(cli.tip("main").unwrap(), repair);
+    assert_eq!(show(&repair, "bad.txt").as_deref(), Some("repaired\n"));
+    assert_eq!(show(&repair, "later.txt").as_deref(), Some("later\n"));
+    assert_eq!(show(&repair, "good.txt").as_deref(), Some("good\n"));
+
+    // Neither train ever appeared as a branch.
+    assert_eq!(branches(&remote), ["refs/heads/main", "refs/heads/staging"]);
+    assert_eq!(cli.tip(train).unwrap(), repair);
+}

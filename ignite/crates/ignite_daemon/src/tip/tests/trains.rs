@@ -462,3 +462,6 @@ mod propagation;
 
 #[path = "train_delivery.rs"]
 mod delivery;
+
+#[path = "train_journey.rs"]
+mod journey;
