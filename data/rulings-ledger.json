@@ -3376,6 +3376,59 @@
       ]
     }
   ],
+  "Daxos, Blessed by the Sun": [
+    {
+      "published_at": "2020-01-24",
+      "hash": "36b1b9827337",
+      "scenario": [
+        "Daxos defines its toughness in hand and alone, and does not trigger for itself"
+      ]
+    },
+    {
+      "published_at": "2020-01-24",
+      "hash": "abd9465970d0",
+      "scenario": [
+        "Hybrid and Phyrexian white symbols count toward Daxos's devotion"
+      ]
+    },
+    {
+      "published_at": "2020-01-24",
+      "hash": "ce90a3398699",
+      "covered": "Amount::Devotion"
+    },
+    {
+      "published_at": "2020-01-24",
+      "hash": "e27dbd372237",
+      "covered": "Subject::Another"
+    },
+    {
+      "published_at": "2020-01-24",
+      "hash": "ec487d397273",
+      "covered": "Amount::Devotion"
+    },
+    {
+      "published_at": "2020-01-24",
+      "hash": "0d4e8b3b2b50",
+      "scenario": [
+        "Marked damage becomes lethal when Daxos's devotion drops"
+      ]
+    },
+    {
+      "published_at": "2020-01-24",
+      "hash": "2f23634db9b6",
+      "covered": "Amount::Devotion"
+    },
+    {
+      "published_at": "2020-01-24",
+      "hash": "b9a5711c49f3",
+      "covered": "Amount::Devotion"
+    },
+    {
+      "published_at": "2023-04-14",
+      "hash": "7b99d617130c",
+      "covered": "Amount::Devotion"
+    }
+  ],
   "Day's Undoing": [
     {
       "published_at": "2015-06-22",
@@ -9657,6 +9710,27 @@
       ]
     }
   ],
+  "Oracle of Mul Daya": [
+    {
+      "published_at": "2009-10-01",
+      "hash": "1f9493f5edcf",
+      "covered": "Governed::ExtraLandPlays"
+    },
+    {
+      "published_at": "2009-10-01",
+      "hash": "c8f1ea74a69d",
+      "scenario": [
+        "Play two lands from the top of the library, but not a nonland"
+      ]
+    },
+    {
+      "published_at": "2009-10-01",
+      "hash": "93973aed5858",
+      "scenario": [
+        "Lands from the top can only be played in a main phase with an empty stack"
+      ]
+    }
+  ],
   "Orcish Bowmasters": [
     {
       "published_at": "2023-06-16",
@@ -11451,6 +11525,29 @@
       "hash": "87b1c5f8a9bb",
       "scenario": [
         "Fork's copy of Giant Growth targeting Seedglaive Mentor is a first time"
+      ]
+    }
+  ],
+  "Shadowspear": [
+    {
+      "published_at": "2020-01-24",
+      "hash": "81fd900d20e3",
+      "scenario": [
+        "A permanent entering with indestructible after Shadowspear resolves keeps it"
+      ]
+    },
+    {
+      "published_at": "2020-01-24",
+      "hash": "2cf81cee1193",
+      "scenario": [
+        "Unattached Shadowspear removes indestructible so a destroy effect works"
+      ]
+    },
+    {
+      "published_at": "2020-01-24",
+      "hash": "98f9cbe5533e",
+      "scenario": [
+        "An indestructible creature with lethal damage dies after Shadowspear resolves"
       ]
     }
   ],

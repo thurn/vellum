@@ -568,6 +568,15 @@ fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
         | (Behavior::Custom(_), Behavior::Data(_) | Behavior::Custom(_)) => false,
     };
     let of_this = matches!(first.subject, Subject::This) && matches!(second.subject, Subject::This);
+    let same_other = !of_this
+        && matches!(
+            (first.subject, second.subject),
+            (Subject::Another(_), Subject::Another(_)) | (Subject::A(_), Subject::A(_))
+        )
+        && ctx.trigger_text(first).strip_suffix(&ctx.event_verb(first))
+            == ctx
+                .trigger_text(second)
+                .strip_suffix(&ctx.event_verb(second));
     if !same_effect
         || before.targets() != ability.targets()
         || before.condition().is_some()
@@ -577,7 +586,7 @@ fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
     }
     let enters_and_draws =
         first.is_this(TriggerEvent::Enters) && matches!(second.event, TriggerEvent::Draws(_));
-    if !of_this && !enters_and_draws {
+    if !of_this && !same_other && !enters_and_draws {
         return None;
     }
     ctx.begin(ability.targets(), ability.trigger());
@@ -591,6 +600,8 @@ fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
         };
         let (one, other) = (ctx.event_verb(first), ctx.event_verb(second));
         format!("{word} {} {one} or {other}", ctx.this)
+    } else if same_other {
+        format!("{} or {}", ctx.trigger_text(first), ctx.event_verb(second))
     } else {
         format!(
             "{} and {}",
