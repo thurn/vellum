@@ -104,6 +104,41 @@ class RunResult:
     residents: tuple[tuple[int, int, str], ...] = ()
 
 
+def host_stacks(pid: int, target: Target) -> str:
+    """The stack of every thread of the hung host `pid`, from the platform's sampler, or why none
+    could be taken. Under Wine `pid` is Wine's loader, so no stacks are taken."""
+    if target.wine is not None:
+        return "not taken: the host runs under Wine"
+    tools = {
+        "darwin": [["sample", str(pid), "2", "-file", "/dev/stdout"]],
+        "linux": [
+            ["eu-stack", "-p", str(pid)],
+            ["gdb", "-p", str(pid), "-batch", "-ex", "thread apply all bt"],
+        ],
+    }.get(target.os, [])
+    if not tools:
+        return f"not taken: no sampler for {target.os}"
+    notes = []
+    for command in tools:
+        try:
+            done = subprocess.run(
+                command,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                encoding="utf-8",
+                errors="replace",
+                timeout=30,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            notes.append(f"{command[0]}: {error}")
+            continue
+        if done.returncode == 0 and done.stdout.strip():
+            return done.stdout
+        notes.append(f"{command[0]} exited {done.returncode}: {done.stdout.strip()[:500]}")
+    return "not taken: " + "; ".join(notes)
+
+
 def run_host(
     host: Path,
     home: Path,
@@ -124,24 +159,31 @@ def run_host(
             env.pop("XDG_DATA_HOME", None)
     env["VELLUM_NO_DIALOG"] = "1"
 
+    process = subprocess.Popen(
+        target.command(host, home, args),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+    )
     try:
-        process = subprocess.run(
-            target.command(host, home, args),
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            encoding="utf-8",
-            errors="replace",
-            env=env,
-            timeout=timeout_s,
-        )
+        stdout, _ = process.communicate(timeout=timeout_s)
     except subprocess.TimeoutExpired as error:
+        # Take the stacks while the host is still hung: once it is killed, nothing records which
+        # call it was stuck in.
+        stacks = host_stacks(process.pid, target)
+        process.kill()
+        rest, _ = process.communicate()
         partial = error.stdout or ""
         if isinstance(partial, bytes):
             partial = partial.decode("utf-8", errors="replace")
         raise SwapCheckError(
-            f"host timed out after {timeout_s}s:\n{partial}"
+            f"host timed out after {timeout_s}s:\n{partial}{rest or ''}\n"
+            f"host stacks at the deadline:\n{stacks}"
         ) from error
+    process.stdout = stdout  # type: ignore[assignment]
 
     output = process.stdout.removesuffix("\n")
 

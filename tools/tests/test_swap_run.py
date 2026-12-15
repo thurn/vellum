@@ -8,21 +8,24 @@ import pytest
 from vellum_tools.client import swap_run
 
 
-def test_run_host_reports_deadline_and_partial_output(
+def test_run_host_reports_deadline_partial_output_and_stacks(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    def expire(command: list[str], *, timeout: int, **kwargs: object) -> None:
-        assert kwargs["stderr"] == subprocess.STDOUT
-        raise subprocess.TimeoutExpired(
-            command, timeout, output=b"host started\npartial"
-        )
-
-    monkeypatch.setattr(subprocess, "run", expire)
+    monkeypatch.setattr(swap_run, "host_stacks", lambda pid, target: "STACKS")
 
     with pytest.raises(swap_run.SwapCheckError) as error:
-        swap_run.run_host(Path(sys.executable), tmp_path, [], timeout_s=12)
+        swap_run.run_host(
+            Path(sys.executable),
+            tmp_path,
+            [
+                "-c",
+                "import time; print('host started', flush=True); time.sleep(60)",
+            ],
+            timeout_s=2,
+        )
 
-    assert str(error.value) == "host timed out after 12s:\nhost started\npartial"
+    assert str(error.value).startswith("host timed out after 2s:\nhost started")
+    assert str(error.value).endswith("host stacks at the deadline:\nSTACKS")
 
 
 def test_run_host_preserves_sigkill_and_output(tmp_path: Path) -> None:
