@@ -1690,6 +1690,8 @@ recordings do not show them.
   graveyard through the way chooser, which shows the aftermath half's face
   beside the other ways to cast the card. Aftermath is seen only in the deck
   builder, so no recording shows the half being cast.
+- **Amplify reveal.** Amplify reveals cards from the hand with the card chooser
+  and the existing reveal motion.
 - **An ability that triggers only once each turn.** A "Do this only once each
   turn" ability that was used this turn does not trigger again, so nothing is
   shown.
@@ -2032,6 +2034,8 @@ recordings do not show them.
 - **Encore.** Encore is offered from the graveyard as any graveyard ability is.
   The copies arrive as tokens, attack with the token and attack motion, and are
   sacrificed at the end step. No recording shows encore.
+- **Enlist choice.** Enlist asks for a creature to tap right after attackers are
+  declared, in the place of exert's question.
 - **Evasion and flanking keyword lines.** Inspecting a battlefield permanent
   with fear, intimidate, skulk, horsemanship or flanking, its own or granted,
   shows a line with the rule's words, built like the shadow line. Blockers that
@@ -2097,6 +2101,9 @@ recordings do not show them.
 - **Job select.** A Job select Equipment attaches to the Hero Warrior token it
   creates as it enters, with no prompt. No Job select card is seen in the
   recordings.
+- **Jump-start and harmonize from the graveyard.** A spell with jump-start or
+  harmonize in the graveyard is offered the way flashback is; harmonize then
+  asks for up to one creature to tap.
 - **Jumping between groups.** Tab and Shift+Tab (or the controller shoulder
   buttons) cycle focus between groups on the table and at the screen edge, and
   keys 1 through 5 jump directly to the player's hand, the player's battlefield,
@@ -2222,6 +2229,8 @@ recordings do not show them.
   "Proliferate" over "Choose players and permanents", with Submit and the number
   picked or Submit 0. Each chosen holder's counters grow with the counter
   motion, battlefield first, then seats.
+- **Provoke untap.** Provoke untaps its target with the existing untap motion
+  before blockers are declared.
 - **Reduced motion.** Reduce motion offers System (the default), On and Off,
   where System follows the operating system's reduce-motion preference. When
   reduced motion is on, looping and ambient effects hold still, one-shot effects
@@ -2241,6 +2250,8 @@ recordings do not show them.
 - **Revealing a search result put on top.** Personal Tutor uses the filtered
   library browser. The chosen sorcery is revealed to the opponent and becomes
   the known top card after the library is shuffled.
+- **Riot, unleash and tribute choices.** Riot and unleash ask "Put a +1/+1
+  counter?" as the permanent resolves; tribute asks the chosen opponent.
 - **Settings explanations.** A settings row with an explanation has an
   information button. Pressing it shows or hides a short line beneath the row;
   the button accepts pointer, touch and keyboard input.
@@ -2272,6 +2283,9 @@ recordings do not show them.
   right edge, placed like a stun counter, with a shield before its count. Damage
   it prevents uses the prevention motion, and the counter leaving uses the
   counter-removed motion. No recording has one.
+- **Sneak in the declare blockers step.** Sneak is offered during the declare
+  blockers step the way ninjutsu is, and the permanent arrives tapped and
+  attacking with the existing attacker placement.
 - **Soulbond.** The pairing is the existing single-pick prompt titled "Pair with
   a creature?", answered by a creature or Decline. Each creature of a pair wears
   a "Paired" label at the foot of its card while the pair holds, and hovering

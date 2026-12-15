@@ -3774,6 +3774,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Amplify reveal",
+      "rule": "Amplify reveals cards from the hand with the card chooser and the existing reveal motion."
+    },
+    {
+      "kind": "not-seen",
       "name": "An ability that triggers only once each turn",
       "rule": "A \"Do this only once each turn\" ability that was used this turn does not trigger again, so nothing is shown."
     },
@@ -4161,6 +4166,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Enlist choice",
+      "rule": "Enlist asks for a creature to tap right after attackers are declared, in the place of exert's question."
+    },
+    {
+      "kind": "not-seen",
       "name": "Evasion and flanking keyword lines",
       "rule": "Inspecting a battlefield permanent with fear, intimidate, skulk, horsemanship or flanking, its own or granted, shows a line with the rule's words, built like the shadow line. Blockers that can't block an attacker are not offered for it, as with any ineligible blocker. Flanking's trigger plate is labelled \"Flanking\" alone."
     },
@@ -4253,6 +4263,11 @@
       "kind": "not-seen",
       "name": "Job select",
       "rule": "A Job select Equipment attaches to the Hero Warrior token it creates as it enters, with no prompt. No Job select card is seen in the recordings."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Jump-start and harmonize from the graveyard",
+      "rule": "A spell with jump-start or harmonize in the graveyard is offered the way flashback is; harmonize then asks for up to one creature to tap."
     },
     {
       "kind": "not-seen",
@@ -4431,6 +4446,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Provoke untap",
+      "rule": "Provoke untaps its target with the existing untap motion before blockers are declared."
+    },
+    {
+      "kind": "not-seen",
       "name": "Reduced motion",
       "rule": "Reduce motion offers System (the default), On and Off, where System follows the operating system's reduce-motion preference. When reduced motion is on, looping and ambient effects hold still, one-shot effects (bursts, flares and particles) are not played while their sounds still play, and moving objects travel at the faster reduced script clock rate. Sheets, menus and screens appear and go with no transition, hover and press easing completes at once, and camera moves cut to their end."
     },
@@ -4448,6 +4468,11 @@
       "kind": "not-seen",
       "name": "Revealing a search result put on top",
       "rule": "Personal Tutor uses the filtered library browser. The chosen sorcery is revealed to the opponent and becomes the known top card after the library is shuffled."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Riot, unleash and tribute choices",
+      "rule": "Riot and unleash ask \"Put a +1/+1 counter?\" as the permanent resolves; tribute asks the chosen opponent."
     },
     {
       "kind": "not-seen",
@@ -4487,6 +4512,11 @@
       "kind": "not-seen",
       "name": "Shield counters",
       "rule": "A shield counter is a grey disc down the permanent's right edge, placed like a stun counter, with a shield before its count. Damage it prevents uses the prevention motion, and the counter leaving uses the counter-removed motion. No recording has one."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Sneak in the declare blockers step",
+      "rule": "Sneak is offered during the declare blockers step the way ninjutsu is, and the permanent arrives tapped and attacking with the existing attacker placement."
     },
     {
       "kind": "not-seen",

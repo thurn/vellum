@@ -262,6 +262,21 @@ impl Boards {
         on_board!(self, b => offers(t, &b.state, seat, &d.relayout()))
     }
 
+    /// Whether `d` offers `seat` casting a card from their hand. In the declare blockers step
+    /// of a game with sneak, that is how the casting option that returns an unblocked attacker
+    /// is offered.
+    pub(super) fn offers_hand_cast(&self, d: &Decision<Large>) -> bool {
+        fn offers<L: Layout>(s: &State<L>, d: &Decision<L>) -> bool {
+            (0..d.len() as u16).any(|i| {
+                matches!(
+                    d.candidates.option(Choice(i)),
+                    Some(Opt::Cast { slot, .. }) if s.object(slot).zone() == Zone::Hand
+                )
+            })
+        }
+        on_board!(self, b => offers(&b.state, &d.relayout()))
+    }
+
     /// Whether a creature is blocking.
     pub(super) fn any_blocking(&self) -> bool {
         on_board!(self, b => b

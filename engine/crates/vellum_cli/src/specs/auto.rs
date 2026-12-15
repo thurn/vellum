@@ -20,7 +20,7 @@
 
 use vellum_card_names::names::ISLAND;
 use vellum_engine::TurnStep;
-use vellum_engine::card::{CardDef, Governed, Purpose};
+use vellum_engine::card::{CardDef, CastingOption, Governed, Purpose};
 use vellum_scenario::{Action, P0, Permanent, Scenario};
 use vellum_session::prompt::ShapeBody;
 use vellum_session::protocol::{Combat, PlayerView, Status, ViewDigest};
@@ -392,7 +392,19 @@ fn select(
                 let hand_way = definition::hand_activated(def.front())
                     .iter()
                     .any(|k| r.conditions[0].contains(&format!("offers {} ability {k}", def.name)));
-                (r.conditions[0].contains(&format!("ways to play {}", def.name)) || hand_way)
+                // A card with a keyed casting option (sneak, jump-start, harmonize) can have
+                // only that one way castable where it is, such as from the graveyard or in the
+                // declare blockers step. The cast is then offered alone, and the moment shows
+                // that offer.
+                let keyed_window = def
+                    .front()
+                    .casting
+                    .iter()
+                    .any(|o| matches!(o, CastingOption::Keyed { .. }))
+                    && r.conditions[0].contains(&format!("castable {}", def.name));
+                (r.conditions[0].contains(&format!("ways to play {}", def.name))
+                    || hand_way
+                    || keyed_window)
                     && !earlier(&|cj, _| cj.kind == Kind::Ways)
             }
         };
