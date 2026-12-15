@@ -198,14 +198,9 @@ enum Interface {
 /// not have. So a static ability has no trigger and no targets, and what a mana ability
 /// produces is what its effect adds.
 ///
-/// ```
-/// use vellum_card::prelude::*;
-///
-/// // "Return target spell to its owner's hand. Draw a card."
-/// const REPRIEVE: Ability = Ability::spell()
-///     .target(&TargetSpec::spell())
-///     .effect(&sequence(&[return_to_hand(target()), draw(you(), 1)]));
-/// ```
+/// Reprieve starts with [`Ability::spell`] and uses [`TargetSpec::spell`] to target
+/// a spell. Its effect uses [`sequence`](crate::effect::build::sequence) to return
+/// that spell to its owner's hand and then draw a card.
 ///
 /// The engine scans a face's abilities for every decision it builds, so the size is kept a
 /// power of two, which makes stepping through them a shift: at 120 bytes the rollout

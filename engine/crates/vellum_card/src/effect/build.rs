@@ -1,22 +1,11 @@
 //! Builders: the words a card file writes an [`Effect`] in.
 //!
 //! Each is a `const fn`, so a definition stays a `static`. A builder takes a
-//! printed number; an instruction whose amount is worked out is written as its [`Effect`]
-//! variant, with the [`Amount`] it reads:
-//!
-//! ```
-//! use vellum_card::effect::build::{destroy, sequence, target, you};
-//! use vellum_card::{Amount, Effect};
-//!
-//! // "Destroy target enchantment. You gain life equal to its mana value."
-//! const EFFECT: Effect = sequence(&[
-//!     destroy(target()),
-//!     Effect::GainLife {
-//!         player: you(),
-//!         amount: Amount::ManaValue(target()),
-//!     },
-//! ]);
-//! ```
+//! printed number. Write an instruction whose amount is worked out as its
+//! [`Effect`](crate::Effect) variant, with the [`Amount`](crate::Amount) it reads.
+//! Reanimate uses [`sequence`] to return the targeted creature card from a graveyard
+//! to the battlefield under your control, then uses [`Effect::LoseLife`](crate::Effect::LoseLife)
+//! with [`Amount::ManaValue`](crate::Amount::ManaValue) to lose life equal to its mana value.
 
 mod casting;
 mod control;

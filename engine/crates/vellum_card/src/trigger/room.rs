@@ -8,15 +8,10 @@ use crate::Ability;
 /// flavor text and do not affect game play." It names the rooms its arrows point to, as its
 /// card prints them after "Leads to:"; the bottommost room leads nowhere.
 ///
-/// A dungeon's face lists one [`Ability::room`] for each room, in printed order, the topmost
-/// first:
-///
-/// ```
-/// use vellum_card::prelude::*;
-///
-/// // "Forge — Put two +1/+1 counters on target creature. (Leads to: Trap!, Arena)"
-/// const FORGE: Ability = Ability::room(&Trigger::room(&Room::new("Forge", &["Trap!", "Arena"])));
-/// ```
+/// A dungeon's face lists one [`Ability::room`] for each room in printed order,
+/// starting at the top. For Undercity's Forge, [`Room::new`] takes the room's name and
+/// the destinations `Trap!` and `Arena`. [`Trigger::room`] uses that room as the
+/// trigger for the ability that puts two +1/+1 counters on the target creature.
 ///
 /// [CR 309.4]: https://yawgatog.com/resources/magic-rules/#R3094
 /// [CR 309.4b]: https://yawgatog.com/resources/magic-rules/#R3094b

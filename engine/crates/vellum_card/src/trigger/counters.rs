@@ -12,18 +12,8 @@ impl Trigger {
     /// [`crate::Objects::TriggeredOn`], and its amount the number of counters put
     /// ([`crate::Amount::Carried`]).
     ///
-    /// Sharktocrab's "Whenever one or more +1/+1 counters are put on this creature":
-    ///
-    /// ```
-    /// use vellum_card::prelude::*;
-    /// use vellum_card::Subject;
-    ///
-    /// const TRIGGER: Trigger =
-    ///     Trigger::counters_put(Some(CounterKind::PlusOne), Subject::This).batched();
-    /// ```
-    ///
-    /// Emperor of Bones's and Basking Broodscale's are the same, and Constable of the
-    /// Realm's.
+    /// Sharktocrab uses `Some(CounterKind::PlusOne)` and `Subject::This` with
+    /// [`Trigger::batched`] so that putting one or more +1/+1 counters on it triggers once.
     pub const fn counters_put(kind: Option<CounterKind>, subject: Subject) -> Trigger {
         Trigger::of(TriggerEvent::CountersPut(kind), subject)
     }

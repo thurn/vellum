@@ -284,23 +284,9 @@ pub static FACE_DOWN_WARD_CARD: CardDef = CardDef {
     tokens: &[],
 };
 
-/// A card with one face. Each face starts from [`Face::EMPTY`]:
-///
-/// ```
-/// use vellum_card::prelude::*;
-///
-/// // "Counter target spell."
-/// pub static CARD: CardDef = card(
-///     "Counterspell",
-///     &[Face::EMPTY
-///         .cost(mana("{U}{U}"))
-///         .types(Types::INSTANT)
-///         .colors(Colors::BLUE)
-///         .abilities(&[Ability::spell()
-///             .target(&TargetSpec::spell())
-///             .effect(&counter(target()))])],
-/// );
-/// ```
+/// A card with one face. For a face built by hand, start from [`Face::EMPTY`] and
+/// set its cost, types, colors and abilities. Card files such as Counterspell get
+/// the printed characteristics from their `Printed` entry and supply the abilities.
 ///
 /// # Panics
 ///

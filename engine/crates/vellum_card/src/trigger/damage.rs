@@ -146,19 +146,9 @@ impl Trigger {
     /// which an effect names as [`crate::Objects::TriggeredOn`] ("it"), its player the player
     /// dealt the damage, and its amount the damage that source dealt.
     ///
-    /// Dread uses `false` for `combat` because its ability also triggers on noncombat damage.
-    ///
-    /// ```
-    /// use vellum_card::prelude::*;
-    /// use vellum_card::Subject;
-    ///
-    /// const DREAD: Ability = Ability::triggered(&Trigger::deals_damage_to(
-    ///     Subject::A(Filter::Types(Types::CREATURE)),
-    ///     Players::You,
-    ///     false,
-    /// ))
-    /// .effect(&destroy(Objects::TriggeredOn));
-    /// ```
+    /// Dread filters the source to creatures and sets `whose` to [`Players::You`].
+    /// It passes `false` for `combat` to include noncombat damage and destroys the
+    /// source with [`crate::Objects::TriggeredOn`].
     ///
     /// Circle of Affliction's "Whenever a source of the chosen color deals damage to you" has a
     /// source filter, and `Subject::A(Filter::Any)` is "a source".
