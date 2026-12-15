@@ -121,7 +121,10 @@ fn dispatch(
         Request::Claim { master } => {
             if let Some(mut row) = owned
                 .filter(|r| r.due <= now && r.next_try <= now)
-                .min_by_key(|r| (r.due, r.started))
+                // For equal deadlines, prefer the sweep that has been eligible
+                // longest. Each lease and retry advances next_try, even when
+                // the first start and pinned master stay the same.
+                .min_by_key(|r| (r.due, r.next_try))
             {
                 reply.reserve = row.reserve(now);
                 if row.rotation {
@@ -284,6 +287,97 @@ mod tests {
         }
         (conn, host, peer)
     }
+
+    fn publish_families(conn: &Connection, count: usize) {
+        let schedules: Vec<_> = (0..count)
+            .map(|i| Schedule {
+                family: format!("family-{i}"),
+                ..schedule()
+            })
+            .collect();
+        publish(conn, &schedules, now(0.0)).unwrap();
+    }
+
+    #[test]
+    fn equally_due_sweeps_take_turns_without_a_spare_tree_then_verify_their_pins_once() {
+        use ignite_core::tipround::native::RESERVE_AFTER_S;
+        use std::collections::{BTreeMap, BTreeSet};
+
+        let (mut conn, host, _) = setup();
+        publish_families(&conn, 10);
+        let mut first = BTreeMap::new();
+        // The daemon claims one sweep per minute. All ten qualify for
+        // the reserve on their second turn, before any tree is free.
+        for round in 0..4 {
+            let mut seen = BTreeSet::new();
+            for slot in 0..10 {
+                let minute = round * 10 + slot;
+                let at = now(RESERVE_AFTER_S + f64::from(minute - 10) * 60.0);
+                let master = format!("{minute:04x}");
+                let reply = apply(&mut conn, &host, &claim(&master), at).unwrap();
+                assert_eq!(reply.reserve, round > 0);
+                let job = reply.job.unwrap();
+                let family = &job.schedule.family;
+                assert!(
+                    seen.insert(family.clone()),
+                    "{family} repeated in round {round}"
+                );
+                assert_eq!(job.due, now(0.0));
+                assert_eq!(job.verified, None);
+                if round == 0 {
+                    assert_eq!(job.target.as_ref().unwrap().as_str(), master);
+                    first.insert(family.clone(), job.clone());
+                } else {
+                    let original = &first[family];
+                    assert_eq!(job.target, original.target);
+                    assert_eq!(job.started, original.started);
+                    assert!(apply(&mut conn, &host, &report(original, 2), at).is_err());
+                }
+                if round < 3 {
+                    let mut unavailable = report(&job, 0);
+                    if let Request::Report {
+                        total, incomplete, ..
+                    } = &mut unavailable
+                    {
+                        *total = 0;
+                        *incomplete = Some("no spare tree for platform checks".into());
+                    }
+                    apply(&mut conn, &host, &unavailable, at).unwrap();
+                } else {
+                    apply(&mut conn, &host, &report(&job, 2), at).unwrap();
+                }
+            }
+        }
+        for row in active(&conn).unwrap() {
+            assert_eq!(
+                row.verified,
+                first.remove(&row.schedule.family).unwrap().target
+            );
+        }
+        assert!(first.is_empty());
+    }
+
+    #[test]
+    fn equally_due_sweeps_take_turns_when_leases_expire_without_reports() {
+        let (mut conn, host, _) = setup();
+        publish_families(&conn, 2);
+        let mut take = |seconds| {
+            apply(&mut conn, &host, &claim("aaaa"), now(seconds))
+                .unwrap()
+                .job
+        };
+        let first = take(0.0).unwrap();
+        let second = take(60.0).unwrap();
+        assert_ne!(first.schedule, second.schedule);
+        assert!(take(1799.0).is_none());
+        assert_eq!(take(1800.0).unwrap().schedule, first.schedule);
+        // Both leases have expired. The second family has waited longer.
+        let retry = take(3600.0).unwrap();
+        assert_eq!(retry.schedule, second.schedule);
+        assert!(apply(&mut conn, &host, &report(&second, 2), now(3601.0)).is_err());
+        apply(&mut conn, &host, &report(&retry, 2), now(3602.0)).unwrap();
+    }
+
     #[test]
     fn a_retry_keeps_its_master_and_rejects_old_or_foreign_reports() {
         let (mut conn, host, peer) = setup();
