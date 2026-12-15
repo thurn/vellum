@@ -205,10 +205,7 @@ fn interrupted_ancestor_promotion_recovers_its_verdict_with_the_failed_descendan
     }));
     let selected = world.verifier().next_candidate(&ctx).unwrap().unwrap();
     let verb = TipRoundVerb::new(world.work.clone(), "test", "jarvis", None);
-    let mut request = TipRoundVerb::request(&selected.commit, Seq(0), &ctx.repo);
-    request
-        .args
-        .push(selected.failed_descendant().unwrap().to_string());
+    let request = TipRoundVerb::selected_request(&selected, Seq(0), &ctx.repo);
     assert_ne!(verb.run(&disconnected, &request).exit, Exit::Success);
     assert_eq!(world.master(), ancestor);
     assert_eq!(

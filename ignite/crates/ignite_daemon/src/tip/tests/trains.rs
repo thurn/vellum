@@ -1,0 +1,403 @@
+//! Two canonical verifiers share the real train journal and a scripted remote.
+
+use super::*;
+use crate::server::Verb;
+use crate::testhub::SpyHub;
+use ignite_core::protocol::client::Exit;
+use ignite_core::tipround::shared::Policy;
+use ignite_core::tipround::shared::train::{Action, Mutation, Operation, Phase, Pin, Record};
+use ignite_store::hub::{candidate_round, train as journal};
+use std::sync::Mutex;
+
+const REF: &str = "refs/builds/review";
+const CUT: &str = "bbbb001";
+const NOW: Timestamp = Timestamp::EPOCH;
+
+struct Fleet {
+    world: World,
+    linux: Context,
+    windows: Context,
+    db: Arc<Mutex<rusqlite::Connection>>,
+}
+
+impl Fleet {
+    fn new() -> Self {
+        let world = World::new();
+        world.work.add_landing("tk.1", &[CUT], &["src/a"]);
+        world.land(&commit(CUT));
+        let (mut linux, _, db) = shared::shared(&world);
+        linux.config.train.enabled = true;
+        linux.config.repository.train = Some(REF.into());
+        linux
+            .config
+            .candidate
+            .canonical_hosts
+            .insert(Os::Windows, "windows".into());
+        {
+            let conn = db.lock().unwrap();
+            conn.execute(
+                "INSERT INTO machines(id,name,os,cores,memory_mb,version,last_seen) VALUES
+                ('m-1','local','linux',8,8192,'test',?1),('m-2','windows','windows',8,8192,'test',?1)",
+                [NOW.to_string()],
+            ).unwrap();
+            candidate_round::publish(&conn, &Policy::from_config(&linux.config)).unwrap();
+        }
+        let mut windows = linux.clone();
+        windows.machine = MachineId::new("m-2").unwrap();
+        for ctx in [&mut linux, &mut windows] {
+            ctx.hub = Arc::new(
+                SpyHub::new(world.hub.clone())
+                    .with_candidates(db.clone())
+                    .with_verifier(ctx.machine.clone()),
+            );
+        }
+        Self {
+            world,
+            linux,
+            windows,
+            db,
+        }
+    }
+
+    fn local(&self) -> TipVerifier {
+        self.world.verifier().with_host("local")
+    }
+
+    fn peer(&self) -> TipVerifier {
+        self.world.verifier().with_host("windows")
+    }
+
+    fn land(&self, sha: &str, repair: bool) {
+        let tip = commit(sha);
+        self.world.work.add_landing("tk.2", &[sha], &["src/b"]);
+        self.world.land(&tip);
+        candidate_round::accept(&self.db.lock().unwrap(), &tip, NOW, repair).unwrap();
+    }
+
+    fn active(&self) -> Record {
+        journal::status(&self.db.lock().unwrap())
+            .unwrap()
+            .active
+            .unwrap()
+    }
+
+    fn intent(&self, pin: &Pin, operation: Operation, target: &Commit) -> Mutation {
+        let (_, reply) = train::send(
+            &self.linux,
+            Action::Claim {
+                pin: pin.clone(),
+                operation: operation.clone(),
+            },
+        )
+        .unwrap();
+        let mutation = Mutation {
+            lease: reply.lease.unwrap(),
+            operation,
+            expected_ref: self.world.git.tip(REF).ok(),
+            target: target.clone(),
+        };
+        assert!(
+            train::send(&self.linux, Action::Intent(mutation.clone()))
+                .unwrap()
+                .1
+                .push_authorized
+        );
+        mutation
+    }
+
+    fn interrupted_cut(&self) -> Mutation {
+        let cut = commit(CUT);
+        train::send(
+            &self.linux,
+            Action::Poll {
+                platform: Os::Linux,
+                master: self.world.master(),
+                staging: cut.clone(),
+                history: vec![cut.clone()],
+                remote: None,
+            },
+        )
+        .unwrap();
+        self.intent(&self.active().pin, Operation::Cut, &cut)
+    }
+
+    fn repair(&self) -> Commit {
+        let pin = self.active().pin;
+        self.phase(&pin, Phase::Repairing);
+        let head = commit("ffee003");
+        let change = self.intent(&pin, Operation::Repair(head.clone()), &head);
+        self.world.git.set_tip(REF, head.clone());
+        train::send(
+            &self.linux,
+            Action::Observed {
+                effect: change.id(),
+                lease: change.lease,
+                remote: Some(head.clone()),
+            },
+        )
+        .unwrap();
+        head
+    }
+
+    fn phase(&self, pin: &Pin, phase: Phase) {
+        let mut db = self.db.lock().unwrap();
+        let tx = db.transaction().unwrap();
+        let lease = journal::claim(
+            &tx,
+            pin,
+            &Operation::Verify(Os::Linux),
+            &self.linux.machine,
+            NOW,
+            NOW.plus_seconds(90.),
+        )
+        .unwrap();
+        journal::set_phase(&tx, &lease, phase, NOW).unwrap();
+        tx.commit().unwrap();
+    }
+}
+
+#[test]
+fn canonical_hosts_and_a_restarted_verb_build_the_cut_after_an_urgent_staging_repair() {
+    let fleet = Fleet::new();
+    let cut = commit(CUT);
+    let selected = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    let request = TipRoundVerb::selected_request(&selected, Seq(0), &fleet.linux.repo);
+    fleet.land("cccc002", false);
+    assert_eq!(
+        fleet.peer().next_target(&fleet.windows).unwrap(),
+        Some(cut.clone())
+    );
+    fleet.land("dddd003", true);
+    assert_eq!(
+        fleet.local().next_target(&fleet.linux).unwrap(),
+        Some(cut.clone())
+    );
+    let mut win = check("other", 'b');
+    win.key.platform = Some(Os::Windows);
+    fleet
+        .world
+        .work
+        .set_checks(&cut, vec![check("portable", 'a'), win]);
+    let verb = TipRoundVerb::new(fleet.world.work.clone(), "test", "local", None);
+    let reply = verb.run(&fleet.linux, &request);
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    fleet.peer().round(&fleet.windows, 0).unwrap().unwrap();
+    let runs = fleet.world.work.runs();
+    assert_eq!(runs.len(), 2, "{runs:?}");
+    assert_eq!(runs[0].0, fleet.linux.machine);
+    assert_eq!(runs[1].0, fleet.windows.machine);
+    assert!(runs.iter().all(|run| run.1 == cut));
+    assert_eq!(fleet.active().phase, Phase::Promoting);
+    assert_eq!(fleet.world.master(), commit("aaaa000"));
+    assert_eq!(fleet.world.git.pushes().len(), 1);
+    let id = fleet.active().pin.train;
+    let groups = journal::groups(&fleet.db.lock().unwrap(), id).unwrap();
+    assert_eq!(groups.len(), 1);
+    assert_eq!(groups[0].commits, [cut]);
+}
+
+#[test]
+fn a_lost_push_reply_is_recovered_by_observation_without_another_push() {
+    let fleet = Fleet::new();
+    let intent = fleet.interrupted_cut();
+    let cut = commit(CUT);
+    fleet
+        .world
+        .git
+        .replace_observed(&fleet.linux.repo, &cut, REF, None)
+        .unwrap();
+    fleet.land("cccc002", true);
+    assert_eq!(
+        fleet.local().next_target(&fleet.linux).unwrap(),
+        Some(cut.clone())
+    );
+    let saved = journal::effect(&fleet.db.lock().unwrap(), &intent.id())
+        .unwrap()
+        .unwrap();
+    assert_eq!(saved.intent, intent);
+    assert!(saved.finalized_at.is_some());
+    assert_eq!(fleet.peer().next_target(&fleet.windows).unwrap(), Some(cut));
+    assert_eq!(fleet.world.git.pushes().len(), 1);
+}
+
+#[test]
+fn a_mismatch_after_intent_never_authorizes_a_second_write() {
+    let fleet = Fleet::new();
+    let intent = fleet.interrupted_cut();
+    let other = commit("cccc002");
+    fleet.world.git.set_tip(REF, other.clone());
+    for _ in 0..2 {
+        assert!(fleet.local().next_target(&fleet.linux).is_err());
+    }
+    let saved = journal::effect(&fleet.db.lock().unwrap(), &intent.id())
+        .unwrap()
+        .unwrap();
+    assert_eq!(saved.observed.unwrap().remote, Some(other));
+    assert!(saved.finalized_at.is_none());
+    assert!(fleet.world.git.pushes().is_empty());
+    assert_eq!(fleet.active().phase, Phase::Preparing);
+}
+
+#[test]
+fn a_repair_generation_outside_staging_is_the_only_tree_a_new_verb_can_build() {
+    let fleet = Fleet::new();
+    let original = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    let verb = TipRoundVerb::new(fleet.world.work.clone(), "test", "local", None);
+    let stale = TipRoundVerb::selected_request(&original, Seq(0), &fleet.linux.repo);
+    fleet.land("cccc002", false);
+    let head = fleet.repair();
+    fleet.world.git.set_not_ancestor(&head, &commit("cccc002"));
+    assert_ne!(verb.run(&fleet.linux, &stale).exit, Exit::Success);
+    assert!(fleet.world.work.runs().is_empty());
+    let selected = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    assert_eq!(selected.pin.as_ref().unwrap().generation, 2);
+    assert_eq!(selected.commit, head);
+    fleet
+        .world
+        .work
+        .set_checks(&head, vec![check("fixed", 'f')]);
+    let request = TipRoundVerb::selected_request(&selected, Seq(0), &fleet.linux.repo);
+    let reply = verb.run(&fleet.linux, &request);
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(fleet.world.work.runs()[0].1, head);
+    assert_eq!(
+        fleet.peer().next_target(&fleet.windows).unwrap(),
+        Some(head)
+    );
+}
+
+#[test]
+fn only_the_shipped_head_may_be_absent_from_staging() {
+    let fleet = Fleet::new();
+    let base = fleet.world.master();
+    fleet.world.git.set_not_ancestor(&base, &commit(CUT));
+    assert!(fleet.local().next_target(&fleet.linux).is_err());
+    assert!(
+        journal::status(&fleet.db.lock().unwrap())
+            .unwrap()
+            .active
+            .is_none()
+    );
+    assert!(fleet.world.git.pushes().is_empty());
+
+    let fleet = Fleet::new();
+    fleet.local().next_target(&fleet.linux).unwrap().unwrap();
+    let head = fleet.repair();
+    fleet.land("cccc002", false);
+    fleet.world.git.set_tip("master", head.clone());
+    fleet.world.git.set_not_ancestor(&head, &commit("cccc002"));
+    assert!(fleet.local().next_target(&fleet.linux).is_err());
+    let pin = fleet.active().pin;
+    fleet.phase(&pin, Phase::Promoting);
+    assert!(fleet.local().next_target(&fleet.linux).is_err());
+    let mut db = fleet.db.lock().unwrap();
+    let tx = db.transaction().unwrap();
+    let lease = journal::claim(
+        &tx,
+        &pin,
+        &Operation::Promote,
+        &fleet.linux.machine,
+        NOW,
+        NOW.plus_seconds(90.),
+    )
+    .unwrap();
+    let mutation = Mutation {
+        lease,
+        operation: Operation::Promote,
+        expected_ref: Some(base),
+        target: head.clone(),
+    };
+    assert_eq!(
+        journal::intent(&tx, &mutation, NOW).unwrap(),
+        journal::Intent::New
+    );
+    tx.commit().unwrap();
+    drop(db);
+    assert!(fleet.local().next_target(&fleet.linux).unwrap().is_none());
+    let mut db = fleet.db.lock().unwrap();
+    let tx = db.transaction().unwrap();
+    assert_eq!(
+        journal::observe(&tx, &mutation.lease, &mutation.id(), Some(&head), NOW).unwrap(),
+        journal::Completion::Finalized
+    );
+    tx.commit().unwrap();
+    drop(db);
+    assert!(fleet.peer().next_target(&fleet.windows).unwrap().is_none());
+    assert_eq!(fleet.active().phase, Phase::Reconciling);
+    assert_eq!(fleet.active().pin, pin);
+    fleet
+        .world
+        .git
+        .set_not_ancestor(&commit(CUT), &commit("cccc002"));
+    assert!(fleet.local().next_target(&fleet.linux).is_err());
+}
+
+#[test]
+fn an_unreported_ancestor_cannot_ride_a_later_receipt_into_the_cut() {
+    let fleet = Fleet::new();
+    fleet
+        .world
+        .work
+        .add_landing("tk.9", &["eeee009"], &["src/z"]);
+    fleet.land("ffff010", false);
+    assert!(fleet.local().next_target(&fleet.linux).is_err());
+    assert!(fleet.world.git.pushes().is_empty());
+}
+
+#[test]
+fn a_policy_change_rejects_a_delayed_round_even_when_the_sha_is_unchanged() {
+    let mut fleet = Fleet::new();
+    let selected = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    let request = TipRoundVerb::selected_request(&selected, Seq(0), &fleet.linux.repo);
+    let verb = TipRoundVerb::new(fleet.world.work.clone(), "test", "local", None);
+    fleet.linux.config.candidate.budget_cpu_minutes += 1;
+    candidate_round::publish(
+        &fleet.db.lock().unwrap(),
+        &Policy::from_config(&fleet.linux.config),
+    )
+    .unwrap();
+    let fresh = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    assert_eq!(fresh.commit, selected.commit);
+    assert_ne!(fresh.pin, selected.pin);
+    assert_ne!(verb.run(&fleet.linux, &request).exit, Exit::Success);
+    assert!(fleet.world.work.runs().is_empty());
+    assert_eq!(fleet.world.git.pushes().len(), 1);
+}
+
+#[test]
+fn an_unexpected_ref_change_before_checkout_never_becomes_a_new_candidate() {
+    let fleet = Fleet::new();
+    let old = commit("eeee002");
+    fleet.world.git.set_tip(REF, old.clone());
+    let selected = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    let request = TipRoundVerb::selected_request(&selected, Seq(0), &fleet.linux.repo);
+    let verb = TipRoundVerb::new(fleet.world.work.clone(), "test", "local", None);
+    assert_eq!(fleet.world.git.tip(REF).unwrap(), commit(CUT));
+    fleet.world.git.set_tip(REF, old.clone());
+    assert_ne!(verb.run(&fleet.linux, &request).exit, Exit::Success);
+    assert!(fleet.peer().next_target(&fleet.windows).is_err());
+    assert_eq!(fleet.world.git.tip(REF).unwrap(), old);
+    assert!(fleet.world.work.runs().is_empty());
+    assert_eq!(fleet.world.git.pushes().len(), 1);
+}
+
+#[test]
+fn a_running_daemon_refreshes_the_train_ref_and_fences_the_previous_policy() {
+    let world = World::new();
+    let mut ctx = world.ctx("m-1");
+    let config = CONFIG.replace("[repository]", &format!("[repository]\ntrain = '{REF}'"));
+    for (sha, enabled) in [("bbbb001", true), ("cccc002", false)] {
+        let tip = commit(sha);
+        world.land(&tip);
+        world.git.set_file(
+            &tip,
+            "ignite.toml",
+            &format!("{config}\n[candidate]\nenabled=true\ncanonical_hosts.linux='local'\n[train]\nenabled={enabled}"),
+        );
+        assert!(crate::manifests::candidate_policy_changed(&ctx));
+        crate::manifests::refresh_tip_policy(&mut ctx);
+        assert_eq!(ctx.config.effective_train().is_some(), enabled);
+        assert_eq!(ctx.config.repository.train.as_deref(), Some(REF));
+        assert!(!crate::manifests::candidate_policy_changed(&ctx));
+    }
+}

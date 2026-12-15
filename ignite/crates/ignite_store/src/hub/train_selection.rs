@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
 use super::super::{State, parse, receipts};
-use super::{meta, reject, train};
+use super::{Operation, meta, reject, train};
 use crate::Result;
 
 pub(super) const CURSOR: &str = "train_schedule";
@@ -21,6 +21,12 @@ pub(super) const CURSOR: &str = "train_schedule";
 struct Cursor {
     boundary: Option<Timestamp>,
     reconciled: Option<(Timestamp, Commit, Commit)>,
+}
+
+pub(super) fn joined(tx: &Transaction<'_>) -> Result<Option<Commit>> {
+    Ok(meta::get::<Cursor>(tx, CURSOR)?
+        .and_then(|c| c.reconciled)
+        .map(|(_, _, joined)| joined))
 }
 
 pub(super) fn reconciled(
@@ -34,6 +40,27 @@ pub(super) fn reconciled(
     meta::put(tx, CURSOR, &cursor)
 }
 
+/// A promotion may have reached Git while its observation is still outstanding.
+/// Without that intent, a push to master cannot explain divergent histories.
+pub(super) fn require_shipped(
+    tx: &Transaction<'_>,
+    active: Option<&Record>,
+    master: &Commit,
+) -> Result<()> {
+    let Some(record) = active else {
+        return Err(reject("staging does not contain master"));
+    };
+    let authorized = record.phase == Phase::Reconciling
+        || (record.phase == Phase::Promoting
+            && train::unfinished(tx, record.pin.train)?.is_some_and(|effect| {
+                effect.intent.operation == Operation::Promote && effect.intent.target == *master
+            }));
+    if !authorized || master != &record.pin.head {
+        return Err(reject("master is not the shipped train head"));
+    }
+    Ok(())
+}
+
 pub(super) fn poll(
     tx: &Transaction<'_>,
     state: &mut State,
@@ -45,7 +72,12 @@ pub(super) fn poll(
     let active = train::status(tx)?.active;
     let mut cursor = meta::get::<Cursor>(tx, CURSOR)?.unwrap_or_default();
     let settings = state.status.policy.train.as_ref().expect("train policy");
-    if history.last().unwrap_or(master) != staging
+    // If nothing landed after the cut, the entire staging history can
+    // already be in master even though staging lacks the train repairs.
+    let at_cut = active
+        .as_ref()
+        .is_some_and(|r| staging == &r.cut && master == &r.pin.head);
+    if (history.last().unwrap_or(master) != staging && !(history.is_empty() && at_cut))
         || history.contains(master)
         || history.iter().collect::<HashSet<_>>().len() != history.len()
     {

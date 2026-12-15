@@ -210,6 +210,13 @@ pub enum Action {
         history: Vec<Commit>,
         remote: Option<Commit>,
     },
+    /// Master includes a train repair which staging has yet to merge. An
+    /// older hub must reject this snapshot instead of using it for a cut.
+    Diverged {
+        master: Commit,
+        staging: Commit,
+        history: Vec<Commit>,
+    },
     Claim {
         pin: Pin,
         operation: Operation,
@@ -245,6 +252,15 @@ pub enum Action {
 pub struct Response {
     pub version: u16,
     pub status: Status,
+    /// The verifier must agree with the hub on which private ref it may replace.
+    #[serde(default)]
+    pub reference: String,
+    /// The hash of the published obligations when the hub granted verification.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub policy_hash: Option<InputHash>,
+    /// The previous reconciliation merge is the only non-landing in the cut.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub joined: Option<Commit>,
     /// Only the first committed intent permits a push. A lost reply requires
     /// inspecting the remote, even if the writer still holds the lease.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

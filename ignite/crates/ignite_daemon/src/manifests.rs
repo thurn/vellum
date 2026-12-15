@@ -292,6 +292,8 @@ fn candidate_policy(ctx: &crate::server::Context) -> Option<Config> {
 
 fn policy_changed(current: &Config, fresh: &Config) -> bool {
     fresh.effective_candidate() != current.effective_candidate()
+        || fresh.effective_train() != current.effective_train()
+        || fresh.repository.train != current.repository.train
         || fresh.audits != current.audits
         || fresh.gate != current.gate
         || fresh.rules.protected != current.rules.protected
@@ -345,6 +347,8 @@ fn apply_policy(ctx: &mut crate::server::Context, config: Config) {
     ctx.config.gate = config.gate;
     ctx.config.audits = config.audits;
     ctx.config.candidate = config.candidate;
+    ctx.config.train = config.train;
+    ctx.config.repository.train = config.repository.train;
     ctx.config.rules = config.rules;
     ctx.config.machine = config.machine;
     ctx.config.revert = config.revert;

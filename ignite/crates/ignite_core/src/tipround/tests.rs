@@ -650,6 +650,9 @@ fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
         train: Some(Box::new(Response {
             version: VERSION,
             status,
+            reference: "refs/builds/cut".into(),
+            joined: None,
+            policy_hash: None,
             push_authorized: false,
             batch: None,
             lease: Some(lease),

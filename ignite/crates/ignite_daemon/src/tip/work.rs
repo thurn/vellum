@@ -480,6 +480,36 @@ impl TipWork for CheckTipWork {
     }
 }
 
+/// Compare the immutable cut with the hub's original receipt groups. Later
+/// staging receipts and train-only repairs never become members on a retry.
+pub(super) fn check_cut(
+    ctx: &Context,
+    response: &ignite_core::tipround::shared::train::Response,
+    master: &Commit,
+    history: &[Commit],
+) -> Result<()> {
+    let invalid = || Error::Conflict("the train cut does not match the landing receipts".into());
+    let record = response.status.active.as_ref().ok_or_else(invalid)?;
+    let end = history
+        .iter()
+        .position(|sha| sha == &record.cut)
+        .ok_or_else(invalid)?;
+    if &record.expected_master != master
+        || !ctx.git.is_ancestor(master, &record.cut)?
+        || response.groups.is_empty()
+        || response.groups.iter().any(|group| {
+            group.commits.last() != Some(&group.receipt) || group.accepted_at > record.cutoff
+        })
+        || history[..=end]
+            .iter()
+            .filter(|sha| Some(*sha) != response.joined.as_ref())
+            .ne(response.groups.iter().flat_map(|group| &group.commits))
+    {
+        return Err(invalid());
+    }
+    Ok(())
+}
+
 /// Groups `commits`, oldest first, into landings by the ticket the hub says landed each one.
 /// Each commit no landing recorded, such as a push by hand, is a landing of its own with no
 /// ticket.

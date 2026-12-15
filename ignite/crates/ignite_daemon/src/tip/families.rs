@@ -562,7 +562,7 @@ impl Round<'_> {
             machine: self.ctx.machine.clone(),
             sole,
         };
-        match self.ctx.hub.tip_claim(&claim) {
+        match self.verifier.claim_batch(self.ctx, claim) {
             Ok(reply) => Some(reply),
             Err(error) => {
                 eprintln!(
@@ -673,7 +673,7 @@ impl TipVerifier {
                 .filter(|key| required.contains(*key))
                 .cloned()
                 .collect();
-            if !checks.is_empty() {
+            if !checks.is_empty() && self.train.is_none() {
                 if phase == RunPhase::BeforeMaster {
                     self.publish_failed(ctx, tip, checks.clone());
                     // While `master` is held back, every family runs to its end (see `held`).

@@ -89,7 +89,7 @@ fn writer(conn: &Connection, machine: &MachineId, policy: &Policy, action: &Acti
             }
             None
         }
-        Action::Claim { .. } => None,
+        Action::Claim { .. } | Action::Diverged { .. } => None,
         Action::Intent(mutation) => Some(&mutation.lease),
         Action::Renew(lease)
         | Action::Batch { lease, .. }
@@ -121,7 +121,7 @@ fn claimable(record: &Record, operation: &Operation) -> bool {
 }
 
 fn drain(tx: &Transaction<'_>, active: Option<&Record>, action: &Action) -> Result<()> {
-    if matches!(action, Action::Poll { .. }) {
+    if matches!(action, Action::Poll { .. } | Action::Diverged { .. }) {
         return Ok(());
     }
     let record = active.ok_or_else(|| reject("train cuts are disabled"))?;
@@ -143,6 +143,28 @@ fn drain(tx: &Transaction<'_>, active: Option<&Record>, action: &Action) -> Resu
         Ok(())
     } else {
         Err(reject("the train is draining outstanding writes"))
+    }
+}
+
+fn response_for(policy: &Policy) -> Response {
+    Response {
+        version: VERSION,
+        status: Status::default(),
+        reference: policy
+            .train
+            .as_ref()
+            .expect("train policy")
+            .reference
+            .clone(),
+        joined: None,
+        policy_hash: None,
+        push_authorized: false,
+        batch: None,
+        lease: None,
+        effect: None,
+        groups: Vec::new(),
+        dispositions: Vec::new(),
+        evidence: Vec::new(),
     }
 }
 
@@ -174,22 +196,20 @@ pub(super) fn apply(
     }
     state.status.policy = policy;
     let mut reply = Reply::default();
-    let mut response = Response {
-        version: VERSION,
-        status: Status::default(),
-        push_authorized: false,
-        batch: None,
-        lease: None,
-        effect: None,
-        groups: Vec::new(),
-        dispositions: Vec::new(),
-        evidence: Vec::new(),
-    };
+    let mut response = response_for(&state.status.policy);
+    if let Action::Diverged { master, .. } = action {
+        selection::require_shipped(tx, status.active.as_ref(), master)?;
+    }
     if let Action::Poll {
         master,
         staging,
         history,
         ..
+    }
+    | Action::Diverged {
+        master,
+        staging,
+        history,
     } = action
         && !draining
     {
@@ -217,6 +237,7 @@ pub(super) fn apply(
     sync(tx, &mut state, active)?;
     if let Some(record) = active {
         if matches!(action, Action::Poll { .. } | Action::Claim { .. }) {
+            response.joined = selection::joined(tx)?;
             response.groups = train::groups(tx, record.pin.train)?;
             response.dispositions = train::dispositions(tx, record.pin.train)?;
             if response.effect.is_none() {
@@ -285,7 +306,7 @@ fn execute(
 ) -> Result<()> {
     let expiry = now.plus_seconds(tips::CLAIM_SECONDS);
     match action {
-        Action::Poll { .. } => {}
+        Action::Poll { .. } | Action::Diverged { .. } => {}
         Action::Claim { pin, operation } => {
             if !claimable(record, operation) {
                 return Err(reject("the operation does not match the train phase"));
@@ -295,6 +316,7 @@ fn execute(
                 if state.status.completed.contains(os) {
                     return Err(reject("this verifier has completed its train checks"));
                 }
+                response.policy_hash = Some(state.status.policy.train_hash());
                 state.attempts.remove(os);
                 state.waiting_on_peers.remove(os);
                 state.uncached_passes.remove(os);

@@ -51,11 +51,12 @@ use ignite_core::time::Timestamp;
 use ignite_core::tipround::{TipActivity, TipRoundsWithoutVerdict};
 use ignite_core::traits::{Error, Result};
 
-use super::candidate::ReplacementGrace;
+use super::candidate::{ReplacementGrace, Selected};
 use super::{TipOutcome, TipVerifier, TipWork, candidate, families};
 use super::{ancestor, coverage::Scope, meter};
 use crate::handles::Waited;
 use crate::server::{Context, Server, Verb, error_reply};
+use ignite_core::tipround::shared::train::{Pin, TrainId};
 
 /// The internal verb that runs one round of tip verification.
 pub const ROUND_VERB: &str = "tip-round";
@@ -92,10 +93,10 @@ impl TipRoundVerb {
     /// Reports only live daemon-owned rounds, including a round adopted across a restart.
     pub fn activity(server: &Server) -> Option<TipActivity> {
         let (handle, request) = server.running_internal(ROUND_VERB)?;
-        let (commit, _, _) = Self::parse(&request?).ok()?;
+        let (selected, _) = Self::parse(&request?).ok()?;
         let progress_at = server.verb_last_progress(&handle)?;
         Some(TipActivity {
-            commit,
+            commit: selected.commit,
             handle,
             progress_at,
         })
@@ -177,10 +178,22 @@ impl TipRoundVerb {
         }
     }
 
-    fn parse(req: &Request) -> Result<(Commit, Seq, Option<Commit>)> {
+    pub(super) fn selected_request(selected: &Selected, since: Seq, cwd: &Path) -> Request {
+        let mut request = Self::request(&selected.commit, since, cwd);
+        if let Some(pin) = &selected.pin {
+            request
+                .args
+                .extend([pin.train.0.to_string(), pin.generation.to_string()]);
+        } else if let Some(descendant) = &selected.descendant {
+            request.args.push(descendant.to_string());
+        }
+        request
+    }
+
+    fn parse(req: &Request) -> Result<(Selected, Seq)> {
         let invalid = || {
             Error::Invalid(format!(
-                "`{ROUND_VERB}` takes a commit, a position and an optional failed descendant"
+                "`{ROUND_VERB}` takes a commit, a position and optionally a failed descendant or train ID and generation"
             ))
         };
         let [tip, since, tail @ ..] = req.args.as_slice() else {
@@ -188,12 +201,27 @@ impl TipRoundVerb {
         };
         let tip = Commit::new(tip).map_err(|_| invalid())?;
         let since = since.parse::<u64>().map_err(|_| invalid())?;
-        let descendant = match tail {
-            [] => None,
-            [descendant] => Some(Commit::new(descendant).map_err(|_| invalid())?),
+        let (descendant, pin) = match tail {
+            [] => (None, None),
+            [descendant] => (Some(Commit::new(descendant).map_err(|_| invalid())?), None),
+            [train, generation] => (
+                None,
+                Some(Pin {
+                    train: TrainId(train.parse().map_err(|_| invalid())?),
+                    generation: generation.parse().map_err(|_| invalid())?,
+                    head: tip.clone(),
+                }),
+            ),
             _ => return Err(invalid()),
         };
-        Ok((tip, Seq(since), descendant))
+        Ok((
+            Selected {
+                commit: tip,
+                descendant,
+                pin,
+            },
+            Seq(since),
+        ))
     }
 }
 
@@ -205,7 +233,7 @@ impl Verb for TipRoundVerb {
     fn run(&self, ctx: &Context, req: &Request) -> Reply {
         // Its builds run in the `tip` class, as the tip loop's did.
         crate::steps::set_class(Class::Tip);
-        let (tip, since, descendant) = match Self::parse(req) {
+        let (selected, since) = match Self::parse(req) {
             Ok(parsed) => parsed,
             Err(error) => return error_reply(&error),
         };
@@ -213,12 +241,10 @@ impl Verb for TipRoundVerb {
         let mut context = ctx.clone();
         crate::manifests::refresh_tip_policy(&mut context);
         let ctx = &context;
+        let tip = selected.commit.clone();
         self.work.begin_round(&tip);
         let _ended = RoundEnd(self.work.as_ref());
-        match self
-            .verifier()
-            .round_selected(ctx, &tip, since, descendant.as_ref())
-        {
+        match self.verifier().round_selected(ctx, &selected, since) {
             Ok(outcome) => {
                 let text = format!("tip {tip}: {outcome:?}");
                 let json = serde_json::to_value(RoundReply { tip, outcome }).ok();
@@ -308,7 +334,7 @@ impl TipLoop {
                 .wait(
                     ctx,
                     &handle,
-                    target.as_ref().map(|(tip, _, _)| tip),
+                    target.as_ref().map(|(selected, _)| &selected.commit),
                     Duration::ZERO,
                 )
                 .map(Some);
@@ -336,10 +362,7 @@ impl TipLoop {
             self.retry_now = false;
             return Ok(None);
         };
-        let mut request = TipRoundVerb::request(&selected.commit, self.since, &ctx.repo);
-        if let Some(descendant) = selected.failed_descendant() {
-            request.args.push(descendant.to_string());
-        }
+        let request = TipRoundVerb::selected_request(&selected, self.since, &ctx.repo);
         let tip = selected.commit;
         let handle = self.server.start_internal(self.verb.clone(), request);
         crate::steps::step(format!("verifying tip {tip} in {handle}"));
@@ -625,7 +648,8 @@ impl TipVerifier {
                 "candidate bisection reached its time limit".into(),
             ));
         }
-        if let Ok(staging) = ctx.git.tip(&ctx.config.repository.staging)
+        if ctx.config.effective_train().is_none()
+            && let Ok(staging) = ctx.git.tip(&ctx.config.repository.staging)
             && staging != search.failures.commit
         {
             if let Some(platform) = self.canonical_platform(ctx)
@@ -650,20 +674,25 @@ impl TipVerifier {
 
 impl TipVerifier {
     pub fn verify(&mut self, ctx: &Context, tip: &Commit) -> Result<TipOutcome> {
-        self.verify_selected(ctx, tip, None)
+        self.verify_selected(ctx, &self.select_tip(ctx, tip)?)
     }
 
     /// Runs the selected tip's checks, then moves master, reports failures or waits.
     pub(super) fn verify_selected(
         &mut self,
         ctx: &Context,
-        tip: &Commit,
-        failed_descendant: Option<&Commit>,
+        selected: &Selected,
     ) -> Result<TipOutcome> {
+        let tip = &selected.commit;
+        let failed_descendant = selected.descendant.as_ref();
         self.search = None;
         self.require_machine_on()?;
+        self.train = self.claim_train(ctx, selected)?;
         self.begin_attempt(ctx, tip)?;
         let last = ctx.git.tip(&ctx.config.repository.master)?;
+        if let Some(train) = &self.train {
+            train.check_base(&last)?;
+        }
         if last != *tip
             && let Some(descendant) = failed_descendant
             && let Some(by) = ancestor::fallback_replacement(ctx, tip, descendant)?
@@ -701,8 +730,11 @@ impl TipVerifier {
         self.work.take_tree_wait_s();
         let (meter, metered) = meter::Meter::start(ctx, self.clocks.clone());
         let mut tally = meter::Tally::default();
-        let outcome =
-            self.verify_round(&metered, &last, tip, &scope, &mut tally, failed_descendant);
+        let outcome = if self.train.is_some() {
+            self.verify_train(&metered, &last, tip, &scope, &mut tally)
+        } else {
+            self.verify_round(&metered, &last, tip, &scope, &mut tally, failed_descendant)
+        };
         self.checking = None;
         *self
             .replacement_grace

@@ -19,10 +19,13 @@ impl TipVerifier {
         self.attempt = None;
         self.displaced_catches.clear();
         if let Some(platform) = self.canonical_platform(ctx) {
-            let reply = ctx.hub.candidate_round(&Command::Begin {
-                commit: tip.clone(),
-                platform,
-            })?;
+            let reply = self.verifier_command(
+                ctx,
+                Command::Begin {
+                    commit: tip.clone(),
+                    platform,
+                },
+            )?;
             self.waivers.grants = reply.waivers;
             match reply.displaced_catches {
                 Some(checks) => self.displaced_catches = checks,
@@ -50,10 +53,13 @@ impl TipVerifier {
         let serial = self
             .attempt
             .ok_or_else(|| Error::Conflict("no active verifier attempt".into()))?;
-        ctx.hub.candidate_round(&Command::Attempt {
-            serial,
-            request: Box::new(request),
-        })
+        self.verifier_command(
+            ctx,
+            Command::Attempt {
+                serial,
+                request: Box::new(request),
+            },
+        )
     }
 
     pub(super) fn check_pin(&self, ctx: &Context, tip: &Commit) -> Result<()> {
@@ -359,7 +365,7 @@ impl TipVerifier {
                 .then_with(|| value(b).total_cmp(&value(a)))
                 .then_with(|| a.check.cmp(&b.check))
         });
-        if ctx.config.family_shares() && !plan.queued.is_empty() {
+        if self.train.is_none() && ctx.config.family_shares() && !plan.queued.is_empty() {
             let required: HashSet<_> = plan
                 .recheck
                 .iter()

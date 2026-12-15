@@ -59,6 +59,7 @@ mod run_plan;
 mod split;
 mod state;
 mod sweep;
+mod train;
 mod verify;
 mod waiver;
 mod work;
@@ -496,11 +497,12 @@ pub struct TipVerifier {
     retry_for_stall: Option<(Commit, Timestamp)>,
     /// Policy under which the last round started. An operator may make the same tip runnable.
     fleet_version: Option<u64>,
-    /// Where master was at the start of the most recent round.
+    train: Option<train::Attempt>,
     attempt: Option<u64>,
     waivers: waiver::Waivers,
     exceptions: exceptions::Exceptions,
     displaced_catches: BTreeSet<CheckName>,
+    /// Where master was at the start of the most recent round.
     master_at_start: Option<Commit>,
     /// Failures already reported, so a cached failure that stands for later tips is reported
     /// once.
@@ -575,6 +577,7 @@ impl TipVerifier {
             check_states: std::sync::Mutex::default(),
             retry_for_stall: None,
             fleet_version: None,
+            train: None,
             attempt: None,
             waivers: waiver::Waivers::default(),
             exceptions: exceptions::Exceptions::default(),
@@ -631,12 +634,7 @@ impl TipVerifier {
         let Some(selected) = self.next_candidate(ctx)? else {
             return Ok(None);
         };
-        let outcome = self.round_selected(
-            ctx,
-            &selected.commit,
-            self.since,
-            selected.failed_descendant(),
-        )?;
+        let outcome = self.round_selected(ctx, &selected, self.since)?;
         Ok(Some((selected.commit, outcome)))
     }
 
@@ -693,20 +691,20 @@ impl TipVerifier {
     /// One round: verifies `tip`, remembers whether it settled or rests, and saves the memory
     /// with the feed position `since` the round was started at.
     pub fn round_at(&mut self, ctx: &Context, tip: &Commit, since: Seq) -> Result<TipOutcome> {
-        self.round_selected(ctx, tip, since, None)
+        self.round_selected(ctx, &self.select_tip(ctx, tip)?, since)
     }
 
     fn round_selected(
         &mut self,
         ctx: &Context,
-        tip: &Commit,
+        selected: &candidate::Selected,
         since: Seq,
-        failed_descendant: Option<&Commit>,
     ) -> Result<TipOutcome> {
+        let tip = &selected.commit;
         self.since = self.since.max(since);
         let now = ctx.clock.now();
         let fleet_version = self.fleet_notice().map(|notice| notice.version);
-        let outcome = self.verify_selected(ctx, tip, failed_descendant)?;
+        let outcome = self.verify_selected(ctx, selected)?;
         self.fleet_version = fleet_version;
         if self.settled.as_ref() == Some(tip) {
             self.settled = None;
@@ -718,6 +716,9 @@ impl TipVerifier {
             | TipOutcome::Failed { .. } => {
                 self.settled = Some(tip.clone());
             }
+            // The train hub schedules retries and records which platforms have
+            // finished. A local timer keyed only by SHA can hide a new generation.
+            TipOutcome::Waiting { .. } if selected.pin.is_some() => {}
             TipOutcome::Waiting { checks, unrunnable } => {
                 eprintln!(
                     "ignite: tip {tip} waits for {} checks ({}); trying again in {} minutes",

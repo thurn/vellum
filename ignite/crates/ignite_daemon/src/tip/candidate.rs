@@ -14,6 +14,26 @@ use ignite_core::traits::Result;
 
 use super::TipVerifier;
 use crate::server::Context;
+use ignite_core::tipround::shared::train::Pin;
+
+/// The internal verb must carry the generation as well as the commit. Two
+/// trains can nominate the same SHA, and a delayed verb belongs to only one.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Selected {
+    pub commit: Commit,
+    pub descendant: Option<Commit>,
+    pub pin: Option<Pin>,
+}
+
+impl From<TipCandidate> for Selected {
+    fn from(candidate: TipCandidate) -> Self {
+        Self {
+            descendant: candidate.failed_descendant().cloned(),
+            commit: candidate.commit,
+            pin: None,
+        }
+    }
+}
 
 impl TipVerifier {
     pub(super) fn local_platform(&self, ctx: &Context) -> Option<Os> {
@@ -25,13 +45,17 @@ impl TipVerifier {
 
     /// Selects the round's target before starting work. The hub compares against the
     /// selection we read so simultaneous starts agree even when their staging fetches differ.
-    pub(super) fn next_candidate(&self, ctx: &Context) -> Result<Option<TipCandidate>> {
+    pub(super) fn next_candidate(&self, ctx: &Context) -> Result<Option<Selected>> {
         if self.machine_is_off() {
             return Ok(None);
         }
-        if ctx.config.effective_candidate().is_some() {
+        if ctx.config.effective_candidate().is_some() || ctx.config.effective_train().is_some() {
             return self.shared_candidate(ctx);
         }
+        Ok(self.continuous_candidate(ctx)?.map(Selected::from))
+    }
+
+    fn continuous_candidate(&self, ctx: &Context) -> Result<Option<TipCandidate>> {
         let repository = &ctx.config.repository;
         loop {
             let selected = ctx.hub.tip_candidate()?;
@@ -92,12 +116,15 @@ impl TipVerifier {
             .then_some(os)
     }
 
-    fn shared_candidate(&self, ctx: &Context) -> Result<Option<TipCandidate>> {
+    fn shared_candidate(&self, ctx: &Context) -> Result<Option<Selected>> {
         let Some(platform) = self.canonical_platform(ctx) else {
             return Ok(None);
         };
         let repository = &ctx.config.repository;
         let staging = ctx.git.tip(&repository.staging)?;
+        if ctx.config.effective_train().is_some() {
+            return self.train_candidate(ctx, platform, &staging);
+        }
         let Some(reply) = self.poll_candidate(ctx, platform, staging)? else {
             return Ok(None);
         };
@@ -114,7 +141,8 @@ impl TipVerifier {
             .filter(|commit| {
                 retry || self.settled.as_ref() == Some(commit) || self.due(ctx, commit)
             })
-            .map(TipCandidate::staging))
+            .map(TipCandidate::staging)
+            .map(Selected::from))
     }
 
     /// A poll refreshes pending cuts from receipts on the current staging history,
@@ -169,6 +197,9 @@ impl TipVerifier {
 /// A different commit selected by the hub ends the round. A retry flag, absent selection,
 /// or failed read leaves the round free to continue.
 pub(super) fn replacement(ctx: &Context, tip: &Commit) -> Option<Commit> {
+    if ctx.config.effective_train().is_some() {
+        return None;
+    }
     let candidate = ctx.hub.tip_candidate().ok()??;
     (candidate.commit != *tip).then_some(candidate.commit)
 }
@@ -284,6 +315,9 @@ pub(super) fn allow_newer(ctx: &Context, current: TipCandidate) -> Result<()> {
 /// candidate that is already at `target` or not an ancestor of `target` alone. A passing
 /// probe at the failed descendant does not end its ancestor's round.
 pub(super) fn advance_to(ctx: &Context, target: &Commit) -> Result<()> {
+    if ctx.config.effective_train().is_some() {
+        return Ok(());
+    }
     if ctx.config.effective_candidate().is_some() {
         let reason = if is_revert(ctx, target) {
             EarlyCut::Revert
