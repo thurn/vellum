@@ -344,9 +344,29 @@ fn the_cloud_ledger_lists_a_cloud_landing_with_its_peaks() {
     let id = hubs.create("Landed", None);
     let mut conn = hub::open(&hubs.dir.join("hub.sqlite")).unwrap();
     let now = SystemClock.now();
+    let claimed_at = now.plus_seconds(-2700.0).to_string();
+    let landed_at = now.plus_seconds(-60.0).to_string();
     conn.execute(
         "UPDATE tickets SET landed_at = ?2 WHERE id = ?1",
-        [id.as_str(), &now.plus_seconds(-60.0).to_string()],
+        [id.as_str(), &landed_at],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO history (ticket, seq, actor, at, change)
+         SELECT id, version + 1, 'cse_1', ?2, ?3 FROM tickets WHERE id = ?1
+         UNION ALL
+         SELECT id, version + 2, 'cse_1', ?4, ?5 FROM tickets WHERE id = ?1",
+        [
+            id.as_str(),
+            &claimed_at,
+            &json!({
+                "machine": [null, "cloud-cse_1"],
+                "claimed_at": [null, claimed_at],
+            })
+            .to_string(),
+            &landed_at,
+            &json!({ "landed_at": [null, landed_at] }).to_string(),
+        ],
     )
     .unwrap();
     let gate_end = Record {
@@ -365,7 +385,7 @@ fn the_cloud_ledger_lists_a_cloud_landing_with_its_peaks() {
         outcome: None,
         commit: None,
         ignite: "d97ed0e".to_owned(),
-        at: now.plus_seconds(-120.0),
+        at: now.plus_seconds(-50.0),
         bytes_freed: None,
         operation_id: None,
         build_reason: None,

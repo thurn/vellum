@@ -1,6 +1,6 @@
 //! `GET /ledger?part=cloud`: each landing a cloud session made in the period, for the vizier's
-//! rounds, which must say how long cloud gates take and what holds them up. A landing is a
-//! cloud landing when a `cloud-*` machine posted records under its ticket. Its line gives:
+//! rounds, which must say how long cloud gates take and what holds them up. Each line describes
+//! the claim that landed the ticket on a `cloud-*` machine:
 //!
 //! - the gate's wall time, from the `disk-sample` record the session sends as its `land` verb
 //!   ends, whose `wall_s` is the verb's wall time; landings from before it carried that time
@@ -18,7 +18,7 @@
 //! time. Without that time they are those after the session's previous `check` or `land` verb.
 //! The part ends with the median gate of the landings whose gate time is recorded.
 //!
-//! The queries read `records` through its ticket index, a few hundred rows per landing.
+//! The queries read `history` and `records` through their ticket indexes.
 
 use rusqlite::{Connection, params};
 use serde_json::json;
@@ -29,25 +29,44 @@ use ignite_store::hub::container_failures;
 
 use super::{Lines, Period};
 
-/// The tickets that landed in the period on a cloud machine (or with no recorded machine for
-/// legacy rows), oldest landing first.
-pub(super) const LANDED_SQL: &str = "SELECT id, landed_at, machine, session, claimed_at \
-    FROM tickets \
-    WHERE julianday(landed_at) >= julianday(?1, ?2) AND julianday(landed_at) <= julianday(?1) \
-      AND (machine IS NULL OR machine GLOB 'cloud-*') \
-      AND (claimed_at IS NULL OR julianday(claimed_at) <= julianday(landed_at)) \
-    ORDER BY landed_at, id";
+/// Dispatch records `landed_at` with the landing session as the history actor, for both
+/// primary and companion tickets. Read the claim and machine as of that history entry.
+/// The next claim by the same session bounds the grace period for the landing's disk sample.
+pub(super) const LANDED_SQL: &str = "
+    SELECT t.id, t.landed_at, landing.actor, json_extract(claim.change, '$.claimed_at[1]'),
+           (SELECT json_extract(h.change, '$.claimed_at[1]') FROM history h
+            WHERE h.ticket = t.id AND h.seq > landing.seq AND h.actor = landing.actor
+              AND json_type(h.change, '$.claimed_at[1]') = 'text'
+            ORDER BY h.seq LIMIT 1)
+    FROM tickets t
+    JOIN history landing ON landing.ticket = t.id AND landing.seq = (
+        SELECT h.seq FROM history h
+        WHERE h.ticket = t.id AND json_extract(h.change, '$.landed_at[1]') = t.landed_at
+        ORDER BY h.seq DESC LIMIT 1)
+    JOIN history claim ON claim.ticket = t.id AND claim.seq = (
+        SELECT h.seq FROM history h
+        WHERE h.ticket = t.id AND h.seq <= landing.seq
+          AND json_type(h.change, '$.claimed_at') IS NOT NULL
+        ORDER BY h.seq DESC LIMIT 1)
+    WHERE julianday(t.landed_at) BETWEEN julianday(?1, ?2) AND julianday(?1)
+      AND claim.actor = landing.actor AND json_type(claim.change, '$.claimed_at[1]') = 'text'
+      AND (SELECT json_extract(h.change, '$.machine[1]') FROM history h
+           WHERE h.ticket = t.id AND h.seq <= landing.seq
+             AND json_type(h.change, '$.machine') IS NOT NULL
+           ORDER BY h.seq DESC LIMIT 1) = 'cloud-' || landing.actor
+    ORDER BY t.landed_at, t.id";
 
 /// A ticket's records from its landing cloud session within its claim interval, oldest first.
 /// Allows a short grace after `landed_at` because `disk-sample` is stamped as `ignite land` exits,
-/// right after `POST /landed` sets `landed_at`.
+/// right after `POST /landed` sets `landed_at`. Older records can identify the session by its
+/// machine alone.
 pub(super) const RECORDS_SQL: &str = "SELECT verb, family, queued_s, wall_s, peak_mb, disk, at \
     FROM records \
     WHERE ticket = ?1 \
-      AND ((?2 IS NULL AND machine GLOB 'cloud-*') OR machine = ?2) \
-      AND (?3 IS NULL OR session IS NULL OR session = ?3) \
-      AND (?4 IS NULL OR julianday(at) >= julianday(?4)) \
-      AND julianday(at) <= julianday(?5, '+5 minutes') \
+      AND machine = 'cloud-' || ?2 AND (session IS NULL OR session = ?2) \
+      AND julianday(at) >= julianday(?3) \
+      AND julianday(at) <= julianday(?4, '+5 minutes') \
+      AND (?5 IS NULL OR julianday(at) < julianday(?5)) \
     ORDER BY at, id";
 
 const NOT_RECORDED: &str = "not recorded";
@@ -88,12 +107,14 @@ struct Landing {
 struct LandedTicket {
     id: String,
     landed_at: String,
-    machine: Option<String>,
-    session: Option<String>,
-    claimed_at: Option<String>,
+    session: String,
+    claimed_at: String,
+    next_claimed_at: Option<String>,
 }
 
 pub(super) fn report(conn: &Connection, period: &Period) -> Result<Lines, String> {
+    // Read the claim bounds and measurements from the same snapshot.
+    let conn = conn.unchecked_transaction().map_err(|e| e.to_string())?;
     let landed = {
         let mut statement = conn.prepare(LANDED_SQL).map_err(|e| e.to_string())?;
         statement
@@ -101,9 +122,9 @@ pub(super) fn report(conn: &Connection, period: &Period) -> Result<Lines, String
                 Ok(LandedTicket {
                     id: row.get(0)?,
                     landed_at: row.get(1)?,
-                    machine: row.get(2)?,
-                    session: row.get(3)?,
-                    claimed_at: row.get(4)?,
+                    session: row.get(2)?,
+                    claimed_at: row.get(3)?,
+                    next_claimed_at: row.get(4)?,
                 })
             })
             .and_then(Iterator::collect::<rusqlite::Result<Vec<_>>>)
@@ -116,10 +137,10 @@ pub(super) fn report(conn: &Connection, period: &Period) -> Result<Lines, String
             .query_map(
                 params![
                     &ticket.id,
-                    &ticket.machine,
                     &ticket.session,
                     &ticket.claimed_at,
                     &ticket.landed_at,
+                    &ticket.next_claimed_at,
                 ],
                 |row| {
                     let disk: Option<String> = row.get(5)?;
@@ -141,10 +162,10 @@ pub(super) fn report(conn: &Connection, period: &Period) -> Result<Lines, String
             continue;
         }
         let container_only = container_failures::for_landing(
-            conn,
+            &conn,
             &ticket.id,
-            ticket.session.as_deref(),
-            ticket.claimed_at.as_deref(),
+            &ticket.session,
+            &ticket.claimed_at,
             &ticket.landed_at,
         )
         .map_err(|e| e.to_string())?;

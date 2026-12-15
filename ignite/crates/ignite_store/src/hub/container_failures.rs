@@ -55,24 +55,21 @@ pub fn for_ticket(conn: &Connection, ticket: &str) -> Result<Vec<ContainerFailur
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
-/// The checks that failed only in a container while `session` worked `ticket` during
-/// `[claimed_at, landed_at]`, oldest first. When `session` or `claimed_at` is `None` (a legacy
-/// ticket row), that bound is omitted.
+const FOR_LANDING: &str = "SELECT check_name, commit_sha FROM container_failures
+    WHERE ticket = ?1 AND session = ?2
+      AND julianday(at) BETWEEN julianday(?3) AND julianday(?4)
+    ORDER BY at, check_name";
+
+/// The checks that failed only in the container of the claim that landed `ticket`, oldest first.
+/// A caller supplies the landing session and its claim interval from the ticket's history.
 pub fn for_landing(
     conn: &Connection,
     ticket: &str,
-    session: Option<&str>,
-    claimed_at: Option<&str>,
+    session: &str,
+    claimed_at: &str,
     landed_at: &str,
 ) -> Result<Vec<ContainerFailure>> {
-    let mut statement = conn.prepare(
-        "SELECT check_name, commit_sha FROM container_failures
-         WHERE ticket = ?1
-           AND (?2 IS NULL OR session = ?2)
-           AND (?3 IS NULL OR julianday(at) >= julianday(?3))
-           AND julianday(at) <= julianday(?4)
-         ORDER BY at, check_name",
-    )?;
+    let mut statement = conn.prepare(FOR_LANDING)?;
     let rows = statement.query_map(params![ticket, session, claimed_at, landed_at], |row| {
         Ok(ContainerFailure {
             check: row.get(0)?,
@@ -86,7 +83,7 @@ pub fn for_landing(
 mod tests {
     use rusqlite::params;
 
-    use super::{ContainerFailure, for_landing, for_ticket, record};
+    use super::{ContainerFailure, FOR_LANDING, for_landing, for_ticket, record};
 
     #[test]
     fn a_ticket_lists_each_container_failure_once() {
@@ -146,8 +143,8 @@ mod tests {
             for_landing(
                 &conn,
                 "T1",
-                Some("cse_2"),
-                Some("2026-12-13T12:00:00Z"),
+                "cse_2",
+                "2026-12-13T12:00:00Z",
                 "2026-12-13T14:00:00Z",
             )
             .unwrap(),
@@ -159,22 +156,14 @@ mod tests {
     fn for_landing_uses_the_primary_key_lookup() {
         let conn = crate::hub::open_in_memory().unwrap();
         let mut statement = conn
-            .prepare(
-                "EXPLAIN QUERY PLAN
-                 SELECT check_name, commit_sha FROM container_failures
-                 WHERE ticket = ?1
-                   AND (?2 IS NULL OR session = ?2)
-                   AND (?3 IS NULL OR julianday(at) >= julianday(?3))
-                   AND julianday(at) <= julianday(?4)
-                 ORDER BY at, check_name",
-            )
+            .prepare(&format!("EXPLAIN QUERY PLAN {FOR_LANDING}"))
             .unwrap();
         let details: Vec<String> = statement
             .query_map(
                 params![
                     "T1",
-                    Some("cse_1"),
-                    Some("2026-12-13T12:00:00Z"),
+                    "cse_1",
+                    "2026-12-13T12:00:00Z",
                     "2026-12-13T14:00:00Z"
                 ],
                 |row| row.get::<_, String>(3),
