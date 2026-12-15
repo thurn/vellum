@@ -46,6 +46,11 @@ impl Checks {
         if !at_target() || crate::manifests::schedule_policy_changed(ctx) {
             result = Err(wrong());
         }
+        // A stop can arrive while a command is writing results. A failure or a
+        // missing manifest would make the hub abandon the pinned target.
+        if crate::steps::stop_requested() {
+            result = Err(Error::Conflict("native sweep stopped".into()));
+        }
         let missing_manifest = matches!(result, Err(Error::NotFound(_)));
         let (passed, total, failed, incomplete) =
             result.unwrap_or_else(|error| (0, 0, None, Some(error.to_string())));

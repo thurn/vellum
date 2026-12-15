@@ -25,6 +25,7 @@ use crate::crash;
 use crate::dispatchd::HeadlessDispatch;
 use crate::hubclient::HubClient;
 use crate::idle::Idle;
+pub(crate) use native::NativeSweep;
 #[path = "idle_loop.rs"]
 mod idle_loop;
 use crate::land::Landing;

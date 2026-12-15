@@ -61,9 +61,7 @@ use stalled::Stall;
 mod process_watch;
 pub(super) use process_watch::watch;
 
-/// The verbs that run in verb processes, the internal ones included: `idle-job` runs one idle
-/// job (see `crate::idle`) and `tip-round` one round of tip verification (see
-/// [`crate::tip::TipLoop`]).
+/// The verbs that run in verb processes, including idle jobs, tip rounds and reserved native sweeps.
 pub const PROCESS_VERBS: &[&str] = &[
     "land",
     "test",
@@ -73,6 +71,7 @@ pub const PROCESS_VERBS: &[&str] = &[
     "audit",
     "idle-job",
     crate::tip::ROUND_VERB,
+    crate::main::NativeSweep::NAME,
     crate::land::attribution::NAME,
 ];
 

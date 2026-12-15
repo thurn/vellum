@@ -61,9 +61,8 @@ use state::{Report, State};
 
 pub(crate) const LANDING_HOLDER: &str = "idle work";
 
-/// The holder of a landing tree that a funded scheduled audit leased without leaving another
-/// free. A landing or a tip round that finds no free landing tree stops the audit and takes
-/// its tree (see `crate::trees::Trees::lease_landing_keeping`).
+/// A funded audit or overdue native sweep can take the last landing tree under this
+/// holder. A landing or tip round can ask the owning verb to stop and release it.
 pub(crate) const AUDIT_HOLDER: &str = "idle audit";
 
 /// The holder of a landing tree leased by a manual scoped rebuild (`ignite rebuild <name>

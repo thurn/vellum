@@ -121,3 +121,47 @@ fn a_landing_never_waits_longer_than_the_audit_takes_to_stop() {
     assert_eq!(f.state(audit.tree.as_str()), "landing");
     activity.finish();
 }
+
+/// A stopped sweep can release its lease while a supervised command still has
+/// the checkout open. A tip round must leave the old master intact until it exits.
+#[test]
+fn a_tip_cannot_reset_a_preempted_native_tree_under_a_live_command() {
+    let f = Fixture::new(0, 2);
+    let owner = Handle::new("N-7").unwrap();
+    f.record_handle(owner.as_str(), "running");
+    let activity = crate::steps::global().begin(
+        StepKind::Verb(crate::main::NativeSweep::NAME.into()),
+        Work::default(),
+    );
+    activity.attach_handle(&owner);
+    let pinned = &f.commits[0];
+    let lease = f
+        .trees
+        .lease_landing_for(AUDIT_HOLDER, &owner, pinned)
+        .unwrap()
+        .unwrap();
+    let command = command_lock(&lease.path).unwrap();
+    command.lock_shared().unwrap();
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            assert!(activity.wait_stop_requested(Duration::from_secs(60)));
+            f.trees.release_landing(&lease.tree, None).unwrap();
+            activity.finish();
+        });
+        assert!(
+            f.trees
+                .lease_landing("tip round", &f.tip())
+                .unwrap()
+                .is_none()
+        );
+    });
+    assert_eq!(head::commit_at(&lease.path).as_ref(), Some(pinned));
+    drop(command);
+    let tip = f
+        .trees
+        .lease_landing("tip round", &f.tip())
+        .unwrap()
+        .unwrap();
+    assert_eq!(tip.tree, lease.tree);
+    assert_eq!(head::commit_at(&tip.path), Some(f.tip()));
+}

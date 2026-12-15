@@ -110,7 +110,7 @@ impl Trees {
             Some(tree) => (tree, None),
             None => match self.take_free_landing(holder, owner, tip, keep_free, products)? {
                 Some((tree, guard)) => (tree, Some(guard)),
-                None => match self.take_from_audit(holder, owner, tip, keep_free, products)? {
+                None => match self.take_from_idle(holder, owner, tip, keep_free, products)? {
                     Some((tree, guard)) => (tree, Some(guard)),
                     None => return Ok(None),
                 },
@@ -350,16 +350,11 @@ impl Trees {
         Ok(Some((super::disk::id_of(row)?, guard)))
     }
 
-    /// When no landing tree is free, a landing or a tip round stops a funded scheduled audit
-    /// that holds one (see [`crate::idle::AUDIT_HOLDER`]) and takes its tree. Only a lease that
-    /// leaves no tree free does: idle work and leases that leave one free never stop an audit.
-    ///
-    /// The audit's verb process frees its tree when its commands end, then reports its run as
-    /// stopped. This waits for that, and for the process to exit, at most as long as freeing a
-    /// tree waits for its verbs ([`crate::stop::STOP_WAIT`]). An audit that refuses the stop,
-    /// or that the daemon cannot reach, costs no wait: the lease returns `None` at once, as it
-    /// did before audits could take the last free tree.
-    fn take_from_audit(
+    /// A landing or tip round that finds no free tree can stop a funded audit or a
+    /// reserved native sweep. Wait at most [`crate::stop::STOP_WAIT`] for its verb
+    /// to free the tree and exit. Retry normal admission so a command that outlived
+    /// the verb still protects its checkout from a reset.
+    fn take_from_idle(
         &self,
         holder: &str,
         owner: Option<&Handle>,
@@ -370,7 +365,7 @@ impl Trees {
         if keep_free > 0 || crate::idle::is_idle_holder(Some(holder)) {
             return Ok(None);
         }
-        let audits: Vec<(String, Handle)> = {
+        let jobs: Vec<(String, Handle)> = {
             let locked = self.lock();
             let rows = store::all(&locked.db).map_err(|e| store_error(&e))?;
             let root = self.root_in(&locked.db);
@@ -384,10 +379,10 @@ impl Trees {
                 .filter_map(|row| Some((row.id, Handle::new(row.owner?).ok()?)))
                 .collect()
         };
-        let Some(activity) = audits.iter().find_map(|(tree, audit)| {
-            let activity = self.inner.steps.by_handle(audit)?;
+        let Some(activity) = jobs.iter().find_map(|(tree, job)| {
+            let activity = self.inner.steps.by_handle(job)?;
             activity.request_stop().ok()?;
-            eprintln!("ignite: stopping the audit {audit} in {tree} so that {holder} can use it");
+            eprintln!("ignite: stopping idle job {job} in {tree} so that {holder} can use it");
             Some(activity)
         }) else {
             return Ok(None);

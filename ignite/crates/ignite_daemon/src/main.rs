@@ -25,6 +25,7 @@ mod desk;
 pub mod drill;
 mod git_upkeep;
 mod loops;
+pub(crate) use loops::NativeSweep;
 #[cfg(test)]
 pub(crate) use loops::main_round;
 pub(crate) mod machine_state;

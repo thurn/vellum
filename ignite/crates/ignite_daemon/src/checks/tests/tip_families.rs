@@ -306,3 +306,173 @@ inputs=["src"]
         assert!(!command.args.contains(&"ios:b".to_owned()));
     }
 }
+
+fn native_fixture() -> (World, rusqlite::Connection) {
+    use ignite_core::protocol::hub::MachineRegister;
+    use ignite_core::tipround::{native::Schedule, shared::Policy};
+    use ignite_store::hub::{candidate_round, fleet, open_in_memory};
+
+    let mut world = world(
+        r#"
+[product.binary]
+build = "builder"
+inputs = ["src"]
+outputs = ["out"]
+
+[family.ios]
+kind="regression"
+adapter="jsonl"
+platforms=["macos"]
+native_tier="scheduled"
+builds=true
+needs=["binary"]
+list="lister ios"
+run="runner {checks}"
+inputs=["src"]
+"#,
+        &[],
+        FakeHistory::default(),
+    );
+    *world.launcher.listing.lock().unwrap() = "{\"check\":\"ios:a\"}\n".into();
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.gate.zero_extra_builds = true;
+    let ctx = &world.ctx;
+    let hub = open_in_memory().unwrap();
+    let due = Timestamp::EPOCH;
+    fleet::register(
+        &hub,
+        &MachineRegister {
+            machine: ctx.machine.clone(),
+            name: "local".into(),
+            os: Os::Macos,
+            cores: 4,
+            memory_mb: 4096,
+            families: Vec::new(),
+            version: String::new(),
+        },
+        due,
+    )
+    .unwrap();
+    candidate_round::publish_schedules(
+        &hub,
+        &Policy::from_config(&ctx.config),
+        &[Schedule {
+            family: "ios".into(),
+            platform: Os::Macos,
+            host: Some("local".into()),
+            hours: 6,
+            cloud: false,
+        }],
+        due,
+    )
+    .unwrap();
+
+    (world, hub)
+}
+
+/// The last tree is unavailable to ordinary sweeps. A reserved sweep can
+/// start there, yield to a landing, then finish at the original master.
+#[test]
+fn a_reserved_native_sweep_retries_the_pinned_target_after_preemption() {
+    use crate::land::env::MachineTrees;
+    use crate::main::NativeSweep;
+    use crate::steps::{Kind, Work};
+    use ignite_core::ids::Handle;
+    use ignite_core::tipround::native::{RESERVE_AFTER_S, Request};
+    use ignite_core::traits::Reserve;
+    use ignite_store::hub::tip_coverage::native;
+    use std::time::Duration;
+
+    let (world, mut hub) = native_fixture();
+    let ctx = &world.ctx;
+    let due = Timestamp::EPOCH;
+    let f = crate::trees::tests::Fixture::new(0, 1);
+    let mut source = FakeTrees::new(&world.dir, &[]);
+    source.head = f.tip();
+    let sweep = NativeSweep {
+        checks: daemon(
+            &world,
+            ignite_store::local::open_in_memory().unwrap(),
+            source,
+        ),
+        trees: Arc::new(MachineTrees {
+            trees: f.trees.clone(),
+        }),
+    };
+    let claim = Request::Claim { master: f.tip() };
+    let early = native::apply(&mut hub, &ctx.machine, &claim, due).unwrap();
+    assert!(!early.reserve);
+    let report = sweep
+        .report(ctx, &early.job.unwrap(), early.reserve)
+        .unwrap();
+    assert!(world.launcher.runs.lock().unwrap().is_empty());
+    native::apply(&mut hub, &ctx.machine, &report, due).unwrap();
+
+    let now = due.plus_seconds(RESERVE_AFTER_S);
+    let next = Request::Claim {
+        master: Commit::new("abcdef0").unwrap(),
+    };
+    let late = native::apply(&mut hub, &ctx.machine, &next, now).unwrap();
+    assert!(late.reserve);
+    let job = late.job.unwrap();
+    let activity = |id: &str| {
+        f.record_handle(id, "running");
+        let work =
+            crate::steps::global().begin(Kind::Verb(NativeSweep::NAME.into()), Work::default());
+        work.attach_handle(&Handle::new(id).unwrap());
+        work
+    };
+    let first = activity("N-8");
+    let running = first.clone();
+    let (send, started) = std::sync::mpsc::channel();
+    *world.launcher.on_run.lock().unwrap() = Some(Box::new(move || {
+        send.send(()).unwrap();
+        assert!(running.wait_stop_requested(Duration::from_secs(60)));
+    }));
+    let (landing, report) = std::thread::scope(|scope| {
+        let worker = scope.spawn(|| {
+            let _entered = first.enter();
+            let result = sweep.report(ctx, &job, late.reserve);
+            first.finish();
+            result.unwrap()
+        });
+        started.recv_timeout(Duration::from_secs(60)).unwrap();
+        let landing = f.trees.lease_landing("land", &f.tip()).unwrap().unwrap();
+        (landing, worker.join().unwrap())
+    });
+    assert!(first.stop_requested());
+    assert_eq!(lists(&world, "ios").len(), 1);
+    let builds = world.builds.requests_for();
+    assert!(!builds.is_empty());
+    for (_, who) in builds {
+        assert_eq!(who.class, Class::Idle);
+        assert_eq!(who.reserve, Some(Reserve::TipRound));
+    }
+    for command in world.launcher.runs.lock().unwrap().iter() {
+        assert_eq!(command.tree.as_ref(), Some(&landing.tree));
+        assert_eq!(command.class, Class::Tip);
+        assert_eq!(command.reserve, Some(Reserve::TipRound));
+        assert_eq!(command.cores, 1);
+        assert!(!command.grows);
+    }
+    native::apply(&mut hub, &ctx.machine, &report, now).unwrap();
+    let row = native::active(&hub).unwrap().pop().unwrap();
+    assert_eq!(row.due, due);
+    assert_eq!(row.target, Some(f.tip()));
+    assert_eq!(row.verified, None);
+    assert!(row.failure.is_some());
+
+    f.trees.release_landing(&landing.tree, None).unwrap();
+    *world.launcher.on_run.lock().unwrap() = None;
+    let retry = native::apply(&mut hub, &ctx.machine, &next, row.next_try).unwrap();
+    let second = activity("N-9");
+    let _entered = second.enter();
+    let complete = sweep
+        .report(ctx, &retry.job.unwrap(), retry.reserve)
+        .unwrap();
+    native::apply(&mut hub, &ctx.machine, &complete, row.next_try).unwrap();
+    let row = native::active(&hub).unwrap().pop().unwrap();
+    assert_eq!(row.verified, Some(f.tip()));
+    assert_eq!((row.passed, row.total), (1, 1));
+    assert_eq!(row.target, None);
+}
