@@ -178,6 +178,11 @@ impl Idle {
                     ),
                 ));
             };
+            crate::steps::step(format!(
+                "batch {} of {} starting ({executed:.0} CPU seconds so far)",
+                batches + 1,
+                job.family
+            ));
             let ran = self.run_assignment(ctx, &job)?;
             executed += ran.cpu_s;
             let Some(outcome) = ran.outcome else {
@@ -431,37 +436,21 @@ impl Idle {
         // Size the per-command wall-clock cap to the actual worker count for this batch, so a
         // leftover single check gets the full batch allowance instead of a quarter of it.
         meter.set_parallel(parallel.min(count).max(1) as u32);
-        let command = family.run.as_deref().unwrap_or_default();
-        let play = |index: usize,
-                    batch: &[NewCheck]|
-         -> std::result::Result<(Vec<NewCheck>, Vec<ExplorationFind>), String> {
-            let file = self
-                .settings
-                .outputs
-                .join(format!("audit-{}-{index}.jsonl", job.id));
-            let _ = fs::remove_file(&file);
-
-            let names: Vec<_> = batch.iter().map(|c| &c.check).collect();
-            let mut spec = self.command(
-                adapters::jsonl_run(command, &names),
-                path,
-                vec![(adapters::RESULTS_ENV.to_owned(), file.display().to_string())],
-                tree,
-                family,
-            );
-            spec.cores = 1;
-            let run = ctx.launcher.run(&spec);
-            let text = fs::read_to_string(&file).unwrap_or_default();
-            // A command cut short may have been inside the check of its last line.
-            let reports = if run.hung || run.exit.is_none() {
-                adapters::jsonl_results_cut_short(&text)
-            } else {
-                adapters::jsonl_results(&text)
-            };
-            let _ = fs::remove_file(file);
-            self.chunk_results(ctx, job, command, batch, &run, &reports)
-        };
-        let groups = play_slices(&batch[..count], parallel, play);
+        let completed = std::sync::atomic::AtomicUsize::new(0);
+        let groups = play_slices(&batch[..count], parallel, |index, slice| {
+            let outcome = self.run_slice(ctx, job, family, tree, path, index, slice);
+            if let Ok((done, _)) = &outcome
+                && !done.is_empty()
+            {
+                let finished = completed
+                    .fetch_add(done.len(), std::sync::atomic::Ordering::Relaxed)
+                    + done.len();
+                crate::steps::step(format!(
+                    "running {name}: {finished}/{count} checks finished"
+                ));
+            }
+            outcome
+        });
         let mut played = std::collections::HashSet::new();
         let (mut finds, mut why) = (Vec::new(), None);
         for group in groups {
@@ -514,6 +503,46 @@ impl Idle {
             state.played.entry(name.clone()).or_default().extend(played);
         })?;
         Ok(None)
+    }
+
+    /// Runs one slice of an exploration batch and parses its JSONL results.
+    #[allow(clippy::too_many_arguments)]
+    fn run_slice(
+        &self,
+        ctx: &Context,
+        job: &Assignment,
+        family: &Family,
+        tree: &TreeId,
+        path: &Path,
+        index: usize,
+        batch: &[super::state::NewCheck],
+    ) -> SliceResult {
+        let command = family.run.as_deref().unwrap_or_default();
+        let file = self
+            .settings
+            .outputs
+            .join(format!("audit-{}-{index}.jsonl", job.id));
+        let _ = fs::remove_file(&file);
+
+        let names: Vec<_> = batch.iter().map(|c| &c.check).collect();
+        let mut spec = self.command(
+            adapters::jsonl_run(command, &names),
+            path,
+            vec![(adapters::RESULTS_ENV.to_owned(), file.display().to_string())],
+            tree,
+            family,
+        );
+        spec.cores = 1;
+        let run = ctx.launcher.run(&spec);
+        let text = fs::read_to_string(&file).unwrap_or_default();
+        // A command cut short may have been inside the check of its last line.
+        let reports = if run.hung || run.exit.is_none() {
+            adapters::jsonl_results_cut_short(&text)
+        } else {
+            adapters::jsonl_results(&text)
+        };
+        let _ = fs::remove_file(file);
+        self.chunk_results(ctx, job, command, batch, &run, &reports)
     }
 
     /// The checks of one command of a batch that reported, and the failures among them, or
@@ -589,12 +618,15 @@ where
         (count / (workers_n * 4)).clamp(1, 4)
     };
     let next = std::sync::atomic::AtomicUsize::new(0);
+    let activity = crate::steps::current();
     std::thread::scope(|scope| {
         let workers: Vec<_> = (0..workers_n)
             .map(|i| {
                 let next = &next;
                 let play = &play;
+                let activity = activity.clone();
                 scope.spawn(move || {
+                    let _entered = activity.as_ref().map(crate::steps::Activity::enter);
                     let (mut done, mut found, mut error) = (Vec::new(), Vec::new(), None);
                     loop {
                         let start = next.fetch_add(slice, std::sync::atomic::Ordering::Relaxed);

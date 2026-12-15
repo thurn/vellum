@@ -79,12 +79,13 @@ fn overdue(verb: &RunningVerb, now: Timestamp) -> Option<Stuck> {
     });
     let by_age = verb.started.plus_seconds(limit);
     let is_check = matches!(verb.verb.as_str(), "check" | "test");
-    let multi_step = is_check || verb.verb == "rebuild";
+    let multi_step = is_check || matches!(verb.verb.as_str(), "rebuild" | "audit");
     let build_wait = verb.build_wait.as_ref().filter(|_| is_check);
     let at = match build_wait.or(verb.step.as_ref()) {
-        // A check or scoped rebuild can take many steps (such as waiting for a landing tree,
-        // then building each product). A check build waits on the blocker's clock even when
-        // the verb mirrors a different step while that blocker holds the tree or its outputs.
+        // A check, scoped rebuild or nightly audit can take many steps (such as waiting for
+        // a landing tree, building each product or running batches). A check build waits on
+        // the blocker's clock even when the verb mirrors a different step while that blocker
+        // holds the tree or its outputs.
         Some((_, began)) if multi_step => began.plus_seconds(STUCK_STEP_S),
         Some((_, began)) => by_age.min(began.plus_seconds(STUCK_STEP_S)),
         None => by_age,

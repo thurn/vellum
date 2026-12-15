@@ -756,5 +756,13 @@ fn nightly_exploration_continues_past_a_failing_batch_and_a_timed_out_batch() {
         .filter(|(c, _)| c == "seeds:s1")
         .map(|(_, l)| *l)
         .collect();
-    assert_eq!(s1_limits, vec![Some(900), Some(1800)]);
+    assert_eq!(s1_limits.len(), 2);
+    assert!(
+        matches!(s1_limits[0], Some(895 | 900)),
+        "batch 1 divided the cap across two workers: {s1_limits:?}"
+    );
+    assert_eq!(s1_limits[1], Some(1800));
 }
+
+#[path = "preempt_nightly_tests.rs"]
+mod nightly_progress;

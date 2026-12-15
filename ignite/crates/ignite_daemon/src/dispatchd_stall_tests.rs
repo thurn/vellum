@@ -50,13 +50,10 @@ fn a_worker_answered_running_is_checked_again_only_after_another_silence() {
     fake.set_check(&session("cli-claude-00000001"), SessionCheck::Running);
     tick(&rig);
     // The silence has not changed, but the worker was just seen running.
-    rig.clock.advance(30.0);
-    tick(&rig);
-    assert!(fake.sent().is_empty());
-    assert!(lock(&rig.host.releases).is_empty());
-    rig.clock.advance(SILENT_S - 30.0);
+    advance_tick(&rig, 30.0);
+    assert!(fake.sent().is_empty() && lock(&rig.host.releases).is_empty());
     fake.set_check(&session("cli-claude-00000001"), SessionCheck::Idle);
-    tick(&rig);
+    advance_tick(&rig, SILENT_S - 30.0);
     assert_eq!(fake.sent().len(), 1);
 }
 
@@ -67,19 +64,17 @@ fn a_release_that_fails_is_retried_at_the_next_check_without_another_reminder() 
     fake.set_check(&session("cli-claude-00000001"), SessionCheck::Idle);
     tick(&rig);
     assert_eq!(fake.sent()[0].text, CONTINUE);
-    rig.clock.advance(IDLE_AFTER_MESSAGE_S);
-    tick(&rig);
+    advance_tick(&rig, IDLE_AFTER_MESSAGE_S);
     assert!(lock(&rig.host.releases).is_empty());
     tick(&rig);
     assert_eq!(fake.sent().len(), 1);
     assert_eq!(rig.state_of("cli-claude-00000001"), "stalled");
 
     *lock(&rig.host.fail_release) = false;
-    rig.clock.advance(SILENT_S);
-    tick(&rig);
+    advance_tick(&rig, SILENT_S);
     assert_eq!(fake.sent().len(), 1, "released without a second reminder");
     assert_eq!(
-        lock(&rig.host.releases).clone(),
+        *lock(&rig.host.releases),
         [(session("cli-claude-00000001"), ticket_id("T.1"))]
     );
 }
@@ -121,13 +116,10 @@ fn waiting_on_test(command: &str, step: Option<&str>) -> (super::tests::Rig, Arc
 #[test]
 fn an_idle_worker_with_a_stuck_step_gets_one_message_and_is_released_15_minutes_later() {
     let (rig, fake) = waiting_on_test("wait L-1", Some("listing family b3d-interface"));
-    rig.clock.advance(STUCK_STEP_S - 60.0);
-    tick(&rig);
-    assert!(fake.sent().is_empty());
-    assert!(lock(&rig.host.releases).is_empty());
-    rig.clock.advance(60.0);
+    advance_tick(&rig, STUCK_STEP_S - 60.0);
+    assert!(fake.sent().is_empty() && lock(&rig.host.releases).is_empty());
     fake.set_check(&session("cli-claude-00000001"), SessionCheck::Idle);
-    tick(&rig);
+    advance_tick(&rig, 60.0);
     let sent = fake.sent();
     let prompt = &sent[0].text;
     for part in [
@@ -138,55 +130,63 @@ fn an_idle_worker_with_a_stuck_step_gets_one_message_and_is_released_15_minutes_
     ] {
         assert!(prompt.contains(part), "{part} missing from: {prompt}");
     }
-    rig.clock.advance(IDLE_AFTER_MESSAGE_S - 60.0);
-    tick(&rig);
+    advance_tick(&rig, IDLE_AFTER_MESSAGE_S - 60.0);
     assert_eq!(fake.sent().len(), 1);
     assert!(lock(&rig.host.releases).is_empty());
-    rig.clock.advance(60.0);
-    tick(&rig);
+    advance_tick(&rig, 60.0);
     assert_eq!(fake.sent().len(), 1);
     assert_eq!(
-        lock(&rig.host.releases).clone(),
+        *lock(&rig.host.releases),
         [(session("cli-claude-00000001"), ticket_id("T.1"))]
     );
 }
 
-#[test]
-fn a_check_with_a_recent_step_keeps_its_ticket_past_the_command_limit() {
-    let (rig, fake) = waiting_on_test("check", Some("building tests"));
+fn waiting_on_detached(
+    verb: &str,
+    step: Option<&str>,
+) -> (super::tests::Rig, Arc<FakeCliPool>, SessionId) {
+    let (rig, fake) = waiting_on_test(verb, step);
     let worker = session("cli-claude-00000001");
     fake.set_check(&worker, SessionCheck::WaitingForVerb);
     lock(&rig.host.commands).get_mut(&worker).unwrap().running = false;
-    lock(&rig.host.verbs).get_mut(&worker).unwrap()[0].verb = "check".to_owned();
+    lock(&rig.host.verbs).get_mut(&worker).unwrap()[0].verb = verb.to_owned();
     rig.headless_dispatch
         .note_turn_end(&worker, true, rig.clock.now());
-    rig.clock.advance(STUCK_STEP_S);
-    tick(&rig);
+    (rig, fake, worker)
+}
+
+fn advance_tick(rig: &super::tests::Rig, seconds: f64) {
+    rig.clock.advance(seconds);
+    tick(rig);
+}
+
+fn advance_step(rig: &super::tests::Rig, worker: &SessionId, seconds: f64, step: String) {
+    rig.clock.advance(seconds);
+    lock(&rig.host.verbs).get_mut(worker).unwrap()[0].step = Some((step, rig.clock.now()));
+    tick(rig);
+}
+
+#[test]
+fn a_check_with_a_recent_step_keeps_its_ticket_past_the_command_limit() {
+    let (rig, fake, worker) = waiting_on_detached("check", Some("building tests"));
+    advance_tick(&rig, STUCK_STEP_S);
     assert_eq!(rig.state_of("cli-claude-00000001"), "stalled");
 
     rig.clock.advance(IDLE_AFTER_MESSAGE_S - 60.0);
     lock(&rig.host.verbs).get_mut(&worker).unwrap()[0].step =
         Some(("listing family script".to_owned(), rig.clock.now()));
-    rig.clock.advance(60.0);
-    tick(&rig);
+    advance_tick(&rig, 60.0);
     assert_eq!(rig.state_of("cli-claude-00000001"), "working");
     assert!(lock(&rig.host.releases).is_empty());
 
-    rig.clock.advance(IDLE_AFTER_MESSAGE_S);
-    tick(&rig);
+    advance_tick(&rig, IDLE_AFTER_MESSAGE_S);
     assert!(fake.sent().is_empty());
     assert!(lock(&rig.host.releases).is_empty());
 
-    rig.clock
-        .advance(STUCK_STEP_S - IDLE_AFTER_MESSAGE_S - 60.0);
-    tick(&rig);
+    advance_tick(&rig, STUCK_STEP_S - IDLE_AFTER_MESSAGE_S - 60.0);
     assert_eq!(rig.state_of("cli-claude-00000001"), "stalled");
-    rig.clock.advance(IDLE_AFTER_MESSAGE_S);
-    tick(&rig);
-    assert_eq!(
-        lock(&rig.host.releases).as_slice(),
-        [(worker, ticket_id("T.1"))]
-    );
+    advance_tick(&rig, IDLE_AFTER_MESSAGE_S);
+    assert_eq!(*lock(&rig.host.releases), [(worker, ticket_id("T.1"))]);
 }
 
 #[test]
@@ -734,44 +734,58 @@ fn expiration_records_the_actual_admission_blocker_in_the_stall_and_release() {
 fn a_stuck_command_without_a_handle_or_step_is_released() {
     let (rig, fake) = waiting_on_test("wait L-1", None);
     fake.set_check(&session("cli-claude-00000001"), SessionCheck::Idle);
-    rig.clock.advance(STUCK_COMMAND_S);
-    tick(&rig);
-    rig.clock.advance(IDLE_AFTER_MESSAGE_S);
-    tick(&rig);
+    advance_tick(&rig, STUCK_COMMAND_S);
+    advance_tick(&rig, IDLE_AFTER_MESSAGE_S);
     let reasons = lock(&rig.host.release_reasons);
     assert_eq!(reasons.len(), 1);
     let (reason, cause) = &reasons[0];
     assert_eq!(*cause, ReleaseCause::TakenBack);
-    assert!(reason.contains("m-1"), "{reason}");
-    assert!(reason.contains("ignite test"), "{reason}");
+    assert!(
+        reason.contains("m-1") && reason.contains("ignite test"),
+        "{reason}"
+    );
 }
 
 #[test]
 fn a_rebuild_with_an_advancing_step_keeps_its_ticket_past_the_command_limit() {
-    let (rig, fake) = waiting_on_test(
-        "rebuild",
-        Some("waiting for a free landing tree (0/60 min)"),
-    );
-    let worker = session("cli-claude-00000001");
-    fake.set_check(&worker, SessionCheck::WaitingForVerb);
-    lock(&rig.host.commands).get_mut(&worker).unwrap().running = false;
-    lock(&rig.host.verbs).get_mut(&worker).unwrap()[0].verb = "rebuild".to_owned();
-    rig.headless_dispatch
-        .note_turn_end(&worker, true, rig.clock.now());
-    // Step advances past STUCK_COMMAND_S (45 min) and STUCK_COMMAND_S + IDLE_AFTER_MESSAGE_S (60 min).
+    let (rig, _fake, worker) = waiting_on_detached("rebuild", Some("waiting (0/60 min)"));
     for minute in 1..=65 {
-        rig.clock.advance(60.0);
-        lock(&rig.host.verbs).get_mut(&worker).unwrap()[0].step = Some((
-            format!("waiting for a free landing tree ({minute}/60 min)"),
-            rig.clock.now(),
-        ));
-        tick(&rig);
+        advance_step(&rig, &worker, 60.0, format!("waiting ({minute}/60 min)"));
     }
     assert!(lock(&rig.host.releases).is_empty());
-    // If the step stops advancing for STUCK_STEP_S + IDLE_AFTER_MESSAGE_S, it is released.
-    rig.clock.advance(STUCK_STEP_S);
-    tick(&rig);
-    rig.clock.advance(IDLE_AFTER_MESSAGE_S);
-    tick(&rig);
+    advance_tick(&rig, STUCK_STEP_S);
+    advance_tick(&rig, IDLE_AFTER_MESSAGE_S);
     assert_eq!(lock(&rig.host.releases).len(), 1);
+}
+
+#[test]
+fn a_nightly_audit_keeps_its_claim_past_an_hour_with_progress_and_recovers_when_stuck() {
+    let (rig, _fake, worker) = waiting_on_detached("audit", Some("batch 1 starting"));
+    lock(&rig.host.verbs).get_mut(&worker).unwrap()[0].admission_waits =
+        vec!["waiting for 4 cores".to_owned()];
+    for batch in 1..=4 {
+        advance_step(&rig, &worker, 18.0 * 60.0, format!("batch {batch} passed"));
+    }
+    assert_eq!(rig.state_of("cli-claude-00000001"), "working");
+    assert!(lock(&rig.host.releases).is_empty());
+
+    advance_tick(&rig, STUCK_STEP_S);
+    assert_eq!(rig.state_of("cli-claude-00000001"), "stalled");
+    advance_tick(&rig, IDLE_AFTER_MESSAGE_S);
+    assert_eq!(*lock(&rig.host.releases), [(worker, ticket_id("T.1"))]);
+}
+
+#[test]
+fn an_audit_without_progress_and_other_verbs_keep_command_limits() {
+    let (rig, _fake, worker) = waiting_on_detached("audit", None);
+    advance_tick(&rig, STUCK_COMMAND_S);
+    advance_tick(&rig, IDLE_AFTER_MESSAGE_S);
+    assert_eq!(*lock(&rig.host.releases), [(worker, ticket_id("T.1"))]);
+
+    let (rig, _fake, worker) = waiting_on_detached("sync", Some("fetching"));
+    for step in 1..=3 {
+        advance_step(&rig, &worker, 15.0 * 60.0, format!("step {step}"));
+    }
+    advance_tick(&rig, IDLE_AFTER_MESSAGE_S);
+    assert_eq!(*lock(&rig.host.releases), [(worker, ticket_id("T.1"))]);
 }
