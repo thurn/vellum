@@ -8,10 +8,9 @@ import os
 import re
 import subprocess
 import sys
-import threading
 from dataclasses import dataclass
-from typing import Any
 from pathlib import Path
+from typing import Any
 
 BUNDLE_ID = "com.playvellum"
 
@@ -113,7 +112,8 @@ def run_host(
     timeout_s: int = PROCESS_TIMEOUT_S,
 ) -> RunResult:
     """Starts `vellum_desktop` with `home` as `HOME` (or `APPDATA` on Windows) and parses its
-    `test-hooks` output lines."""
+    `test-hooks` output lines. Raises `SwapCheckError` if the runner's deadline expires.
+    """
     base = os.environ if target.env is None else target.env
     env = {k: v for k, v in base.items() if k != "VELLUM_PROFILE"}
     if target.os == "win32":
@@ -124,33 +124,26 @@ def run_host(
             env.pop("XDG_DATA_HOME", None)
     env["VELLUM_NO_DIALOG"] = "1"
 
-    process = subprocess.Popen(
-        target.command(host, home, args),
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        env=env,
-    )
-    output_stream = process.stdout
-    if output_stream is None:
-        raise SwapCheckError("host output is not a pipe")
-    watchdog = threading.Timer(timeout_s, process.kill)
-    watchdog.start()
-    lines: list[str] = []
     try:
-        for line in output_stream:
-            lines.append(line.rstrip("\n"))
-        returncode = process.wait(timeout=timeout_s)
+        process = subprocess.run(
+            target.command(host, home, args),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            encoding="utf-8",
+            errors="replace",
+            env=env,
+            timeout=timeout_s,
+        )
     except subprocess.TimeoutExpired as error:
-        process.kill()
-        process.wait()
+        partial = error.stdout or ""
+        if isinstance(partial, bytes):
+            partial = partial.decode("utf-8", errors="replace")
         raise SwapCheckError(
-            f"host timed out after {timeout_s}s:\n" + "\n".join(lines)
+            f"host timed out after {timeout_s}s:\n{partial}"
         ) from error
-    finally:
-        watchdog.cancel()
-        output_stream.close()
+
+    output = process.stdout.removesuffix("\n")
 
     build_info: dict[str, Any] | None = None
     handoff: dict[str, Any] | None = None
@@ -161,7 +154,7 @@ def run_host(
     swap_ms: int | None = None
     swap_mss: list[int] = []
     residents: list[tuple[int, int, str]] = []
-    for line in lines:
+    for line in output.split("\n"):
         if line.startswith("test-hook: build-info "):
             build_info = json.loads(line.removeprefix("test-hook: build-info "))
         elif line.startswith("test-hook: handoff "):
@@ -184,8 +177,8 @@ def run_host(
             swap_ms = int(match.group(1))
             swap_mss.append(swap_ms)
     return RunResult(
-        returncode=returncode,
-        output="\n".join(lines),
+        returncode=process.returncode,
+        output=output,
         build_info=build_info,
         handoff=handoff,
         handoff_before=handoff_before,
