@@ -1,0 +1,4653 @@
+{
+  "abandoned campground": {
+    "name": "Abandoned Campground",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Land"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "This land enters tapped unless a player has 13 or less life.\n{T}: Add {W} or {U}.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Mana",
+          "produced": {
+            "type": "AnyOneColor",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "color_options": [
+              "White",
+              "Blue"
+            ]
+          }
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{T}: Add {W} or {U}.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Tap",
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "This land enters tapped unless a player has 13 or less life.",
+        "condition": {
+          "type": "UnlessPlayerLifeAtMost",
+          "amount": 13
+        }
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "0eec9984-cd11-4a52-9234-469c6a5fb9aa",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DSK"
+    ],
+    "rulings": [
+      {
+        "date": "2024-09-20",
+        "text": "If one of these lands is entering at the same time as a \"shock land\" (a cycle of lands originally from Ravnica block that allow you to pay life or have them enter tapped), use the life totals of all players before choices are made for that shock land's replacement effect to determine whether or not the land enters tapped. For example, if a Lakeside Shack and a Breeding Pool you control are entering at the same time (perhaps because of the effect of a spell like Scapeshift), your life total is 14, and your opponent's life total is 20, the Lakeside Shack will enter tapped whether or not you choose to pay life as Breeding Pool enters."
+      }
+    ]
+  },
+  "aether syphon": {
+    "name": "Aether Syphon",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue",
+        "Blue"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)\n{2}, {T}: Draw a card.\nMax speed — Whenever you draw a card, each opponent mills two cards. (Each opponent puts the top two cards of their library into their graveyard.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "StartYourEngines"
+    ],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Draw",
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          }
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [],
+                "generic": 2
+              }
+            },
+            {
+              "type": "Tap"
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{2}, {T}: Draw a card.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [
+      {
+        "mode": "Drawn",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Mill",
+            "count": {
+              "type": "Fixed",
+              "value": 2
+            },
+            "target": {
+              "type": "Controller"
+            },
+            "destination": "Graveyard"
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false,
+          "player_scope": {
+            "type": "Opponent"
+          }
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever you draw a card, each opponent mills two cards.",
+        "constraint": null,
+        "condition": {
+          "type": "HasMaxSpeed"
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "d8956775-fda8-475d-9e8a-b61196a958ea",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DFT"
+    ],
+    "rulings": [
+      {
+        "date": "2025-02-07",
+        "text": "A player “has max speed” if their speed is 4."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "Each player tracks their speed (or lack thereof) separately. Increasing your speed has no effect on whether another player has speed."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "If an effect needs to know what a player’s speed is and that player doesn’t have a speed, their speed is considered 0."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "Start your engines! isn’t a triggered ability. Increasing your speed to 1 is something that happens as a state-based action as soon as you control a permanent with the ability. Notably, this includes gaining control of a permanent with the ability that another player controls."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "Your speed doesn’t change until a spell or ability says so, such as the inherent triggered ability that cares about opponents losing life during your turn. Notably, losing control of permanents with start your engines! doesn’t affect your speed."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "“Max speed — [ability]” means “As long as you have max speed, this object has [ability].” If the granted ability functions in a zone other than the battlefield, the max speed ability does too."
+      }
+    ]
+  },
+  "ambitious augmenter": {
+    "name": "Ambitious Augmenter",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Turtle",
+        "Wizard"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Increment (Whenever you cast a spell, if the amount of mana you spent is greater than this creature's power or toughness, put a +1/+1 counter on this creature.)\nWhen this creature dies, if it had one or more counters on it, create a 0/0 green and blue Fractal creature token, then put this creature's counters on that token.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "SpellCast",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "P1P1",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": {
+          "type": "Controller"
+        },
+        "valid_source": null,
+        "description": "Whenever you cast a spell, if the amount of mana you spent is greater than this creature's power or toughness, put a +1/+1 counter on this creature.",
+        "constraint": null,
+        "condition": {
+          "type": "Or",
+          "conditions": [
+            {
+              "type": "QuantityComparison",
+              "lhs": {
+                "type": "Ref",
+                "qty": {
+                  "type": "ManaSpentOnTriggeringSpell"
+                }
+              },
+              "comparator": "GT",
+              "rhs": {
+                "type": "Ref",
+                "qty": {
+                  "type": "SelfPower"
+                }
+              }
+            },
+            {
+              "type": "QuantityComparison",
+              "lhs": {
+                "type": "Ref",
+                "qty": {
+                  "type": "ManaSpentOnTriggeringSpell"
+                }
+              },
+              "comparator": "GT",
+              "rhs": {
+                "type": "Ref",
+                "qty": {
+                  "type": "SelfToughness"
+                }
+              }
+            }
+          ]
+        },
+        "batched": false
+      },
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Token",
+            "name": "Fractal",
+            "power": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "types": [
+              "Creature",
+              "Fractal"
+            ],
+            "colors": [
+              "Green",
+              "Blue"
+            ],
+            "keywords": [],
+            "tapped": false,
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "owner": {
+              "type": "Controller"
+            },
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": "Battlefield",
+        "destination": "Graveyard",
+        "trigger_zones": [
+          "Graveyard"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this creature dies, if it had one or more counters on it, create a 0/0 green and blue Fractal creature token, then put this creature's counters on that token.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "d87f0e52-486e-49b4-9cf1-12e238857340",
+    "legalities": {},
+    "printings": [
+      "SOS"
+    ]
+  },
+  "ambitious farmhand": {
+    "name": "Ambitious Farmhand",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Peasant"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "When this creature enters, you may search your library for a basic Plains card, reveal it, put it into your hand, then shuffle.\nCoven — {1}{W}{W}: Transform this creature. Activate only if you control three or more creatures with different powers.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Transform",
+          "target": {
+            "type": "SelfRef"
+          }
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [
+              "White",
+              "White"
+            ],
+            "generic": 1
+          }
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "Coven — {1}{W}{W}: Transform this creature. Activate only if you control three or more creatures with different powers.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "activation_restrictions": [
+          {
+            "type": "RequiresCondition",
+            "data": {
+              "condition": {
+                "type": "YouControlSubtypeCountAtLeast",
+                "subtype": "creatures with different power",
+                "count": 3
+              }
+            }
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "SearchLibrary",
+            "filter": {
+              "type": "Typed",
+              "type_filters": [
+                "Land",
+                {
+                  "Subtype": "Plains"
+                }
+              ],
+              "controller": null,
+              "properties": [
+                {
+                  "type": "HasSupertype",
+                  "value": "Basic"
+                }
+              ]
+            },
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "reveal": true
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "ChangeZone",
+              "origin": "Library",
+              "destination": "Hand",
+              "target": {
+                "type": "Any"
+              },
+              "owner_library": false,
+              "enter_transformed": false,
+              "under_your_control": false,
+              "enter_tapped": false,
+              "enters_attacking": false
+            },
+            "cost": null,
+            "sub_ability": {
+              "kind": "Spell",
+              "effect": {
+                "type": "Shuffle",
+                "target": {
+                  "type": "Controller"
+                }
+              },
+              "cost": null,
+              "sub_ability": null,
+              "duration": null,
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": null,
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            },
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": true,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": true,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this creature enters, you may search your library for a basic Plains card, reveal it, put it into your hand, then shuffle.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "b85e7ab2-6f57-4b65-8c16-034b342996f0",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "layout": "transform",
+    "printings": [
+      "DBL",
+      "INR",
+      "MID"
+    ],
+    "rulings": [
+      {
+        "date": "2021-09-24",
+        "text": "A creature has different power from another if their powers are different numbers. For example, a 1/1 creature and a 2/1 creature have different powers."
+      },
+      {
+        "date": "2021-09-24",
+        "text": "For three creatures to have different powers from one another, each of their powers needs to be different. A 1/1 creature, a 2/1 creature, and another 2/1 creature aren't three creatures with different powers, even though both 2/1 creatures have different power than the 1/1 creature."
+      },
+      {
+        "date": "2021-09-24",
+        "text": "Many coven abilities, such as that of Dawnhart Wardens above, are triggered abilities with intervening if clauses. You must control three or more creatures with different powers at the time the ability triggers and at the time the ability tries to resolve. They do not, however, need to be the same set of creatures in both cases."
+      }
+    ]
+  },
+  "argent sphinx": {
+    "name": "Argent Sphinx",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue",
+        "Blue"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Sphinx"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Flying\nMetalcraft — {U}: Exile this creature. Return it to the battlefield under your control at the beginning of the next end step. Activate only if you control three or more artifacts.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flying"
+    ],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "ChangeZone",
+          "origin": null,
+          "destination": "Exile",
+          "target": {
+            "type": "SelfRef"
+          },
+          "owner_library": false,
+          "enter_transformed": false,
+          "under_your_control": false,
+          "enter_tapped": false,
+          "enters_attacking": false
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [
+              "Blue"
+            ],
+            "generic": 0
+          }
+        },
+        "sub_ability": {
+          "kind": "Activated",
+          "effect": {
+            "type": "CreateDelayedTrigger",
+            "condition": {
+              "type": "AtNextPhase",
+              "phase": "End"
+            },
+            "effect": {
+              "kind": "Activated",
+              "effect": {
+                "type": "ChangeZone",
+                "origin": null,
+                "destination": "Battlefield",
+                "target": {
+                  "type": "ParentTarget"
+                },
+                "owner_library": false,
+                "enter_transformed": false,
+                "under_your_control": true,
+                "enter_tapped": false,
+                "enters_attacking": false
+              },
+              "cost": null,
+              "sub_ability": null,
+              "duration": null,
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": null,
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            },
+            "uses_tracked_set": true
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Metalcraft — {U}: Exile this creature. Return it to the battlefield under your control at the beginning of the next end step. Activate only if you control three or more artifacts.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "activation_restrictions": [
+          {
+            "type": "RequiresCondition",
+            "data": {
+              "condition": {
+                "type": "YouControlCoreTypeCountAtLeast",
+                "core_type": "Artifact",
+                "count": 3
+              }
+            }
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "7220c391-8d0e-4f43-94fc-ff77ffa2ee8d",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "MM2",
+      "SOM",
+      "TD2"
+    ],
+    "rulings": [
+      {
+        "date": "2011-01-01",
+        "text": "If you activate Argent Sphinx’s metalcraft ability during a turn’s end step, Argent Sphinx will return to the battlefield at the beginning of the following turn’s end step."
+      },
+      {
+        "date": "2011-01-01",
+        "text": "If you activate Argent Sphinx’s metalcraft ability, Argent Sphinx will return to the battlefield at the beginning of the next end step no matter how many artifacts you control at that time."
+      },
+      {
+        "date": "2011-01-01",
+        "text": "If you control an Argent Sphinx owned by another player and activate its ability, Argent Sphinx will return to the battlefield under your control at the beginning of the next end step. You’ll retain control of it indefinitely."
+      }
+    ]
+  },
+  "athreos, god of passage": {
+    "name": "Athreos, God of Passage",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White",
+        "Black"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [
+        "Legendary"
+      ],
+      "core_types": [
+        "Enchantment",
+        "Creature"
+      ],
+      "subtypes": [
+        "God"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Indestructible\nAs long as your devotion to white and black is less than seven, Athreos isn't a creature.\nWhenever another creature you own dies, return it to your hand unless target opponent pays 3 life.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Indestructible"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Bounce",
+            "target": {
+              "type": "ParentTarget"
+            },
+            "destination": null
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": null,
+          "properties": [
+            {
+              "type": "Owned",
+              "controller": "You"
+            },
+            {
+              "type": "Another"
+            }
+          ]
+        },
+        "origin": "Battlefield",
+        "destination": "Graveyard",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever another creature you own dies, return it to your hand unless target opponent pays 3 life.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "RemoveType",
+            "core_type": "Creature"
+          }
+        ],
+        "condition": {
+          "type": "Not",
+          "condition": {
+            "type": "DevotionGE",
+            "colors": [
+              "White",
+              "Black"
+            ],
+            "threshold": 7
+          }
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "As long as your devotion to white and black is less than seven, ~ isn't a creature."
+      }
+    ],
+    "replacements": [],
+    "color_override": [
+      "Black",
+      "White"
+    ],
+    "scryfall_oracle_id": "af206aed-1f58-4f5a-ba42-0e0d1f282940",
+    "brawl_commander": true,
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "JOU",
+      "PIO",
+      "PLST",
+      "SLD"
+    ],
+    "rulings": [
+      {
+        "date": "2014-04-26",
+        "text": "Athreos's last ability will trigger if a token creature you own dies. The target opponent has the option to pay 3 life, although the token can't return to your hand."
+      },
+      {
+        "date": "2014-04-26",
+        "text": "If there are no legal targets for Athreos's last ability (perhaps because each of your opponents has hexproof), it will be removed from the stack with no effect. No one may pay 3 life and you won't return the creature card to your hand."
+      },
+      {
+        "date": "2014-04-26",
+        "text": "It doesn't matter who controlled the creature when it died. Athreos's last ability will trigger if you owned that creature."
+      },
+      {
+        "date": "2014-04-26",
+        "text": "The target opponent chooses whether to pay 3 life when Athreos's last ability resolves. You won't return the card to your hand if that player pays 3 life or if the card leaves the graveyard before the ability resolves."
+      },
+      {
+        "date": "2014-04-26",
+        "text": "You are a creature's owner if the card representing it began the game in your deck, or if it's a token that entered the battlefield under your control."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "As a God enters the battlefield, your devotion to its color will determine whether any replacement effects that affect creatures entering the battlefield apply to that God. Because replacement effects are considered before the God is on the battlefield, the mana symbols in its mana cost won't be counted when determining this."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "Counters put on a God remain on it while it's not a creature, even if they have no effect."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If a God is attacking or blocking and it stops being a creature, it will be removed from combat. It won't rejoin combat if it resumes being a creature later during that combat."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If a God stops being a creature, it loses the type creature and the creature type God. It continues to be a legendary enchantment."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If an effect causes a God to lose all abilities, its ability that causes it to stop being a creature still applies if appropriate."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "The abilities of Gods function as long as they're on the battlefield, regardless of whether they're creatures."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "The type-changing ability that can make a God not be a creature functions only on the battlefield. It's always a creature card in other zones, regardless of your devotion to its color. It's always a creature spell while it's on the stack."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "When a God enters the battlefield, your devotion to its color (including the mana symbols in the mana cost of the God itself) will determine if a creature entered the battlefield or not for abilities that trigger whenever a creature enters the battlefield."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "Your devotion to two colors is the number of mana symbols among mana costs of permanents you control that are the first color, the second, or both. If an effect counts your devotion to two colors, a hybrid symbol that is both of those colors is counted just once."
+      }
+    ]
+  },
+  "barbarian outcast": {
+    "name": "Barbarian Outcast",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Barbarian",
+        "Beast"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "When you control no Swamps, sacrifice this creature.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "StateCondition",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Sacrifice",
+            "target": {
+              "type": "SelfRef"
+            },
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When you control no Swamps, sacrifice this creature.",
+        "constraint": null,
+        "condition": {
+          "type": "ControlsNone",
+          "filter": {
+            "type": "Typed",
+            "type_filters": [
+              {
+                "Subtype": "Swamp"
+              }
+            ],
+            "controller": "You",
+            "properties": []
+          }
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "49d44e89-b94e-43f7-a996-f50651df9264",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "TOR"
+    ]
+  },
+  "barbarian ring": {
+    "name": "Barbarian Ring",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Land"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "{T}: Add {R}. This land deals 1 damage to you.\nThreshold — {R}, {T}, Sacrifice this land: It deals 2 damage to any target. Activate only if there are seven or more cards in your graveyard.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Mana",
+          "produced": {
+            "type": "Fixed",
+            "colors": [
+              "Red"
+            ]
+          }
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": {
+          "kind": "Activated",
+          "effect": {
+            "type": "DealDamage",
+            "amount": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Controller"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "{T}: Add {R}. This land deals 1 damage to you.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "DealDamage",
+          "amount": {
+            "type": "Fixed",
+            "value": 2
+          },
+          "target": {
+            "type": "Any"
+          }
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [
+                  "Red"
+                ],
+                "generic": 0
+              }
+            },
+            {
+              "type": "Tap"
+            },
+            {
+              "type": "Sacrifice",
+              "target": {
+                "type": "SelfRef"
+              },
+              "count": 1
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "Threshold — {R}, {T}, Sacrifice this land: It deals 2 damage to any target. Activate only if there are seven or more cards in your graveyard.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "activation_restrictions": [
+          {
+            "type": "RequiresCondition",
+            "data": {
+              "condition": {
+                "type": "GraveyardCardCountAtLeast",
+                "count": 7
+              }
+            }
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "eeb9377b-72c1-4214-9a66-0f55577c17d1",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "MH3",
+      "ODY",
+      "PD2",
+      "PLST"
+    ]
+  },
+  "bountiful promenade": {
+    "name": "Bountiful Promenade",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Land"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "This land enters tapped unless you have two or more opponents.\n{T}: Add {G} or {W}.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Mana",
+          "produced": {
+            "type": "AnyOneColor",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "color_options": [
+              "Green",
+              "White"
+            ]
+          }
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{T}: Add {G} or {W}.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Tap",
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "This land enters tapped unless you have two or more opponents.",
+        "condition": {
+          "type": "UnlessMultipleOpponents"
+        }
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "761cb262-f83b-4a99-9345-b773182a7671",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "BBD",
+      "CLB",
+      "PCLB",
+      "PLST",
+      "ZNE"
+    ],
+    "rulings": [
+      {
+        "date": "2018-06-08",
+        "text": "If you began the game with two or more opponents but now only have one opponent left, these lands enter the battlefield tapped."
+      }
+    ]
+  },
+  "crop sigil": {
+    "name": "Crop Sigil",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "At the beginning of your upkeep, you may mill a card.\nDelirium — {2}{G}, Sacrifice this enchantment: Return up to one target creature card and up to one target land card from your graveyard to your hand. Activate only if there are four or more card types among cards in your graveyard.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Bounce",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "destination": null
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [
+                  "Green"
+                ],
+                "generic": 2
+              }
+            },
+            {
+              "type": "Sacrifice",
+              "target": {
+                "type": "SelfRef"
+              },
+              "count": 1
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "Delirium — {2}{G}, Sacrifice this enchantment: Return up to one target creature card and up to one target land card from your graveyard to your hand. Activate only if there are four or more card types among cards in your graveyard.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "activation_restrictions": [
+          {
+            "type": "RequiresCondition",
+            "data": {
+              "condition": {
+                "type": "GraveyardCardTypeCountAtLeast",
+                "count": 4
+              }
+            }
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "multi_target": {
+          "min": 0,
+          "max": 1
+        },
+        "forward_result": false
+      }
+    ],
+    "triggers": [
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Mill",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Controller"
+            },
+            "destination": "Graveyard"
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": true,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "Upkeep",
+        "optional": true,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of your upkeep, you may mill a card.",
+        "constraint": {
+          "type": "OnlyDuringYourTurn"
+        },
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "76ee013d-5293-4432-b425-649a2e82bd74",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "EMN"
+    ]
+  },
+  "dandân": {
+    "name": "Dandân",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue",
+        "Blue"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Fish"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "This creature can't attack unless defending player controls an Island.\nWhen you control no Islands, sacrifice this creature.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "StateCondition",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Sacrifice",
+            "target": {
+              "type": "SelfRef"
+            },
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When you control no Islands, sacrifice this creature.",
+        "constraint": null,
+        "condition": {
+          "type": "ControlsNone",
+          "filter": {
+            "type": "Typed",
+            "type_filters": [
+              {
+                "Subtype": "Island"
+              }
+            ],
+            "controller": "You",
+            "properties": []
+          }
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": "CantAttack",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [],
+        "condition": {
+          "type": "DefendingPlayerControls",
+          "filter": {
+            "type": "Typed",
+            "type_filters": [
+              {
+                "Subtype": "Island"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ can't attack unless defending player controls an Island."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "88929373-b2c8-4a81-a809-fed87fd5b0d7",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "5ED",
+      "ARN",
+      "BCHR",
+      "CHR",
+      "RIN",
+      "SLD",
+      "TSB"
+    ]
+  },
+  "dawnglade regent": {
+    "name": "Dawnglade Regent",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green",
+        "Green"
+      ],
+      "generic": 5
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Elk"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 8
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 8
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "When this creature enters, you become the monarch.\nAs long as you're the monarch, permanents you control have hexproof.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "BecomeMonarch"
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this creature enters, you become the monarch.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Permanent"
+          ],
+          "controller": "You",
+          "properties": []
+        },
+        "modifications": [
+          {
+            "type": "AddKeyword",
+            "keyword": "Hexproof"
+          }
+        ],
+        "condition": {
+          "type": "IsMonarch"
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "As long as you're the monarch, permanents you control have hexproof."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "bb1c6266-5e25-4a5b-b15a-faeda3ce04dc",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "CMR",
+      "PRM"
+    ],
+    "rulings": [
+      {
+        "date": "2020-11-10",
+        "text": "Dawnglade Regent's second ability applies to itself while you're the monarch."
+      },
+      {
+        "date": "2020-11-10",
+        "text": "If combat damage dealt to the monarch causes that player to lose the game, the triggered ability that causes the controller of the attacking creature to become the monarch doesn't resolve. In most cases, the controller of the attacking creature will still become the monarch as it is likely their turn."
+      },
+      {
+        "date": "2020-11-10",
+        "text": "If the monarch leaves the game during another player's turn, that player becomes the monarch. If the monarch leaves the game during their turn, the next player in turn order becomes the monarch."
+      },
+      {
+        "date": "2020-11-10",
+        "text": "If the triggered ability that causes the monarch to draw a card goes on the stack and a different player becomes the monarch before that ability resolves, the first player will still draw the card."
+      },
+      {
+        "date": "2020-11-10",
+        "text": "The game starts with no monarch. Once an effect makes one player the monarch, the game will have exactly one monarch from that point forward. As a player becomes the monarch, the current monarch (if any) ceases being the monarch."
+      },
+      {
+        "date": "2020-11-10",
+        "text": "There are two inherent triggered abilities associated with being the monarch. These triggered abilities have no source and are controlled by the player who was the monarch at the time the abilities triggered. The full texts of these abilities are \"At the beginning of the monarch's end step, that player draws a card\" and \"Whenever a creature deals combat damage to the monarch, its controller becomes the monarch.\""
+      }
+    ]
+  },
+  "deadly rollick": {
+    "name": "Deadly Rollick",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "If you control a commander, you may cast this spell without paying its mana cost.\nExile target creature.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "ChangeZone",
+          "origin": null,
+          "destination": "Exile",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "owner_library": false,
+          "enter_transformed": false,
+          "under_your_control": false,
+          "enter_tapped": false,
+          "enters_attacking": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Exile target creature.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "0456ec64-2c81-4763-a352-8ff64a4c3d6b",
+    "casting_options": [
+      {
+        "kind": "CastWithoutManaCost",
+        "condition": {
+          "type": "YouControlSubtypeCountAtLeast",
+          "subtype": "commander",
+          "count": 1
+        }
+      }
+    ],
+    "legalities": {
+      "brawl": "banned",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "C20",
+      "CMM",
+      "SLD",
+      "TLE"
+    ],
+    "rulings": [
+      {
+        "date": "2020-04-17",
+        "text": "It doesn’t matter whose commander you control. Any one will do. If you have two commanders, you just need to control one of them."
+      },
+      {
+        "date": "2020-04-17",
+        "text": "Once you begin casting this spell, players can’t take any other actions until you’re done casting it. Notably, they can’t try to remove the commander you control to make you pay its cost."
+      }
+    ]
+  },
+  "dusk charger": {
+    "name": "Dusk Charger",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Horse"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)\nThis creature gets +2/+2 as long as you have the city's blessing.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Ascend"
+    ],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "AddPower",
+            "value": 2
+          },
+          {
+            "type": "AddToughness",
+            "value": 2
+          }
+        ],
+        "condition": {
+          "type": "HasCityBlessing"
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ gets +2/+2 as long as you have the city's blessing."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "e0190e13-89f6-4b51-a277-bf3eb842963e",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "PLST",
+      "RIX"
+    ],
+    "rulings": [
+      {
+        "date": "2018-01-19",
+        "text": "A permanent is any object on the battlefield, including tokens and lands. Spells and emblems aren't permanents."
+      },
+      {
+        "date": "2018-01-19",
+        "text": "Ascend on a permanent isn't a triggered ability and doesn't use the stack. Players can respond to a spell that will give you your tenth permanent, but they can't respond to getting the city's blessing once you control that tenth permanent. This means that if your tenth permanent is a land you play, players can't respond before you get the city's blessing."
+      },
+      {
+        "date": "2018-01-19",
+        "text": "If you cast a spell with ascend, you don't get the city's blessing until it resolves. Players may respond to that spell by trying to change whether you get the city's blessing."
+      },
+      {
+        "date": "2018-01-19",
+        "text": "If you control ten permanents but don't control a permanent or resolving spell with ascend, you don't get the city's blessing. For example, if you control ten permanents, lose control of one, then cast Golden Demise, you won't have the city's blessing and the spell will affect creatures you control."
+      },
+      {
+        "date": "2018-01-19",
+        "text": "If your tenth permanent enters the battlefield and then a permanent leaves the battlefield immediately afterwards (most likely due to the \"Legend Rule\" or due to being a creature with 0 toughness), you get the city's blessing before it leaves the battlefield."
+      },
+      {
+        "date": "2018-01-19",
+        "text": "Once you have the city's blessing, you have it for the rest of the game, even if you lose control of some or all of your permanents. The city's blessing isn't a permanent itself and can't be removed by any effect."
+      },
+      {
+        "date": "2018-01-19",
+        "text": "Some cards get power, toughness, and/or abilities once you have the city's blessing. If another card has an ability that triggers when creatures with certain characteristics enter the battlefield (such as Mentor of the Meek or Elemental Bond do), use the entering permanent's characteristics after you have the city's blessing to determine whether those abilities trigger. This is true even if the entering permanent is your tenth permanent."
+      }
+    ]
+  },
+  "emperor crocodile": {
+    "name": "Emperor Crocodile",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Crocodile"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "When you control no other creatures, sacrifice this creature.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "StateCondition",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Sacrifice",
+            "target": {
+              "type": "SelfRef"
+            },
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When you control no other creatures, sacrifice this creature.",
+        "constraint": null,
+        "condition": {
+          "type": "ControlsNone",
+          "filter": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": "You",
+            "properties": [
+              {
+                "type": "Another"
+              }
+            ]
+          }
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "26eb7ee3-c0b6-4be0-bc80-92952f55a6f9",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "8ED",
+      "9ED",
+      "EMA",
+      "UDS"
+    ],
+    "rulings": [
+      {
+        "date": "2016-06-08",
+        "text": "Emperor Crocodile’s ability will trigger if you don’t control another creature, even if it’s only for a brief moment during the resolution of another spell or ability (such as that of Brago, King Eternal)."
+      },
+      {
+        "date": "2016-06-08",
+        "text": "The ability only checks if you control no other creatures at the time it triggers. It does not check again on resolution, so gaining control of a creature before then will not save Emperor Crocodile."
+      }
+    ]
+  },
+  "endless atlas": {
+    "name": "Endless Atlas",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "{2}, {T}: Draw a card. Activate only if you control three or more lands with the same name.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Draw",
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          }
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [],
+                "generic": 2
+              }
+            },
+            {
+              "type": "Tap"
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{2}, {T}: Draw a card. Activate only if you control three or more lands with the same name.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "activation_restrictions": [
+          {
+            "type": "RequiresCondition",
+            "data": {
+              "condition": {
+                "type": "YouControlSubtypeCountAtLeast",
+                "subtype": "lands with the same name",
+                "count": 3
+              }
+            }
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "cb923c4d-1d2e-4039-90bb-72d1981b9738",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "2XM",
+      "40K",
+      "C18",
+      "CMM",
+      "PLST",
+      "PZ2"
+    ]
+  },
+  "fated conflagration": {
+    "name": "Fated Conflagration",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red",
+        "Red",
+        "Red"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Fated Conflagration deals 5 damage to target creature or planeswalker. If it's your turn, scry 2.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "DealDamage",
+          "amount": {
+            "type": "Fixed",
+            "value": 5
+          },
+          "target": {
+            "type": "Or",
+            "filters": [
+              {
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ],
+                "controller": null,
+                "properties": []
+              },
+              {
+                "type": "Typed",
+                "type_filters": [
+                  "Planeswalker"
+                ],
+                "controller": null,
+                "properties": []
+              }
+            ]
+          }
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Scry",
+            "count": {
+              "type": "Fixed",
+              "value": 2
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": {
+            "type": "IsYourTurn",
+            "negated": false
+          },
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Fated Conflagration deals 5 damage to target creature or planeswalker. If it's your turn, scry 2.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "ac0a110a-0721-4aa6-a891-95e3fcc847df",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "BNG",
+      "PBNG",
+      "PRM"
+    ],
+    "rulings": [
+      {
+        "date": "2013-09-15",
+        "text": "Scry appears on some spells and abilities with one or more targets. If all of the spell or ability’s targets are illegal when it tries to resolve, it won’t resolve and none of its effects will happen. You won’t scry."
+      },
+      {
+        "date": "2013-09-15",
+        "text": "When you scry, you may put all the cards you look at back on top of your library, you may put all of those cards on the bottom of your library, or you may put some of those cards on top and the rest of them on the bottom."
+      },
+      {
+        "date": "2013-09-15",
+        "text": "You choose how to order cards returned to your library after scrying no matter where you put them."
+      },
+      {
+        "date": "2013-09-15",
+        "text": "You perform the actions stated on a card in sequence. For some spells and abilities, that means you’ll scry last. For others, that means you’ll scry and then perform other actions."
+      }
+    ]
+  },
+  "floodfarm verge": {
+    "name": "Floodfarm Verge",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Land"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "{T}: Add {W}.\n{T}: Add {U}. Activate only if you control a Plains or an Island.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Mana",
+          "produced": {
+            "type": "Fixed",
+            "colors": [
+              "White"
+            ]
+          }
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{T}: Add {W}.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Mana",
+          "produced": {
+            "type": "Fixed",
+            "colors": [
+              "Blue"
+            ]
+          }
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{T}: Add {U}. Activate only if you control a Plains or an Island.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "activation_restrictions": [
+          {
+            "type": "RequiresCondition",
+            "data": {
+              "condition": {
+                "type": "YouControlLandSubtypeAny",
+                "subtypes": [
+                  "plains",
+                  "island"
+                ]
+              }
+            }
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "f1e9abfb-c3c8-483e-b446-5c2afc9f6394",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DSK",
+      "PDSK"
+    ]
+  },
+  "force of despair": {
+    "name": "Force of Despair",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black",
+        "Black"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "If it's not your turn, you may exile a black card from your hand rather than pay this spell's mana cost.\nDestroy all creatures that entered this turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "ChangeZone",
+          "origin": "Hand",
+          "destination": "Exile",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Card"
+            ],
+            "controller": "You",
+            "properties": [
+              {
+                "type": "HasColor",
+                "color": "Black"
+              },
+              {
+                "type": "InZone",
+                "zone": "Hand"
+              },
+              {
+                "type": "InZone",
+                "zone": "Stack"
+              }
+            ]
+          },
+          "owner_library": false,
+          "enter_transformed": false,
+          "under_your_control": false,
+          "enter_tapped": false,
+          "enters_attacking": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "If it's not your turn, you may exile a black card from your hand rather than pay this spell's mana cost.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": {
+          "type": "IsYourTurn",
+          "negated": true
+        },
+        "optional_targeting": false,
+        "optional": true,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "DestroyAll",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "Destroy all creatures that entered this turn.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "0f2d038e-6dab-4352-9ba7-ed9e063bb304",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "MH1",
+      "SLD",
+      "SLP"
+    ],
+    "rulings": [
+      {
+        "date": "2019-06-14",
+        "text": "Force of Despair destroys all permanents that entered the battlefield this turn and are currently creatures. It doesn’t matter whether they were creatures as they entered the battlefield."
+      }
+    ]
+  },
+  "galvanic blast": {
+    "name": "Galvanic Blast",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Galvanic Blast deals 2 damage to any target.\nMetalcraft — Galvanic Blast deals 4 damage instead if you control three or more artifacts.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "DealDamage",
+          "amount": {
+            "type": "Fixed",
+            "value": 2
+          },
+          "target": {
+            "type": "Any"
+          }
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "DealDamage",
+            "amount": {
+              "type": "Fixed",
+              "value": 4
+            },
+            "target": {
+              "type": "ParentTarget"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": "Metalcraft — Galvanic Blast deals 4 damage instead if you control three or more artifacts.",
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": {
+            "type": "ConditionInstead",
+            "inner": {
+              "type": "QuantityCheck",
+              "lhs": {
+                "type": "Ref",
+                "qty": {
+                  "type": "ObjectCount",
+                  "filter": {
+                    "type": "Typed",
+                    "type_filters": [
+                      "Artifact"
+                    ],
+                    "controller": "You",
+                    "properties": []
+                  }
+                }
+              },
+              "comparator": "GE",
+              "rhs": {
+                "type": "Fixed",
+                "value": 3
+              }
+            }
+          },
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Galvanic Blast deals 2 damage to any target.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "d211c03a-03cd-40c5-b7c8-ada352fd01a6",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "2XM",
+      "DDU",
+      "PLST",
+      "SLD",
+      "SOM",
+      "SPG"
+    ]
+  },
+  "greater gargadon": {
+    "name": "Greater Gargadon",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 9
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Beast"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 9
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 7
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Suspend 10—{R}\nSacrifice an artifact, creature, or land: Remove a time counter from this card. Activate only if this card is suspended.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      {
+        "Suspend": {
+          "count": 10,
+          "cost": {
+            "type": "Cost",
+            "shards": [
+              "Red"
+            ],
+            "generic": 0
+          }
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "RemoveCounter",
+          "counter_type": "time",
+          "count": 1,
+          "target": {
+            "type": "SelfRef"
+          }
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Sacrifice",
+              "target": {
+                "type": "Typed",
+                "type_filters": [
+                  "Artifact"
+                ],
+                "controller": null,
+                "properties": []
+              },
+              "count": 1
+            },
+            {
+              "type": "Unimplemented",
+              "description": "creature"
+            },
+            {
+              "type": "Unimplemented",
+              "description": "or land"
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "Sacrifice an artifact, creature, or land: Remove a time counter from this card. Activate only if this card is suspended.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "activation_restrictions": [
+          {
+            "type": "RequiresCondition",
+            "data": {
+              "condition": {
+                "type": "SourceInZone",
+                "zone": "Exile"
+              }
+            }
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "406b4b1d-756b-4062-897d-3693832086a0",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "2X2",
+      "CLB",
+      "MMA",
+      "PLST",
+      "TSP",
+      "TSR"
+    ],
+    "rulings": [
+      {
+        "date": "2024-02-02",
+        "text": "A creature cast using suspend will enter the battlefield with haste. It will have haste until another player gains control of it. (In some rare cases, another player may gain control of the creature spell itself. If this happens, the creature won't enter the battlefield with haste.)"
+      },
+      {
+        "date": "2024-02-02",
+        "text": "Cards exiled with suspend are exiled face up."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "Due to a recent rules change to suspend, you are no longer required to cast the suspended card as the second triggered ability of suspend resolves. Instead, as the second triggered ability resolves, you may cast the card. Timing permissions based on the card's type are ignored. If you don't cast the card, it remains exiled with no time counters on it, and it's no longer suspended."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "Exiling a card with suspend isn't casting that card. This action doesn't use the stack and can't be responded to."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "If an effect refers to a \"suspended card,\" that means a card that (1) has suspend, (2) is in exile, and (3) has one or more time counters on it."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "If the card has {X} in its mana cost, you must choose 0 as the value of X when casting it without paying its mana cost."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "If the first triggered ability of suspend (the one that removes time counters) is countered, no time counter is removed. The ability will trigger again at the beginning of the card's owner's next upkeep."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "If the second triggered ability is countered, the card can't be cast. It remains exiled with no time counters on it, and it's no longer suspended."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "If the spell requires any targets, those targets are chosen when the spell is finally cast, not when it's exiled."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "If you cast a card \"without paying its mana cost,\" such as with suspend, you can't choose to cast it for any alternative costs. You can, however, pay additional costs. If the card has any mandatory additional costs, you must pay those if you want to cast the card."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "Suspend is a keyword that represents three abilities. The first is a static ability that allows you to exile the card from your hand with the specified number of time counters (the number before the dash) on it by paying its suspend cost (listed after the dash). The second is a triggered ability that removes a time counter from the suspended card at the beginning of each of your upkeeps. The third is a triggered ability that gives you the option to cast the card when the last time counter is removed."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "The mana value of a spell cast without paying its mana cost is determined by its mana cost, even though that cost wasn't paid."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "When the last time counter is removed, the second triggered ability of suspend (the one that lets you cast the card) triggers. It doesn't matter why the last time counter was removed or what effect removed it."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "You can exile a card in your hand using suspend any time you could cast that card. Consider its card type, any effects that modify when you could cast it (such as flash) and any other effects that stop you from casting it (such as from Meddling Mage's ability) to determine if and when you can do this. Whether you could actually complete all steps in casting the card is irrelevant. For example, you can exile a card with suspend that has no mana cost or that requires a target even if no legal targets are available at that time."
+      }
+    ]
+  },
+  "hazoret, godseeker": {
+    "name": "Hazoret, Godseeker",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [
+        "Legendary"
+      ],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "God"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Indestructible, haste\nStart your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)\n{1}, {T}: Target creature with power 2 or less can't be blocked this turn.\nHazoret can't attack or block unless you have max speed.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Haste",
+      "Indestructible",
+      "StartYourEngines"
+    ],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "GenericEffect",
+          "static_abilities": [
+            {
+              "mode": "CantBeBlocked",
+              "affected": {
+                "type": "ParentTarget"
+              },
+              "modifications": [
+                {
+                  "type": "AddStaticMode",
+                  "mode": "CantBeBlocked"
+                }
+              ],
+              "condition": null,
+              "affected_zone": null,
+              "effect_zone": null,
+              "active_zones": [],
+              "characteristic_defining": false,
+              "description": "can't be blocked"
+            }
+          ],
+          "duration": "UntilEndOfTurn",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": [
+              {
+                "type": "PowerLE",
+                "value": {
+                  "type": "Fixed",
+                  "value": 2
+                }
+              }
+            ]
+          }
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [],
+                "generic": 1
+              }
+            },
+            {
+              "type": "Tap"
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "{1}, {T}: Target creature with power 2 or less can't be blocked this turn.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "CantAttackOrBlock",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [],
+        "condition": {
+          "type": "HasMaxSpeed"
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ can't attack or block unless you have max speed."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "6c5d8599-75ca-4479-a02b-1b257b7aea57",
+    "brawl_commander": true,
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DFT",
+      "PDFT"
+    ],
+    "rulings": [
+      {
+        "date": "2025-02-07",
+        "text": "A player “has max speed” if their speed is 4."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "After the activated ability resolves, the creature can’t be blocked this turn even if its power later increases to 3 or greater."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "Each player tracks their speed (or lack thereof) separately. Increasing your speed has no effect on whether another player has speed."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "Hazoret’s activated ability must be used prior to declaring blockers to be effective. Activating it targeting a creature that has already been blocked will not cause that creature to become unblocked."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "If an effect needs to know what a player’s speed is and that player doesn’t have a speed, their speed is considered 0."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "Start your engines! isn’t a triggered ability. Increasing your speed to 1 is something that happens as a state-based action as soon as you control a permanent with the ability. Notably, this includes gaining control of a permanent with the ability that another player controls."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "Your speed doesn’t change until a spell or ability says so, such as the inherent triggered ability that cares about opponents losing life during your turn. Notably, losing control of permanents with start your engines! doesn’t affect your speed."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "“Max speed — [ability]” means “As long as you have max speed, this object has [ability].” If the granted ability functions in a zone other than the battlefield, the max speed ability does too."
+      }
+    ]
+  },
+  "heidar, rimewind master": {
+    "name": "Heidar, Rimewind Master",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 4
+    },
+    "card_type": {
+      "supertypes": [
+        "Legendary"
+      ],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Wizard"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "{2}, {T}: Return target permanent to its owner's hand. Activate only if you control four or more snow permanents.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Bounce",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Permanent"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "destination": null
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [],
+                "generic": 2
+              }
+            },
+            {
+              "type": "Tap"
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{2}, {T}: Return target permanent to its owner's hand. Activate only if you control four or more snow permanents.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "activation_restrictions": [
+          {
+            "type": "RequiresCondition",
+            "data": {
+              "condition": {
+                "type": "YouControlSnowPermanentCountAtLeast",
+                "count": 4
+              }
+            }
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "58ac4cce-506e-4d6e-a19c-0e875fbfcd81",
+    "brawl_commander": true,
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "CSP"
+    ]
+  },
+  "heliod, god of the sun": {
+    "name": "Heliod, God of the Sun",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [
+        "Legendary"
+      ],
+      "core_types": [
+        "Enchantment",
+        "Creature"
+      ],
+      "subtypes": [
+        "God"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 6
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Indestructible\nAs long as your devotion to white is less than five, Heliod isn't a creature. (Each {W} in the mana costs of permanents you control counts toward your devotion to white.)\nOther creatures you control have vigilance.\n{2}{W}{W}: Create a 2/1 white Cleric enchantment creature token.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Indestructible"
+    ],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Token",
+          "name": "Cleric",
+          "power": {
+            "type": "Fixed",
+            "value": 2
+          },
+          "toughness": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "types": [
+            "Enchantment",
+            "Creature",
+            "Cleric"
+          ],
+          "colors": [
+            "White"
+          ],
+          "keywords": [],
+          "tapped": false,
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "owner": {
+            "type": "Controller"
+          },
+          "enters_attacking": false
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [
+              "White",
+              "White"
+            ],
+            "generic": 2
+          }
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{2}{W}{W}: Create a 2/1 white Cleric enchantment creature token.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "RemoveType",
+            "core_type": "Creature"
+          }
+        ],
+        "condition": {
+          "type": "Not",
+          "condition": {
+            "type": "DevotionGE",
+            "colors": [
+              "White"
+            ],
+            "threshold": 5
+          }
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "As long as your devotion to white is less than five, ~ isn't a creature."
+      },
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": "You",
+          "properties": [
+            {
+              "type": "Another"
+            }
+          ]
+        },
+        "modifications": [
+          {
+            "type": "AddKeyword",
+            "keyword": "Vigilance"
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Other creatures you control have vigilance."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "4ea488b2-5ba0-4565-b928-570c8e03b926",
+    "brawl_commander": true,
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "CMM",
+      "PIO",
+      "PLST",
+      "SLD",
+      "THS"
+    ],
+    "rulings": [
+      {
+        "date": "2013-09-15",
+        "text": "Hybrid mana symbols, monocolored hybrid mana symbols, and Phyrexian mana symbols do count toward your devotion to their color(s)."
+      },
+      {
+        "date": "2013-09-15",
+        "text": "If an activated ability or triggered ability has an effect that depends on your devotion to a color, you count the number of mana symbols of that color among the mana costs of permanents you control as the ability resolves. The permanent with that ability will be counted if it's still on the battlefield at that time."
+      },
+      {
+        "date": "2013-09-15",
+        "text": "Mana symbols in the text boxes of permanents you control don't count toward your devotion to any color."
+      },
+      {
+        "date": "2013-09-15",
+        "text": "Numeric mana symbols ({0}, {1}, and so on) in mana costs of permanents you control don't count toward your devotion to any color."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "As a God enters the battlefield, your devotion to its color will determine whether any replacement effects that affect creatures entering the battlefield apply to that God. Because replacement effects are considered before the God is on the battlefield, the mana symbols in its mana cost won't be counted when determining this."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "Counters put on a God remain on it while it's not a creature, even if they have no effect."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If a God is attacking or blocking and it stops being a creature, it will be removed from combat. It won't rejoin combat if it resumes being a creature later during that combat."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If a God stops being a creature, it loses the type creature and the creature type God. It continues to be a legendary enchantment."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If an effect causes a God to lose all abilities, its ability that causes it to stop being a creature still applies if appropriate."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "The abilities of Gods function as long as they're on the battlefield, regardless of whether they're creatures."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "The type-changing ability that can make a God not be a creature functions only on the battlefield. It's always a creature card in other zones, regardless of your devotion to its color. It's always a creature spell while it's on the stack."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "When a God enters the battlefield, your devotion to its color (including the mana symbols in the mana cost of the God itself) will determine if a creature entered the battlefield or not for abilities that trigger whenever a creature enters the battlefield."
+      }
+    ]
+  },
+  "horned loch-whale": {
+    "name": "Horned Loch-Whale",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue",
+        "Blue"
+      ],
+      "generic": 4
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Whale"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 6
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 6
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Flash\nWard {2}\nThis creature enters tapped unless it's your turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flash",
+      {
+        "Ward": {
+          "type": "Mana",
+          "data": {
+            "type": "Cost",
+            "shards": [],
+            "generic": 2
+          }
+        }
+      }
+    ],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Tap",
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "This creature enters tapped unless it's your turn.",
+        "condition": {
+          "type": "UnlessYourTurn"
+        }
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "adca3929-4ecc-45bc-932e-604bcc32550a",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "layout": "adventure",
+    "printings": [
+      "PWOE",
+      "WOE"
+    ],
+    "rulings": [
+      {
+        "date": "2023-09-01",
+        "text": "An adventurer card is a permanent card in every zone except the stack, as well as while on the stack if not cast as an Adventure. Ignore its alternative characteristics in those cases. For example, while it's in your graveyard, Questing Druid is a green creature card whose mana value is 2. It can't be the target of Tenacious Tomeseeker's triggered ability (\"return target instant or sorcery card from your graveyard to your hand\")."
+      },
+      {
+        "date": "2023-09-01",
+        "text": "An effect may refer to a card, spell, or permanent that \"has an Adventure.\" This refers to a card, spell, or permanent that has an adventurer card's set of alternative characteristics, even if they're not being used and even if that card was never cast as an Adventure."
+      },
+      {
+        "date": "2023-09-01",
+        "text": "Casting a card as an Adventure isn't casting it for an alternative cost. Effects that allow you to cast a spell for an alternative cost or without paying its mana cost may allow you to apply those to the Adventure."
+      },
+      {
+        "date": "2023-09-01",
+        "text": "If a spell is cast as an Adventure, its controller exiles it instead of putting it into its owner's graveyard as it resolves. For as long as it remains exiled, that player may cast it as a permanent spell. If an Adventure spell leaves the stack in any way other than resolving (most likely by being countered or by failing to resolve because its targets have all become illegal), that card won't be exiled and the spell's controller won't be able to cast it as a permanent later."
+      },
+      {
+        "date": "2023-09-01",
+        "text": "If an adventurer card ends up in exile for any other reason than by exiling itself while resolving, it won't give you permission to cast it as a permanent spell."
+      },
+      {
+        "date": "2023-09-01",
+        "text": "If an effect copies an Adventure spell, that copy is exiled as it resolves. It ceases to exist as a state-based action; it's not possible to cast the copy as a permanent."
+      },
+      {
+        "date": "2023-09-01",
+        "text": "If an effect instructs you to choose a card name, you may choose the alternative Adventure name. Consider only the alternative characteristics to determine whether that is an appropriate name to choose."
+      },
+      {
+        "date": "2023-09-01",
+        "text": "If an effect refers to a card, spell, or permanent that has an Adventure, it won't find an instant or sorcery spell on the stack that's been cast as an Adventure."
+      },
+      {
+        "date": "2023-09-01",
+        "text": "If an object becomes a copy of an object that has an Adventure, the copy also has an Adventure. If it changes zones, it will either cease to exist (if it's a token) or cease to be a copy (if it's a nontoken permanent), and so you won't be able to cast it as an Adventure."
+      },
+      {
+        "date": "2023-09-01",
+        "text": "If you cast an adventurer card as an Adventure, use only its alternative characteristics to determine whether it's legal to cast that spell. For example, if you control Johann, Apprentice Sorcerer (\"Once each turn, you may cast an instant or sorcery spell from the top of your library.\") and Questing Druid is on top of your library, you can cast Seek the Beast, but not Questing Druid."
+      },
+      {
+        "date": "2023-09-01",
+        "text": "The creature's owner chooses whether to put it on the top or bottom of their library. If multiple cards are put into the library this way (such as when the spell targets a melded permanent), that creature's owner puts all the cards on top or all the cards on the bottom. They put them in whatever order they wish, and do not need to reveal the order."
+      },
+      {
+        "date": "2023-09-01",
+        "text": "When casting a spell as an Adventure, use the alternative characteristics and ignore all of the card's normal characteristics. The spell's color, mana cost, mana value, and so on are determined by only those alternative characteristics. If the spell leaves the stack, it immediately resumes using its normal characteristics."
+      },
+      {
+        "date": "2023-09-01",
+        "text": "You must still follow any timing restrictions and permissions for the permanent spell you cast from exile. Normally, you'll be able to cast it only during your main phase while the stack is empty."
+      }
+    ]
+  },
+  "leechridden swamp": {
+    "name": "Leechridden Swamp",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Land"
+      ],
+      "subtypes": [
+        "Swamp"
+      ]
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "({T}: Add {B}.)\nThis land enters tapped.\n{B}, {T}: Each opponent loses 1 life. Activate only if you control two or more black permanents.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "LoseLife",
+          "amount": {
+            "type": "Fixed",
+            "value": 1
+          }
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [
+                  "Black"
+                ],
+                "generic": 0
+              }
+            },
+            {
+              "type": "Tap"
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{B}, {T}: Each opponent loses 1 life. Activate only if you control two or more black permanents.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "activation_restrictions": [
+          {
+            "type": "RequiresCondition",
+            "data": {
+              "condition": {
+                "type": "YouControlColorPermanentCountAtLeast",
+                "color": "Black",
+                "count": 2
+              }
+            }
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false,
+        "player_scope": {
+          "type": "Opponent"
+        }
+      },
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Mana",
+          "produced": {
+            "type": "Fixed",
+            "colors": [
+              "Black"
+            ]
+          }
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Tap",
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "This land enters tapped.",
+        "condition": null
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "d83c86c1-126d-49e9-9b13-9e55784c49c5",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DDR",
+      "DSC",
+      "HOP",
+      "J22",
+      "SHM"
+    ]
+  },
+  "library of alexandria": {
+    "name": "Library of Alexandria",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Land"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "{T}: Add {C}.\n{T}: Draw a card. Activate only if you have exactly seven cards in hand.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Mana",
+          "produced": {
+            "type": "Colorless",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          }
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{T}: Add {C}.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Draw",
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          }
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{T}: Draw a card. Activate only if you have exactly seven cards in hand.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "activation_restrictions": [
+          {
+            "type": "RequiresCondition",
+            "data": {
+              "condition": {
+                "type": "HandSizeExact",
+                "count": 7
+              }
+            }
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "2111588d-9af5-4a33-989e-b074d83f0463",
+    "legalities": {
+      "commander": "banned",
+      "legacy": "banned",
+      "vintage": "restricted"
+    },
+    "printings": [
+      "ARN",
+      "ME4",
+      "OLEP",
+      "OVNT",
+      "PRM",
+      "SPG",
+      "VMA"
+    ],
+    "rulings": [
+      {
+        "date": "2004-10-04",
+        "text": "You may tap multiples of these in response to each other because the requirement for 7 cards is checked only at the time the ability is announced and not again when it resolves."
+      }
+    ]
+  },
+  "master of death": {
+    "name": "Master of Death",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue",
+        "Black"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Zombie",
+        "Wizard"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "When this creature enters, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)\nAt the beginning of your upkeep, if this card is in your graveyard, you may pay 1 life. If you do, return it to your hand.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Surveil",
+            "count": {
+              "type": "Fixed",
+              "value": 2
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this creature enters, surveil 2.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      },
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PayCost",
+            "cost": {
+              "type": "Life",
+              "amount": {
+                "type": "Fixed",
+                "value": 1
+              }
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "Bounce",
+              "target": {
+                "type": "ParentTarget"
+              },
+              "destination": null
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": {
+              "type": "IfYouDo"
+            },
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": true,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "Upkeep",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of your upkeep, if this card is in your graveyard, you may pay 1 life. If you do, return it to your hand.",
+        "constraint": {
+          "type": "OnlyDuringYourTurn"
+        },
+        "condition": {
+          "type": "SourceInZone",
+          "zone": "Graveyard"
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": [
+      "Black",
+      "Blue"
+    ],
+    "scryfall_oracle_id": "3a16bdda-8499-47e4-b870-b9576f4c1a83",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "MH2",
+      "MKC",
+      "PMH2",
+      "PRM"
+    ],
+    "rulings": [
+      {
+        "date": "2024-01-12",
+        "text": "When you surveil, you may put all the cards you look at back on top of your library, you may put all of those cards into your graveyard, or you may put some of those cards on top and the rest of them into your graveyard."
+      }
+    ]
+  },
+  "nael, avizoa aeronaut": {
+    "name": "Nael, Avizoa Aeronaut",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green",
+        "Blue"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [
+        "Legendary"
+      ],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Elf",
+        "Scout"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Flying\nDomain — Whenever Nael deals combat damage to a player, look at the top X cards of your library, where X is the number of basic land types among lands you control. Put up to one of them on top of your library and the rest on the bottom in a random order. Then if there are five basic land types among lands you control, draw a card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flying"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "DamageDone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Dig",
+            "count": {
+              "type": "Ref",
+              "qty": {
+                "type": "BasicLandTypeCount"
+              }
+            },
+            "destination": null,
+            "keep_count": null,
+            "up_to": false,
+            "filter": {
+              "type": "Any"
+            },
+            "rest_destination": null,
+            "reveal": false
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "PutAtLibraryPosition",
+              "target": {
+                "type": "ParentTarget"
+              },
+              "position": {
+                "type": "Top"
+              }
+            },
+            "cost": null,
+            "sub_ability": {
+              "kind": "Spell",
+              "effect": {
+                "type": "Draw",
+                "count": {
+                  "type": "Fixed",
+                  "value": 1
+                }
+              },
+              "cost": null,
+              "sub_ability": null,
+              "duration": null,
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": {
+                "type": "QuantityCheck",
+                "lhs": {
+                  "type": "Ref",
+                  "qty": {
+                    "type": "BasicLandTypeCount"
+                  }
+                },
+                "comparator": "EQ",
+                "rhs": {
+                  "type": "Fixed",
+                  "value": 5
+                }
+              },
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            },
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": true,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "CombatOnly",
+        "secondary": false,
+        "valid_target": {
+          "type": "Player"
+        },
+        "valid_source": {
+          "type": "SelfRef"
+        },
+        "description": "Whenever Nael deals combat damage to a player, look at the top X cards of your library, where X is the number of basic land types among lands you control. Put up to one of them on top of your library and the rest on the bottom in a random order. Then if there are five basic land types among lands you control, draw a card.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "6044696a-0f64-474a-840e-8ed4dbd30221",
+    "brawl_commander": true,
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DMU"
+    ],
+    "rulings": [
+      {
+        "date": "2022-09-09",
+        "text": "Domain abilities count the number of basic land types among lands you control, not how many lands you control or how many of any type."
+      },
+      {
+        "date": "2022-09-09",
+        "text": "The basic land types are Plains, Island, Swamp, Mountain, and Forest. Land types other than basic land types (such as Desert) don't contribute to domain abilities."
+      }
+    ]
+  },
+  "walking sarcophagus": {
+    "name": "Walking Sarcophagus",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact",
+        "Creature"
+      ],
+      "subtypes": [
+        "Zombie",
+        "Cat"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)\nMax speed — This creature gets +1/+2.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "StartYourEngines"
+    ],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "AddPower",
+            "value": 1
+          },
+          {
+            "type": "AddToughness",
+            "value": 2
+          }
+        ],
+        "condition": {
+          "type": "HasMaxSpeed"
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Max speed — This creature gets +1/+2."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "791b8ac8-8db8-44b4-8c85-fcc9017c17ef",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DFT"
+    ],
+    "rulings": [
+      {
+        "date": "2025-02-07",
+        "text": "A player “has max speed” if their speed is 4."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "Each player tracks their speed (or lack thereof) separately. Increasing your speed has no effect on whether another player has speed."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "If an effect needs to know what a player’s speed is and that player doesn’t have a speed, their speed is considered 0."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "Start your engines! isn’t a triggered ability. Increasing your speed to 1 is something that happens as a state-based action as soon as you control a permanent with the ability. Notably, this includes gaining control of a permanent with the ability that another player controls."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "Your speed doesn’t change until a spell or ability says so, such as the inherent triggered ability that cares about opponents losing life during your turn. Notably, losing control of permanents with start your engines! doesn’t affect your speed."
+      },
+      {
+        "date": "2025-02-07",
+        "text": "“Max speed — [ability]” means “As long as you have max speed, this object has [ability].” If the granted ability functions in a zone other than the battlefield, the max speed ability does too."
+      }
+    ]
+  },
+  "wizard class": {
+    "name": "Wizard Class",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": [
+        "Class"
+      ]
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "(Gain the next level as a sorcery to add its ability.)\nYou have no maximum hand size.\n{2}{U}: Level 2\nWhen this Class becomes level 2, draw two cards.\n{4}{U}: Level 3\nWhenever you draw a card, put a +1/+1 counter on target creature you control.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "SetClassLevel",
+          "level": 2
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [
+              "Blue"
+            ],
+            "generic": 2
+          }
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{2}{U}: Level 2",
+        "target_prompt": null,
+        "sorcery_speed": true,
+        "activation_restrictions": [
+          {
+            "type": "AsSorcery"
+          },
+          {
+            "type": "ClassLevelIs",
+            "data": {
+              "level": 1
+            }
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "SetClassLevel",
+          "level": 3
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [
+              "Blue"
+            ],
+            "generic": 4
+          }
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{4}{U}: Level 3",
+        "target_prompt": null,
+        "sorcery_speed": true,
+        "activation_restrictions": [
+          {
+            "type": "AsSorcery"
+          },
+          {
+            "type": "ClassLevelIs",
+            "data": {
+              "level": 2
+            }
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [
+      {
+        "mode": "ClassLevelGained",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Draw",
+            "count": {
+              "type": "Fixed",
+              "value": 2
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this Class becomes level 2",
+        "constraint": {
+          "type": "AtClassLevel",
+          "level": 2
+        },
+        "condition": null,
+        "batched": false
+      },
+      {
+        "mode": "Drawn",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "P1P1",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": "You",
+              "properties": []
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever you draw a card, put a +1/+1 counter on target creature you control.",
+        "constraint": null,
+        "condition": {
+          "type": "ClassLevelGE",
+          "level": 3
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": "NoMaximumHandSize",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": "You",
+          "properties": []
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "You have no maximum hand size."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "36f68aa3-9955-46f1-bc87-497f16ef5222",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "AFR",
+      "BLC",
+      "PLST"
+    ],
+    "rulings": [
+      {
+        "date": "2021-07-23",
+        "text": "Each Class has five abilities. The three in the major sections of its text box are class abilities. Class abilities can be static, activated, or triggered abilities. The other two are level abilities, one activated ability to advance the Class to level 2 and another to advance the Class to level 3."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Each Class starts with only the first of three class abilities. As the first level ability resolves, the Class becomes level 2 and gains the second class ability. As the second level ability resolves, the Class becomes level 3 and gains the third class ability."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Gaining a level is a normal activated ability. It uses the stack and can be responded to."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Gaining a level won't remove abilities that a Class had at a previous level."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Some Class cards have an effect that increases when more are under your control. For example, if you have multiple Barbarian Class cards, you roll that many additional dice and ignore that many of the lowest rolls."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "You can multiclass or even control multiple Class enchantments of the same class. Each Class permanent tracks its own level separately."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "You can't activate the first level ability of a Class unless that Class is level 1. Similarly, you can't activate the second level ability of a Class unless that Class is level 2."
+      }
+    ]
+  },
+  "feast of blood": {
+    "name": "Feast of Blood",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Cast this spell only if you control two or more Vampires.\nDestroy target creature. You gain 4 life.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GainLife",
+            "amount": {
+              "type": "Fixed",
+              "value": 4
+            },
+            "player": "controller"
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Destroy target creature. You gain 4 life.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "fed05740-01b2-4c7a-8b97-55e64837c07f",
+    "casting_restrictions": [
+      {
+        "type": "RequiresCondition",
+        "data": {
+          "condition": {
+            "type": "YouControlSubtypeCountAtLeast",
+            "subtype": "vampire",
+            "count": 2
+          }
+        }
+      }
+    ],
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "J22",
+      "PIDW",
+      "ZEN"
+    ],
+    "rulings": [
+      {
+        "date": "2009-10-01",
+        "text": "If the targeted creature is an illegal target by the time Feast of Blood resolves, the entire spell doesn’t resolve. You don’t gain life."
+      },
+      {
+        "date": "2009-10-01",
+        "text": "Whether you control two or more Vampires is checked only as you try to move Feast of Blood to the stack as the first step of casting it. It doesn’t matter whether you still control two or more Vampires as you finish casting Feast of Blood (in case you somehow sacrifice one to produce mana) or as Feast of Blood resolves."
+      }
+    ]
+  }
+}
