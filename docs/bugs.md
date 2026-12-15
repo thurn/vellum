@@ -32,13 +32,13 @@ fixed in the same session. Newest first.
   mixed-zone and stack-only definitions.
 
 - **A player could not cast Repeal when the only target had mana value two.**
-  Priority checked targets only at X = 0. With a zero-mana target as well,
-  the player could choose X = 1 and reach an empty target decision. Priority
-  and the X decision now check all required targets and payment for the same
-  X. The casting tests in `vellum_rules_tests/tests/all/stat_filters.rs`
-  cover gaps in the legal values, casting restrictions, free casts, large
-  values and a target whose mana value changes before resolution.
-  [Fixing commit](https://github.com/thurn/vellum/commit/32b4ee0fbc021f85870393b3c893e60515fdaaba).
+  Priority checked targets only at X = 0. With a zero-mana target as well, the
+  player could choose X = 1 and reach an empty target decision. Priority and the
+  X decision now check all required targets and payment for the same X. The
+  casting tests in `vellum_rules_tests/tests/all/stat_filters.rs` cover gaps in
+  the legal values, casting restrictions, free casts, large values and a target
+  whose mana value changes before resolution.
+  [Fixing commit](https://github.com/thurn/vellum/commit/361f91f8559393ceca508e24635720487b6a6894).
 
 - **Starting a combat band from a stacked token panicked with "a band has an
   attack target".** In `vellum_rules/src/combat/mod.rs`, the
