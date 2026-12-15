@@ -21,15 +21,15 @@ struct Forbidden<L: Layout>(Vec<(Keywords, Bitboard<L::Slot>)>);
 
 impl<L: Layout> Trace<L> for Forbidden<L> {
     fn record(&mut self, _: &Rederive<'_, L>, stage: Stage<'_, L>) {
-        match stage {
-            // Granted static abilities can cause another pass. Only the last pass counts.
-            Stage::Base => self.0.clear(),
-            Stage::Effect(effect, members) => {
-                if let LayerChange::ForbidKeywords(keywords) = effect.change {
-                    self.0.push((keywords.removed(), *members));
-                }
-            }
-            Stage::Designation | Stage::Text | Stage::Counters => {}
+        // Granted static abilities can cause another pass. Only the last pass counts.
+        if matches!(stage, Stage::Base) {
+            self.0.clear();
+        }
+    }
+
+    fn selected(&mut self, change: LayerChange<L>, members: Bitboard<L::Slot>) {
+        if let LayerChange::ForbidKeywords(keywords) = change {
+            self.0.push((keywords.removed(), members));
         }
     }
 }

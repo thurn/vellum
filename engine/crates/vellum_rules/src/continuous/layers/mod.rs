@@ -524,6 +524,7 @@ fn apply_one<L: Layout>(
     let Some(members) = members else {
         return applied;
     };
+    trace.selected(a.change, members);
     let by = reader(s, a);
     let result = applied.and(apply::apply_to_members(
         s,
@@ -534,7 +535,7 @@ fn apply_one<L: Layout>(
         by,
         granted::granter(s, a),
     ));
-    trace.record(s, Stage::Effect(a, &members));
+    trace.record(s, Stage::Effect(a));
     result
 }
 

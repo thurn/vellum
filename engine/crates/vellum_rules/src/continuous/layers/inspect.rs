@@ -72,13 +72,16 @@ pub(super) enum Stage<'a, L: Layout> {
     Base,
     Designation,
     Text,
-    Effect(&'a Apply<L>, &'a Bitboard<L::Slot>),
+    Effect(&'a Apply<L>),
     Counters,
 }
 
 /// The empty implementation lets the compiler discard observation in ordinary games.
 pub(super) trait Trace<L: Layout> {
     fn record(&mut self, _: &Rederive<'_, L>, _: Stage<'_, L>) {}
+
+    /// Observe membership before the change applies, even if no characteristic changes.
+    fn selected(&mut self, _: LayerChange<L>, _: Bitboard<L::Slot>) {}
 }
 impl<L: Layout> Trace<L> for () {}
 
@@ -300,7 +303,7 @@ impl<L: Layout> Trace<L> for Watch<'_, L> {
             Stage::Text => return self.report.text(s, self.slot, after),
             Stage::Designation => (Layer::Ability, Source::Designation),
             Stage::Counters => (Layer::PtModifying, Source::Counters),
-            Stage::Effect(a, _) => {
+            Stage::Effect(a) => {
                 if after == self.report.current {
                     return;
                 }
