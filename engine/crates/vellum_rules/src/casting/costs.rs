@@ -480,14 +480,15 @@ pub(super) fn total_cost<L: Layout>(
 ) -> Result<PaymentCost<L>, Full> {
     // CR 601.2f: "Then the resulting total cost becomes 'locked in.'" Mana abilities
     // can remove a cost reduction before the player chooses a plan (see CR 601.2g).
-    match c.step {
-        CastStep::PlanAfterMana { cost }
-        | CastStep::Outlet {
-            payment: OutletPayment::Plan(cost),
-            ..
-        } => Ok(cost),
-        _ => total_cost_with(s, t, entry, c, 0),
+    if let CastStep::PlanAfterMana { cost }
+    | CastStep::Outlet {
+        payment: OutletPayment::Plan(cost),
+        ..
+    } = c.step
+    {
+        return Ok(cost);
     }
+    total_cost_with(s, t, entry, c, 0)
 }
 
 /// [`total_cost`] as it would be with `more` targets announced for a spell beyond those it
