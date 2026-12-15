@@ -338,7 +338,8 @@ pub(super) fn film(options: &Options) -> Result<String, Error> {
     })?;
 
     let what = format!("{from}-{to}-{count}").replace(' ', "");
-    let path = out_dir()?.join(format!("film-{}", file_name(options, &what)));
+    let name = file_name(options, &what, std::process::id());
+    let path = out_dir()?.join(format!("film-{name}"));
     let (picture, picture_width, picture_height) = match options.value("--beside") {
         Some(other) => super::beside::beside(
             std::path::Path::new(other),

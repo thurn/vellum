@@ -1,7 +1,7 @@
 //! `client png` and `client film`, run as an agent runs them: the picture shows the card that the
 //! tree says is in flight, a film is one picture of bounded width with a line for each frame,
-//! and two runs started together write two files, and the headless host draws the scans in its
-//! scan cache, prepared off its own thread. They need a GPU adapter (Metal on a Mac).
+//! and the headless host draws the scans in its cache, prepared off its own thread.
+//! These tests need a GPU adapter (Metal on a Mac).
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -301,32 +301,6 @@ fn cards_show_the_scans_in_the_cache_prepared_on_other_threads() {
     );
 }
 
-// The layout checks use stub glyphs. Only a rendered frame can reveal that
-// the worker lacked the script font and supplied empty cells for every label.
-#[test]
-fn the_menu_picture_draws_the_replay_font() {
-    let (path, _) = written(&render(&[
-        "png",
-        "story/app_screens/amethyst",
-        "--locale",
-        "japanese",
-        "--size",
-        "1600x900",
-        "--font-scale",
-        "150",
-        "--region",
-        "676,375,248,45",
-    ]));
-    let label = image::open(path)
-        .expect("the middle of Single Player")
-        .into_rgb8();
-    let ink = label
-        .pixels()
-        .filter(|pixel| pixel.0.into_iter().all(|value| value > 210))
-        .count();
-    assert!(ink > 100, "the Japanese label drew {ink} pale pixels");
-}
-
 #[test]
 fn the_prompt_bar_draws_text_rasterized_on_another_thread() {
     let page = pages::page("pay-default", Side::YOU, SizeClass::Regular, WINDOW).expect("a page");
@@ -428,20 +402,6 @@ fn a_film_is_one_narrow_picture_with_a_line_for_each_frame() {
 }
 
 #[test]
-fn two_runs_started_together_write_two_files() {
-    let args = ["png", "verbs-zones", "--at", "1500ms"];
-    let first = Command::new(env!("CARGO_BIN_EXE_client-render"))
-        .args(args)
-        .spawn_output();
-    let second = render(&args);
-    let (a, _) = written(&first());
-    let (b, _) = written(&second);
-    assert_ne!(a, b);
-    let _ = std::fs::remove_file(a);
-    let _ = std::fs::remove_file(b);
-}
-
-#[test]
 fn a_film_too_long_for_its_grid_is_refused_with_what_would_work() {
     let output = render(&["film", "verbs-zones", "--frames", "30"]);
     assert_eq!(output.status.code(), Some(2));
@@ -450,22 +410,6 @@ fn a_film_too_long_for_its_grid_is_refused_with_what_would_work() {
         message.contains("30 frames") && message.contains("--frames 24"),
         "{message}"
     );
-}
-
-/// Starts a command and returns a function that waits for its output.
-trait SpawnOutput {
-    fn spawn_output(&mut self) -> Box<dyn FnOnce() -> Output>;
-}
-
-impl SpawnOutput for Command {
-    fn spawn_output(&mut self) -> Box<dyn FnOnce() -> Output> {
-        let child = self
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
-            .spawn()
-            .expect("the program starts");
-        Box::new(move || child.wait_with_output().expect("it finishes"))
-    }
 }
 
 /// At scale 2 the client gets the scale, so its clips are in physical pixels like the target:

@@ -12,6 +12,8 @@ mod beside;
 mod film;
 mod font;
 mod scene;
+#[cfg(test)]
+mod tests;
 
 use std::fmt::Write;
 use std::io::Write as _;
@@ -268,14 +270,13 @@ pub(crate) fn out_dir() -> Result<PathBuf, Error> {
 }
 
 /// A file name for a picture of `options`' recording: the recording, seat, window and `what`
-/// (the moment or span), and the process id.
-pub(crate) fn file_name(options: &Options, what: &str) -> String {
+/// (the moment or span), and the id of the process writing it.
+pub(crate) fn file_name(options: &Options, what: &str, process: u32) -> String {
     let text = format!(
-        "{}-{}-{}-{what}-{}",
+        "{}-{}-{}-{what}-{process}",
         options.name(),
         options.seat_word(),
-        options::size_text(options.size),
-        std::process::id()
+        options::size_text(options.size)
     );
     let clean: String = text
         .chars()
@@ -371,7 +372,7 @@ fn png(options: &Options) -> Result<String, Error> {
         None => (pixels, width, height),
     };
     let moment = options.at.to_string();
-    let path = out_dir()?.join(file_name(options, &moment));
+    let path = out_dir()?.join(file_name(options, &moment, std::process::id()));
     vellum_render::write_rgba_png(&path, &pixels, width, height).map_err(Error::Failed)?;
     let mut out = format!(
         "{}\nwrote {} ({width}x{height} px)\n",
