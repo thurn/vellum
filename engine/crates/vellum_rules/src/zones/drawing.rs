@@ -159,6 +159,8 @@ fn draw_cards<L: Layout>(game: &mut Game<'_, L>, player: Seat, cards: u64) -> Re
             }
             let s = &mut *game.state;
             if watches_top {
+                // The previous draw can change a permanent that counts cards in hand.
+                rule_change::settle_for_draws(s, game.table, game.sink)?;
                 crate::engine::library_top::reveal_top(s, game.table, game.sink, player);
             }
             if let Some(slot) = s.draw(game.sink, player)? {

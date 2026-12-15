@@ -292,6 +292,49 @@ fn drawing_two_cards_reveals_each_card_in_turn() {
     assert!(g.s.knows(me, third) && g.s.knows(them, third));
 }
 
+/// The first draw changes a creature's power before the next card is revealed.
+#[test]
+fn drawing_two_reveals_the_second_card_while_a_creature_counts_the_hand() {
+    use vellum_card::{Amount, LayerSpec, Modification};
+
+    const HAND: Amount = Amount::Count(&Objects::InZoneOf {
+        zone: Zone::Hand,
+        players: &Players::You,
+        filter: Filter::Any,
+    });
+    static CREATURE: CardDef = card(
+        "Test Scholar",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .power_toughness(1, 1)
+            .abilities(&[Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: None,
+                modifications: &[Modification::plus_pt_by(&HAND, &HAND)],
+            })])],
+    );
+    static CARDS: CardTable = CardTable::new(&[&LAND, &REVEALER, &CREATURE, &DRAW_TWO]);
+    let deck = &[
+        (37, LAND.name),
+        (1, REVEALER.name),
+        (1, CREATURE.name),
+        (1, DRAW_TWO.name),
+    ];
+    let mut g = Game::with(&CARDS, deck, Profile::EXACT);
+    let me = g.me;
+    g.give(me, REVEALER.name, Zone::Battlefield);
+    let creature = g.give(me, CREATURE.name, Zone::Battlefield);
+    let spell = g.give(me, DRAW_TWO.name, Zone::Hand);
+    let second = unknown_on_top(&mut g, me, LAND.name);
+    unknown_on_top(&mut g, me, LAND.name);
+    g.pick(cast(spell));
+    g.pass_both();
+    g.decide();
+    assert_eq!(g.s.object(second).zone(), Zone::Hand);
+    assert!(g.s.knows(g.them, second));
+    assert_eq!(g.s.derived(creature).power, 3);
+}
+
 #[test]
 fn new_top_card_waits_until_spell_cast_from_top_is_cast() {
     let mut g = game();
