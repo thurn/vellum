@@ -19,6 +19,7 @@
 //! (macOS only) attaches a standalone `CAMetalLayer` instead of an offscreen target, and
 //! `--swap-to <commit>` with `--after-frames <n>` swaps the offscreen client to the version of
 //! that commit in the update folder after its `n`th frame, as if the library had asked.
+//! `--after-settings-save` also waits until the first client rewrites `settings.json`.
 //! `--swap-chain a,b,c` swaps to each commit in turn, asking for the next only when the previous
 //! swap has finished its trial, and `--measure-memory` prints the process's resident bytes after
 //! the first and the last of them. `--after-music` holds the swap until the first library's
@@ -130,6 +131,8 @@ struct Options {
     /// Swap once the music plays, and run until the next version's music plays.
     #[cfg(feature = "test-hooks")]
     after_music: bool,
+    #[cfg(feature = "test-hooks")]
+    after_settings_save: bool,
     /// The release channel to write into `current.json`.
     channel: Option<String>,
     /// Remove the installed macOS app bundle and all local Vellum state, then exit.
@@ -217,6 +220,7 @@ fn test_flag(
         }
         "--measure-memory" => options.measure_memory = true,
         "--after-music" => options.after_music = true,
+        "--after-settings-save" => options.after_settings_save = true,
         "--start-handoff" => options.start_handoff = Some(value()?),
         "--after-frames" => {
             let text = value()?;
@@ -381,6 +385,8 @@ fn offscreen_plan(
         measure_memory: options.measure_memory,
         #[cfg(feature = "test-hooks")]
         after_music: options.after_music,
+        #[cfg(feature = "test-hooks")]
+        after_settings_save: options.after_settings_save,
         recovery_reason,
         #[cfg(feature = "test-hooks")]
         fault: options.fault,

@@ -44,6 +44,9 @@ pub struct Plan {
     /// plays, so that the check can measure the silence between them.
     #[cfg(feature = "test-hooks")]
     pub after_music: bool,
+    /// Let startup calibration save its result before requesting the swap.
+    #[cfg(feature = "test-hooks")]
+    pub after_settings_save: bool,
     /// Recovery reason to pass on initial client startup, if any.
     pub recovery_reason: Option<String>,
     #[cfg(feature = "test-hooks")]
@@ -124,6 +127,8 @@ pub fn run(
     let target = Target::new(run.layer)?;
     let woken = Arc::new((Mutex::new(false), Condvar::new()));
     let cell = wake_cell(&woken);
+    #[cfg(feature = "test-hooks")]
+    let mut hooks = TestHooks::new(&run, data_dir)?;
     let mut client = start_offscreen_client(api, data_dir, &version, fixture, &run, cell, &target)?;
     let mut live = Live::new(Swapper::new(Layout::new(data_dir), version, run.seed));
     #[cfg(feature = "test-hooks")]
@@ -156,27 +161,24 @@ pub fn run(
     #[cfg(feature = "test-hooks")]
     let mut chain =
         crate::chain::Chain::new(std::mem::take(&mut run.swap_chain), run.measure_memory);
-    #[cfg(feature = "test-hooks")]
-    let mut recovery_hook = RecoveryHook {
-        fault: run.fault,
-        check_recovery_frame: run.recovery_reason.is_some(),
-    };
     while waiting || Instant::now() < end {
         let now = clock.now();
         #[cfg(feature = "test-hooks")]
-        recovery_hook.before_frame(frames, &mut client)?;
+        hooks.before_frame(frames, &mut client)?;
         #[cfg(feature = "test-hooks")]
         live.probe.before_frame(&mut client);
         let (wake, drawn) = client.frame(now, false);
         frames += 1;
         #[cfg(feature = "test-hooks")]
-        recovery_hook.after_frame(drawn, &mut client);
+        hooks.after_frame(drawn, &mut client);
         let drawn_at = drawn.then(|| clock.now());
         live.after_frame(&mut libraries, &mut client, drawn_at)?;
-        let mut asked = None;
-        if frames >= run.after_frames && music_ready(after_music, &mut client) {
-            asked = run.swap_to.take().map(Kind::Swap);
-        }
+        let swap_ready = run.swap_to.is_some()
+            && frames >= run.after_frames
+            && music_ready(after_music, &mut client);
+        #[cfg(feature = "test-hooks")]
+        let swap_ready = swap_ready && hooks.settings_saved();
+        let mut asked = run.swap_to.take_if(|_| swap_ready).map(Kind::Swap);
         #[cfg(feature = "test-hooks")]
         if asked.is_none() && !live.busy() && frames >= run.after_frames {
             asked = chain.poll(&live.swapper, &mut client)?;
@@ -188,11 +190,11 @@ pub fn run(
             }
         }
         #[cfg(feature = "test-hooks")]
-        let is_recovery = RecoveryHook::before_request(asked.as_ref(), data_dir);
+        let is_recovery = TestHooks::before_request(asked.as_ref(), data_dir);
         live.between(&mut libraries, &mut client, asked, now, SIZE, 1.0)?;
         live.present(&mut libraries, &mut client, clock, false)?;
         #[cfg(feature = "test-hooks")]
-        recovery_hook.after_reload(is_recovery);
+        hooks.after_reload(is_recovery);
         if client.failed() {
             return Err("the library failed; its error log says why".into());
         }
@@ -207,7 +209,7 @@ pub fn run(
             || chaining;
         #[cfg(feature = "test-hooks")]
         {
-            waiting |= recovery_hook.waiting();
+            waiting |= hooks.waiting();
         }
         let until = next_sleep_until(
             wake,
@@ -290,13 +292,36 @@ fn drain_requests(client: &mut Client, clipboard: &mut Clipboard) -> Step {
 }
 
 #[cfg(feature = "test-hooks")]
-struct RecoveryHook {
+struct TestHooks {
     fault: Option<Fault>,
     check_recovery_frame: bool,
+    settings_path: std::path::PathBuf,
+    initial_settings: Option<Vec<u8>>,
 }
 
 #[cfg(feature = "test-hooks")]
-impl RecoveryHook {
+impl TestHooks {
+    fn new(run: &Plan, data_dir: &Path) -> Result<Self, String> {
+        let settings_path = data_dir.join("settings.json");
+        let initial_settings = run
+            .after_settings_save
+            .then(|| std::fs::read(&settings_path))
+            .transpose()
+            .map_err(|error| format!("reading settings before offscreen startup: {error}"))?;
+        Ok(Self {
+            fault: run.fault,
+            check_recovery_frame: run.recovery_reason.is_some(),
+            settings_path,
+            initial_settings,
+        })
+    }
+
+    fn settings_saved(&self) -> bool {
+        self.initial_settings.as_ref().is_none_or(|initial| {
+            std::fs::read(&self.settings_path).is_ok_and(|saved| saved != *initial)
+        })
+    }
+
     fn before_frame(&mut self, frames: u64, client: &mut Client) -> Result<(), String> {
         match self.fault {
             Some(Fault::HangFrame) => client.hang_next_frame()?,

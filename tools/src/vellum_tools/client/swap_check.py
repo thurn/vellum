@@ -330,26 +330,8 @@ def check_happy_swap(
     )
     write_current(data_dir, COMMIT_FIRST, serial=1)
 
-    # A first launch calibrates and migrates `settings.json`, which rewrites it. Launch once
-    # without a swap so that the file the swap run starts from is the settled one.
-    settle = run_host(
-        host,
-        home,
-        [
-            "--public-key",
-            str(public_key_path),
-            "--offscreen",
-            "--for",
-            str(SWAP_RUN_MS),
-        ],
-        target,
-    )
-    if settle.returncode != 0:
-        raise SwapCheckError(
-            f"{label} swap: the settling launch exited with status "
-            f"{settle.returncode}:\n{settle.output}"
-        )
-
+    # Startup calibration rewrites the seeded settings. Wait for that write so the
+    # comparison measures what the swap does to the file.
     args = [
         "--public-key",
         str(public_key_path),
@@ -361,6 +343,7 @@ def check_happy_swap(
         COMMIT_SECOND,
         "--after-frames",
         str(AFTER_FRAMES),
+        "--after-settings-save",
         "--start-handoff",
         json.dumps({"screen": "start", "start": START_FORM}),
     ]
