@@ -422,6 +422,9 @@ impl Ctx {
         if let Some(clauses) = self.each_player_steps(effects) {
             return clauses;
         }
+        if let Some(clauses) = self.tap_others_and_lock_untap(effects) {
+            return clauses;
+        }
         if let Some(clause) = self
             .control_and_haste(effects)
             .or_else(|| self.token_hastes_and_attacks(effects))

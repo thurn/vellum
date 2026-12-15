@@ -165,13 +165,6 @@
       "Kaito, Bane of Nightmares: 0 : surveil 2 . [-then-] draw a card for each opponent who lost life this turn ."
     ]
   },
-  "Kill Switch": {
-    "reason": "wording",
-    "note": "The renderer says \"each other artifact\" in the singular instead of \"all other artifacts\" and \"they ... their controllers' untap steps\". Same set of other artifacts on the battlefield when the ability resolves and same untap lock for as long as Kill Switch remains tapped.",
-    "diff": [
-      "Kill Switch: {2} , {T} : tap [-all-] {+each+} other [-artifacts-] {+artifact+} . [-they don't-] {+each other artifact doesn't+} untap during [-their controllers'-] {+its controller's+} untap [-steps-] {+step+} for as long as ~ remains tapped ."
-    ]
-  },
   "Life and Limb": {
     "reason": "wording",
     "note": "The renderer lists each modification of the one static ability as its own clause (a creature land, a Saproling, a Forest, green, base power and toughness 1/1), where Oracle gives them as one phrase, \"1/1 green Saproling creatures and Forest lands in addition to their other types\". The set is the same (all Forests and Saprolings, where Oracle repeats \"all\") and the six modifications are the same.",

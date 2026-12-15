@@ -121,6 +121,32 @@ impl Ctx {
         }
     }
 
+    /// "Tap all other artifacts. They don't untap during their controllers' untap steps ..."
+    pub(super) fn tap_others_and_lock_untap(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [Effect::Tap(tapped), Effect::ChangeRule { rule, duration }] = effects else {
+            return None;
+        };
+        let (Governed::UntapInUntapStep(locked), When::Never) = (rule.what, rule.when) else {
+            return None;
+        };
+        if *tapped != locked {
+            return None;
+        }
+        let Objects::Other(&Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) = *tapped
+        else {
+            return None;
+        };
+        let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        let suffix = super::words::duration_suffix(*duration, &self.this);
+        Some(vec![
+            format!("tap all other {permanents}"),
+            format!("they don't untap during their controllers' untap steps{suffix}"),
+        ])
+    }
+
     /// A lock on other permanents, which Oracle words with its duration after it: "That
     /// creature doesn't untap during its controller's untap step for as long as you control
     /// this creature", "They don't untap during their controllers' untap steps for as long as
