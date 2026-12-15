@@ -306,10 +306,10 @@ pub fn free_rect(frame: &Frame, index: u32, min: Size) -> Option<Rect> {
 /// been built from `frame`. It stops at the first such rectangle, which is what the "reachable"
 /// check asks.
 ///
-/// Upright, it is whether `free_rect` would find one. A table card leans toward the web's
-/// vanishing point (`Pose::shear`), and a narrow one near a window's edge holds no upright
-/// square of `min` though a press across most of its width reaches it. So when no upright
-/// rectangle is found, the same search runs in the element's own leaning frame, where its sides
+/// If the upright grid misses, try fitting a square between the projected edges directly.
+/// A table card leans toward the web's vanishing point (`Pose::shear`). A narrow one near a
+/// window's edge may hold no upright square of `min` though a press across most of its width
+/// reaches it. Then the grid search runs in the element's own leaning frame, where its sides
 /// are upright: a rectangle there is a parallelogram on screen, `min.width` wide along every
 /// line across it and `min.height` tall.
 #[must_use]
@@ -373,6 +373,7 @@ pub fn has_free_rect_in(
         .grid
         .search(&scratch.free, min, true, &mut scratch.open)
         .is_some()
+        || scratch.grid.fits_between_edges(frame, index, min)
     {
         return true;
     }

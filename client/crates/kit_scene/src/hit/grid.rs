@@ -2,6 +2,7 @@
 
 use glam::Vec2;
 use kit_frame::frame::{Frame, StateBits, picking::PickTable};
+use kit_space::arrange::upright_press_square;
 use kit_ui::input::{Rect, Size};
 
 use super::{
@@ -312,6 +313,48 @@ impl Grid {
                 || is_within(frame, other, index)
                 || intersection(square, bounds(&frame.resolved[other as usize])).is_none()
         })
+    }
+
+    /// A slanted edge can cut the outer cells of a strip that still holds a full
+    /// square. Try the projected edges directly after the upright grid misses.
+    pub(super) fn fits_between_edges(&self, frame: &Frame, index: u32, min: Size) -> bool {
+        // Bound the polygon splits in crowded stacks. Each blocker can split the
+        // remaining set of centres along up to eight edges.
+        const MAX_BLOCKERS: usize = 4;
+        let side = min.width.max(min.height);
+        if self.area.width < side || self.area.height < side {
+            return false;
+        }
+        let target = &frame.resolved[index as usize];
+        // A shown card can redirect a press to its host even behind the card.
+        let host = target
+            .state
+            .has(StateBits::SHOWN)
+            .then(|| frame.show_host(target.id))
+            .flatten();
+        let blockers = || {
+            self.pick_table
+                .indices()
+                .filter(|&other| other != index)
+                .chain(host)
+        };
+        if blockers().nth(MAX_BLOCKERS).is_some() {
+            return false;
+        }
+        // Treat even a clipped or crossing blocker as covering its whole face.
+        let Some(square) = upright_press_square(
+            target.corners,
+            self.area,
+            side,
+            blockers().map(|other| frame.resolved[other as usize].corners),
+        ) else {
+            return false;
+        };
+        let centre = (square[0] + square[2]) / 2.0;
+        square
+            .into_iter()
+            .chain([centre])
+            .all(|point| self.reaches(frame, index, point))
     }
 
     /// The largest rectangle of free cells at least `min` large, by area, or with `first` the

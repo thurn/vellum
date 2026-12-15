@@ -24,6 +24,7 @@ pub use grid::Grid;
 use layout::Layout;
 pub use lifted::{LiftedFan, LiftedPlane};
 pub use pile::Pile;
+pub use press::upright_press_square;
 
 /// The available rectangle in table space. The rotation takes the region's local right,
 /// up and front axes into table space. Sizes in the region are in millimetres.

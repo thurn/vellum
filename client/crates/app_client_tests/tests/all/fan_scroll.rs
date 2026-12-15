@@ -8,18 +8,20 @@ use app_client::driver::Recording;
 use app_client::{Client, Config, Input};
 use game_probe::story::{Body, Story};
 use glam::Vec2;
-use kit_frame::frame::{Frame, Material, Role};
+use kit_frame::frame::{Frame, Material, Role, StateBits};
+use kit_probe::agent::checks::reachable;
+use kit_scene::hit::hit;
 use kit_ui::input::{
     Button, Input as DeviceInput, Insets, Modifiers, Pointer, PointerKind, PointerPhase, Tier,
 };
 
-use super::flat_layer::fill_glyphs;
+use super::flat_layer::{context, fill_glyphs, pointer};
 
 const TICK: u64 = 8_333_333;
 
 /// The captured prompt with all 44 cards of the library in the fan, every one eligible, so
 /// that each wears the Enhanced glow, settled.
-fn captured_search() -> (Client, u64) {
+fn captured_search(safe_area: Insets) -> (Client, u64) {
     let story = Story::parse(include_str!(
         "../../../game_table/stories/doomsday-library-fan-scroll.story"
     ))
@@ -32,7 +34,7 @@ fn captured_search() -> (Client, u64) {
     client.handle(Input::Device(DeviceInput::Surface {
         size: story.header.window,
         scale: capture.scale,
-        safe_area: Insets::default(),
+        safe_area,
     }));
     client.handle(Input::Device(DeviceInput::Tier(Tier::Enhanced)));
     for update in Recording(capture.messages).views().unwrap() {
@@ -41,11 +43,15 @@ fn captured_search() -> (Client, u64) {
     client.frame(0);
     fill_glyphs(&mut client);
     let mut now = 0;
-    for _ in 0..600 {
-        now += TICK;
-        client.frame(now);
-    }
+    settle(&mut client, &mut now);
     (client, now)
+}
+
+fn settle(client: &mut Client, now: &mut u64) {
+    for _ in 0..600 {
+        *now += TICK;
+        client.frame(*now);
+    }
 }
 
 fn wheel(at: Vec2, dx: f32) -> Input {
@@ -78,7 +84,7 @@ fn stacking(frame: &Frame) -> (usize, usize) {
 
 #[test]
 fn library_fan_follows_the_trackpad_and_draws_no_buried_card() {
-    let (mut client, mut now) = captured_search();
+    let (mut client, mut now) = captured_search(Insets::default());
     let scroll = client.table().tray_scroll(0).expect("44 cards scroll");
     let region = scroll.region;
     let at = Vec2::new(
@@ -121,4 +127,51 @@ fn library_fan_follows_the_trackpad_and_draws_no_buried_card() {
         worst.1 <= 40,
         "the fan draws only cards that show: {worst:?}"
     );
+}
+
+#[test]
+fn a_rotated_card_near_the_end_of_the_fan_has_a_full_press_square() {
+    for top in [0.0, 32.0] {
+        let mut ctx = context();
+        ctx.safe_area.top = top;
+        let (mut client, mut now) = captured_search(ctx.safe_area);
+        ctx.size = client.surface_size();
+        let at = Vec2::new(864.0, 449.282_23);
+        client.handle(pointer(PointerPhase::Move, at));
+        settle(&mut client, &mut now);
+        let scroll = client.table().tray_scroll(0).unwrap();
+        client.handle(wheel(at, scroll.offset - scroll.limit + 16.0));
+        for hover in [true, false] {
+            if !hover {
+                client.handle(pointer(PointerPhase::Leave, at));
+            }
+            settle(&mut client, &mut now);
+            let frame = client.last_frame();
+            assert_eq!(!frame.lifted.is_empty(), hover);
+            assert!(
+                !frame
+                    .resolved
+                    .iter()
+                    .any(|e| e.state.has(StateBits::MOVING) || e.state.has(StateBits::HELD))
+            );
+            let mut resting = frame.clone();
+            resting.swap_lifted();
+            let index = resting
+                .resolved
+                .iter()
+                .position(|e| e.role == Role::Card && e.id.0 == 17 && e.interactive)
+                .expect("the card at the edge of the stack is still pressable");
+            // Check the measured 24-point square independently of the reachability grid.
+            for x in [480.6, 492.6, 504.6] {
+                for y in [299.0, 311.0, 323.0] {
+                    assert_eq!(
+                        hit(&resting, Vec2::new(x, y)).map(|i| i as usize),
+                        Some(index)
+                    );
+                }
+            }
+            let faults = reachable(frame, &ctx);
+            assert!(faults.is_empty(), "top {top}, hover {hover}: {faults:?}");
+        }
+    }
 }

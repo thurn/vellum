@@ -3,6 +3,7 @@
 
 use arrayvec::ArrayVec;
 use glam::Vec2;
+use kit_base::geometry::Rect;
 
 use super::{Camera, Region};
 
@@ -231,6 +232,32 @@ pub(super) fn safe_area(camera: &Camera) -> Quad {
         Vec2::new(x, y),
         Vec2::new(inset.left, y),
     ])
+}
+
+/// Finds an upright press square inside a projected item and its visible bounds.
+/// The whole square must be clear of every blocker, including one small enough
+/// to fit between the points a hit grid probes.
+pub fn upright_press_square(
+    corners: [Vec2; 4],
+    visible: Rect,
+    side: f32,
+    blockers: impl Iterator<Item = [Vec2; 4]>,
+) -> Option<[Vec2; 4]> {
+    let Rect {
+        x,
+        y,
+        width,
+        height,
+    } = visible;
+    let bounds = Quad::new([
+        Vec2::new(x, y),
+        Vec2::new(x + width, y),
+        Vec2::new(x + width, y + height),
+        Vec2::new(x, y + height),
+    ]);
+    // The first quad sets the square's axes. Both quads constrain its corners.
+    let area = PressArea::new(&bounds, &Quad::new(corners), side);
+    area.witness_outside(blockers.map(|points| area.forbidden(&Quad::new(points))))
 }
 
 /// The possible centres of a square turned to follow the projected item's local x axis.
