@@ -213,11 +213,14 @@ fn draw_lights(
     side: Side,
     times: &BTreeSet<u64>,
 ) -> (Vec<String>, Vec<String>) {
-    let mut page = page(name, side).expect("a page");
+    let seat = if side == Side::YOU { "you" } else { "opponent" };
+    let mut page = page(name, side).unwrap_or_else(|error| panic!("{name} --seat {seat}: {error}"));
     let mut kinds = Vec::new();
     let mut faults = Vec::new();
     for &time in times {
-        page.seek(&Moment::At(Duration(time))).expect("a moment");
+        let millis = time / 1_000_000;
+        page.seek(&Moment::At(Duration(time)))
+            .unwrap_or_else(|error| panic!("{name} --seat {seat} --at {millis}ms: {error}"));
         let frame = page.frame();
         for light in lights(frame) {
             let mut isolated = frame.clone();
@@ -225,13 +228,10 @@ fn draw_lights(
             renderer.render(&isolated, target);
             let pixels = lit(&renderer.read(target));
             if pixels < LEAST_PIXELS {
-                let seat = if side == Side::YOU { "you" } else { "opponent" };
                 faults.push(format!(
-                    "{name} --seat {seat} --at {}ms: the {} of element {} lights {pixels} \
+                    "{name} --seat {seat} --at {millis}ms: the {} of element {} lights {pixels} \
                      pixels, under {LEAST_PIXELS}",
-                    time / 1_000_000,
-                    light.kind,
-                    light.owner,
+                    light.kind, light.owner,
                 ));
             }
             kinds.push(light.kind);

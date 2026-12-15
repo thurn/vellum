@@ -192,10 +192,15 @@ fn a_second_match_reads_every_face_from_the_cache_on_worker_threads() {
         .unwrap()
         .set_modified(old)
         .unwrap();
+    let before = fs::metadata(&first_file).unwrap().modified().unwrap();
     let mut second = preparer(&scratch.0);
     let results = second.prepare_match(faces.clone(), &formats);
     let warm = receive_board(&results, faces.faces.len(), "warm");
-    assert!(fs::metadata(first_file).unwrap().modified().unwrap() > old + Duration::from_hours(24));
+    let after = fs::metadata(&first_file).unwrap().modified().unwrap();
+    assert!(
+        after > before + Duration::from_hours(24),
+        "reading the cached card back did not refresh its timestamp: {before:?} -> {after:?}"
+    );
     assert!(warm.len() > 20);
     for index in 0..faces.faces.len() {
         let seed = if index < 3 { index } else { 1 + index % 2 };
