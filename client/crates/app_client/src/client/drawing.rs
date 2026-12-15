@@ -154,13 +154,9 @@ impl Client {
         let own_due = self.features.prompts.due() && self.show.settled();
         let inspecting = self.features.inspector().needs_frame(self.hovered_slot());
         let opening_pending = self.features.opening.view_pending(&self.show);
-        let frozen = self.bug_open() || self.console_open();
-        self.wake = if frozen {
-            if transitioning {
-                Wake::Now
-            } else {
-                Wake::Never
-            }
+        // The console pauses the table, but a report beneath it can still finish its capture.
+        self.wake = if self.console_open() && !transitioning {
+            self.bug_wake(table_now)
         } else if transitioning
             || hover_pose_changed
             || self.seen_cards_need_layout(table_now)

@@ -647,7 +647,7 @@ impl Client {
     /// When to paint a live frame, including visual effects that never delay play.
     #[must_use]
     pub fn display_wake(&self) -> Wake {
-        if self.bug_open() || self.console_open() {
+        if self.console_open() {
             return self.wake();
         }
         if self.features.opening.coin_moving
@@ -657,11 +657,14 @@ impl Client {
         {
             Wake::Now
         } else {
-            let banner = self
-                .features
-                .banner_state()
-                .hide_at(self.show.table().data().hud)
-                .map(|at| self.features.bug().frame_time(at));
+            let banner = if self.bug_open() {
+                None
+            } else {
+                self.features
+                    .banner_state()
+                    .hide_at(self.show.table().data().hud)
+                    .map(|at| self.features.bug().frame_time(at))
+            };
             self.wake().or_at(banner)
         }
     }
