@@ -106,6 +106,15 @@ fixed in the same session. Newest first.
   last-known-power scenario checks that destroying it in response to its attack
   trigger still produces three tokens.
 
+- **Casting a spell with Pentad Prism could panic while Simian Spirit Guide
+  was in hand.** The payment sequence ordered every mana source as a permanent,
+  even when the plan used no mana from hand. It also tried to tap any hand card
+  it chose. Both payment paths now share source selection, and the sequence
+  activates a chosen hand card by exiling it. A regression in `hand_mana` checks
+  how many charge counters manual and automatic payments spend and verifies
+  that the Guide stays in hand or moves to exile exactly once.
+  [Fixing commit](https://github.com/thurn/vellum/commit/75c6fff24c1349f58428fbe9943b21b0c6ecf6f4).
+
 - **`Amount::Power(Objects::This)` and `Amount::Toughness(Objects::This)`
   returned 0 after the source left the battlefield.** In
   `vellum_rules/src/interpret/scene/amounts.rs`, `Amount::Power` and
