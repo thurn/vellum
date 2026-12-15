@@ -790,3 +790,6 @@ fn freeze_recovery_ticket_owning_its_own_repaired_regression_stays_parked() {
     tips::note_check_failures(&mut recovery.conn, &observed).unwrap();
     recovery.assert_claimable();
 }
+
+#[path = "dispatch_freeze_reproduction_tests.rs"]
+mod reproduction;

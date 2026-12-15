@@ -8,13 +8,13 @@ use serde::{Deserialize, Serialize};
 use ignite_core::config::Os;
 use ignite_core::ids::{Commit, Handle, TicketId};
 use ignite_core::protocol::emergency::EmergencyScope;
-use ignite_core::protocol::hub::{ResultKey, TipFailure};
+use ignite_core::protocol::hub::{Landed, ResultKey, TipFailure};
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::TIP_STALL_SECONDS;
 use ignite_store::hub::{emergency, fleet, fleet_settings, tip_rounds, tips};
 use ignite_store::{Result, StoreError};
 
-use super::{belongs_to, caught_up, set_state, state};
+use super::{Freeze, belongs_to, caught_up, set_state, state};
 use crate::upkeep::{platform_wait::WAIT_SCOPE_KEY, regression_stalls, regressions};
 
 /// Heartbeats normally arrive every ten seconds. A silent daemon cannot vouch for a live round.
@@ -53,6 +53,41 @@ enum Progress {
     Fallback(Commit),
 }
 
+/// A recovery worker can reproduce and fix a failure before the verifier files its
+/// regression. Keep the exact key at landing because another run can replace the cached
+/// result. This only lets a worker request a bounded wait. Verification still has to pass.
+pub(crate) fn note_reproduction(conn: &Connection, landed: &Landed) -> Result<()> {
+    let Some(mut freeze) = state(conn)?.filter(|f| f.ticket == landed.ticket) else {
+        return Ok(());
+    };
+    freeze.reproduced = None;
+    if let Some(report) = tips::candidate_failures(conn)?
+        && let [key] = report.checks.as_slice()
+        && !landed.still_failing.contains(&key.check)
+        && conn.query_row(
+            "SELECT EXISTS (
+                SELECT 1 FROM results p JOIN records r ON r.id = p.record
+                JOIN tickets t ON t.id = r.ticket
+                WHERE p.check_name = ?1 AND p.hash = ?2 AND p.platform = ?3
+                  AND p.outcome = 'fail' AND r.ticket = ?4 AND r.session = ?5
+                  AND r.verb = 'test' AND r.commit_sha = ?6 AND r.at >= t.claimed_at
+            )",
+            params![
+                key.check.as_str(),
+                key.hash.as_str(),
+                key.platform.map(Os::as_str).unwrap_or_default(),
+                landed.ticket.as_str(),
+                landed.session.as_str(),
+                report.commit.as_str(),
+            ],
+            |row| row.get::<_, bool>(0),
+        )?
+    {
+        freeze.reproduced = Some(report);
+    }
+    set_state(conn, Some(&freeze))
+}
+
 /// Updates the freeze along with its owner's release. Ordinary releases clear the wait so
 /// their next worker can act immediately.
 pub(crate) fn release_recovery(
@@ -86,7 +121,7 @@ pub(crate) fn release_recovery(
         let repair = if caught_up(conn, freeze.since, now)? {
             None
         } else {
-            match progress(conn, now, &freeze.ticket)? {
+            match progress(conn, now, &freeze)? {
                 Some(Progress::Verifying) => None,
                 Some(Progress::Fallback(commit)) => {
                     fallback = Some(commit);
@@ -133,7 +168,7 @@ pub(crate) fn parked_recovery(conn: &Connection, now: Timestamp) -> Result<Optio
     {
         return Ok(None);
     }
-    let parked = match progress(conn, now, &freeze.ticket)? {
+    let parked = match progress(conn, now, &freeze)? {
         Some(Progress::Verifying) => true,
         Some(Progress::Fallback(commit)) => waiting.fallback.as_ref() == Some(&commit),
         Some(Progress::Repairing(evidence)) => waiting
@@ -189,26 +224,22 @@ pub(crate) fn candidate_active_rounds(
     Ok(rounds)
 }
 
-fn progress(
-    conn: &Connection,
-    now: Timestamp,
-    freeze_ticket: &TicketId,
-) -> Result<Option<Progress>> {
+fn progress(conn: &Connection, now: Timestamp, freeze: &Freeze) -> Result<Option<Progress>> {
     let Some(tip) = tips::candidate(conn)? else {
         return Ok(None);
     };
     if let Some(descendant) = tip.failed_descendant() {
-        return fallback_progress(conn, &tip.commit, descendant, now, freeze_ticket);
+        return fallback_progress(conn, &tip.commit, descendant, now, freeze);
     }
     let Some((failures, seen)) = candidate_failures(conn, &tip.commit)? else {
         return Ok(None);
     };
     let Some(waiting_on_repair) =
-        failures_accounted_for(conn, &failures, seen, now, freeze_ticket)?
+        failures_accounted_for(conn, &tip.commit, &failures, seen, now, freeze)?
     else {
         return Ok(None);
     };
-    if !open_repairs_progressing(conn, now, freeze_ticket)? {
+    if !open_repairs_progressing(conn, now, &freeze.ticket)? {
         return Ok(None);
     }
     if waiting_on_repair {
@@ -231,13 +262,13 @@ fn fallback_progress(
     commit: &Commit,
     descendant: &Commit,
     now: Timestamp,
-    freeze_ticket: &TicketId,
+    freeze: &Freeze,
 ) -> Result<Option<Progress>> {
     let Some((failures, seen)) = candidate_failures(conn, descendant)? else {
         return Ok(None);
     };
-    if failures_accounted_for(conn, &failures, seen, now, freeze_ticket)?.is_none()
-        || !open_repairs_progressing(conn, now, freeze_ticket)?
+    if failures_accounted_for(conn, descendant, &failures, seen, now, freeze)?.is_none()
+        || !open_repairs_progressing(conn, now, &freeze.ticket)?
     {
         return Ok(None);
     }
@@ -335,16 +366,17 @@ fn recorded_failures(
 /// repair before it can verify.
 fn failures_accounted_for(
     conn: &Connection,
+    commit: &Commit,
     failures: &[ResultKey],
     seen: Timestamp,
     now: Timestamp,
-    freeze_ticket: &TicketId,
+    freeze: &Freeze,
 ) -> Result<Option<bool>> {
     if failures.is_empty() {
         return Ok(Some(false));
     }
     let freeze_repaired =
-        ticket_landed_at(conn, freeze_ticket.as_str())?.is_some_and(|at| at > seen);
+        ticket_landed_at(conn, freeze.ticket.as_str())?.is_some_and(|at| at > seen);
     let settings = fleet_settings::settings(conn)?;
     let deferred = fleet_settings::unavailable_platforms(conn, &settings, now)?;
     let mut check_state = conn.prepare_cached("SELECT state FROM checks WHERE name = ?1")?;
@@ -375,11 +407,15 @@ fn failures_accounted_for(
             )
             .optional()?;
         match ticket {
-            Some(ticket) if freeze_repaired && ticket == freeze_ticket.as_str() => {}
+            Some(ticket) if freeze_repaired && ticket == freeze.ticket.as_str() => {}
             Some(ticket) => {
                 repair_tickets.insert(ticket);
             }
             None if regression_repaired(conn, key, seen)? => {}
+            None if freeze_repaired
+                && freeze.reproduced.as_ref().is_some_and(|report| {
+                    report.commit == *commit && report.checks.contains(key)
+                }) => {}
             None => return Ok(None),
         }
     }

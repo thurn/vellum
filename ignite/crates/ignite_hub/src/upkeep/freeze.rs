@@ -96,7 +96,7 @@ use super::stuck::TIP_WAIT_SECONDS;
 #[path = "freeze_wait.rs"]
 mod wait;
 pub(super) use wait::{candidate_active_rounds, candidate_has_active_round};
-pub(crate) use wait::{parked_recovery, release_recovery};
+pub(crate) use wait::{note_reproduction, parked_recovery, release_recovery};
 
 /// Default delay before landings freeze: six hours. Of the five stalls past six hours in
 /// November 2026, two cleared by themselves within 20 minutes and three lasted 15 hours or more,
@@ -129,6 +129,9 @@ struct Freeze {
     since: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     waiting: Option<wait::Verification>,
+    /// The exact failure the recovery worker reproduced before its most recent landing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reproduced: Option<ignite_core::protocol::hub::TipCheckFailures>,
 }
 
 /// What one pass did about the freeze.
@@ -256,6 +259,7 @@ pub fn pass(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Result<Free
             ticket,
             since: now,
             waiting: None,
+            reproduced: None,
         }),
     )?;
     report.filed = vec![filed, postmortem];
@@ -490,8 +494,8 @@ fn file_postmortem(
          This is a postmortem. Getting `master` moving is not your job; finding out why it \
          stopped and why nothing ended the stall sooner is. Before landings freeze, upkeep \
          escalates a stall by itself: tip rounds search for the culprit and revert it, \
-         regression tickets go to the pool, and a justiciar ticket is filed once a landing has \
-         waited two hours. Ignite and its fleet are meant to keep `master` within a few hours of \
+         and regression tickets go to the pool. When candidate incidents are active, they \
+         replace the two-hour justiciar alert. Ignite and its fleet are meant to keep `master` within a few hours of \
          `staging` with no person involved, so a six-hour stall means part of that failed.\n\n\
          1. Write the timeline on this ticket from the tips, tip rounds, regression, justiciar and \
          incident tickets and the daemon logs: what broke `master`, when each escalation fired, \

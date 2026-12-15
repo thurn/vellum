@@ -230,6 +230,7 @@ pub(super) fn settle(
 ) -> Result<(), Response> {
     let id = landed.ticket.as_str();
     let hold_reason = if crate::upkeep::freeze::holds_open(tx, id).map_err(|e| store_failure(&e))? {
+        crate::upkeep::freeze::note_reproduction(tx, landed).map_err(|e| store_failure(&e))?;
         Some("`master` still lacks a landing made before landings froze".to_owned())
     } else {
         crate::upkeep::justiciar::held_open_landing(tx, id)
