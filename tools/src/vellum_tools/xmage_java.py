@@ -540,9 +540,10 @@ def battlefield_card(
         if counters is not None and counters["kind"] == "Lore"
         else None
     )
+    riot = re.search(r"(?m)^Riot\b", cards.oracle.get(name, "")) is not None
     silent_alias = (
         f"vellum_counters_{who}_{index}"
-        if counters is not None and listens_for_counters_put(cards)
+        if riot or (counters is not None and listens_for_counters_put(cards))
         else None
     )
     if lore is not None or name in faces.sagas:
@@ -555,7 +556,8 @@ def battlefield_card(
         # counters are put on" ability of the scenario would trigger on before it starts.
         # Vellum's setup puts them silently, so the test player puts them on as the first turn
         # begins, under an alias.
-        added = java_string(f"{name}@{silent_alias}") if silent_alias else quoted
+        alias = silent_alias
+        added = java_string(f"{name}@{alias}") if alias else quoted
         lines.append(f"addCard(Zone.BATTLEFIELD, {who}, {added}, 1, {tapped});")
     if retap:
         lines.append(f"tapAtStart({who}, PhaseStep.{STEPS[start]}, {quoted});")
@@ -590,6 +592,12 @@ def battlefield_card(
         # XMage's setup applies unleash and asks whether to add the counter; Vellum's puts the
         # permanent with only the counters the scenario gives it.
         lines.append(f"setChoice({who}, false);")
+    if riot:
+        # XMage applies riot as it places a setup permanent. Choose the counter so the creature
+        # does not gain haste. Clear the counter before restoring the fixture's counters.
+        assert alias is not None
+        lines.append(f"setChoice({who}, true);")
+        lines.append(f"clearPlusOneCountersAtStart({who}, {java_string(alias)});")
     if lore is not None:
         return lines
     kind, count = counters_to_add(faces, name, counters)

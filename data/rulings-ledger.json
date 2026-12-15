@@ -2275,6 +2275,25 @@
       ]
     }
   ],
+  "Burning-Tree Vandal": [
+    {
+      "published_at": "2019-01-25",
+      "hash": "bd62e9c357a7",
+      "untestable": "Solemnity is unimplemented. Vellum lacks the rule that prevents counters from being put on a creature."
+    },
+    {
+      "published_at": "2019-01-25",
+      "hash": "d2add2be813c",
+      "covered": "Rewrite::MayAddCounter"
+    },
+    {
+      "published_at": "2019-01-25",
+      "hash": "5198cf3636ec",
+      "scenario": [
+        "Burning-Tree Vandal keeps haste when the opponent gains control of it"
+      ]
+    }
+  ],
   "Cabal Coffers": [
     {
       "published_at": "2021-06-18",
@@ -4919,6 +4938,44 @@
       "covered": "TriggerEvent::BecomesTapped"
     }
   ],
+  "Fanatic of Xenagos": [
+    {
+      "published_at": "2014-02-01",
+      "hash": "f5b586ace54c",
+      "scenario": [
+        "Fanatic of Xenagos's trigger resolves after the Fanatic is destroyed"
+      ]
+    },
+    {
+      "published_at": "2014-02-01",
+      "hash": "8066e9cb2a77",
+      "untestable": "Fanatic of Xenagos's triggered ability has no target."
+    },
+    {
+      "published_at": "2014-02-01",
+      "hash": "08aa9ae0f15a",
+      "scenario": [
+        "Fanatic of Xenagos enters as a 4/4 without haste when tribute is paid"
+      ]
+    },
+    {
+      "published_at": "2014-02-01",
+      "hash": "40e71f5c24cb",
+      "scenario": [
+        "Fanatic of Xenagos's trigger resolves after the Fanatic is destroyed"
+      ]
+    },
+    {
+      "published_at": "2014-02-01",
+      "hash": "2ba865479024",
+      "covered": "Replacement::tribute"
+    },
+    {
+      "published_at": "2017-04-18",
+      "hash": "6e3a8ede97c0",
+      "untestable": "Vorinclex, Monstrous Raider is unimplemented. No implemented card checks who put counters on a permanent."
+    }
+  ],
   "Farewell": [
     {
       "published_at": "2022-02-18",
@@ -7220,6 +7277,43 @@
       "published_at": "2020-08-07",
       "hash": "7bac4855fe89",
       "covered": "Effect::ShuffleInto"
+    }
+  ],
+  "Jacked Rabbit": [
+    {
+      "published_at": "2024-07-26",
+      "hash": "bb13a2156c9e",
+      "scenario": [
+        "A token copy of Jacked Rabbit enters without counters or a draw"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "13be1ed09023",
+      "scenario": [
+        "Doubling the counters doesn't change Jacked Rabbit's ravenous X"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "aa7ed73137cc",
+      "scenario": [
+        "Jacked Rabbit makes tokens using its last known power"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "467dab301b54",
+      "scenario": [
+        "A copy of the Jacked Rabbit spell keeps X"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "73a654b71eed",
+      "scenario": [
+        "Jacked Rabbit already has its counters when Irreverent Gremlin checks its power"
+      ]
     }
   ],
   "Jadar, Ghoulcaller of Nephalia": [

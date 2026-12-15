@@ -1676,6 +1676,37 @@ def test_player_as_tapped_permanents_are_tapped_after_xmages_untap_step() -> Non
     ]
 
 
+def test_setup_riot_answers_with_a_counter_and_clears_it_before_adding_fixture_counters() -> (
+    None
+):
+    name = "Burning-Tree Vandal"
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+    }
+    export = xmage_java.Export(card=name, scenario="setup", method="setup")
+    faces = xmage_java.Faces.load(card_store.STORE, [name])
+    writer = xmage.Exporter(entry, faces, export)
+    permanent: card_facts.Json = {
+        "card": name,
+        "face": False,
+        "tapped": False,
+        "counters": None,
+    }
+    writer.permanent("playerA", permanent, "PrecombatMain", 0)
+    permanent["counters"] = {"kind": "PlusOne", "count": 2}
+    writer.permanent("playerB", permanent, "PrecombatMain", 0)
+    assert export.body == [
+        'addCard(Zone.BATTLEFIELD, playerA, "Burning-Tree Vandal@vellum_counters_playerA_0", 1, false);',
+        "setChoice(playerA, true);",
+        'clearPlusOneCountersAtStart(playerA, "vellum_counters_playerA_0");',
+        'addCard(Zone.BATTLEFIELD, playerB, "Burning-Tree Vandal@vellum_counters_playerB_0", 1, false);',
+        "setChoice(playerB, true);",
+        'clearPlusOneCountersAtStart(playerB, "vellum_counters_playerB_0");',
+        'setCountersAtStart(playerB, "vellum_counters_playerB_0", CounterType.P1P1, 2);',
+    ]
+
+
 def test_setup_sagas_keep_their_individual_lore_totals() -> None:
     name = "The Eldest Reborn"
     entry: card_facts.Json = {

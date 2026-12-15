@@ -527,3 +527,12 @@ pub static ZOMBIE_DECAYED: CardDef = Token::ZombieToken
     .keywords(Keywords::DECAYED)
     .abilities(&Ability::DECAYED)
     .card();
+
+// Token printings as made by: Jacked Rabbit
+
+/// The Rabbit token's name: its subtype plus the word "Token"
+/// ([CR 111.4](https://yawgatog.com/resources/magic-rules/#R1114)).
+pub const RABBIT_TOKEN: &str = "Rabbit Token";
+
+/// The 1/1 white Rabbit creature token that Jacked Rabbit and Carrot Cake create.
+pub static RABBIT: CardDef = Token::RabbitToken.card();

@@ -54,6 +54,13 @@ fixed in the same session. Newest first.
   `vellum_rules_tests/tests/all/sacrifice_costs.rs`, alongside the non-empty
   decision invariant in `fuzz_games_keep_the_invariants`.
 
+- **An attack trigger used zero for its source's power if the source died before
+  the trigger resolved.** The game kept source snapshots for target filters that
+  read power, but omitted effects that read their source's power or toughness
+  directly. Those amounts now use the same snapshot capability. Jacked Rabbit's
+  last-known-power scenario checks that destroying it in response to its attack
+  trigger still produces three tokens.
+
 - **`Amount::Power(Objects::This)` and `Amount::Toughness(Objects::This)`
   returned 0 after the source left the battlefield.** In
   `vellum_rules/src/interpret/scene/amounts.rs`, `Amount::Power` and

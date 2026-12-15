@@ -1,5 +1,5 @@
 # Creatures that enter with a choice of counters, and a counter moved onto a creature entering
-# later (Grizzly Bears): riot, unleash, graft, amplify and tribute.
+# later (Grizzly Bears): riot, unleash, ravenous, graft, amplify and tribute.
 cards = [
     "Ghor-Clan Wrecker",
     "Dead Reveler",
@@ -7,4 +7,7 @@ cards = [
     "Grizzly Bears",
     "Aven Warhawk",
     "Thunder Brute",
+    "Jacked Rabbit",
+    "Burning-Tree Vandal",
+    "Fanatic of Xenagos",
 ]

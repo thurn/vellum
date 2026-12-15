@@ -309,11 +309,11 @@ fn keep_paid_objects<L: Layout>(
     Ok(())
 }
 
-/// Keeps the last-known information of each departing permanent that is the source of an
-/// ability waiting or on the stack, in a game where a target compares with its source's power
-/// (`StatValue::SourcePower`), such as mentor's "target attacking creature with lesser power"
-/// (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last
-/// known information." The target rules read the power from this row once the source has left.
+/// Keeps the last-known information of a departing source whose ability is waiting or on the
+/// stack, in a game where an ability reads its source's power or toughness. Mentor's target
+/// filter reads power, and a token-creating effect may use power to determine the number of
+/// tokens. See [CR 608.2h]: "if it's no longer in that zone ... the effect uses the object's
+/// last known information."
 ///
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 #[cold]

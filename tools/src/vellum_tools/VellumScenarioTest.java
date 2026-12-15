@@ -240,6 +240,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         private String castCost;
         private PaymentReplay payment;
         private final Map<String, Integer> startingLore = new HashMap<>();
+        private final Set<String> clearStartingPlusOneCounters = new HashSet<>();
         /** The counters each aliased setup permanent starts with, put on without an event. */
         private final Map<String, Map.Entry<CounterType, Integer>> startingCounters = new HashMap<>();
 
@@ -819,6 +820,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 }
             }
             startingLore.clear();
+            for (String alias : clearStartingPlusOneCounters) {
+                Permanent permanent = game.getPermanent(getAliasByName(alias));
+                Assert.assertNotNull("no setup permanent with alias " + alias, permanent);
+                permanent.getCounters(game).remove(CounterType.P1P1.getName());
+            }
+            clearStartingPlusOneCounters.clear();
             // Vellum's setup puts a permanent's counters on with no event, so no "whenever
             // counters are put on" ability triggers on them.
             for (Map.Entry<String, Map.Entry<CounterType, Integer>> setup : startingCounters.entrySet()) {
@@ -1134,6 +1141,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     /** Sets a setup permanent's lore before the first turn begins. */
     protected void setLoreAtStart(TestPlayer player, String alias, int count) {
         ((VellumTestPlayer) player).startingLore.put(alias, count);
+    }
+
+    /** Removes the counters that XMage's placement gave a setup permanent through riot. */
+    protected void clearPlusOneCountersAtStart(TestPlayer player, String alias) {
+        ((VellumTestPlayer) player).clearStartingPlusOneCounters.add(alias);
     }
 
     /** The aliased setup permanent starts with `count` counters of `type`, put on with no event. */

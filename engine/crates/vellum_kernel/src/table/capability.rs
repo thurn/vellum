@@ -163,10 +163,8 @@ pub enum Capability {
     /// ([`Condition::Cast`]), so a permanent that was remembers it
     /// ([`crate::Memo::Cast`]).
     RemembersCast,
-    /// A card's target filter compares with the power of its source
-    /// ([`vellum_card::StatValue::SourcePower`]),
-    /// so choosing and checking targets reads
-    /// that power.
+    /// A target filter compares with its source's power, or an effect reads its source's
+    /// power or toughness. An unresolved ability keeps those values if its source leaves.
     ReadsSourcePower,
     /// An activated ability's effect reads the mana spent on its X
     /// ([`Effect::MayCast`] with `within_x`), so paying an ability's cost records it on the
