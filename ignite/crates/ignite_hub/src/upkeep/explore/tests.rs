@@ -25,27 +25,20 @@ fn finding(family: &str, scenario: &str, output: &str) -> ExplorationFind {
 fn exploration_limits_pending_tickets_and_keeps_each_replay() {
     let now = start().now();
     let mut conn = hub::open_in_memory().unwrap();
-    let first = find(&mut conn, UPKEEP, &finding("fuzz", "17", "panic"), now)
-        .unwrap()
-        .unwrap();
+    let first = find(&mut conn, UPKEEP, &finding("fuzz", "17", "panic"), now).unwrap();
     assert_eq!(first.change, Change::Created);
     assert!(first.ticket.starts_with('A'));
     let other = finding("fuzz", "94", "wrong result");
-    let second = find(&mut conn, UPKEEP, &other, now).unwrap().unwrap();
+    let second = find(&mut conn, UPKEEP, &other, now).unwrap();
     assert_eq!(second.ticket, first.ticket);
     assert_eq!(second.change, Change::Commented);
     assert_eq!(
-        find(&mut conn, UPKEEP, &other, now)
-            .unwrap()
-            .unwrap()
-            .change,
+        find(&mut conn, UPKEEP, &other, now).unwrap().change,
         Change::Unchanged
     );
 
     for family in ["drift", "oracle"] {
-        let filed = find(&mut conn, UPKEEP, &finding(family, "1", "failed"), now)
-            .unwrap()
-            .unwrap();
+        let filed = find(&mut conn, UPKEEP, &finding(family, "1", "failed"), now).unwrap();
         assert_eq!(filed.change, Change::Created);
     }
     let extra = find(
@@ -54,7 +47,6 @@ fn exploration_limits_pending_tickets_and_keeps_each_replay() {
         &finding("simulation", "9", "mismatch"),
         now,
     )
-    .unwrap()
     .unwrap();
     assert_eq!(extra.change, Change::Commented);
     assert_ne!(extra.ticket, first.ticket);
@@ -64,7 +56,6 @@ fn exploration_limits_pending_tickets_and_keeps_each_replay() {
         &finding("simulation", "10", "timeout"),
         now,
     )
-    .unwrap()
     .unwrap();
     assert_eq!(again.ticket, extra.ticket);
     assert_eq!(all_tickets(&conn, now).len(), 3);
@@ -99,7 +90,7 @@ fn open_exploration_ticket_batches_until_claimed_then_blocks_next_batch() {
     let now = start().now();
     let mut conn = hub::open_in_memory().unwrap();
     let report = finding("fuzz", "17", "panic");
-    let first = find(&mut conn, UPKEEP, &report, now).unwrap().unwrap();
+    let first = find(&mut conn, UPKEEP, &report, now).unwrap();
     apply(
         &mut conn,
         vec![Operation::Update {
@@ -115,7 +106,7 @@ fn open_exploration_ticket_batches_until_claimed_then_blocks_next_batch() {
         }],
         now,
     );
-    let repeat = find(&mut conn, UPKEEP, &report, now).unwrap().unwrap();
+    let repeat = find(&mut conn, UPKEEP, &report, now).unwrap();
     assert_eq!(repeat.ticket, first.ticket);
     assert_eq!(repeat.change, Change::Unchanged);
 
@@ -127,7 +118,6 @@ fn open_exploration_ticket_batches_until_claimed_then_blocks_next_batch() {
         &finding("fuzz", "18", "wrong result"),
         now,
     )
-    .unwrap()
     .unwrap();
     assert_eq!(batched.ticket, first.ticket);
     assert_eq!(batched.change, Change::Commented);
@@ -146,7 +136,6 @@ fn open_exploration_ticket_batches_until_claimed_then_blocks_next_batch() {
         &finding("fuzz", "19", "another failure"),
         now,
     )
-    .unwrap()
     .unwrap();
     assert_eq!(later.change, Change::Created);
     assert_ne!(later.ticket, first.ticket);
@@ -163,7 +152,7 @@ fn open_exploration_ticket_batches_until_claimed_then_blocks_next_batch() {
 }
 
 #[test]
-fn stale_commit_and_lagging_master_findings_are_skipped() {
+fn stale_commit_and_lagging_master_findings_are_filed_and_deduplicated() {
     use crate::upkeep::master_lag::MASTER_LAG_SECONDS;
 
     let now = start().now();
@@ -181,22 +170,41 @@ fn stale_commit_and_lagging_master_findings_are_skipped() {
     )
     .unwrap();
 
-    // Finding for a superseded promoted commit is skipped.
-    let mut old_find = finding("fuzz", "1", "panic");
+    // A finding for a superseded promoted commit still creates an owned repair ticket with its
+    // original commit, replay, output, and a requirement to reproduce on the current commit.
+    let mut old_find = finding("fuzz", "1", "panic on old commit");
     old_find.commit = Commit::new(current).unwrap();
-    assert!(find(&mut conn, UPKEEP, &old_find, now).unwrap().is_none());
-    assert!(all_tickets(&conn, now).is_empty());
-
-    // Finding for the newest promoted commit files normally when master is not lagging.
-    let mut fresh_find = finding("fuzz", "2", "panic");
-    fresh_find.commit = Commit::new(newer).unwrap();
-    let filed = find(&mut conn, UPKEEP, &fresh_find, now.plus_seconds(120.0))
-        .unwrap()
-        .unwrap();
+    let filed = find(&mut conn, UPKEEP, &old_find, now).unwrap();
     assert_eq!(filed.change, Change::Created);
+    let created = ticket(&conn, &filed.ticket);
+    assert!(created.body.contains(current));
+    assert!(created.body.contains("replay: ignite test fuzz:1"));
+    assert!(created.body.contains("panic on old commit"));
+    assert!(created.body.contains(newer));
+    assert!(created.body.contains("reproduce this check on the current commit"));
+    assert!(
+        created
+            .acceptance
+            .contains("Reproduce each finding on the current commit before changing product behavior")
+    );
+    assert_eq!(created.metadata["exploration"]["commit"], current);
 
-    // Once an unverified landing has waited MASTER_LAG_SECONDS without master moving, new
-    // findings from that lagging master are skipped.
+    // Repeating the same finding after master advances deduplicates without adding a comment.
+    let repeat = find(&mut conn, UPKEEP, &old_find, now.plus_seconds(30.0)).unwrap();
+    assert_eq!(repeat.ticket, filed.ticket);
+    assert_eq!(repeat.change, Change::Unchanged);
+    assert_eq!(tickets::comments(&conn, &filed.ticket).unwrap().len(), 0);
+
+    // A distinct finding for the newest promoted commit joins the unclaimed repair ticket.
+    let mut fresh_find = finding("fuzz", "2", "panic on newer commit");
+    fresh_find.commit = Commit::new(newer).unwrap();
+    let joined = find(&mut conn, UPKEEP, &fresh_find, now.plus_seconds(120.0)).unwrap();
+    assert_eq!(joined.ticket, filed.ticket);
+    assert_eq!(joined.change, Change::Commented);
+
+    // Once an unverified landing has waited MASTER_LAG_SECONDS without master moving, a finding
+    // reported during lag still joins the unclaimed repair ticket with a lag note and deduplicates
+    // on repeat.
     conn.execute(
         "INSERT INTO tickets(id, title, type, status, priority, created_at, updated_at,
                              created_by, landed_at, version)
@@ -205,14 +213,20 @@ fn stale_commit_and_lagging_master_findings_are_skipped() {
     )
     .unwrap();
     let lagging_now = now.plus_seconds(120.0 + MASTER_LAG_SECONDS + 1.0);
-    let mut stale_find = finding("fuzz", "3", "already fixed on staging");
-    stale_find.commit = Commit::new(newer).unwrap();
-    assert!(
-        find(&mut conn, UPKEEP, &stale_find, lagging_now)
-            .unwrap()
-            .is_none()
-    );
-    assert_eq!(tickets::comments(&conn, &filed.ticket).unwrap().len(), 0);
+    let mut lag_find = finding("fuzz", "3", "failure during lag");
+    lag_find.commit = Commit::new(newer).unwrap();
+    let during_lag = find(&mut conn, UPKEEP, &lag_find, lagging_now).unwrap();
+    assert_eq!(during_lag.ticket, filed.ticket);
+    assert_eq!(during_lag.change, Change::Commented);
+    let lag_repeat = find(&mut conn, UPKEEP, &lag_find, lagging_now.plus_seconds(5.0)).unwrap();
+    assert_eq!(lag_repeat.ticket, filed.ticket);
+    assert_eq!(lag_repeat.change, Change::Unchanged);
+    let comments = tickets::comments(&conn, &filed.ticket).unwrap();
+    assert_eq!(comments.len(), 2);
+    assert!(comments[1].text.contains(newer));
+    assert!(comments[1].text.contains("replay: ignite test fuzz:3"));
+    assert!(comments[1].text.contains("failure during lag"));
+    assert!(comments[1].text.contains("lagging behind staging"));
 }
 
 #[test]
@@ -364,9 +378,7 @@ fn a_finding_from_a_fleet_mac_goes_wherever_its_family_can_run() {
         machine: "m-1",
     };
     let mut filed = |name: &str| {
-        let found = find(&mut conn, author, &finding(name, "1", "failed"), now)
-            .unwrap()
-            .unwrap();
+        let found = find(&mut conn, author, &finding(name, "1", "failed"), now).unwrap();
         assert_eq!(found.change, Change::Created);
         found.ticket
     };

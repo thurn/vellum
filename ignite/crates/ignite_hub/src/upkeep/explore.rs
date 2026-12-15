@@ -1,8 +1,9 @@
 //! Exploration findings share P2 tickets while they wait unclaimed. Each report keeps
 //! its own check, commit, replay command, and output so a worker can investigate each one.
-//! Findings from a commit that `master` has already moved past, or from a `master` lagging
-//! behind `staging`, are dropped so workers on the current green commit are not handed
-//! already-fixed defects.
+//! Findings reported after `master` advances or while `master` lags behind `staging` are
+//! still filed with their original commit and replay so confirmed failures keep an owner;
+//! each ticket requires reproducing the finding on the current commit before changing
+//! product behavior.
 
 use rusqlite::{Connection, OptionalExtension};
 
@@ -26,15 +27,14 @@ pub fn find(
     author: Author,
     find: &ExplorationFind,
     now: Timestamp,
-) -> Result<Option<Filed>> {
-    if is_stale(conn, &find.commit, now)? {
-        return Ok(None);
-    }
+) -> Result<Filed> {
     let check = find.check.as_str();
     let family = find.check.family();
     let family_label = format!("found-by:{family}");
+    let note = stale_note(conn, &find.commit, now)?.unwrap_or_default();
     let body = format!(
         "The exploration check {check} failed at commit {} on {}.\n\n\
+         {note}\
          replay: {}\n\n\
          output (last {OUTPUT_LINES} lines):\n{}",
         find.commit,
@@ -62,7 +62,8 @@ pub fn find(
             body: Some(body),
             acceptance: Some(
                 "Review the finding in the description and each report in the comments. \
-                 Record which findings reproduce, what was fixed, and any follow-up needed. \
+                 Reproduce each finding on the current commit before changing product behavior, \
+                 and record which findings reproduce, what was fixed, and any follow-up needed. \
                  When a product defect is confirmed, add its smallest regression case and put \
                  that case's full check name in ticket metadata under minimized_reproducer."
                     .to_owned(),
@@ -85,15 +86,15 @@ pub fn find(
     if ignite_store::hub::audits::policy(conn)?.enabled() {
         ignite_store::hub::findings::discovered(conn, &filed.ticket, &find.check, now)?;
     }
-    Ok(Some(filed))
+    Ok(filed)
 }
 
-/// Whether a finding at `commit` is too stale to file: either `promoted_commits` has already
-/// advanced past `commit` (for example, a nightly job pinned at 9 PM still reporting after a
-/// later promotion), or `master` is lagging behind `staging` by at least
-/// [`super::master_lag::MASTER_LAG_SECONDS`]. Workers check out the current green commit, so
-/// findings from a stale `master` often no longer reproduce and close with nothing landed.
-fn is_stale(conn: &Connection, commit: &Commit, now: Timestamp) -> Result<bool> {
+/// Returns a note for the report body when `promoted_commits` has already advanced past
+/// `commit`, when `master` is lagging behind `staging` by at least
+/// [`super::master_lag::MASTER_LAG_SECONDS`], or both. Findings are still filed so confirmed
+/// failures keep an owner, while reminding the investigator to reproduce on the current
+/// commit before changing product behavior.
+fn stale_note(conn: &Connection, commit: &Commit, now: Timestamp) -> Result<Option<String>> {
     let latest: Option<String> = conn
         .query_row(
             "SELECT prefix_sha FROM promoted_commits ORDER BY promoted_at DESC LIMIT 1",
@@ -101,10 +102,23 @@ fn is_stale(conn: &Connection, commit: &Commit, now: Timestamp) -> Result<bool> 
             |row| row.get(0),
         )
         .optional()?;
-    if latest.as_deref().is_some_and(|sha| sha != commit.as_str()) {
-        return Ok(true);
-    }
-    super::justiciar::master_lagging(conn, now)
+    let superseded = latest.filter(|sha| sha != commit.as_str());
+    let lagging = super::justiciar::master_lagging(conn, now)?;
+    let reason = match (superseded, lagging) {
+        (Some(latest), true) => format!(
+            "master had already advanced to {latest} and was lagging behind staging when this finding was reported"
+        ),
+        (Some(latest), false) => {
+            format!("master had already advanced to {latest} when this finding was reported")
+        }
+        (None, true) => {
+            "master was lagging behind staging when this finding was reported".to_owned()
+        }
+        (None, false) => return Ok(None),
+    };
+    Ok(Some(format!(
+        "Note: {reason}; reproduce this check on the current commit before changing product behavior.\n\n"
+    )))
 }
 
 /// Active (`in_progress`) exploration tickets for the same family. A new batch ticket created
