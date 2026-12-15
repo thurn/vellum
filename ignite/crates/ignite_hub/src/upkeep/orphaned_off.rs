@@ -23,6 +23,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use ignite_core::config::Os;
+use ignite_core::manifest::Platforms;
 use ignite_core::protocol::hub::CheckState;
 use ignite_core::protocol::tickets::{BatchRequest, Operation, Status, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
@@ -31,6 +32,8 @@ use ignite_store::hub::{
     check_state, emergency, fleet_settings, listings, retirements, tickets, tips,
 };
 use ignite_store::{Result, StoreError};
+
+use crate::routes::dispatch::family_platforms;
 
 use super::filing::UPKEEP;
 use super::regressions::ADDED_KEY;
@@ -176,13 +179,21 @@ fn find_orphans(conn: &Connection, unavailable: &BTreeSet<Os>) -> Result<Vec<Can
         )?
         .collect::<rusqlite::Result<Vec<_>>>()?;
 
+    if rows.is_empty() {
+        return Ok(Vec::new());
+    }
+    let platforms = family_platforms(conn)?;
     let mut listing_cache = ListingCache::new();
     let mut orphans = Vec::new();
     for (name, family, reg_platform, had_regression) in rows {
         if has_open_flaky_owner(conn, &name)? || is_manual_override(conn, &name)? {
             continue;
         }
-        let preferred_os = reg_platform.as_deref().and_then(parse_os);
+        let declared = platforms.get(&family);
+        let preferred_os = reg_platform
+            .as_deref()
+            .and_then(parse_os)
+            .or_else(|| declared.and_then(Platforms::only));
         let entry = listing_cache
             .entry((family.clone(), preferred_os))
             .or_insert_with(|| latest_listing(conn, &family, preferred_os).ok().flatten());
@@ -192,7 +203,13 @@ fn find_orphans(conn: &Connection, unavailable: &BTreeSet<Os>) -> Result<Vec<Can
         if !latest.checks.contains(&name) {
             continue;
         }
-        let platform = preferred_os.or(latest.os);
+        // A Mac listing used to restrict portable repairs to Macs. Only a recorded
+        // failure can pin a portable check. Keep the listing OS as a fallback for
+        // platform-specific checks and families without a published declaration.
+        let platform = match declared {
+            Some(platforms) if platforms.is_any() => preferred_os,
+            _ => preferred_os.or(latest.os),
+        };
         if platform.is_some_and(|os| unavailable.contains(&os)) {
             continue;
         }
@@ -410,12 +427,14 @@ fn assign_group(
         (id.clone(), Some(id))
     };
 
-    let platform_text = platform.map(Os::as_str);
+    // Match tips::regression. An empty string records a portable check, while NULL
+    // lets verification infer a platform from the ticket for legacy regressions.
+    let platform_text = platform.map(Os::as_str).unwrap_or_default();
     for item in group {
         if item.had_regression {
             tx.execute(
                 "UPDATE regressions
-                 SET ticket = ?1, state = ?2, platform = coalesce(?3, platform)
+                 SET ticket = ?1, state = ?2, platform = ?3
                  WHERE check_name = ?4",
                 params![ticket_id, tips::REOPENED, platform_text, item.name],
             )?;

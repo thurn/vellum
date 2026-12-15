@@ -178,7 +178,7 @@ pub fn finding_route(conn: &Connection, family: &str) -> Result<Option<FindingRo
 }
 
 /// The platforms of each regression family in the published snapshot, by name.
-pub(super) fn platforms(conn: &Connection) -> Result<BTreeMap<String, Platforms>> {
+pub(crate) fn platforms(conn: &Connection) -> Result<BTreeMap<String, Platforms>> {
     Ok(declarations(conn)?
         .into_iter()
         .map(|(name, declared)| (name, declared.platforms))

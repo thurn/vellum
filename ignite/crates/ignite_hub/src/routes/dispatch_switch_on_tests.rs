@@ -1,12 +1,18 @@
 //! `POST /landed` switching on the landing ticket's own switched-off regression checks that its
 //! gate ran and passed.
 
+use ignite_core::config::Os;
+use ignite_core::manifest::Manifest;
 use ignite_core::protocol::hub::CheckState;
 use ignite_core::protocol::tickets::Status;
-use ignite_store::hub::{check_state, checks, rows};
+use ignite_store::hub::{check_state, checks, rows, tickets};
+use rusqlite::Connection;
+use serde_json::json;
+
+use crate::upkeep::orphaned_off::restore;
 
 use super::closing::SWITCHED_ON;
-use super::tests::{at, claim, file, landed, open, post, start};
+use super::tests::{at, claim, file, landed, open, post, register, start};
 
 /// Workers once switched such a check on before landing its fix, and every tip round without
 /// the fix then failed it again. The landing now asks the hub to switch it on.
@@ -430,46 +436,113 @@ fn retired_checks_are_settled_by_the_next_tip() {
     assert_eq!(left, ["other:unreported"]);
 }
 
-#[test]
-fn restored_orphaned_check_stays_open_until_gate_switches_it_on() {
-    let mut conn = open();
-    let old = file(&mut conn, &[("old fix", &[], &[])])[0].clone();
+/// A verified tip and a disabled check still listed by the Mac.
+pub(super) fn list_disabled(conn: &mut Connection, family: &str) {
+    let name = format!("{family}:orphan");
     checks::upsert(
-        &mut conn,
+        conn,
         &[rows::Check {
-            name: "pkg:orphan".to_owned(),
-            family: "pkg".to_owned(),
+            name: name.clone(),
+            family: family.to_owned(),
             kind: "regression".to_owned(),
             state: "off".to_owned(),
             check_group: "group".to_owned(),
         }],
     )
     .unwrap();
+    verify_tip(conn, "cccc", 1.0, &[], &[]);
+    ignite_store::hub::listings::put(
+        conn,
+        family,
+        "h1",
+        &json!({"checks":[{"check":name}]}).to_string(),
+        "m-1",
+        &at(2.0).to_string(),
+    )
+    .unwrap();
+}
+
+fn disabled_pkg(platforms: &str) -> Connection {
+    let mut conn = open();
+    register(&mut conn);
+    let declaration = format!(
+        r#"
+[family.pkg]
+kind = "regression"
+adapter = "jsonl"
+platforms = {platforms}
+list = "list"
+run = "run"
+inputs = ["pkg/**"]
+"#
+    );
+    let manifest = Manifest::from_files(&[("pkg.toml".into(), declaration)]).unwrap();
+    super::publish_check_families(&conn, &manifest).unwrap();
+    list_disabled(&mut conn, "pkg");
+    conn
+}
+
+fn previous_regression(conn: &mut Connection, platform: Option<&str>) {
+    let old = file(conn, &[("old fix", &[], &[])])[0].clone();
     conn.execute(
         "UPDATE tickets SET status = 'closed', closed_at = ?2 WHERE id = ?1",
         rusqlite::params![old.as_str(), at(0.5).to_string()],
     )
     .unwrap();
     conn.execute(
-        "INSERT INTO regressions (check_name, ticket, first_bad, last_good, state)
-         VALUES ('pkg:orphan', ?1, 'bbbb', 'aaaa', 'fixed')",
-        [old.as_str()],
+        "INSERT INTO regressions (check_name, ticket, first_bad, last_good, state, platform)
+         VALUES ('pkg:orphan', ?1, 'bbbb', 'aaaa', 'fixed', ?2)",
+        rusqlite::params![old.as_str(), platform],
     )
     .unwrap();
-    verify_tip(&mut conn, "cccc", 1.0, &[], &[]);
-    ignite_store::hub::listings::put(
-        &conn,
-        "pkg",
-        "h1",
-        r#"{"checks":[{"check":"pkg:orphan"}]}"#,
-        "m-1",
-        &at(2.0).to_string(),
-    )
-    .unwrap();
+}
 
-    let restored = crate::upkeep::orphaned_off::restore(&mut conn, at(3.0)).unwrap();
-    assert_eq!(restored.len(), 1);
-    let owner = restored[0].as_str();
+fn restored_owner(conn: &mut Connection, expected: Option<Os>) -> String {
+    let [owner]: [String; 1] = restore(conn, at(3.0)).unwrap().try_into().unwrap();
+    assert_eq!(
+        tickets::load(conn, &owner).unwrap().unwrap().needs_os,
+        expected
+    );
+    let platform: String = conn
+        .query_row(
+            "SELECT platform FROM regressions WHERE ticket = ?1 AND check_name = 'pkg:orphan'",
+            [&owner],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(platform, expected.map(Os::as_str).unwrap_or_default());
+    assert!(restore(conn, at(3.5)).unwrap().is_empty());
+    owner
+}
+
+#[test]
+fn restored_orphan_keeps_a_recorded_failure_or_a_required_host() {
+    let mut conn = disabled_pkg(r#""any""#);
+    previous_regression(&mut conn, Some("linux"));
+    restored_owner(&mut conn, Some(Os::Linux));
+
+    let mut conn = disabled_pkg(r#"["linux"]"#);
+    let linux = json!({"machine": "m-linux", "name": "linux", "os": "linux",
+                       "cores": 18, "memory_mb": 65536, "families": ["pkg"], "version": "v"});
+    let offline = at(-ignite_store::hub::fleet_settings::ONLINE_SECONDS);
+    assert_eq!(
+        post(&mut conn, "/machines/register", &linux, offline).0,
+        200
+    );
+    assert!(restore(&mut conn, at(2.5)).unwrap().is_empty());
+    assert_eq!(
+        post(&mut conn, "/machines/register", &linux, at(2.6)).0,
+        200
+    );
+    restored_owner(&mut conn, Some(Os::Linux));
+}
+
+#[test]
+fn restored_orphaned_check_stays_open_until_gate_switches_it_on() {
+    let mut conn = disabled_pkg(r#""any""#);
+    previous_regression(&mut conn, None);
+    let restored = restored_owner(&mut conn, None);
+    let owner = restored.as_str();
     assert_eq!(
         post(&mut conn, "/claims", &claim(owner, "local_a"), at(4.0)).0,
         200
