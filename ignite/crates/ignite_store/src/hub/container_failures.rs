@@ -117,7 +117,14 @@ mod tests {
             check: "ui:new".to_owned(),
             commit: "3333333".to_owned(),
         };
-        record(&conn, "T1", "cse_1", &old, "2026-12-13T10:00:00Z".parse().unwrap()).unwrap();
+        record(
+            &conn,
+            "T1",
+            "cse_1",
+            &old,
+            "2026-12-13T10:00:00Z".parse().unwrap(),
+        )
+        .unwrap();
         record(
             &conn,
             "T1",

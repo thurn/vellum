@@ -376,7 +376,10 @@ fn a_cloud_landing_after_an_earlier_cloud_session_scopes_to_the_landing_claim() 
         ])
     );
     assert_eq!(part["data"]["median_gate_s"], json!(1500.0));
-    assert_eq!(part["data"]["landings"][0]["peak_disk_bytes"], json!(40 * GB));
+    assert_eq!(
+        part["data"]["landings"][0]["peak_disk_bytes"],
+        json!(40 * GB)
+    );
     assert_eq!(
         part["data"]["landings"][0]["container_only"],
         json!([{ "check": "ui:new", "commit": "2222222" }])
@@ -461,6 +464,9 @@ fn a_reopened_ticket_reclaimed_by_the_same_session_excludes_old_attempts() {
         ])
     );
     assert_eq!(part["data"]["median_gate_s"], json!(600.0));
-    assert_eq!(part["data"]["landings"][0]["peak_disk_bytes"], json!(30 * GB));
+    assert_eq!(
+        part["data"]["landings"][0]["peak_disk_bytes"],
+        json!(30 * GB)
+    );
     assert_eq!(part["data"]["landings"][0]["container_only"], json!([]));
 }
