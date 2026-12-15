@@ -191,25 +191,15 @@ impl DecisionVisitor for CheckPrompt<'_> {
                     "source is a candidate: {at}"
                 );
             }
-            // Devour: the entering permanent is what the question is about, and it is not
-            // among the permanents offered. Each offered permanent is one its controller has
-            // on the battlefield, which the sacrifice takes from them.
+            // Devour and enlist: the entering permanent or attacking creature is what the
+            // question is about, and it is not among the permanents offered. Each offered
+            // permanent is on the battlefield under the chooser's control.
             (Shape::Pick, _) if d.prompt.purpose == Purpose::Sacrifice && d.about.count() == 1 => {
-                let offered = offered(d);
-                assert!(
-                    (offered & d.about).is_empty(),
-                    "entering object is a candidate: {at}"
-                );
-                let on_battlefield: Bitboard<L::Slot> =
-                    state.battlefield().iter().copied().collect();
-                assert!(
-                    (offered & !on_battlefield).is_empty(),
-                    "candidate is not a permanent: {at}"
-                );
-                assert!(
-                    offered.all(|p| state.controller(p) == d.player),
-                    "candidate is not the chooser's: {at}"
-                );
+                assert_battlefield_candidates_exclude_subject(state, d, "entering object", &at);
+            }
+            (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::Enlist => {
+                assert_eq!(d.about.count(), 1, "missing attacking creature: {at}");
+                assert_battlefield_candidates_exclude_subject(state, d, "attacker", &at);
             }
             // The pick after a `Whether` keeps the set its candidates stand for.
             _ => assert!(
@@ -222,6 +212,28 @@ impl DecisionVisitor for CheckPrompt<'_> {
             assert_ne!(d.prompt.places[0], Place::None, "{at}");
         }
     }
+}
+
+fn assert_battlefield_candidates_exclude_subject<L: Layout>(
+    state: &State<L>,
+    d: &Decision<L>,
+    subject: &str,
+    at: &str,
+) {
+    let offered = offered(d);
+    assert!(
+        (offered & d.about).is_empty(),
+        "{subject} is a candidate: {at}"
+    );
+    let on_battlefield: Bitboard<L::Slot> = state.battlefield().iter().copied().collect();
+    assert!(
+        (offered & !on_battlefield).is_empty(),
+        "candidate is not a permanent: {at}"
+    );
+    assert!(
+        offered.all(|p| state.controller(p) == d.player),
+        "candidate is not the chooser's: {at}"
+    );
 }
 
 #[test]

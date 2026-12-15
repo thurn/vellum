@@ -84,7 +84,7 @@ pub(super) fn add_return_costs(def: &CardDef, board: &mut Vec<Permanent>) {
         };
         let mut counts = BTreeMap::new();
         for &permanent in board.iter().filter(|p| p.card != def.name) {
-            if let Some(card) = CARDS.get(permanent.card)
+            if let Some(card) = permanent_card(def, permanent)
                 && eligible(&(permanent, card.face(permanent.face)))
             {
                 *counts.entry(permanent.card).or_insert(0) += 1;
@@ -115,7 +115,7 @@ fn pair(
 ) -> [Option<Permanent>; 2] {
     let known = || {
         board.iter().copied().filter_map(|permanent| {
-            let card = CARDS.get(permanent.card)?;
+            let card = permanent_card(def, permanent)?;
             (card.name != def.name).then_some((permanent, card.face(permanent.face)))
         })
     };
@@ -283,20 +283,36 @@ pub(in crate::derive) fn printed(
     })
 }
 
+fn permanent_card(source: &CardDef, permanent: Permanent) -> Option<&'static CardDef> {
+    if permanent.token {
+        source
+            .tokens
+            .iter()
+            .copied()
+            .find(|token| token.name == permanent.card)
+    } else {
+        CARDS.get(permanent.card)
+    }
+}
+
 fn pick(
     source: &CardDef,
     used: &impl Fn(&str) -> bool,
     can_tap: bool,
     matches: impl Fn(&(Permanent, &Face)) -> bool,
 ) -> Option<(Permanent, &'static Face)> {
-    let eligible = |card: &'static CardDef| {
+    let eligible = |card: &'static CardDef, token: bool| {
         let face = card.face(FaceIx::FRONT);
         (card.name != source.name
             && !used(card.name)
             && is_permanent(face)
             && !face.subtypes.read(&Words::NONE).contains(Subtype::Aura))
         .then(|| {
-            let permanent = Permanent::new(card.name);
+            let permanent = if token {
+                Permanent::token(card.name)
+            } else {
+                Permanent::new(card.name)
+            };
             [Some(permanent), can_tap.then_some(permanent.tapped())]
                 .into_iter()
                 .flatten()
@@ -307,17 +323,28 @@ fn pick(
     };
     // A prop can stand for any characteristic its contract fixes. A printed-only
     // characteristic, such as a supertype, falls back to the definition below.
+    // A trait that only appears on a token the card creates falls back to `source.tokens`.
     props::ALL
         .iter()
         .filter_map(|prop| CARDS.get(prop.card))
-        .find_map(eligible)
+        .find_map(|card| eligible(card, false))
         .or_else(|| {
             CARDS
                 .cards()
                 .iter()
                 .chain(CARDS.from_store())
                 .copied()
-                .filter_map(eligible)
+                .filter_map(|card| eligible(card, false))
+                .min_by_key(|(permanent, face)| {
+                    (face.abilities.len(), face.cost.mana_value(), permanent.card)
+                })
+        })
+        .or_else(|| {
+            source
+                .tokens
+                .iter()
+                .copied()
+                .filter_map(|token| eligible(token, true))
                 .min_by_key(|(permanent, face)| {
                     (face.abilities.len(), face.cost.mana_value(), permanent.card)
                 })
