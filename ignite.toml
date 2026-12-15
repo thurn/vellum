@@ -17,6 +17,10 @@ master = "master"
 # this; every daemon has run a build that only warns since 506508f9a.
 release = "refs/ignite/release"
 release_family = "ignite"
+# The release train's mutable head. It is separate from `release` (Ignite self-updates), `green`,
+# the saved-work prefix and the `staging` and `master` branches, so no new branch appears on the
+# remote (docs/ignite.md, "Release trains").
+train = "refs/ignite/train"
 trees = ".worktrees"
 checks = "ignite/checks"
 # The newest tip whose build checks (the families declared `builds = true`) passed. `ignite start`
@@ -372,6 +376,15 @@ canonical_hosts = { linux = "cygnus", macos = "jarvis" }
 # host's forced checks cannot starve the other host to zero queued checks.
 platform_shares = true
 
+# Six-hour release trains replace the candidate and continuous promotion of `staging` while
+# enabled (docs/ignite.md, "Release trains"). The candidate settings above stay: the train reuses
+# its obligations and canonical hosts. Set `enabled = false` to drain the train and restore legacy
+# promotion once ancestry, exclusions and repair custody are safe.
+[train]
+enabled = true
+interval_hours = 6
+defer_after_minutes = 120
+
 # Improvement rules (docs/ignite.md, "Improvement tickets"). A report-only rule files nothing.
 # Set the Efficiency improvements allocation on the dashboard's Pool page to manage dispatch.
 # Upkeep leaves protected checks on when it files a remedy, and never switches one off for holding
@@ -387,8 +400,9 @@ report_only = ["tier-gap"]
 # alongside candidate incidents and revert-first. Operator stops remain in force.
 auto_freeze = true
 # In continuous mode a stream of new regressions once held master for over
-# 16 hours. Keep the six-hour freeze as the backstop for both modes.
-freeze_after_hours = 6
+# 16 hours. In train mode the freeze counts from the oldest eligible receipt that has not
+# shipped, and a train ships every six hours, so 12 hours means two missed trains.
+freeze_after_hours = 12
 # The original gate needs generated names for every engine edit. Restore their
 # protection whenever zero_extra_builds is off or audit debt suspends it.
 rollback_protected = ["recording-references"]

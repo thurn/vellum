@@ -4427,10 +4427,12 @@ oracle scenario sources and data are product paths.
 
 A release train replaces the continuous and candidate promotion of `staging` to
 `master` with one durable release every six hours. It is off unless
-`[train] enabled = true`, and the live `ignite.toml` has no `[train]` table and
-no `repository.train`, so every other section describes the workflow that still
-runs. Where a later section describes candidate rounds, continuous verification
-or the six-hour freeze, a train replaces it only while the policy is enabled.
+`[train] enabled = true`. The live `ignite.toml` enables it, with
+`repository.train = "refs/ignite/train"`, a six-hour interval, a 120-minute
+repair window and `freeze_after_hours = 12`. The `[candidate]` table stays,
+because the train reuses its obligations and canonical hosts. Where a later
+section describes candidate rounds, continuous verification or the six-hour
+freeze, a train replaces it only while the policy is enabled.
 
 A train carries the product. It is separate from an Ignite self-update, which
 `repository.release` (`refs/ignite/release`) carries: a change to Ignite's own

@@ -2,9 +2,12 @@
 //! gate. The replacement gate checks them separately and keeps the original
 //! protection available for a rollback or an audit suspension.
 
-use super::{Config, DEFAULT_FREEZE_AFTER_HOURS, Rules};
+use super::{Config, Rules};
 
 const RECORDINGS: &str = "recording-references";
+
+/// The release train ships every six hours, so the automatic freeze waits for two missed trains.
+const TRAIN_FREEZE_AFTER_HOURS: f64 = 12.0;
 
 #[derive(Clone, Copy)]
 enum Policy {
@@ -47,7 +50,7 @@ fn check(config: &Config, policy: Policy) {
         actual,
         Rules {
             auto_freeze: config.rules.auto_freeze,
-            freeze_after_hours: DEFAULT_FREEZE_AFTER_HOURS,
+            freeze_after_hours: TRAIN_FREEZE_AFTER_HOURS,
             protected,
             rollback_protected: if original {
                 vec![]

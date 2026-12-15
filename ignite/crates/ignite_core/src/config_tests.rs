@@ -190,6 +190,22 @@ fn the_repository_configuration_parses() {
 }
 
 #[test]
+fn the_repository_runs_six_hour_release_trains_beside_the_candidate_settings() {
+    let text = crate::test_files::read_to_string("ignite.toml").unwrap();
+    let config = Config::parse("ignite.toml", &text).unwrap();
+    assert_eq!(
+        config.repository.train.as_deref(),
+        Some("refs/ignite/train")
+    );
+    let train = config.effective_train().expect("the train is enabled");
+    assert_eq!((train.interval_hours, train.defer_after_minutes), (6, 120));
+    assert!(config.rules.auto_freeze);
+    assert!((config.rules.freeze_after_hours - 12.0).abs() < f64::EPSILON);
+    // The train reuses the candidate's obligations and canonical hosts.
+    assert!(config.candidate.enabled);
+}
+
+#[test]
 fn a_model_id_comes_from_the_apps_table_or_is_the_tier_when_there_is_none() {
     let text = format!("{DOCUMENT_EXAMPLES}\n[pool.models.claude]\nopus = \"the-big-one\"\n");
     let config = Config::parse("ignite.toml", &text).unwrap();

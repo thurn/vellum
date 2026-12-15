@@ -525,6 +525,10 @@ fn a_busy_day_sweeps_the_four_local_inventories_without_idle_or_cloud_work() {
     let mut w = nightly_explorations();
     let config = &mut w.ctx.config;
     config.audits.nightly_cloud_cpu_hours = 0.;
+    // The repository enables release trains, and publishing a policy then requires a canonical
+    // verifier that reports the train capability. This test registers a plain machine and checks
+    // native schedules, which a train does not change.
+    config.train.enabled = false;
     let mut nightly = w.checks.settings.manifest.clone();
     nightly.select_stage(config, RunStage::TipAfter);
     let jobs = native::schedules(config, &nightly);
