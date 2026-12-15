@@ -20,6 +20,7 @@ import subprocess
 import tomllib
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from vellum_tools.ignite import python
 from vellum_tools.ignite.cygnus_parity import cygnus_inventory, evidence_gaps
@@ -364,6 +365,64 @@ def test_native_checks_track_production_crates_and_host_build_inputs() -> None:
     assert any(
         pattern(value).match("data/audio/assets/music/game-0.m4a")
         for value in families["native-ios"]["inputs"]
+    )
+
+
+def test_wine_dispatch_during_gate_rollback() -> None:
+    """The hub ignores paths for nightly checks until rollback restores the gate.
+    Explicit checks and regressions use the family's platforms in either case.
+    """
+    families: dict[str, dict[str, Any]] = {
+        name: family
+        for manifest in ("client", "script")
+        for name, family in tomllib.loads(
+            (REPO / f"ignite/checks/{manifest}.toml").read_text()
+        )["family"].items()
+        if name.startswith("client-windows-") and family["platforms"] == ["linux"]
+    }
+    cygnus = tomllib.loads((REPO / "ignite.toml").read_text())["machine"]["cygnus"]
+    for name in ("client-windows-test", "client-windows-swap"):
+        family = families[name]
+        assert family["kind"] == "regression"
+        assert family["stage"] == "nightly"
+        assert family["legacy_stage"] == "gate"
+        assert not family.get("zero_extra_builds_only", False)
+        assert not family.get("family_shares_only", False)
+        assert family["defer_platforms"] == ["linux"]
+        assert name in cygnus["families"] and name in cygnus["tip_families"]
+
+    def required(path: str) -> set[str]:
+        return {
+            name
+            for name, family in families.items()
+            if any(pattern(glob).fullmatch(path) for glob in family["dispatch_paths"])
+        }
+
+    desktop = "client/crates/vellum_desktop"
+    assert not required("ignite/checks/client.toml")
+    for test in ("crash_monitor.rs", "macos_uninstall.rs", "support.rs"):
+        path = f"{desktop}/tests/{test}"
+        assert not required(path), path
+        assert any(
+            pattern(glob).fullmatch(path)
+            for glob in families["client-windows-swap"]["inputs"]
+        )
+    for host in (
+        "Cargo.toml",
+        "app.manifest",
+        "build.rs",
+        "src/swap.rs",
+        "tests/stubs/ok.c",
+    ):
+        assert "client-windows-swap" in required(f"{desktop}/{host}"), host
+    assert "client-windows-swap" in required(
+        "tools/src/vellum_tools/client/swap_windows.py"
+    )
+    assert "client-windows-test" in required(
+        "tools/src/vellum_tools/ignite/client_windows.py"
+    )
+    assert {"client-windows-test", "client-windows-swap"} <= required(
+        "tools/src/vellum_tools/windows_cross.py"
     )
 
 

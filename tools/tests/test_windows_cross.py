@@ -283,6 +283,7 @@ def test_windows_test_runs_the_requested_crates_under_wine(
     by_check = {item["check"]: item["inputs"] for item in listed_checks}
     assert "Cargo.lock" in by_check["client-windows-test:vellum_net"]
     assert "data/card-store.tsv" not in by_check["client-windows-test:vellum_net"]
+    assert "crate:vellum_desktop" in by_check["client-windows-test:vellum_desktop"]
     assert "data/card-store.tsv" not in by_check["client-windows-test:vellum_desktop"]
     for crate in ("vellum_client", "vellum_host", "vellum_telemetry"):
         assert "data/card-store.tsv" in by_check[f"client-windows-test:{crate}"]

@@ -612,8 +612,14 @@ kind = "regression"
 adapter = "jsonl"
 platforms = ["linux"]
 defer_platforms = ["linux"]
+# The swap builds the host and its C stubs. Rust integration tests still
+# invalidate the check through client/** without requiring a Wine worker.
 dispatch_paths = [
-  "client/crates/vellum_desktop/**",
+  "client/crates/vellum_desktop/Cargo.toml",
+  "client/crates/vellum_desktop/app.manifest",
+  "client/crates/vellum_desktop/build.rs",
+  "client/crates/vellum_desktop/src/**",
+  "client/crates/vellum_desktop/tests/stubs/**",
   "client/crates/vellum_update/**",
   "client/crates/vellum_client/include/**",
   "tools/src/vellum_tools/client/swap_check.py",

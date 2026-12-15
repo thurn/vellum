@@ -694,8 +694,9 @@ kind = "regression"
 adapter = "jsonl"
 platforms = ["linux"]
 defer_platforms = ["linux"]
+# During gate rollback, only the Windows adapter and tools require Wine.
+# This manifest also configures checks that a Mac can verify.
 dispatch_paths = [
-  "ignite/checks/client.toml",
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
 ]
