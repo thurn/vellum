@@ -12,7 +12,7 @@
 //! - The backlog's ratios for the improvement share come from `crate::rules::backlog`, which
 //!   reads last week's use from `meta`, never from `metrics` inside this transaction.
 //!
-//! Not every ready ticket is offered (see [`Snapshot::offered`]): only a ticket under an active
+//! Not every ready ticket is offered (see [`Snapshot::offerable_work`]): only a ticket under an active
 //! epic, under no epic, or one the hub filed itself, never one set aside for a person. While the
 //! machine's hand-offs are paused only a ticket that holds `master` back is offered, and nothing
 //! while every machine's are (see `dispatch_held.rs`).
@@ -252,13 +252,7 @@ fn dispatch_ready(
         {
             return Ok(Some(reason));
         }
-        placement.defer(
-            conn,
-            ticket,
-            candidate.provider.as_deref(),
-            now,
-            &snapshot.requirements,
-        )
+        placement.defer(conn, ticket, candidate.provider.as_deref(), now, snapshot)
     })?;
     let pick = match chosen {
         Some(Ok(candidate)) => {
@@ -355,18 +349,18 @@ pub(super) fn peer_free_build_handoffs(
     now: Timestamp,
     pressure: &DispatchPressure,
     admit_cores: f64,
-    requirements: &Requirements,
+    snapshot: &Snapshot,
 ) -> Result<u32> {
     let worked = history(conn, machine)?;
     let landed = landed_files(conn)?;
-    let stall_reserve = held::stall_reserve_for_machine(conn, machine, requirements, &landed, now)?;
+    let stall_reserve = held::stall_reserve_for_machine(conn, machine, snapshot, &landed, now)?;
     let held = capacity::read(
         conn,
         machine,
         &worked,
         &landed,
         now,
-        requirements,
+        &snapshot.requirements,
         Budget::new(Some(pressure), Some(admit_cores), now).with_stall_reserve(stall_reserve),
     )?;
     Ok(held.budget.free_build_handoffs())
@@ -387,7 +381,7 @@ struct Node {
 }
 
 /// Every ticket's place in the tree, the reservations and the chains of waiting tickets.
-struct Snapshot {
+pub(super) struct Snapshot {
     nodes: HashMap<TicketId, Node>,
     allocations: Allocations,
     /// Reserved tickets and the session each waits for.
@@ -397,6 +391,7 @@ struct Snapshot {
     requirements: Requirements,
     tip_blockers: HashSet<String>,
     ready: Vec<TicketId>,
+    triage_busy: bool,
     top_epic_weight: Option<u32>,
     landing_freeze: Option<ignite_core::protocol::emergency::Emergency>,
     parked_recovery: Option<TicketId>,
@@ -474,6 +469,7 @@ impl Snapshot {
             requirements: Requirements::load(conn)?,
             tip_blockers: held::tip_blockers(conn)?,
             ready: releases::offerable(conn, tickets::ready(conn, now)?)?,
+            triage_busy: flaky_triage::slot_taken(conn, now)?,
             top_epic_weight: held::top_epic_weight(conn)?,
             landing_freeze: super::releasing::landing_freeze(conn, now)?,
             parked_recovery: crate::upkeep::freeze::parked_recovery(conn, now)?,
@@ -498,14 +494,8 @@ impl Snapshot {
             return Ok(Budget::new(pressure, free.admit_cores, now));
         }
         let name = free.name.as_deref().unwrap_or(free.machine.as_str());
-        let reserve = held::stall_reserve_for(
-            conn,
-            &self.requirements,
-            landed,
-            &self.heard,
-            (name, free.os, &free.families),
-            now,
-        )?;
+        let reserve =
+            held::stall_reserve_for(conn, self, landed, (name, free.os, &free.families), now)?;
         let budget =
             Budget::new(pressure, free.admit_cores, now).with_stall_reserve(reserve.is_some());
         if matches!(reserve, Some(held::Reserve::Master)) {
@@ -543,6 +533,36 @@ impl Snapshot {
         longest
     }
 
+    /// Apply the remaining handoff rules to a ready, unreserved ticket before
+    /// matching it to a machine or keeping a build slot free for it.
+    fn offerable_work(
+        &self,
+        conn: &Connection,
+        ticket: &Ticket,
+        now: Timestamp,
+    ) -> Result<Option<SavedWork>> {
+        if ticket.status != Status::Open
+            || ticket.assignee.is_some()
+            || (self.triage_busy && flaky_triage::is_batch(ticket))
+            || matches!(ticket.ticket_type, TicketType::Epic | TicketType::Milestone)
+        {
+            return Ok(None);
+        }
+        if self.requirements.is_regression(ticket.id.as_str())
+            && regressions::passing(conn, ticket)?.is_some()
+        {
+            return Ok(None);
+        }
+        let saved = allocation::saved_work(conn, ticket)?;
+        if self
+            .parked(conn, ticket, &self.group(&ticket.id), saved, now)?
+            .is_some()
+        {
+            return Ok(None);
+        }
+        Ok(Some(saved))
+    }
+
     /// The ready tickets nobody holds or has reserved that may be offered to some machine,
     /// leaving out epics and milestones, which are containers rather than work. Each carries
     /// its effective pins, which `ignite_core::dispatch` matches against the asking machine,
@@ -557,7 +577,6 @@ impl Snapshot {
     ) -> Result<Vec<ReadyTicket>> {
         let mut memo = HashMap::new();
         let mut ready = Vec::new();
-        let triage_busy = flaky_triage::slot_taken(conn, now)?;
         for id in &self.ready {
             if self.reserved.contains_key(id.as_str()) {
                 continue;
@@ -566,25 +585,9 @@ impl Snapshot {
                 continue;
             };
             pins::add_inherited_model_labels(conn, &mut ticket)?;
-            if ticket.status != Status::Open
-                || ticket.assignee.is_some()
-                || (triage_busy && flaky_triage::is_batch(&ticket))
-                || matches!(ticket.ticket_type, TicketType::Epic | TicketType::Milestone)
-            {
+            let Some(saved) = self.offerable_work(conn, &ticket, now)? else {
                 continue;
-            }
-            if self.requirements.is_regression(id.as_str())
-                && regressions::passing(conn, &ticket)?.is_some()
-            {
-                continue;
-            }
-            let saved = allocation::saved_work(conn, &ticket)?;
-            if self
-                .parked(conn, &ticket, &self.group(id), saved, now)?
-                .is_some()
-            {
-                continue;
-            }
+            };
             let mut pins = pins::effective(conn, &ticket, &self.heard, now)?;
             pins::free_finished_landing(&mut pins, saved, &self.landers);
             let text = format!("{}\n{}", ticket.body, ticket.acceptance);

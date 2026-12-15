@@ -1,12 +1,18 @@
+use ignite_core::config::{Candidate, Os};
 use ignite_core::dispatch_pressure::DispatchPressure;
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::tickets::{BatchRequest, Operation, TicketFields, TicketType};
-use ignite_store::hub;
-use rusqlite::Connection;
+use ignite_core::tipround::shared::Policy;
+use ignite_core::tipround::shared::train::{Phase, Pin, Record, Settings, TrainId, VERSION};
+use ignite_store::hub::{self, train::repairs};
+use rusqlite::{Connection, TransactionBehavior};
 use serde_json::json;
 
 use super::super::tests::{Parent, file_under};
-use super::{ask_with_cores, at, claim, claim_builds, classify, file, open, post, register, start};
+use super::{
+    ask_with_cores, at, claim, claim_builds, classify, file, free, open, post, register, release,
+    start,
+};
 
 fn create(conn: &mut Connection, fields: TicketFields, parent: Option<&str>) -> TicketId {
     let hub::batch::BatchOutcome::Applied(reply) = hub::batch::apply(
@@ -393,4 +399,263 @@ fn a_verification_blocker_needs_worker_room_and_memory() {
     ask["room"]["memory_pressed"] = json!(false);
     let (_, reply) = post(&mut conn, "/next", &ask, at(162.0));
     assert_eq!(reply["ticket"], follow_up.as_str(), "{reply}");
+}
+
+fn last_slot_queue(train: bool) -> (Connection, DispatchPressure) {
+    let mut conn = open();
+    register(&mut conn);
+    if train {
+        hub::candidate_round::publish(
+            &conn,
+            &Policy {
+                candidate: Candidate {
+                    enabled: true,
+                    canonical_hosts: [(Os::Macos, "jarvis".into())].into(),
+                    ..Candidate::default()
+                },
+                train_version: Some(VERSION),
+                train: Some(Settings {
+                    reference: "refs/builds/cut".into(),
+                    interval_hours: 6,
+                    defer_after_minutes: 120,
+                }),
+                ..Policy::default()
+            },
+        )
+        .unwrap();
+    }
+    let pressure = DispatchPressure {
+        build_slots: 6,
+        build_slots_free: 1,
+        ..DispatchPressure::default()
+    };
+    (conn, pressure)
+}
+
+fn build(conn: &mut Connection, title: &str, labels: &[&str]) -> TicketId {
+    let id = file(conn, &[(title, labels, &[])]).remove(0);
+    classify(conn, &id, 0.25, "Edit `app/src/main.rs`");
+    id
+}
+
+fn staging_regression(conn: &mut Connection) -> TicketId {
+    let id = build(conn, "Repair staging", &["regression"]);
+    conn.execute(
+        "INSERT INTO regressions (check_name, ticket, first_bad, last_good, state)
+         VALUES ('unit:one', ?1, 'bbbb', 'aaaa', 'open')",
+        [id.as_str()],
+    )
+    .unwrap();
+    id
+}
+
+fn assert_reserved(conn: &Connection, id: &TicketId, reply: &serde_json::Value) {
+    assert_eq!(reply["ticket"], id.as_str(), "{reply}");
+    assert!(
+        hub::tickets::comments(conn, id.as_str())
+            .unwrap()
+            .iter()
+            .any(|c| c
+                .text
+                .contains("Used the reserved stall build slot on jarvis"))
+    );
+}
+
+#[test]
+fn a_staffed_staging_regression_leaves_the_last_slot_free_until_release() {
+    let (mut conn, pressure) = last_slot_queue(true);
+    let repair = staging_regression(&mut conn);
+    let work = build(&mut conn, "Feature", &[]);
+    let mut remote = claim(repair.as_str(), "remote_a");
+    remote["machine"] = json!("m-2");
+    assert_eq!(post(&mut conn, "/claims", &remote, at(1.0)).0, 200);
+    let reply = report_and_ask(&mut conn, &pressure, 2.0, 6);
+    assert_eq!(reply["ticket"], work.as_str(), "{reply}");
+
+    // The local feature now occupies the last slot even before its worker claims it.
+    build(&mut conn, "Second feature", &[]);
+    let full = ask_with_cores(&mut conn, "local_b", &pressure, 2.5, Some(6.0));
+    assert!(
+        full["nothing"]
+            .as_str()
+            .unwrap()
+            .contains("no slot available"),
+        "{full}"
+    );
+
+    let mut give_back = release(repair.as_str(), "remote_a");
+    give_back["machine"] = json!("m-2");
+    assert_eq!(post(&mut conn, "/release", &give_back, at(3.0)).0, 200);
+    let mut next = free("m-3", &["remote_b"]);
+    next["pressure"] = json!(pressure);
+    let (_, reply) = post(&mut conn, "/next", &next, at(4.0));
+    assert_eq!(reply["ticket"], repair.as_str(), "{reply}");
+    assert_eq!(reply["master_blocker"], true);
+}
+
+#[test]
+fn a_staging_hold_releases_the_slot_only_in_train_mode() {
+    for train in [false, true] {
+        let (mut conn, pressure) = last_slot_queue(train);
+        let repair = staging_regression(&mut conn);
+        let work = build(&mut conn, "Feature", &[]);
+        assert_eq!(
+            post(
+                &mut conn,
+                "/claims",
+                &claim(repair.as_str(), "local_a"),
+                start()
+            )
+            .0,
+            200
+        );
+        let mut hold = release(repair.as_str(), "local_a");
+        hold["hold"] = json!({"until": at(900.0)});
+        assert_eq!(post(&mut conn, "/release", &hold, at(1.0)).0, 200);
+        let reply = report_and_ask(&mut conn, &pressure, 2.0, 6);
+        if train {
+            assert_eq!(reply["ticket"], work.as_str(), "{reply}");
+        } else {
+            assert!(
+                reply["nothing"]
+                    .as_str()
+                    .unwrap()
+                    .contains("1 slot reserved"),
+                "{reply}"
+            );
+        }
+        // The feature reservation has also expired. The regression still goes first.
+        let reply = report_and_ask(&mut conn, &pressure, 901.0, 6);
+        assert_reserved(&conn, &repair, &reply);
+    }
+}
+
+fn train_repair(conn: &mut Connection) -> TicketId {
+    let id = build(conn, "Repair the release", &[repairs::LABEL]);
+    let pin = Pin {
+        train: TrainId(1),
+        generation: 1,
+        head: "bbbb".parse().unwrap(),
+    };
+    let record = Record {
+        pin: pin.clone(),
+        expected_master: "aaaa".parse().unwrap(),
+        cutoff: start(),
+        cut: pin.head.clone(),
+        started_at: start(),
+        phase: Phase::Repairing,
+        blocked: None,
+        broken_build: None,
+        first_failure_at: Some(start()),
+        defer_at: Some(at(7200.0)),
+        escalate_at: at(21600.0),
+    };
+    let tx = conn
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .unwrap();
+    tx.execute(
+        "INSERT INTO train_records(id,record_json) VALUES (1,?1)",
+        [json!(record).to_string()],
+    )
+    .unwrap();
+    repairs::save(
+        &tx,
+        pin.train,
+        &id,
+        &repairs::Repair {
+            cause: repairs::Cause::Unattributed,
+            landing: None,
+            original_authors: std::collections::BTreeMap::new(),
+            evidence: vec![repairs::Sighting {
+                pin,
+                platform: Os::Macos,
+                result: Some(ignite_core::protocol::hub::ResultKey {
+                    check: "unit:release".parse().unwrap(),
+                    hash: "a".repeat(64).parse().unwrap(),
+                    platform: Some(Os::Macos),
+                }),
+                attribution: None,
+                infrastructure: None,
+            }],
+        },
+    )
+    .unwrap();
+    tx.commit().unwrap();
+    id
+}
+
+#[test]
+fn a_new_train_failure_takes_the_last_slot_only_while_it_needs_a_worker() {
+    let (mut conn, pressure) = last_slot_queue(true);
+    let work = build(&mut conn, "Feature", &[]);
+    let repair = train_repair(&mut conn);
+    let (_, offer) = post(&mut conn, "/next", &free("m-2", &["remote_a"]), at(1.0));
+    assert_eq!(offer["ticket"], repair.as_str(), "{offer}");
+    let reply = report_and_ask(&mut conn, &pressure, 2.0, 6);
+    assert_eq!(reply["ticket"], work.as_str(), "{reply}");
+
+    let after_expiry = hub::fleet::RESERVATION_SECONDS + 3.0;
+    let reply = report_and_ask(&mut conn, &pressure, after_expiry, 6);
+    assert_reserved(&conn, &repair, &reply);
+    assert_eq!(reply["master_blocker"], true);
+}
+
+#[test]
+fn a_new_incident_can_use_the_last_slot_despite_a_deferred_regression() {
+    let (mut conn, pressure) = last_slot_queue(true);
+    let repair = staging_regression(&mut conn);
+    conn.execute(
+        "UPDATE tickets SET defer_until=?1 WHERE id=?2",
+        [at(900.0).to_string(), repair.to_string()],
+    )
+    .unwrap();
+    build(&mut conn, "Feature", &[]);
+    let incident = build(&mut conn, "Restore service", &["incident"]);
+    let reply = report_and_ask(&mut conn, &pressure, 2.0, 6);
+    assert_reserved(&conn, &incident, &reply);
+}
+
+#[test]
+fn a_landings_freeze_still_reserves_for_its_recovery_worker() {
+    use ignite_core::protocol::emergency::{Emergency, EmergencyScope};
+
+    let (mut conn, pressure) = last_slot_queue(true);
+    build(&mut conn, "Feature", &[]);
+    let recovery = build(&mut conn, "Restore landings", &["justiciar"]);
+    hub::emergency::impose(
+        &conn,
+        &Emergency {
+            ticket: recovery.clone(),
+            machine: "hub".parse().unwrap(),
+            session: "ignite-upkeep".parse().unwrap(),
+            declared_at: start(),
+            renewed_at: start(),
+            scope: EmergencyScope::Landings,
+            allowed: Vec::new(),
+            until_master_holds: None,
+        },
+    )
+    .unwrap();
+    let reply = report_and_ask(&mut conn, &pressure, 2.0, 6);
+    assert_reserved(&conn, &recovery, &reply);
+}
+
+#[test]
+fn the_train_keeps_the_nightly_reserve_even_when_dispatch_cannot_offer_the_audit() {
+    let (mut conn, pressure) = last_slot_queue(true);
+    build(&mut conn, "Feature", &[]);
+    let audit = build(&mut conn, "Nightly audit", &["needs:person"]);
+    conn.execute(
+        "UPDATE tickets SET metadata=json_object('nightly_audit',1) WHERE id=?1",
+        [audit.as_str()],
+    )
+    .unwrap();
+    let reply = report_and_ask(&mut conn, &pressure, 2.0, 6);
+    assert!(
+        reply["nothing"]
+            .as_str()
+            .unwrap()
+            .contains("1 slot reserved"),
+        "{reply}"
+    );
 }

@@ -55,13 +55,16 @@ pub(in crate::routes::dispatch) fn candidate_for_chain(
         return Ok(None);
     };
     let mut snapshot = Snapshot::load(conn, now)?;
+    // A repair outside the lane can still need this machine's last build slot.
+    let landed = landed_files(conn)?;
+    let stall_reserve =
+        held::stall_reserve_for_machine(conn, machine.as_str(), &snapshot, &landed, now)?;
     if let Some(parent) = parent {
         snapshot
             .ready
             .retain(|id| id.parent().as_ref() == Some(parent));
     }
     let history = history(conn, machine.as_str())?;
-    let landed = landed_files(conn)?;
     let ready = snapshot.ready_tickets(conn, &history, &landed, now, None)?;
     // A room-based claim records its provider even if the daemon has not yet
     // reported the session. Older claims may still need the heartbeat's worker row.
@@ -84,13 +87,6 @@ pub(in crate::routes::dispatch) fn candidate_for_chain(
     if mix::continuation_blocked(conn, machine.as_str(), &app, next, now)? {
         return Ok(None);
     }
-    let stall_reserve = held::stall_reserve_for_machine(
-        conn,
-        machine.as_str(),
-        &snapshot.requirements,
-        &landed,
-        now,
-    )?;
     let capacity = capacity::read(
         conn,
         machine.as_str(),

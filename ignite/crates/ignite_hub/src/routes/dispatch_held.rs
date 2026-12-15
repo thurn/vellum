@@ -15,10 +15,10 @@ use ignite_core::protocol::tickets::{INCIDENT_LABEL, Status, Ticket};
 use ignite_core::shares::{Group, group_of, priority_band};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
-use ignite_store::hub::{capacity, emergency, fleet, provider_usage, tickets};
+use ignite_store::hub::{candidate_round, capacity, emergency, fleet, provider_usage, tickets};
 
 use super::super::releasing::{landing_freeze, landing_retry_blocked};
-use super::{Requirements, named_implementation_files, pins, resolved_files};
+use super::{Snapshot, named_implementation_files, pins, resolved_files};
 use crate::routes::checks::baseline::VERIFICATION_KEY;
 use crate::routes::dispatch::mix as dispatch_mix;
 use crate::upkeep::filing::BLOCKED_TIPS_KEY;
@@ -376,7 +376,7 @@ fn open_nightly_audit_ids(conn: &Connection, now: Timestamp) -> Result<Vec<Strin
         .collect::<rusqlite::Result<_>>()?)
 }
 
-impl super::Snapshot {
+impl Snapshot {
     pub(super) fn top_epic_p0(&self, group: &Group, allocation: Option<u32>) -> bool {
         priority_band(allocation) == 0
             && self.top_epic_weight.is_some_and(|top| {
@@ -432,12 +432,15 @@ pub(super) enum Reserve {
 /// back or an open nightly audit, so one build slot should be kept free on it.
 pub(super) fn stall_reserve_for(
     conn: &Connection,
-    requirements: &Requirements,
+    snapshot: &Snapshot,
     landed: &[String],
-    heard: &HashSet<String>,
     (name, os, families): (&str, Os, &[String]),
     now: Timestamp,
 ) -> Result<Option<Reserve>> {
+    // A staging failure retains its owner and queue priority while it is staffed
+    // or deferred. On a release train only a handoff the queue can offer needs
+    // another slot. Legacy promotion and nightly audits keep their own rules.
+    let train = candidate_round::train_enabled(conn)?;
     for (id, reason) in master_held_ids(conn, now)?
         .into_iter()
         .map(|id| (id, Reserve::Master))
@@ -450,17 +453,26 @@ pub(super) fn stall_reserve_for(
         let Some(ticket) = tickets::load(conn, &id)? else {
             continue;
         };
-        if incidents::parked(conn, &ticket, now)? {
+        if train && matches!(reason, Reserve::Master) {
+            if !snapshot.ready.contains(&ticket.id)
+                || snapshot.reserved.contains_key(&id)
+                || snapshot.offerable_work(conn, &ticket, now)?.is_none()
+            {
+                continue;
+            }
+        } else if incidents::parked(conn, &ticket, now)? {
             continue;
         }
-        let pins = pins::effective(conn, &ticket, heard, now)?;
+        let pins = pins::effective(conn, &ticket, &snapshot.heard, now)?;
         if !pins.admits_machine(name) || ticket.needs_os.is_some_and(|needed| needed != os) {
             continue;
         }
         let text = format!("{}\n{}", ticket.body, ticket.acceptance);
         let files = named_implementation_files(&text, landed);
         let resolved = resolved_files(&files, landed);
-        let required = requirements.for_ticket(&ticket, ticket.needs_os, &resolved);
+        let required = snapshot
+            .requirements
+            .for_ticket(&ticket, ticket.needs_os, &resolved);
         if families_fit(&required.families, os, families) {
             return Ok(Some(reason));
         }
@@ -473,23 +485,14 @@ pub(super) fn stall_reserve_for(
 pub(super) fn stall_reserve_for_machine(
     conn: &Connection,
     machine: &str,
-    requirements: &Requirements,
+    snapshot: &Snapshot,
     landed: &[String],
     now: Timestamp,
 ) -> Result<bool> {
     let Some((name, os, families)) = fleet::dispatch_capabilities(conn, machine)? else {
         return Ok(false);
     };
-    let heard = pins::heard_machines(conn, now)?;
-    Ok(stall_reserve_for(
-        conn,
-        requirements,
-        landed,
-        &heard,
-        (&name, os, &families),
-        now,
-    )?
-    .is_some())
+    Ok(stall_reserve_for(conn, snapshot, landed, (&name, os, &families), now)?.is_some())
 }
 
 /// What [`retry_reservation`] found among the idle workers' live reservations.

@@ -20,7 +20,6 @@ use ignite_core::time::Timestamp;
 use ignite_store::hub::{capacity, fleet, machine_speeds, placement_deferrals};
 use ignite_store::{Result, StoreError};
 
-use super::families::Requirements;
 use super::mix as dispatch_mix;
 use super::queue::{self, held};
 
@@ -151,7 +150,7 @@ impl<'a> Placement<'a> {
         ready: &ReadyTicket,
         provider: Option<&str>,
         now: Timestamp,
-        requirements: &Requirements,
+        snapshot: &queue::Snapshot,
     ) -> Result<Option<String>> {
         if held::holds_master(ready) {
             return self.fastest.defer(conn, ready, now, &self.deferred);
@@ -216,7 +215,7 @@ impl<'a> Placement<'a> {
                     .iter()
                     .find(|peer| peer.name == name)
                     .expect("placement selected a peer")
-                    .free_build_handoffs(conn, now, requirements)?
+                    .free_build_handoffs(conn, now, snapshot)?
                     > 0
             {
                 break best;
@@ -284,7 +283,7 @@ impl Peer {
         &self,
         conn: &Connection,
         now: Timestamp,
-        requirements: &Requirements,
+        snapshot: &queue::Snapshot,
     ) -> Result<u32> {
         if let Some(free) = self.free_build_handoffs.get() {
             return Ok(free);
@@ -300,7 +299,7 @@ impl Peer {
             now,
             &pressure,
             self.capacity.admit_cores,
-            requirements,
+            snapshot,
         )?;
         self.free_build_handoffs.set(Some(free));
         Ok(free)
