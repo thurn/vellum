@@ -1210,15 +1210,16 @@ file holds the R2 keys, the manifest signing key and the Developer ID identity
 | Command                  | What it does                                                                                                                                                                                                                                                                                                                            |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `just publish push`      | Builds the newest `origin/staging` in a reused tree under `$VELLUM_CACHE/publish/macos-arm64/`, signs the game library, uploads the files the bucket lacks and makes the public channel serve a manifest one serial above the last. Installed copies download it at their next poll. `--commit <sha>` pushes another commit instead.    |
-| `just publish installer` | Does the same, and also packs, notarizes and uploads the disk image, and points `installers/macos-arm64/latest.json` (which the download page reads) at it. Run it for the first install. A push refuses the first build of a new C interface major unless it is an installer, and that build goes to the new major's own channel file. |
+| `just publish installer` | Publishes the game update and offers the new host app to existing installs on the same C interface major. It also packs, notarizes and uploads the disk image, and points `installers/macos-arm64/latest.json` (which the download page reads) at it. The first build of a new C interface major requires this command and goes to that major's own channel file. |
 | `just publish status`    | Prints the commit and serial each platform's public channel serves. Add `--verify-key` to check the manifest signing key instead.                                                                                                                                                                                                       |
 | `just publish page`      | Uploads the download page in `data/site/` to the bucket root.                                                                                                                                                                                                                                                                           |
 | `just publish history`   | Prints `releases.json`, the list of every version published, which `releases.html` on the download site shows. Each push and installer adds its entry. `--rebuild` adds what the bucket still holds from before the list existed: each installer folder and each manifest a channel serves now.                                         |
 
-`just publish installer` also uploads the installed host's files and writes
-`installers/<platform>/host.json`, which each later push copies into its
-manifest as the `host` field and the files of group `host`, so installed copies
-can replace an outdated host (see [Replacing the host](#replacing-the-host)).
+The installer's signed seed manifest omits the host files because the host
+bundle contains the seed itself. The public manifest for the same release
+includes the host's hashes so existing installs can replace an outdated host
+(see [Replacing the host](#replacing-the-host)). The command also records that
+host in `installers/<platform>/host.json` for later pushes to keep offering it.
 The Linux packer refuses a host or library that needs a newer glibc than 2.31
 (`linux_cross.GLIBC`), because an installed host that cannot start cannot be
 repaired by an update. A `windows-x64` publish signs `vellum_game.dll` with

@@ -15,11 +15,12 @@ again (with `--commit`) undoes a bad push. After a macOS push, `canary` updates 
 install of the previous release to the new one through the bucket and fails the push, without
 rolling it back, when the install does not keep the new version.
 
-`installer` does the same, and also packs, signs and notarizes the macOS disk image, whose seed is
-that same manifest, uploads the installed host's files to `files/<sha256>` and lists them in
-`installers/<platform>/host.json`, which every later `push` copies into its manifest as the `host`
-field and the files of group `host`. It uploads the disk image to `installers/<platform>/<sha12>/<serial>/` and points
-`installers/<platform>/latest.json`, which the download page reads, at it. Both add the version to
+`installer` does the same, and also packs, signs and notarizes the macOS disk image. It packs
+a signed seed manifest for the initial launch, then uploads the host's files to `files/<sha256>`
+and offers them in the public manifest of the same release. It saves the offer in
+`installers/<platform>/host.json` for later pushes. It uploads the disk image to
+`installers/<platform>/<sha12>/<serial>/` and points `installers/<platform>/latest.json`, which
+the download page reads, at it. Both add the version to
 `releases.json`, which the releases page lists (`history`), and then upload the download site
 under `data/site/` of the checkout running the tools (`page`), so the pages never fall behind
 the `releases.json` format these tools write. A host refuses a library
@@ -382,13 +383,8 @@ def read_host(
     return release, listed
 
 
-def write_host(
-    store: Store,
-    platform: str,
-    release: manifest.HostRelease,
-    files: list[tuple[str, Path]],
-) -> list[FileEntry]:
-    """Uploads the host's files with `put_file` and writes `host.json`. Returns the entries."""
+def upload_host_files(store: Store, files: list[tuple[str, Path]]) -> list[FileEntry]:
+    """Uploads the host's files and returns their manifest entries."""
     listed = []
     for rel, path in files:
         data = path.read_bytes()
@@ -397,11 +393,18 @@ def write_host(
         )
         put_file(store, entry.sha256, data)
         listed.append(entry)
+    return listed
+
+
+def write_host(
+    store: Store, platform: str, release: manifest.HostRelease, files: list[FileEntry]
+) -> None:
+    """Records the installer host offer in `host.json` for later pushes."""
     record = {
         "serial": release.serial,
         "commit": release.commit,
         "interface": list(release.interface),
-        "files": [{"path": e.path, "sha256": e.sha256, "size": e.size} for e in listed],
+        "files": [{"path": e.path, "sha256": e.sha256, "size": e.size} for e in files],
     }
     store.put(
         host_key(platform),
@@ -409,7 +412,6 @@ def write_host(
         "application/json",
         LATEST_CACHE_CONTROL,
     )
-    return listed
 
 
 def publish(
@@ -469,14 +471,13 @@ def publish(
     # installed host still counts as newer than the release that install last accepted.
     serial = 1 + max((m.serial for m in served.values()), default=0)
     now = r.clock()
-    # The installer's own manifest is the seed packed inside the host, so it cannot list the
-    # host's files (their hashes include the seed). It names no host; every later push does.
+    built_at = format_time(now)
     recorded = None if installer else read_host(store, platform)
     host_release, host_entries = recorded if recorded else (None, [])
     m = manifest.build(
         serial=serial,
         sha=sha,
-        built_at=format_time(now),
+        built_at=built_at,
         platform=platform,
         interface=interface,
         save_format=save_format,
@@ -484,14 +485,12 @@ def publish(
         bad=[],
         host=host_release,
     )
-    body = manifest.to_bytes(m)
-    signature = signer.sign(body, f"{platform}.json", now)
-    r.step(f"manifest signed: {len(m.files)} files, serial {serial}")
-    packed = (
-        r.pack(sha, built, body, signature, identity, notary_profile)
-        if installer
-        else None
-    )
+    packed = None
+    if installer:
+        # The seed goes inside the host bundle, so the bundle's hashes depend on it.
+        seed = manifest.to_bytes(m)
+        seed_signature = signer.sign(seed, f"{platform}.json", now)
+        packed = r.pack(sha, built, seed, seed_signature, identity, notary_profile)
     if signing is not None:
         # Check the bytes that are about to be uploaded, not only those that were signed.
         try:
@@ -513,13 +512,24 @@ def publish(
     )
     r.step(f"uploaded {made} patches from serials {[b.serial for b in bases]}")
     if packed is not None:
-        host_files = write_host(
-            store,
-            platform,
-            manifest.HostRelease(serial, sha, interface),
-            r.host_files(packed),
+        host_release = manifest.HostRelease(serial, sha, interface)
+        host_files = upload_host_files(store, r.host_files(packed))
+        m = manifest.build(
+            serial=serial,
+            sha=sha,
+            built_at=built_at,
+            platform=platform,
+            interface=interface,
+            save_format=save_format,
+            files=listed + host_files,
+            bad=[],
+            host=host_release,
         )
+        write_host(store, platform, host_release, host_files)
         r.step(f"host recorded: {len(host_files)} files, serial {serial}")
+    body = manifest.to_bytes(m)
+    signature = signer.sign(body, f"{platform}.json", now)
+    r.step(f"manifest signed: {len(m.files)} files, serial {serial}")
     if have.missing(symbols_module.KEYS):
         r.step("symbols not uploaded: Sentry is not configured")
     else:
@@ -655,7 +665,10 @@ def command(args: argparse.Namespace, r: Release | None = None) -> int:
 def register(verbs: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     for verb, help_text in (
         ("push", "build staging and send it to every installed copy"),
-        ("installer", "push, and also upload a notarized macOS disk image"),
+        (
+            "installer",
+            "push the game and host updates and upload a notarized disk image",
+        ),
     ):
         v = verbs.add_parser(verb, help=help_text)
         v.add_argument(

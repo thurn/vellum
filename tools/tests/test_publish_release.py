@@ -227,7 +227,7 @@ def test_a_file_that_barely_compresses_gets_no_zstd_copy() -> None:
     assert list(store.objects) == [f"files/{digest}"]
 
 
-def test_an_installer_uploads_the_disk_image_and_points_latest_at_it(
+def test_an_installer_publishes_the_disk_image_and_offers_its_host(
     tmp_path: Path,
 ) -> None:
     store = MemoryStore()
@@ -241,16 +241,34 @@ def test_an_installer_uploads_the_disk_image_and_points_latest_at_it(
         "installer": f"installers/{MAC}/{SHA[:12]}/1/Vellum-{SHA[:12]}.dmg",
     }
     image = store.objects[latest["installer"]][0]
-    # The disk image's seed is the same signed manifest the channel serves.
-    assert image.startswith(b"dmg " + manifest.to_bytes(m))
+    assert m.host == manifest.HostRelease(1, SHA, (2, 5))
+    (host,) = [f for f in m.files if f.group == manifest.HOST_GROUP]
+    assert host.path == "host/Vellum.app/Contents/host"
+    assert (
+        hashlib.sha256(store.objects[f"files/{host.sha256}"][0]).hexdigest()
+        == host.sha256
+    )
+
+    # The seed has the same release serial and base files as the channel manifest.
+    seed = dataclasses.replace(
+        m, files=tuple(f for f in m.files if f != host), host=None
+    )
+    seed_body = manifest.to_bytes(seed)
+    prefix = b"dmg " + seed_body
+    assert image.startswith(prefix)
     assert image.endswith(b"profile")
-    assert manifest.current(store, "public", MAC, 2) == m
+    minisign.verify(KEY.public(), seed_body, image[len(prefix) : -len(b"profile")])
+
+    key = manifest.channel_key("public", MAC, 2)
+    body = store.objects[key][0]
+    minisign.verify(KEY.public(), body, store.objects[key + ".sig"][0])
+    assert manifest.parse(body) == m
 
 
 def test_a_later_push_carries_the_installers_host(tmp_path: Path) -> None:
     store = MemoryStore()
     installed = push(make_release(tmp_path), store, installer=True)
-    assert installed.host is None
+    assert installed.host == manifest.HostRelease(1, SHA, (2, 5))
 
     record = json.loads(store.objects[release.host_key(MAC)][0])
     digest = hashlib.sha256(b"signed host").hexdigest()
@@ -265,7 +283,7 @@ def test_a_later_push_carries_the_installers_host(tmp_path: Path) -> None:
     assert store.objects[f"files/{digest}"][0] == b"signed host"
 
     later = push(make_release(tmp_path, head=SHA_2), store)
-    assert later.host == manifest.HostRelease(1, SHA, (2, 5))
+    assert later.host == installed.host
     assert [(f.path, f.group) for f in later.files if f.group == "host"] == [
         ("host/Vellum.app/Contents/host", "host")
     ]
