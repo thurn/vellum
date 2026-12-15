@@ -13,10 +13,11 @@ use ignite_store::hub::tickets;
 use ignite_store::{Result, StoreError};
 
 use super::{
-    AUTO_CLOSED_KEY, Author, CLEARED_SINCE_KEY, FILERS_KEY, Filing, PENDING_EXPLORATION_LIMIT,
-    RETURNS_KEY, SIGHTINGS_KEY, SIGNATURE_KEY, STATUS_BEFORE_KEY, UPKEEP, new_blocked_tips,
-    new_wait_scope, sighting_meta, strings,
+    AUTO_CLOSED_KEY, Author, BLOCKED_TIPS_KEY, CHECKS_KEY, CLEARED_SINCE_KEY, FILERS_KEY, Filing,
+    PENDING_EXPLORATION_LIMIT, RETURNS_KEY, SIGHTINGS_KEY, SIGNATURE_KEY, STATUS_BEFORE_KEY,
+    UPKEEP, new_blocked_tips, new_wait_scope, sighting_meta, strings,
 };
+use crate::upkeep::clearing::{CLEAR_DEFERRED_KEY, NOTED_KEY};
 use crate::upkeep::clearing_kinds::{BUILD_FAILED_CATEGORY, settle_until};
 
 /// A ticket a report may land on, with the sightings it already holds.
@@ -250,6 +251,43 @@ pub(super) fn reopen(
          Ignite reopened it."
     };
     let mut meta = sighting_meta(ticket, filing, author, now);
+    // A reopened ticket tracks the new occurrence's held checks and blocked tips rather than
+    // carrying over cached checks or already-verified tips from the closed occurrence.
+    let mut unset_meta = vec![
+        AUTO_CLOSED_KEY.to_owned(),
+        STATUS_BEFORE_KEY.to_owned(),
+        CLEARED_SINCE_KEY.to_owned(),
+        NOTED_KEY.to_owned(),
+        CLEAR_DEFERRED_KEY.to_owned(),
+    ];
+    let checks = filing
+        .fields
+        .metadata
+        .as_ref()
+        .map(|fields_meta| strings(fields_meta, CHECKS_KEY))
+        .unwrap_or_default();
+    if checks.is_empty() {
+        meta.remove(CHECKS_KEY);
+        if ticket.metadata.contains_key(CHECKS_KEY) {
+            unset_meta.push(CHECKS_KEY.to_owned());
+        }
+    } else {
+        meta.insert(CHECKS_KEY.to_owned(), Value::from(checks));
+    }
+    let blocked_tips = filing
+        .fields
+        .metadata
+        .as_ref()
+        .map(|fields_meta| strings(fields_meta, BLOCKED_TIPS_KEY))
+        .unwrap_or_default();
+    if blocked_tips.is_empty() {
+        meta.remove(BLOCKED_TIPS_KEY);
+        if ticket.metadata.contains_key(BLOCKED_TIPS_KEY) {
+            unset_meta.push(BLOCKED_TIPS_KEY.to_owned());
+        }
+    } else {
+        meta.insert(BLOCKED_TIPS_KEY.to_owned(), Value::from(blocked_tips));
+    }
     // A returning build failure can clear on the next tip again.
     let defer_until = if filing.signature.category == BUILD_FAILED_CATEGORY {
         settle_until(filing, &mut meta, now).map(Some)
@@ -296,11 +334,7 @@ pub(super) fn reopen(
             add_labels,
             remove_labels,
             set_meta: meta,
-            unset_meta: vec![
-                AUTO_CLOSED_KEY.to_owned(),
-                STATUS_BEFORE_KEY.to_owned(),
-                CLEARED_SINCE_KEY.to_owned(),
-            ],
+            unset_meta,
         },
         Operation::Comment {
             id: ticket.id.clone(),

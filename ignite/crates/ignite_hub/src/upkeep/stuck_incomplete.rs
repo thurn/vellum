@@ -29,7 +29,11 @@
 //! Build failures have the same problem. Workers took tickets after a later landing fixed the
 //! build, a clean tree built successfully, or the family listed again. New and reopened build
 //! tickets give upkeep an hour to see a new result, listing, or verified tip before workers
-//! can claim them. Other incomplete causes can be worked as soon as their tickets are open.
+//! can claim them. Reopening a closed ticket replaces its held checks and blocked tips with
+//! those of the new sighting so stale cached checks from an earlier occurrence cannot keep the
+//! reopened ticket from clearing, and automated comments or routing edits from worker or vizier
+//! sessions do not block upkeep from closing an unclaimed ticket once the build recovers. Other
+//! incomplete causes can be worked as soon as their tickets are open.
 //!
 //! A check of a machine-relative family that is listed without a calibration digest is
 //! refused (`NO_CALIBRATION_DIGEST`). An older daemon reported that refusal as an invalid manifest

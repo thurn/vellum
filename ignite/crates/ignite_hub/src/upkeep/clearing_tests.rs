@@ -18,7 +18,7 @@ use ignite_core::protocol::tickets::{
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::TipRound;
 use ignite_core::traits::Clock;
-use ignite_store::hub::batch;
+use ignite_store::hub::batch::{self, BatchOutcome};
 use ignite_store::hub::{self, edges, fleet, listings, results, tickets, tip_rounds, tips};
 
 use super::clearing::{CLOSE_PREFIX, HOLD_SECONDS, RETURNED_HOLD_SECONDS};
@@ -972,4 +972,70 @@ fn a_priority_0_report_and_a_regression_get_no_settle_window() {
         .unwrap()
         .ticket;
     assert_eq!(ticket(&conn, &id).defer_until, None);
+}
+
+#[test]
+fn automated_edits_and_comments_do_not_block_auto_closing_when_a_build_recovers() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    let report = IncompleteReport {
+        check: CheckName::new("rust:listing").unwrap(),
+        checks: vec![CheckName::new("rust:listing").unwrap()],
+        count: 1,
+        commit: Commit::new("aaaa1111").unwrap(),
+        machine: MachineId::new("m-1").unwrap(),
+        host: "one".to_owned(),
+        platform: None,
+        reason: IncompleteReason::BuildFailed,
+        product: Some("rust-tests".to_owned()),
+        attempts: 1,
+        output: "The build of rust-tests failed, so rust could not be listed.".to_owned(),
+        holds_tip: true,
+    };
+    let id = super::stuck::incomplete(&mut conn, UPKEEP, &report, clock.now())
+        .unwrap()
+        .ticket;
+
+    // A vizier session edits labels and comments, another worker comments that a fix landed,
+    // and dispatch notes slot usage; none of those should prevent auto-close once the build clears.
+    for (actor, ops) in [
+        (
+            "cli-codex-7fc7e3c1",
+            vec![
+                labels(&id, &[], &["machine:one"]),
+                Operation::Comment {
+                    id: id.clone(),
+                    text: "Removed stale machine pin.".to_owned(),
+                },
+            ],
+        ),
+        (
+            "cli-claude-028ef0ff",
+            vec![Operation::Comment {
+                id: id.clone(),
+                text: "Fixed on staging in e6c66f5.".to_owned(),
+            }],
+        ),
+        (
+            "ignite-dispatch",
+            vec![Operation::Comment {
+                id: id.clone(),
+                text: "Used reserved stall build slot.".to_owned(),
+            }],
+        ),
+    ] {
+        let request = BatchRequest {
+            preconditions: Vec::new(),
+            ops,
+        };
+        assert!(matches!(
+            batch::apply(&mut conn, &request, actor, "m-1", clock.now()).unwrap(),
+            BatchOutcome::Applied(_)
+        ));
+    }
+
+    clock.advance(600.0);
+    listings::put(&conn, "rust", "h1", "[]", "m-1", &clock.now().to_string()).unwrap();
+    assert_eq!(passes(&mut conn, &mut upkeep, &clock, 600.0), vec![id]);
 }

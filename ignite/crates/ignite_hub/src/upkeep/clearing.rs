@@ -9,8 +9,9 @@
 //! check results instead and are settled by [`regressions::settle`].
 //!
 //! - A ticket in progress gets a comment when its fault first clears.
-//! - A ticket that anyone but its filers commented on, edited or claimed is left alone.
-//!   A release from pending approval does not count.
+//! - A ticket that a person commented on or edited is left alone. A release from pending
+//!   approval does not count, and automated actors (filers, upkeep, dispatch, and worker or
+//!   vizier sessions) do not block auto-closing once the ticket is unclaimed and its fault clears.
 //! - A new ticket still in its settle window ([`filing::SETTLE_SECONDS`] after filing, while
 //!   `defer_until` keeps workers from claiming it) closes as soon as its fault clears.
 //! - Otherwise the fault must stay clear for [`HOLD_SECONDS`], or [`RETURNED_HOLD_SECONDS`]
@@ -125,31 +126,42 @@ fn watched(conn: &Connection) -> Result<Vec<String>> {
     Ok(ids)
 }
 
-/// Whether anyone but the ticket's filers and upkeep commented on, edited or claimed it. A
-/// release, which only moves it from `pending_approval` to `open`, does not count. For a ticket
-/// reopened by a filer or upkeep, only comments and history after the latest such reopen count.
+/// Whether a person commented on or edited the ticket. A release, which only moves it from
+/// `pending_approval` to `open`, does not count. Automated actors (the ticket's filers, upkeep,
+/// dispatch, and `cli-`/`cloud-` worker or vizier sessions) do not count either: a vizier
+/// adjusting a label or another worker noting a fix on staging must not keep an unclaimed ticket
+/// open after its fault clears. For a ticket reopened by a filer or upkeep, only comments and
+/// history after the latest such reopen count.
 pub(crate) fn touched(conn: &Connection, ticket: &Ticket) -> Result<bool> {
-    let mut automatic: BTreeSet<String> =
+    let mut reopeners: BTreeSet<String> =
         strings(&ticket.metadata, FILERS_KEY).into_iter().collect();
-    if automatic.is_empty() {
-        automatic.insert(ticket.created_by.clone());
+    if reopeners.is_empty() {
+        reopeners.insert(ticket.created_by.clone());
     }
-    automatic.insert(UPKEEP.actor.to_owned());
+    reopeners.insert(UPKEEP.actor.to_owned());
     let history = tickets::history(conn, ticket.id.as_str())?;
     let reopened = history
         .iter()
-        .rfind(|row| automatic.contains(&row.actor) && is_reopen(&row.change));
+        .rfind(|row| reopeners.contains(&row.actor) && is_reopen(&row.change));
     let commented = tickets::comments(conn, ticket.id.as_str())?
         .iter()
         .filter(|comment| reopened.is_none_or(|row| comment.at >= row.at))
-        .any(|comment| !automatic.contains(&comment.author));
+        .any(|comment| !is_automated(&comment.author, &reopeners));
     if commented {
         return Ok(true);
     }
     Ok(history
         .iter()
         .filter(|row| reopened.is_none_or(|reopen| row.seq > reopen.seq))
-        .any(|row| !automatic.contains(&row.actor) && !is_release(&row.change)))
+        .any(|row| !is_automated(&row.actor, &reopeners) && !is_release(&row.change)))
+}
+
+/// Whether `actor` is an automated participant rather than a person.
+fn is_automated(actor: &str, reopeners: &BTreeSet<String>) -> bool {
+    reopeners.contains(actor)
+        || actor == "ignite-dispatch"
+        || actor.starts_with("cli-")
+        || actor.starts_with("cloud-")
 }
 
 /// Whether a history row's change reopened a closed ticket.
@@ -226,9 +238,15 @@ fn act(conn: &mut Connection, ticket: &Ticket, verdict: Verdict, now: Timestamp)
                     // worker starts on a fault already seen to have cleared, even when its first
                     // wait has already run out.
                     let closes = now.plus_seconds(hold);
-                    let extend = ticket.defer_until.filter(|until| *until < closes);
-                    if let Some(until) = extend {
-                        let before = (until > now).then(|| until.to_string());
+                    let extend = match ticket.defer_until {
+                        Some(until) if until < closes => Some(Some(until)),
+                        None if ticket.metadata.contains_key(SETTLE_UNTIL_KEY) => Some(None),
+                        _ => None,
+                    };
+                    if let Some(previous) = extend {
+                        let before = previous
+                            .filter(|until| *until > now)
+                            .map(|until| until.to_string());
                         set.insert(CLEAR_DEFERRED_KEY, json!(before));
                     }
                     let mut ops = vec![meta(&id, set, &[])];

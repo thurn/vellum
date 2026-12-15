@@ -16,7 +16,9 @@ use ignite_store::hub::{self, fleet, tickets};
 use super::super::clearing_kinds::BUILD_FAILED_CATEGORY;
 use super::super::signature::Signature;
 use super::super::tests::{apply, comment_count, start, ticket};
-use super::{Author, Change, Filed, Filing, REOPEN_SECONDS, UPKEEP, file};
+use super::{
+    Author, BLOCKED_TIPS_KEY, CHECKS_KEY, Change, Filed, Filing, REOPEN_SECONDS, UPKEEP, file,
+};
 
 fn report(evidence: &str) -> Filing {
     Filing {
@@ -335,4 +337,76 @@ fn reopening_preserves_manual_routing_decisions_and_host_specific_pins() {
         host_reopened.labels
     );
     assert_eq!(host_reopened.needs_os, Some(Os::Macos));
+}
+
+#[test]
+fn reopening_replaces_stale_checks_and_blocked_tips_from_previous_occurrence() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let first_filing = Filing {
+        signature: Signature::of_subject("engine-bins", BUILD_FAILED_CATEGORY),
+        evidence: "commit-1@m-1".to_owned(),
+        fields: TicketFields {
+            title: Some("Build fails: engine-bins".to_owned()),
+            body: Some("First build failure.".to_owned()),
+            ticket_type: Some(TicketType::Bug),
+            labels: Some(vec!["incomplete".to_owned(), "check:card-text".to_owned()]),
+            metadata: Some(BTreeMap::from([(
+                CHECKS_KEY.to_owned(),
+                serde_json::json!(["card-text:a", "recording-references:corpus"]),
+            )])),
+            ..TicketFields::default()
+        },
+        deps: Vec::new(),
+        released: false,
+        person: false,
+        any_machine: true,
+    }
+    .holding_tip("commit-1");
+    let first = file(&mut conn, UPKEEP, &first_filing, clock.now()).unwrap();
+    worker_closes(&mut conn, &first.ticket, clock.now());
+
+    // A later occurrence for the same product holds back only `oracle:listing` on `commit-2`.
+    // Stale checks and tips from the closed occurrence must not remain on the reopened ticket.
+    clock.advance(3_600.0);
+    let second_filing = Filing {
+        signature: Signature::of_subject("engine-bins", BUILD_FAILED_CATEGORY),
+        evidence: "commit-2@m-2".to_owned(),
+        fields: TicketFields {
+            title: Some("Build fails: engine-bins".to_owned()),
+            body: Some("Second build failure.".to_owned()),
+            ticket_type: Some(TicketType::Bug),
+            labels: Some(vec!["incomplete".to_owned(), "check:oracle".to_owned()]),
+            metadata: Some(BTreeMap::from([(
+                CHECKS_KEY.to_owned(),
+                serde_json::json!(["oracle:listing"]),
+            )])),
+            ..TicketFields::default()
+        },
+        deps: Vec::new(),
+        released: false,
+        person: false,
+        any_machine: true,
+    }
+    .holding_tip("commit-2");
+    let back = file(&mut conn, UPKEEP, &second_filing, clock.now()).unwrap();
+    assert_eq!(back.change, Change::Reopened);
+
+    let reopened = ticket(&conn, &first.ticket);
+    assert_eq!(
+        reopened.metadata.get(CHECKS_KEY),
+        Some(&serde_json::json!(["oracle:listing"]))
+    );
+    assert_eq!(
+        reopened.metadata.get(BLOCKED_TIPS_KEY),
+        Some(&serde_json::json!(["commit-2"]))
+    );
+
+    // Once `oracle` lists again, upkeep clears and closes the reopened ticket without waiting
+    // on the cached checks from the earlier closed occurrence.
+    clock.advance(600.0);
+    ignite_store::hub::listings::put(&conn, "oracle", "h1", "[]", "m-2", &clock.now().to_string())
+        .unwrap();
+    let closed = super::super::clearing::close_cleared(&mut conn, clock.now()).unwrap();
+    assert_eq!(closed, vec![first.ticket]);
 }
