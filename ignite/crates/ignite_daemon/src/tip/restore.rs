@@ -14,6 +14,7 @@ impl TipSet {
         &mut self,
         ctx: &Context,
         tip: &Commit,
+        verifier: &super::TipVerifier,
     ) -> Result<BTreeMap<CheckName, BuildRepair>> {
         let checks: Vec<_> = self
             .off
@@ -24,9 +25,8 @@ impl TipSet {
         if checks.is_empty() || ctx.config.effective_candidate().is_none() {
             return Ok(BTreeMap::new());
         }
-        let repairs = ctx
-            .hub
-            .candidate_round(&Command::OffBuilds { checks })?
+        let repairs = verifier
+            .verifier_command(ctx, Command::OffBuilds { checks })?
             .builds;
         for repair in repairs.values() {
             if !ctx.git.is_ancestor(&repair.landed, tip)? {

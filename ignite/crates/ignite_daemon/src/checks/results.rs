@@ -34,14 +34,36 @@ impl CheckRun {
         }
     }
 
+    pub(super) fn finish_cached(
+        &mut self,
+        keyed: &Keyed,
+        family: &Family,
+        train: bool,
+        class: Class,
+        hit: ignite_core::protocol::hub::CachedResult,
+    ) {
+        self.from_cache += 1;
+        let failure = (hit.outcome == Outcome::Fail).then(|| Failure {
+            check: keyed.listed.check.clone(),
+            outcome: Outcome::Fail,
+            at: None,
+            message: Some(crate::cache::FAILED_BEFORE.to_owned()),
+            output: hit.output,
+            reason: None,
+        });
+        self.note_key(&keyed.key, hit.outcome, class);
+        self.finish_keyed(keyed, family, train, hit.outcome, failure);
+    }
+
     pub(super) fn finish_keyed(
         &mut self,
         keyed: &Keyed,
         family: &Family,
+        train: bool,
         outcome: Outcome,
         failure: Option<Failure>,
     ) {
-        if family.builds || family.machine_relative {
+        if train || family.builds || family.machine_relative {
             self.input_hashes
                 .insert(keyed.key.check.clone(), keyed.key.hash.clone());
         }

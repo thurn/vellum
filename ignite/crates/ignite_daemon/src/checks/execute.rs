@@ -55,36 +55,25 @@ impl Checks {
         let Some(family) = self.settings.manifest.families.get(name).map(|d| &d.family) else {
             return;
         };
+        let train = options.class == Class::Tip && ctx.config.effective_train().is_some();
         let mut pending: Vec<Keyed> = Vec::new();
         let listed = items.len();
         // The tree's commit, read once and only when a hit needs it.
         let mut head: Option<Option<Commit>> = None;
         for (keyed, hit) in items {
-            match hit {
-                // A failure from another machine is not trusted to block: the check runs here,
-                // and a pass, once stored, replaces it and makes the hub file a ticket for
-                // that machine.
-                Some(hit) if hit.outcome == Outcome::Fail && hit.machine != ctx.machine => {
-                    pending.push(keyed);
-                }
+            // A failure from another machine needs local confirmation.
+            match hit.filter(|hit| {
+                (!train || hit.key == keyed.key)
+                    && (hit.outcome != Outcome::Fail || hit.machine == ctx.machine)
+            }) {
                 Some(hit) => {
-                    run.from_cache += 1;
                     if let Some(sink) = self.hits.get()
                         && let Some(commit) =
                             head.get_or_insert_with(|| ignite_git::refs::head(&tree.path).ok())
                     {
                         sink.hit(&hit, commit);
                     }
-                    let failure = (hit.outcome == Outcome::Fail).then(|| Failure {
-                        check: keyed.listed.check.clone(),
-                        outcome: Outcome::Fail,
-                        at: None,
-                        message: Some(crate::cache::FAILED_BEFORE.to_owned()),
-                        output: hit.output.clone(),
-                        reason: None,
-                    });
-                    run.note_key(&keyed.key, hit.outcome, options.class);
-                    run.finish_keyed(&keyed, family, hit.outcome, failure);
+                    run.finish_cached(&keyed, family, train, options.class, hit);
                 }
                 None => pending.push(keyed),
             }
@@ -151,7 +140,7 @@ impl Checks {
                         reason: Some(IncompleteReason::BuildFailed),
                         ..incomplete(&keyed.listed.check, &error)
                     };
-                    run.finish_keyed(keyed, family, Outcome::Incomplete, Some(failure));
+                    run.finish_keyed(keyed, family, train, Outcome::Incomplete, Some(failure));
                 }
                 return;
             }
@@ -422,6 +411,7 @@ impl Checks {
         run: &mut CheckRun,
     ) {
         let class = options.class;
+        let train = class == Class::Tip && ctx.config.effective_train().is_some();
         let mut stored = Vec::new();
         let mut flaky = Vec::new();
         // A run that recorded what a test opened gives the test the hash its new list says.
@@ -498,11 +488,11 @@ impl Checks {
                 }
                 Outcome::Incomplete => {}
             }
-            if family.builds && (inputs_moved || unkeyed.contains(&keyed.listed.check)) {
-                // The verdict cannot satisfy a build listing unless it verifies that hash.
+            if (train || family.builds) && (inputs_moved || unkeyed.contains(&keyed.listed.check)) {
+                // A train or build verdict must verify the listed input hash.
                 run.finish(&keyed.listed.check, outcome, failure);
             } else {
-                run.finish_keyed(&keyed, family, outcome, failure);
+                run.finish_keyed(&keyed, family, train, outcome, failure);
             }
         }
         if let Some(pending) = &tree.pending {

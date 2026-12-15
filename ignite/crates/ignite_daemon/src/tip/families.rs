@@ -105,6 +105,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 /// What the verifier knows about a family's checks when it runs them.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum RunPhase {
+    Train,
     Build,
     BeforeMaster,
     AfterMaster,
@@ -303,6 +304,9 @@ impl Round<'_> {
             || lock(&self.ended).is_some()
         {
             return true;
+        }
+        if self.phase == RunPhase::Train {
+            return false;
         }
         let ended = if self.phase == RunPhase::Owed && !self.owed_cap_reached() {
             None
@@ -505,6 +509,11 @@ impl Round<'_> {
     /// it, and the checks are recorded in `elsewhere`. A hub that cannot answer leaves the
     /// family to run.
     fn lookup(&self, family: &str, batches: &[(u32, Vec<CheckName>)]) -> Lookup {
+        // Only one canonical host owns each train key. Its generation's
+        // evidence and the exact lookup during planning decide what remains.
+        if self.phase == RunPhase::Train {
+            return Lookup::Unknown;
+        }
         let ask = TipUnclaimed {
             commit: self.tip.clone(),
             family: self.claim_name(family),

@@ -1,0 +1,212 @@
+use super::*;
+use crate::checks::Scoring;
+
+fn setup(shares: bool) -> Fleet {
+    let mut fleet = Fleet::new();
+    for ctx in [&mut fleet.linux, &mut fleet.windows] {
+        ctx.config.candidate.platform_shares = true;
+        ctx.config.gate.zero_extra_builds = shares;
+        ctx.config.gate.family_shares = shares;
+        ctx.config.tip.seconds = 0.01;
+    }
+    let mut policy = Policy::from_config(&fleet.linux.config);
+    policy.rotation.insert("unit".into());
+    candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
+    assert_eq!(
+        fleet.local().next_target(&fleet.linux).unwrap(),
+        Some(commit(CUT))
+    );
+    fleet
+}
+
+fn priced(check: &TipCheck, seconds: f64) -> ignite_core::gate::GateCheck {
+    let mut score = budget::scored(check.check.as_str(), 0);
+    score.share = Some(ignite_core::score::shares::Share {
+        value: 1.0,
+        seconds,
+        limit: 1.0,
+    });
+    score
+}
+
+#[test]
+fn two_exhausted_slices_resume_exact_passes_across_restarts_before_both_hosts_finish() {
+    for shares in [false, true] {
+        let fleet = setup(shares);
+        let world = &fleet.world;
+        let db = &fleet.db;
+        let pin = fleet.active().pin;
+        let tip = &pin.head;
+        let mut checks = vec![check("a", 'a'), check("b", 'b'), check("c", 'c')];
+        checks[0].reuse = false;
+        checks[0].kind = TipCheckKind::Build;
+        let mut peer = check("peer", 'd');
+        peer.key.platform = Some(Os::Windows);
+        checks.push(peer);
+        world.store(&check("b", 'f').key, Outcome::Pass, "m-1");
+        *world.work.scoring.lock().unwrap() = Some(Scoring {
+            checks: checks
+                .iter()
+                .zip([25., 25., 90., 1.])
+                .map(|(c, s)| priced(c, s))
+                .collect(),
+            areas: vec![],
+        });
+        world.work.set_checks(tip, checks.clone());
+        for done in 1..=3 {
+            let outcome = fleet.local().verify(&fleet.linux, tip).unwrap();
+            if done < 3 {
+                assert!(matches!(outcome, TipOutcome::Waiting { .. }));
+            } else {
+                assert_eq!(outcome, TipOutcome::TrainChecked);
+            }
+            let conn = db.lock().unwrap();
+            let local = journal::evidence(&conn, &pin).unwrap().pop().unwrap();
+            assert_eq!(local.required.len(), 3);
+            assert_eq!(local.passed.len(), done);
+            assert_eq!(
+                journal::status(&conn).unwrap().active.unwrap().phase,
+                Phase::Verifying
+            );
+        }
+        assert_eq!(
+            fleet.peer().verify(&fleet.windows, tip).unwrap(),
+            TipOutcome::TrainChecked
+        );
+        let ran: Vec<_> = world
+            .work
+            .runs()
+            .into_iter()
+            .flat_map(|run| run.2)
+            .collect();
+        assert_eq!(
+            ran,
+            checks.iter().map(|c| c.check.clone()).collect::<Vec<_>>()
+        );
+        let conn = db.lock().unwrap();
+        assert_eq!(
+            journal::status(&conn).unwrap().active.unwrap().phase,
+            Phase::Promoting
+        );
+        assert_eq!(journal::evidence(&conn, &pin).unwrap().len(), 2);
+        assert_eq!(world.master(), commit("aaaa000"));
+    }
+}
+
+#[test]
+fn a_missing_listing_or_stale_key_cannot_finish_the_generation() {
+    let fleet = setup(true);
+    let world = &fleet.world;
+    let db = &fleet.db;
+    let pin = fleet.active().pin;
+    let tip = &pin.head;
+    let mut first = check("first", 'a');
+    first.reuse = false;
+    world.work.set_checks(tip, vec![first.clone()]);
+    world.work.unlisted.lock().unwrap().insert(
+        tip.clone(),
+        vec![Unlisted {
+            name: name("other:listing"),
+            family: "other".into(),
+            platforms: vec![Os::Linux],
+            reportable: true,
+            message: "unavailable".into(),
+        }],
+    );
+    let local = || fleet.local().verify(&fleet.linux, tip);
+    assert!(matches!(local().unwrap(), TipOutcome::Waiting { .. }));
+    assert!(!journal::evidence(&db.lock().unwrap(), &pin).unwrap()[0].listing_complete);
+    world.work.unlisted.lock().unwrap().clear();
+    world.work.set_checks(tip, vec![check("first", 'b')]);
+    assert!(local().is_err());
+    world.work.set_checks(tip, vec![first]);
+    assert_eq!(local().unwrap(), TipOutcome::TrainChecked);
+    assert_eq!(world.work.runs().len(), 1);
+    candidate_round::accept_catches(&db.lock().unwrap(), tip, &[name("unit:missing")]).unwrap();
+    let current = fleet.active();
+    assert_ne!(current.pin, pin);
+    assert!(
+        journal::evidence(&db.lock().unwrap(), &current.pin)
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(
+        fleet.peer().verify(&fleet.windows, tip).unwrap(),
+        TipOutcome::TrainChecked
+    );
+    assert!(local().is_err());
+    assert_eq!(fleet.active().phase, Phase::Verifying);
+}
+
+#[test]
+fn a_failure_does_not_stop_an_independent_family_and_incomplete_work_retries() {
+    let fleet = setup(true);
+    let world = &fleet.world;
+    let db = &fleet.db;
+    let pin = fleet.active().pin;
+    let tip = &pin.head;
+    let bad = check("bad", 'b');
+    let mut later = check("later", 'c');
+    later.family = "zeta".into();
+    later.check = name("zeta:later");
+    later.key.check.clone_from(&later.check);
+    world.work.set_checks(tip, vec![bad.clone(), later.clone()]);
+    world.work.set_outcome(tip, &bad.check, Outcome::Fail);
+    world
+        .work
+        .set_outcome(tip, &later.check, Outcome::Incomplete);
+    assert!(matches!(
+        fleet.local().verify(&fleet.linux, tip).unwrap(),
+        TipOutcome::Waiting { .. }
+    ));
+    let partial = journal::evidence(&db.lock().unwrap(), &pin)
+        .unwrap()
+        .pop()
+        .unwrap();
+    assert_eq!(partial.failed, [bad.key]);
+    assert!(partial.passed.is_empty());
+    world.work.set_outcome(tip, &later.check, Outcome::Pass);
+    assert!(matches!(
+        fleet.local().verify(&fleet.linux, tip).unwrap(),
+        TipOutcome::Failed { .. }
+    ));
+    assert_eq!(
+        fleet.peer().verify(&fleet.windows, tip).unwrap(),
+        TipOutcome::TrainChecked
+    );
+    assert_eq!(fleet.active().phase, Phase::Repairing);
+    let ran: Vec<_> = world
+        .work
+        .runs()
+        .into_iter()
+        .flat_map(|run| run.2)
+        .collect();
+    assert_eq!(ran, [bad.check, later.check.clone(), later.check]);
+}
+
+#[test]
+fn an_ordinary_run_with_different_inputs_does_not_supply_the_listed_pass() {
+    let fleet = setup(true);
+    let world = &fleet.world;
+    let db = &fleet.db;
+    let pin = fleet.active().pin;
+    let original = check("changes", 'a');
+    world.work.set_checks(&pin.head, vec![original.clone()]);
+    let work = world.work.clone();
+    let tip = pin.head.clone();
+    world.work.on_run.lock().unwrap().insert(
+        tip.clone(),
+        Arc::new(move || {
+            work.set_checks(&tip, vec![check("changes", 'b')]);
+        }),
+    );
+    let result = fleet.local().verify(&fleet.linux, &pin.head).unwrap();
+    assert!(matches!(result, TipOutcome::Waiting { .. }));
+    let evidence = journal::evidence(&db.lock().unwrap(), &pin)
+        .unwrap()
+        .pop()
+        .unwrap();
+    assert_eq!(evidence.required, [original.key]);
+    assert!(evidence.passed.is_empty());
+    assert!(evidence.failed.is_empty());
+}

@@ -67,6 +67,21 @@ impl State {
         Ok(())
     }
 
+    /// A train verifier starts another slice on the same head. Charge the old
+    /// slice before clearing just this host, even if its process died without
+    /// finishing. A peer may still be building under its original reservation.
+    pub(super) fn settle_slice(&mut self, platform: Os) {
+        self.settle_costs(platform);
+        self.reserved.remove(&platform);
+        self.reserved_by.remove(&platform);
+        self.estimated_by.remove(&platform);
+        self.measured_by.remove(&platform);
+        self.measured_checks_by.remove(&platform);
+        self.measured_cpu_s = self.measured_by.values().sum();
+        self.status.reserved_cpu_s = self.reserved_by.values().sum();
+        self.status.blocked = None;
+    }
+
     /// The CPU seconds `platform` may reserve on this pin: the whole allowance unless
     /// `platform_shares` is set and more than one available host verifies the candidate.
     pub(super) fn share(&self, platform: Os, unavailable: &BTreeSet<Os>) -> f64 {
@@ -167,7 +182,13 @@ impl State {
                 let available = (limit - self.status.reserved_cpu_s)
                     .min(share - *spent)
                     .max(0.0);
-                if cost > available {
+                // One indivisible check can exceed an entire train share.
+                // Run it alone and charge its full cost so nothing follows it.
+                let oversized = self.status.policy.train.is_some()
+                    && reserved.is_empty()
+                    && available > 0.0
+                    && cost > share;
+                if cost > available && !oversized {
                     let reason = format!(
                         "{name} on {platform} needs {cost:.1} CPU seconds with {available:.1} left"
                     );
@@ -238,6 +259,11 @@ impl State {
             *checks += check_cpu_s;
             let spent = self.reserved_by.entry(os).or_default();
             *spent = spent.max(*measured);
+        }
+        // A cold build on one host cannot replace the CPU still reserved
+        // by another host whose checks have not reported yet.
+        if self.status.policy.train.is_some() {
+            self.status.reserved_cpu_s = self.reserved_by.values().sum();
         }
         Ok(())
     }

@@ -30,6 +30,35 @@ impl TipVerifier {
     }
 }
 
+impl super::TipSet {
+    /// Keep each canonical host responsible for its own inventory, even
+    /// while offline. A platform with no verifier must still block unless
+    /// the manifest explicitly defers it in `Scope::required`.
+    pub(super) fn train_platform(&mut self, ctx: &Context, platform: Os) {
+        let hosts = ctx.config.candidate_hosts();
+        let ours = |os: Os| os == platform || !hosts.contains_key(&os);
+        let mut portable = HashMap::new();
+        let mut local = |family: &str| {
+            if let Some(&owned) = portable.get(family) {
+                return owned;
+            }
+            let owned = ctx.config.portable_verifier(family).is_none_or(ours);
+            portable.insert(family.to_owned(), owned);
+            owned
+        };
+        self.unlisted.retain(|missing| {
+            if missing.platforms.is_empty() {
+                local(&missing.family)
+            } else {
+                missing.platforms.iter().copied().any(ours)
+            }
+        });
+        let mut owned = |c: &TipCheck| c.key.platform.map_or_else(|| local(&c.family), ours);
+        self.checks.retain(&mut owned);
+        self.off.retain(owned);
+    }
+}
+
 pub(super) type Deferrals = BTreeMap<Os, Vec<CheckName>>;
 
 pub(super) struct Required {

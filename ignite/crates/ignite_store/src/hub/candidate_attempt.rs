@@ -173,7 +173,7 @@ impl State {
         // Verification builds can exhaust the allowance before the first
         // recovery probe. Revert-first bounds the search and preflight
         // attempts separately, but still records their CPU reservations.
-        if !self.status.policy.candidate.revert_first
+        if (self.status.policy.train.is_some() || !self.status.policy.candidate.revert_first)
             && (self.status.reserved_cpu_s + seconds > limit
                 || spent + seconds > self.share(platform, &unavailable))
         {

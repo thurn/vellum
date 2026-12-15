@@ -36,7 +36,13 @@ impl TipVerifier {
                 .held_off
                 .get(&check.key)
                 .is_some_and(|until| now < *until);
-            match hit.filter(|_| check.reuse) {
+            let train = ctx.config.effective_train().is_some();
+            match hit.filter(|hit| {
+                check.reuse
+                    && (!train
+                        || hit.outcome == Outcome::Pass
+                        || (hit.outcome == Outcome::Fail && !held))
+            }) {
                 // A failure is run again once at each tip before it holds `master`, whoever
                 // stored it: another machine's may be a fault of that machine, and this one's
                 // may come from stale machine-local state that differed at an earlier tip. The
@@ -45,7 +51,8 @@ impl TipVerifier {
                     if hit.outcome == Outcome::Fail
                         && check.runnable
                         && !held
-                        && (hit.machine != ctx.machine
+                        && (train
+                            || hit.machine != ctx.machine
                             || self.rechecked.insert((tip.clone(), check.key.clone()))) =>
                 {
                     plan.recheck.push(check);

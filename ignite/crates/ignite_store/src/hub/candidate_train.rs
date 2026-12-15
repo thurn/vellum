@@ -317,6 +317,8 @@ fn execute(
                     return Err(reject("this verifier has completed its train checks"));
                 }
                 response.policy_hash = Some(state.status.policy.train_hash());
+                state.observe_costs(tx)?;
+                state.settle_slice(*os);
                 state.attempts.remove(os);
                 state.waiting_on_peers.remove(os);
                 state.uncached_passes.remove(os);

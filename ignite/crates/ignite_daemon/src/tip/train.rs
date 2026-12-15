@@ -1,18 +1,25 @@
 //! Only the hub can choose a cut. Staging supplies its integration history,
 //! while the private ref supplies the tree that every verifier must build.
 
-use std::sync::{Mutex, PoisonError};
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, Mutex, PoisonError, mpsc};
 
 use ignite_core::config::Os;
-use ignite_core::ids::Commit;
+use ignite_core::ids::{CheckName, Commit};
+use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{TipClaim, TipClaimReply};
 use ignite_core::tipround::shared::train::{
-    Action, Lease, Mutation, Operation, Phase, Pin, Request, Response, VERSION,
+    Action, Evidence, Lease, Mutation, Operation, Phase, Pin, Request, Response, VERSION,
 };
 use ignite_core::tipround::shared::{Command, Reply};
 use ignite_core::traits::{Error, Push, Result};
 
-use super::{TipVerifier, candidate::Selected};
+use super::candidate::{self, Selected};
+use super::coverage::{Required, Scope};
+use super::families::RunPhase;
+use super::round::require_running;
+use super::verify::count;
+use super::{ListingPhase, TipCheck, TipOutcome, TipVerifier, meter};
 use crate::server::Context;
 
 fn reference(ctx: &Context) -> Result<&str> {
@@ -189,13 +196,29 @@ impl TipVerifier {
                 if !ctx.git.is_ancestor(&record.cut, &pin.head)? {
                     return Err(Error::Conflict("the train head lost its cut".into()));
                 }
+                let policy_hash = response.policy_hash.ok_or_else(|| {
+                    Error::Conflict("the train has no confirmed verification policy".into())
+                })?;
+                let evidence = response
+                    .evidence
+                    .into_iter()
+                    .find(|e| e.platform == platform)
+                    .unwrap_or_else(|| Evidence {
+                        pin: pin.clone(),
+                        platform,
+                        policy_hash: policy_hash.clone(),
+                        listing_complete: false,
+                        required: vec![],
+                        passed: vec![],
+                        failed: vec![],
+                    });
+                if evidence.pin != *pin || evidence.policy_hash != policy_hash {
+                    return Err(Error::Conflict("stale train evidence".into()));
+                }
                 Ok(Some(Attempt {
                     base: base.clone(),
-                    platform,
-                    policy_hash: response.policy_hash.ok_or_else(|| {
-                        Error::Conflict("the train has no confirmed verification policy".into())
-                    })?,
-                    lease: Mutex::new(lease),
+                    progress: Some(evidence),
+                    claim: Arc::new(Claim(Mutex::new(lease))),
                 }))
             }
             _ => Err(Error::Conflict(
@@ -207,7 +230,7 @@ impl TipVerifier {
     pub(super) fn verifier_command(&self, ctx: &Context, request: Command) -> Result<Reply> {
         match &self.train {
             None => ctx.hub.candidate_round(&request),
-            Some(attempt) => attempt.with_lease(ctx, |lease| {
+            Some(attempt) => attempt.claim.with_lease(ctx, |lease| {
                 Ok(send(
                     ctx,
                     Action::Verify {
@@ -223,7 +246,7 @@ impl TipVerifier {
     pub(super) fn claim_batch(&self, ctx: &Context, claim: TipClaim) -> Result<TipClaimReply> {
         match &self.train {
             None => ctx.hub.tip_claim(&claim),
-            Some(attempt) => attempt.with_lease(ctx, |lease| {
+            Some(attempt) => attempt.claim.with_lease(ctx, |lease| {
                 send(ctx, Action::Batch { lease, claim })?
                     .1
                     .batch
@@ -286,9 +309,8 @@ fn prepare(ctx: &Context, pin: &Pin) -> Result<Commit> {
 
 pub(super) struct Attempt {
     base: Commit,
-    platform: Os,
-    policy_hash: ignite_core::ids::InputHash,
-    lease: Mutex<Lease>,
+    progress: Option<Evidence>,
+    claim: Arc<Claim>,
 }
 
 impl Attempt {
@@ -298,7 +320,11 @@ impl Attempt {
         }
         Ok(())
     }
+}
 
+struct Claim(Mutex<Lease>);
+
+impl Claim {
     /// A renewal revokes the previous serial. Keep a batch request and
     /// concurrent renewals in order, including those from the claim timer.
     pub(super) fn with_lease<T>(
@@ -306,7 +332,7 @@ impl Attempt {
         ctx: &Context,
         f: impl FnOnce(Lease) -> Result<T>,
     ) -> Result<T> {
-        let mut lease = self.lease.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut lease = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         if lease.expires_at.seconds_since(ctx.clock.now())
             < ignite_store::hub::tips::CLAIM_SECONDS / 2.0
         {
@@ -321,80 +347,50 @@ impl Attempt {
 }
 
 impl TipVerifier {
-    /// Run only against the leased head. The hub decides when all platforms
-    /// have finished. A platform never promotes, reverts or selects a prefix.
+    /// The hub retains the full inventory and exact verdicts across attempts.
+    /// A host finishing its own checks never promotes or selects a prefix.
     pub(super) fn verify_train(
         &mut self,
         ctx: &Context,
-        last: &Commit,
+        base: &Commit,
         tip: &Commit,
-        scope: &super::coverage::Scope<'_>,
-        tally: &mut super::meter::Tally,
-    ) -> Result<super::TipOutcome> {
-        use super::{ListingPhase, TipOutcome, families::RunPhase};
-        use ignite_core::protocol::Outcome;
-        use ignite_core::tipround::shared::train::Evidence;
+        scope: &Scope<'_>,
+        tally: &mut meter::Tally,
+    ) -> Result<TipOutcome> {
+        let attempt = self.train.as_mut().expect("claimed train");
+        let claim = attempt.claim.clone();
+        let mut evidence = attempt.progress.take().expect("one slice per attempt");
         self.listed.clear();
         self.own_outputs.clear();
-        let listing = self.candidate_checks(ctx, tip, ListingPhase::All)?;
-        self.record_listing(&listing);
-        let required = scope.required(
-            ctx,
-            listing.checks,
-            listing.unlisted,
-            &listing.defer_platforms,
-        )?;
-        let checks = required.checks;
-        let mut verdicts = std::collections::HashMap::new();
-        let mut plan = self.plan_runs(ctx, tip, checks.iter().zip(required.cached), &mut verdicts);
-        tally.cached = super::verify::count(verdicts.len());
-        (tally.budget, _) = self.admit(ctx, last, tip, &mut plan)?;
-        super::round::require_running()?;
-        self.run_rechecks(ctx, tip, &checks, &plan.recheck, &mut verdicts, tally);
-        let (_, runs, _) = self.run_families(ctx, tip, &plan.queued, RunPhase::BeforeMaster)?;
-        self.record_runs(&checks, runs, &mut verdicts, tally);
-        super::round::require_running()?;
-        self.require_machine_on()?;
-        let train = self.train.as_ref().expect("claimed train");
-        let platform = train.platform;
-        let mut waiting: Vec<_> = required.unlisted.iter().map(|u| u.name.clone()).collect();
-        let mut owners = std::collections::HashMap::new();
-        let hosts = ctx.config.candidate_hosts();
-        let complete = train.with_lease(ctx, |lease| {
-            let mut evidence = Evidence {
-                pin: lease.pin.clone(),
-                platform,
-                policy_hash: train.policy_hash.clone(),
-                listing_complete: waiting.is_empty() && required.deferred.is_empty(),
-                required: Vec::new(),
-                passed: Vec::new(),
-                failed: Vec::new(),
-            };
-            for check in &checks {
-                let owner = check.key.platform.or_else(|| {
-                    *owners
-                        .entry(&check.family)
-                        .or_insert_with(|| ctx.config.portable_verifier(&check.family))
-                });
-                if owner.is_none_or(|os| !hosts.contains_key(&os)) {
-                    evidence.listing_complete = false;
-                    waiting.push(check.check.clone());
+        // Listing and fresh rechecks can take longer than the lease, before
+        // any family worker has a batch to renew.
+        let every = self.renew_every;
+        let waiting = std::thread::scope(|threads| {
+            let (done, wait) = mpsc::channel::<()>();
+            let renewer = &claim;
+            threads.spawn(move || {
+                while let Err(mpsc::RecvTimeoutError::Timeout) = wait.recv_timeout(every) {
+                    if let Err(error) = renewer.with_lease(ctx, |_| Ok(())) {
+                        eprintln!("ignite: train verification lease renewal failed: {error}");
+                        break;
+                    }
                 }
-                if owner != Some(platform) {
-                    continue;
-                }
-                evidence.required.push(check.key.clone());
-                match verdicts.get(&check.key).map(|run| run.outcome) {
-                    Some(Outcome::Pass) => evidence.passed.push(check.key.clone()),
-                    Some(Outcome::Fail) => evidence.failed.push(check.key.clone()),
-                    _ => waiting.push(check.check.clone()),
-                }
-            }
-            let complete = evidence.listing_complete && waiting.is_empty();
-            send(ctx, Action::Evidence { lease, evidence })?;
-            Ok(complete)
+            });
+            let result = self.collect_train(ctx, base, scope, &mut evidence, tally);
+            drop(done);
+            result
         })?;
-        if !complete {
+        require_running()?;
+        self.require_machine_on()?;
+        candidate::require_current_policy(ctx)?;
+        let platform = evidence.platform;
+        let failed: Vec<_> = evidence
+            .failed
+            .iter()
+            .map(|key| key.check.clone())
+            .collect();
+        claim.with_lease(ctx, |lease| send(ctx, Action::Evidence { lease, evidence }))?;
+        if !waiting.is_empty() {
             self.request(
                 ctx,
                 Command::Finished {
@@ -403,10 +399,119 @@ impl TipVerifier {
                     broken_build: false,
                 },
             )?;
+            return Ok(TipOutcome::Waiting {
+                checks: waiting,
+                unrunnable: vec![],
+            });
         }
-        Ok(TipOutcome::Waiting {
-            checks: waiting,
-            unrunnable: Vec::new(),
-        })
+        if failed.is_empty() {
+            Ok(TipOutcome::TrainChecked)
+        } else {
+            Ok(TipOutcome::Failed {
+                checks: failed,
+                promoted: None,
+            })
+        }
+    }
+
+    fn collect_train(
+        &mut self,
+        ctx: &Context,
+        base: &Commit,
+        scope: &Scope<'_>,
+        evidence: &mut Evidence,
+        tally: &mut meter::Tally,
+    ) -> Result<Vec<CheckName>> {
+        let tip = &evidence.pin.head;
+        let mut listing = self.candidate_checks(ctx, tip, ListingPhase::All)?;
+        require_running()?;
+        listing.train_platform(ctx, evidence.platform);
+        let repairs = listing.require_repairs(ctx, tip, self)?;
+        self.record_listing(&listing);
+        let Required {
+            checks,
+            cached,
+            unlisted,
+            ..
+        } = scope.required(
+            ctx,
+            listing.checks,
+            listing.unlisted,
+            &listing.defer_platforms,
+        )?;
+        let mut waiting: Vec<_> = unlisted.iter().map(|u| u.name.clone()).collect();
+        if checks.iter().any(|c| !c.runnable || c.check != c.key.check) {
+            return Err(Error::Conflict(
+                "a required train check has no local listing".into(),
+            ));
+        }
+        self.report_unlisted(ctx, tip, &unlisted);
+        evidence.listing_complete = waiting.is_empty();
+        let listed: HashSet<_> = checks.iter().map(|c| &c.key).collect();
+        if evidence.required.iter().any(|key| !listed.contains(key)) {
+            return Err(Error::Conflict(
+                "a train obligation disappeared or changed inputs".into(),
+            ));
+        }
+        evidence.required = checks.iter().map(|c| c.key.clone()).collect();
+        let settled: HashSet<_> = evidence.passed.iter().chain(&evidence.failed).collect();
+        let pending = checks
+            .iter()
+            .zip(cached)
+            .filter(|(c, _)| !settled.contains(&c.key));
+        let mut verdicts = HashMap::new();
+        let mut plan = self.plan_runs(ctx, tip, pending, &mut verdicts);
+        tally.cached = count(settled.len() + verdicts.len());
+        let (budget, _) = self.admit(ctx, base, tip, &mut plan)?;
+        tally.budget = budget;
+        require_running()?;
+        self.require_machine_on()?;
+        let names: Vec<_> = plan.recheck.iter().map(|c| c.check.clone()).collect();
+        let mut runs = if names.is_empty() {
+            vec![]
+        } else {
+            self.work.run(ctx, tip, &names, true, true)
+        };
+        require_running()?;
+        if !plan.queued.is_empty() {
+            let (_, queued, _) = self.run_families(ctx, tip, &plan.queued, RunPhase::Train)?;
+            runs.extend(queued);
+        }
+        tally.ran = count(runs.len());
+        let admitted: HashMap<_, _> = plan
+            .recheck
+            .iter()
+            .chain(&plan.queued)
+            .map(|c| (&c.check, &c.key))
+            .collect();
+        for run in runs {
+            if let Some(&key) = admitted.get(&run.check)
+                && (run.outcome == Outcome::Incomplete
+                    || run.input_hash.as_ref() == Some(&key.hash))
+                && run.failure_key.as_ref().is_none_or(|failed| failed == key)
+            {
+                verdicts.insert(key.clone(), run);
+            }
+        }
+        self.restore_builds(ctx, tip, &checks, &repairs, &verdicts)?;
+        self.note_incomplete(ctx, tip, &checks, &verdicts, true);
+        let pending: Vec<&TipCheck> = checks
+            .iter()
+            .filter(|c| !settled.contains(&c.key))
+            .collect();
+        drop(settled);
+        for check in pending {
+            match verdicts.get(&check.key).map(|v| v.outcome) {
+                Some(Outcome::Pass) => evidence.passed.push(check.key.clone()),
+                Some(Outcome::Fail) => evidence.failed.push(check.key.clone()),
+                _ => {
+                    waiting.push(check.check.clone());
+                    if let Some(budget) = &mut tally.budget {
+                        *budget.unrun.entry(check.family.clone()).or_default() += 1;
+                    }
+                }
+            }
+        }
+        Ok(waiting)
     }
 }

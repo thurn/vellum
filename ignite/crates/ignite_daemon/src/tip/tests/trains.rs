@@ -401,3 +401,6 @@ fn a_running_daemon_refreshes_the_train_ref_and_fences_the_previous_policy() {
         assert!(!crate::manifests::candidate_policy_changed(&ctx));
     }
 }
+
+#[path = "train_slices.rs"]
+mod slices;

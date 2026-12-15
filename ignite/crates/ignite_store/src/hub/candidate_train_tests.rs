@@ -494,3 +494,95 @@ fn a_late_witness_invalidates_the_current_generation_only_for_a_member() {
     let result = apply_by(&mut conn, &linux(), &command(begin), NOW).unwrap();
     assert_eq!(result.displaced_catches, Some(checks.into()));
 }
+
+#[test]
+fn a_build_and_probes_spend_only_the_current_verifiers_slice() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let mut pin = start(&mut conn);
+    let mut changed = policy(&conn).unwrap().unwrap();
+    changed.candidate.budget_cpu_minutes = 1;
+    changed.candidate.platform_shares = true;
+    changed.candidate.revert_first = true;
+    publish(&conn, &changed).unwrap();
+    pin.generation += 1;
+    let begin = |conn: &mut Connection, machine: MachineId, platform| {
+        let lease = claim(conn, &machine, &pin, Operation::Verify(platform), NOW);
+        let verify = move |req| {
+            command(Action::Verify {
+                lease: lease.clone(),
+                request: Box::new(req),
+            })
+        };
+        let serial = apply_by(
+            conn,
+            &machine,
+            &verify(Command::Begin {
+                commit: pin.head.clone(),
+                platform,
+            }),
+            NOW,
+        )
+        .unwrap()
+        .serial
+        .unwrap();
+        move |conn: &mut Connection, request| {
+            apply_by(
+                conn,
+                &machine,
+                &verify(Command::Attempt {
+                    serial,
+                    request: Box::new(request),
+                }),
+                NOW,
+            )
+        }
+    };
+    let reserve = |platform, name: &str, cost| Command::Reserve {
+        platform,
+        commit: pin.head.clone(),
+        checks: vec![(name.parse().unwrap(), cost)],
+    };
+    let probe = || Command::Probe {
+        platform: Os::Linux,
+        checks: vec!["unit:probe".parse().unwrap()],
+    };
+    let peer = begin(&mut conn, mac(), Os::Macos);
+    let first = begin(&mut conn, linux(), Os::Linux);
+    assert_eq!(
+        peer(&mut conn, reserve(Os::Macos, "unit:peer", 25.))
+            .unwrap()
+            .admitted,
+        1
+    );
+    conn.execute(
+        "INSERT INTO records(machine,verb,class,queued_s,wall_s,cpu_s,peak_mb,ignite,at)
+                  VALUES ('m-a','build','tip',0,0,29,0,'x','now')",
+        [],
+    )
+    .unwrap();
+    assert_eq!(first(&mut conn, probe()).unwrap().admitted, 1);
+    assert!((status(&conn).unwrap().unwrap().reserved_cpu_s - 55.).abs() < 1e-6);
+    assert!(first(&mut conn, probe()).unwrap().shortfall.is_some());
+    assert!(
+        first(&mut conn, reserve(Os::Linux, "unit:local", 1.))
+            .unwrap()
+            .shortfall
+            .is_some()
+    );
+    // Simulate a dead process. Reclaiming one OS must preserve its peer's reservation.
+    let retry = begin(&mut conn, linux(), Os::Linux);
+    assert!(first(&mut conn, probe()).is_err());
+    assert!((status(&conn).unwrap().unwrap().reserved_cpu_s - 25.).abs() < 1e-6);
+    assert_eq!(
+        retry(&mut conn, reserve(Os::Linux, "unit:local", 15.))
+            .unwrap()
+            .admitted,
+        1
+    );
+    assert!(
+        peer(&mut conn, reserve(Os::Macos, "unit:extra", 20.))
+            .unwrap()
+            .shortfall
+            .is_some()
+    );
+}

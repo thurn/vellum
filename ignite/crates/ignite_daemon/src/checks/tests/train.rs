@@ -130,6 +130,11 @@ fn train_lists_the_unsampled_failure_and_requires_protected_checks_and_repair_wi
 #[test]
 fn train_reads_each_native_inventory_from_its_own_verifier() {
     let manifest = MANIFEST.replace("platforms = \"any\"", "platforms = [\"macos\", \"linux\"]");
+    // A deferral never excuses a platform with a canonical train host.
+    let manifest = manifest.replace(
+        "platforms = [",
+        "defer_platforms = [\"linux\"]\nplatforms = [",
+    );
     let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
     world.ctx.config.candidate.enabled = true;
     world.ctx.config.train.enabled = true;

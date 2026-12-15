@@ -146,7 +146,7 @@ impl TipCheck {
 pub struct TipRun {
     pub advisory: Option<ignite_core::tipround::shared::Harness>,
     pub check: CheckName,
-    /// The hash the runner verified for a build or calibration-dependent check.
+    /// The hash verified for a train check, build or calibration-dependent check.
     pub input_hash: Option<ignite_core::ids::InputHash>,
     /// The exact key of a failure the cache or runner verified.
     pub failure_key: Option<ResultKey>,
@@ -420,6 +420,8 @@ pub trait TipWork: Send + Sync {
 pub enum TipOutcome {
     /// The required checks passed and `master` is at the tip.
     Verified,
+    /// This host finished its train obligations. Promotion is a separate operation.
+    TrainChecked,
     /// Master moved while platforms with no enabled machine still needed checks.
     VerifiedWithDeferrals {
         checks: BTreeMap<Os, Vec<CheckName>>,
@@ -731,7 +733,7 @@ impl TipVerifier {
                 }
                 self.resting = Some((tip.clone(), now.plus_seconds(WAITING_RETRY_S)));
             }
-            TipOutcome::Recovered | TipOutcome::Superseded { .. } => {}
+            TipOutcome::TrainChecked | TipOutcome::Recovered | TipOutcome::Superseded { .. } => {}
         }
         self.save(ctx);
         Ok(outcome)

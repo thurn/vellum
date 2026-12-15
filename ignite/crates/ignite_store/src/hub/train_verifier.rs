@@ -63,15 +63,11 @@ pub(super) fn verify(
     if matches!(command, Command::Blocked { .. } | Command::Finished { .. }) {
         // The host can retry a missing listing or an exhausted batch. Only
         // exact train evidence, never a legacy terminal report, settles it.
-        state.settle_costs(os);
+        state.settle_slice(os);
         state.attempts.remove(&os);
         state.uncached_passes.remove(&os);
         state.waiting_on_peers.remove(&os);
         train::release(tx, lease, now)?;
-        if state.attempts.is_empty() {
-            state.reset_allowance(tx)?;
-            state.status.blocked = None;
-        }
         return Ok(Reply::default());
     }
     dispatch(tx, state, Some(&lease.writer), command, now)
@@ -120,9 +116,10 @@ pub(super) fn report(
     {
         return Ok(());
     }
+    state.observe_costs(tx)?;
     state.status.completed.insert(os);
     state.attempts.remove(&os);
-    state.settle_costs(os);
+    state.settle_slice(os);
     if !state
         .status
         .policy
@@ -134,7 +131,27 @@ pub(super) fn report(
         return train::release(tx, lease, now);
     }
     let all = train::evidence(tx, &lease.pin)?;
-    let required = super::super::witnesses::required(tx, &state.pin_history)?;
+    let policy = &state.status.policy;
+    let mut obligations = HashSet::new();
+    if all.len() != policy.candidate.canonical_hosts.len()
+        || all.iter().any(|report| {
+            !policy
+                .candidate
+                .canonical_hosts
+                .contains_key(&report.platform)
+                || report.policy_hash != evidence.policy_hash
+                || !report.listing_complete
+                || report.passed.len() + report.failed.len() != report.required.len()
+                || report
+                    .required
+                    .iter()
+                    .any(|key| !obligations.insert((&key.check, key.platform)))
+        })
+    {
+        return Err(reject("incomplete or conflicting canonical train evidence"));
+    }
+    let mut required = super::super::witnesses::required(tx, &state.pin_history)?;
+    required.extend(crate::hub::audits::graduates(tx, &state.pin_history)?);
     if !required.is_empty() {
         let listed: HashSet<_> = all
             .iter()

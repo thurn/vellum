@@ -54,7 +54,7 @@ impl TipVerifier {
         let mut listing = if ctx.config.repository.green.is_some() {
             let mut builds = self.candidate_checks(ctx, tip, ListingPhase::Build)?;
             require_running()?;
-            let repairs = builds.require_repairs(ctx, tip)?;
+            let repairs = builds.require_repairs(ctx, tip, self)?;
             self.record_listing(&builds);
             self.start_checking(ctx, tip, scope);
             let local = builds
@@ -77,7 +77,7 @@ impl TipVerifier {
             require_running()?;
             self.restore_builds(ctx, tip, &builds.checks, &repairs, &verdicts)?;
             let mut peers = self.candidate_checks(ctx, tip, ListingPhase::PeerBuild)?;
-            peers.require_repairs(ctx, tip)?;
+            peers.require_repairs(ctx, tip, self)?;
             builds.append(peers);
             let Required {
                 checks, unlisted, ..
@@ -112,7 +112,7 @@ impl TipVerifier {
             ListingPhase::All
         };
         let mut other = self.candidate_checks(ctx, tip, phase)?;
-        let repairs = other.require_repairs(ctx, tip)?;
+        let repairs = other.require_repairs(ctx, tip, self)?;
         self.record_listing(&other);
         self.start_checking(ctx, tip, scope);
         listing.append(other);

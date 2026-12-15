@@ -184,7 +184,7 @@ impl TipVerifier {
             }
         };
         let mut listing = set.listing;
-        listing.require_repairs(ctx, candidate)?;
+        listing.require_repairs(ctx, candidate, self)?;
         let Required {
             checks,
             cached,

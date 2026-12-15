@@ -226,7 +226,7 @@ pub struct Built {
 pub struct CheckRun {
     pub(crate) advisories: HashMap<CheckName, ignite_core::tipround::shared::Harness>,
     pub outcomes: Vec<(CheckName, Outcome)>,
-    /// Verified hashes for build and calibration-dependent checks, for tip verification.
+    /// Verified hashes for train checks, builds and calibration-dependent checks.
     pub(crate) input_hashes: HashMap<CheckName, InputHash>,
     /// Exact passes the landing gate can attach to a repair.
     pub(crate) passed_keys: Vec<ResultKey>,
