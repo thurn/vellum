@@ -13,14 +13,14 @@ use vellum_card::definition::Shape as CardShape;
 use vellum_card::{
     Ability, AbilityKind, Amount, BasicLandTypes, Behavior, CardDef, CastingOption, Condition,
     Effect, Face, FaceIx, Filter, Governed, ManaColor, ManaCost, ManaSet, Modification, Objects,
-    Players, Taken, TargetSpec, TriggerEvent, Words,
+    Players, TargetSpec, TriggerEvent, Words,
 };
 use vellum_scenario_types::{Action, Assertion, Pick, Scenario};
 
 mod arrival;
 mod costs;
 mod parts;
-use parts::{casting_facts, mana_facts, mana_text, target_facts};
+use parts::{casting_facts, mana_facts, mana_text, take_fact, target_facts};
 #[cfg(test)]
 mod tests;
 
@@ -280,9 +280,12 @@ pub struct Instruction {
     /// How many categories a permanent keep effect asks about.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub keep_categories: Option<usize>,
-    /// Fixed damage divided among the targets announced during casting.
+    /// The fixed number or X divided among the targets announced during casting.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub divided: Option<u8>,
+    pub divided: Option<Value>,
+    /// The printed index of the mode that divides the number.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub division_mode: Option<usize>,
     /// How a change of targets changes them: `ChangeTheTarget`, `ChooseNew` or `ChangeOneTo`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub change: Option<String>,
@@ -431,17 +434,7 @@ fn face_facts(name: &'static str, face: &'static Face, transformed: bool) -> Fac
     }
 }
 
-fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts {
-    let kind = match ability.kind() {
-        AbilityKind::Activated if ability.is_loyalty() => "Loyalty",
-        AbilityKind::Spell => "Spell",
-        AbilityKind::Activated => "Activated",
-        AbilityKind::Mana => "Mana",
-        AbilityKind::Triggered => "Triggered",
-        AbilityKind::Static => "Static",
-        AbilityKind::Replacement => "Replacement",
-        AbilityKind::ManaChange => "ManaChange",
-    };
+fn ability_instructions(ability: &Ability) -> (Vec<Instruction>, bool) {
     let mut instructions = Vec::new();
     let custom = match ability.body() {
         Behavior::Data(effect) => {
@@ -453,10 +446,29 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
     // A modal spell's instructions are those of its modes, in printed order, so that code
     // that asks what a card does finds the instructions of every mode.
     if let Some(modal) = ability.modes() {
-        for mode in modal.modes {
+        for (index, mode) in modal.modes.iter().enumerate() {
+            let first = instructions.len();
             walk(mode.effect, &Shape::default(), &mut instructions);
+            for instruction in &mut instructions[first..] {
+                instruction.division_mode = instruction.divided.as_ref().map(|_| index);
+            }
         }
     }
+    (instructions, custom)
+}
+
+fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts {
+    let kind = match ability.kind() {
+        AbilityKind::Activated if ability.is_loyalty() => "Loyalty",
+        AbilityKind::Spell => "Spell",
+        AbilityKind::Activated => "Activated",
+        AbilityKind::Mana => "Mana",
+        AbilityKind::Triggered => "Triggered",
+        AbilityKind::Static => "Static",
+        AbilityKind::Replacement => "Replacement",
+        AbilityKind::ManaChange => "ManaChange",
+    };
+    let (instructions, custom) = ability_instructions(ability);
     AbilityFacts {
         index,
         kind,
@@ -712,12 +724,11 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         }
         Effect::MayPay { cost, .. } => out.cost = costs::cost_facts(&cost),
         Effect::DealDamage { amount, .. } | Effect::AddCounters { count: amount, .. } => {
-            if let vellum_card::Amount::Divided {
-                total: vellum_card::DividedTotal::Fixed(total),
-                ..
-            } = amount
-            {
-                out.divided = Some(total);
+            if let Amount::Divided { total, .. } = amount {
+                out.divided = Some(match total {
+                    vellum_card::DividedTotal::Fixed(total) => Value::from(total),
+                    vellum_card::DividedTotal::X => Value::from("X"),
+                });
             }
         }
         Effect::ChangeRule { rule, .. } => {
@@ -764,29 +775,6 @@ fn amount_value(amount: &Amount) -> Value {
     match *amount {
         Amount::Fixed(n) => Value::from(n),
         _ => Value::from(variant(amount)),
-    }
-}
-
-/// What a dig takes, as the oracle exporter reads it: a count for "put [n] of them into your
-/// hand", `"MayReveal"` for "you may reveal a [filter] card from among them and put it into
-/// your hand", and the parts of any other choice.
-fn take_fact(take: Taken) -> Value {
-    match take {
-        Taken::None => Value::from(0),
-        // The two older shapes keep their facts, which the oracle exporter reads.
-        Taken::Choose(choose) if choose.is_into_hand() => Value::from(choose.count),
-        Taken::Choose(choose) if choose.is_may_reveal_into_hand() => Value::from("MayReveal"),
-        Taken::Choose(choose) => serde_json::json!({
-            "count": choose.count,
-            "up_to": choose.up_to,
-            "to": format!("{:?}", choose.to),
-        }),
-        Taken::PutIf { base, instead, .. } => {
-            serde_json::json!({ "base": base, "instead": instead })
-        }
-        Taken::MayTakeRevealed(_) => Value::from("MayTakeRevealed"),
-        Taken::OneOfEachType => Value::from("OneOfEachType"),
-        Taken::ExileFaceDown => Value::from("ExileFaceDown"),
     }
 }
 

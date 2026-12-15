@@ -67,6 +67,16 @@
       "covered": "Modification::SetSubtype"
     }
   ],
+  "Abzan Charm": [
+    {
+      "published_at": "2014-09-20",
+      "hash": "1283ded43626",
+      "scenario": [
+        "Abzan Charm puts one counter on each of two creatures",
+        "Abzan Charm loses the counter assigned to an illegal target"
+      ]
+    }
+  ],
   "Accumulated Knowledge": [
     {
       "published_at": "2018-03-16",
@@ -11405,6 +11415,37 @@
       "published_at": "2009-10-01",
       "hash": "dbf6a684ca8b",
       "covered": "Filter::Blocking"
+    }
+  ],
+  "Rolling Thunder": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "8cf6711d2e21",
+      "scenario": [
+        "Rolling Thunder has no targets when X is zero"
+      ]
+    },
+    {
+      "published_at": "2015-08-25",
+      "hash": "19dcad9516b6",
+      "scenario": [
+        "Rolling Thunder splits four damage among three targets"
+      ]
+    },
+    {
+      "published_at": "2015-08-25",
+      "hash": "434a60799d1b",
+      "scenario": [
+        "Rolling Thunder keeps the legal target's share",
+        "Rolling Thunder has no legal targets on resolution"
+      ]
+    },
+    {
+      "published_at": "2015-08-25",
+      "hash": "ae9d7657d568",
+      "scenario": [
+        "A copy of Rolling Thunder keeps the original division"
+      ]
     }
   ],
   "Rubinia Soulsinger": [

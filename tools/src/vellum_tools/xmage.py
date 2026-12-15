@@ -38,6 +38,7 @@ from . import (
     xmage_commander,
     xmage_costs,
     xmage_devour,
+    xmage_division,
     xmage_exile,
     xmage_forced,
     xmage_guards,
@@ -73,7 +74,6 @@ from .xmage_java import (
     Faces,
     activate_on_stack,
     assertion_code,
-    divided_damage,
     java_string,
     mode_choice,
     spell_cast,
@@ -576,19 +576,7 @@ class Exporter:
                 f"{java_string(spell)});"
             )
         cost_face = face if chosen.face is None else chosen.face
-        divided = self.cards.divided_total(card, cost_face)
-        if divided is not None:
-            answers = cast_targets(self.actions, self.trace, self.index)
-            self.lines.extend(
-                divided_damage(
-                    who,
-                    answers,
-                    divided,
-                    p.object_name,
-                    self.player,
-                )
-            )
-            self.taken.update(map(id, answers))
+        xmage_division.queue(self, card, cost_face, who, p)
         following = self.trace[self.index + 1 : self.index + 2]
         self.lines.extend(
             cast_choices(

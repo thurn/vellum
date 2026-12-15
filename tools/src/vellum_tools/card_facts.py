@@ -155,8 +155,8 @@ class Cards:
 
     def divided_total(self, name: str, face: int | None = None) -> int | None:
         for i in self.instructions(name, face):
-            if i["kind"] in ("DealDamage", "AddCounters") and "divided" in i:
-                return cast(int, i["divided"])
+            if isinstance(total := i.get("divided"), int):
+                return total
         return None
 
     def ability(self, card: str, how: str, index: int) -> Json | None:

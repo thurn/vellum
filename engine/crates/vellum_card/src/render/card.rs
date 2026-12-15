@@ -14,6 +14,7 @@ use crate::ability::{Ability, AbilityKind, Behavior};
 use crate::characteristics::Keywords;
 use crate::cost::{CastingOption, Castings, Cost};
 use crate::definition::{CardDef, Face, FaceIx};
+use crate::effect::{Amount, Effect, Players};
 use crate::mana::ManaSet;
 use crate::trigger::{Subject, TriggerEvent};
 use crate::words::Words;
@@ -379,7 +380,12 @@ pub fn render_mode(
     tiered: bool,
     words: &Words,
 ) -> String {
-    let text = render_ability_of_read(def, face, &mode.ability(), words);
+    let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
+    ctx.words = *words;
+    ctx.meld = def.shape.meld_pair();
+    let text = ctx
+        .mode_draw_and_lose_life(mode)
+        .unwrap_or_else(|| ctx.paragraph(&mode.ability()));
     mode_line(mode, tiered, text)
 }
 
@@ -423,6 +429,28 @@ pub fn render_chosen_modes(
 }
 
 impl Ctx {
+    fn mode_draw_and_lose_life(&mut self, mode: &crate::Mode) -> Option<String> {
+        // A mode that draws cards and loses life states the subject of both instructions.
+        let Effect::Sequence(
+            [
+                Effect::Draw {
+                    player: Players::You,
+                    count: count @ Amount::Fixed(_),
+                },
+                Effect::LoseLife {
+                    player: Players::You,
+                    amount: amount @ Amount::Fixed(_),
+                },
+            ],
+        ) = mode.effect
+        else {
+            return None;
+        };
+        let cards = self.count_of(*count, "card", "cards");
+        let life = self.quantity(*amount, "life");
+        Some(format!("You draw {cards} and you lose {life}."))
+    }
+
     pub(super) fn modal(
         &mut self,
         modal: &crate::Modal,
@@ -464,11 +492,10 @@ impl Ctx {
         let bullet = if modal.spree { "\n" } else { "\n• " };
         for mode in modes {
             text.push_str(bullet);
-            text.push_str(&mode_line(
-                mode,
-                modal.tiered,
-                self.paragraph_here(&mode.ability()),
-            ));
+            let paragraph = self
+                .mode_draw_and_lose_life(mode)
+                .unwrap_or_else(|| self.paragraph_here(&mode.ability()));
+            text.push_str(&mode_line(mode, modal.tiered, paragraph));
         }
         text
     }

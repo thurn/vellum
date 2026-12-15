@@ -1,0 +1,102 @@
+"""Read the announced division of damage or counters from a Vellum cast."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, cast
+
+from .card_facts import Json, Unsupported
+from .xmage_java import REPEATED, java_string
+from .xmage_trace import Position
+
+if TYPE_CHECKING:
+    from .xmage import Exporter
+
+DIVISION_PURPOSES = ("divide-damage", "distribute-counters")
+ANNOUNCEMENT_KINDS = ("Mode", "X", "TargetCount", "Target")
+
+
+def announcements(exporter: Exporter) -> list[Json]:
+    """Casting answers in order, including earlier forced answers at each action."""
+    first = exporter.index + 1
+    if first < len(exporter.trace) and exporter.trace[first].purpose in REPEATED:
+        first += 1
+    answers = []
+    for action, position in zip(exporter.actions[first:], exporter.trace[first:]):
+        answers.extend(
+            forced for forced in position.forced if forced["kind"] in ANNOUNCEMENT_KINDS
+        )
+        if action["action"] == "Assert":
+            continue
+        if action["action"] != "Answer" or (
+            action["kind"] not in ANNOUNCEMENT_KINDS
+            and position.purpose not in DIVISION_PURPOSES
+        ):
+            break
+        answers.append(action)
+    return answers
+
+
+def number(answer: Json) -> int:
+    return cast(int, cast(Json, answer["pick"])["n"])
+
+
+def queue(
+    exporter: Exporter, card: str, face: int, who: str, position: Position
+) -> None:
+    """XMage chooses each target together with its share of the announced total."""
+    divisions = [
+        effect
+        for effect in exporter.cards.instructions(card, face)
+        if "divided" in effect
+    ]
+    if not divisions:
+        return
+    answers = announcements(exporter)
+    modes = {
+        number(a)
+        for a in answers
+        if a["kind"] == "Mode" and "n" in cast(Json, a["pick"])
+    }
+    chosen = [
+        d for d in divisions if "division_mode" not in d or d["division_mode"] in modes
+    ]
+    if not chosen:
+        return
+    if len(chosen) != 1:
+        raise Unsupported("more than one division on the chosen modes")
+    divided = chosen[0]["divided"]
+    if divided == "X":
+        value = next((number(a) for a in answers if a["kind"] == "X"), None)
+        if value is None:
+            raise Unsupported("divided effect without an announced X")
+        divided = value
+
+    targets = [a for a in answers if a["kind"] == "Target"]
+    shares = iter(number(a) for a in answers if a["kind"] == "ChooseObject")
+    remaining = cast(int, divided)
+    for index, answer in enumerate(targets):
+        if exporter.player(answer["player"]) != who:
+            raise Unsupported("another player chooses a divided effect's target")
+        pick = cast(Json, answer["pick"])
+        if "card" in pick:
+            name = position.object_name(cast(str, pick["card"]))
+        elif "player" in pick:
+            name = f"targetPlayer=P{exporter.player(pick['player'])[1:]}"
+        else:
+            raise Unsupported("a divided effect's target that is not a card or player")
+        others = len(targets) - index - 1
+        if not others:
+            share = remaining
+        elif remaining == others + 1:
+            share = 1
+        else:
+            share = next(shares, 0)
+        if not 1 <= share <= remaining - others:
+            raise Unsupported(
+                "a divided effect without an announced share for each target"
+            )
+        exporter.emit(f"addTargetAmount({who}, {java_string(name)}, {share});")
+        remaining -= share
+    if remaining or next(shares, None) is not None:
+        raise Unsupported("the announced division does not match the total")
+    exporter.taken.update(id(a) for a in answers if a["kind"] not in ("Mode", "X"))

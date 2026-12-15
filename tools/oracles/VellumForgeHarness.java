@@ -1586,6 +1586,12 @@ public final class VellumForgeHarness {
                 int min = tr.getMinTargets(part.getHostCard(), part);
                 int max = tr.getMaxTargets(part.getHostCard(), part);
                 JsonObject count = takeFollowing(player, Set.of("TargetCount"));
+                // With X = 1, Vellum goes straight to the target. Forge allows zero targets
+                // in its restriction, so the scripted target supplies the omitted count.
+                if (count == null && divides && min == 0
+                        && isAnswer(peekPastAsserts(), player, Set.of("Target"))) {
+                    min = 1;
+                }
                 int wanted = shares.isEmpty() ? (count != null ? count.get("n").getAsInt() : min)
                         : shares.size();
                 List<GameObject> candidates = candidates(part);

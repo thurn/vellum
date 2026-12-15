@@ -1,4 +1,7 @@
-//! The facts of a casting option, a target and mana.
+//! The facts of casting options, targets, mana and library choices.
+
+use serde_json::Value;
+use vellum_card::Taken;
 
 use super::{
     CastingFacts, CastingOption, CostFacts, ManaColor, ManaCost, ManaFacts, ManaSet, TargetFacts,
@@ -74,4 +77,27 @@ pub(crate) fn mana_facts(mana: ManaSet) -> ManaFacts {
 /// renderer writes it; `None` for no mana at all.
 pub(crate) fn mana_text(cost: ManaCost) -> Option<String> {
     (!cost.is_zero()).then(|| vellum_card::render::mana_text(cost))
+}
+
+/// What a dig takes, as the oracle exporter reads it: a count for "put [n] of them into your
+/// hand", `"MayReveal"` for "you may reveal a [filter] card from among them and put it into
+/// your hand", and the parts of any other choice.
+pub(crate) fn take_fact(take: Taken) -> Value {
+    match take {
+        Taken::None => Value::from(0),
+        // The two older shapes keep their facts, which the oracle exporter reads.
+        Taken::Choose(choose) if choose.is_into_hand() => Value::from(choose.count),
+        Taken::Choose(choose) if choose.is_may_reveal_into_hand() => Value::from("MayReveal"),
+        Taken::Choose(choose) => serde_json::json!({
+            "count": choose.count,
+            "up_to": choose.up_to,
+            "to": format!("{:?}", choose.to),
+        }),
+        Taken::PutIf { base, instead, .. } => {
+            serde_json::json!({ "base": base, "instead": instead })
+        }
+        Taken::MayTakeRevealed(_) => Value::from("MayTakeRevealed"),
+        Taken::OneOfEachType => Value::from("OneOfEachType"),
+        Taken::ExileFaceDown => Value::from("ExileFaceDown"),
+    }
 }
