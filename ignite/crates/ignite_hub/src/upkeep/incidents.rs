@@ -256,12 +256,19 @@ fn inspect(conn: &Connection, issue: &mut Incident, now: Timestamp) -> Result<bo
     let settings = fleet_settings::settings(conn)?;
     let stuck = fleet_settings::storage_stuck_map(conn)?;
     let hosts = candidate_round::retry_hosts(conn, now)?;
-    let eligible = fleet::machines(conn)?.into_iter().find(|m| {
-        hosts
-            .iter()
-            .any(|(os, name)| name.eq_ignore_ascii_case(&m.name) && os.as_str() == m.os)
-            && fleet_settings::machine_online_and_active(m, &settings, &stuck, now)
-    });
+    // Bisection and preflight produce results at other commits. The candidate's
+    // deadline can expire while its verifier is still building a proposed revert.
+    // Retrying that machine would revoke the attempt needed for the next probe.
+    let active = super::freeze::candidate_active_rounds(conn, &v.candidate, now)?;
+    let eligible = fleet::machines(conn)?
+        .into_iter()
+        .filter(|m| {
+            hosts
+                .iter()
+                .any(|(os, name)| name.eq_ignore_ascii_case(&m.name) && os.as_str() == m.os)
+                && fleet_settings::machine_online_and_active(m, &settings, &stuck, now)
+        })
+        .min_by_key(|m| active.contains_key(&m.id));
     let summary = format!(
         "Removed {expired} abandoned claims and {leases} leases. {claims} live grants cover {listings} listed families."
     );
@@ -278,7 +285,10 @@ fn inspect(conn: &Connection, issue: &mut Incident, now: Timestamp) -> Result<bo
                 machine.name, capacity.free_cores, capacity.admit_cores
             );
         }
-        if !issue.retried && candidate_round::retry(conn, &v.candidate, &machine.name)? {
+        if !issue.retried
+            && !active.contains_key(&machine.id)
+            && candidate_round::retry(conn, &v.candidate, &machine.name)?
+        {
             issue.retried = true;
             v.next_action = "Retry on the assigned canonical verifier.".into();
         }

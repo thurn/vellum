@@ -722,6 +722,9 @@ fn preflight_report(
     let reason = match failure {
         PreflightFailure::Fails(names) => format!("{} then fails", join(names)),
         PreflightFailure::Unknown(names) => format!("{} gave no verdict", join(names)),
+        PreflightFailure::Refused(names, error) => {
+            format!("Ignite could not admit {} ({error})", join(names))
+        }
     };
     if suspects.len() > 1 {
         let names = suspects

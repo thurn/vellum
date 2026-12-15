@@ -113,6 +113,94 @@ fn open_regression(conn: &mut Connection, check: &str, now: Timestamp) -> String
 }
 
 #[test]
+fn preflight_keeps_its_attempt_while_the_verifier_makes_progress_on_a_revert() {
+    use ignite_core::ids::{Handle, MachineId};
+    use ignite_core::protocol::hub::Heartbeat;
+    use ignite_core::tipround::TipActivity;
+
+    let clock = start();
+    let mut conn = hub();
+    let pinned_at = clock.now();
+    pin(&mut conn, &["bbbb"], pinned_at);
+    let platform = Os::Linux;
+    let request = Command::Begin {
+        commit: sha("bbbb"),
+        platform,
+    };
+    let serial = candidate_round::apply(&mut conn, &request, pinned_at)
+        .unwrap()
+        .serial
+        .unwrap();
+    let probe = |check: &str| Command::Attempt {
+        serial,
+        request: Box::new(Command::Probe {
+            platform,
+            checks: vec![CheckName::new(check).unwrap()],
+        }),
+    };
+    let build = probe("compile:all");
+    assert_eq!(
+        candidate_round::apply(&mut conn, &build, pinned_at)
+            .unwrap()
+            .admitted,
+        1
+    );
+    clock.advance(STALE);
+    let now = clock.now();
+    conn.execute(
+        "INSERT INTO machines(id,name,os,cores,memory_mb,version,last_seen)
+         VALUES ('m-1','local','linux',4,4000,'test',?1)",
+        [now.to_string()],
+    )
+    .unwrap();
+    // The build reports its result at the proposed revert.
+    conn.execute(
+        "INSERT INTO records(machine,verb,class,queued_s,wall_s,cpu_s,peak_mb,outcome,commit_sha,ignite,at)
+         VALUES ('m-1','build','tip',0,1000,800,2,'pass','cccc','test',?1)",
+        [now.to_string()],
+    )
+    .unwrap();
+    let beat = Heartbeat {
+        machine: MachineId::new("m-1").unwrap(),
+        version: "test".into(),
+        tip_activity: Some(TipActivity {
+            commit: sha("bbbb"),
+            handle: Handle::new("T-1").unwrap(),
+            progress_at: now,
+        }),
+        booted_at: None,
+        operations: vec![],
+        workers: vec![],
+        cli_apps: vec![],
+        families: None,
+        capacity: None,
+        sample: None,
+        tree_volumes: None,
+        tip_rounds_without_verdict: None,
+    };
+    fleet::heartbeat(&mut conn, &beat, now).unwrap();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    upkeep.pass(&mut conn, now).unwrap();
+    let validator = probe("catalog:references");
+    assert_eq!(
+        candidate_round::apply(&mut conn, &validator, now)
+            .unwrap()
+            .admitted,
+        1
+    );
+    let issue = incidents::current(&conn).unwrap().unwrap();
+    assert_eq!(issue.view.last_evidence_at, pinned_at);
+    assert!(!issue.retried);
+
+    // A fresh heartbeat with the same old progress no longer protects the attempt.
+    clock.advance(STALE);
+    fleet::heartbeat(&mut conn, &beat, clock.now()).unwrap();
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert!(incidents::current(&conn).unwrap().unwrap().retried);
+    assert!(candidate_round::apply(&mut conn, &validator, clock.now()).is_err());
+}
+
+#[test]
 fn owned_regression_obstacles_do_not_escalate_candidate_incident() {
     let clock = start();
     let mut conn = hub();

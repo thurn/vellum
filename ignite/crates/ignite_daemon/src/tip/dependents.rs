@@ -40,6 +40,8 @@ pub(super) enum PreflightFailure {
     Fails(Vec<CheckName>),
     /// These checks gave no verdict at the revert.
     Unknown(Vec<CheckName>),
+    /// The hub declined the probe before the checks could start.
+    Refused(Vec<CheckName>, String),
 }
 
 /// The words of `line`: runs of ASCII letters, digits and underscores that start with a letter
@@ -130,9 +132,8 @@ impl TipVerifier {
                 .peekable();
             // Without the input list, the round cannot rule out overlap. Probe the name
             // directly so a missing listing cannot silently drop a configured check.
-            if ctx.config.revert_first()
-                || listed.peek().is_none()
-                || listed.any(|check| touches(paths, &check.inputs))
+            if listed.peek().is_none()
+                || listed.any(|check| check.inputs.is_empty() || touches(paths, &check.inputs))
             {
                 names.push(name.clone());
             }
@@ -201,7 +202,9 @@ impl TipVerifier {
         if names.is_empty() {
             return Ok(());
         }
-        let runs = self.probe(ctx, revert, names, ctx.config.revert_first());
+        let runs = self
+            .try_probe(ctx, revert, names, ctx.config.revert_first())
+            .map_err(|error| PreflightFailure::Refused(names.to_vec(), error.to_string()))?;
         let outcome = |name: &CheckName| runs.iter().find(|r| r.check == *name).map(|r| r.outcome);
         let mut fails = Vec::new();
         let mut unknown = Vec::new();

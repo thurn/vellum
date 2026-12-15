@@ -142,21 +142,42 @@ impl TipVerifier {
         checks: &[CheckName],
         rerun: bool,
     ) -> Vec<TipRun> {
+        self.try_probe(ctx, at, checks, rerun)
+            .unwrap_or_else(|error| super::work::not_run(checks.iter(), &error))
+    }
+
+    /// A rejected reservation must reach the preflight report. Otherwise a lost
+    /// verifier attempt looks like a validator that ran without returning a result.
+    pub(super) fn try_probe(
+        &self,
+        ctx: &Context,
+        at: &Commit,
+        checks: &[CheckName],
+        rerun: bool,
+    ) -> Result<Vec<TipRun>> {
         if self.attempt.is_some()
             && let Some(platform) = self.canonical_platform(ctx)
-            && !self
-                .request(
-                    ctx,
-                    ignite_core::tipround::shared::Command::Probe {
-                        platform,
-                        checks: checks.to_vec(),
-                    },
-                )
-                .is_ok_and(|reply| reply.admitted == checks.len())
         {
-            return Vec::new();
+            let reply = self.request(
+                ctx,
+                ignite_core::tipround::shared::Command::Probe {
+                    platform,
+                    checks: checks.to_vec(),
+                },
+            )?;
+            if reply.admitted != checks.len() {
+                return Err(ignite_core::traits::Error::Conflict(
+                    reply.shortfall.unwrap_or_else(|| {
+                        format!(
+                            "the hub admitted {} of {} probes",
+                            reply.admitted,
+                            checks.len()
+                        )
+                    }),
+                ));
+            }
         }
-        self.work.run(ctx, at, checks, rerun, true)
+        Ok(self.work.run(ctx, at, checks, rerun, true))
     }
 
     /// The landing between `good` and `bad` that made `check` fail, or the range of landings a

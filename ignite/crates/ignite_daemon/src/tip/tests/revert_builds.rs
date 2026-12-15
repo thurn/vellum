@@ -1,7 +1,7 @@
 //! An automatic revert must leave a tree that builds and whose required families can list.
 //! A later landing can call a function or refer to data the reverted landing added.
 //!
-//! Each test here has three landings on `staging`: `tk.40` adds a function, `tk.41` calls it,
+//! The stalled round tests have three landings on `staging`: `tk.40` adds a function, `tk.41` calls it,
 //! and `tk.42` changes something unrelated. The test suite `unit:a` fails at the tip and is
 //! blamed on `tk.40` once `master` has stalled, and the build check `vet:all` reads every file.
 
@@ -256,6 +256,105 @@ fn a_clean_revert_can_push_after_the_disabled_validator_passes() {
         .map(|(_, at, _, rerun)| (at, rerun))
         .collect();
     assert_eq!(catalog_runs, [(commit(ALONE), false)]);
+}
+
+/// The culprit edits only the library. A catalog that derives its entries from
+/// the library must run even when the ordinary round switched the validator off.
+#[test]
+fn immediate_recovery_builds_and_probes_only_the_affected_validator() {
+    for (input, outcome, should_probe, should_push) in [
+        ("data/catalog", Outcome::Incomplete, false, true),
+        ("src/a", Outcome::Pass, true, true),
+        ("src/a", Outcome::Incomplete, true, false),
+    ] {
+        let world = World::new();
+        let tip = commit("bbbb001");
+        let revert = commit(ALONE);
+        world
+            .work
+            .add_landing("tk.1", &[tip.as_str()], &["src/a/lib.rs"]);
+        world.land(&tip);
+        let (mut ctx, mut verifier, _) = shared::recovery(&world);
+        ctx.config.repository.green = Some("green".into());
+        let failing = check("a", 'a');
+        let mut validator = check("corpus", 'c');
+        validator.check = name("validator:corpus");
+        validator.key.check = validator.check.clone();
+        validator.family = "validator".into();
+        validator.inputs = vec![input.into()].into();
+        let name = validator.check.clone();
+        world
+            .work
+            .set_checks(&tip, vec![failing.clone(), build(), validator]);
+        world.work.switch_off(&tip, &name);
+        world.work.set_outcome(&tip, &failing.check, Outcome::Fail);
+        world.work.set_outcome(&revert, &name, outcome);
+        world.git.script_revert(RevertOutcome::Clean {
+            commit: revert.clone(),
+        });
+        let builds = Arc::new(FakeBuilds::default());
+        let tree = fake::tree_at(&revert);
+        builds.never_built(&tree, "recorder");
+        world
+            .work
+            .products
+            .lock()
+            .unwrap()
+            .insert(name.clone(), "recorder".into());
+        ctx.builds = builds.clone();
+
+        assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+        verifier.verify(&ctx, &tip).unwrap();
+
+        let probes: Vec<_> = world
+            .work
+            .runs()
+            .into_iter()
+            .filter(|(_, at, _, _)| *at == revert)
+            .map(|(_, _, checks, fresh)| (checks, fresh))
+            .collect();
+        let mut expected = vec![(vec![failing.check], true), (vec![build().check], true)];
+        if should_probe {
+            expected.push((vec![name], true));
+        }
+        assert_eq!(probes, expected, "{input} {outcome:?}");
+        assert_eq!(
+            builds.requests(),
+            if should_probe {
+                vec![(tree, "recorder".into(), vec![])]
+            } else {
+                vec![]
+            }
+        );
+        assert_eq!(
+            staging_pushes(&world),
+            if should_push { vec![revert] } else { vec![] }
+        );
+    }
+}
+
+#[test]
+fn a_superseded_attempt_reports_why_the_validator_could_not_start() {
+    let world = World::new();
+    let tip = commit("bbbb001");
+    world.work.add_landing("tk.1", &[tip.as_str()], &["src/a"]);
+    world.land(&tip);
+    let (ctx, mut verifier, store) = shared::recovery(&world);
+    assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+    verifier.begin_attempt(&ctx, &tip).unwrap();
+    assert!(
+        ignite_store::hub::candidate_round::retry(&store.lock().unwrap(), &tip, "local").unwrap()
+    );
+
+    let failure = verifier
+        .revert_preflight(&ctx, &commit(ALONE), &["src/a".into()], &name("unit:a"))
+        .unwrap_err();
+    let dependents::PreflightFailure::Refused(names, error) = failure else {
+        panic!("unexpected preflight result: {failure:?}");
+    };
+    assert_eq!(names, [name("validator:corpus")]);
+    assert!(error.contains("superseded"), "{error}");
+    assert!(world.work.runs().is_empty());
 }
 
 #[test]
