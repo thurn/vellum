@@ -31,6 +31,7 @@ pub mod hideaway;
 pub mod indestructible;
 pub mod landwalk;
 pub mod lifelink;
+pub mod permanent_costs;
 pub mod provoke;
 pub mod rampage;
 pub mod reconfigure;
@@ -264,5 +265,30 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         "keywords::cast_from_zone",
         names::LUNARCH_VETERAN,
         cast_from_zone::DISTURB_SCENARIOS,
+    ),
+    (
+        "keywords::permanent_costs",
+        names::SCRAPWORK_MUTT,
+        permanent_costs::UNEARTH_SCENARIOS,
+    ),
+    (
+        "keywords::permanent_costs",
+        names::TIMELESS_WITNESS,
+        permanent_costs::ETERNALIZE_SCENARIOS,
+    ),
+    (
+        "keywords::permanent_costs",
+        names::KARMIC_GUIDE,
+        permanent_costs::ECHO_SCENARIOS,
+    ),
+    (
+        "keywords::permanent_costs",
+        names::TENACIOUS_UNDERDOG,
+        permanent_costs::BLITZ_SCENARIOS,
+    ),
+    (
+        "keywords::permanent_costs",
+        names::SPRINGHEART_NANTUKO,
+        permanent_costs::BESTOW_SCENARIOS,
     ),
 ];
