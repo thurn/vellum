@@ -71,6 +71,9 @@ pub struct TraySpace {
     pub tuning: TrayTuning,
     /// The card the tray holds up, whose shape sets how tall a card of a given width is.
     pub card: Card,
+    /// How far in from the stage's left and right edges the window's safe area begins, in stage
+    /// pixels. A tray about the middle keeps its space, its boxes and its cards inside it.
+    pub safe: (f32, f32),
 }
 
 impl TraySpace {
@@ -276,18 +279,22 @@ fn across(space: &TraySpace, stage_width: f32, press: f32) -> (f32, f32) {
         } => {
             let middle = stage_width / 2.0;
             let half = half_most.min(middle - stack_side).max(0.0);
-            let edge = space.gap.max(0.0);
+            let (left_edge, right_edge) = space.safe_edges(stage_width);
             let least = space
                 .least_wide(press)
                 .min(2.0 * half_most)
-                .min(stage_width - 2.0 * edge)
+                .min(right_edge - left_edge)
                 .max(0.0);
-            if 2.0 * half >= least {
-                return (middle - half, 2.0 * half);
+            let (left, right) = (
+                (middle - half).max(left_edge),
+                (middle + half).min(right_edge),
+            );
+            if right - left >= least {
+                return (left, (right - left).max(0.0));
             }
             let right = (stage_width - stack_side)
-                .max(edge + least)
-                .min(stage_width - edge);
+                .max(left_edge + least)
+                .min(right_edge);
             (right - least, least)
         }
         Across::Column { left, width } => (left, width),
@@ -303,6 +310,16 @@ impl TraySpace {
         // `ScreenFit::side_by_side` lays them out.
         let one = self.least + press + 2.0 * self.gap;
         2.0 * one + self.gap
+    }
+
+    /// The leftmost and rightmost a tray about the middle reaches on a stage `stage_width` wide:
+    /// a gap in from the edges of the window's safe area.
+    fn safe_edges(&self, stage_width: f32) -> (f32, f32) {
+        let edge = self.gap.max(0.0);
+        (
+            self.safe.0.max(0.0) + edge,
+            stage_width - self.safe.1.max(0.0) - edge,
+        )
     }
 
     fn press(&self) -> f32 {
@@ -445,7 +462,12 @@ fn laid_piles(
 
 /// The library's back takes space within its box even when every viewed card goes to
 /// the graveyard. Keep the viewed cards' ordinary drop order and scrolling.
-fn surveil(graveyard: usize, library: usize, space: &TraySpace, span: (f32, f32)) -> Laid {
+fn surveil(
+    graveyard: usize,
+    library: usize,
+    space: &TraySpace,
+    (span, stage_width): ((f32, f32), f32),
+) -> Laid {
     let room = graveyard + library;
     let mut laid = laid_piles(
         &[graveyard, library],
@@ -464,9 +486,12 @@ fn surveil(graveyard: usize, library: usize, space: &TraySpace, span: (f32, f32)
             right_edge - deck.width,
         );
         let graveyard_fraction = 0.16; // scene-literals: 0.16 table-width fraction at 3SEgIYXJgdQ 7:04.7.
+        // The graveyard lies left of the space, so it keeps inside the safe area on its own: a
+        // window whose left edge is covered (a tablet's camera housing) moves it right.
+        let safe_left = space.safe_edges(stage_width).0;
         let grave_left = (2.0 * center * graveyard_fraction - grave.width / 2.0).clamp(
-            space.gap,
-            (deck_left - grave.width - space.gap).max(space.gap),
+            safe_left,
+            (deck_left - grave.width - space.gap).max(safe_left),
         );
         for (index, (left, range)) in [(grave_left, 0..graveyard), (deck_left, graveyard..room)]
             .into_iter()
@@ -520,7 +545,7 @@ fn laid_out(held: &Held, mut space: TraySpace, size: Size) -> Laid {
         (TrayKind::PutBack, [_, _]) => put_back(held, space, span),
         (TrayKind::Scry, [_, _]) => scry::scry(held, space, span),
         (TrayKind::Surveil, [graveyard, library]) => {
-            surveil(graveyard.len(), library.len(), space, span)
+            surveil(graveyard.len(), library.len(), space, (span, stage_width))
         }
         (TrayKind::Fan { order }, _) => fan(&held.piles, order, space, span),
         (TrayKind::RevealPick, [cards]) => Laid::from_grid(space.fit().scrolling_fan(

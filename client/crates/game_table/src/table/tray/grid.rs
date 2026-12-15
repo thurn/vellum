@@ -61,6 +61,13 @@ impl Table {
         }
     }
 
+    /// The box of each pile of the tray, in logical points of the window: a card let go inside
+    /// one lands in that pile (`tray_landing`).
+    #[must_use]
+    pub fn tray_drop_boxes(&self) -> &[Rect] {
+        &self.tray.arrangement.boxes
+    }
+
     /// Where a dragged card lands in the tray, accounting for the viewport's scroll.
     #[must_use]
     pub fn tray_landing(
