@@ -182,6 +182,36 @@ def test_additional_cost(
     assert condition(at(entry, path), casting_of(entry)) == expected
 
 
+def test_additional_cost_reads_a_kicker_phase_omits() -> None:
+    build = Build(oracle_lines=["Kicker—Sacrifice a creature."])
+    raw = {"type": "AdditionalCostPaid"}
+    assert condition(raw, build) == "Condition::Paid(CastingKind::Kicker)"
+    assert build.casting == [
+        "CastingOption::Kicker { cost: ManaCost::NONE, min_x: 0, parts: "
+        "&[CostPart::sacrifice(Filter::Types(Types::CREATURE))] }"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("tag", "oracle_lines", "kind"),
+    (
+        ("AdditionalCostPaid", [], "condition:AdditionalCostPaid"),
+        (
+            "AdditionalCostNotPaid",
+            ["If evidence was collected, draw a card."],
+            "condition:AdditionalCostPaid.kind",
+        ),
+    ),
+)
+def test_evidence_condition_rejections(
+    tag: str, oracle_lines: list[str], kind: str
+) -> None:
+    build = Build(casting=["CastingOption::Evidence(6)"], oracle_lines=oracle_lines)
+    with pytest.raises(Unsupported) as raised:
+        condition({"type": tag}, build)
+    assert raised.value.node_kind == kind
+
+
 @pytest.mark.parametrize(
     "casting", [[], ["CastingOption::Bargain", "CastingOption::Gift"]]
 )

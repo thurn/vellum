@@ -30,8 +30,7 @@ from typing import cast
 from ..build import Ability, Build
 from ..costs import mana_cost
 from ..node import Json, Node, Unsupported, number
-from ..registry import CARD_FIELDS, CONDITIONS, COSTS, EFFECTS, FOLDS, STATIC_MODES
-from ..registry import TRIGGER_LISTS, Reader
+from ..registry import CARD_FIELDS, COSTS, EFFECTS, FOLDS, STATIC_MODES, TRIGGER_LISTS
 from ..triggers import abilities
 from .b5_may_pay import body, says
 
@@ -159,21 +158,14 @@ def additional_cost(value: object, build: Build) -> list[tuple[str, Ability]]:
     return []
 
 
-# The kicker's reader, which `b1_cost_slots` registered first.
-KICKED: Reader = CONDITIONS.reader("AdditionalCostPaid")
-
-
-def additional_cost_paid(node: Node, build: Build) -> str:
-    """ "If evidence was collected" on a face with `CastingOption::Evidence`, and the
-    kicker's condition otherwise."""
-    if any(option.startswith(CAST_WITH_EVIDENCE) for option in build.casting):
-        if not any("If evidence was collected" in line for line in build.oracle_lines):
-            raise Unsupported(
-                "condition: an additional cost paid, not said as evidence collected",
-                "condition:AdditionalCostPaid",
-            )
-        return "Condition::Paid(CastingKind::Evidence)"
-    return KICKED(node, build)
+def evidence_collected(build: Build) -> str:
+    """Read the condition on a face with `CastingOption::Evidence`."""
+    if not any("If evidence was collected" in line for line in build.oracle_lines):
+        raise Unsupported(
+            "condition: an additional cost paid, not said as evidence collected",
+            "condition:AdditionalCostPaid",
+        )
+    return "Condition::Paid(CastingKind::Evidence)"
 
 
 def strive_cost(value: object, build: Build) -> list[tuple[str, Ability]]:
@@ -235,5 +227,4 @@ FOLDS.add(may_collect)
 TRIGGER_LISTS.add(evidence_triggers)
 CARD_FIELDS.register("additional_cost", additional_cost)
 CARD_FIELDS.register("strive_cost", strive_cost)
-CONDITIONS.readers["AdditionalCostPaid"] = additional_cost_paid
 STATIC_MODES.register("RaiseCost", strive)

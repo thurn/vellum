@@ -7,8 +7,8 @@ from ..build import Build
 from ..node import COLORS, TYPES, Node, Unsupported, items, node_kind, number
 from ..registry import CONDITIONS, QUANTITIES, Reader
 from ..targets import filter_of
-from .b1_cost_slots import NON_MANA_KICKERS
-from .b5_new_costs_evidence import CAST_WITH_EVIDENCE
+from .b1_cost_slots import NON_MANA_KICKERS, kicked
+from .b5_new_costs_evidence import CAST_WITH_EVIDENCE, evidence_collected
 
 # These types and subtypes occur in conditions. The target filter reader does not
 # yet read them from type_filters, even though the vocabulary can express them.
@@ -184,11 +184,6 @@ def mana_spent_on_trigger(node: Node, build: Build) -> str:
     return "Amount::ManaSpent(Objects::TriggeredOn)"
 
 
-# Kicker and evidence already share this key. Keep their existing translations
-# for evidence and for the known kicker clauses whose cost Phase drops entirely.
-LEGACY_ADDITIONAL_COST_PAID: Reader = CONDITIONS.reader("AdditionalCostPaid")
-
-
 def additional_cost(negated: bool) -> Reader:
     def read(node: Node, build: Build) -> str:
         kinds = []
@@ -199,14 +194,13 @@ def additional_cost(negated: bool) -> Reader:
                 kinds.append(option.removeprefix("CastingOption::"))
             elif option.startswith(CAST_WITH_EVIDENCE):
                 kinds.append("Evidence")
-        if not negated and (
-            kinds == ["Evidence"]
-            or (
-                not kinds
-                and any(line in NON_MANA_KICKERS for line in build.oracle_lines)
-            )
-        ):
-            return LEGACY_ADDITIONAL_COST_PAID(node, build)
+        if not negated:
+            if kinds == ["Evidence"]:
+                return evidence_collected(build)
+            if not kinds and any(
+                line in NON_MANA_KICKERS for line in build.oracle_lines
+            ):
+                return kicked(build)
         if len(kinds) != 1 or kinds == ["Evidence"]:
             group = f"{node_kind('condition', 'AdditionalCostPaid')}.kind"
             raise Unsupported("expected one supported additional casting cost", group)
@@ -227,8 +221,8 @@ for _key, _reader in (
     ("SourceIsRenowned", source_condition("Renowned")),
     ("WasCast", source_condition("Cast")),
     ("ManaColorSpent", mana_color_spent),
+    ("AdditionalCostPaid", additional_cost(negated=False)),
     ("AdditionalCostNotPaid", additional_cost(negated=True)),
 ):
     CONDITIONS.register(_key, _reader)
-CONDITIONS.readers["AdditionalCostPaid"] = additional_cost(negated=False)
 QUANTITIES.register("ManaSpentOnTriggeringSpell", mana_spent_on_trigger)

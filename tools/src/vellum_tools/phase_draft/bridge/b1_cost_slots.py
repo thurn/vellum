@@ -38,7 +38,7 @@ from ..build import Ability, Build
 from ..costs import mana_cost
 from ..effects import effect
 from ..node import Json, Node, Unsupported
-from ..registry import CONDITIONS, EFFECTS, FOLDS, KEYWORDS
+from ..registry import EFFECTS, FOLDS, KEYWORDS
 
 # "Equip <Subtype> {cost}" and "Equip legendary creature {cost}".
 EQUIP_LINE: re.Pattern[str] = re.compile(
@@ -188,11 +188,6 @@ def kicked(build: Build) -> str:
     return "Condition::Paid(CastingKind::Kicker)"
 
 
-def additional_cost_paid(node: Node, build: Build) -> str:
-    """ "If it was kicked"."""
-    return kicked(build)
-
-
 def whole(link: Node) -> Json:
     """A chain link as a whole ability node, its `sub_ability` cut off."""
     raw: Json = dict(ABILITY_DEFAULTS)
@@ -339,6 +334,5 @@ def exile_top(node: Node, build: Build) -> str:
 
 KEYWORDS.register("Equip", equip)
 KEYWORDS.register("Kicker", kicker)
-CONDITIONS.register("AdditionalCostPaid", additional_cost_paid)
 FOLDS.add(kicked_instead)
 EFFECTS.register("ExileTop", exile_top)
