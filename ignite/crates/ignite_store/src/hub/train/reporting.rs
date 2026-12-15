@@ -1,0 +1,168 @@
+use std::collections::{BTreeMap, HashSet};
+
+use ignite_core::ids::Commit;
+use ignite_core::time::{Timestamp, next_pacific_boundary};
+use ignite_core::tipround::shared::{
+    MAX_OBSTACLES, Policy,
+    train::{
+        BranchDecision, Disposition, Effect, LandingGroup, MissingEvidence, Operation, Phase,
+        Report, TrainId,
+    },
+};
+use rusqlite::{Connection, params};
+use serde::{Deserialize, Serialize};
+
+use super::{decode, evidence, latest, list, sql_id};
+use crate::Result;
+
+pub fn report(
+    conn: &Connection,
+    policy: Option<&Policy>,
+    now: Timestamp,
+) -> Result<Option<Report>> {
+    let settings = policy.and_then(|p| p.train.as_ref());
+    let latest = latest(conn)?;
+    if latest.is_none() && settings.is_none() {
+        return Ok(None);
+    }
+    let (record, pending_boundary, rollback) = match latest {
+        Some(last) => (Some(last.record), last.pending_boundary, last.rollback),
+        None => (None, None, None),
+    };
+    let mut view = Report {
+        latest: record,
+        wait_hours: None,
+        pending_boundary,
+        next_boundary: settings
+            .filter(|s| s.interval_hours > 0 && 24_u32.is_multiple_of(s.interval_hours))
+            .map(|s| next_pacific_boundary(now, s.interval_hours)),
+        rollback,
+        missing_evidence: Vec::new(),
+        dispositions: Vec::new(),
+    };
+    if let Some(record) = &view.latest {
+        view.dispositions = current_decisions(conn, record.pin.train)?;
+        if record.phase != Phase::Complete {
+            view.wait_hours = Some(now.seconds_since(record.started_at).max(0.0) / 3600.0);
+        }
+        if matches!(record.phase, Phase::Verifying | Phase::Repairing) {
+            let reports: BTreeMap<_, _> = evidence(conn, &record.pin)?
+                .into_iter()
+                .map(|report| (report.platform, report))
+                .collect();
+            let mut hosts =
+                policy.map_or_else(BTreeMap::new, |p| p.candidate.canonical_hosts.clone());
+            for &platform in reports.keys() {
+                hosts.entry(platform).or_default();
+            }
+            for (platform, host) in hosts {
+                let report = reports.get(&platform);
+                let listing_incomplete = report.is_none_or(|r| !r.listing_complete);
+                let mut without_verdict = 0;
+                let mut missing_examples = Vec::new();
+                if let Some(report) = report {
+                    let verdicts: HashSet<_> = report.passed.iter().chain(&report.failed).collect();
+                    for key in report.required.iter().filter(|key| !verdicts.contains(key)) {
+                        without_verdict += 1;
+                        if missing_examples.len() < MAX_OBSTACLES {
+                            missing_examples.push(key.clone());
+                        }
+                    }
+                }
+                let failed = report.map_or(0, |r| r.failed.len());
+                if listing_incomplete || without_verdict != 0 || failed != 0 {
+                    view.missing_evidence.push(MissingEvidence {
+                        platform,
+                        host: (!host.is_empty()).then_some(host),
+                        listing_incomplete,
+                        without_verdict,
+                        failed,
+                        missing_examples,
+                    });
+                }
+            }
+        }
+    }
+    Ok(Some(view))
+}
+
+pub(super) fn current_decisions(conn: &Connection, id: TrainId) -> Result<Vec<BranchDecision>> {
+    let mut stmt = conn.prepare(
+        "SELECT disposition_json, excluded FROM train_dispositions d
+         WHERE (excluded OR train=?1 OR json_type(disposition_json, '$.staging.adaptation')='text')
+           AND NOT EXISTS (SELECT 1 FROM train_dispositions newer
+                           WHERE newer.source=d.source AND newer.train>d.train)
+         ORDER BY source",
+    )?;
+    let mut rows = stmt.query([sql_id(id.0)?])?;
+    let mut entries = Vec::new();
+    while let Some(row) = rows.next()? {
+        let excluded = row.get(1)?;
+        let disposition: Disposition = decode(&row.get::<_, String>(0)?)?;
+        entries.push(BranchDecision {
+            disposition,
+            excluded,
+        });
+    }
+    Ok(entries)
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct Shipment {
+    pub train: TrainId,
+    pub at: Timestamp,
+    pub head: Commit,
+    pub decisions: Vec<BranchDecision>,
+}
+
+pub struct DeliveryHistory {
+    pub groups: BTreeMap<TrainId, (Timestamp, Vec<LandingGroup>)>,
+    pub shipments: Vec<Shipment>,
+    pub dispositions: Vec<Disposition>,
+    pub reconciliations: Vec<(Commit, Timestamp)>,
+}
+
+pub fn delivery_history(conn: &Connection) -> Result<DeliveryHistory> {
+    let mut query = conn.prepare(
+        "SELECT r.id, json_extract(r.record_json, '$.started_at'), g.group_json
+         FROM train_records r JOIN train_groups g ON g.train=r.id ORDER BY r.id, g.position",
+    )?;
+    let mut rows = query.query([])?;
+    let mut groups = BTreeMap::<_, (_, Vec<_>)>::new();
+    while let Some(row) = rows.next()? {
+        let id = TrainId(row.get::<_, i64>(0)? as u64);
+        let started = super::parse("train start", &row.get::<_, String>(1)?)?;
+        let group = decode(&row.get::<_, String>(2)?)?;
+        groups
+            .entry(id)
+            .or_insert_with(|| (started, Vec::new()))
+            .1
+            .push(group);
+    }
+    let shipments = list(
+        conn,
+        "SELECT json_extract(effect_json, '$.shipment') FROM train_effects
+         WHERE operation=?1 AND json_type(effect_json, '$.shipment')='object' ORDER BY train",
+        [super::json(&Operation::Promote)?],
+    )?;
+    let reconciliations: Vec<Effect> = list(
+        conn,
+        "SELECT effect_json FROM train_effects WHERE operation=?1
+         AND json_extract(effect_json, '$.finalized_at') IS NOT NULL",
+        params![super::json(&Operation::Reconcile)?],
+    )?;
+    Ok(DeliveryHistory {
+        groups,
+        shipments,
+        dispositions: list(
+            conn,
+            "SELECT disposition_json FROM train_dispositions ORDER BY train, source",
+            [],
+        )?,
+        reconciliations: reconciliations
+            .into_iter()
+            .filter(|e| e.intent.expected_ref.as_ref() != Some(&e.intent.target))
+            .filter_map(|e| Some((e.intent.target, e.finalized_at?)))
+            .collect(),
+    })
+}

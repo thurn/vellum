@@ -10,7 +10,9 @@ use ignite_core::fleet::{
 use ignite_core::time::Timestamp;
 use ignite_store::hub::fleet_settings::{self, PutOutcome};
 use ignite_store::hub::rows::Machine;
-use ignite_store::hub::{capacity, fleet, machine_snapshots, machine_speeds, provider_usage};
+use ignite_store::hub::{
+    candidate_round, capacity, fleet, machine_snapshots, machine_speeds, provider_usage, train,
+};
 use ignite_store::{Result, StoreError};
 
 use super::{Request, Response};
@@ -97,9 +99,12 @@ pub(crate) fn view_in_snapshot(
     let mut usage = provider_usage::latest(conn)?;
     usage.extend(provider_usage::monthly(conn, &settings, now)?);
     let holds = provider_usage::held(conn, &settings, now)?;
+    let candidate = candidate_round::status(conn)?;
+    let train = train::report(conn, candidate.as_ref().map(|status| &status.policy), now)?;
     Ok(FleetView {
         waivers: ignite_store::hub::tip_coverage::waiver::active(conn, now)?,
-        candidate: ignite_store::hub::candidate_round::status(conn)?,
+        candidate,
+        train,
         settings,
         changes,
         machines,

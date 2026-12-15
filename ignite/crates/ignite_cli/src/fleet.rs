@@ -527,6 +527,11 @@ fn sample_line(sample: &ProviderSample) -> String {
 
 fn render(view: &FleetView) -> String {
     let mut text = format!("Fleet settings version {}\n", view.settings.version);
+    if let Some(train) = &view.train {
+        for line in train.lines() {
+            let _ = writeln!(text, "{line}");
+        }
+    }
     for grant in &view.waivers {
         let _ = writeln!(
             text,

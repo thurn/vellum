@@ -32,7 +32,7 @@ mod progress;
 
 use std::collections::HashMap;
 
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, TransactionBehavior, params};
 use serde_json::{Value, json};
 
 use ignite_core::time::Timestamp;
@@ -57,7 +57,7 @@ const TICKETS_SQL: &str = "SELECT id, parent, type, status, labels, title, lande
         json_extract(metadata, '$.ignite_fault.subject'), \
         julianday(created_at) >= julianday(?1, ?2), \
         julianday(closed_at) >= julianday(?1, ?2), \
-        julianday(landed_at) >= julianday(?1, ?2) \
+        julianday(landed_at) >= julianday(?1, ?2), frozen_weight \
     FROM tickets ORDER BY id";
 
 /// The spend windows that started in the period.
@@ -94,17 +94,27 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
         return None;
     }
     let response = if request.method == "GET" {
-        let answer = match request.param("part") {
-            None => ledger,
-            Some("cloud") => cloud_ledger,
+        let cloud = match request.param("part") {
+            None => false,
+            Some("cloud") => true,
             Some(_) => return Some(failure(400, "the only part to ask for alone is cloud")),
         };
-        match request.param("hours").map(str::parse::<f64>) {
-            None => Response::json(200, &answer(conn, DEFAULT_HOURS, now)),
-            Some(Ok(hours)) if hours.is_finite() && hours > 0.0 => {
-                Response::json(200, &answer(conn, hours, now))
+        let hours = request
+            .param("hours")
+            .map_or(Ok(DEFAULT_HOURS), str::parse::<f64>);
+        match hours {
+            Ok(hours) if hours.is_finite() && hours > 0.0 => {
+                if cloud {
+                    Response::json(200, &cloud_ledger(conn, hours, now))
+                } else {
+                    // Ticket rows and the promotion journal must describe the same snapshot.
+                    match conn.transaction_with_behavior(TransactionBehavior::Deferred) {
+                        Ok(snapshot) => Response::json(200, &ledger(&snapshot, hours, now)),
+                        Err(error) => failure(500, &error.to_string()),
+                    }
+                }
             }
-            Some(_) => failure(400, "hours must be a positive number"),
+            _ => failure(400, "hours must be a positive number"),
         }
     } else {
         failure(405, "use GET for the ledger")
@@ -208,6 +218,7 @@ struct Ticket {
     labels: Vec<String>,
     title: String,
     landed: bool,
+    frozen_weight: u32,
     age_hours: f64,
     assignee: Option<String>,
     allocation: Option<i64>,
@@ -251,6 +262,7 @@ fn load_tickets(conn: &Connection, period: &Period) -> rusqlite::Result<Tickets>
                 labels: serde_json::from_str(&labels).unwrap_or_default(),
                 title: row.get(5)?,
                 landed: nonempty(row.get(6)?).is_some(),
+                frozen_weight: row.get::<_, Option<u32>>(14)?.unwrap_or_default(),
                 age_hours: row.get::<_, Option<f64>>(7)?.unwrap_or(0.0),
                 assignee: nonempty(row.get(8)?),
                 allocation: row.get(9)?,

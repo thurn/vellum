@@ -18,8 +18,10 @@ use crate::{Result, StoreError};
 
 mod journal;
 mod progress;
+mod reporting;
 pub use journal::{Completion, Intent, effect, intent, observe, unfinished};
 pub use progress::{dispositions, evidence, exclusions, save_disposition, save_evidence};
+pub use reporting::{DeliveryHistory, Shipment, delivery_history, report};
 
 #[cfg(test)]
 mod tests;
@@ -54,16 +56,33 @@ fn list<T: DeserializeOwned>(
 
 /// Includes the newest missed boundary even after reconciliation frees the train.
 pub fn status(conn: &Connection) -> Result<Status> {
+    let Some(last) = latest(conn)? else {
+        return Ok(Status::default());
+    };
+    Ok(Status {
+        active: (last.record.phase != Phase::Complete).then_some(last.record),
+        pending_boundary: last.pending_boundary,
+        rollback: last.rollback,
+    })
+}
+
+struct Latest {
+    record: Record,
+    pending_boundary: Option<Timestamp>,
+    rollback: Option<Rollback>,
+}
+
+fn latest(conn: &Connection) -> Result<Option<Latest>> {
     let mut query = conn.prepare(
         "SELECT record_json, pending_boundary, rollback_json FROM train_records ORDER BY id DESC LIMIT 1",
     )?;
     let mut rows = query.query([])?;
     let Some(row) = rows.next()? else {
-        return Ok(Status::default());
+        return Ok(None);
     };
     let record: Record = decode(&row.get::<_, String>(0)?)?;
-    Ok(Status {
-        active: (record.phase != Phase::Complete).then_some(record),
+    Ok(Some(Latest {
+        record,
         pending_boundary: row
             .get::<_, Option<String>>(1)?
             .map(|s| parse("pending boundary", &s))
@@ -72,7 +91,7 @@ pub fn status(conn: &Connection) -> Result<Status> {
             .get::<_, Option<String>>(2)?
             .map(|s| decode(&s))
             .transpose()?,
-    })
+    }))
 }
 
 pub fn record(conn: &Connection, id: TrainId) -> Result<Option<Record>> {

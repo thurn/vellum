@@ -222,6 +222,15 @@ pub fn pacific_offset_minutes(time: Timestamp) -> i32 {
 /// The UTC instant of the most recent Pacific wall-clock slot. A repeated hour
 /// has one slot at its first occurrence. A nonexistent hour has no slot.
 pub(crate) fn latest_pacific_boundary(time: Timestamp, interval_hours: u32) -> Timestamp {
+    pacific_boundary(time, interval_hours, false)
+}
+
+/// The next scheduled Pacific slot, strictly after `time`.
+pub fn next_pacific_boundary(time: Timestamp, interval_hours: u32) -> Timestamp {
+    pacific_boundary(time, interval_hours, true)
+}
+
+fn pacific_boundary(time: Timestamp, interval_hours: u32, next: bool) -> Timestamp {
     assert!(interval_hours > 0 && 24_u32.is_multiple_of(interval_hours));
     let interval = i64::from(interval_hours) * MILLIS_PER_HOUR;
     let local_now = time.millis() + i64::from(pacific_offset_minutes(time)) * MILLIS_PER_MINUTE;
@@ -229,13 +238,18 @@ pub(crate) fn latest_pacific_boundary(time: Timestamp, interval_hours: u32) -> T
     loop {
         // Resolve the offset at the boundary itself. A poll after the clocks
         // change can still belong to a slot that began before the change.
-        for offset in [PACIFIC_DAYLIGHT_MINUTES, PACIFIC_STANDARD_MINUTES] {
-            let utc = Timestamp::from_millis(local - i64::from(offset) * MILLIS_PER_MINUTE);
-            if utc <= time && pacific_offset_minutes(utc) == offset {
-                return utc;
-            }
+        let first = [PACIFIC_DAYLIGHT_MINUTES, PACIFIC_STANDARD_MINUTES]
+            .into_iter()
+            .find_map(|offset| {
+                let utc = Timestamp::from_millis(local - i64::from(offset) * MILLIS_PER_MINUTE);
+                (pacific_offset_minutes(utc) == offset).then_some(utc)
+            });
+        if let Some(utc) = first
+            && (utc > time) == next
+        {
+            return utc;
         }
-        local -= interval;
+        local += if next { interval } else { -interval };
     }
 }
 
@@ -255,6 +269,23 @@ impl Clock for SystemClock {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn next_pacific_slot_skips_missing_and_repeated_hours() {
+        let at = |text: &str| Timestamp::parse(text).unwrap();
+        assert_eq!(
+            next_pacific_boundary(at("2026-03-08T09:00:00Z"), 1),
+            at("2026-03-08T10:00:00Z")
+        );
+        assert_eq!(
+            next_pacific_boundary(at("2026-11-01T08:00:00Z"), 1),
+            at("2026-11-01T10:00:00Z")
+        );
+        assert_eq!(
+            next_pacific_boundary(at("2026-11-01T07:00:00Z"), 6),
+            at("2026-11-01T14:00:00Z")
+        );
+    }
 
     #[test]
     fn month_boundaries_are_utc_midnights() {

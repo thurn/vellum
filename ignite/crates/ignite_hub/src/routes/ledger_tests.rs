@@ -10,6 +10,9 @@ use ignite_store::hub::{self, ticket_spend};
 use super::{QUERIES, handle};
 use crate::routes::Request;
 
+#[path = "ledger_tests/train.rs"]
+mod train;
+
 const NOW: &str = "2026-11-17T12:00:00.000Z";
 
 fn now() -> Timestamp {

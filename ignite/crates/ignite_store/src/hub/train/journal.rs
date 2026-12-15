@@ -7,7 +7,9 @@ use ignite_core::tipround::shared::train::{
     Effect, EffectId, Lease, Mutation, Observation, Operation, Phase, Record, TrainId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
+use serde::Serialize;
 
+use super::reporting::{Shipment, current_decisions};
 use super::{authorize, decode, json, reject, sql_id, transition};
 use crate::Result;
 
@@ -118,6 +120,13 @@ pub enum Completion {
     AlreadyFinalized,
 }
 
+#[derive(Serialize)]
+struct PromotedEffect<'a> {
+    #[serde(flatten)]
+    effect: &'a Effect,
+    shipment: Shipment,
+}
+
 /// A replacement lease may finish the original intent. Only observing the exact
 /// target advances the train, and advancing its head invalidates all old proofs.
 pub fn observe(
@@ -146,10 +155,29 @@ pub fn observe(
     if matched {
         entry.finalized_at = Some(now);
     }
+    // Reconciliation can update branch decisions. Keep the decisions that
+    // governed delivery with the promotion that actually reached master.
+    let stored = if matched && operation == Operation::Promote {
+        let shipment = Shipment {
+            train: id.train,
+            at: now,
+            head: entry.intent.target.clone(),
+            decisions: current_decisions(tx, id.train)?
+                .into_iter()
+                .filter(|d| d.excluded || d.disposition.pin.train == id.train)
+                .collect(),
+        };
+        json(&PromotedEffect {
+            effect: &entry,
+            shipment,
+        })?
+    } else {
+        json(&entry)?
+    };
     tx.execute(
         "UPDATE train_effects SET effect_json=?1 WHERE train=?2 AND generation=?3 AND operation=?4",
         params![
-            json(&entry)?,
+            stored,
             sql_id(id.train.0)?,
             sql_id(id.generation)?,
             json(&operation)?

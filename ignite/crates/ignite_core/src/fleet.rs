@@ -672,6 +672,8 @@ pub struct FleetView {
     pub waivers: Vec<crate::tipround::waiver::PlatformWaiver>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub candidate: Option<crate::tipround::shared::Status>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub train: Option<crate::tipround::shared::train::Report>,
     pub settings: FleetSettings,
     pub changes: Vec<FleetChange>,
     pub machines: Vec<FleetMachine>,

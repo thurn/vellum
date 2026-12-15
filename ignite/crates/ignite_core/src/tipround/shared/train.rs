@@ -8,6 +8,9 @@ use crate::ids::{Commit, InputHash, MachineId, TicketId};
 use crate::protocol::hub::ResultKey;
 use crate::time::Timestamp;
 
+mod report;
+pub use report::{BranchDecision, MissingEvidence, Report};
+
 /// Advertise support even while cuts are disabled. An absent version identifies
 /// a writer that cannot distinguish a train from an ordinary candidate.
 pub const VERSION: u16 = 1;

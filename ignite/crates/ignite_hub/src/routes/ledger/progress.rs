@@ -1,38 +1,44 @@
 //! Product credit belongs to a planned acceptance, even when several tickets
-//! deliver it. The evidence is the verified master's actual commit list.
+//! deliver it. Legacy promotion lists and finalized train shipments prove delivery.
 //! Neither a timestamp nor a successful staging gate proves membership.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use ignite_core::time::Timestamp;
-use rusqlite::{Connection, params};
+use ignite_core::{time::Timestamp, tipround::shared::train::Report};
+use ignite_store::Result as StoreResult;
+use ignite_store::hub::{candidate_round, train as train_store};
+use rusqlite::{Connection, Row, params};
 use serde_json::{Value, json};
 
-use super::{Lines, Period, Spend, Tickets};
+use super::{Lines, Period, Spend, Ticket, Tickets};
+
+mod train;
 
 const WEEK: f64 = 7.0 * 24.0 * 3600.0;
 
 /// Current delivery, plus the delivery preceding each revert. A retry after a
 /// revert restores credit at its original time. It cannot earn a second unit.
 pub(super) const DELIVERIES: &str = "
-    SELECT id, acceptance_id, frozen_weight, json_extract(landed,'$.commits'),
+    SELECT id, acceptance_id, json_extract(landed,'$.commits'),
            json_type(metadata,'$.reverted') = 'object', NULL,
            type IN ('epic','milestone') OR (status='closed' AND landed_at IS NULL AND EXISTS (
              SELECT 1 FROM tickets child WHERE child.parent = t.id AND child.acceptance_id=t.acceptance_id
-           ))
-    FROM tickets t WHERE type != 'meta'
-      AND (acceptance_id IS NOT NULL OR landed_at IS NOT NULL)
+           )), coalesce(r.accepted_at, t.landed_at)
+    FROM tickets t LEFT JOIN candidate_receipts r
+      ON r.commit_sha=json_extract(t.landed,'$.commits[#-1]')
+    WHERE type != 'meta' AND (acceptance_id IS NOT NULL OR landed_at IS NOT NULL)
     UNION ALL
-    SELECT r.ticket, t.acceptance_id, 0, json_extract(h.change,'$.landed[1].commits'),
-           1, r.reverted_at, 0
+    SELECT r.ticket, t.acceptance_id, json_extract(h.change,'$.landed[1].commits'),
+           1, r.reverted_at, 0, NULL
     FROM landing_recoveries r
     JOIN tickets t ON t.id = r.ticket
     JOIN history h ON h.ticket = r.ticket AND json_extract(h.change,'$.landed_at[1]') = r.previous_landed_at";
 
-pub(super) const PROMOTIONS: &str = "SELECT p.commit_sha, p.promoted_at, p.product, w.prefix_sha
+pub(super) const PROMOTIONS: &str =
+    "SELECT p.commit_sha, p.promoted_at, p.product, w.prefix_sha, p.prefix_sha
     FROM promoted_commits p LEFT JOIN waived_promotions w ON w.prefix_sha=p.prefix_sha";
 const LEGACY_PROMOTIONS: &str =
-    "SELECT commit_sha, promoted_at, product, NULL FROM promoted_commits";
+    "SELECT commit_sha, promoted_at, product, NULL, prefix_sha FROM promoted_commits";
 
 /// Windows can overlap across machines. Count their union once, including time
 /// waiting for checks, a queue or a freeze. A parked worker with only idle or
@@ -64,6 +70,12 @@ pub(super) const ESCAPES: &str = "
 
 fn time(text: &str) -> rusqlite::Result<Timestamp> {
     Timestamp::parse(text).map_err(|_| rusqlite::Error::InvalidQuery)
+}
+
+fn optional_time(row: &Row<'_>, column: usize) -> rusqlite::Result<Option<Timestamp>> {
+    row.get::<_, Option<String>>(column)?
+        .map(|s| time(&s))
+        .transpose()
 }
 
 fn staffed(
@@ -121,12 +133,13 @@ struct Member {
     intervals: Vec<(Timestamp, Option<Timestamp>)>,
     current: bool,
     commits: BTreeSet<String>,
+    pending_since: Option<Timestamp>,
 }
 
 #[derive(Default)]
 struct Acceptance {
     members: BTreeMap<String, Member>,
-    weight: u64,
+    weights: BTreeMap<String, u32>,
     product: bool,
 }
 
@@ -153,6 +166,7 @@ struct Promotion {
     at: Timestamp,
     product: Option<bool>,
     waived: bool,
+    prefix: String,
 }
 
 #[derive(Default)]
@@ -163,58 +177,66 @@ struct Work {
     unknown: usize,
 }
 
+impl Work {
+    fn legacy_commit(&mut self, sha: &str, proof: &Promotion, start: Timestamp, now: Timestamp) {
+        if proof.product == Some(true) && (start..=now).contains(&proof.at) {
+            let commits = if proof.waived {
+                &mut self.waived
+            } else {
+                &mut self.raw
+            };
+            commits.insert(sha.to_owned());
+        }
+    }
+}
+
 fn collect(
     conn: &Connection,
     tickets: &Tickets,
     start: Timestamp,
     now: Timestamp,
+    train: &train::History,
+    track_pending: bool,
 ) -> rusqlite::Result<Work> {
     let promotions = promotion_rows(conn)?;
     let mut work = Work::default();
     let mut stmt = conn.prepare(DELIVERIES)?;
     let mut rows = stmt.query([])?;
-    let by_id: BTreeMap<_, _> = tickets.all.iter().map(|t| (t.id.as_str(), t)).collect();
+    let by_id: BTreeMap<_, _> = tickets
+        .all
+        .iter()
+        .filter(|t| qualifies(tickets, t))
+        .map(|t| (t.id.as_str(), t))
+        .collect();
     while let Some(row) = rows.next()? {
         let id: String = row.get(0)?;
         let Some(ticket) = by_id.get(id.as_str()) else {
             continue;
         };
-        if matches!(
-            tickets.class.get(&id),
-            Some(&("repair" | "round" | "fault"))
-        ) || ticket.labels.iter().any(|label| {
-            matches!(
-                label.as_str(),
-                "upkeep"
-                    | "test-only"
-                    | "cache-audit"
-                    | "documentation"
-                    | "docs"
-                    | "repair"
-                    | "infrastructure"
-                    | "infra"
-                    | "research"
-                    | "maintenance"
-                    | "tooling"
-            )
-        }) {
-            continue;
-        }
         let acceptance: Option<String> = row.get(1)?;
         let commits: Vec<String> = row
-            .get::<_, Option<String>>(3)?
+            .get::<_, Option<String>>(2)?
             .and_then(|text| serde_json::from_str(&text).ok())
             .unwrap_or_default();
-        let revoked = row.get::<_, Option<bool>>(4)?.unwrap_or(false);
-        let until = row
-            .get::<_, Option<String>>(5)?
-            .map(|s| time(&s))
-            .transpose()?;
-        let proofs: Vec<_> = commits
-            .iter()
-            .filter_map(|sha| promotions.get(sha))
-            .collect();
-        if until.is_none()
+        let revoked = row.get::<_, Option<bool>>(3)?.unwrap_or(false);
+        let legacy_end = optional_time(row, 4)?;
+        let landing = commits.last().and_then(|sha| train.landings.get(sha));
+        let product_proof = |sha: &String| {
+            promotions.get(sha).filter(|proof| {
+                landing.is_none_or(|l| proof.at < l.first_cut)
+                    && train.copies.get(sha).is_none_or(|cut| proof.at < *cut)
+                    && !train.train_prefixes.contains(&proof.prefix)
+            })
+        };
+        let proofs: Vec<_> = commits.iter().filter_map(product_proof).collect();
+        if proofs.is_empty()
+            && !commits.is_empty()
+            && commits.iter().all(|sha| train.copies.contains_key(sha))
+        {
+            continue;
+        }
+        if landing.is_none()
+            && legacy_end.is_none()
             && ticket.in_period.landed
             && (acceptance.is_none()
                 || commits.is_empty()
@@ -224,45 +246,76 @@ fn collect(
             work.unknown += 1;
         }
         for sha in &commits {
-            if promotions
-                .get(sha)
-                .is_some_and(|p| p.product == Some(true) && p.at >= start && p.at <= now)
-            {
-                if promotions[sha].waived {
-                    work.waived.insert(sha.clone());
-                } else {
-                    work.raw.insert(sha.clone());
-                }
+            if let Some(proof) = product_proof(sha) {
+                work.legacy_commit(sha, proof, start, now);
             }
         }
         let Some(key) = acceptance else { continue };
         let group = work.groups.entry(key).or_default();
-        group.weight += u64::from(row.get::<_, Option<u32>>(2)?.unwrap_or_default());
+        if legacy_end.is_none() {
+            group.weights.insert(id.clone(), ticket.frozen_weight);
+        }
         // A container can carry the original estimate after a split. Its
         // children, not a second landing on the container, prove delivery.
-        if row.get::<_, bool>(6)? {
+        if row.get::<_, bool>(5)? {
             continue;
         }
         let member = group.members.entry(id).or_default();
+        if track_pending
+            && !revoked
+            && legacy_end.is_none()
+            && !commits.is_empty()
+            && landing.is_none()
+            && proofs.len() != commits.len()
+        {
+            member.pending_since = optional_time(row, 6)?;
+        }
         if proofs.iter().any(|proof| proof.waived) {
             continue;
         }
-        if revoked && until.is_none() {
+        if revoked && legacy_end.is_none() {
             // The history row below supplies the end of this interval.
             continue;
         }
         let Some(at) = proofs.iter().map(|p| p.at).max() else {
             continue;
         };
+        let until = legacy_end
+            .into_iter()
+            .chain(landing.and_then(|l| l.first_withdrawal))
+            .min();
         if at > now || until.is_some_and(|end| at >= end) || commits.len() != proofs.len() {
             continue;
         }
         member.intervals.push((at, until));
-        member.current |= !revoked && ticket.status == "closed";
+        member.current |= !revoked && until.is_none() && ticket.status == "closed";
         member.commits.extend(commits);
         group.product |= proofs.iter().any(|p| p.product == Some(true));
     }
+    train.apply(&mut work, &promotions, &by_id, start);
     Ok(work)
+}
+
+fn qualifies(tickets: &Tickets, ticket: &Ticket) -> bool {
+    !matches!(
+        tickets.class.get(&ticket.id),
+        Some(&("repair" | "round" | "fault"))
+    ) && !ticket.labels.iter().any(|label| {
+        matches!(
+            label.as_str(),
+            "upkeep"
+                | "test-only"
+                | "cache-audit"
+                | "documentation"
+                | "docs"
+                | "repair"
+                | "infrastructure"
+                | "infra"
+                | "research"
+                | "maintenance"
+                | "tooling"
+        )
+    })
 }
 
 /// The denominator is the cohort whose full seven days ended in this window.
@@ -272,7 +325,7 @@ fn summary(
     period: &Period,
     tickets: &Tickets,
     spend: &Spend,
-) -> rusqlite::Result<Lines> {
+) -> StoreResult<Lines> {
     let now = time(&period.now)?;
     let start = conn.query_row(
         "SELECT strftime('%Y-%m-%dT%H:%M:%fZ',?1,?2)",
@@ -280,7 +333,14 @@ fn summary(
         |row| time(&row.get::<_, String>(0)?),
     )?;
     let staffed = staffed(conn, period, start, now)?;
-    let work = collect(conn, tickets, start, now)?;
+    let policy = candidate_round::policy(conn)?;
+    let train_report = train_store::report(conn, policy.as_ref(), now)?;
+    let history = if train_report.is_some() {
+        train::History::read(conn, now)?
+    } else {
+        train::History::default()
+    };
+    let work = collect(conn, tickets, start, now, &history, train_report.is_some())?;
     let mut reports = BTreeMap::<String, Vec<_>>::new();
     let mut stmt = conn.prepare(ESCAPES)?;
     let mut rows = stmt.query([])?;
@@ -301,7 +361,7 @@ fn summary(
         };
         if first >= start && group.members.values().all(|member| member.current) {
             accepted += 1;
-            minutes += group.weight;
+            minutes += group.weights.values().copied().map(u64::from).sum::<u64>();
         }
         let through = first.plus_seconds(WEEK);
         if through < start || through > now {
@@ -346,16 +406,48 @@ fn summary(
             show(per_100)
         ),
     ];
-    Ok((
-        lines,
-        json!({
-            "staffed_hours":staffed, "accepted":accepted,"accepted_per_hour":rate(accepted),
-            "waived_product_commits":waived, "product_commits":raw,"product_commits_per_hour":rate(raw),
-            "frozen_minutes":minutes,"frozen_minutes_per_hour":rate(minutes),
-            "unproven_landings":work.unknown,"total_dollars":cost,
-            "cohort_7d":{"mature":mature,"escaped":escaped,"per_100":per_100,"sources":sources}
-        }),
-    ))
+    let data = json!({
+        "staffed_hours":staffed, "accepted":accepted,"accepted_per_hour":rate(accepted),
+        "waived_product_commits":waived, "product_commits":raw,"product_commits_per_hour":rate(raw),
+        "frozen_minutes":minutes,"frozen_minutes_per_hour":rate(minutes),
+        "unproven_landings":work.unknown,"total_dollars":cost,
+        "cohort_7d":{"mature":mature,"escaped":escaped,"per_100":per_100,"sources":sources}
+    });
+    let mut report = (lines, data);
+    if let Some(train) = train_report {
+        append_train(&mut report, &work, &train, now);
+    }
+    Ok(report)
+}
+
+fn append_train((lines, data): &mut Lines, work: &Work, train: &Report, now: Timestamp) {
+    let pending_since = work.groups.values().filter_map(|group| {
+        group
+            .members
+            .values()
+            .filter(|m| !m.current)
+            .filter_map(|m| m.pending_since)
+            .min()
+    });
+    let (pending, oldest_pending) = pending_since.fold((0, None), |(count, oldest), at| {
+        (
+            count + 1,
+            Some(oldest.map_or(at, |old: Timestamp| old.min(at))),
+        )
+    });
+    let age = oldest_pending.map(|since| now.seconds_since(since).max(0.0) / 3600.0);
+    let age_text = age.map_or_else(String::new, |age| {
+        format!(" The oldest has waited {age:.2} h.")
+    });
+    lines.push(format!(
+        "Pending delivery for {pending} product acceptance{}.{age_text}",
+        if pending == 1 { "" } else { "s" }
+    ));
+    lines.extend(train.lines());
+    data["pending_acceptances"] = json!(pending);
+    data["oldest_pending_at"] = json!(oldest_pending);
+    data["oldest_pending_hours"] = json!(age);
+    data["train"] = json!(train);
 }
 
 pub(super) fn report(
@@ -382,6 +474,7 @@ fn promotion_rows(conn: &Connection) -> rusqlite::Result<BTreeMap<String, Promot
                 at: time(&row.get::<_, String>(1)?)?,
                 product: row.get(2)?,
                 waived: row.get::<_, Option<String>>(3)?.is_some(),
+                prefix: row.get(4)?,
             },
         );
     }
