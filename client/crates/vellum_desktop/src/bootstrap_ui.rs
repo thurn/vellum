@@ -20,6 +20,9 @@ pub fn run(
     offscreen: bool,
 ) -> Result<String, BootstrapError> {
     if offscreen || std::env::var_os(NO_DIALOG).is_some() {
+        #[cfg(feature = "test-hooks")]
+        let http = Ureq::for_test_origin(commit_for_ua, &config.origin);
+        #[cfg(not(feature = "test-hooks"))]
         let http = Ureq::new(commit_for_ua);
         let cancel = AtomicBool::new(false);
         return bootstrap(config, &http, &cancel, &mut |_| {});

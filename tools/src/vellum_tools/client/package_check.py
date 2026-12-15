@@ -1,34 +1,22 @@
-"""Smoke of the packaged desktop host with its seed library (`native-package` on macOS,
-`client-windows-package` under Wine).
+"""Smoke of the packaged desktop host (`native-package` on macOS, `client-windows-package`
+under Wine).
 
-`app.smoke()` starts the static `vellum` binary. The form that ships is different: the host
-(`vellum_desktop`) loading the seed library from a package the publish tool built. This module
-builds that package with the publish tool's packers, in their ad-hoc (macOS) and unsigned
-(Windows) modes, so no upload, certificate or secret is involved, and starts the packaged host
-under a temporary home folder, so the real data and update folders are never touched.
+The publish packers build the installers with ad-hoc signing on macOS and without signing on
+Windows. The desktop host's test hooks accept a signing key made for the run and let it
+draw offscreen. The release uses the checkout's card store and audio files.
 
-The host and library are built with the host's `test-hooks` feature, the only way to give a
-host a public key to trust, since the package's manifest is signed with a key made for the run,
-and to run it offscreen for a fixed time. Neither changes how the host picks the seed or loads
-the library. The seed's card store and audio files come from the checkout, under the names the
-release build gives them (`release_build.default_data_files`).
+On macOS the host inside `Vellum.app` downloads a signed release from a loopback server
+into a fresh home folder. Under Wine, `VellumSetup.exe` uses the `VELLUM_TEST_*` variables
+to install into a temporary folder, then starts the installed host.
 
-On macOS the host inside `Vellum.app` runs. On Windows `VellumSetup.exe` runs under Wine and
-installs into a temporary folder (the `VELLUM_TEST_*` variables the installer reads in a
-`test-hooks` build), then starts the installed host with the installer's own flags and waits for
-it, so the installed host's output and exit status reach this module.
-
-Both cases assert what `app.smoke()` asserts of the static binary where it applies: the host
-presents frames (`offscreen: <n> frames`) and exits 0. They also assert that the library
-loaded is the seed's commit while the data folder has no downloaded version, which shows the
-seed was selected and loaded. A shipped library has no image origin option, so the check cannot
-name `nowhere` for it. The start screen requests no card image, and the process runs with its
-proxy variables pointing at a closed local port so that a request would fail.
+Both checks require the host to load the expected commit, present frames, and exit cleanly.
+Proxy variables point at a closed local port for requests outside the test server.
 """
 
 from __future__ import annotations
 
 import hashlib
+import http.server
 import json
 import os
 import re
@@ -36,6 +24,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+from functools import partial
 from pathlib import Path
 
 from .. import paths as repo_paths, system, windows_cross
@@ -72,6 +61,8 @@ def stage_build(
     built.mkdir(parents=True, exist_ok=True)
     shutil.copy2(host, built / release_build.host_name(plat))
     shutil.copy2(library, built / release_build.library_name(plat))
+    if not win:
+        pack_macos.prepare_library(built, identity=pack_macos.ADHOC_IDENTITY)
     # The release build's own names, so a seed laid out where the library does not look fails
     # here rather than in a player's installed app.
     for source, name in release_build.default_data_files(repo_paths.REPO):
@@ -149,9 +140,8 @@ def offline(env: dict[str, str]) -> dict[str, str]:
     return out
 
 
-def check_run(label: str, code: int, lines: list[str], data_dir: Path) -> int:
-    """Asserts a packaged host's run: exit 0, frames presented, the seed's library loaded and no
-    version downloaded. Gives the number of frames."""
+def check_run(label: str, code: int, lines: list[str]) -> int:
+    """Checks that the host presented frames from the expected library and exited cleanly."""
     output = "\n".join(lines)
     if code != 0:
         raise PackageCheckError(f"{label} exited with status {code}:\n{output}")
@@ -170,15 +160,35 @@ def check_run(label: str, code: int, lines: list[str], data_dir: Path) -> int:
     )
     if info is None or info.get("commit") != COMMIT:
         raise PackageCheckError(
-            f"{label} did not load the seed library ({COMMIT}); build info {info!r}:\n{output}"
+            f"{label} did not load release {COMMIT}; build info {info!r}:\n{output}"
         )
-    if (data_dir / "update" / "versions").exists():
-        raise PackageCheckError(f"{label} ran a downloaded version, not the seed")
     return frames
 
 
+def stage_release(directory: Path, built: Path, body: bytes, signature: bytes) -> None:
+    """Lays out the channel manifest and its content-addressed files for the test server."""
+    release = manifest.parse(body)
+    channel = directory / manifest.channel_key(
+        "public", release.platform, release.interface[0]
+    )
+    channel.parent.mkdir(parents=True)
+    channel.write_bytes(body)
+    channel.with_suffix(".json.sig").write_bytes(signature)
+    files = directory / "files"
+    files.mkdir()
+    for entry in release.files:
+        target = files / entry.sha256
+        if not target.exists():
+            swap_check.link_or_copy(built / entry.path, target)
+
+
+class QuietReleaseHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, format: str, *args: object) -> None:
+        """The host reports any failed request."""
+
+
 def macos() -> None:
-    """Packs `Vellum.app` ad hoc and runs its host offscreen with a temporary home folder."""
+    """Bootstraps the ad-hoc `Vellum.app` from a signed release on loopback."""
     host = swap_check.build_host()
     with tempfile.TemporaryDirectory(prefix="vellum-package-check-") as scratch_name:
         scratch = Path(scratch_name)
@@ -197,20 +207,36 @@ def macos() -> None:
             signature,
             out_dir=scratch / "package",
             identity=pack_macos.ADHOC_IDENTITY,
+            library_signed=True,
         )
         executable = package.app / "Contents" / "MacOS" / pack_macos.APP_NAME
         home = scratch / "home"
         home.mkdir()
         env = offline({**os.environ, "HOME": str(home)})
-        code, lines = run(
-            [str(executable), "--public-key", str(key_file)]
-            + ["--offscreen", "--for", str(RUN_MS)],
-            env,
-        )
-        frames = check_run(
-            "the packaged host", code, lines, swap_check.NATIVE.data_dir_for_home(home)
-        )
-        print(f"native-package: {frames} frames from the seed library in Vellum.app")
+        env["NO_PROXY"] = "127.0.0.1"
+        published = scratch / "published"
+        stage_release(published, built, body, signature)
+        handler = partial(QuietReleaseHandler, directory=str(published))
+        with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+            thread = threading.Thread(target=server.serve_forever)
+            thread.start()
+            origin = f"http://127.0.0.1:{server.server_port}"
+            try:
+                code, lines = run(
+                    [str(executable), "--public-key", str(key_file)]
+                    + ["--update-origin", origin, "--offscreen", "--for", str(RUN_MS)],
+                    env,
+                )
+            finally:
+                server.shutdown()
+                thread.join()
+        frames = check_run("the packaged host", code, lines)
+        data = swap_check.NATIVE.data_dir_for_home(home)
+        if not (data / "update" / "versions" / COMMIT / "manifest.json").is_file():
+            raise PackageCheckError(
+                f"the packaged host did not install release {COMMIT}"
+            )
+        print(f"native-package: {frames} frames after first-launch bootstrap")
 
 
 def build_windows_artifacts(commit: str) -> tuple[Path, Path]:
@@ -293,7 +319,9 @@ def windows() -> None:
                 + ["--offscreen", "--for", str(RUN_MS)],
                 env,
             )
-            frames = check_run("the installed host", code, lines, data)
+            frames = check_run("the installed host", code, lines)
+            if (data / "update" / "versions").exists():
+                raise PackageCheckError("the installed host downloaded a version")
         finally:
             subprocess.run(
                 [str(wine), "reg", "delete", f"HKCU\\{key}", "/f"],

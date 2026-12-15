@@ -14,6 +14,8 @@ default = ["updater"]
 # The updater thread, its downloads and their dependencies, which only the library needs. The
 # host links this crate without it.
 updater = ["dep:vellum_net", "dep:vellum_threads", "dep:ureq", "dep:ruzstd"]
+# Lets the packaged-host smoke serve test releases on loopback.
+test-hooks = ["updater"]
 
 # Both the host and the library link this crate. Without `updater` it depends on no Vellum
 # crate.

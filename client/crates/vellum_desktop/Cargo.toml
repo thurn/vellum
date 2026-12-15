@@ -16,7 +16,7 @@ path = "src/main.rs"
 [features]
 # The flags only tests use: `--library`, `--data-dir`, `--fixture`, `--offscreen` and `--for`.
 # No release build enables it, so a release host loads only the installed version or the seed.
-test-hooks = []
+test-hooks = ["vellum_update/test-hooks"]
 
 # The host links no other Vellum crate: it reads the library only through the header's
 # declarations, written again in src/ffi.rs.

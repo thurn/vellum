@@ -87,6 +87,15 @@ impl Ureq {
         Ureq::with_transport(sha, limits, true)
     }
 
+    /// Allows plain HTTP for the packaged-host smoke's loopback origin.
+    #[cfg(feature = "test-hooks")]
+    pub fn for_test_origin(sha: &str, origin: &str) -> Ureq {
+        let loopback = origin
+            .strip_prefix("http://127.0.0.1:")
+            .is_some_and(|port| port.parse::<u16>().is_ok());
+        Ureq::with_transport(sha, Limits::UPDATES, !loopback)
+    }
+
     #[cfg(test)]
     pub(crate) fn loopback(sha: &str) -> Ureq {
         Ureq::with_transport(sha, Limits::UPDATES, false)
