@@ -6,6 +6,14 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Casting a spell with conspire could leave the player with no second creature
+  to tap.** The engine counted a creature both as a mana source and as one of
+  the two creatures needed for conspire. It now checks that enough creatures
+  stay untapped after paying mana, both when offering the spell and when
+  choosing a payment. `conspire_cannot_tap_the_same_creature_for_mana` checks
+  that the spell needs a separate source to pay for it with conspire when only
+  two creatures qualify.
+
 - **A fuzz game stopped after a player cast Urza, Lord High Artificer with
   Simian Spirit Guide in hand.** Lion Sash had tapped to attack, so Urza could
   not tap it for blue mana. The player could still exile the Guide for red mana.

@@ -562,8 +562,10 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
     sink.work.solver_runs += 1;
     let sources = Sources::of(s, t, player, exclude, paying)?;
     let failed = Cell::new(false);
+    // See CR 118.3: "a permanent that's already tapped can't be tapped to pay a cost".
+    let check_all = CHECK_ALL || (CHECK && paying.tap_cost.is_some());
     let mut accepted = |p: PlanRef<'_, L>| {
-        if !CHECK_ALL && (!CHECK || sources.sacrificed(p) == 0) {
+        if !check_all && (!CHECK || sources.sacrificed(p) == 0) {
             return true;
         }
         if let Ok(allowed) = accept(&sources, p) {
@@ -575,9 +577,8 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
     };
     let pool = s.player(player).mana().amounts();
     let rich = t.can_either(Capability::PricedMana, Capability::ManaChanges);
-    // Whether `accepted` reads a plan only by how many sources it sacrifices, its outcome's
-    // part. Asked only on the rich path, which a game without its cards never takes.
-    let by_outcome = || !CHECK_ALL && (!CHECK || !sources.has_consumed);
+    // A mandatory tap can distinguish plans with identical mana and sacrifices.
+    let by_outcome = || !check_all && (!CHECK || !sources.has_consumed);
     // A spell that reads the colors spent offers a plan for each set of colors: a greedy
     // payment takes the first of them, the most colors.
     let colors = paying.reads_colors();
@@ -646,7 +647,6 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
         // Heuristic upper bound on remaining single-mana sources; floors at 0.
         unique.saturating_sub(cost.total(0))
     });
-    // Scores decide only between plans of one remainder and number sacrificed.
     let mut later: Option<L::Queue<Later<L>, 32>> = None;
     let mut memo = super::rich::PaysMemo::default();
     let mut rate = |p: PlanRef<'_, L>| {

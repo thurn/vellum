@@ -367,7 +367,7 @@ pub(super) fn pay<L: Layout>(
 ) -> Result<(), Full> {
     // Paying changes the state, so each read of the entry borrows it anew.
     let mana_paid = c.kind != CastKind::Activation || mana_before_parts(s, t);
-    if t.can(Capability::MovesPermanentToCast) && from == 0 && c.kind != CastKind::Activation {
+    if t.can(Capability::UsesPermanentToCast) && from == 0 && c.kind != CastKind::Activation {
         super::reduced::pay(s, t, sink, &c)?;
     }
     super::phyrexian::pay_life(s, t, sink, &c, from)?;

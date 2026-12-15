@@ -146,8 +146,8 @@ pub enum Capability {
     OtherFaceAbilities,
     /// A card has two halves with combined characteristics off the stack.
     Split,
-    /// A spell can require moving a permanent as part of its casting cost.
-    MovesPermanentToCast,
+    /// A spell can require tapping or moving a permanent as part of its casting cost.
+    UsesPermanentToCast,
     /// A card can be cast from its owner's library while they search it.
     CastWhileSearching,
     /// A cast trigger reads the card types of the spell that caused it to trigger.

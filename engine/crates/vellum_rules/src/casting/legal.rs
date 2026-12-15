@@ -253,7 +253,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             }
         }
         // CR 601.2h: the player pays the total cost, including any parts funded by earlier parts.
-        let payable = if t.can(Capability::MovesPermanentToCast) {
+        let payable = if t.can(Capability::UsesPermanentToCast) {
             mana_payment::whole_cost_payable(
                 s,
                 t,
@@ -284,7 +284,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     };
     // An emerge or harmonize cost is paid with some permanent's reduction (see CR 702.119a
     // and see CR 702.180a).
-    if t.can(Capability::MovesPermanentToCast)
+    if t.can(Capability::UsesPermanentToCast)
         && let Some(reduced) = super::reduced::reduced(face, costs)
     {
         let x = u64::from(least.unwrap_or(0));

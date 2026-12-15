@@ -14,8 +14,8 @@ use vellum_card::{CastingKind, CastingOption, Colors, Players, SpecIx, mana};
 
 use super::cast::{Game, ISLAND, cast, index_of};
 use crate::facade::card::{
-    Ability, CardDef, Castings, Face, FaceIx, ManaColor, ManaCost, Purpose, TargetKind, TargetSpec,
-    Types,
+    Ability, CardDef, Castings, Face, FaceIx, ManaColor, ManaCost, ManaSet, Purpose, TargetKind,
+    TargetSpec, Types,
 };
 use crate::facade::filter::Filter;
 use crate::facade::ids::{Seat, Slot};
@@ -114,6 +114,22 @@ const fn creature(colors: Colors) -> Face {
     }
 }
 
+static PAID_CONSPIRER: CardDef = vellum_card::card(
+    "Test Conspirer for Blue",
+    &[Face {
+        cost: mana("{U}"),
+        ..conspirer(Colors::BLUE)
+    }],
+);
+
+static BLUE_SOURCE: CardDef = vellum_card::card(
+    "Test Blue Mana Creature",
+    &[Face {
+        abilities: &[Ability::tap_for_mana(ManaSet::one(ManaColor::Blue))],
+        ..creature(Colors::BLUE)
+    }],
+);
+
 static BLUE: CardDef = vellum_card::card("Test Blue Creature", &[creature(Colors::BLUE)]);
 static RED: CardDef = vellum_card::card("Test Red Creature", &[creature(Colors::RED)]);
 static GRAY: CardDef = vellum_card::card("Test Gray Creature", &[creature(Colors::NONE)]);
@@ -142,6 +158,8 @@ static CARDS: CardTable = CardTable::new(&[
     &NOTHING,
     &COUNTER,
     &BLUE_CONSPIRER,
+    &PAID_CONSPIRER,
+    &BLUE_SOURCE,
     &GOLD_CONSPIRER,
     &GRAY_CONSPIRER,
     &BLUE,
@@ -157,6 +175,8 @@ const DECK: &Decklist = &[
     (3, NOTHING.name),
     (2, COUNTER.name),
     (1, BLUE_CONSPIRER.name),
+    (1, PAID_CONSPIRER.name),
+    (1, BLUE_SOURCE.name),
     (1, GOLD_CONSPIRER.name),
     (1, GRAY_CONSPIRER.name),
     (2, BLUE.name),
@@ -414,6 +434,24 @@ fn conspire_taps_two_sharing_creatures_and_copies_the_spell() {
     }
     resolve(&mut g, true);
     assert_eq!(life(&g, g.them), 18);
+}
+
+#[test]
+fn conspire_cannot_tap_the_same_creature_for_mana() {
+    let mut g = game();
+    let source = g.give(g.me, BLUE_SOURCE.name, Zone::Battlefield);
+    let other = g.give(g.me, BLUE.name, Zone::Battlefield);
+    let spell = g.give(g.me, PAID_CONSPIRER.name, Zone::Hand);
+    assert!(g.offers_cast(spell));
+    assert!(!offers_conspire(&mut g, spell));
+
+    let island = g.give(g.me, ISLAND.name, Zone::Battlefield);
+    assert!(offers_conspire(&mut g, spell));
+    conspire(&mut g, spell, [source, other]);
+    for slot in [source, other, island] {
+        assert!(g.s.object(slot).is_tapped());
+    }
+    assert_eq!(g.s.stack().len(), 2);
 }
 
 #[test]

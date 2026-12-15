@@ -39,7 +39,7 @@ impl<L: Layout> PermanentCost<L> {
             return None;
         }
         face.cost_parts(costs)
-            .any(CostPart::moves_permanent)
+            .any(CostPart::requires_permanent)
             .then_some(Self {
                 player,
                 slot,
@@ -54,7 +54,7 @@ impl<L: Layout> PermanentCost<L> {
         reason = "reads the face of the spell being paid for"
     )]
     pub(super) fn of_entry(t: &GameTable, entry: &StackEntry<L>) -> Option<Self> {
-        if !t.can(Capability::MovesPermanentToCast) {
+        if !t.can(Capability::UsesPermanentToCast) {
             return None;
         }
         let StackItem::Spell {
@@ -175,7 +175,7 @@ impl<L: Layout> PermanentCost<L> {
     }
 }
 
-/// Checks the full cost in a game that can ask a caster to move a permanent.
+/// Checks the full cost in a game that can ask a caster to tap or move a permanent.
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -191,7 +191,11 @@ pub(super) fn whole_cost_payable<L: Layout>(
     exclude: Bitboard<L::Slot>,
 ) -> Result<bool, Full> {
     match PermanentCost::of(player, slot, face, costs) {
-        Some(other) => other.payable(s, t, mana, exclude, Paying::casting(s, t, slot, face_index)),
+        Some(other) => {
+            let paying = Paying::casting(s, t, slot, face_index)
+                .with_tap_cost(slot, face_index, face, costs);
+            other.payable(s, t, mana, exclude, paying)
+        }
         None => parts::spell_payable(s, t, player, slot, face, costs),
     }
 }

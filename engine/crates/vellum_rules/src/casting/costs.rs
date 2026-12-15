@@ -789,7 +789,7 @@ pub(super) fn spent_by_entry<L: Layout>(
 ) -> Bitboard<L::Slot> {
     match source_of(entry) {
         Some(source) => spent_by_cost(source, entry.ability_in(t).expect("an ability's entry")),
-        None if t.can(Capability::MovesPermanentToCast) => super::reduced::kept(s, t, entry),
+        None if t.can(Capability::UsesPermanentToCast) => super::reduced::kept(s, t, entry),
         None => Bitboard::EMPTY,
     }
 }

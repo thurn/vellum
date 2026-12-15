@@ -358,6 +358,7 @@ impl<L: Layout> Sources<L> {
         } else {
             Lock::NONE.excluding(exclude)
         };
+        let tap_candidates = paying.tap_candidates(s, t, player);
         let classes = &mut out.classes;
         for (slot, d) in controlled(s, player) {
             if exclude.stops(slot, d) {
@@ -474,6 +475,8 @@ impl<L: Layout> Sources<L> {
                 continue;
             }
             let costly = facts.is_some_and(FaceFacts::has_costly_mana);
+            // A mandatory tap can use a mana creature but not a land making the same mana.
+            let other = other || tap_candidates.is_some_and(|eligible| eligible.contains(slot));
             let rank = source_rank(kinds, other, costly);
             // A source with another ability is a class of its own: tapping it for mana
             // costs that ability, so it is never interchangeable.

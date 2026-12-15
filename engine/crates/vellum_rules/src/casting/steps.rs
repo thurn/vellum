@@ -344,7 +344,7 @@ pub(super) fn begin_payment<L: Layout>(
     }
     // An emerge or harmonize cost's permanent is chosen before the total cost is found (see
     // CR 702.119c and see CR 702.180b).
-    if t.can(Capability::MovesPermanentToCast) && super::reduced::ask(s, t, &c) {
+    if t.can(Capability::UsesPermanentToCast) && super::reduced::ask(s, t, &c) {
         return Ok(());
     }
     pay_total(s, t, sink, c)

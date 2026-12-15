@@ -7,12 +7,28 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl CostPart {
-    /// Whether paying this part moves a chosen permanent off the battlefield.
-    pub const fn moves_permanent(&self) -> bool {
+    /// Whether a spell must still have a permanent to tap or move after activating mana abilities.
+    pub const fn requires_permanent(&self) -> bool {
         matches!(
             self,
             Self::Chosen(CostAction::Sacrifice | CostAction::ReturnToHand, _)
-        )
+        ) || self.required_tap().is_some()
+    }
+
+    /// A tap in place of mana is optional. Conspire requires two untapped creatures
+    /// once chosen ([CR 702.78a](https://yawgatog.com/resources/magic-rules/#R70278a):
+    /// "tap two untapped creatures you control that each share a color with it").
+    pub const fn required_tap(&self) -> Option<&Chosen> {
+        if let Self::Chosen(CostAction::Tap, chosen) = self
+            && matches!(
+                chosen.measure,
+                Measure::Count(1..) | Measure::AtLeast(1..) | Measure::TotalPower(1..)
+            )
+        {
+            Some(chosen)
+        } else {
+            None
+        }
     }
 
     /// The action and the objects of a part that a permanent's controller may pay as it would

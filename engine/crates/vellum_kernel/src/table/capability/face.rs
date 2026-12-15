@@ -546,9 +546,9 @@ fn casting_capabilities(face: &Face) -> Capabilities {
         .additional_cost
         .iter()
         .chain(face.casting.iter().flat_map(|option| option.parts()))
-        .any(CostPart::moves_permanent)
+        .any(CostPart::requires_permanent)
     {
-        found |= Capability::MovesPermanentToCast.bit();
+        found |= Capability::UsesPermanentToCast.bit();
     }
     if face
         .additional_cost
@@ -613,9 +613,9 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 // Emerge sacrifices a permanent as part of the spell's cost, and harmonize taps
                 // one, chosen as the cost is; harmonize casts its card from a graveyard.
                 CastingOption::Reduced { keyword, .. } if keyword.zone() == Zone::Graveyard => {
-                    Capability::MovesPermanentToCast.bit() | Capability::GraveyardCasts.bit()
+                    Capability::UsesPermanentToCast.bit() | Capability::GraveyardCasts.bit()
                 }
-                CastingOption::Reduced { .. } => Capability::MovesPermanentToCast.bit(),
+                CastingOption::Reduced { .. } => Capability::UsesPermanentToCast.bit(),
                 // Madness's exile trigger, blitz's end-step sacrifice and casualty's and
                 // conspire's copy are abilities the paid option supplies. The opponent promised a gift is
                 // remembered as the spell becomes cast, and by the permanent it becomes.

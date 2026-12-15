@@ -15,7 +15,8 @@
 
 use vellum_card::{AbilityIx, Behavior, Effect, Filter, ManaRestriction, ObjectAbility, Players};
 
-use crate::card::{Face, FaceIx, ManaColor, Words};
+use crate::bitboard::Bitboard;
+use crate::card::{Castings, CostAction, CostPart, Face, FaceIx, ManaColor, Words};
 use crate::continuous::rule_change;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
@@ -48,6 +49,8 @@ pub struct Paying<L: Layout = Small> {
     /// Whether the spell reads the colors of mana spent to cast it (`Amount::ColorsSpent`), so
     /// that plans spending different colors are different choices ([`super::colors`]).
     colors: bool,
+    /// A spell with a mandatory tap cost needs to distinguish sources that could pay it.
+    pub(super) tap_cost: Option<(L::Slot, FaceIx, Castings)>,
 }
 
 impl<L: Layout> Paying<L> {
@@ -58,6 +61,7 @@ impl<L: Layout> Paying<L> {
         object: None,
         abilities: 0,
         colors: false,
+        tap_cost: None,
     };
 
     /// A payment for casting `face` of `card`, which is not yet on the stack.
@@ -67,6 +71,7 @@ impl<L: Layout> Paying<L> {
             object: None,
             abilities: 0,
             colors: false,
+            tap_cost: None,
         }
     }
 
@@ -93,10 +98,67 @@ impl<L: Layout> Paying<L> {
         Paying::card(card, face)
     }
 
-    /// A payment for the spell or ability `entry` being cast: in a game whose cards make no
-    /// restricted mana, one for nothing, which reads nothing.
+    /// Keep the spell's tap requirement when planning its mana. A source that could pay
+    /// that cost cannot be exchanged freely for another that makes the same mana.
+    pub(crate) fn with_tap_cost(
+        mut self,
+        slot: L::Slot,
+        face: FaceIx,
+        def: &Face,
+        costs: Castings,
+    ) -> Self {
+        if def
+            .cost_parts(costs)
+            .any(|part| part.required_tap().is_some())
+        {
+            self.tap_cost = Some((slot, face, costs));
+        }
+        self
+    }
+
+    /// Sources that could also pay one of the spell's mandatory taps (see CR 118.3).
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "only the face being cast contributes the chosen spell costs"
+    )]
+    pub(super) fn tap_candidates(
+        self,
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+    ) -> Option<Bitboard<L::Slot>> {
+        let (slot, face, costs) = self.tap_cost?;
+        let def = s.copiable(slot).turned(t, face).face(t);
+        let mut eligible = Bitboard::EMPTY;
+        for chosen in def.cost_parts(costs).filter_map(CostPart::required_tap) {
+            eligible |=
+                crate::casting::parts::candidates(s, t, player, slot, CostAction::Tap, chosen);
+        }
+        Some(eligible)
+    }
+
+    /// A payment for the spell or ability on the stack.
     #[inline]
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the face of the spell being paid for"
+    )]
     pub(crate) fn entry(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Paying<L> {
+        let paying = Self::spending(s, t, entry);
+        if t.can(Capability::UsesPermanentToCast)
+            && let StackItem::Spell {
+                card, face, costs, ..
+            } = entry.item
+            && let Some(spell) = entry.spell()
+        {
+            return paying.with_tap_cost(spell.slot, face, t.def(card).face(face), costs);
+        }
+        paying
+    }
+
+    /// Spending restrictions and colors read by the spell or ability.
+    #[inline]
+    fn spending(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Paying<L> {
         if !t.can(Capability::RemembersMana) {
             return Paying::colors_of(t, entry, Paying::NOTHING);
         }
@@ -106,6 +168,7 @@ impl<L: Layout> Paying<L> {
                 object: entry.spell().and_then(|spell| s.spell(spell)),
                 abilities: 0,
                 colors: false,
+                tap_cost: None,
             },
             StackItem::Activated { of, .. } => (of.source)
                 .and_then(|source| s.permanent(source))
@@ -318,6 +381,7 @@ fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Paying
         object: None,
         abilities,
         colors: false,
+        tap_cost: None,
     }
 }
 
