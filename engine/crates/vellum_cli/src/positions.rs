@@ -1,7 +1,7 @@
 //! The ladder's start positions: balanced mid-game boards that take
 //! the openings' luck out of a match's variance.
 //!
-//! - `vellum_cli positions build [--games N] [--seed N] [--work 3M] [--deck KEY] [--out DIR]`
+//! - `vellum_cli positions build [--games N] [--seed N] [--work 3M] [--deck KEY] [--out DIR] [--resume]`
 //!   plays N seeded games of the champion ([`DEEP_SEARCHER`]) against itself at `--work`, each
 //!   on the test deck pairing of its seed unless `--deck` names a deck both seats play, and
 //!   cuts each as
@@ -11,7 +11,9 @@
 //!   champion's own estimate from each seat, a search at `--work`, lies within 0.45 to 0.55 for
 //!   the seat to move. Each kept position is a file `<game>-t<turn>.json` under `--out`, by
 //!   default `$VELLUM_CACHE/ladder/positions`, with its source seed, its two decks' keys, the
-//!   turn and both estimates. A
+//!   turn and both estimates. Finished games (including empty ones) are saved atomically under
+//!   `<out>.resume` outside `--out` so an interrupted build can continue with `--resume` without
+//!   replaying finished games; `--out` is written only after all games finish. A
 //!   fixed seed rebuilds the same set, whose hash the build prints.
 //! - `vellum_cli positions sample [--count N] DIR` prints N positions, spread over the set, as
 //!   transcripts, for a human to read.
@@ -27,8 +29,13 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 use std::thread;
+
+mod checkpoint;
+
+use checkpoint::Checkpoint as BuildCheckpoint;
+pub use checkpoint::checkpoint_dir;
 
 use serde::{Deserialize, Serialize};
 use vellum_engine::rng::SplitMix64;
@@ -57,7 +64,8 @@ const BAND: [f64; 2] = [0.45, 0.55];
 const SCORE_TURNS: u16 = 2;
 
 const USAGE: &str = "usage: vellum_cli positions build [--games N] [--seed N] [--work 3M] \
-                     [--deck KEY] [--out DIR]\n       vellum_cli positions sample [--count N] DIR";
+                     [--deck KEY] [--out DIR] [--resume]\n       \
+                     vellum_cli positions sample [--count N] DIR";
 
 /// A start position, as its file keeps it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -88,7 +96,7 @@ pub struct Build {
 }
 
 /// What a build found.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq)]
 pub struct Built {
     /// The kept positions by file name, in order.
     pub positions: Vec<(String, Position)>,
@@ -97,6 +105,15 @@ pub struct Built {
     pub cuts: u32,
     pub clean: u32,
     pub scored: u32,
+}
+
+/// The result of a checkpointed build, including which games were played in this invocation.
+#[derive(Debug, PartialEq)]
+pub struct ResumedBuild {
+    pub built: Built,
+    /// Sorted indices of games actually played during this run; games loaded from the checkpoint
+    /// are not included.
+    pub played: Vec<u32>,
 }
 
 pub fn main(catalog: &'static Catalog, args: &[String]) -> Result<(), String> {
@@ -121,8 +138,13 @@ fn build_main(catalog: &'static Catalog, args: &[String]) -> Result<(), String> 
         band: BAND,
     };
     let mut out = None;
+    let mut resume = false;
     let mut args = args.iter();
     while let Some(arg) = args.next() {
+        if arg == "--resume" {
+            resume = true;
+            continue;
+        }
         let value = args
             .next()
             .ok_or_else(|| format!("{arg} needs a value\n{USAGE}"))?;
@@ -145,13 +167,27 @@ fn build_main(catalog: &'static Catalog, args: &[String]) -> Result<(), String> 
             out.display()
         ));
     }
-    crate::progress::report(&format!("game 0 of {} cut", b.games));
-    let built = build(catalog, &b, |done| {
+    if let Some(deck) = &b.deck {
+        // A deck that is no deck is refused before any checkpoint directory is created.
+        crate::game::table(catalog, deck)?;
+    }
+    let cp_dir = checkpoint_dir(&out)?;
+    let cp = BuildCheckpoint::open(
+        &cp_dir,
+        &b,
+        [*TURNS.start(), *TURNS.end()],
+        SCORE_TURNS,
+        resume,
+    )?;
+    crate::progress::report(&format!("game {} of {} cut", cp.completed.len(), b.games));
+    let built = run_checkpointed(catalog, &b, &cp, None, |done| {
         let line = format!("game {done} of {} cut", b.games);
         crate::progress::report(&line);
         eprintln!("{line}");
-    })?;
+    })?
+    .built;
     write(&out, &built.positions)?;
+    cp.finish()?;
     println!(
         "{} games: {} turn starts cut, {} clean, {} scored, {} kept in [{}, {}]; set {:016x} in {}",
         b.games,
@@ -234,7 +270,107 @@ pub fn build(
     Ok(built)
 }
 
+/// Builds a set, saving each finished game atomically under `checkpoint` so an interrupted build
+/// can be resumed without replaying finished games. When `resume` is false, refuses an existing
+/// non-empty `checkpoint` directory. When `stop_after` is `Some(n)`, stops scheduling games once
+/// `n` games are complete in total (including any loaded from `checkpoint`) and returns `Err`,
+/// leaving the saved games on disk for a later resume.
+pub fn build_with_checkpoint(
+    catalog: &'static Catalog,
+    b: &Build,
+    checkpoint: &Path,
+    resume: bool,
+    stop_after: Option<u32>,
+    progress: impl Fn(u32) + Sync,
+) -> Result<ResumedBuild, String> {
+    if let Some(deck) = &b.deck {
+        crate::game::table(catalog, deck)?;
+    }
+    let cp = BuildCheckpoint::open(
+        checkpoint,
+        b,
+        [*TURNS.start(), *TURNS.end()],
+        SCORE_TURNS,
+        resume,
+    )?;
+    run_checkpointed(catalog, b, &cp, stop_after, progress)
+}
+
+/// Plays the games not yet in `cp`, saving each finished game atomically before calling
+/// `progress`, then merges loaded and newly played games in game-number order.
+fn run_checkpointed(
+    catalog: &'static Catalog,
+    b: &Build,
+    cp: &BuildCheckpoint,
+    stop_after: Option<u32>,
+    progress: impl Fn(u32) + Sync,
+) -> Result<ResumedBuild, String> {
+    let remaining: Vec<u32> = (0..b.games)
+        .filter(|g| !cp.completed.contains_key(g))
+        .collect();
+    let to_play = match stop_after {
+        Some(limit) => (limit as usize)
+            .saturating_sub(cp.completed.len())
+            .min(remaining.len()),
+        None => remaining.len(),
+    };
+    let schedule = &remaining[..to_play];
+    let next_idx = AtomicUsize::new(0);
+    let done = AtomicU32::new(cp.completed.len() as u32);
+    let found: Mutex<Vec<(u32, Result<GameCuts, String>)>> = Mutex::new(Vec::new());
+    thread::scope(|scope| {
+        for _ in 0..games_at_once().min(schedule.len()) {
+            crate::workers::spawn(scope, || {
+                loop {
+                    let i = next_idx.fetch_add(1, Ordering::Relaxed);
+                    if i >= schedule.len() {
+                        break;
+                    }
+                    let g = schedule[i];
+                    let cut = cut_game(catalog, b, g).and_then(|cuts| {
+                        cp.save_game(g, &cuts)?;
+                        Ok(cuts)
+                    });
+                    let ok = cut.is_ok();
+                    found.lock().unwrap().push((g, cut));
+                    if ok {
+                        progress(done.fetch_add(1, Ordering::Relaxed) + 1);
+                    }
+                }
+            });
+        }
+    });
+    let mut found = found.into_inner().unwrap();
+    found.sort_by_key(|(g, _)| *g);
+    let mut played = Vec::with_capacity(found.len());
+    let mut all: Vec<(u32, GameCuts)> = Vec::with_capacity(cp.completed.len() + found.len());
+    for (g, cuts) in &cp.completed {
+        all.push((*g, cuts.clone()));
+    }
+    for (g, cuts) in found {
+        all.push((g, cuts?));
+        played.push(g);
+    }
+    if all.len() < b.games as usize {
+        return Err(format!(
+            "interrupted after {} of {} games",
+            all.len(),
+            b.games
+        ));
+    }
+    all.sort_by_key(|(g, _)| *g);
+    let mut built = Built::default();
+    for (_, cuts) in all {
+        built.cuts += cuts.cuts;
+        built.clean += cuts.clean;
+        built.scored += cuts.scored;
+        built.positions.extend(cuts.kept);
+    }
+    Ok(ResumedBuild { built, played })
+}
+
 /// One game's cuts.
+#[derive(Clone)]
 struct GameCuts {
     cuts: u32,
     clean: u32,

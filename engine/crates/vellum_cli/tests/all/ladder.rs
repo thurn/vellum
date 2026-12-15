@@ -388,7 +388,8 @@ fn a_decided_match_plays_nothing_when_run_again() {
     let _ = fs::remove_dir_all(&out);
 }
 
-/// `positions::main` writes `IGNITE_PROGRESS_FILE` before starting and after each game.
+/// `positions::main` writes `IGNITE_PROGRESS_FILE` before starting and after each game,
+/// including when resuming an interrupted build.
 #[test]
 #[allow(unsafe_code)]
 fn positions_build_reports_progress() {
@@ -405,6 +406,8 @@ fn positions_build_reports_progress() {
     }
 
     let out = scratch("positions-progress");
+    let cp = vellum_cli::positions::checkpoint_dir(&out).unwrap();
+    let _ = fs::remove_dir_all(&cp);
     let progress = std::env::temp_dir().join(format!(
         "vellum-positions-progress-{}.txt",
         std::process::id()
@@ -431,7 +434,291 @@ fn positions_build_reports_progress() {
 
     let reported = fs::read_to_string(&progress).unwrap();
     assert_eq!(reported, "game 1 of 1 cut\n");
+    assert!(
+        !cp.exists(),
+        "checkpoint directory should be removed on success"
+    );
+
+    assert_cli_resume_and_output_safety(&progress);
 
     let _ = fs::remove_file(&progress);
     let _ = fs::remove_dir_all(&out);
+    let _ = fs::remove_dir_all(&cp);
+}
+
+fn assert_cli_resume_and_output_safety(progress: &Path) {
+    let resumed_out = scratch("positions-progress-resume");
+    let resumed_cp = vellum_cli::positions::checkpoint_dir(&resumed_out).unwrap();
+    let _ = fs::remove_dir_all(&resumed_cp);
+    let b = vellum_cli::positions::Build {
+        games: 1,
+        seed: 0,
+        deck: None,
+        settings: Settings {
+            family: vellum_search::DEEP_SEARCHER,
+            work: 1_000,
+            threads: 1,
+            miniature: None,
+        },
+        band: [0.45, 0.55],
+    };
+    // Save game 0 in the checkpoint without writing --out, as if interrupted before final output.
+    vellum_cli::positions::build_with_checkpoint(&TEST, &b, &resumed_cp, false, None, |_| {})
+        .unwrap();
+    assert!(
+        !resumed_out.exists(),
+        "checkpointed build must not write --out"
+    );
+
+    let no_resume_args: Vec<String> = [
+        "build",
+        "--games",
+        "1",
+        "--work",
+        "1k",
+        "--out",
+        resumed_out.to_str().unwrap(),
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
+    let e = vellum_cli::positions::main(&TEST, &no_resume_args).unwrap_err();
+    assert!(e.contains("--resume"), "{e}");
+
+    let _ = fs::remove_file(progress);
+    let mut resume_args = no_resume_args.clone();
+    resume_args.push("--resume".to_owned());
+    vellum_cli::positions::main(&TEST, &resume_args).unwrap();
+    assert_eq!(fs::read_to_string(progress).unwrap(), "game 1 of 1 cut\n");
+    assert!(
+        !resumed_cp.exists(),
+        "checkpoint should be removed after resume"
+    );
+
+    fs::write(resumed_out.join("existing.txt"), "keep").unwrap();
+    let e = vellum_cli::positions::main(&TEST, &resume_args).unwrap_err();
+    assert!(e.contains("is not empty"), "{e}");
+    let e = vellum_cli::positions::main(&TEST, &no_resume_args).unwrap_err();
+    assert!(e.contains("is not empty"), "{e}");
+    assert_eq!(
+        fs::read_to_string(resumed_out.join("existing.txt")).unwrap(),
+        "keep"
+    );
+
+    let _ = fs::remove_dir_all(&resumed_out);
+    let _ = fs::remove_dir_all(&resumed_cp);
+}
+
+/// An interrupted position build resumed from its checkpoint produces the exact same ordered
+/// positions, hash and totals as an uninterrupted run without replaying completed games
+/// (including games with zero kept positions).
+#[test]
+fn positions_build_resume_matches_uninterrupted_without_replaying() {
+    let fast_settings = Settings {
+        family: "pimc2/hidden/rollout/tuned".parse().unwrap(),
+        work: 1_000,
+        threads: 1,
+        miniature: None,
+    };
+    let b = vellum_cli::positions::Build {
+        games: 3,
+        seed: 2,
+        deck: None,
+        settings: fast_settings,
+        band: [0.0, 1.0],
+    };
+    let uninterrupted = vellum_cli::positions::build(&TEST, &b, |_| {}).unwrap();
+    assert!(
+        !uninterrupted.positions.is_empty(),
+        "expected at least one kept position with [0.0, 1.0] band"
+    );
+
+    let cp = scratch("positions-resume-cp");
+    let err = vellum_cli::positions::build_with_checkpoint(&TEST, &b, &cp, false, Some(2), |_| {})
+        .unwrap_err();
+    assert!(err.contains("interrupted after 2 of 3"), "{err}");
+    assert!(cp.join("header.json").exists());
+    assert!(cp.join("games").join("g0000.json").exists());
+    assert!(cp.join("games").join("g0001.json").exists());
+    assert!(!cp.join("games").join("g0002.json").exists());
+
+    // Simulate a torn atomic write left by a crash on game 2; resume cleans it up and replays game 2.
+    fs::write(cp.join("games").join("g0002.tmp"), "{torn").unwrap();
+
+    let reported = std::sync::Mutex::new(Vec::new());
+    let resumed = vellum_cli::positions::build_with_checkpoint(&TEST, &b, &cp, true, None, |d| {
+        reported.lock().unwrap().push(d);
+    })
+    .unwrap();
+    assert_eq!(
+        resumed.played,
+        vec![2],
+        "games 0 and 1 must not be replayed"
+    );
+    assert_eq!(reported.into_inner().unwrap(), vec![3]);
+    assert!(!cp.join("games").join("g0002.tmp").exists());
+    assert_eq!(resumed.built, uninterrupted);
+    assert_eq!(
+        vellum_cli::positions::hash(&resumed.built.positions).unwrap(),
+        vellum_cli::positions::hash(&uninterrupted.positions).unwrap()
+    );
+
+    // An empty game (zero kept positions) is still saved and not replayed on resume.
+    let empty_b = vellum_cli::positions::Build {
+        games: 2,
+        seed: 2,
+        deck: None,
+        settings: fast_settings,
+        band: [0.5, 0.5],
+    };
+    let uninterrupted_empty = vellum_cli::positions::build(&TEST, &empty_b, |_| {}).unwrap();
+    assert!(
+        uninterrupted_empty.positions.is_empty(),
+        "expected no positions in [0.5, 0.5] band"
+    );
+    let cp_empty = scratch("positions-resume-empty");
+    let err = vellum_cli::positions::build_with_checkpoint(
+        &TEST,
+        &empty_b,
+        &cp_empty,
+        false,
+        Some(1),
+        |_| {},
+    )
+    .unwrap_err();
+    assert!(err.contains("interrupted after 1 of 2"), "{err}");
+    assert!(cp_empty.join("games").join("g0000.json").exists());
+
+    let resumed_empty = vellum_cli::positions::build_with_checkpoint(
+        &TEST,
+        &empty_b,
+        &cp_empty,
+        true,
+        None,
+        |_| {},
+    )
+    .unwrap();
+    assert_eq!(
+        resumed_empty.played,
+        vec![1],
+        "empty game 0 must not be replayed"
+    );
+    assert_eq!(resumed_empty.built, uninterrupted_empty);
+
+    let _ = fs::remove_dir_all(&cp);
+    let _ = fs::remove_dir_all(&cp_empty);
+}
+
+/// Resuming refuses incompatible build inputs, changed code/format identity, and corrupt or
+/// unrelated checkpoint directories.
+#[test]
+fn positions_build_resume_rejects_incompatible_and_corrupt_checkpoints() {
+    let base = vellum_cli::positions::Build {
+        games: 2,
+        seed: 2,
+        deck: None,
+        settings: Settings {
+            family: "pimc2/hidden/rollout/tuned".parse().unwrap(),
+            work: 1_000,
+            threads: 1,
+            miniature: None,
+        },
+        band: [0.0, 1.0],
+    };
+    let cp = scratch("positions-resume-invalid");
+    vellum_cli::positions::build_with_checkpoint(&TEST, &base, &cp, false, Some(1), |_| {})
+        .unwrap_err();
+
+    let expect_err = |b: &vellum_cli::positions::Build, needle: &str| {
+        let e = vellum_cli::positions::build_with_checkpoint(&TEST, b, &cp, true, None, |_| {})
+            .unwrap_err();
+        assert!(e.contains(needle), "expected {needle:?} in {e:?}");
+    };
+
+    expect_err(
+        &vellum_cli::positions::Build {
+            games: 3,
+            ..base.clone()
+        },
+        "games is 2, not 3",
+    );
+    expect_err(
+        &vellum_cli::positions::Build {
+            seed: 9,
+            ..base.clone()
+        },
+        "seed is 2, not 9",
+    );
+    expect_err(
+        &vellum_cli::positions::Build {
+            deck: Some("legacy-lands".to_owned()),
+            ..base.clone()
+        },
+        "deck is None",
+    );
+    expect_err(
+        &vellum_cli::positions::Build {
+            settings: Settings {
+                work: 2_000,
+                ..base.settings
+            },
+            ..base.clone()
+        },
+        "settings are",
+    );
+    expect_err(
+        &vellum_cli::positions::Build {
+            band: [0.45, 0.55],
+            ..base.clone()
+        },
+        "band is",
+    );
+
+    let header_path = cp.join("header.json");
+    let orig_header = fs::read_to_string(&header_path).unwrap();
+    let mut header_val: serde_json::Value = serde_json::from_str(&orig_header).unwrap();
+    header_val["code"] = serde_json::Value::String("other-binary".to_owned());
+    fs::write(
+        &header_path,
+        serde_json::to_string_pretty(&header_val).unwrap(),
+    )
+    .unwrap();
+    expect_err(&base, "code differs");
+
+    header_val = serde_json::from_str(&orig_header).unwrap();
+    header_val["format"] = serde_json::Value::from(99);
+    fs::write(
+        &header_path,
+        serde_json::to_string_pretty(&header_val).unwrap(),
+    )
+    .unwrap();
+    expect_err(&base, "format is 99");
+
+    fs::write(&header_path, "{not valid json").unwrap();
+    expect_err(&base, "corrupt checkpoint header");
+
+    fs::remove_file(&header_path).unwrap();
+    expect_err(&base, "no header.json");
+
+    fs::write(&header_path, &orig_header).unwrap();
+    let game0_path = cp.join("games").join("g0000.json");
+    let orig_game0 = fs::read_to_string(&game0_path).unwrap();
+
+    fs::write(&game0_path, "{corrupt").unwrap();
+    expect_err(&base, "corrupt game checkpoint");
+
+    let mut game0_val: serde_json::Value = serde_json::from_str(&orig_game0).unwrap();
+    game0_val["game"] = serde_json::Value::from(1);
+    fs::write(
+        &game0_path,
+        serde_json::to_string_pretty(&game0_val).unwrap(),
+    )
+    .unwrap();
+    expect_err(&base, "record is for game 1, not 0");
+
+    fs::write(&game0_path, &orig_game0).unwrap();
+    fs::write(cp.join("unrelated.txt"), "hi").unwrap();
+    expect_err(&base, "unexpected entry");
+
+    let _ = fs::remove_dir_all(&cp);
 }

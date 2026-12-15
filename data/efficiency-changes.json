@@ -2285,5 +2285,10 @@
     "label": "Compiling both session test binaries at opt-level 0 on arm64 macOS cut a rebuild with warm dependencies and no session incremental cache from 131.99 to 28.56 CPU-seconds, while an incremental rebuild after touching both test suites fell from 6.03 to 5.64 and running the 606 tests rose from 56.56 to 60.19 CPU-seconds.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`vellum_cli positions build` now saves each finished game (including games with zero kept positions) atomically in a sibling `<out>.resume` checkpoint directory outside the final position set and supports an explicit `--resume` flag validated against build inputs, deck, settings, binary digest and format, so an interrupted multi-hour ladder position build continues from completed games instead of discarding hours of search work (such as an eight-hour run that hit its limit after 212 of 250 games).",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

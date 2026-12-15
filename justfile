@@ -361,7 +361,7 @@ fit *args:
 value-test *args:
     RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- value-test "$@"
 
-# The ladder's start positions, cut from champion games at low priority: build [--games N] [--seed N] [--work 3M] [--out DIR], or sample [--count N] DIR
+# The ladder's start positions, cut from champion games at low priority: build [--games N] [--seed N] [--work 3M] [--deck KEY] [--out DIR] [--resume], or sample [--count N] DIR
 [group('agents')]
 [no-cd]
 positions *args:
