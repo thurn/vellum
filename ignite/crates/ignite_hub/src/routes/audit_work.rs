@@ -3,6 +3,7 @@
 
 use ignite_core::explore::AuditRequest;
 use ignite_core::ids::TicketId;
+use ignite_core::protocol::Outcome;
 use ignite_core::time::Timestamp;
 use ignite_store::hub::{audits, tickets};
 use rusqlite::{Connection, params};
@@ -61,6 +62,13 @@ pub(super) fn handle(
             if done.report.is_some() && !done.finds.is_empty() {
                 return failure(400, "scheduled matrices cannot claim exploration findings");
             }
+            if done.outcome == Some(Outcome::Fail) && done.report.is_none() && done.finds.is_empty()
+            {
+                return failure(
+                    400,
+                    "failed exploration batch must report at least one finding",
+                );
+            }
             if pending {
                 for find in &done.finds {
                     if find.machine != writer.machine
@@ -69,6 +77,8 @@ pub(super) fn handle(
                     {
                         return failure(400, "exploration result does not match the assignment");
                     }
+                }
+                for find in &done.finds {
                     let author = Author {
                         actor: &writer.actor,
                         machine,
