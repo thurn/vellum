@@ -20,6 +20,12 @@ the 6-hour automatic landings freeze permanently enabled as a backstop alongside
 candidate incidents and revert-first; and `pool.adaptive_dispatch` is off until
 every reader supports it.
 
+> Superseded where `[train] enabled = true`: the 12-landing or 90-minute
+> candidate cut, the 6-hour freeze backstop and the forecast below that
+> six-to-twelve-hour releases lose throughput give way to the six-hour release
+> train in `docs/ignite.md`, "Release trains". Those sections describe the
+> workflow that runs while the train is off.
+
 ______________________________________________________________________
 
 ## 1. Executive Summary
@@ -354,7 +360,8 @@ spectrum:**
 - **Very small rolling batches (`6 landings / 30 min`)** leave substantial build
   amortization on the table (~`40 cuts/day` vs. `~12–16/day`), though they have
   small blast radius (`15 min` mean wait).
-- **Long release cuts (`6–12 hours`)** actually **lose throughput** because
+- **Long release cuts (`6–12 hours`)** (superseded by the release train, which
+  accepts that cost for deterministic six-hour releases) actually **lose throughput** because
   bisection depth grows as $\\log_2 N$ and clean `git revert` conflict
   probability climbs sharply with batch size (empirical file overlap is `9.1%`
   at 1 landing, `33.9%` at 5, and `61.2%` at 20; at 12h, ~65%–78% of reverts
