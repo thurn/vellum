@@ -457,7 +457,7 @@ impl Ctx {
                 continue;
             }
             let then = previous.is_some_and(|before| joined_by_then(before, effect));
-            let and = previous.is_some_and(|before| joined_by_and(before, effect));
+            let and = previous.is_some_and(|before| joined_by_and(before, effect, rest.first()));
             // "Draw three cards. Then discard two cards unless you discard a basic land
             // card": an instruction Oracle would join with ", then" starts a sentence of its
             // own with "Then" when an "unless" follows it.
@@ -476,7 +476,7 @@ impl Ctx {
             let joined_gain = and && matches!(effect, Effect::AddPlayerCounters { .. });
             self.continued =
                 (then || joined_gain) && previous.and_then(subject_of) == subject_of(effect);
-            let mut more = self.sequence_step(previous, effect);
+            let mut more = self.sequence_step(previous, effect, clauses.is_empty());
             self.continued = false;
             if then
                 && let Some(last) = clauses.last_mut()
@@ -522,7 +522,15 @@ impl Ctx {
     }
 
     /// Render an instruction whose wording can depend on the preceding instruction.
-    fn sequence_step(&mut self, previous: Option<&Effect>, effect: &Effect) -> Vec<String> {
+    fn sequence_step(
+        &mut self,
+        previous: Option<&Effect>,
+        effect: &Effect,
+        is_first_clause: bool,
+    ) -> Vec<String> {
+        if is_first_clause && let Some(clauses) = self.counters_on_damage_source(effect) {
+            return clauses;
+        }
         match (previous, effect) {
             // After a copy "that's tapped and attacking", "it" could be the creature copied, so
             // Oracle says "the token": "Exile the token at end of combat."

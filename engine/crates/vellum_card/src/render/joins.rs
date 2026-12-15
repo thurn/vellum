@@ -307,7 +307,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
 /// Whether Oracle text joins two instructions with "and": a player losing life and you
 /// gaining it, one player gaining life and getting counters, creating tokens and exiling cards,
 /// or putting counters on something and drawing a card (Yawgmoth, Thran Physician).
-pub(super) fn joined_by_and(before: &Effect, after: &Effect) -> bool {
+pub(super) fn joined_by_and(before: &Effect, after: &Effect, following: Option<&Effect>) -> bool {
     if let (
         Effect::GainLife { player: first, .. },
         Effect::AddPlayerCounters { player: second, .. },
@@ -325,6 +325,28 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect) -> bool {
     ) = (before, after)
     {
         return counted == untapped;
+    }
+    // A single counter on the source and a single draw share a sentence, unless the draw
+    // already forms a sentence with the discard that follows it.
+    if let (
+        Effect::AddCounters {
+            objects: Objects::This,
+            count: Amount::Fixed(1),
+            ..
+        },
+        Effect::Draw {
+            player: Players::You,
+            count: Amount::Fixed(1),
+        },
+    ) = (before, after)
+    {
+        return !matches!(
+            following,
+            Some(Effect::Discard {
+                player: Players::You,
+                ..
+            })
+        );
     }
     matches!(
         (before, after),

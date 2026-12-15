@@ -8,9 +8,10 @@ use super::filters::Kind;
 use super::words::{list, mana_set, number, symbol};
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Objects, Players};
+use crate::effect::{Amount, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::mana::{ManaColor, Term};
+use crate::trigger::{Subject, Trigger};
 
 impl Ctx {
     /// "Sacrifice two creatures", "each player sacrifices a creature of their choice", and "sacrifice
@@ -159,6 +160,27 @@ impl Ctx {
         };
         let rest = format!("{counters} {word} {}", self.each_of(objects));
         vec![self.clause(Players::You, verb, |_| rest.clone())]
+    }
+
+    /// The combat damage trigger names the source, so its first instruction can say
+    /// "put a counter on it". A later sentence can name the source again.
+    pub(super) fn counters_on_damage_source(&mut self, effect: &Effect) -> Option<Vec<String>> {
+        if !matches!(
+            effect,
+            Effect::AddCounters {
+                objects: Objects::This,
+                ..
+            }
+        ) || !self.trigger.is_some_and(|trigger| {
+            matches!(trigger.subject, Subject::This)
+                && trigger.event == Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event
+        }) {
+            return None;
+        }
+        let this_is_it = std::mem::replace(&mut self.this_is_it, true);
+        let clauses = self.effect(effect);
+        self.this_is_it = this_is_it;
+        Some(clauses)
     }
 
     /// The objects affected individually, as in "to each creature" and

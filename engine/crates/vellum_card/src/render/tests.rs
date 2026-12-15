@@ -43,8 +43,8 @@ use crate::continuous::{Governed, LayerSpec, Modification, Replacement, RuleChan
 use crate::cost::{Cost, CostPart};
 use crate::definition::{CardDef, Face, card};
 use crate::effect::build::{
-    carried_object, counter, deal_damage_to, deal_damage_to_any_target, delay_with, destroy, dig,
-    discard, draw, exile, exile_until_this_leaves, flip_coin, hand_of, if_then,
+    add_counters, carried_object, counter, deal_damage_to, deal_damage_to_any_target, delay_with,
+    destroy, dig, discard, draw, exile, exile_until_this_leaves, flip_coin, hand_of, if_then,
     if_you_lose_the_flip, may_cast_free, permanents, put_any_on_bottom, put_back,
     return_to_battlefield, sequence, target, this, those, you,
 };
@@ -298,6 +298,7 @@ fn a_dig_renders_revealing_then_taking_and_moving_the_rest() {
 #[test]
 fn a_discarded_card_is_named_once_it_would_be_ambiguous() {
     static LOOT: Effect = sequence(&[
+        add_counters(this(), CounterKind::Chorus, 1),
         draw(you(), 1),
         discard(you(), 1),
         if_then(
@@ -320,9 +321,9 @@ fn a_discarded_card_is_named_once_it_would_be_ambiguous() {
     );
     assert_eq!(
         render(&MALCOLM),
-        "Whenever Malcolm deals combat damage to a player, draw a card, then discard a card. If \
-         there are four or more chorus counters on Malcolm, you may cast the discarded card \
-         without paying its mana cost."
+        "Whenever Malcolm deals combat damage to a player, put a chorus counter on it. Draw a \
+         card, then discard a card. If there are four or more chorus counters on Malcolm, you \
+         may cast the discarded card without paying its mana cost."
     );
 }
 

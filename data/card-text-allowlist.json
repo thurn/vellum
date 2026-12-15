@@ -179,13 +179,6 @@
       "Lord of Atlantis: {+each+} other Merfolk [-get-] {+gets+} +1/+1 and [-have-] {+has+} islandwalk ."
     ]
   },
-  "Malcolm, Alluring Scoundrel": {
-    "reason": "wording",
-    "note": "Oracle says \"it\" for Malcolm where the renderer names the card.",
-    "diff": [
-      "Malcolm, Alluring Scoundrel: whenever ~ deals combat damage to a player , put a chorus counter on [-it-] {+~+} . draw a card , then discard a card . if there are four or more chorus counters on ~ , you may cast the discarded card without paying its mana cost ."
-    ]
-  },
   "Mana Drain": {
     "reason": "wording",
     "note": "The delayed trigger adds {C} equal to the countered spell's mana value, carried from the first sentence (`Amount::ManaValue(TARGET)`); the renderer calls it \"that amount\".",
