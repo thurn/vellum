@@ -24,12 +24,17 @@ def test_b3d_lists_its_commands_and_names_the_nearest_unknown_one(
     assert "examples:" in shown and shown.count("just client gate") >= 2
 
 
-def test_each_command_has_two_examples_or_a_program_that_prints_its_own() -> None:
+def test_client_help_prints_examples(capsys: pytest.CaptureFixture[str]) -> None:
     for command in client_cli.COMMANDS:
         if command.passthrough:
-            assert not command.examples, command.name
-        else:
-            assert len(command.examples) == 2, command.name
+            continue
+        with pytest.raises(SystemExit) as exited:
+            client_cli.parser(command).parse_args(["--help"])
+        assert exited.value.code == 0, command.name
+        shown = capsys.readouterr().out
+        assert "examples:\n" in shown, command.name
+        for example, _ in command.examples:
+            assert example in shown, command.name
 
 
 def test_clippy_builds_in_its_own_target_directory(

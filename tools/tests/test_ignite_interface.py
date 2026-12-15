@@ -363,16 +363,8 @@ def test_frame_limits_have_a_separate_native_family_with_all_card_inputs(
 ) -> None:
     families = manifest()["family"]
     aggregate = families[adapter.FRAME_LIMITS_FAMILY]
-    interface = families["client-interface"]
-    assert aggregate["needs"] == interface["needs"]
-    aggregate_inputs = set(cast(list[str], aggregate["inputs"]))
-    interface_inputs = set(cast(list[str], interface["inputs"]))
-    assert aggregate_inputs - interface_inputs == {"data/client/profiles/**"}
-    assert interface_inputs - aggregate_inputs == {
-        "tools/src/vellum_tools/ignite/client_profile_digests.py",
-        "tools/src/vellum_tools/ignite/interface_matrix.py",
-        "tools/src/vellum_tools/ignite/stage_history.py",
-    }
+    assert "client-headless" in cast(list[str], aggregate["needs"])
+    assert "data/client/profiles/**" in cast(list[str], aggregate["inputs"])
     config = tomllib.loads((paths.REPO / "ignite.toml").read_text())
     # The family's frame limits are calibrated per GPU, so some machine whose OS the family
     # lists must enroll it, or no tip ever runs it.

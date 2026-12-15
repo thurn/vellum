@@ -62,36 +62,36 @@ def test_the_inspector_has_no_gpu_dependency(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "settings_fields, name, line",
+    "fields, name, line",
     [
         (
             "settings: crate::settings::Settings,\n"
             "    transient_settings: app_screens::screens::settings::State,",
             "transient_settings",
-            5,
+            3,
         ),
         (
             "settings: crate::settings::Settings,\n    confirm_concede: bool,",
             "confirm_concede",
-            5,
+            3,
         ),
-        ("settings:\n        <SettingsSheet as Feature>::State,", "settings", 4),
+        ("settings:\n        <SettingsSheet as Feature>::State,", "settings", 2),
     ],
+    ids=["transient-settings", "confirm-concede", "feature-state"],
 )
 def test_client_state_keeps_transient_settings_in_the_registry(
-    tmp_path: Path, settings_fields: str, name: str, line: int
+    tmp_path: Path, fields: str, name: str, line: int
 ) -> None:
     client = f"{CRATES}/app_client/src/client/mod.rs"
-    shared = (
-        "pub struct Client {\n"
-        "    features: Box<features::Features>,\n"
-        "    routes: input::Routes,\n"
-    )
     check = purity.SOURCE_RULES["client-state"]
-    write(tmp_path, client, shared + "    settings: crate::settings::Settings,\n}\n")
+    write(
+        tmp_path,
+        client,
+        "pub struct Client {\n    settings: crate::settings::Settings,\n}\n",
+    )
     assert check(tmp_path) == []
 
-    write(tmp_path, client, shared + f"    {settings_fields}\n}}\n")
+    write(tmp_path, client, f"pub struct Client {{\n    {fields}\n}}\n")
     (found,) = check(tmp_path)
     assert found.startswith(f"{client}:{line}: Client field starting with `{name}`")
     assert "Feature registered in client/features.rs" in found

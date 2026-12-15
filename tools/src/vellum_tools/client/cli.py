@@ -1,5 +1,5 @@
 """`just client`: The client's commands. With no argument it lists them, one line each;
-`just client <command> --help` prints a command's options and two examples.
+`just client <command> --help` prints a command's options and examples.
 
 Every command follows the rules in docs/vellum-3d.md ('The agent interface'): its output begins
 with the command that reproduces it, is bounded, and names any file it writes for the run.

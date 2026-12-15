@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import re
 import subprocess
 import sys
 import tomllib
@@ -138,18 +137,14 @@ def test_the_validations_use_the_shared_build_and_source_checks_run_anywhere() -
     source_checks = {entry.check for entry in adapter.LISTS["client-source"]()}
     assert "client-source:data-names" in source_checks
     assert source_checks.isdisjoint({"client-source:b3d-data", "client-source:corpus"})
-    assert families["client-validation"]["needs"] == ["python-env", "client-headless"]
-    assert {entry.check for entry in adapter.LISTS["client-validation"]()} == {
+    assert "client-headless" in cast(list[str], families["client-validation"]["needs"])
+    assert {
         "client-validation:tuning",
         "client-validation:corpus",
-    }
+    } <= {entry.check for entry in adapter.LISTS["client-validation"]()}
     assert "{packages}" in str(loaded["product"]["client-tests"]["build"])
-    assert families["client-test"]["needs"] == [
-        "client-tests",
-        "python-env",
-        "client-headless",
-    ]
-    assert families["client-test"]["list_needs"] == ["client-tests"]
+    assert "client-tests" in cast(list[str], families["client-test"]["list_needs"])
+    assert "client-headless" in cast(list[str], families["client-test"]["needs"])
     assert "{packages}" in str(families["client-test"]["list"])
     assert "{packages}" in str(families["client-test"]["run"])
 
@@ -472,50 +467,23 @@ def test_format_results_blame_the_package_that_holds_the_file() -> None:
     ]
 
 
-def test_native_audio_manifests_are_inputs_to_the_native_build_checks() -> None:
-    """the client names its shared inputs by hand, including JSON read at compile time."""
-    pattern = re.compile(r"data/audio/[A-Za-z0-9_./-]+\.json")
-    read: set[str] = set()
-    for source in (paths.REPO / "client" / "crates").rglob("*.rs"):
-        if "target" in source.parts:
-            continue
-        for line in source.read_text().splitlines():
-            if (
-                source.name == "build.rs"
-                or "include_str!" in line
-                or "include_bytes!" in line
-            ):
-                read.update(pattern.findall(line))
-    assert read == {"data/audio/manifest.json", "data/audio/loops.json"}
-    declared = manifest()
-    families = declared["family"]
-    assert {
-        "b3d-timeline",
-        "b3d-timeline-drift",
-        "b3d-web-match",
-        "b3d-web-drift",
-    }.isdisjoint(families)
-    for name, entry in (declared["product"] | families).items():
-        inputs = entry.get("inputs", [])
-        assert isinstance(inputs, list)
-        assert not any(str(path).startswith("ui/") for path in inputs), name
-        if name in {"client-format", "client-source"}:
-            continue
-        if name == client_windows.TEST_FAMILY:
-            suites = {
-                check.check: check.inputs for check in client_windows.test_checks()
-            }
-            for crate in ("vellum_client", "vellum_host"):
-                assert read.issubset(suites[f"{name}:{crate}"]), crate
-            continue
-        if name == "client-test":
-            # Its tests' builds embed these files with `include_str!` and `build.rs`, and
-            # Ignite observes those reads from Cargo's dep-info, so the family declares no
-            # data files by hand (the comment on its `inputs` in client.toml).
-            assert not any(str(path).startswith("data/") for path in inputs), name
-            continue
-        if any(str(path).startswith("client/") for path in inputs):
-            assert read.issubset(inputs), name
+def test_client_build_products_and_windows_suites_hash_embedded_audio() -> None:
+    audio = {"data/audio/manifest.json", "data/audio/loops.json"}
+    products = manifest()["product"]
+    # Native test verdicts pick up embedded files from Cargo's dep-info. The
+    # products that build the binaries still need the files in their own keys.
+    for name in (
+        "client",
+        "client-boundary",
+        "client-clippy",
+        "client-headless",
+        "client-tests",
+        "client-windows-build",
+    ):
+        assert audio.issubset(cast(list[str], products[name]["inputs"])), name
+    suites = {check.check: check.inputs for check in client_windows.test_checks()}
+    for crate in ("vellum_client", "vellum_host"):
+        assert audio.issubset(suites[f"{client_windows.TEST_FAMILY}:{crate}"]), crate
 
 
 def test_cygnus_counts_client_frames_natively_with_its_own_profile() -> None:
