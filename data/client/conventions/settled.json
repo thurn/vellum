@@ -65,6 +65,21 @@
       "at": "end",
       "shows": "card \"Snapcaster Mage\" battlefield.theirs"
     },
+    "Saddle": {
+      "recording": "saddle",
+      "at": "end",
+      "shows": "text \"Saddle 3 (3)\""
+    },
+    "Exerting an attacker": {
+      "recording": "glorybringer/exerting-glorybringer-deals-4-damage-which-a-35-survives-ask-2",
+      "at": "end",
+      "shows": "button \"Exert\""
+    },
+    "A saddled Mount": {
+      "recording": "caustic-bronco/saddled-makes-each-opponent-lose-life-0",
+      "at": "end",
+      "shows": "card \"Caustic Bronco\" battlefield.yours.creatures"
+    },
     "A permanent that skips its next untap": {
       "recording": "frost-breath/s-tapped-target-stays-tapped-through-its-next-untap-step",
       "at": "end",

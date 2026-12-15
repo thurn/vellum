@@ -90,6 +90,11 @@
       "at": "end",
       "shows": "text \"Choose one additional cost\""
     },
+    "Words: station and blight": {
+      "recording": "wild-unraveling/blights-one-creature-with-both-counters-1",
+      "at": "end",
+      "shows": "text \"Blight 2\""
+    },
     "A condition that allows an extra mode": {
       "recording": "flame-of-anor/with-a-wizard-flame-of-anor-draws-two-and-deals-five-ask-2",
       "at": "end",

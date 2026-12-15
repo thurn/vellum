@@ -1,9 +1,9 @@
 //! Boards of attacks and blocks, and the games they end.
 
 use vellum_card_names::names::{
-    ABHORRENT_OCULUS, ADELINE_RESPLENDENT_CATHAR, BEZA_THE_BOUNDING_SPRING, COUNTERSPELL,
-    CURRENCY_CONVERTER, DAUTHI_VOIDWALKER, ELITE_SPELLBINDER, GEIST_OF_THE_MOORS, GRIZZLY_BEARS,
-    INVASION_OF_ZENDIKAR, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY,
+    ABHORRENT_OCULUS, ADELINE_RESPLENDENT_CATHAR, BEZA_THE_BOUNDING_SPRING, CAUSTIC_BRONCO,
+    COUNTERSPELL, CURRENCY_CONVERTER, DAUTHI_VOIDWALKER, ELITE_SPELLBINDER, GEIST_OF_THE_MOORS,
+    GRIZZLY_BEARS, INVASION_OF_ZENDIKAR, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY,
     JACE_WIELDER_OF_MYSTERIES, KAITO_BANE_OF_NIGHTMARES, MALCOLM_ALLURING_SCOUNDREL, MUTAVAULT,
     ORNITHOPTER, OVERLORD_OF_THE_MISTMOORS, PLAINS, POLLUTED_DELTA, SEACHROME_COAST,
     SNAPCASTER_MAGE, STAFF_OF_THE_STORYTELLER, STOCK_UP, SUBTLETY, SWAMP, SWIFT_RECONFIGURATION,
@@ -379,6 +379,20 @@ pub(super) const COMBAT: &[Scenario] = &[
             Action::activate_granted(P0, JACE_VRYNS_PRODIGY, 0),
             choose(P0, DecisionKind::ChooseObject, SNAPCASTER_MAGE),
         ]),
+    // Caustic Bronco has Saddle 3, with two creatures of power 3 and 2 available to tap.
+    Scenario::new("saddle")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(CAUSTIC_BRONCO),
+                Permanent::new(ELITE_SPELLBINDER),
+                Permanent::new(SNAPCASTER_MAGE),
+            ],
+        )
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[Action::activate(P0, CAUSTIC_BRONCO, 1)]),
     // Beza attacks while the opponent activates Polluted Delta during combat, losing 1 life
     // while the Combat banner is up.
     Scenario::new("combat-life-change")

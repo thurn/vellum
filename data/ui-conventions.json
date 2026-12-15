@@ -1135,6 +1135,24 @@
     },
     {
       "kind": "settled",
+      "name": "A saddled Mount",
+      "rule": "A Mount that has been saddled this turn wears a saddle badge in its top-left corner, beside the lock, chain, earthbend and monstrous badges, until the turn ends.",
+      "arena": {
+        "does": "A saddled Caustic Bronco wears a golden saddle badge in its top-left corner while saddled, including as it attacks.",
+        "evidence": [
+          {
+            "recording": "3sEoP_s4DQE",
+            "time": "54:09.5"
+          },
+          {
+            "recording": "3sEoP_s4DQE",
+            "time": "54:10.0"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "A Saga's chapters",
       "rule": "A Saga shows its chapters down the left edge and its lore count on the right. The current chapter stands out. Each chapter ability shows its numeral at the foot of its stack card.",
       "arena": {
@@ -2176,6 +2194,28 @@
     },
     {
       "kind": "settled",
+      "name": "Exerting an attacker",
+      "rule": "Clicking an attacker with exert under \"Choose attackers.\" offers \"Attack\" and \"Exert\" with \"View Battlefield\" to cancel.",
+      "arena": {
+        "does": "Clicking Glorybringer in \"Choose attackers.\" opens \"Attack\" and \"Exert\" above the creature, with \"Cancel\" in the action corner.",
+        "evidence": [
+          {
+            "recording": "3sEoP_s4DQE",
+            "time": "26:19.0"
+          },
+          {
+            "recording": "3sEoP_s4DQE",
+            "time": "42:17.5"
+          },
+          {
+            "recording": "5UHzpVvUkfI",
+            "time": "26:53.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Exiled and returned transformed",
       "rule": "A permanent that exiles itself and returns transformed vanishes from the battlefield when exiled (0.42 s on your turn, 0.21 s on the opponent's) and returns to its new battlefield row from exile (0.8 s on your turn, 0.4 s on the opponent's). Inspecting a transformed permanent on the battlefield shows its front face beside it under \"Transformed From\".",
       "arena": {
@@ -2614,6 +2654,24 @@
           {
             "recording": "T83EnnSBzLA",
             "time": "5:22.0"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
+      "name": "Saddle",
+      "rule": "Activating a saddle ability opens crew's creature pick under the title \"Saddle {count}\", with Auto Pay and Submit.",
+      "arena": {
+        "does": "Activating Caustic Bronco's Saddle 3 titles the creature pick \"Saddle 3\".",
+        "evidence": [
+          {
+            "recording": "3sEoP_s4DQE",
+            "time": "54:04.0"
+          },
+          {
+            "recording": "3sEoP_s4DQE",
+            "time": "54:08.0"
           }
         ]
       }

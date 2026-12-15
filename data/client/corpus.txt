@@ -4132,6 +4132,7 @@ righteousness/s-bonus-ends-with-the-turn-4
 righteousness/targets-only-blocking-creatures-not-the-attacker
 sacred-cat/s-embalm-makes-a-white-11-zombie-cat-for-w
 sacred-cat/s-embalm-makes-a-white-11-zombie-cat-for-w-bounced-0
+saddle
 saga-chapter-one
 saga-chapter-three
 saga-chapter-two

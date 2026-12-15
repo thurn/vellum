@@ -492,6 +492,11 @@ restore the old behavior.
   artifacts asks "Pay {U}." With It That Heralds the End on the battlefield,
   Devourer of Destiny in hand shows {4}{C}{C} instead of {5}{C}{C} (hLEgbzXzmhM
   8:05.0, hLEgbzXzmhM 8:09.5, hLEgbzXzmhM 39:45.5, FHDdnadkX70 8:22.0).
+- **A saddled Mount.** A Mount that has been saddled this turn wears a saddle
+  badge in its top-left corner, beside the lock, chain, earthbend and monstrous
+  badges, until the turn ends. A saddled Caustic Bronco wears a golden saddle
+  badge in its top-left corner while saddled, including as it attacks
+  (3sEoP_s4DQE 54:09.5, 3sEoP_s4DQE 54:10.0).
 - **A Saga's chapters.** A Saga shows its chapters down the left edge and its
   lore count on the right. The current chapter stands out. Each chapter ability
   shows its numeral at the foot of its stack card. The battlefield card
@@ -894,6 +899,11 @@ restore the old behavior.
   opponent's (Atraxa, Grand Unifier) (Qrd11-wXZrk 16:00.80, krskVfn2v5Q
   45:41.84, IHPV6yRaFlk 37:43.70, WCknTZNbraE 29:26.00, krskVfn2v5Q 24:58.00,
   0VsYGs88NXA 18:31.00).
+- **Exerting an attacker.** Clicking an attacker with exert under "Choose
+  attackers." offers "Attack" and "Exert" with "View Battlefield" to cancel.
+  Clicking Glorybringer in "Choose attackers." opens "Attack" and "Exert" above
+  the creature, with "Cancel" in the action corner (3sEoP_s4DQE 26:19.0,
+  3sEoP_s4DQE 42:17.5, 5UHzpVvUkfI 26:53.5).
 - **Exiled and returned transformed.** A permanent that exiles itself and
   returns transformed vanishes from the battlefield when exiled (0.42 s on your
   turn, 0.21 s on the opponent's) and returns to its new battlefield row from
@@ -1074,6 +1084,10 @@ restore the old behavior.
   opponent's Monster Role sits upright behind the left edge of the creature it
   was created on, and goes with it when it attacks. No recording shows a Role
   replaced by a second one (IT6nwh6HtYk 30:26.0, T83EnnSBzLA 5:22.0).
+- **Saddle.** Activating a saddle ability opens crew's creature pick under the
+  title "Saddle {count}", with Auto Pay and Submit. Activating Caustic Bronco's
+  Saddle 3 titles the creature pick "Saddle 3" (3sEoP_s4DQE 54:04.0, 3sEoP_s4DQE
+  54:08.0).
 - **Stun counters.** A stun counter is a grey disc down the permanent's right
   edge with a snowflake before its count, named "Stun Counter" in the inspector.
   A tapped permanent with a stun counter also wears the lock in its top corner

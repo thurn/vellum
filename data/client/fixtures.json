@@ -1191,6 +1191,11 @@
       "after": 1
     },
     {
+      "name": "saddle",
+      "board": "saddle",
+      "until": "first chooseObject decision for seat 0"
+    },
+    {
       "name": "target-player",
       "board": "target-player",
       "until": "first target decision for seat 0"
