@@ -1,5 +1,19 @@
 [
   {
+    "oracle": "xmage",
+    "card": "Amber Prison",
+    "scenario": "Amber Prison untapping frees target on the next untap step",
+    "cr": "CR 502.3 (https://yawgatog.com/resources/magic-rules/#R5023): \"Third, the active player determines which permanents they control will untap. Then they untap them all simultaneously. This turn-based action doesn't use the stack. Normally, all of a player's permanents untap, but effects can keep one or more of a player's permanents from untapping.\"",
+    "reason": "XMage untaps Amber Prison first and immediately drops its 'for as long as it remains tapped' restriction in the same untap step, so the active player's locked permanent untaps that step instead of staying tapped until the next untap step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kill Switch",
+    "scenario": "Kill Switch locks other artifacts until it untaps",
+    "cr": "CR 502.3 (https://yawgatog.com/resources/magic-rules/#R5023): \"Third, the active player determines which permanents they control will untap. Then they untap them all simultaneously. This turn-based action doesn't use the stack. Normally, all of a player's permanents untap, but effects can keep one or more of a player's permanents from untapping.\"",
+    "reason": "XMage untaps Kill Switch first and immediately drops its 'for as long as this artifact remains tapped' restriction in the same untap step, so the active player's other artifacts untap that step instead of staying tapped until the next untap step."
+  },
+  {
     "oracle": "forge",
     "card": "Fractured Identity",
     "scenario": "Fractured Identity on a transformed double-faced card",

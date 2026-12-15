@@ -6824,6 +6824,36 @@
       ]
     }
   ],
+  "Icefall Regent": [
+    {
+      "published_at": "2015-02-25",
+      "hash": "4753f2b3c565",
+      "scenario": [
+        "Icefall Regent locks an already tapped creature"
+      ]
+    },
+    {
+      "published_at": "2015-02-25",
+      "hash": "d33ac915f4fb",
+      "scenario": [
+        "Icefall Regent losing control ends the lock permanently"
+      ]
+    },
+    {
+      "published_at": "2015-02-25",
+      "hash": "2818043c8dc5",
+      "scenario": [
+        "Icefall Regent taxes Aura spells but not activated abilities"
+      ]
+    },
+    {
+      "published_at": "2015-02-25",
+      "hash": "bb8e9bf3f8bf",
+      "scenario": [
+        "Icefall Regent lock persists if target changes controller"
+      ]
+    }
+  ],
   "Icetill Explorer": [
     {
       "published_at": "2025-07-25",
@@ -7437,6 +7467,22 @@
       "hash": "1ccdbe837f87",
       "scenario": [
         "Kiki-Jiki's doubled copies can attack and are both sacrificed"
+      ]
+    }
+  ],
+  "Kill Switch": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "8dfce420612d",
+      "scenario": [
+        "Kill Switch locks already tapped artifacts but not later ones"
+      ]
+    },
+    {
+      "published_at": "2004-10-04",
+      "hash": "933905bd210d",
+      "scenario": [
+        "Kill Switch locks other artifacts until it untaps"
       ]
     }
   ],
