@@ -21,16 +21,8 @@ fn hub() -> Connection {
             canonical_hosts: [(Os::Linux, "local".into())].into(),
             ..Candidate::default()
         },
-        builds: std::collections::BTreeSet::default(),
-        native: std::collections::BTreeMap::default(),
-        advisory_families: std::collections::BTreeSet::new(),
-        rotation: std::collections::BTreeSet::new(),
-        matrix_minutes: std::collections::BTreeMap::new(),
-        family_shares: false,
-        behavior_paths: std::collections::BTreeSet::new(),
-        preserve_prefixes: std::collections::BTreeSet::new(),
         protected: Some(std::collections::BTreeSet::new()),
-        auto_freeze: false,
+        ..Policy::default()
     };
     candidate_round::publish(&conn, &policy).unwrap();
     conn

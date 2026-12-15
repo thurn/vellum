@@ -4,6 +4,8 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub mod train;
+
 use super::EarlyCut;
 use crate::config::{Candidate, Config, Os};
 use crate::ids::{CheckName, Commit};
@@ -85,6 +87,11 @@ impl Config {
 #[serde(default)]
 pub struct Policy {
     pub candidate: Candidate,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub train_version: Option<u16>,
+    /// Only an explicit opt-in requests cuts. A version alone advertises support.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub train: Option<train::Settings>,
     /// Build obligations apply to both policies, including after a rollback.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub builds: BTreeSet<String>,
@@ -117,6 +124,16 @@ impl Policy {
         candidate.canonical_hosts = config.candidate_hosts();
         Self {
             candidate,
+            train_version: Some(train::VERSION),
+            train: config.effective_train().map(|settings| train::Settings {
+                reference: config
+                    .repository
+                    .train
+                    .clone()
+                    .expect("validated train ref"),
+                interval_hours: settings.interval_hours,
+                defer_after_minutes: settings.defer_after_minutes,
+            }),
             builds: BTreeSet::new(),
             native: BTreeMap::new(),
             rotation: BTreeSet::new(),
@@ -134,6 +151,7 @@ impl Policy {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Command {
+    Train(Box<train::Request>),
     Harness {
         commit: Commit,
         platform: Os,
@@ -259,6 +277,8 @@ pub enum Command {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Reply {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub train: Option<Box<train::Response>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub advisories: Vec<ResultKey>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -311,6 +331,8 @@ pub enum Disposition {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Status {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub train: Option<Box<train::Status>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recovery: Option<Recovery>,
     pub policy: Policy,

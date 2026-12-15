@@ -1,0 +1,249 @@
+//! The wire and storage records for a release train. A cut fixes membership.
+//! Repairs change the head and generation, invalidating earlier claims and verdicts.
+
+use serde::{Deserialize, Serialize};
+
+use crate::config::Os;
+use crate::ids::{Commit, InputHash, MachineId, TicketId};
+use crate::protocol::hub::ResultKey;
+use crate::time::Timestamp;
+
+/// Advertise support even while cuts are disabled. An absent version identifies
+/// a writer that cannot distinguish a train from an ordinary candidate.
+pub const VERSION: u16 = 1;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Settings {
+    pub reference: String,
+    pub interval_hours: u32,
+    pub defer_after_minutes: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct TrainId(pub u64);
+
+/// The same commit can occur in more than one cut.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Pin {
+    pub train: TrainId,
+    pub generation: u64,
+    pub head: Commit,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Phase {
+    Preparing,
+    Verifying,
+    Repairing,
+    Promoting,
+    Reconciling,
+    Complete,
+}
+
+/// The hub keeps the original cutoff even after it has to repair the cut.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Record {
+    pub pin: Pin,
+    pub expected_master: Commit,
+    pub cutoff: Timestamp,
+    pub cut: Commit,
+    pub started_at: Timestamp,
+    pub phase: Phase,
+    pub blocked: Option<String>,
+    pub first_failure_at: Option<Timestamp>,
+    pub defer_at: Option<Timestamp>,
+    pub escalate_at: Timestamp,
+}
+
+/// The hub stores groups in integration order. A bundled landing can have several
+/// tickets. The receipt identifies the last commit of the original landing.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LandingGroup {
+    pub receipt: Commit,
+    pub accepted_at: Timestamp,
+    pub commits: Vec<Commit>,
+    /// Each ticket and its acceptance ID at the time of landing.
+    pub tickets: Vec<(TicketId, Option<String>)>,
+    pub dependents: Vec<Commit>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Lease {
+    pub pin: Pin,
+    pub writer: MachineId,
+    pub serial: u64,
+    pub expires_at: Timestamp,
+}
+
+/// Operations on individual landings include the source receipt or repair SHA
+/// in their identity. Retrying with a new lease preserves that identity.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Operation {
+    Cut,
+    Verify(Os),
+    Repair(Commit),
+    Propagate(Commit),
+    RevertTrain(Commit),
+    RevertStaging(Commit),
+    Exclude(Commit),
+    Promote,
+    Reconcile,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct EffectId {
+    pub train: TrainId,
+    pub generation: u64,
+    pub operation: Operation,
+}
+
+/// The operation selects the configured destination ref. Its old value can
+/// differ from the train head, or be absent when creating the ref.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Mutation {
+    pub lease: Lease,
+    pub operation: Operation,
+    pub expected_ref: Option<Commit>,
+    pub target: Commit,
+}
+
+impl Mutation {
+    pub fn id(&self) -> EffectId {
+        EffectId {
+            train: self.lease.pin.train,
+            generation: self.lease.pin.generation,
+            operation: self.operation.clone(),
+        }
+    }
+}
+
+/// A journal entry without an observation needs a remote read before recovery.
+/// A successful read can itself find that the ref is absent.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Effect {
+    pub intent: Mutation,
+    pub intended_at: Timestamp,
+    pub observed: Option<Observation>,
+    pub finalized_at: Option<Timestamp>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Observation {
+    pub at: Timestamp,
+    pub remote: Option<Commit>,
+}
+
+/// Exact obligations and progress for one canonical host. An incomplete
+/// listing cannot prove that every required check passed.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Evidence {
+    pub pin: Pin,
+    pub platform: Os,
+    pub policy_hash: InputHash,
+    pub listing_complete: bool,
+    pub required: Vec<ResultKey>,
+    pub passed: Vec<ResultKey>,
+    pub failed: Vec<ResultKey>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BranchDisposition {
+    Pending,
+    Retained,
+    Removed(Commit),
+    Applied(Commit),
+    Equivalent(Commit),
+    Adaptation(TicketId),
+    IntentionalDifference(String),
+}
+
+/// A deferred landing retains its original receipt across later cuts.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Disposition {
+    pub pin: Pin,
+    pub source: Commit,
+    pub train: BranchDisposition,
+    pub staging: BranchDisposition,
+    pub owner: TicketId,
+    pub evidence: Vec<ResultKey>,
+    pub verified_replacement: Option<Commit>,
+}
+
+/// Disabling cuts may leave a promotion or a reconciliation to finish.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Rollback {
+    Draining,
+    Blocked(String),
+    Safe,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Status {
+    pub active: Option<Record>,
+    pub pending_boundary: Option<Timestamp>,
+    pub rollback: Option<Rollback>,
+}
+
+/// Only a train-aware writer sends this envelope. The hub checks the version
+/// before interpreting the request or granting a lease.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Request {
+    pub version: u16,
+    pub action: Action,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Action {
+    Poll {
+        platform: Os,
+        master: Commit,
+        staging: Commit,
+        history: Vec<Commit>,
+        remote: Option<Commit>,
+    },
+    Claim {
+        pin: Pin,
+        operation: Operation,
+    },
+    /// Reuse the shared verifier's commands under an exact train pin.
+    Verify {
+        lease: Lease,
+        request: Box<super::Command>,
+    },
+    Evidence {
+        lease: Lease,
+        evidence: Evidence,
+    },
+    Intent(Mutation),
+    Observed {
+        lease: Lease,
+        effect: EffectId,
+        remote: Option<Commit>,
+    },
+    Disposition {
+        lease: Lease,
+        disposition: Disposition,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Response {
+    pub version: u16,
+    pub status: Status,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lease: Option<Lease>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effect: Option<Effect>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<LandingGroup>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dispositions: Vec<Disposition>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub evidence: Vec<Evidence>,
+}

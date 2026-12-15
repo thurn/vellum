@@ -529,3 +529,137 @@ fn a_later_repair_cannot_prove_that_an_earlier_prefix_passed() {
         &passed
     ));
 }
+
+#[test]
+fn older_rounds_and_promotions_have_no_train_fields() {
+    use crate::protocol::promotion::VerifiedPrefix;
+    use serde_json::{from_value, json, to_value};
+    use shared::{Command, Policy, Reply, Status};
+
+    let poll = json!({"poll":{"master":"aaaa","staging":"bbbb","history":["bbbb"],
+        "platform":"linux","green":null,"revert":false}});
+    assert_eq!(
+        to_value(from_value::<Command>(poll.clone()).unwrap()).unwrap(),
+        poll
+    );
+    let policy: Policy = from_value(json!({"auto_freeze": true})).unwrap();
+    assert!(policy.train_version.is_none() && policy.train.is_none());
+    let reply: Reply = from_value(json!({"selected":"bbbb","admitted":1})).unwrap();
+    let status: Status = from_value(json!({"pinned":"bbbb"})).unwrap();
+    assert_eq!(reply.selected, status.pinned);
+    assert_eq!(reply.selected.as_ref().unwrap().as_str(), "bbbb");
+    assert!(reply.train.is_none() && status.train.is_none());
+    let report = json!({"commit":"bbbb","machine":"m-1","state":"verified"});
+    let old = from_value::<VerifiedPrefix>(report.clone()).unwrap();
+    assert!(old.train.is_none());
+    assert_eq!(to_value(old).unwrap(), report);
+    for value in [
+        to_value(policy).unwrap(),
+        to_value(status).unwrap(),
+        to_value(reply).unwrap(),
+    ] {
+        assert!(value.get("train").is_none() && value.get("train_version").is_none());
+    }
+}
+
+fn round_trip<T>(value: &T)
+where
+    T: Serialize + serde::de::DeserializeOwned + PartialEq + std::fmt::Debug,
+{
+    let json = serde_json::to_string(value).unwrap();
+    assert_eq!(&serde_json::from_str::<T>(&json).unwrap(), value);
+}
+
+#[test]
+fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
+    use shared::train::*;
+
+    let pin = Pin {
+        train: TrainId(17),
+        head: Commit::new("bbbb").unwrap(),
+        generation: 3,
+    };
+    let lease = Lease {
+        pin: pin.clone(),
+        writer: MachineId::new("m-1").unwrap(),
+        serial: 1,
+        expires_at: Timestamp::EPOCH.plus_seconds(60.0),
+    };
+    let mutation = Mutation {
+        lease: lease.clone(),
+        operation: Operation::Propagate(pin.head.clone()),
+        expected_ref: Some(Commit::new("cccc").unwrap()),
+        target: Commit::new("dddd").unwrap(),
+    };
+    let mut retry = mutation.clone();
+    retry.lease.serial += 1;
+    assert_eq!(retry.id(), mutation.id());
+    retry.operation = Operation::Propagate(Commit::new("aaaa").unwrap());
+    assert_ne!(retry.id(), mutation.id());
+    retry.operation = mutation.operation.clone();
+    retry.lease.pin.generation += 1;
+    assert_ne!(retry.id(), mutation.id());
+
+    let status = Status {
+        active: Some(Record {
+            pin: pin.clone(),
+            expected_master: Commit::new("aaaa").unwrap(),
+            cutoff: Timestamp::EPOCH,
+            cut: pin.head.clone(),
+            started_at: Timestamp::EPOCH,
+            phase: Phase::Repairing,
+            blocked: Some("staging moved".into()),
+            first_failure_at: Some(Timestamp::EPOCH),
+            defer_at: Some(Timestamp::EPOCH.plus_seconds(7200.0)),
+            escalate_at: Timestamp::EPOCH.plus_seconds(21600.0),
+        }),
+        pending_boundary: Some(Timestamp::EPOCH.plus_seconds(21600.0)),
+        rollback: Some(Rollback::Draining),
+    };
+    round_trip(&shared::Status {
+        train: Some(Box::new(status.clone())),
+        ..shared::Status::default()
+    });
+    let effect = Effect {
+        intent: mutation.clone(),
+        intended_at: Timestamp::EPOCH,
+        observed: None,
+        finalized_at: None,
+    };
+    round_trip(&effect);
+    for action in [
+        Action::Claim {
+            pin,
+            operation: mutation.operation.clone(),
+        },
+        Action::Intent(mutation.clone()),
+        Action::Observed {
+            lease: lease.clone(),
+            effect: mutation.id(),
+            remote: Some(mutation.target),
+        },
+    ] {
+        round_trip(&shared::Command::Train(Box::new(Request {
+            version: VERSION,
+            action,
+        })));
+    }
+    round_trip(&shared::Reply {
+        train: Some(Box::new(Response {
+            version: VERSION,
+            status,
+            lease: Some(lease),
+            effect: Some(effect),
+            groups: vec![LandingGroup {
+                receipt: Commit::new("bbbb").unwrap(),
+                accepted_at: Timestamp::EPOCH,
+                commits: vec![Commit::new("bbbb").unwrap()],
+                tickets: vec![("T1".parse().unwrap(), Some("work".into()))],
+                dependents: vec![],
+            }],
+            dispositions: vec![],
+            evidence: vec![],
+        })),
+        ..shared::Reply::default()
+    });
+}

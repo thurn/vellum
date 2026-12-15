@@ -20,16 +20,7 @@ fn setup(conn: &Connection) {
                 canonical_hosts: [(Os::Linux, "a".into()), (Os::Macos, "b".into())].into(),
                 ..Candidate::default()
             },
-            auto_freeze: false,
-            builds: BTreeSet::default(),
-            protected: None,
-            native: BTreeMap::new(),
-            advisory_families: std::collections::BTreeSet::new(),
-            rotation: std::collections::BTreeSet::new(),
-            matrix_minutes: std::collections::BTreeMap::new(),
-            family_shares: false,
-            behavior_paths: std::collections::BTreeSet::new(),
-            preserve_prefixes: std::collections::BTreeSet::new(),
+            ..Policy::default()
         },
     )
     .unwrap();
@@ -779,4 +770,23 @@ fn a_failed_pin_settles_a_platform_whose_attempts_reserve_nothing() {
     let history = ["bbbb", "cccc"];
     accept(&conn, &sha("cccc"), now, true).unwrap();
     assert_eq!(poll(&mut conn, Os::Linux, &history, 1.0), Some(sha("cccc")));
+}
+
+#[test]
+fn a_train_request_cannot_start_a_legacy_round() {
+    let mut conn = open_in_memory().unwrap();
+    setup(&conn);
+    let now = Timestamp::EPOCH;
+    accept(&conn, &sha("bbbb"), now, true).unwrap();
+    let command = serde_json::from_value(serde_json::json!({
+        "train":{"version":1,"action":{"poll":{
+            "platform":"linux", "master":"aaaa", "staging":"bbbb", "history":["bbbb"]
+        }}}
+    }))
+    .unwrap();
+    let result = apply(&mut conn, &command, now);
+    assert!(matches!(result, Err(StoreError::Rejected(_))));
+    assert_eq!(status(&conn).unwrap().unwrap().pinned, None);
+    let selected = poll(&mut conn, Os::Linux, &["bbbb"], 0.0);
+    assert_eq!(selected, Some(sha("bbbb")));
 }

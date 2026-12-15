@@ -136,6 +136,111 @@ impl Config {
     }
 }
 
+/// `[train]`. The interval divides a local calendar day into equal wall-clock
+/// slots. The repair window runs from the first confirmed failure.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Train {
+    pub enabled: bool,
+    pub interval_hours: u32,
+    pub defer_after_minutes: u32,
+}
+
+impl Default for Train {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            interval_hours: 6,
+            defer_after_minutes: 120,
+        }
+    }
+}
+
+impl Train {
+    pub(super) fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+impl Config {
+    pub fn effective_train(&self) -> Option<&Train> {
+        self.train.enabled.then_some(&self.train)
+    }
+
+    pub(super) fn validate_train(&self) -> Result<(), (String, String)> {
+        let repo = &self.repository;
+        let invalid = |why: &str| ("repository.train".to_owned(), why.to_owned());
+        if let Some(name) = repo.train.as_deref() {
+            use crate::refname::{remote_ref, tracking_ref};
+
+            if !custom_ref(name) {
+                return Err(invalid("must name a full Git ref outside refs/heads/"));
+            }
+            let tracking = |branch| tracking_ref(&repo.remote, branch);
+            for other in [
+                Some(repo.staging.as_str()),
+                Some(repo.master.as_str()),
+                repo.green.as_deref(),
+                repo.release.as_deref(),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                if overlaps(name, &remote_ref(other)) || overlaps(&tracking(name), &tracking(other))
+                {
+                    return Err(invalid("must have its own remote and tracking refs"));
+                }
+            }
+            let saved = remote_ref(repo.saved_prefix());
+            if name.starts_with(&saved) || overlaps(name, saved.trim_end_matches('/')) {
+                return Err(invalid("must be separate from repository.saved"));
+            }
+        } else if self.train.enabled {
+            return Err(invalid("is required when train.enabled is true"));
+        }
+        if self.train.interval_hours == 0 || !24_u32.is_multiple_of(self.train.interval_hours) {
+            return Err((
+                "train.interval_hours".into(),
+                "must be a positive divisor of 24".into(),
+            ));
+        }
+        if self.train.defer_after_minutes == 0 {
+            return Err((
+                "train.defer_after_minutes".into(),
+                "must be above zero".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Git cannot store a ref beneath another ref.
+fn overlaps(a: &str, b: &str) -> bool {
+    let below = |child: &str, parent: &str| {
+        child
+            .strip_prefix(parent)
+            .is_some_and(|s| s.starts_with('/'))
+    };
+    a == b || below(a, b) || below(b, a)
+}
+
+#[expect(
+    clippy::case_sensitive_file_extension_comparisons,
+    reason = "Git forbids the exact suffix .lock in a ref component"
+)]
+fn custom_ref(name: &str) -> bool {
+    name.starts_with("refs/")
+        && !crate::refname::is_branch(name)
+        && !name.ends_with('.')
+        && !name.contains("..")
+        && !name.contains("@{")
+        && !name.contains([' ', '~', '^', ':', '?', '*', '[', '\\'])
+        && !name.chars().any(char::is_control)
+        && name
+            .split('/')
+            .all(|part| !part.is_empty() && !part.starts_with('.') && !part.ends_with(".lock"))
+}
+
 /// `[revert]`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Revert {
@@ -280,5 +385,67 @@ threshold = 0.004
         )
         .unwrap_err();
         assert_eq!(error.key, "repository.saved");
+    }
+
+    #[test]
+    fn a_train_needs_its_own_ref_and_valid_limits() {
+        let text = MINIMAL.replace(
+            "[repository]",
+            "[repository]\ngreen = 'refs/a/green'\nrelease = 'refs/a/release'\n\
+             saved = 'refs/a/tickets/'",
+        ) + "\n[train]\nenabled = true\n";
+        let with_ref =
+            |name| text.replace("[repository]", &format!("[repository]\ntrain = '{name}'"));
+        for name in [
+            "",
+            "master",
+            "refs/heads/staging",
+            "refs/a/green",
+            "refs/a/release",
+            "refs/a/tickets/T1",
+            "refs/a",
+            "refs/a/b..c",
+            "refs/a/cut.lock",
+            "refs/a.lock/cut",
+        ] {
+            assert_eq!(
+                Config::parse("settings", &with_ref(name)).unwrap_err().key,
+                "repository.train"
+            );
+        }
+        assert_eq!(
+            Config::parse("settings", &text).unwrap_err().key,
+            "repository.train"
+        );
+        Config::parse("settings", &with_ref("refs/a/cut.LOCK")).unwrap();
+        let valid = with_ref("refs/a/cut");
+        for branch in ["staging", "master"] {
+            for conflicting in ["refs/a/cut", "a/cut", "refs/a/cut/sub"] {
+                let renamed = valid.replace(
+                    &format!("{branch} = \"{branch}\""),
+                    &format!("{branch} = '{conflicting}'"),
+                );
+                assert_eq!(
+                    Config::parse("settings", &renamed).unwrap_err().key,
+                    "repository.train"
+                );
+            }
+        }
+        let custom = Config::parse(
+            "settings",
+            &format!("{valid}interval_hours = 4\ndefer_after_minutes = 90"),
+        )
+        .unwrap();
+        assert_eq!(custom.train.interval_hours, 4);
+        assert_eq!(custom.train.defer_after_minutes, 90);
+        for (key, value) in [
+            ("interval_hours", 0),
+            ("interval_hours", 5),
+            ("defer_after_minutes", 0),
+        ] {
+            let error =
+                Config::parse("settings", &format!("{valid}{key} = {value}\n")).unwrap_err();
+            assert_eq!(error.key, format!("train.{key}"));
+        }
     }
 }

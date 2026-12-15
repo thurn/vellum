@@ -475,16 +475,7 @@ mod shared_tests {
                 canonical_hosts: [(Os::Linux, "canonical".into())].into(),
                 ..Candidate::default()
             },
-            auto_freeze: false,
-            builds: std::collections::BTreeSet::default(),
-            native: std::collections::BTreeMap::default(),
-            advisory_families: std::collections::BTreeSet::new(),
-            rotation: std::collections::BTreeSet::new(),
-            matrix_minutes: std::collections::BTreeMap::new(),
-            family_shares: false,
-            behavior_paths: std::collections::BTreeSet::new(),
-            preserve_prefixes: std::collections::BTreeSet::new(),
-            protected: None,
+            ..Policy::default()
         };
         hub::candidate_round::publish(&conn, &policy).unwrap();
         let staging = Commit::new("bbbb").unwrap();

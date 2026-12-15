@@ -15,12 +15,8 @@ use ignite_core::tipround::{
     native::Schedule, should_cut_candidate,
 };
 
-use super::incidents;
-use super::{
-    meta,
-    results::parse,
-    tip_candidate::{CANDIDATE_KEY, see_candidate},
-};
+use super::tip_candidate::{CANDIDATE_KEY, see_candidate};
+use super::{incidents, meta, results::parse};
 use crate::{Result, StoreError};
 
 #[path = "candidate_attempt.rs"]
@@ -136,6 +132,9 @@ pub fn publish_dispatch(
     rotations: &BTreeSet<String>,
     now: Timestamp,
 ) -> Result<()> {
+    if policy.train.is_some() {
+        return Err(StoreError::Rejected("release trains are disabled".into()));
+    }
     let tx = conn.unchecked_transaction()?;
     super::audits::nightly::reserve_matrices(&tx, &policy.matrix_minutes)?;
     super::tip_coverage::rotation::publish(&tx, policy, schedules, rotations, now)?;

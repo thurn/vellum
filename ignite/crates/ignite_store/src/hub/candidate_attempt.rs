@@ -49,6 +49,9 @@ impl State {
             Command::Attempt { serial, request } => (Some(*serial), request.as_ref()),
             _ => (None, command),
         };
+        if matches!(request, Command::Train(_)) {
+            return Err(StoreError::Rejected("train commands are disabled".into()));
+        }
         if serial.is_none()
             && matches!(request, Command::Confirm { waived, nightly, advisories, .. } if !waived.is_empty() || !nightly.is_empty() || !advisories.is_empty())
         {
@@ -198,7 +201,7 @@ pub(super) fn validate_writer(
     policy: &super::Policy,
 ) -> Result<()> {
     let platform = match command {
-        Command::Attempt { .. } => unreachable!("attempts are checked before authorization"),
+        Command::Attempt { .. } | Command::Train(_) => unreachable!("checked before authorization"),
         Command::BuildPassed { platform, .. }
         | Command::Probe { platform, .. }
         | Command::Confirm { platform, .. }

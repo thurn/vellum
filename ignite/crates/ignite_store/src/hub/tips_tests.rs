@@ -360,3 +360,27 @@ fn a_regression_opens_is_fixed_and_reopens_under_the_same_ticket() {
         ("t.9".to_owned(), "3333".to_owned(), "reopened".to_owned())
     );
 }
+
+#[test]
+fn a_train_promotion_cannot_credit_an_ordinary_tip() {
+    use ignite_core::protocol::promotion::VerifiedPrefix;
+    let mut conn = hub::open_in_memory().unwrap();
+    seen(&conn, "abcd", at(10.0)).unwrap();
+    let wire = serde_json::json!({
+        "commit":"abcd", "machine":"m-1", "state":"verified",
+        "train":{
+            "lease":{
+                "pin":{"train":1, "generation":2, "head":"abcd"},
+                "writer":"m-1", "serial":3, "expires_at":at(90.0)
+            },
+            "operation":"promote", "expected_ref":"aaaa", "target":"abcd"
+        }
+    });
+    let report: VerifiedPrefix = serde_json::from_value(wire.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&report).unwrap(), wire);
+    assert!(matches!(
+        verified_prefix(&mut conn, &report, at(20.0)),
+        Err(StoreError::Rejected(_))
+    ));
+    assert_eq!(tip_state(&conn), ("seen".to_owned(), None));
+}

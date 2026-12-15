@@ -360,6 +360,9 @@ pub fn verified_prefix(
     report: &ignite_core::protocol::promotion::VerifiedPrefix,
     now: Timestamp,
 ) -> Result<()> {
+    if report.train.is_some() {
+        return Err(StoreError::Rejected("train promotion is disabled".into()));
+    }
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let verdict = &report.verified;
     verified(&tx, verdict, now)?;

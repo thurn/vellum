@@ -32,7 +32,7 @@ pub use cloud::{
 };
 pub use delegate::Delegate;
 pub use gate::Gate;
-pub use land::{Candidate, Land, LandMode, Revert};
+pub use land::{Candidate, Land, LandMode, Revert, Train};
 pub use tip::{DEFAULT_FREEZE_AFTER_HOURS, MAX_FREEZE_AFTER_HOURS, Rules, Tip};
 
 /// An operating system a machine runs or a check must pass on.
@@ -101,6 +101,8 @@ pub struct Config {
     pub tip: Tip,
     #[serde(default)]
     pub candidate: Candidate,
+    #[serde(default, skip_serializing_if = "Train::is_default")]
+    pub train: Train,
     #[serde(default)]
     pub pool: PoolConfig,
     /// Machines by hostname.
@@ -292,6 +294,9 @@ pub struct Repository {
     /// trees start from. Unset, there is no such branch.
     #[serde(default)]
     pub green: Option<String>,
+    /// The private ref for the current release train. Required only in train mode.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub train: Option<String>,
     /// What `ignite release` saves a ticket's work as on the remote: this prefix followed by
     /// the ticket's ID, such as `refs/ignite/tickets/` for `refs/ignite/tickets/TNFZ6`. Unset,
     /// it is [`DEFAULT_SAVED_PREFIX`], the branch `ignite/<ticket>`.
@@ -646,6 +651,7 @@ impl Config {
         if !positive(self.land.max_base_age_hours) {
             return fail("land.max_base_age_hours", "must be above zero");
         }
+        self.validate_train()?;
         self.validate_candidate()
     }
 

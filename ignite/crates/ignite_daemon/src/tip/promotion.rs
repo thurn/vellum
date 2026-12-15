@@ -274,6 +274,7 @@ impl TipVerifier {
             Listings::default()
         };
         ctx.hub.tip_promoted(&VerifiedPrefix {
+            train: None,
             waiver_confirmation: promoted.as_ref().and(self.waivers.confirmation),
             promoted,
             verified: TipVerified {

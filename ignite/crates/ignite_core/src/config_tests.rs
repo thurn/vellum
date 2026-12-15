@@ -747,3 +747,30 @@ canonical_hosts = {{ macos = "jarvis", windows = "cygnus" }}
         ..fleet
     }));
 }
+
+#[test]
+fn train_support_is_independent_of_opt_in() {
+    use crate::tipround::shared::{Policy, train};
+
+    let old = Config::parse("settings", DOCUMENT_EXAMPLES).unwrap();
+    assert_eq!(old.repository.train, None);
+    assert!(old.effective_train().is_none());
+    let policy = Policy::from_config(&old);
+    assert_eq!(policy.train_version, Some(train::VERSION));
+    assert!(policy.train.is_none());
+
+    let text = DOCUMENT_EXAMPLES.replace("[repository]", "[repository]\ntrain = 'refs/builds/cut'")
+        + "\n[train]\nenabled = true\n";
+    let (config, unknown) = Config::parse_with_unknown("settings", &text).unwrap();
+    assert!(unknown.is_empty());
+    let policy = Policy::from_config(&config);
+    let settings = policy.train.as_ref().unwrap();
+    assert_eq!(settings.reference, "refs/builds/cut");
+    assert_eq!(
+        (settings.interval_hours, settings.defer_after_minutes),
+        (6, 120)
+    );
+    assert_eq!(config.rules, old.rules);
+    let wire = serde_json::to_string(&policy).unwrap();
+    assert_eq!(serde_json::from_str::<Policy>(&wire).unwrap(), policy);
+}
