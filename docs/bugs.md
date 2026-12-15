@@ -259,9 +259,9 @@ fixed in the same session. Newest first.
   kept the attacker's priority back after no blocks unless they could activate
   ninjutsu, and sneak is cast, not activated. It now also stops the attacker
   where a cast from hand is offered in a game with `Capability::SneakWindow`.
-  Prevention: the Foot Ninjas spec moments (`foot-ninjas/...-ways-4`), which
-  the `script` check plays from both seats and which fail as skipped
-  candidates if the offer is missing.
+  Prevention: the Foot Ninjas spec moments (`foot-ninjas/...-ways-4`), which the
+  `script` check plays from both seats and which fail as skipped candidates if
+  the offer is missing.
 
 - **Repeated token doubling filled the `Large` token pool or peeled batched
   triggers one by one.** In the `doubling`, `swarm`, and
