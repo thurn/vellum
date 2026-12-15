@@ -84,13 +84,15 @@ def test_windows_runner_keeps_a_failed_target_before_later_passes(
         subprocess, "check_output", lambda *args, **kwargs: "recordings\n"
     )
 
-    def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
-        if "vellum_client" in command:
-            return subprocess.CompletedProcess(command, 1, output)
-        assert "vellum_desktop" in command
-        return subprocess.CompletedProcess(command, 0, passed)
+    def command(_: Path, crate: str) -> list[str]:
+        text, status = (output, 1) if crate == "vellum_client" else (passed, 0)
+        return [
+            sys.executable,
+            "-c",
+            f"import sys\nprint({text!r}, end='')\nsys.exit({status})",
+        ]
 
-    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(client_windows, "test_command", command)
     check = "client-windows-test:vellum_client"
     desktop_check = "client-windows-test:vellum_desktop"
     failed, succeeded = client_windows.run_tests(tmp_path, [check, desktop_check])

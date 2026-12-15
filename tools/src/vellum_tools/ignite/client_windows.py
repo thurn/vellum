@@ -200,7 +200,8 @@ def run_tests(workspace: Path, checks: list[str]) -> list[Result]:
                     Result(check, "fail", f"Cannot stage the recordings pack: {error}")
                 )
                 continue
-        done = subprocess.run(
+        output: list[str] = []
+        with subprocess.Popen(
             test_command(workspace, crate),
             cwd=cwd,
             env=test_env,
@@ -208,13 +209,17 @@ def run_tests(workspace: Path, checks: list[str]) -> list[Result]:
             stderr=subprocess.STDOUT,
             text=True,
             errors="replace",
-            check=False,
-        )
-        print(done.stdout, file=sys.stderr, end="")
+        ) as process:
+            assert process.stdout is not None
+            # Keep the test progress in Ignite's log even if Cargo never exits.
+            for line in process.stdout:
+                print(line, file=sys.stderr, end="", flush=True)
+                output.append(line)
+            returncode = process.wait()
         results.append(
             Result(check, "pass")
-            if done.returncode == 0
-            else Result(check, "fail", _test_failure(done.stdout, done.returncode))
+            if returncode == 0
+            else Result(check, "fail", _test_failure("".join(output), returncode))
         )
     # The daemon saves the end of the whole command, which may run other crates after a failure.
     for result in results:
