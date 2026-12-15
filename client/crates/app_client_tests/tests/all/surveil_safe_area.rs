@@ -37,17 +37,20 @@ fn inset(left: f32, right: f32) -> Insets {
 #[test]
 fn a_surveil_keeps_its_graveyard_inside_the_safe_area() {
     for (insets, cards) in [
+        (Insets::default(), 5),
+        (Insets::default(), 2),
         (inset(80.0, 0.0), 5),
         (inset(80.0, 0.0), 2),
         (inset(59.0, 59.0), 5),
-        (Insets::default(), 5),
-        (Insets::default(), 2),
     ] {
         let mut builder = ViewBuilder::sample();
         builder.script(ScriptBuilder::reset().build());
         let dealt: Vec<_> = (0..cards)
-            .map(|index| {
-                (builder.card(ZoneName::Library, Side::YOU, &format!("Island {index}"))).slot
+            .map(|_| {
+                // A surveilled card is face up to the viewer, so it has a name in the library.
+                let card = builder.card(ZoneName::Library, Side::YOU, "Island");
+                card.name = Some("Island".to_owned());
+                card.slot
             })
             .collect();
         let (graveyard, library) = dealt.split_at(1);
