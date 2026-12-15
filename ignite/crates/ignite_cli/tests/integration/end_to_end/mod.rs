@@ -55,14 +55,17 @@ fn a_ticket_lands_and_master_moves_once_the_tip_is_verified() {
             .env("IGNITE_HOME", &home)
             .env("CODEX_THREAD_ID", "0196857d-2f65-709b-b98e-bf84c11aa637");
         let output = command.output().unwrap();
-        (
-            output.status.code(),
-            String::from_utf8_lossy(&output.stdout).into_owned(),
-        )
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success(),
+            "ignite {args:?} exited with {}\nstdout:\n{stdout}\nstderr:\n{}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr),
+        );
+        stdout.into_owned()
     };
 
-    let (code, text) = ignite(&daemon.options.repo, &["--json", "start", ticket.as_str()]);
-    assert_eq!(code, Some(0), "{text}");
+    let text = ignite(&daemon.options.repo, &["--json", "start", ticket.as_str()]);
     let started: serde_json::Value = serde_json::from_str(&text).unwrap();
     let tree = std::path::PathBuf::from(started["path"].as_str().unwrap());
 
@@ -72,13 +75,11 @@ fn a_ticket_lands_and_master_moves_once_the_tip_is_verified() {
         "\npub fn add3(a: u32, b: u32, c: u32) -> u32 {\n    add(add(a, b), c)\n}\n",
         "feat: add three numbers",
     );
-    let (code, text) = ignite(&tree, &["test", "core:alpha_adds"]);
-    assert_eq!(code, Some(0), "{text}");
+    let text = ignite(&tree, &["test", "core:alpha_adds"]);
     assert!(text.contains("all passed"), "{text}");
 
     let before = world.remote_tip("master");
-    let (code, text) = ignite(&tree, &["land", "-m", "Alpha adds three numbers."]);
-    assert_eq!(code, Some(0), "{text}");
+    let text = ignite(&tree, &["land", "-m", "Alpha adds three numbers."]);
     assert!(text.contains("landed"), "{text}");
     assert_eq!(world.subjects("staging")[0], "feat: add three numbers");
     let detail = detail(&daemon, &ticket);
