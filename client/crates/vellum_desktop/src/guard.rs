@@ -258,6 +258,58 @@ pub fn abandon_trial(disk: &mut impl Disk, sha: &str, error: &str) {
     }
 }
 
+/// Switches `current.json` to `"previous"` or `"seed"` under the writer lock so the next launch
+/// or reload uses that version.
+///
+/// # Errors
+///
+/// When `current.json` cannot be locked, read, or written, or when the requested version is not
+/// available.
+pub fn use_version(disk: &mut impl Disk, seed: &SeedFacts, target: &str) -> Result<(), String> {
+    let _lock = disk.lock_current()?;
+    let read = disk.read_current()?;
+    match target {
+        "previous" => {
+            let mut current = read.ok_or_else(|| "no current.json found".to_owned())?;
+            let previous = current
+                .previous
+                .take()
+                .ok_or_else(|| "no previous version is recorded".to_owned())?;
+            current.current = previous;
+            current.pending = None;
+            disk.write_current(&current)
+        }
+        "seed" => {
+            let sha = seed
+                .sha
+                .clone()
+                .ok_or_else(|| "the seed version's commit is unknown".to_owned())?;
+            let mut current =
+                read.unwrap_or_else(|| Current::new(sha.clone(), seed.serial, "public".into()));
+            current.current = sha;
+            current.serial = seed.serial;
+            current.previous = None;
+            current.pending = None;
+            disk.write_current(&current)
+        }
+        other => Err(format!("unknown version target '{other}'")),
+    }
+}
+
+/// Applies `use_version` from a live `Launch` when the launch guard is active, logging any error.
+pub fn use_version_for_launch(
+    guarded: &mut Option<(crate::guard::Files, u64)>,
+    seed: Option<&crate::library::SeedAnchor>,
+    target: &str,
+) {
+    if let Some((files, _)) = guarded {
+        let seed = seed.map(crate::library::seed_facts).unwrap_or_default();
+        if let Err(error) = use_version(files, &seed, target) {
+            eprintln!("vellum: version use {target}: {error}");
+        }
+    }
+}
+
 /// Applies the pending crash and channel before version selection.
 fn update_current(
     disk: &mut impl Disk,

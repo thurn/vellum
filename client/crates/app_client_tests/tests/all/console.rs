@@ -375,3 +375,82 @@ fn every_registered_command_completes_shows_ghost_text_and_cycles_on_tab() {
         }
     }
 }
+
+#[test]
+fn ui_reset_drops_held_card_and_closes_open_sheet() {
+    use app_client::driver::Action;
+    use kit_frame::frame::StateBits;
+    use vellum_card_records::{TokenMakers, fixture_message};
+    use vellum_protocol::prompt::Marked;
+    use vellum_protocol::script::{Mark, Subject};
+
+    let Input::Update(mut update) =
+        super::flat_layer::deciding(super::flat_layer::prompt("Pay {1}{U}"))
+    else {
+        unreachable!("deciding supplies an update");
+    };
+    let slot = update
+        .view
+        .objects
+        .iter()
+        .position(|object| object.name.as_deref() == Some("Counterspell"))
+        .expect("sample has Counterspell");
+    if let Status::Deciding { decision } = &mut update.view.status {
+        decision.prompt.marks = vec![Marked {
+            on: Subject::Object {
+                slot: ObjectId(u16::try_from(slot).unwrap()),
+            },
+            mark: Mark::Eligible,
+        }];
+    }
+    let msg = FixtureMessage::game_update(&update);
+    let cards = fixture_message(std::slice::from_ref(&msg), TokenMakers::NONE);
+
+    let recording = Recording(vec![cards, msg]);
+    let mut page = Page::new(
+        crate::test_data::data(),
+        recording.into(),
+        Side::YOU,
+        window_size(),
+    )
+    .unwrap();
+    page.still();
+
+    let size = window_size();
+    page.act(&Action::Hold(
+        "card \"Counterspell\"".into(),
+        format!("{},{}", size.width / 2.0, size.height / 2.0),
+    ));
+    assert!(
+        page.find("card \"Counterspell\"")
+            .state
+            .has(StateBits::HELD),
+        "Counterspell should be held before ui reset"
+    );
+
+    page.chord("Cmd+B");
+    page.still();
+    assert!(
+        page.client().sheet_open(),
+        "bug report sheet should be open before ui reset"
+    );
+
+    page.give_input(Input::UiReset);
+    page.still();
+
+    assert!(
+        !page.client().sheet_open(),
+        "ui reset must close any open sheet"
+    );
+    assert!(
+        !page.client().console_open(),
+        "ui reset must leave the console closed"
+    );
+    assert!(
+        !page
+            .find("card \"Counterspell\"")
+            .state
+            .has(StateBits::HELD),
+        "ui reset must drop any held card"
+    );
+}

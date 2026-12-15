@@ -28,7 +28,7 @@ impl Client {
     /// The graphics preference the player selected, forced to Baseline during recovery safe mode.
     #[must_use]
     pub fn graphics_setting(&self) -> Graphics {
-        if self.features.console().in_recovery {
+        if self.features.console().in_recovery || self.settings.safe_mode {
             Graphics::Baseline
         } else {
             self.settings.graphics
@@ -138,5 +138,63 @@ impl Client {
                 ..FloatLook::default()
             },
         );
+    }
+
+    /// Applies `settings` to the client without saving them back.
+    pub(super) fn apply_all_settings(&mut self, settings: crate::settings::Settings) {
+        let monitor_changed = self.settings.fps_monitor != settings.fps_monitor;
+        self.settings = settings;
+        self.apply_colourblind_setting();
+        self.apply_motion();
+        self.apply_font_scale();
+        if self.settings.safe_mode {
+            self.set_tier(kit_ui::input::Tier::Baseline);
+        }
+        self.send_audio();
+        if monitor_changed {
+            self.apply_frame_monitor_setting();
+        }
+        self.send_stops();
+        self.show_saved_effort();
+        self.show_screen();
+    }
+
+    pub(super) fn set_safe_mode(&mut self, enabled: bool) {
+        self.settings.safe_mode = enabled;
+        self.apply_motion();
+        if enabled {
+            self.set_tier(kit_ui::input::Tier::Baseline);
+        } else if self.settings.graphics == Graphics::Enhanced {
+            self.set_tier(kit_ui::input::Tier::Enhanced);
+        }
+        self.send_audio();
+        self.requests
+            .push_back(crate::command::Request::SaveSettings(self.settings.clone()));
+        self.show_screen();
+    }
+
+    pub(super) fn reset_all_settings(&mut self) {
+        self.apply_all_settings(crate::settings::Settings::default());
+        self.requests
+            .push_back(crate::command::Request::SaveSettings(self.settings.clone()));
+    }
+
+    /// Drops any held card, closes all sheets and overlays, clears focus, and rebuilds the
+    /// table from the latest view.
+    pub fn reset_ui(&mut self) {
+        self.cancel_interaction();
+        if self.show.pointer().held().is_some() {
+            self.show.release_card(None);
+        }
+        self.features.bug_over = None;
+        self.change_sheet(None);
+        self.close_console();
+        self.features.companion_inspected = None;
+        self.features.bug_inspected = None;
+        self.features
+            .inspect(&game_hud::hud::inspector::Message::Pin(None));
+        self.layer.focus(None);
+        self.show.rebuild_latest();
+        self.show_screen();
     }
 }

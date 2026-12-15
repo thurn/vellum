@@ -108,6 +108,7 @@ struct Saved {
     calibrated_effort: Option<u8>,
     calibrated_brand: Option<String>,
     calibrated_cores: Option<u32>,
+    safe_mode: bool,
     /// Every field this build does not know (`Unknown`).
     #[serde(flatten)]
     unknown: Map<String, Value>,
@@ -227,6 +228,7 @@ impl From<Settings> for Saved {
             calibrated_effort: settings.calibrated_effort,
             calibrated_brand: settings.calibrated_brand,
             calibrated_cores: settings.calibrated_cores,
+            safe_mode: settings.safe_mode,
             unknown: Map::new(),
         }
     }
@@ -263,6 +265,7 @@ impl From<Saved> for Settings {
             calibrated_effort: saved.calibrated_effort,
             calibrated_brand: saved.calibrated_brand,
             calibrated_cores: saved.calibrated_cores,
+            safe_mode: saved.safe_mode,
         }
     }
 }
@@ -449,6 +452,20 @@ fn lock(dir: &Path) -> Result<File, String> {
 pub fn save(dir: &Path, settings: Settings, unknown: &Unknown) -> Result<(), String> {
     let _lock = lock_for_save(dir)?;
     save_locked(dir, settings, unknown)
+}
+
+/// Loads settings from `dir`, applies `update`, and writes them back under the file lock.
+/// Used by console commands when no frame-thread `Saver` is attached.
+pub(crate) fn update_in_dir(
+    dir: &Path,
+    update: impl FnOnce(&mut Settings),
+) -> Result<Settings, String> {
+    let _lock = lock_for_save(dir)?;
+    let (loaded, _) = load_in(dir, true);
+    let mut settings = loaded.settings.unwrap_or_default();
+    update(&mut settings);
+    save_locked(dir, settings.clone(), &loaded.unknown)?;
+    Ok(settings)
 }
 
 fn lock_for_save(dir: &Path) -> Result<File, String> {

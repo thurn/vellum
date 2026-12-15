@@ -4,9 +4,7 @@
 
 use std::path::PathBuf;
 use std::sync::Mutex;
-
 use vellum_update::Layout;
-
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
@@ -18,30 +16,16 @@ use crate::events::{Event, Translator, is_fullscreen_key};
 use crate::ffi::{Api, VELLUM_LOW_MEMORY, VELLUM_RESUMED, VELLUM_SUSPENDED};
 use crate::focus::Focus;
 use crate::frames::{Clock, Plan, plan};
-use crate::gamepad::{DEFAULT_TUNING, Gamepad, PadEvent};
+use crate::gamepad::{DEFAULT_TUNING, Gamepad};
+use crate::guard::use_version_for_launch;
 use crate::library::Validator;
 use crate::pacer::{Due, RedrawPacer};
 use crate::requests::{Clipboard, Outcome, carry_out};
 use crate::swap::{Kind, Library, Swapper, Version};
 use crate::wake::WakeCell;
-
 use crate::window_settings::{self, Settings};
 
-/// What wakes the event loop from another thread or a display link.
-#[derive(Clone, Copy, Debug)]
-pub enum UserEvent {
-    /// The library asked for a frame soon (its wake callback).
-    Wake,
-    /// The display link fired.
-    #[cfg_attr(not(target_os = "macos"), expect(dead_code, reason = "macOS only"))]
-    Tick,
-    Pad(PadEvent),
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
-    ReduceMotion(bool),
-    /// The player chose `Vellum → Uninstall Vellum…` from the macOS menu bar.
-    #[cfg(target_os = "macos")]
-    Uninstall,
-}
+pub use crate::events::UserEvent;
 
 /// How the window's event loop ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -276,7 +260,7 @@ impl App {
         let Some(running) = &mut self.running else {
             return;
         };
-        let (launch, wake_cell, swapper) = (&self.launch, self.wake, &mut self.swapper);
+        let (launch, wake_cell, swapper) = (&mut self.launch, self.wake, &mut self.swapper);
         match &mut running.ticks {
             Ticks::Redraw(pacer) => pacer.record_tick(now),
             #[cfg(target_os = "macos")]
@@ -303,6 +287,9 @@ impl App {
                 Outcome::Quit => event_loop.exit(),
                 Outcome::Swap(commit) => asked = Some(Kind::Swap(commit)),
                 Outcome::Reload(reason) => asked = Some(Kind::Reload(reason)),
+                Outcome::UseVersion(t) => {
+                    use_version_for_launch(&mut launch.guarded, launch.seed.as_ref(), &t);
+                }
             }
         }
         if let (Ok(()), Some(kind)) = (&result, asked) {
@@ -788,13 +775,13 @@ impl ApplicationHandler<UserEvent> for App {
             #[cfg(target_os = "macos")]
             Ticks::Link(_) => None,
         };
-        let deadline = [running.timer, running.settings.due(), redraw]
+        let flow = [running.timer, running.settings.due(), redraw]
             .into_iter()
             .flatten()
-            .min();
-        let flow = deadline.map_or(ControlFlow::Wait, |at| {
-            ControlFlow::WaitUntil(self.clock.instant(at))
-        });
+            .min()
+            .map_or(ControlFlow::Wait, |at| {
+                ControlFlow::WaitUntil(self.clock.instant(at))
+            });
         event_loop.set_control_flow(flow);
     }
 }

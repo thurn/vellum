@@ -41,7 +41,6 @@ developer-filing = []
 tools = [
     "developer-filing",
     "dep:vellum_inspect",
-    "vellum_host/drive",
     "vellum_host/headless",
     "dep:socket2",
     "dep:vellum_cli",
@@ -67,7 +66,7 @@ kit_scene.workspace = true
 kit_ui.workspace = true
 vellum_art = { path = "../../../engine/crates/vellum_art" }
 vellum_assets = { path = "../vellum_assets" }
-vellum_host = { path = "../vellum_host", default-features = false }
+vellum_host = { path = "../vellum_host", default-features = false, features = ["drive"] }
 vellum_inspect = { path = "../vellum_inspect", optional = true }
 # The card playground of the tools build (`vellum_cli::specs::playground`): each card's examples,
 # set up from its scenarios and played against an automated opponent. It replaces the browser

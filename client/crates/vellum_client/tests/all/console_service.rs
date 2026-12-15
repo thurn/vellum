@@ -388,3 +388,77 @@ fn offline_save_mode_runs_game_closure_and_writes_back() {
     service.close();
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn safe_mode_on_persists_across_client_restart() {
+    let (root, dirs) = temp_dirs("safe_mode");
+    let replays_dir = dirs.data.join("replays");
+    std::fs::create_dir_all(&replays_dir).expect("create replays dir");
+
+    let sessions = Arc::new(Sessions::new(&vellum_cards::CARDS, None, |_| {}));
+    let service = ConsoleService::for_sessions(sessions, dummy_inbox(), Some(replays_dir));
+    let reply = service.run("safe-mode on");
+    assert!(reply.ok, "{}", reply.to_plain_text());
+    service.close();
+
+    // Simulate a client restart by reopening settings from the same data folder and handing them
+    // to a fresh Client.
+    let (loaded, saver) = vellum_client::settings::Saver::open(dirs.data.clone(), |err| {
+        panic!("settings error: {err}");
+    });
+    let settings = loaded
+        .settings
+        .expect("safe-mode on must persist settings.json");
+    assert!(settings.safe_mode, "safe_mode must be persisted as true");
+
+    let mut client = app_client::Client::new(crate::test_data::data(), app_client::Config::LARGEST);
+    client.handle(app_client::Input::Settings(settings));
+    assert_eq!(
+        client.graphics_setting(),
+        app_client::settings::Graphics::Baseline
+    );
+    assert_eq!(client.tier(), kit_ui::input::Tier::Baseline);
+
+    drop(saver);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn report_command_writes_console_txt() {
+    let (root, dirs) = temp_dirs("report");
+    let replays_dir = dirs.data.join("replays");
+    let bugs_dir = dirs.data.join("bugs");
+    std::fs::create_dir_all(&replays_dir).expect("create replays dir");
+
+    let sessions = Arc::new(Sessions::new(&vellum_cards::CARDS, None, |_| {}));
+    let service = ConsoleService::for_sessions(sessions, dummy_inbox(), Some(replays_dir));
+    let status_reply = service.run("status");
+    assert!(status_reply.ok);
+    let reply = service.run("report test bug from console");
+    assert!(reply.ok, "{}", reply.to_plain_text());
+    service.close();
+
+    let mut found_console_txt = None;
+    for entry in std::fs::read_dir(&bugs_dir)
+        .expect("read bugs dir")
+        .flatten()
+    {
+        let candidate = entry.path().join("console.txt");
+        if candidate.is_file() {
+            found_console_txt =
+                Some(std::fs::read_to_string(&candidate).expect("read console.txt"));
+            break;
+        }
+    }
+    let contents = found_console_txt.expect("report must write console.txt in the bug folder");
+    assert!(
+        contents.contains("> status"),
+        "console.txt should include prior commands: {contents}"
+    );
+    assert!(
+        contents.contains("> report test bug from console"),
+        "console.txt should include the report command: {contents}"
+    );
+
+    let _ = std::fs::remove_dir_all(&root);
+}

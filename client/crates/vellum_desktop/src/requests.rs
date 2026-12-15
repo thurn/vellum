@@ -15,7 +15,7 @@ use crate::ffi::{
     VELLUM_REQUEST_BEGIN_TEXT_ENTRY, VELLUM_REQUEST_COPY, VELLUM_REQUEST_END_TEXT_ENTRY,
     VELLUM_REQUEST_HAPTIC, VELLUM_REQUEST_OPEN_URL, VELLUM_REQUEST_PASTE, VELLUM_REQUEST_QUIT,
     VELLUM_REQUEST_RELOAD, VELLUM_REQUEST_SET_CURSOR, VELLUM_REQUEST_SET_TITLE,
-    VELLUM_REQUEST_SHARE, VELLUM_REQUEST_SWAP, VellumRequest,
+    VELLUM_REQUEST_SHARE, VELLUM_REQUEST_SWAP, VELLUM_REQUEST_USE_VERSION, VellumRequest,
 };
 
 /// The pointer's shape on screen.
@@ -106,6 +106,8 @@ pub enum Request {
     /// Bounce the dock icon or flash the taskbar button, while the window is not focused.
     Attention,
     SetTitle(String),
+    /// Switch the next launch version in `current.json` to `"previous"` or `"seed"`.
+    UseVersion(String),
 }
 
 impl Request {
@@ -144,6 +146,7 @@ impl Request {
             VELLUM_REQUEST_SET_CURSOR => Request::SetCursor(Cursor::from_c(raw.haptic)?),
             VELLUM_REQUEST_ATTENTION => Request::Attention,
             VELLUM_REQUEST_SET_TITLE => Request::SetTitle(text()?),
+            VELLUM_REQUEST_USE_VERSION => Request::UseVersion(text()?),
             _ => return None,
         })
     }
@@ -162,6 +165,8 @@ pub enum Outcome {
     /// Start the running version again, once the requests are drained, with an optional reload
     /// reason (e.g. `"recovery"`).
     Reload(Option<String>),
+    /// Switch the next launch version in `current.json` to `"previous"` or `"seed"`.
+    UseVersion(String),
 }
 
 /// Carries out `request`. `window` is `None` in offscreen mode, where text entry has no input
@@ -205,6 +210,7 @@ pub fn carry_out(
         Request::Quit => return Outcome::Quit,
         Request::Swap(commit) => return Outcome::Swap(commit),
         Request::Reload(reason) => return Outcome::Reload(reason),
+        Request::UseVersion(target) => return Outcome::UseVersion(target),
         Request::Haptic => {}
         Request::SetCursor(cursor) => {
             if let Some(window) = window {

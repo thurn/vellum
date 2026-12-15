@@ -218,6 +218,7 @@ impl Bugs {
             views: self.views.iter().cloned().collect(),
             replayed: self.replayed.take(),
             playground: None,
+            console_transcript: None,
         };
         match live {
             Some(commands) => commands.save_bug(job),
@@ -240,6 +241,52 @@ impl Bugs {
     fn start(&mut self, name: &str, work: impl FnOnce() + Send + 'static) {
         self.writers.0.retain(|writer| !writer.is_finished());
         self.writers.0.push(spawn_named(name, work));
+    }
+
+    /// Writes a console `report` immediately with `description`, `transcript` (`console.txt`),
+    /// the current frame's `tree`, and `frame_log`.
+    pub fn save_console_report(
+        &mut self,
+        description: String,
+        transcript: String,
+        client: &Client,
+        frame_log: Option<Attachment>,
+        live: Option<&Commands>,
+    ) -> Result<PathBuf, String> {
+        let size = client.surface_size();
+        let scale = client.surface_scale();
+        let printed = tree(client.last_frame(), &TreeOptions::default())
+            .unwrap_or_else(|error| error.to_string());
+        let job = Job {
+            saving: Saving {
+                description,
+                ai: false,
+                region: Rect {
+                    x: 0.0,
+                    y: 0.0,
+                    width: size.width,
+                    height: size.height,
+                },
+                window: size,
+            },
+            folder: self.folder.clone(),
+            environment: self.environment.clone(),
+            picture: None,
+            capture: Some((size, scale)),
+            tree: Some(printed),
+            frame_log,
+            views: self.views.iter().cloned().collect(),
+            replayed: None,
+            playground: None,
+            console_transcript: Some(transcript),
+        };
+        let path = self.folder.clone();
+        if let Some(commands) = live {
+            commands.save_bug(job);
+        } else {
+            self.write_apart(job);
+        }
+        Ok(path)
     }
 
     /// Zips every open report into `vellum-bug-reports.zip` in the Downloads folder, on a thread
@@ -298,6 +345,8 @@ pub struct Job {
     replayed: Option<Replayed>,
     /// The card's playground example the report was saved during, if any.
     playground: Option<PlaygroundExample>,
+    /// The debug console transcript attached as `console.txt`, if any.
+    console_transcript: Option<String>,
 }
 
 impl Job {
@@ -372,6 +421,13 @@ impl Job {
                 note: "The client's frame log through the bug report request".to_owned(),
             });
         }
+        if let Some(console) = self.console_transcript {
+            attached.push(Attached {
+                name: "console.txt".to_owned(),
+                bytes: console.into_bytes(),
+                note: "the debug console transcript".to_owned(),
+            });
+        }
         let mut report = build_bug_report(
             saving,
             (window, scale, region),
@@ -403,6 +459,56 @@ impl Job {
         println!("{SAVED} {}", saved.path);
         Ok(())
     }
+}
+
+/// Writes a standalone console bug report into `folder` with `description` and `transcript`
+/// attached as `console.txt`. Returns the saved report folder path.
+///
+/// # Errors
+///
+/// When the report cannot be written.
+pub fn write_console_report(
+    folder: &Path,
+    description: String,
+    transcript: String,
+    sessions: Option<&Sessions>,
+) -> Result<String, String> {
+    let report = build_bug_report(
+        &Saving {
+            description,
+            ai: false,
+            region: Rect::default(),
+            window: Size::default(),
+        },
+        (Size::default(), 1.0, Rect::default()),
+        None,
+        &[],
+    );
+    let attached = vec![Attached {
+        name: "console.txt".to_owned(),
+        bytes: transcript.into_bytes(),
+        note: "the debug console transcript".to_owned(),
+    }];
+    let none;
+    let sessions = if let Some(sessions) = sessions {
+        sessions
+    } else {
+        none = Sessions::new(&vellum_cards::CARDS, None, |_| {});
+        &none
+    };
+    let saved = bugs::write_attached(
+        folder,
+        &report,
+        &Images {
+            window: None,
+            screenshot: None,
+        },
+        &attached,
+        sessions,
+        &Environment::for_client_run(),
+    )
+    .map_err(|error| format!("Not saved: {error:?}"))?;
+    Ok(saved.path)
 }
 
 fn build_bug_report(

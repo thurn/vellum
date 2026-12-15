@@ -73,6 +73,8 @@ pub struct Settings {
     pub calibrated_brand: Option<String>,
     /// The number of processor cores `calibrated_effort` was measured with.
     pub calibrated_cores: Option<u32>,
+    /// Whether safe mode is enabled (Baseline tier, muted audio, reduced motion).
+    pub safe_mode: bool,
 }
 
 impl Default for Settings {
@@ -107,6 +109,7 @@ impl Default for Settings {
             calibrated_effort: None,
             calibrated_brand: None,
             calibrated_cores: None,
+            safe_mode: false,
         }
     }
 }

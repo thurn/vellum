@@ -96,4 +96,10 @@ pub enum Input {
     ConsoleSuggestion(Option<String>),
     /// Leaves recovery mode (closes the recovery console banner/suggestion).
     LeaveRecovery,
+    /// Persists and applies safe mode (Baseline tier, muted audio, reduced motion).
+    SafeMode(bool),
+    /// Resets user settings to defaults and saves them.
+    ResetSettings,
+    /// Drops held cards, closes sheets/overlays, clears focus, and rebuilds the table.
+    UiReset,
 }

@@ -65,7 +65,7 @@ impl Client {
             master: self.settings.master,
             music: self.settings.music,
             effects: self.settings.effects,
-            muted: self.settings.muted || in_background,
+            muted: self.settings.muted || in_background || self.settings.safe_mode,
         });
     }
 }

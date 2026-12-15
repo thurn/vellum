@@ -10,6 +10,7 @@ mod commands;
 mod complete;
 mod game_host;
 mod inspect;
+mod offline;
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -19,12 +20,12 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use app_client::Input;
+use offline::{pause_error_reply, read_offline_save, run_on_offline_save};
 use vellum_console::{Completer, Completions, ParsedCommand, Registry, Reply, Scope, parse_line};
 use vellum_host::{Handle, Inbox, spawn_named};
 use vellum_session::protocol::PlayerView;
 use vellum_session::{
-    Game, InspectSnapshot, PauseError, PauseGuard, ReplayFile, SessionId, Sessions,
-    inspect_replay_file, list_saves,
+    Game, InspectSnapshot, PauseError, PauseGuard, Sessions, inspect_replay_file, list_saves,
 };
 
 use crate::session::{SharedSessions, decklist_records};
@@ -66,6 +67,8 @@ pub struct ConsoleContext {
     last_view: Arc<Mutex<Option<PlayerView>>>,
     cached_offline: Option<(PathBuf, Arc<InspectSnapshot>)>,
     client_queue: Arc<Mutex<VecDeque<ClientCommand>>>,
+    platform_queue: Arc<Mutex<VecDeque<app_client::command::Request>>>,
+    transcript: Arc<Mutex<VecDeque<String>>>,
     frame_attached: Arc<AtomicBool>,
     game_timeout: Duration,
     client_timeout: Duration,
@@ -117,6 +120,34 @@ impl ConsoleContext {
     /// Sends an input event directly to the client's inbox.
     pub(super) fn send_input(&self, input: app_client::Input) {
         self.inbox.send(input);
+    }
+
+    /// Returns whether a frame thread is attached to handle `Client` commands.
+    #[must_use]
+    pub(super) fn frame_attached(&self) -> bool {
+        self.frame_attached.load(Ordering::Relaxed)
+    }
+
+    /// Queues a platform request to be polled by the host on the next frame.
+    pub(super) fn send_platform_request(&self, request: app_client::command::Request) {
+        self.platform_queue
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push_back(request);
+        self.inbox.send(Input::Nudge);
+    }
+
+    /// Returns the accumulated console transcript (up to 500 lines) as plain text.
+    pub(super) fn transcript_text(&self) -> String {
+        offline::read_transcript(&self.transcript)
+    }
+
+    fn record_command(&self, line: &str) {
+        offline::push_command(&self.transcript, line);
+    }
+
+    fn record_reply(&self, reply: &Reply) {
+        offline::push_reply(&self.transcript, reply);
     }
 
     /// Returns a snapshot of the client's screen and recovery metadata.
@@ -357,58 +388,6 @@ impl ConsoleContext {
     }
 }
 
-fn pause_error_reply(err: PauseError) -> Reply {
-    match err {
-        PauseError::NoGame => Reply::err("no game in progress; run `resume` to load a saved game"),
-        PauseError::TimedOut => Reply::err("game thread did not answer within 2s; try `abandon`"),
-        PauseError::Ended => Reply::err("game ended before the command ran; try `resume`"),
-    }
-}
-
-/// Loads `path` into a synchronous [`Game`] on the service thread and runs read-only `f`.
-fn read_offline_save<R>(path: &Path, f: impl FnOnce(&mut Game) -> R) -> Result<R, Reply> {
-    let file = ReplayFile::load(path, &vellum_cards::CARDS)
-        .map_err(|err| Reply::err(format!("could not load {}: {err}", path.display())))?;
-    let (mut game, _view) = Game::from_replay_with_combos(
-        &vellum_cards::CARDS,
-        &file,
-        SessionId(0),
-        crate::sync::BUDGET,
-        vellum_cards::COMBOS,
-    )
-    .map_err(|err| Reply::err(format!("could not replay {}: {err}", path.display())))?;
-    Ok(f(&mut game))
-}
-
-/// Loads `path` into a synchronous [`Game`] on the service thread, runs `f`, and atomically
-/// writes the replay back to `path`.
-fn run_on_offline_save<R>(path: &Path, f: impl FnOnce(&mut Game) -> R) -> Result<R, Reply> {
-    let file = ReplayFile::load(path, &vellum_cards::CARDS)
-        .map_err(|err| Reply::err(format!("could not load {}: {err}", path.display())))?;
-    let (mut game, _view) = Game::from_replay_with_combos(
-        &vellum_cards::CARDS,
-        &file,
-        SessionId(0),
-        crate::sync::BUDGET,
-        vellum_cards::COMBOS,
-    )
-    .map_err(|err| Reply::err(format!("could not replay {}: {err}", path.display())))?;
-    let result = f(&mut game);
-    let bytes = game
-        .replay()
-        .to_bytes()
-        .map_err(|err| Reply::err(format!("could not encode replay: {err}")))?;
-    write_atomic(path, &bytes)
-        .map_err(|err| Reply::err(format!("could not write {}: {err}", path.display())))?;
-    Ok(result)
-}
-
-fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, bytes)?;
-    std::fs::rename(&tmp, path)
-}
-
 enum ServiceWork {
     Line(String, Sender<Reply>),
     Complete(String, usize, Sender<Completions>),
@@ -424,6 +403,8 @@ pub struct ConsoleService {
     client_status: Arc<Mutex<ClientStatus>>,
     last_view: Arc<Mutex<Option<PlayerView>>>,
     client_queue: Arc<Mutex<VecDeque<ClientCommand>>>,
+    platform_queue: Arc<Mutex<VecDeque<app_client::command::Request>>>,
+    transcript: Arc<Mutex<VecDeque<String>>>,
     frame_attached: Arc<AtomicBool>,
 }
 
@@ -511,6 +492,8 @@ impl ConsoleService {
         }));
         let last_view = Arc::new(Mutex::new(None));
         let client_queue = Arc::new(Mutex::new(VecDeque::new()));
+        let platform_queue = Arc::new(Mutex::new(VecDeque::new()));
+        let transcript = Arc::new(Mutex::new(VecDeque::new()));
         let frame_attached = Arc::new(AtomicBool::new(false));
         let (sender, receiver) = channel::<ServiceWork>();
         let mut ctx = ConsoleContext {
@@ -522,6 +505,8 @@ impl ConsoleService {
             last_view: Arc::clone(&last_view),
             cached_offline: None,
             client_queue: Arc::clone(&client_queue),
+            platform_queue: Arc::clone(&platform_queue),
+            transcript: Arc::clone(&transcript),
             frame_attached: Arc::clone(&frame_attached),
             game_timeout,
             client_timeout,
@@ -533,7 +518,9 @@ impl ConsoleService {
             for work in receiver {
                 match work {
                     ServiceWork::Line(line, reply_tx) => {
+                        ctx.record_command(&line);
                         let reply = execute_line(&registry, &line, &mut last_command, &mut ctx);
+                        ctx.record_reply(&reply);
                         let _ = reply_tx.send(reply);
                         ctx.inbox.wake();
                     }
@@ -554,6 +541,8 @@ impl ConsoleService {
             client_status,
             last_view,
             client_queue,
+            platform_queue,
+            transcript,
             frame_attached,
         }
     }
@@ -677,6 +666,21 @@ impl ConsoleService {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .pop_front()
+    }
+
+    /// Pops the next queued platform request for the host to handle, if any.
+    #[must_use]
+    pub fn poll_platform_request(&self) -> Option<app_client::command::Request> {
+        self.platform_queue
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .pop_front()
+    }
+
+    /// Returns the accumulated console transcript (up to 500 lines) as plain text.
+    #[must_use]
+    pub fn transcript_text(&self) -> String {
+        offline::read_transcript(&self.transcript)
     }
 
     /// Stops the console service thread and waits for it to exit.

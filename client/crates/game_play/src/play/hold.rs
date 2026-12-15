@@ -111,4 +111,24 @@ impl Show {
             self.playing = Some(playing);
         }
     }
+
+    /// Drops any in-flight scripts, effects, notices, and pointer holds, and rebuilds the table
+    /// from the latest view that arrived.
+    pub fn rebuild_latest(&mut self) {
+        let Some(mut latest) = self.latest().cloned() else {
+            return;
+        };
+        latest.view.script = None;
+        self.playing = None;
+        self.waiting.clear();
+        self.played = None;
+        self.prepared = None;
+        self.effects.clear();
+        self.active_effects.clear();
+        self.card_effects.clear();
+        self.notices.clear();
+        self.pointer = Pointer::default();
+        self.focused = None;
+        self.push_update(Box::new(latest));
+    }
 }

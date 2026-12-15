@@ -39,6 +39,7 @@ fn request(request: &Request) -> HandledBy {
         Request::ConsoleRun(_) | Request::ConsoleSaveHistory(_) => {
             Library("The feed owns the console service thread and history file.")
         }
+        Request::UseVersion(_) => Interface("VELLUM_REQUEST_USE_VERSION"),
     }
 }
 
@@ -59,9 +60,10 @@ fn input(input: &Input) -> HandledBy {
         | Input::ConsoleReply(_)
         | Input::ConsoleHistory(_)
         | Input::ConsoleSaves(_)
-        | Input::ConsoleSuggestion(_) => {
-            Library("The library supplies the app's data and services.")
-        }
+        | Input::ConsoleSuggestion(_)
+        | Input::SafeMode(_)
+        | Input::ResetSettings
+        | Input::UiReset => Library("The library supplies the app's data and services."),
         Input::Update(_)
         | Input::Cards(_)
         | Input::Reply(_)

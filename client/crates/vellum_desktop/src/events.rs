@@ -9,6 +9,22 @@ use winit::dpi::{PhysicalPosition, PhysicalSize};
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, TouchPhase, WindowEvent};
 use winit::keyboard::{KeyCode, ModifiersState, PhysicalKey};
 
+/// What wakes the event loop from another thread or a display link.
+#[derive(Clone, Copy, Debug)]
+pub enum UserEvent {
+    /// The library asked for a frame soon (its wake callback).
+    Wake,
+    /// The display link fired.
+    #[cfg_attr(not(target_os = "macos"), expect(dead_code, reason = "macOS only"))]
+    Tick,
+    Pad(crate::gamepad::PadEvent),
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    ReduceMotion(bool),
+    /// The player chose `Vellum → Uninstall Vellum…` from the macOS menu bar.
+    #[cfg(target_os = "macos")]
+    Uninstall,
+}
+
 use crate::ffi::{
     VELLUM_ALT, VELLUM_BUTTON_BACK, VELLUM_BUTTON_FORWARD, VELLUM_BUTTON_MIDDLE,
     VELLUM_BUTTON_NONE, VELLUM_BUTTON_PRIMARY, VELLUM_BUTTON_SECONDARY, VELLUM_COMMAND,

@@ -36,7 +36,6 @@ pub(crate) fn frames_dir() -> PathBuf {
 
 /// `$VELLUM_CACHE/b3d/out`, where the pictures of `just client live png` go, as those of
 /// `just client png` do.
-#[cfg(all(feature = "tools", any(unix, windows)))]
 pub(crate) fn out_dir() -> PathBuf {
     cache_dir().join("b3d").join("out")
 }

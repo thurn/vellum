@@ -245,17 +245,7 @@ impl Client {
                 self.show_screen();
             }
             Input::Settings(settings) => {
-                let monitor_changed = self.settings.fps_monitor != settings.fps_monitor;
-                self.settings = settings;
-                self.apply_colourblind_setting();
-                self.apply_motion();
-                self.apply_font_scale();
-                if monitor_changed {
-                    self.apply_frame_monitor_setting();
-                }
-                self.send_stops();
-                self.show_saved_effort();
-                self.show_screen();
+                self.apply_all_settings(settings);
             }
             Input::Calibrated {
                 level,
@@ -298,6 +288,9 @@ impl Client {
             Input::ConsoleSaves(saves) => self.take_console_saves(saves),
             Input::ConsoleSuggestion(suggestion) => self.take_console_suggestion(suggestion),
             Input::LeaveRecovery => self.leave_recovery(),
+            Input::SafeMode(enabled) => self.set_safe_mode(enabled),
+            Input::ResetSettings => self.reset_all_settings(),
+            Input::UiReset => self.reset_ui(),
             // Any other refusal raises no notice: it is usually a stale click, which the next
             // view corrects. The host journals it (`Feed::failed`).
             Input::Reply(_) | Input::Nudge | Input::AiMove { .. } => {}

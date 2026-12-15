@@ -23,6 +23,12 @@ pub(super) fn register(registry: &mut Registry<ConsoleContext>) {
     registry.set_runner("saves", saves);
     registry.set_runner("resume", resume);
     registry.set_runner("exit-recovery", exit_recovery);
+    registry.set_runner("safe-mode", safe_mode);
+    registry.set_runner("version use", version_use);
+    registry.set_runner("settings reset", settings_reset);
+    registry.set_runner("cache clear", cache_clear);
+    registry.set_runner("report", report);
+    registry.set_runner("save export", save_export);
     vellum_session::console::register_game_commands(registry);
     super::inspect::register(registry);
 }
@@ -367,4 +373,154 @@ fn exit_recovery(
     ctx.clear_recovery();
     ctx.send_input(app_client::Input::LeaveRecovery);
     Reply::ok_text("left recovery mode")
+}
+
+fn safe_mode(
+    _registry: &Registry<ConsoleContext>,
+    cmd: &ParsedCommand,
+    ctx: &mut ConsoleContext,
+) -> Reply {
+    let enabled = match cmd.args.first() {
+        Some(ParsedArg::Keyword(kw)) if kw == "on" => true,
+        Some(ParsedArg::Keyword(kw)) if kw == "off" => false,
+        _ => return Reply::err("usage: safe-mode on|off"),
+    };
+    if ctx.frame_attached() {
+        ctx.send_input(app_client::Input::SafeMode(enabled));
+    } else if let Some(dir) = ctx.data_dir()
+        && let Err(err) = crate::settings::update_in_dir(dir, |s| s.safe_mode = enabled)
+    {
+        return Reply::err(format!("could not save settings: {err}"));
+    }
+    Reply::ok_text(if enabled {
+        "safe mode enabled (Baseline tier, no audio, reduced motion)"
+    } else {
+        "safe mode disabled"
+    })
+}
+
+fn version_use(
+    _registry: &Registry<ConsoleContext>,
+    cmd: &ParsedCommand,
+    ctx: &mut ConsoleContext,
+) -> Reply {
+    if cfg!(any(target_os = "ios", target_os = "android")) {
+        return Reply::err("version use is only available on desktop");
+    }
+    let Some(ParsedArg::Keyword(target)) = cmd.args.first() else {
+        return Reply::err("usage: version use previous|seed");
+    };
+    ctx.send_platform_request(app_client::command::Request::UseVersion(target.clone()));
+    Reply::ok_text(format!(
+        "requested next launch version '{target}' (restart or reload to apply)"
+    ))
+}
+
+fn settings_reset(
+    _registry: &Registry<ConsoleContext>,
+    _cmd: &ParsedCommand,
+    ctx: &mut ConsoleContext,
+) -> Reply {
+    if ctx.frame_attached() {
+        ctx.send_input(app_client::Input::ResetSettings);
+    } else if let Some(dir) = ctx.data_dir()
+        && let Err(err) = crate::settings::update_in_dir(dir, |s| {
+            *s = app_client::settings::Settings::default();
+        })
+    {
+        return Reply::err(format!("could not reset settings: {err}"));
+    }
+    Reply::ok_text("settings reset to defaults")
+}
+
+fn clear_dir_contents(dir: &std::path::Path) -> usize {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return 0;
+    };
+    let mut removed = 0;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let ok = if entry.file_type().is_ok_and(|ft| ft.is_dir()) {
+            std::fs::remove_dir_all(&path).is_ok()
+        } else {
+            std::fs::remove_file(&path).is_ok()
+        };
+        if ok {
+            removed += 1;
+        }
+    }
+    removed
+}
+
+fn cache_clear(
+    _registry: &Registry<ConsoleContext>,
+    _cmd: &ParsedCommand,
+    _ctx: &mut ConsoleContext,
+) -> Reply {
+    let scans = vellum_host::Scans::app();
+    let mut removed = 0;
+    removed += clear_dir_contents(&scans.art);
+    removed += clear_dir_contents(&scans.faces);
+    removed += clear_dir_contents(&crate::places::frames_dir());
+    removed += clear_dir_contents(&crate::places::out_dir());
+    Reply::ok_text(format!("cleared {removed} cached items"))
+}
+
+fn report(
+    _registry: &Registry<ConsoleContext>,
+    cmd: &ParsedCommand,
+    ctx: &mut ConsoleContext,
+) -> Reply {
+    if ctx.frame_attached() {
+        return ctx.dispatch_client(cmd.clone());
+    }
+    let description = match cmd.args.first() {
+        Some(ParsedArg::Text(text)) => text.clone(),
+        _ => String::new(),
+    };
+    let bugs_dir = ctx.data_dir().map_or_else(
+        || {
+            vellum_shell::Dirs::for_installed_app(vellum_shell::Profile::current())
+                .map_or_else(vellum_session::bugs::dir, |dirs| dirs.bugs)
+        },
+        |dir| dir.join("bugs"),
+    );
+    let transcript = ctx.transcript_text();
+    let sessions = ctx.sessions();
+    match crate::bugs::write_console_report(&bugs_dir, description, transcript, sessions.as_deref())
+    {
+        Ok(path) => Reply::ok_text(format!("bug report saved in {path}")),
+        Err(err) => Reply::err(err),
+    }
+}
+
+fn save_export(
+    _registry: &Registry<ConsoleContext>,
+    cmd: &ParsedCommand,
+    ctx: &mut ConsoleContext,
+) -> Reply {
+    if cfg!(any(target_os = "ios", target_os = "android")) {
+        return Reply::err("save export is only available on desktop");
+    }
+    let Some(ParsedArg::Text(dest_str)) = cmd.args.first() else {
+        return Reply::err("usage: save export <path>");
+    };
+    let src = ctx
+        .sessions()
+        .and_then(|s| s.status().replay)
+        .or_else(|| ctx.offline_save().map(std::path::Path::to_path_buf));
+    let Some(src) = src else {
+        return Reply::err("no active save file to export");
+    };
+    let dest = std::path::Path::new(dest_str);
+    if let Some(parent) = dest.parent()
+        && !parent.as_os_str().is_empty()
+        && let Err(err) = std::fs::create_dir_all(parent)
+    {
+        return Reply::err(format!("could not create {}: {err}", parent.display()));
+    }
+    match std::fs::copy(&src, dest) {
+        Ok(_) => Reply::ok_text(format!("exported save to {}", dest.display())),
+        Err(err) => Reply::err(format!("could not export save: {err}")),
+    }
 }

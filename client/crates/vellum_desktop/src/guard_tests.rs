@@ -516,3 +516,29 @@ fn unclean_launch_with_game_in_progress_forces_crash_loop_recovery() {
     observe(&mut disk, 30, Duration::ZERO, true).unwrap();
     assert_eq!(guard(&mut disk, &SEED, None, 40).recovery, None);
 }
+
+#[test]
+fn use_version_switches_to_previous_and_seed() {
+    let mut disk = installed();
+    let mut current = Current::new("new_sha".into(), 20, "public".into());
+    current.previous = Some("old_sha".into());
+    current.pending = Some("trial_sha".into());
+    disk.current = Some(current);
+
+    let seed = SeedFacts {
+        serial: 5,
+        sha: Some("seed_sha".into()),
+    };
+    use_version(&mut disk, &seed, "previous").unwrap();
+    let after_prev = disk.current.as_ref().unwrap();
+    assert_eq!(after_prev.current, "old_sha");
+    assert_eq!(after_prev.pending, None);
+    assert_eq!(after_prev.previous, None);
+
+    use_version(&mut disk, &seed, "seed").unwrap();
+    let after_seed = disk.current.as_ref().unwrap();
+    assert_eq!(after_seed.current, "seed_sha");
+    assert_eq!(after_seed.serial, seed.serial);
+    assert_eq!(after_seed.pending, None);
+    assert_eq!(after_seed.previous, None);
+}

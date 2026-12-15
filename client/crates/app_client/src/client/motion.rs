@@ -26,6 +26,7 @@ impl Client {
     /// is System and the operating system prefers it, and redraws when that changed.
     pub(super) fn apply_motion(&mut self) {
         let reduced = self.features.console().in_recovery
+            || self.settings.safe_mode
             || match self.settings.reduce_motion {
                 ReduceMotion::System => self.features.motion.system,
                 ReduceMotion::On => true,

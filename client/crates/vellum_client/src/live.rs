@@ -9,83 +9,36 @@
 //! `quit` itself so the connection is closed before the host can exit.
 
 use std::collections::VecDeque;
+#[cfg(all(feature = "tools", any(unix, windows)))]
 use std::io::{BufRead, BufReader, Write};
-#[cfg(unix)]
+#[cfg(all(feature = "tools", any(unix, windows), unix))]
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Sender, channel};
+#[cfg(all(feature = "tools", any(unix, windows)))]
+use std::path::Path;
+use std::path::PathBuf;
+use std::sync::mpsc::Sender;
+#[cfg(all(feature = "tools", any(unix, windows)))]
+use std::sync::mpsc::channel;
+#[cfg(all(feature = "tools", any(unix, windows)))]
 use std::sync::{Arc, Mutex};
 
 use app_client::Client;
+#[cfg(all(feature = "tools", any(unix, windows)))]
 use app_client::Input;
 use kit_probe::agent::{TreeOptions, tree};
-#[cfg(windows)]
+#[cfg(all(feature = "tools", any(unix, windows), windows))]
 use socket2::{Domain, SockAddr, Socket as UnixListener, Socket as UnixStream, Type};
-use vellum_host::{Drive, Inbox};
+use vellum_host::Drive;
+#[cfg(all(feature = "tools", any(unix, windows)))]
+use vellum_host::Inbox;
 use vellum_render::Picture;
 
 /// What a request is answered with: the text after `ok`, or the reason for `error`.
-type Answer = Result<String, String>;
+pub type Answer = Result<String, String>;
 
-/// A request the server thread has read and the frame thread has not answered.
-enum Request {
-    Tree(Sender<Answer>),
-    Png(Sender<Answer>),
-    /// An action, parsed as a one-line drive script.
-    Do(Drive, Sender<Answer>),
-    /// Ends the run as closing the window does, so that the frame log gets its summary and a
-    /// live game stays saved to be resumed.
-    Quit(UnixStream),
-}
-
-/// The socket folder: the TMPDIR override, /tmp on Unix or the user temp directory on Windows.
-#[must_use]
-pub fn socket_dir() -> PathBuf {
-    std::env::var_os("TMPDIR").map_or_else(
-        || {
-            if cfg!(windows) {
-                std::env::temp_dir()
-            } else {
-                PathBuf::from("/tmp")
-            }
-        },
-        PathBuf::from,
-    )
-}
-
-/// The socket path of the process `pid` in `dir`.
-#[must_use]
-pub fn socket_path(dir: &Path, pid: u32) -> PathBuf {
-    dir.join(format!("vellum-client-{pid}.sock"))
-}
-
-/// Listens at `path` so that the file exists only once the socket accepts connections. Binding
-/// creates the file before the listen call that follows, so a client that waits for the file and
-/// connects at once was refused (`ConnectionRefused`) when the machine was busy. This binds to a
-/// name nobody waits for, then renames the socket, which keeps its listener.
-#[cfg(unix)]
-fn listen(path: &Path) -> std::io::Result<UnixListener> {
-    let mut staging = path.as_os_str().to_owned();
-    staging.push(".binding");
-    let staging = PathBuf::from(staging);
-    let _ = std::fs::remove_file(&staging);
-    let listener = UnixListener::bind(&staging)?;
-    std::fs::rename(&staging, path)?;
-    Ok(listener)
-}
-
-#[cfg(windows)]
-fn listen(path: &Path) -> std::io::Result<UnixListener> {
-    let socket = UnixListener::new(Domain::UNIX, Type::STREAM, None)?;
-    socket.bind(&SockAddr::unix(path)?)?;
-    socket.listen(8)?;
-    Ok(socket)
-}
-
-/// The server, and the requests the frame thread is working on.
-pub struct Live {
-    path: PathBuf,
-    queue: Arc<Mutex<VecDeque<Request>>>,
+/// Frame-thread state for `tree`, `png`, and `do` requests from either the debug console or the
+/// live socket.
+pub struct FrameOps {
     /// Where pictures are written: `live-<pid>-<n>.png`.
     out: PathBuf,
     pictures: u32,
@@ -98,44 +51,13 @@ pub struct Live {
     /// Pictures asked for and not yet drawn, then groups of askers waiting for one picture.
     pictures_asked: Vec<Sender<Answer>>,
     pictures_waiting: VecDeque<Vec<Sender<Answer>>>,
-    /// Whether the frame thread has handled a `quit` request.
-    quit: bool,
 }
 
-impl Live {
-    /// Listens on the socket for `pid` in `dir`, on a thread of its own. Each request wakes the
-    /// host through `inbox`.
-    ///
-    /// # Errors
-    ///
-    /// When the socket cannot be made.
-    pub fn start(dir: &Path, pid: u32, out: PathBuf, inbox: Inbox) -> Result<Self, String> {
-        let path = socket_path(dir, pid);
-        // A socket left by a process that died with the same id.
-        let _ = std::fs::remove_file(&path);
-        let listener = listen(&path)
-            .map_err(|error| format!("the live socket {}: {error}", path.display()))?;
-        let queue = Arc::new(Mutex::new(VecDeque::new()));
-        let shared = Arc::clone(&queue);
-        std::thread::Builder::new()
-            .name("live socket".to_owned())
-            .spawn(move || {
-                loop {
-                    let Ok((stream, _)) = listener.accept() else {
-                        continue;
-                    };
-                    let queue = Arc::clone(&shared);
-                    let inbox = inbox.clone();
-                    // A thread for each connection, so that a slow answer holds up no other.
-                    let _ = std::thread::Builder::new()
-                        .name("live connection".to_owned())
-                        .spawn(move || serve(stream, &queue, &inbox));
-                }
-            })
-            .map_err(|error| format!("the live socket's thread: {error}"))?;
-        Ok(Self {
-            path,
-            queue,
+impl FrameOps {
+    /// Creates a new `FrameOps` writing screenshots to `out`.
+    #[must_use]
+    pub fn new(out: PathBuf) -> Self {
+        Self {
             out,
             pictures: 0,
             new_scripts: Vec::new(),
@@ -144,52 +66,28 @@ impl Live {
             trees: Vec::new(),
             pictures_asked: Vec::new(),
             pictures_waiting: VecDeque::new(),
-            quit: false,
-        })
-    }
-
-    /// Whether the frame thread has a request to take up: it must draw a frame for it.
-    #[must_use]
-    pub fn has_work(&self) -> bool {
-        !self.queue.lock().is_ok_and(|queue| queue.is_empty())
-    }
-
-    /// Moves what the server thread queued into the frame thread's own lists.
-    fn take(&mut self) {
-        let taken: Vec<Request> = self
-            .queue
-            .lock()
-            .map(|mut queue| queue.drain(..).collect())
-            .unwrap_or_default();
-        for request in taken {
-            match request {
-                Request::Tree(reply) => self.trees.push(reply),
-                Request::Png(reply) => self.pictures_asked.push(reply),
-                Request::Do(script, reply) => {
-                    self.next_script += 1;
-                    self.new_scripts.push((self.next_script, script));
-                    self.scripts.push((self.next_script, reply));
-                }
-                Request::Quit(stream) => {
-                    // This is the only write to the connection, so the three bytes fit in its
-                    // send buffer even if the client has yet to read. The host may exit as
-                    // soon as it sees the flag, so write and close the socket first.
-                    respond(stream, &Ok(String::new()));
-                    self.quit = true;
-                }
-            }
         }
     }
 
-    /// Whether a `quit` request asked the run to end.
-    #[must_use]
-    pub fn quit(&self) -> bool {
-        self.quit
+    /// Queues a `tree` request to be answered on this frame.
+    pub fn request_tree(&mut self, reply: Sender<Answer>) {
+        self.trees.push(reply);
+    }
+
+    /// Queues a `png` request to be answered when the next frame is read back.
+    pub fn request_png(&mut self, reply: Sender<Answer>) {
+        self.pictures_asked.push(reply);
+    }
+
+    /// Queues a `do` drive script to start on the next tick.
+    pub fn request_do(&mut self, script: Drive, reply: Sender<Answer>) {
+        self.next_script += 1;
+        self.new_scripts.push((self.next_script, script));
+        self.scripts.push((self.next_script, reply));
     }
 
     /// The scripts to start on this tick.
     pub fn scripts(&mut self) -> Vec<(u64, Drive)> {
-        self.take();
         std::mem::take(&mut self.new_scripts)
     }
 
@@ -253,6 +151,180 @@ impl Live {
     }
 }
 
+/// A request the server thread has read and the frame thread has not answered.
+#[cfg(all(feature = "tools", any(unix, windows)))]
+enum Request {
+    Tree(Sender<Answer>),
+    Png(Sender<Answer>),
+    /// An action, parsed as a one-line drive script.
+    Do(Drive, Sender<Answer>),
+    /// Ends the run as closing the window does, so that the frame log gets its summary and a
+    /// live game stays saved to be resumed.
+    Quit(UnixStream),
+}
+
+/// The socket folder: the TMPDIR override, /tmp on Unix or the user temp directory on Windows.
+#[cfg(all(feature = "tools", any(unix, windows)))]
+#[must_use]
+pub fn socket_dir() -> PathBuf {
+    std::env::var_os("TMPDIR").map_or_else(
+        || {
+            if cfg!(windows) {
+                std::env::temp_dir()
+            } else {
+                PathBuf::from("/tmp")
+            }
+        },
+        PathBuf::from,
+    )
+}
+
+/// The socket path of the process `pid` in `dir`.
+#[cfg(all(feature = "tools", any(unix, windows)))]
+#[must_use]
+pub fn socket_path(dir: &Path, pid: u32) -> PathBuf {
+    dir.join(format!("vellum-client-{pid}.sock"))
+}
+
+/// Listens at `path` so that the file exists only once the socket accepts connections. Binding
+/// creates the file before the listen call that follows, so a client that waits for the file and
+/// connects at once was refused (`ConnectionRefused`) when the machine was busy. This binds to a
+/// name nobody waits for, then renames the socket, which keeps its listener.
+#[cfg(all(feature = "tools", any(unix, windows), unix))]
+fn listen(path: &Path) -> std::io::Result<UnixListener> {
+    let mut staging = path.as_os_str().to_owned();
+    staging.push(".binding");
+    let staging = PathBuf::from(staging);
+    let _ = std::fs::remove_file(&staging);
+    let listener = UnixListener::bind(&staging)?;
+    std::fs::rename(&staging, path)?;
+    Ok(listener)
+}
+
+#[cfg(all(feature = "tools", any(unix, windows), windows))]
+fn listen(path: &Path) -> std::io::Result<UnixListener> {
+    let socket = UnixListener::new(Domain::UNIX, Type::STREAM, None)?;
+    socket.bind(&SockAddr::unix(path)?)?;
+    socket.listen(8)?;
+    Ok(socket)
+}
+
+/// The server, and the requests the frame thread is working on.
+#[cfg(all(feature = "tools", any(unix, windows)))]
+pub struct Live {
+    path: PathBuf,
+    queue: Arc<Mutex<VecDeque<Request>>>,
+    ops: FrameOps,
+    /// Whether the frame thread has handled a `quit` request.
+    quit: bool,
+}
+
+#[cfg(all(feature = "tools", any(unix, windows)))]
+impl Live {
+    /// Listens on the socket for `pid` in `dir`, on a thread of its own. Each request wakes the
+    /// host through `inbox`.
+    ///
+    /// # Errors
+    ///
+    /// When the socket cannot be made.
+    pub fn start(dir: &Path, pid: u32, out: PathBuf, inbox: Inbox) -> Result<Self, String> {
+        let path = socket_path(dir, pid);
+        // A socket left by a process that died with the same id.
+        let _ = std::fs::remove_file(&path);
+        let listener = listen(&path)
+            .map_err(|error| format!("the live socket {}: {error}", path.display()))?;
+        let queue = Arc::new(Mutex::new(VecDeque::new()));
+        let shared = Arc::clone(&queue);
+        std::thread::Builder::new()
+            .name("live socket".to_owned())
+            .spawn(move || {
+                loop {
+                    let Ok((stream, _)) = listener.accept() else {
+                        continue;
+                    };
+                    let queue = Arc::clone(&shared);
+                    let inbox = inbox.clone();
+                    // A thread for each connection, so that a slow answer holds up no other.
+                    let _ = std::thread::Builder::new()
+                        .name("live connection".to_owned())
+                        .spawn(move || serve(stream, &queue, &inbox));
+                }
+            })
+            .map_err(|error| format!("the live socket's thread: {error}"))?;
+        Ok(Self {
+            path,
+            queue,
+            ops: FrameOps::new(out),
+            quit: false,
+        })
+    }
+
+    /// Whether the frame thread has a request to take up: it must draw a frame for it.
+    #[must_use]
+    pub fn has_work(&self) -> bool {
+        !self.queue.lock().is_ok_and(|queue| queue.is_empty())
+    }
+
+    /// Moves what the server thread queued into the frame thread's own lists.
+    fn take(&mut self) {
+        let taken: Vec<Request> = self
+            .queue
+            .lock()
+            .map(|mut queue| queue.drain(..).collect())
+            .unwrap_or_default();
+        for request in taken {
+            match request {
+                Request::Tree(reply) => self.ops.request_tree(reply),
+                Request::Png(reply) => self.ops.request_png(reply),
+                Request::Do(script, reply) => self.ops.request_do(script, reply),
+                Request::Quit(stream) => {
+                    // This is the only write to the connection, so the three bytes fit in its
+                    // send buffer even if the client has yet to read. The host may exit as
+                    // soon as it sees the flag, so write and close the socket first.
+                    respond(stream, &Ok(String::new()));
+                    self.quit = true;
+                }
+            }
+        }
+    }
+
+    /// Whether a `quit` request asked the run to end.
+    #[must_use]
+    pub fn quit(&self) -> bool {
+        self.quit
+    }
+
+    /// The scripts to start on this tick.
+    pub fn scripts(&mut self) -> Vec<(u64, Drive)> {
+        self.take();
+        self.ops.scripts()
+    }
+
+    /// The script `id` ended, or stopped on an error.
+    pub fn script_done(&mut self, id: u64, result: Result<(), String>) {
+        self.ops.script_done(id, result);
+    }
+
+    /// Whether a picture of the frame just drawn is wanted. The askers so far share it.
+    pub fn picture_wanted(&mut self) -> bool {
+        self.ops.picture_wanted()
+    }
+
+    /// The picture of an earlier frame is ready: writes it and answers those who asked, on a
+    /// thread of its own, since encoding a window-sized PNG takes longer than a frame.
+    pub fn picture(&mut self, picture: Picture) {
+        self.ops.picture(picture);
+    }
+
+    /// Answers the `tree` requests with the client's frame at `clock`, after a first line that
+    /// gives the clock as `just client tree`'s first line does (`t=1500ms`), so that a driver can
+    /// time how long a prompt has been open on the app's own clock.
+    pub fn trees(&mut self, client: &mut Client, clock: u64) {
+        self.ops.trees(client, clock);
+    }
+}
+
+#[cfg(all(feature = "tools", any(unix, windows)))]
 impl Drop for Live {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.path);
@@ -261,6 +333,7 @@ impl Drop for Live {
 
 /// Reads one request from `stream` and queues it. For commands other than `quit`, this
 /// thread waits for the answer and writes it.
+#[cfg(all(feature = "tools", any(unix, windows)))]
 fn serve(stream: UnixStream, queue: &Mutex<VecDeque<Request>>, inbox: &Inbox) {
     let mut line = String::new();
     if BufReader::new(&stream).read_line(&mut line).is_err() {
@@ -294,6 +367,7 @@ fn serve(stream: UnixStream, queue: &Mutex<VecDeque<Request>>, inbox: &Inbox) {
     respond(stream, &answer);
 }
 
+#[cfg(all(feature = "tools", any(unix, windows)))]
 fn parse(line: &str, reply: Sender<Answer>) -> Result<Request, String> {
     match line.split_once(' ').unwrap_or((line, "")) {
         ("tree", "") => Ok(Request::Tree(reply)),
@@ -308,6 +382,7 @@ fn parse(line: &str, reply: Sender<Answer>) -> Result<Request, String> {
     }
 }
 
+#[cfg(all(feature = "tools", any(unix, windows)))]
 fn respond(mut stream: UnixStream, answer: &Answer) {
     let text = match answer {
         Ok(body) => format!("ok\n{body}"),

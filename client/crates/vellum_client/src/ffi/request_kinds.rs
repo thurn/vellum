@@ -19,6 +19,8 @@ pub const VELLUM_REQUEST_SET_CURSOR: u32 = 11;
 pub const VELLUM_REQUEST_ATTENTION: u32 = 12;
 /// Added in minor 7: set the window's title to `text`.
 pub const VELLUM_REQUEST_SET_TITLE: u32 = 13;
+/// Switch the next launch version in `current.json` to `"previous"` or `"seed"`.
+pub const VELLUM_REQUEST_USE_VERSION: u32 = 14;
 
 pub const VELLUM_HAPTIC_LIGHT: u32 = 0;
 pub const VELLUM_HAPTIC_MEDIUM: u32 = 1;

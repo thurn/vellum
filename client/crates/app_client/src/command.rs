@@ -141,6 +141,8 @@ pub enum Request {
     ConsoleRun(String),
     /// Save the debug console's command history (`console_history.txt`) in the data folder.
     ConsoleSaveHistory(String),
+    /// Switch the next launch version in `current.json` to `"previous"` or `"seed"` (desktop only).
+    UseVersion(String),
 }
 
 /// The shape of the mouse pointer.

@@ -56,6 +56,7 @@ pub(super) fn carry_out(
         // This binary is the whole app, with no library to swap or start again.
         | Request::SwapLibrary(_)
         | Request::Reload
+        | Request::UseVersion(_)
         | Request::Quit => {}
     }
     None

@@ -26,6 +26,7 @@ use crate::options::Options;
 use crate::session::Commands;
 use crate::settings::Saver;
 
+mod console;
 mod failures;
 mod feeds;
 mod game;
@@ -132,6 +133,13 @@ struct AppFeed {
     console_history_path: Option<PathBuf>,
     /// The screen last reported to `console`, so unchanged frames allocate nothing.
     last_screen: Option<app_screens::screens::Screen>,
+    /// Frame-thread runner for `tree`, `png`, and `do` console commands (available in all builds).
+    console_ops: crate::live::FrameOps,
+    /// Pending async replies from `console_ops` (`png`, `do`) waiting to be forwarded as console replies.
+    pending_console_ops: Vec<(
+        std::sync::mpsc::Receiver<crate::live::Answer>,
+        std::sync::mpsc::Sender<vellum_console::Reply>,
+    )>,
     /// The socket `just client live` speaks to, in a build that has one.
     #[cfg(all(feature = "tools", any(unix, windows)))]
     live: Option<crate::live::Live>,
@@ -173,24 +181,6 @@ enum Finish {
 type Logged = Result<FrameLog, String>;
 
 impl AppFeed {
-    /// Delivers any completed `ConsoleService` replies to the client without blocking the frame
-    /// thread.
-    fn drain_console_replies(&mut self, client: &mut Client) {
-        let mut idx = 0;
-        while idx < self.pending_console.len() {
-            match self.pending_console[idx].try_recv() {
-                Ok(reply) => {
-                    self.pending_console.swap_remove(idx);
-                    client.handle(Input::ConsoleReply(reply));
-                }
-                Err(std::sync::mpsc::TryRecvError::Empty) => idx += 1,
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    self.pending_console.swap_remove(idx);
-                }
-            }
-        }
-    }
-
     /// Connects the feed to the host's inbox: starts the session thread or the replay, and the
     /// live socket in a build that has one.
     fn attach(
@@ -457,15 +447,20 @@ impl Feed for AppFeed {
         if let Some(live) = &mut self.live {
             live.trees(client, ticked.clock);
         }
-        if let Some(console) = &self.console {
-            let screen = client.screen();
-            if self.last_screen != Some(screen) {
-                self.last_screen = Some(screen);
-                console.set_screen(format!("{screen:?}").to_lowercase());
-            }
-            while let Some(cmd) = console.poll_client_command() {
-                let _ = cmd.reply.send(vellum_console::Reply::not_implemented());
-            }
+        let client_commands: Vec<_> = self
+            .console
+            .as_ref()
+            .map(|console| {
+                let screen = client.screen();
+                if self.last_screen != Some(screen) {
+                    self.last_screen = Some(screen);
+                    console.set_screen(format!("{screen:?}").to_lowercase());
+                }
+                std::iter::from_fn(|| console.poll_client_command()).collect()
+            })
+            .unwrap_or_default();
+        for cmd in client_commands {
+            self.handle_console_client_command(client, ticked.clock, cmd);
         }
         while let Some(command) = client.next_command() {
             match &mut self.source {
@@ -507,6 +502,13 @@ impl Feed for AppFeed {
     fn platform_request(&mut self) -> Option<Request> {
         if self.exit.quit {
             return None;
+        }
+        if let Some(request) = self
+            .console
+            .as_ref()
+            .and_then(ConsoleService::poll_platform_request)
+        {
+            return Some(request);
         }
         self.swap.as_mut().and_then(swap::SwapWatch::take_request)
     }
@@ -594,7 +596,8 @@ impl Feed for AppFeed {
         let live = (self.live.as_mut()).is_some_and(crate::live::Live::picture_wanted);
         #[cfg(not(all(feature = "tools", any(unix, windows))))]
         let live = false;
-        self.bugs.capture_wanted(live)
+        let console_png = self.console_ops.picture_wanted();
+        self.bugs.capture_wanted(live || console_png)
     }
 
     fn gpu_fault(&mut self, fault: &vellum_render::GpuFault) {
@@ -603,26 +606,53 @@ impl Feed for AppFeed {
 
     fn captured(&mut self, picture: Result<vellum_render::Picture, String>) {
         let picture = self.bugs.captured(picture);
-        #[cfg(all(feature = "tools", any(unix, windows)))]
-        if let (Some(live), Some(picture)) = (&mut self.live, picture) {
-            live.picture(picture);
+        if let Some(picture) = picture {
+            #[cfg(all(feature = "tools", any(unix, windows)))]
+            let live_wants = self.live.is_some();
+            #[cfg(not(all(feature = "tools", any(unix, windows))))]
+            let live_wants = false;
+            if live_wants {
+                let copy = vellum_render::Picture {
+                    pixels: picture.pixels.clone(),
+                    width: picture.width,
+                    height: picture.height,
+                };
+                self.console_ops.picture(copy);
+                #[cfg(all(feature = "tools", any(unix, windows)))]
+                if let Some(live) = &mut self.live {
+                    live.picture(picture);
+                }
+            } else {
+                self.console_ops.picture(picture);
+            }
         }
-        #[cfg(not(all(feature = "tools", any(unix, windows))))]
-        drop(picture);
     }
 
-    #[cfg(all(feature = "tools", any(unix, windows)))]
     fn scripts(&mut self) -> Vec<(u64, vellum_host::Drive)> {
-        self.live
-            .as_mut()
-            .map(crate::live::Live::scripts)
-            .unwrap_or_default()
+        const CONSOLE_BIT: u64 = 1 << 63;
+        #[cfg_attr(not(all(feature = "tools", any(unix, windows))), allow(unused_mut))]
+        let mut out: Vec<(u64, vellum_host::Drive)> = self
+            .console_ops
+            .scripts()
+            .into_iter()
+            .map(|(id, drive)| (id | CONSOLE_BIT, drive))
+            .collect();
+        #[cfg(all(feature = "tools", any(unix, windows)))]
+        if let Some(live) = &mut self.live {
+            out.extend(live.scripts());
+        }
+        out
     }
 
-    #[cfg(all(feature = "tools", any(unix, windows)))]
     fn script_done(&mut self, id: u64, result: Result<(), String>) {
-        if let Some(live) = &mut self.live {
-            live.script_done(id, result);
+        const CONSOLE_BIT: u64 = 1 << 63;
+        if id & CONSOLE_BIT != 0 {
+            self.console_ops.script_done(id & !CONSOLE_BIT, result);
+        } else {
+            #[cfg(all(feature = "tools", any(unix, windows)))]
+            if let Some(live) = &mut self.live {
+                live.script_done(id, result);
+            }
         }
     }
 

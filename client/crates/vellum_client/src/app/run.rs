@@ -121,6 +121,8 @@ fn run_in(
         pending_console: Vec::new(),
         console_history_path: None,
         last_screen: None,
+        console_ops: crate::live::FrameOps::new(crate::places::out_dir()),
+        pending_console_ops: Vec::new(),
         #[cfg(all(feature = "tools", any(unix, windows)))]
         live: None,
     };
