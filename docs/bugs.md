@@ -51,6 +51,18 @@ fixed in the same session. Newest first.
   whose mana value changes before resolution.
   [Fixing commit](https://github.com/thurn/vellum/commit/361f91f8559393ceca508e24635720487b6a6894).
 
+- **A fuzz game stopped after a player cast Urza, Lord High Artificer with
+  Simian Spirit Guide in hand.** Lion Sash had tapped to attack, so Urza could
+  not tap it for blue mana. The player could still exile the Guide for red mana.
+  The reference for outlets (mana abilities that tap or sacrifice a chosen
+  permanent) counted only floating mana and permanents.
+  [Commit `a8a4ddd197`](https://github.com/thurn/vellum/commit/a8a4ddd197f58cb9d1a7a665cac859cbd71fd6bc)
+  made both exhaustive payment searches count each eligible card in hand once
+  before trying abilities on the battlefield.
+  `outlet_payments_count_hand_mana_once_even_with_a_tapped_artifact` checks the
+  reference, the payability prefilter and the cached funds with the artifact
+  tapped and untapped.
+
 - **Starting a combat band from a stacked token panicked with "a band has an
   attack target".** In `vellum_rules/src/combat/mod.rs`, the
   `Opt::Attack { slot, band: Some(first) }` arm called
