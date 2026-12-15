@@ -324,25 +324,7 @@ fn run() -> Result<(), String> {
             &data_dir,
             version,
             options.fixture.as_deref(),
-            offscreen::Plan {
-                seed,
-                channel,
-                for_ms: options.for_ms.unwrap_or(2000),
-                layer: options.layer,
-                swap_to: options.swap_to,
-                after_frames: options.after_frames.unwrap_or(60),
-                #[cfg(feature = "test-hooks")]
-                first_handoff: options.start_handoff,
-                #[cfg(feature = "test-hooks")]
-                swap_chain: options.swap_chain,
-                #[cfg(feature = "test-hooks")]
-                measure_memory: options.measure_memory,
-                #[cfg(feature = "test-hooks")]
-                after_music: options.after_music,
-                recovery_reason,
-                #[cfg(feature = "test-hooks")]
-                panic_after_frames: options.panic_after_frames,
-            },
+            offscreen_plan(&options, seed, channel, recovery_reason),
         )
         .map(|commit| {
             trial = commit;
@@ -375,6 +357,33 @@ fn run() -> Result<(), String> {
         eprintln!("guard: the clean exit could not be recorded: {error}");
     }
     result.map(|_| ())
+}
+
+fn offscreen_plan(
+    options: &Options,
+    seed: Option<library::SeedAnchor>,
+    channel: Option<String>,
+    recovery_reason: Option<String>,
+) -> offscreen::Plan {
+    offscreen::Plan {
+        seed,
+        channel,
+        for_ms: options.for_ms.unwrap_or(2000),
+        layer: options.layer,
+        swap_to: options.swap_to.clone(),
+        after_frames: options.after_frames.unwrap_or(60),
+        #[cfg(feature = "test-hooks")]
+        first_handoff: options.start_handoff,
+        #[cfg(feature = "test-hooks")]
+        swap_chain: options.swap_chain,
+        #[cfg(feature = "test-hooks")]
+        measure_memory: options.measure_memory,
+        #[cfg(feature = "test-hooks")]
+        after_music: options.after_music,
+        recovery_reason,
+        #[cfg(feature = "test-hooks")]
+        panic_after_frames: options.panic_after_frames,
+    }
 }
 
 #[cfg(target_os = "macos")]
