@@ -4429,9 +4429,8 @@ A release train replaces the continuous and candidate promotion of `staging` to
 `master` with one durable release every six hours. It is off unless
 `[train] enabled = true`, and the live `ignite.toml` has no `[train]` table and
 no `repository.train`, so every other section describes the workflow that still
-runs. Where a later section describes candidate rounds, continuous
-verification or the six-hour freeze, a train replaces it only while the policy
-is enabled.
+runs. Where a later section describes candidate rounds, continuous verification
+or the six-hour freeze, a train replaces it only while the policy is enabled.
 
 A train carries the product. It is separate from an Ignite self-update, which
 `repository.release` (`refs/ignite/release`) carries: a change to Ignite's own
@@ -4441,19 +4440,19 @@ share a writer.
 
 ### Settings and refs
 
-| Key                          | Value                          | Meaning                                                      |
-| :--------------------------- | :----------------------------- | :----------------------------------------------------------- |
-| `[train] enabled`            | `false`                        | `true` makes the hub the only promotion authority            |
-| `[train] interval_hours`     | `6`                            | a positive divisor of 24; the cuts divide a Pacific day      |
-| `[train] defer_after_minutes` | `120`                         | the repair window, counted from the first confirmed failure  |
-| `repository.train`           | unset; `refs/ignite/train`     | a full ref outside `refs/heads/`, separate from every other  |
-| `[rules] freeze_after_hours` | `6`; `12` at activation        | how long the oldest unshipped receipt may wait before the freeze |
+| Key                           | Value                      | Meaning                                                          |
+| :---------------------------- | :------------------------- | :--------------------------------------------------------------- |
+| `[train] enabled`             | `false`                    | `true` makes the hub the only promotion authority                |
+| `[train] interval_hours`      | `6`                        | a positive divisor of 24; the cuts divide a Pacific day          |
+| `[train] defer_after_minutes` | `120`                      | the repair window, counted from the first confirmed failure      |
+| `repository.train`            | unset; `refs/ignite/train` | a full ref outside `refs/heads/`, separate from every other      |
+| `[rules] freeze_after_hours`  | `6`; `12` at activation    | how long the oldest unshipped receipt may wait before the freeze |
 
-`repository.train` is required when the train is enabled, and validation
-rejects a name that overlaps `staging`, `master`, `green`, `release` or the
-saved-work prefix. The ref holds the train's mutable head, so no new branch
-appears on the remote. `green` still feeds new work and saved ticket refs still
-carry repair work.
+`repository.train` is required when the train is enabled, and validation rejects
+a name that overlaps `staging`, `master`, `green`, `release` or the saved-work
+prefix. The ref holds the train's mutable head, so no new branch appears on the
+remote. `green` still feeds new work and saved ticket refs still carry repair
+work.
 
 ### Cuts
 
@@ -4500,12 +4499,12 @@ refuses it. The hub queues each train fix for a gated cherry-pick onto current
 already exists. A conflict becomes a durable P0 adaptation task for the author,
 and shipment does not wait for it.
 
-A confirmed broken build is reverted at once. Otherwise the repair window
-starts at the first confirmed failure, and later failures or retries never reset
-it. When `defer_after_minutes` ends, the hub defers each unresolved landing
-group that caused a failure and the groups that depend on it. It undoes them in
-reverse order, verifies the result, and never guesses a culprit or reverts for an
-infrastructure failure. A blocker that is unsafe or has no owner escalates at
+A confirmed broken build is reverted at once. Otherwise the repair window starts
+at the first confirmed failure, and later failures or retries never reset it.
+When `defer_after_minutes` ends, the hub defers each unresolved landing group
+that caused a failure and the groups that depend on it. It undoes them in
+reverse order, verifies the result, and never guesses a culprit or reverts for
+an infrastructure failure. A blocker that is unsafe or has no owner escalates at
 once.
 
 The hub tries the matching revert on `staging` on its own, through the gate. If
@@ -4516,10 +4515,10 @@ retained, removed, applied, equivalent, adaptation or intentional difference)
 and an owner. A removed change reopens its ticket with the saved work; a
 retained one needs a repair in place.
 
-A deferred change returns only when a verified replacement or repair is
-present. Every later train applies the recorded exclusions again, and a train
-whose exclusion cannot be applied waits for a safe resolution. A passing
-boundary never restores deferred work.
+A deferred change returns only when a verified replacement or repair is present.
+Every later train applies the recorded exclusions again, and a train whose
+exclusion cannot be applied waits for a safe resolution. A passing boundary
+never restores deferred work.
 
 ### Promotion and reconciliation
 
@@ -4565,17 +4564,17 @@ Release train 12 is verifying. Cut 3f9a2c1 at 6:00 AM Pacific. Head 8d41b07 (gen
 
 `missing_evidence` names the host, whether its listing is incomplete, how many
 obligations lack a verdict or failed, and examples. Each `dispositions` entry is
-one deferred source with its owner, both branch dispositions and
-`excluded`, which is true while later trains still apply it.
+one deferred source with its owner, both branch dispositions and `excluded`,
+which is true while later trains still apply it.
 
 ### Emergencies and turning it off
 
 Operator emergencies, protection and audit records work as before. A train
 blocker names the landing and the repair owner and says how to resume.
-Activation and promotion check that every verifier reports the train
-capability and serialize with legacy writers; a stale or older writer is
-refused. A promotion, repair or reconciliation that crashed is recovered by
-reading the remote refs, and a push whose result is uncertain is never repeated.
+Activation and promotion check that every verifier reports the train capability
+and serialize with legacy writers; a stale or older writer is refused. A
+promotion, repair or reconciliation that crashed is recovered by reading the
+remote refs, and a push whose result is uncertain is never repeated.
 
 Setting `enabled = false` stops new cuts and fences writes. The hub keeps train
 authority until its recorded promotion and reconciliation effects are drained
@@ -4741,18 +4740,18 @@ records that arrive late count as saved wait. `--async` cannot be combined with
 Each switch below restores the earlier behavior alone. A reader that does not
 know the key ignores it and behaves as if it were absent.
 
-| Key                           | Setting to restore the earlier behavior                     |
-| :---------------------------- | :---------------------------------------------------------- |
-| `[gate] zero_extra_builds`    | `false`: the original gate, recording and native protection |
-| `[gate] stream_fail_fast`     | `false`: the former failure reporting                       |
-| `[gate] family_shares`        | `false`, together with `[candidate] enabled = false`        |
-| `[candidate] enabled`         | `false`: continuous verification and the automatic freeze   |
-| `[candidate] platform_shares` | `false`: one pooled candidate allowance                     |
-| `[candidate] revert_first`    | `false`: repair tickets instead of immediate reverts        |
+| Key                           | Setting to restore the earlier behavior                                                                    |
+| :---------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `[gate] zero_extra_builds`    | `false`: the original gate, recording and native protection                                                |
+| `[gate] stream_fail_fast`     | `false`: the former failure reporting                                                                      |
+| `[gate] family_shares`        | `false`, together with `[candidate] enabled = false`                                                       |
+| `[candidate] enabled`         | `false`: continuous verification and the automatic freeze                                                  |
+| `[candidate] platform_shares` | `false`: one pooled candidate allowance                                                                    |
+| `[candidate] revert_first`    | `false`: repair tickets instead of immediate reverts                                                       |
 | `[train] enabled`             | `false`: candidate or continuous promotion, after the train drains (see [Release trains](#release-trains)) |
-| `[audits] persistent_percent` | `0.0`: no audit reserve and no nightly cloud exploration    |
-| `pool.adaptive_dispatch`      | `false` or absent: the earlier admission and Cloud choice   |
-| `ignite land --async`         | not passing it: the landing is synchronous                  |
+| `[audits] persistent_percent` | `0.0`: no audit reserve and no nightly cloud exploration                                                   |
+| `pool.adaptive_dispatch`      | `false` or absent: the earlier admission and Cloud choice                                                  |
+| `ignite land --async`         | not passing it: the landing is synchronous                                                                 |
 
 ## Flaky checks
 
@@ -7180,9 +7179,9 @@ that on the incident ticket: `ignite rush end` ends only the caller's own rush.
 ### The landings freeze
 
 > Superseded while `[train] enabled = true`: the freeze counts from the oldest
-> unshipped eligible receipt, the threshold is `[rules] freeze_after_hours`
-> (12 at activation) and it ends when the frozen receipts shipped or are
-> excluded and the train reconciled. See [Release trains](#release-trains).
+> unshipped eligible receipt, the threshold is `[rules] freeze_after_hours` (12
+> at activation) and it ends when the frozen receipts shipped or are excluded
+> and the train reconciled. See [Release trains](#release-trains).
 
 The justiciar tickets filed after two hours did not end long stalls by
 themselves. In November 2026 `master` fell more than six hours behind `staging`

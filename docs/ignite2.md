@@ -361,11 +361,11 @@ spectrum:**
   amortization on the table (~`40 cuts/day` vs. `~12–16/day`), though they have
   small blast radius (`15 min` mean wait).
 - **Long release cuts (`6–12 hours`)** (superseded by the release train, which
-  accepts that cost for deterministic six-hour releases) actually **lose throughput** because
-  bisection depth grows as $\\log_2 N$ and clean `git revert` conflict
-  probability climbs sharply with batch size (empirical file overlap is `9.1%`
-  at 1 landing, `33.9%` at 5, and `61.2%` at 20; at 12h, ~65%–78% of reverts
-  conflict and force slow fix-forward).
+  accepts that cost for deterministic six-hour releases) actually **lose
+  throughput** because bisection depth grows as $\\log_2 N$ and clean
+  `git revert` conflict probability climbs sharply with batch size (empirical
+  file overlap is `9.1%` at 1 landing, `33.9%` at 5, and `61.2%` at 20; at 12h,
+  ~65%–78% of reverts conflict and force slow fix-forward).
 - **Fixed periodic clocks without coalescing** go unstable under queueing load
   whenever round duration exceeds the cut interval.
 
