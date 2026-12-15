@@ -408,6 +408,9 @@ fn recipes(def: &'static CardDef, place: Place) -> Vec<Recipe> {
     if place == Place::Hand {
         named_cost_recipes(face.abilities, &mut recipes);
         recipes.extend(window_recipes(face));
+        if let Some(condition) = face.cast_condition {
+            recipes.extend(spells::cast_during_combat(condition));
+        }
     }
     for (index, ability) in face.abilities.iter().enumerate() {
         recipes.extend(attacker_target_recipes(place, ability, index));

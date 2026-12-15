@@ -69,6 +69,10 @@ pub enum Condition {
     ///
     /// [CR 102.1]: https://yawgatog.com/resources/magic-rules/#R1021
     TurnOf(Players),
+    /// "If you've been attacked this step" on Defiant Stand and Heavy Fog. In the
+    /// declare attackers step, a creature attacks the player, a planeswalker they
+    /// control or a battle they protect (see [CR 506.2](https://yawgatog.com/resources/magic-rules/#R5062)).
+    BeenAttackedThisStep(Players),
     /// "During your upkeep", "during combat", "during your turn, before attackers are
     /// declared": whose turn it is (`None`: anyone's), and where in it the game is
     /// ([CR 500.1]): "A turn consists of five phases, in this order: beginning, precombat
@@ -241,6 +245,7 @@ impl Condition {
             },
             Condition::MeldPair(partner) => partner.needs_a_resolution(),
             Condition::DrewInDrawStep(players)
+            | Condition::BeenAttackedThisStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)
             | Condition::Holds(players, _)
@@ -296,6 +301,7 @@ impl Condition {
                 None => false,
             },
             Condition::DrewInDrawStep(players)
+            | Condition::BeenAttackedThisStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)
             | Condition::Holds(players, _)
@@ -361,6 +367,7 @@ impl Condition {
                 | Condition::MeldPair(_)
                 | Condition::DrewInDrawStep(_)
                 | Condition::TurnOf(_)
+                | Condition::BeenAttackedThisStep(_)
                 | Condition::During { .. }
                 | Condition::StartingPlayer(_)
                 | Condition::Holds(..)

@@ -1,12 +1,54 @@
-//! The phrases of [`Condition::During`]: when in a turn an ability may be activated, as
-//! "Activate only during your upkeep." says it.
+//! When in a turn an ability may be activated or a spell may be cast.
 
 use super::Ctx;
 use super::words::{step_name, step_noun};
 use crate::effect::{Condition, Players, TurnPoint};
 use crate::{Ability, TurnPhase, TurnStep};
 
+/// The casting restriction on this face, for the oracle exporters.
+pub fn render_cast_condition(face: &'static crate::Face, name: &str) -> Option<String> {
+    face.cast_condition
+        .map(|condition| Ctx::of_face(face, name).cast_restriction(*condition))
+}
+
 impl Ctx {
+    /// The restriction printed before a spell's instructions. A turn point follows
+    /// "only" directly. A separate condition has its own "only if".
+    pub(super) fn cast_restriction(&mut self, condition: Condition) -> String {
+        let phrase = if let Some(when) = self.turn_point(condition) {
+            when
+        } else if let Condition::All(parts) = condition {
+            parts
+                .iter()
+                .map(|&part| self.cast_clause(part))
+                .collect::<Vec<_>>()
+                .join(" and only ")
+        } else {
+            self.cast_clause(condition)
+        };
+        format!("Cast this spell only {phrase}.")
+    }
+
+    fn cast_clause(&mut self, condition: Condition) -> String {
+        if condition == Condition::CAST_ANOTHER_SPELL_THIS_TURN {
+            "if you've cast another spell this turn".to_owned()
+        } else if let Some(when) = self.turn_point(condition) {
+            when
+        } else {
+            format!("if {}", self.condition(condition))
+        }
+    }
+
+    pub(super) fn been_attacked(&mut self, players: Players, negative: bool) -> String {
+        let subject = match (players == Players::You, negative) {
+            (true, false) => "you've".to_owned(),
+            (true, true) => "you haven't".to_owned(),
+            (false, false) => format!("{} has", self.player(players)),
+            (false, true) => format!("{} hasn't", self.player(players)),
+        };
+        format!("{subject} been attacked this step")
+    }
+
     /// The phrase after "Activate only" of a condition that says only when in a turn, or none
     /// for any other condition:
     ///

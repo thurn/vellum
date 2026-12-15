@@ -1,8 +1,5 @@
 //! What the dump says of each card a scenario names: its faces' abilities, costs, casting
-//! options and the facts of their effect data, read from the definition alone by a walk
-//!. The oracle exporters translate a scenario's decisions
-//! into each oracle's terms from these, so they
-//! keep no table keyed by card name. Nothing here names a card or adds to the vocabulary.
+//! options and effects. The exporters translate decisions from these facts alone.
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Debug;
@@ -51,6 +48,8 @@ pub struct FaceFacts {
     pub casting: Vec<CastingFacts>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub additional_cost: Vec<PartFacts>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cast_condition: Option<String>,
 }
 
 /// One ability.
@@ -430,6 +429,7 @@ fn face_facts(name: &'static str, face: &'static Face, transformed: bool) -> Fac
             .enumerate()
             .map(|(bit, &option)| casting_facts(bit, option))
             .collect(),
+        cast_condition: vellum_card::render::render_cast_condition(face, name),
         additional_cost: face.additional_cost.iter().map(part_facts).collect(),
     }
 }

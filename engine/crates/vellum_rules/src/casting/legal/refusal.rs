@@ -141,6 +141,7 @@ pub(crate) fn refusal<L: Layout>(
     if most == Some(Refusal::Timing { by: None }) {
         let instant = (def.face_ixs().map(|f| def.face(f))).find(|face| {
             face.playable()
+                && super::cast_condition_holds(s, t, player, slot, face)
                 && (instant_speed(s, t, face, player)
                     || (ways.may_be_free() && free_as_instant(s, t, player, slot, face)))
         });

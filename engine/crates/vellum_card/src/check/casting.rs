@@ -1,20 +1,32 @@
 //! What the check asks of a face's casting options and the conditions on them.
 
-use super::{Checked, Malformed, Moved, Scope};
+use super::{Checked, Malformed, Moved, Scope, Source};
 use crate::{Ability, CastingOption, Face};
 
-/// Whether each condition on one of `face`'s alternative costs, as Once Upon a Time's "If
-/// this spell is the first spell you've cast this game", reads only what the card can refer
-/// to. The condition is checked as part of the spell itself.
+/// A face's restriction and its alternative costs may refer only to facts available
+/// when casting begins (see CR 601.3). The restriction precedes all choices of costs.
 pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
     let scope = Scope {
         face,
         ability: &Ability::spell(),
         for_a_player: false,
         for_an_object: false,
-        has_source,
+        source: Source::of_ability(has_source),
         moved: Moved::NONE,
     };
+    if let Some(condition) = face.cast_condition {
+        if condition.needs_a_resolution() || condition.names_paid() {
+            return Err(Malformed::CastCondition);
+        }
+        if let Err(error) = (Scope {
+            source: Source::ProposedSpell,
+            ..scope
+        })
+        .condition(condition)
+        {
+            return Err(error);
+        }
+    }
     let mut option = 0;
     while option < face.casting.len() {
         if let CastingOption::Alternative {
@@ -53,4 +65,18 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         i += 1;
     }
     Ok(())
+}
+
+#[test]
+fn cast_conditions_cannot_read_this_permanent_even_inside_another_condition() {
+    use crate::{CardDef, Condition, Objects, definition::Shape};
+    static FACES: &[Face] =
+        &[Face::EMPTY.cast_only_if(&Condition::Not(&Condition::OnBattlefield(Objects::This)))];
+    let def = CardDef {
+        name: "Test",
+        shape: Shape::Single,
+        faces: FACES,
+        tokens: &[],
+    };
+    assert_eq!(def.check(), Err(Malformed::CastCondition));
 }

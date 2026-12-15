@@ -100,3 +100,24 @@ fn a_trigger_during_a_point_in_the_turn_says_it_after_the_event() {
         "Whenever you cast an instant spell during your main phase, you gain 1 life."
     );
 }
+
+#[test]
+fn cast_conditions_precede_the_spells_instructions() {
+    use crate::{Face, definition::card, render::render};
+    static DURING: Condition = at(None, TurnPoint::Step(TurnStep::DeclareAttackers));
+    static FACES: &[Face] = &[Face::EMPTY
+        .types(Types::INSTANT)
+        .cast_only_if(&DURING)
+        .abilities(&[Ability::spell().effect(&GAIN)])];
+    static OTHER: &[Face] = &[Face::EMPTY
+        .types(Types::CREATURE)
+        .cast_only_if(&Condition::CAST_ANOTHER_SPELL_THIS_TURN)];
+    assert_eq!(
+        render(&card("Test", FACES)),
+        "Cast this spell only during the declare attackers step.\nYou gain 1 life."
+    );
+    assert_eq!(
+        render(&card("Test", OTHER)),
+        "Cast this spell only if you've cast another spell this turn."
+    );
+}

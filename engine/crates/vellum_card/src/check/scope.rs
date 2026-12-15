@@ -433,6 +433,16 @@ impl Scope<'_> {
         match objects {
             Objects::This
             | Objects::AttachedTo
+            | Objects::Pair
+            | Objects::ExiledWithThis
+            | Objects::PutOntoBattlefieldWithThis
+            | Objects::Convoked
+                if self.casting() =>
+            {
+                Err(Malformed::CastCondition)
+            }
+            Objects::This
+            | Objects::AttachedTo
             | Objects::Those
             | Objects::LastOfThose
             | Objects::Paid(_)
@@ -498,8 +508,18 @@ impl Scope<'_> {
 
     pub(super) const fn condition(self, condition: &Condition) -> Checked {
         match condition {
+            Condition::AbilityNotUsedThisTurn
+            | Condition::EchoDue
+            | Condition::TributeNotPaid
+            | Condition::MeldPair(_)
+            | Condition::Paid(_)
+            | Condition::SpentMana(_)
+                if self.casting() =>
+            {
+                Err(Malformed::CastCondition)
+            }
             Condition::AbilityNotUsedThisTurn | Condition::EchoDue | Condition::TributeNotPaid
-                if !self.has_source =>
+                if matches!(self.source, super::Source::None) =>
             {
                 Err(Malformed::NeedsSource)
             }
@@ -517,6 +537,7 @@ impl Scope<'_> {
                 ..
             }
             | Condition::DrewInDrawStep(players)
+            | Condition::BeenAttackedThisStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)
             | Condition::Holds(players, _)
@@ -581,6 +602,9 @@ impl Scope<'_> {
 
     pub(super) const fn filter(self, filter: &Filter) -> Checked {
         let chosen = filter.chosen_values();
+        if self.casting() && chosen > 0 {
+            return Err(Malformed::CastCondition);
+        }
         if filter.chooses_no_characteristic() || (chosen > 0 && chosen + filter.stat_values() > 1) {
             return Err(Malformed::ChosenValues);
         }

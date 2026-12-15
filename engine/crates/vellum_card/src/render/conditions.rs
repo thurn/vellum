@@ -82,6 +82,7 @@ impl Ctx {
                 self.player(players)
             ),
             Condition::TurnOf(players) => format!("it's {} turn", self.possessive(players)),
+            Condition::BeenAttackedThisStep(players) => self.been_attacked(players, false),
             Condition::During { turn, point } => format!("it's {}", self.during(turn, point)),
             Condition::StartingPlayer(players) => {
                 format!(
@@ -280,6 +281,7 @@ impl Ctx {
                 self.player(players)
             ),
             Condition::TurnOf(players) => format!("it isn't {} turn", self.possessive(players)),
+            Condition::BeenAttackedThisStep(players) => self.been_attacked(players, true),
             Condition::During { turn, point } => format!("it isn't {}", self.during(turn, point)),
             Condition::StartingPlayer(players) => {
                 format!(

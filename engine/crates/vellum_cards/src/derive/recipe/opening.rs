@@ -275,6 +275,8 @@ pub(super) fn open_recipe(def: &'static CardDef, place: Place, recipe: Recipe) -
         } => {
             let (turn, label) = if let CombatAction::CastWith(_) = action {
                 (TURN, "cast with an unblocked attacker")
+            } else if step == TurnStep::BeginningOfCombat {
+                (TURN, "cast at the beginning of combat")
             } else if attacker == P0 {
                 (TURN, "target an attacker on your turn")
             } else {

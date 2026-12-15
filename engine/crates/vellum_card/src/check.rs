@@ -149,7 +149,7 @@ const fn check_abilities(face: &Face, abilities: &[Ability], has_source: bool) -
             ability: &abilities[i],
             for_a_player: abilities[i].replaces_draws(),
             for_an_object: false,
-            has_source: has_source && abilities[i].room_of().is_none(),
+            source: Source::of_ability(has_source && abilities[i].room_of().is_none()),
             moved: Moved::NONE,
         };
         if let Err(malformed) = both(scope.ability(), distinct::ability(&abilities[i])) {
@@ -195,6 +195,22 @@ const fn check_emblem(emblem: &CardDef) -> Checked {
     Ok(())
 }
 
+/// What a condition can know about the object it belongs to.
+#[derive(Clone, Copy)]
+enum Source {
+    /// Dungeon rooms, emblems and designations have no source object.
+    None,
+    Object,
+    /// The proposed spell has no targets, payments or battlefield state yet.
+    ProposedSpell,
+}
+
+impl Source {
+    const fn of_ability(has_source: bool) -> Self {
+        if has_source { Self::Object } else { Self::None }
+    }
+}
+
 /// Where an expression is read: the ability it is part of, on its face.
 #[derive(Clone, Copy)]
 struct Scope<'a> {
@@ -204,11 +220,15 @@ struct Scope<'a> {
     for_a_player: bool,
     /// Within an [`Effect::ForEachObject`].
     for_an_object: bool,
-    /// Whether the ability has a source object (false for dungeon rooms, emblems and
-    /// designations).
-    has_source: bool,
+    source: Source,
     /// What the instructions before this one may have moved.
     moved: Moved,
+}
+
+impl Scope<'_> {
+    const fn casting(self) -> bool {
+        matches!(self.source, Source::ProposedSpell)
+    }
 }
 
 #[cfg(test)]

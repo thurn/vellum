@@ -210,6 +210,7 @@ impl Condition {
                 ..
             }
             | Condition::DrewInDrawStep(players)
+            | Condition::BeenAttackedThisStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)
             | Condition::Holds(players, _)

@@ -251,3 +251,49 @@ pub const KEEP_TAPPED: &[Scenario] =
                 THEM.controls(props::VANILLA.card, 1),
             ]),
     ];
+
+/// A defender can untap a prospective blocker after the attack, before declaring blocks.
+/// The attacker takes the next turn too, so the bonus must expire before the
+/// defender's next turn begins.
+/// See [CR 601.3](https://yawgatog.com/resources/magic-rules/#R6013): "no rule or effect
+/// prohibits that player from casting it."
+pub const ATTACKED_THIS_STEP: &[Scenario] = &[Scenario::new(
+    "Defiant Stand untaps and strengthens a creature after attackers are declared",
+)
+.interaction(&[names::CAPTURE_OF_JINGZHOU])
+.hand(P0, &[names::CAPTURE_OF_JINGZHOU])
+.battlefield(
+    P0,
+    &[
+        props::VANILLA.card,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+    ],
+)
+.permanents(
+    P1,
+    &[
+        Permanent::new(names::PLAINS),
+        Permanent::new(names::PLAINS),
+        Permanent::new(props::FLIER.card).tapped(),
+    ],
+)
+.hand(P1, &[names::DEFIANT_STAND])
+.actions(&[
+    ME.casts(names::CAPTURE_OF_JINGZHOU),
+    Resolve,
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(props::VANILLA.card),
+    THEM.casts(names::DEFIANT_STAND),
+    THEM.targets(props::FLIER.card),
+    THEM.chooses(DecisionKind::Blocker, props::FLIER.card),
+    advance_to(1, TurnStep::DeclareBlockers),
+    THEM.tapped(props::FLIER.card, 0),
+    THEM.pt(props::FLIER.card, 4, 4),
+    advance_to(2, TurnStep::Upkeep),
+    THEM.pt(props::FLIER.card, 3, 1),
+])];

@@ -200,6 +200,9 @@ fn opening_paragraphs(
     trailing_haste: bool,
 ) -> Vec<String> {
     let mut lines = Vec::new();
+    if let Some(condition) = face.cast_condition {
+        lines.push(ctx.cast_restriction(*condition));
+    }
     if face.keywords.contains(Keywords::DEVOID) {
         lines.push("Devoid (This card has no color.)".to_owned());
     }

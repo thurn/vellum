@@ -53,6 +53,9 @@ impl CardDef {
             for ability in face.abilities.iter().chain(face.grants) {
                 ability.walk(visit);
             }
+            if let Some(condition) = face.cast_condition {
+                condition.walk(visit);
+            }
             for option in face.casting {
                 if let crate::CastingOption::Alternative {
                     condition: Some(condition),

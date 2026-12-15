@@ -5,7 +5,7 @@ use crate::ability::{Ability, AbilityKind};
 use crate::characteristics::{Colors, Keywords, Subtypes, Supertypes, Types};
 use crate::cost::{CastingOption, Castings, Cost, CostPart};
 use crate::definition::{CardDef, FaceIx, Shape, card};
-use crate::effect::CopyException;
+use crate::effect::{Condition, CopyException};
 use crate::index::{AbilityIx, GrantIx};
 use crate::mana::ManaCost;
 use crate::words::SubtypeWords;
@@ -53,6 +53,10 @@ pub struct Face {
     /// or the ability's activation cost." One its caster may decline is a
     /// [`CastingOption`] instead.
     pub additional_cost: &'static [CostPart],
+    /// "Cast this spell only …" limits when casting can begin, even for an alternative
+    /// cost (see [CR 601.3](https://yawgatog.com/resources/magic-rules/#R6013)). Defiant
+    /// Stand checks the current combat and Hewed Stone Retainers counts earlier spells.
+    pub cast_condition: Option<&'static Condition>,
     /// Abilities this face grants to another object rather than has itself, such as the crew
     /// ability of Swift Reconfiguration's "Enchanted permanent is a Vehicle artifact with crew
     /// 5". [`Modification::Grant`](crate::Modification::Grant) names one by its index here.
@@ -209,6 +213,7 @@ impl Face {
                     casting: self.casting,
                     use_of_face: FaceUse::Prototype,
                     additional_cost: self.additional_cost,
+                    cast_condition: self.cast_condition,
                     grants: self.grants,
                     excepts: self.excepts,
                     flavor_words: self.flavor_words,
@@ -567,6 +572,15 @@ impl Face {
         Face { casting, ..self }
     }
 
+    /// "Cast this spell only …" ([`Face::cast_condition`]).
+    #[must_use]
+    pub const fn cast_only_if(self, condition: &'static Condition) -> Face {
+        Face {
+            cast_condition: Some(condition),
+            ..self
+        }
+    }
+
     /// "As an additional cost to cast this spell, [parts]" ([`Face::additional_cost`]).
     #[must_use]
     pub const fn additional_cost(self, additional_cost: &'static [CostPart]) -> Face {
@@ -630,6 +644,7 @@ impl Face {
         casting: &[],
         use_of_face: FaceUse::Playable,
         additional_cost: &[],
+        cast_condition: None,
         grants: &[],
         excepts: &[],
         flavor_words: &[],

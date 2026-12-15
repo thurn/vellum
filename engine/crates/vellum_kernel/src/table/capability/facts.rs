@@ -212,7 +212,7 @@ fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
 /// its layer applies. A tally compared only for whether it happened this turn is read from
 /// its flag and needs no place ([`Tally::reads_flag`]). It looks where the capabilities are
 /// found ([`facts_read_by`]): each face's abilities and granted abilities, the conditions of
-/// its casting options and the abilities they trigger.
+/// the face and its casting options, and the abilities those options trigger.
 pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, bool) {
     let mut reads = Vec::new();
     let mut layers = false;
@@ -230,6 +230,10 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
             if seen && ability.layer().is_some() {
                 layers = true;
             }
+        }
+        if let Some(condition) = face.cast_condition {
+            let mut seen = false;
+            condition.walk(&mut tally_reader(&mut reads, &mut seen));
         }
         for option in face.casting {
             let condition = if let CastingOption::Alternative {

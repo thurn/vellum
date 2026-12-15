@@ -147,6 +147,16 @@ impl<L: Layout> Scene<'_, L> {
             }
             // See CR 102.1: whether the active player is one of `players`.
             Condition::TurnOf(players) => self.players(players).contains(self.s.turn().active()),
+            // See CR 506.2: "that player, planeswalkers they control, and battles they
+            // protect may be attacked". Read the attackers of this combat only.
+            Condition::BeenAttackedThisStep(players) => {
+                self.s.turn().step() == vellum_card::TurnStep::DeclareAttackers
+                    && self.every(players, |s, player| {
+                        s.battlefield()
+                            .iter()
+                            .any(|&slot| s.defending_player(slot) == Some(player))
+                    })
+            }
             // See CR 500.1: where in the turn the game is, and of whose turn.
             Condition::During { turn, point } => {
                 let now = self.s.turn();

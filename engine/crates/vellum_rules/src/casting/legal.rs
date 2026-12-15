@@ -25,9 +25,10 @@ use super::mana_payment;
 use super::parts;
 use super::targets::costs as target_costs;
 use super::targets::{Itself, targetable};
-use super::timing::{instant_speed, sorcery_timing};
+use cast_condition::{cast_condition_holds, in_time};
 
 mod activation;
+mod cast_condition;
 mod castable;
 mod copies;
 mod costed;
@@ -142,35 +143,6 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
     }
 }
 
-/// Whether a face may be cast now, as far as its card types and the timing rules say: what
-/// [`refused`] checks first, which depends only on the face, so on the card.
-#[inline]
-fn in_time<L: Layout, const TARGETS: bool>(
-    s: &State<L>,
-    t: &GameTable,
-    now: &Situation<L, TARGETS>,
-    face: &Face,
-    from: From,
-) -> bool {
-    // CR 305.9: "If an object is both a land and another card type, it can be played only as
-    // a land. It can't be cast as a spell." see CR 712.8c: "Only the face that will be face up
-    // on the stack is evaluated to determine if it can be cast."
-    if face.types.intersects(Types::LAND) {
-        return false;
-    }
-    match from {
-        // Sorcery timing first: it is three compares, lets any spell be cast, and is how
-        // most spells are, so the rule changes are read only outside it.
-        From::Priority | From::PriorityFree => {
-            sorcery_timing(s, now.player)
-                || (instant_speed(s, t, face, now.player)
-                    && !rule_change::cast_only_as_sorcery(s, t, now.player, face))
-        }
-        // During a resolution the stack is never empty, so a sorcery-speed limit forbids it.
-        From::Resolution { .. } => !rule_change::cast_only_as_sorcery(s, t, now.player, face),
-    }
-}
-
 /// Checks whether the proposed face may be cast with these casting options.
 #[allow(clippy::too_many_arguments)]
 #[allow(
@@ -247,13 +219,22 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     {
         return Some(Refusal::Timing { by: None });
     }
+    // Share one capability test for both restrictions on the face. A permission
+    // that supplied the timing still has to satisfy the face's condition (CR 601.3).
+    let no_mana = if t.can_either(Capability::CastConditions, Capability::CantSpendMana) {
+        if !cast_condition_holds(s, t, player, slot, face) {
+            return Some(Refusal::Timing { by: None });
+        }
+        t.can(Capability::CantSpendMana) && face.cant_spend_mana()
+    } else {
+        false
+    };
     let free = from.free();
     // The checks are pure, so their order changes nothing but their cost: the mana, found
     // once for the decision, first, and the targets, which read the battlefield, last.
     // [CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183): "A player can't pay a
     // cost without having the necessary resources to pay it fully."
     let least = x_range_start(face, costs, free);
-    let no_mana = t.can(Capability::CantSpendMana) && face.cant_spend_mana();
     let cost_refusal = |x, base| {
         let cost = now.apply_spell_cost(s, t, slot, face, x, base);
         let Ok(cost) = cost.and_then(super::costs::fit_cost::<L>) else {
@@ -582,7 +563,9 @@ fn free_at_instant_speed<L: Layout>(
         copies::castable_def(s, t, slot, From::Priority).is_some_and(|def| {
             def.face_ixs().any(|f| {
                 let face = def.face(f);
-                face.playable() && ways::free_as_instant(s, t, player, slot, face)
+                face.playable()
+                    && cast_condition_holds(s, t, player, slot, face)
+                    && ways::free_as_instant(s, t, player, slot, face)
             })
         })
     })

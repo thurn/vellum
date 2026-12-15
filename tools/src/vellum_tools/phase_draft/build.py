@@ -59,6 +59,8 @@ class Build:
     # sub-ability without one. Readers that decide from wording read this, never the
     # whole card's Oracle text. A keyword reader sets it to the line it read.
     description: str = ""
+    # The face's "Cast this spell only …" line and its Condition expression.
+    cast_condition: tuple[str, str] | None = None
     # `CastingOption` expressions for the face's `.casting(&[..])`.
     casting: list[str] = field(default_factory=list)
     # `CopyException` expressions for the face's `.excepts(&[..])`.

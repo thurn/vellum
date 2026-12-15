@@ -346,9 +346,7 @@ const COUNTERS: Witness = Witness {
     prelude: &[],
 };
 
-/// `Condition::DealtDamageThisTurn`: Lightning Bolt already cast at player 1 this turn, so that a
-/// bloodthirst permanent cast afterwards ("if an opponent was dealt damage this turn") enters
-/// with its counters. The opening positions deal no damage before the card acts.
+/// Casting a damage spell satisfies both bloodthirst and "you've cast another spell this turn".
 const DAMAGED_OPPONENT: Witness = Witness {
     words: "after damage to the opponent",
     mine: &[Permanent::new(names::MOUNTAIN)],
@@ -772,7 +770,7 @@ pub(super) fn witnesses(def: &'static CardDef) -> Vec<&'static Witness> {
     for kind in counted_kinds(def) {
         found.borrow_mut().push(counter_on_creature(kind));
     }
-    if abilities.clone().any(asks_if_damage_was_dealt) {
+    if abilities.clone().any(asks_if_damage_was_dealt) || own::needs_prior_spell(def) {
         found.borrow_mut().push(&DAMAGED_OPPONENT);
     }
     if plays_library_top(def) {

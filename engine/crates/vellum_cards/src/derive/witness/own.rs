@@ -38,3 +38,12 @@ pub(super) fn affects_own_creatures(ability: &Ability) -> bool {
     });
     creature && own
 }
+
+/// A face may require its caster to have cast another spell this turn.
+pub(super) fn needs_prior_spell(def: &CardDef) -> bool {
+    def.faces.iter().any(|face| {
+        face.cast_condition.is_some_and(|c| {
+            c.any(&|part| *part == vellum_card::Condition::CAST_ANOTHER_SPELL_THIS_TURN)
+        })
+    })
+}

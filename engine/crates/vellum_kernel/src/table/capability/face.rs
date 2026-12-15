@@ -556,6 +556,9 @@ fn casting_capabilities(face: &Face) -> Capabilities {
     {
         found |= Capability::PlayerCounters.bit();
     }
+    if let Some(condition) = face.cast_condition {
+        found |= Capability::CastConditions.bit() | facts_read_by_condition(condition);
+    }
     found |= cost_choice_capabilities(face);
     for option in face.casting {
         if let CastingOption::Alternative {

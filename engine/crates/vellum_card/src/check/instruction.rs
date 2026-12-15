@@ -147,7 +147,7 @@ impl Scope<'_> {
     /// of each of its operands.
     #[allow(clippy::too_many_lines)] // Each instruction is classified in one match.
     pub(super) const fn instruction(self, effect: &Effect) -> Checked {
-        let source = if !self.has_source && needs_source(effect) {
+        let source = if matches!(self.source, super::Source::None) && needs_source(effect) {
             Err(Malformed::NeedsSource)
         } else {
             Ok(())

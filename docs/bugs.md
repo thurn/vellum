@@ -29,6 +29,11 @@ fixed in the same session. Newest first.
   `is_untap_with_mana_price` alongside the `{T}` path. Prevention: Pili-Pala's
   scenario "Pili-Pala untaps after attacking to add green mana" activates the
   ability directly at priority.
+- **A spell that required two life gained this turn could stay unavailable after
+  its caster gained the life.** The game table looked for turn counts in
+  abilities and casting options but missed the face's casting restriction. It
+  now checks that restriction too. A test in `cast_conditions` gains one life
+  twice and checks when the spell becomes available.
 
 - **Amplify reported the entering card's zone as the source of cards to
   reveal.** The entry replacement put the entering card in `Decision::about`,

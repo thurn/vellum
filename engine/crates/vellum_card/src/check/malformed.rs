@@ -210,6 +210,8 @@ pub enum Malformed {
     /// ability that has no source: a dungeon room (CR 309.4c), an emblem's ability, or a
     /// designation's ability.
     NeedsSource,
+    /// The condition to begin a cast needs a permanent, a payment or a resolution.
+    CastCondition,
     /// A face with [`crate::Keywords::FLANKING`] that lists no [`Ability::flanking`], or one
     /// that lists the ability without the bit: "a creature without flanking" asks the bit,
     /// and the ability is what flanking does, so a face with flanking has both.
@@ -461,6 +463,9 @@ impl Malformed {
             }
             Malformed::ChosenValues => {
                 "a filter reads at most one chosen value, with no other value than `StatValue::Number`, since its reader passes one number for X, and `Filter::Chosen` names no player or word: write \"the chosen player's\" as `Filter::Whose(&Players::Chosen)`, or escalate the card in `data/card-escalations.json`"
+            }
+            Malformed::CastCondition => {
+                "a cast condition cannot read this permanent, its payments or a resolving spell"
             }
             Malformed::NeedsSource => {
                 "a dungeon room, an emblem's ability or a designation's ability has no source object, so it cannot use `Effect::DealDamage`, `Effect::FlipCoin`, `Effect::ExileLinked`, `Effect::ExileUntilThisLeaves`, `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`: use an instruction that needs no source, or escalate the card in `data/card-escalations.json`"

@@ -1,0 +1,154 @@
+{
+  "Hewed Stone Retainers": {
+    "oracle_text": "Cast this spell only if you've cast another spell this turn.",
+    "casting_restrictions": [
+      {
+        "type": "RequiresCondition",
+        "data": {
+          "condition": {
+            "type": "YouCastSpellCountAtLeast",
+            "count": 1
+          }
+        }
+      }
+    ]
+  },
+  "Defiant Stand": {
+    "oracle_text": "Cast this spell only during the declare attackers step and only if you've been attacked this step.\nTarget creature gets +1/+3 until end of turn. Untap that creature.",
+    "casting_restrictions": [
+      {
+        "type": "DeclareAttackersStep"
+      },
+      {
+        "type": "RequiresCondition",
+        "data": {
+          "condition": {
+            "type": "BeenAttackedThisStep"
+          }
+        }
+      }
+    ]
+  },
+  "Grim Wanderer": {
+    "oracle_text": "Flash\nTragic Backstory — Cast this spell only if a creature died this turn.",
+    "casting_restrictions": [
+      {
+        "type": "RequiresCondition",
+        "data": {
+          "condition": {
+            "type": "CreatureDiedThisTurn"
+          }
+        }
+      }
+    ]
+  },
+  "Panic": {
+    "oracle_text": "Cast this spell only during combat before blockers are declared.\nTarget creature can't block this turn.\nDraw a card at the beginning of the next turn's upkeep.",
+    "casting_restrictions": [
+      {
+        "type": "DuringCombat"
+      },
+      {
+        "type": "BeforeBlockersDeclared"
+      }
+    ]
+  },
+  "Festival": {
+    "oracle_text": "Cast this spell only during an opponent's upkeep.\nCreatures can't attack this turn.",
+    "casting_restrictions": [
+      {
+        "type": "DuringOpponentsUpkeep"
+      }
+    ]
+  },
+  "Necrologia": {
+    "oracle_text": "Cast this spell only during your end step.\nAs an additional cost to cast this spell, pay X life.\nDraw X cards.",
+    "casting_restrictions": [
+      {
+        "type": "DuringYourEndStep"
+      }
+    ]
+  },
+  "Teleport": {
+    "oracle_text": "Cast this spell only during the declare attackers step.\nTarget creature can't be blocked this turn.",
+    "casting_restrictions": [
+      {
+        "type": "DeclareAttackersStep"
+      }
+    ]
+  },
+  "Rapid Fire": {
+    "oracle_text": "Cast this spell only before blockers are declared.\nTarget creature gains first strike until end of turn. If it doesn't have rampage, that creature gains rampage 2 until end of turn. (Whenever the creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking it beyond the first.)",
+    "casting_restrictions": [
+      {
+        "type": "BeforeBlockersDeclared"
+      }
+    ]
+  },
+  "Cauldron Dance": {
+    "oracle_text": "Cast this spell only during combat.\nReturn target creature card from your graveyard to the battlefield. That creature gains haste. Return it to your hand at the beginning of the next end step.\nYou may put a creature card from your hand onto the battlefield. That creature gains haste. Its controller sacrifices it at the beginning of the next end step.",
+    "casting_restrictions": [
+      {
+        "type": "DuringCombat"
+      }
+    ]
+  },
+  "Aleatory": {
+    "oracle_text": "Cast this spell only during combat after blockers are declared.\nFlip a coin. If you win the flip, target creature gets +1/+1 until end of turn.\nDraw a card at the beginning of the next turn's upkeep.",
+    "casting_restrictions": [
+      {
+        "type": "DuringCombat"
+      }
+    ]
+  },
+  "Berserker's Frenzy": {
+    "oracle_text": "Cast this spell only before combat or during combat before blockers are declared.\nRoll two d20 and ignore the lower roll.\n1—14 | Choose any number of creatures. They block this turn if able.\n15—20 | You choose which creatures block this turn and how those creatures block.",
+    "casting_restrictions": [
+      {
+        "type": "DuringCombat"
+      },
+      {
+        "type": "BeforeBlockersDeclared"
+      }
+    ]
+  },
+  "Camouflage": {
+    "oracle_text": "Cast this spell only during your declare attackers step.\nThis turn, instead of declaring blockers, each defending player chooses any number of creatures they control and divides them into a number of piles equal to the number of attacking creatures for whom that player is the defending player. Creatures those players control that can block additional creatures may likewise be put into additional piles. Assign each pile to a different one of those attacking creatures at random. Each creature in a pile that can block the creature that pile is assigned to does so. (Piles can be empty.)",
+    "casting_restrictions": [
+      {
+        "type": "DeclareAttackersStep"
+      }
+    ]
+  },
+  "Would You Have Done the Same?": {
+    "oracle_text": "Cast this spell only if you control a creature.\nDestroy target creature. That creature's controller may create an Arrest token attached to a creature you control. (It's a copy of the card Arrest)",
+    "casting_restrictions": [
+      {
+        "type": "RequiresCondition",
+        "data": {
+          "condition": {
+            "type": "YouControlCoreTypeCountAtLeast",
+            "core_type": "Creature",
+            "count": 1
+          }
+        }
+      }
+    ]
+  },
+  "Berserk": {
+    "oracle_text": "Cast this spell only before the combat damage step.\nTarget creature gains trample and gets +X/+0 until end of turn, where X is its power. At the beginning of the next end step, destroy that creature if it attacked this turn.",
+    "casting_restrictions": [
+      {
+        "type": "BeforeCombatDamage"
+      }
+    ]
+  },
+  "Glyph of Reincarnation": {
+    "oracle_text": "Cast this spell only after combat.\nDestroy all creatures that were blocked by target Wall this turn. They can't be regenerated. For each creature that died this way, put a creature card from the graveyard of the player who controlled that creature the last time it became blocked by that Wall onto the battlefield under its owner's control.",
+    "casting_restrictions": [
+      {
+        "type": "AfterCombat"
+      }
+    ]
+  }
+}

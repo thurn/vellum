@@ -504,7 +504,7 @@ pub enum Capability {
     /// value other than a name ([`vellum_card::Filter::Chosen`]).
     ReadsChosen,
     /// A face says "Cast this spell only …", so the priority decision reads the face's cast
-    /// condition before it offers the cast. No face sets it yet.
+    /// condition before it offers the cast.
     CastConditions,
     /// A face has sneak, so the declare-blockers step offers the casting options that return
     /// an unblocked attacker to its owner's hand, and the spell remembers what that creature

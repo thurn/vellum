@@ -1,11 +1,6 @@
 """What the oracle exporters (`xmage.py`, `forge.py`) need to know of a scenario's cards, read
-from the description `vellum_scenario dump` gives of each card a scenario names (each entry's
-`cards`): its faces' abilities with their costs, the mana they make, casting options and what
-resolving them does.
-
-Each exporter derives how its oracle asks for choices from the card's description.
-XMage, for example, names a loyalty ability by its loyalty change and asks for all the
-cards a scry sends to the bottom in one target list.
+from each card in `vellum_scenario dump`. Each exporter derives how its oracle asks
+for choices from the face's abilities, costs, casting options and restrictions.
 """
 
 from __future__ import annotations
@@ -314,6 +309,10 @@ class Cards:
         """Whether `card` has a craft ability (CR 702.167a), whose cost exiles materials
         from among its controller's permanents and graveyard cards."""
         return any(a.get("craft") for a in self.abilities(card)) if card else False
+
+    def cast_condition(self, card: str, face: int) -> str | None:
+        """The face's restriction, including the turn point and any further condition."""
+        return cast(str | None, self.faces[card][face].get("cast_condition"))
 
     def paragraphs(self, card: str) -> list[str]:
         """The paragraphs of the Oracle text of every face of `card`."""

@@ -438,3 +438,9 @@ def test_priced_mana_ability_uses_its_cost_and_production() -> None:
     assert cards.tap_mana_text("Gadget", "Own", 0) == "{T}: Add {C}"
     assert cards.priced_activation_text("Gadget", "Own", 1) == "{1}, {T}: Add {W}"
     assert cards.priced_activation_text("Gadget", "Own", 2) == "{1}, {T}: Add {U}"
+
+
+def test_a_cast_restriction_belongs_to_the_face_without_an_ability() -> None:
+    text = "Cast this spell only if you've cast another spell this turn."
+    assert gadget(cast_condition=text).cast_condition("Gadget", 0) == text
+    assert gadget().cast_condition("Gadget", 0) is None

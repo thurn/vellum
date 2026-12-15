@@ -603,12 +603,12 @@ impl Ctx {
                     otherwise,
                 },
             ) => self.conditional(*condition, then, *otherwise, previous),
-            // "Gain control of target creature until end of turn. Untap that creature." (Bond of
-            // Passion): the creature just taken is "that creature".
+            // "Untap that creature." names the creature just taken or given a bonus.
             (
                 Some(Effect::Modify {
                     objects: Objects::Target(taken),
-                    modifications: [crate::Modification::Control],
+                    modifications:
+                        [crate::Modification::Control | crate::Modification::ModifyPt(..)],
                     ..
                 }),
                 Effect::Untap(Objects::Target(untapped)),

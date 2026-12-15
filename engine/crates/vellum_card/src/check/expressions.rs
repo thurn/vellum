@@ -9,6 +9,9 @@ use super::{Checked, Malformed, Scope, both};
 impl Scope<'_> {
     pub(super) const fn players(self, players: &Players) -> Checked {
         match players {
+            Players::Enchanted | Players::Chosen | Players::GiftRecipient if self.casting() => {
+                Err(Malformed::CastCondition)
+            }
             Players::You
             | Players::EachOpponent
             | Players::EachPlayer
@@ -77,6 +80,15 @@ impl Scope<'_> {
 
     pub(super) const fn amount(self, amount: &Amount) -> Checked {
         match amount {
+            Amount::Devoured(_)
+            | Amount::Blockers { .. }
+            | Amount::TimesKicked
+            | Amount::ColorsSpent
+            | Amount::X
+                if self.casting() =>
+            {
+                Err(Malformed::CastCondition)
+            }
             // Only a permanent's own memo says what it devoured, and only its own combat which
             // creatures block it, as rampage counts them.
             Amount::Fixed(_)

@@ -485,6 +485,8 @@ def definition(
     if flags:
         expression += f".keywords({flags[0]}"
         expression += "".join(f".union({flag})" for flag in flags[1:]) + ")"
+    if build.cast_condition:
+        expression += f".cast_only_if(&{build.cast_condition[1]})"
     listed = [ability.expression() for ability in abilities] + build.delayed
     if listed:
         lines = "\n".join(f"    {ability}," for ability in listed)
@@ -542,7 +544,14 @@ def compose(
     build = phase.build
     unresolved: list[Clause] = []
     index = 0
+    restriction = (
+        clauses(build.cast_condition[0], context) if build.cast_condition else ()
+    )
     while index < len(text):
+        if restriction and text[index : index + len(restriction)] == restriction:
+            index += len(restriction)
+            restriction = ()
+            continue
         sentence = text[index]
         if sentence in phase.keywords:
             keywords.append(known[sentence])
@@ -599,7 +608,7 @@ def compose(
             covered = [Ability(SPELL, effects, targets)]
     code = (
         definition(record, covered, keywords, build)
-        if covered or keywords or build.flags or not text
+        if covered or keywords or build.flags or build.cast_condition or not text
         else ""
     )
     return Draft(

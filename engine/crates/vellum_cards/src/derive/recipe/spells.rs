@@ -149,3 +149,40 @@ pub(super) fn expend(def: &'static CardDef, place: Place, player: Seat, n: u8) -
     }
     out
 }
+
+/// Even a spell that can target any creature may require a particular combat step.
+/// Let the opponent declare attackers before trying a defensive spell.
+pub(super) fn cast_during_combat(condition: &vellum_card::Condition) -> Option<super::Recipe> {
+    use vellum_card::{Condition, TurnPhase, TurnPoint, TurnStep};
+    let (attacker, step) = if condition.any(&|c| {
+        matches!(
+            c,
+            Condition::BeenAttackedThisStep(_)
+                | Condition::During {
+                    point: TurnPoint::Step(TurnStep::DeclareAttackers),
+                    ..
+                }
+        )
+    }) {
+        (P1, TurnStep::DeclareAttackers)
+    } else if condition.any(&|c| {
+        matches!(
+            c,
+            Condition::During {
+                point: TurnPoint::Phase(TurnPhase::Combat)
+                    | TurnPoint::BeforeStep(TurnStep::DeclareBlockers),
+                ..
+            }
+        )
+    }) {
+        (P0, TurnStep::BeginningOfCombat)
+    } else {
+        return None;
+    };
+    Some(super::Recipe::TargetAttacker {
+        attacker,
+        action: super::CombatAction::Cast,
+        step,
+        through_damage: false,
+    })
+}

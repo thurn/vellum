@@ -73,3 +73,26 @@ fn triggers_in_one_oracle_paragraph_keep_their_ability_indices() {
     assert_eq!(abilities[1]["index"], "Own 1");
     assert_eq!(abilities[1]["shares_paragraph"], true);
 }
+
+#[test]
+fn cast_conditions_describe_both_the_step_and_the_attack() {
+    use vellum_card::{Condition, Players, TurnPoint, TurnStep};
+    static SPELL: CardDef = vellum_card::card(
+        "Test Restricted",
+        &[Face::EMPTY
+            .types(Types::INSTANT)
+            .cast_only_if(&Condition::All(&[
+                Condition::During {
+                    turn: None,
+                    point: TurnPoint::Step(TurnStep::DeclareAttackers),
+                },
+                Condition::BeenAttackedThisStep(Players::You),
+            ]))],
+    );
+    assert_eq!(
+        card_facts(&SPELL).faces[0].cast_condition.as_deref(),
+        Some(
+            "Cast this spell only during the declare attackers step and only if you've been attacked this step."
+        )
+    );
+}
