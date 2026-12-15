@@ -10,6 +10,22 @@
       "at": "end",
       "shows": "region \"opponent 3's orb\""
     },
+    "Commander keywords": {
+      "recording": "gut-true-soul-zealot/gut-with-nothing-else-to-sacrifice-asks-nothing",
+      "at": "end",
+      "do": [
+        "menu card \"Gut, True Soul Zealot\""
+      ],
+      "shows": "Choose a Background appears as rules text on Gut, True Soul Zealot's inspected card face."
+    },
+    "Party and coven": {
+      "recording": "party-and-coven",
+      "at": "end",
+      "do": [
+        "menu card \"Kabira Outrider\""
+      ],
+      "shows": "Kabira Outrider's inspection shows 3/3 → 6/6 for the Cleric, Warrior and Wizard. With three distinct creature powers, Augur of Autumn makes Llanowar Elves eligible to cast from the top of the library."
+    },
     "Disguised and cloaked permanents": {
       "recording": "unyielding-gatekeeper/a-disguised-gatekeepers-ward-2-is-paid-for-removal",
       "seat": "opponent",

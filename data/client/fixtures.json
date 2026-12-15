@@ -79,6 +79,12 @@
       "until": "first chooseObject decision for seat 0"
     },
     {
+      "name": "party-and-coven",
+      "board": "party-and-coven",
+      "until": "first priority decision for seat 0",
+      "where": ["castable Llanowar Elves"]
+    },
+    {
       "name": "player-counters",
       "board": "player-counters",
       "until": "first priority decision for seat 0"

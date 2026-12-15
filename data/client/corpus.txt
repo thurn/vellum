@@ -3805,6 +3805,7 @@ parallel-lives/generated-3-create-tokens-on-the-battlefield
 parallel-lives/generated-4-create-tokens-on-the-battlefield
 parallel-lives/generated-5-create-tokens-on-the-battlefield
 parallel-lives/two-parallel-lives-make-four-tokens-without-asking
+party-and-coven
 pay-candidates
 pay-default
 pay-life

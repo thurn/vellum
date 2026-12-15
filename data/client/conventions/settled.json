@@ -519,16 +519,24 @@
       "shows": "text \"Exile\""
     },
     "Words: connive's discard": {
-      "open": "No test deck plays a connive card since the WU Control decks were deleted, so the recordings pack holds no scenario that shows connive's discard; `just client spec ledger-shredder` still draws it."
+      "recording": "ledger-shredder/a-ledger-shredder-that-died-before-its-trigger-resolved-still-connives-ask-3",
+      "at": "prompt:1",
+      "shows": "The discard prompt reads \"Discard a card. (If you discard a nonland card, put a +1/+1 counter on the conniving creature.)\" with Submit 0 disabled until a card is selected."
     },
     "Words: modular's question": {
-      "open": "No test deck plays a modular card since the WU Control decks were deleted, so the recordings pack holds no scenario for this wording; `just client spec arcbound-ravager` still draws it."
+      "recording": "arcbound-ravager/sacrifices-itself-and-modular-still-triggers-ask-2",
+      "at": "prompt:1",
+      "shows": "The prompt reads \"(Arcbound Ravager) Put +1/+1 counters on target creature?\" with Decline and Take Action."
     },
     "Words: playing a hidden card": {
-      "open": "No test deck plays a hideaway card since the WU Control decks were deleted, so the recordings pack holds no scenario for this wording; `just client spec shelldock-isle` still draws it."
+      "recording": "shelldock-isle/the-hidden-land-is-played-during-its-controllers-turn-3",
+      "at": "prompt:1",
+      "shows": "\"Select Card to Cast\" appears above \"Play the exiled card without paying its mana cost?\" The exiled Island is shown with Decline and Play Island."
     },
     "Words: landcycling's search": {
-      "open": "No test deck plays a landcycling card since the WU Control decks were deleted, so the recordings pack holds no scenario for this wording; `just client spec generous-ent` still draws it."
+      "recording": "generous-ent/forestcycling-finds-a-forest-0",
+      "at": "prompt:1",
+      "shows": "\"Choose Up To One\" appears above \"(Generous Ent) Search for a Forest card.\" The Forest is selected, and Decline is available."
     },
     "A mulligan's hand": {
       "recording": "verbs-opening-theirs",
