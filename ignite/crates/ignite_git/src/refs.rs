@@ -160,7 +160,7 @@ pub fn set_local_ref(tree: &Path, name: &str, commit: &Commit) -> Result<()> {
 
 /// Resolve a full or abbreviated object ID in this checkout without a fetch.
 pub fn local_commit(repo: &Path, sha: &str) -> Result<Commit> {
-    if !(4..=40).contains(&sha.len()) || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+    if !(4..=64).contains(&sha.len()) || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(Error::Invalid("expected a local commit SHA".into()));
     }
     let rev = format!("{sha}^{{commit}}");

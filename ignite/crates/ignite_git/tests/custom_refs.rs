@@ -238,3 +238,70 @@ fn recovery_cannot_replace_a_saved_ref_that_changed_after_it_was_observed() {
         next.commit
     );
 }
+
+#[test]
+fn a_custom_ref_can_be_reused_only_under_the_observed_lease() {
+    let scratch = Scratch::new("lease");
+    let (remote, clone) = remote_and_clone(&scratch);
+    let cli = GitCli {
+        repo: clone.clone(),
+        remote: "origin".to_owned(),
+    };
+    let base = cli.tip("main").unwrap();
+    let first = commit_all(&clone, "first cut");
+    let next = commit_all(&clone, "next cut");
+    let fake = ignite_core::fakes::FakeGit::default();
+    fake.set_tip("main", base.clone());
+    fake.set_not_ancestor(&first, &base);
+
+    let name = "refs/ignite/cut";
+    for client in [&cli as &dyn Git, &fake] {
+        let replace = |commit, expected| {
+            client
+                .replace_observed(&clone, commit, name, expected)
+                .unwrap()
+        };
+        for branch in ["cut", "refs/heads/cut"] {
+            assert!(matches!(
+                client.replace_observed(&clone, &first, branch, None),
+                Err(Error::Invalid(_))
+            ));
+        }
+        assert!(matches!(
+            replace(&first, Some(&base)),
+            Push::Rejected { .. }
+        ));
+        assert!(matches!(replace(&first, None), Push::Pushed { .. }));
+        // Even an identical target must not make a create-only lease appear to have won.
+        assert!(matches!(replace(&first, None), Push::Rejected { .. }));
+        assert!(matches!(replace(&next, None), Push::Rejected { .. }));
+        assert!(matches!(replace(&next, Some(&base)), Push::Rejected { .. }));
+        assert!(matches!(
+            client.push_expected(&clone, &base, name, &first).unwrap(),
+            Push::Rejected { .. }
+        ));
+        assert_eq!(client.tip(name).unwrap(), first);
+        assert!(matches!(replace(&base, Some(&first)), Push::Pushed { .. }));
+        assert_eq!(client.tip(name).unwrap(), base);
+
+        let advance = |commit, expected| {
+            client
+                .push_expected(&clone, commit, "main", expected)
+                .unwrap()
+        };
+        assert!(matches!(advance(&first, &base), Push::Pushed { .. }));
+        // The next push would still fast-forward, but the caller checked an older base.
+        assert!(matches!(advance(&next, &base), Push::Rejected { .. }));
+        assert!(matches!(advance(&base, &first), Push::Rejected { .. }));
+        assert_eq!(client.tip("main").unwrap(), first);
+    }
+    assert_eq!(fake.pushes().len(), 3);
+    assert_eq!(
+        git(
+            &remote,
+            &["for-each-ref", "--format=%(refname)", "refs/heads"]
+        )
+        .trim(),
+        "refs/heads/main"
+    );
+}

@@ -13,9 +13,9 @@ use std::path::Path;
 use ignite_core::ids::Commit;
 use ignite_core::traits::{Error, Rebase, Result, RevertOutcome};
 
-use crate::cmd;
 use crate::committed::{IGNITE_EMAIL, IGNITE_NAME};
 use crate::objects::{self, Merged};
+use crate::{cmd, refs};
 
 /// Rebases the commits of `head` that `tip` does not hold onto `tip`, keeping each commit's
 /// author, author date and message, and dropping a commit whose change `tip` already has.
@@ -39,10 +39,25 @@ pub fn replay(repo: &Path, head: &Commit, tip: &Commit) -> Result<Rebase> {
         ],
     )?;
 
+    apply(repo, tip, commits.lines().map(cmd::commit), landed_since)
+}
+
+/// Replays only the specified patches, in caller order. No other ancestor is included.
+pub fn replay_selected(repo: &Path, tip: &Commit, commits: &[Commit]) -> Result<Rebase> {
+    objects::require_merge_tree(repo)?;
+    apply(repo, tip, commits.iter().cloned().map(Ok), 0)
+}
+
+fn apply(
+    repo: &Path,
+    tip: &Commit,
+    commits: impl Iterator<Item = Result<Commit>>,
+    landed_since: u32,
+) -> Result<Rebase> {
     let mut parent = tip.clone();
     let mut parent_tree = objects::tree_of(repo, tip)?;
-    for line in commits.lines() {
-        let commit = cmd::commit(line)?;
+    for commit in commits {
+        let commit = commit?;
         let original_parent = objects::parent_of(repo, &commit)?;
         let tree = match objects::merge(repo, &original_parent, &parent, &commit)? {
             Merged::Clean(tree) => tree,
@@ -55,7 +70,7 @@ pub fn replay(repo: &Path, head: &Commit, tip: &Commit) -> Result<Rebase> {
         parent = objects::commit_tree(
             repo,
             &tree,
-            &parent,
+            &[&parent],
             &info.message,
             &[
                 ("GIT_AUTHOR_NAME", info.author_name.as_str()),
@@ -85,12 +100,6 @@ pub fn revert(
     message: &str,
 ) -> Result<RevertOutcome> {
     objects::require_merge_tree(repo)?;
-    let identity = [
-        ("GIT_AUTHOR_NAME", IGNITE_NAME),
-        ("GIT_AUTHOR_EMAIL", IGNITE_EMAIL),
-        ("GIT_COMMITTER_NAME", IGNITE_NAME),
-        ("GIT_COMMITTER_EMAIL", IGNITE_EMAIL),
-    ];
     // `merge-tree` merges commits, so each step but the last is kept as a commit no ref holds.
     let mut current = tip.clone();
     let mut tree = objects::tree_of(repo, tip)?;
@@ -100,15 +109,46 @@ pub fn revert(
             Merged::Clean(tree) => tree,
             Merged::Conflict(files) => return Ok(RevertOutcome::Conflict { files }),
         };
-        current = objects::commit_tree(repo, &tree, &current, "ignite: revert step", &identity)?;
+        current = objects::commit_tree(repo, &tree, &[&current], "ignite: revert step", IDENTITY)?;
     }
-    let message = if message.ends_with('\n') {
-        message.to_owned()
-    } else {
-        format!("{message}\n")
-    };
-    let commit = objects::commit_tree(repo, &tree, tip, &message, &identity)?;
+    let commit = authored_commit(repo, &tree, &[tip], message)?;
     Ok(RevertOutcome::Clean { commit })
+}
+
+/// Records the caller's validated result as a merge. Merging the parents again could
+/// restore a change that the caller deliberately left out.
+pub fn reconcile(
+    repo: &Path,
+    first: &Commit,
+    second: &Commit,
+    validated: &Commit,
+    message: &str,
+) -> Result<Commit> {
+    // Git silently drops duplicate parents, including different abbreviations of one ID.
+    let first = refs::local_commit(repo, first.as_str())?;
+    let second = refs::local_commit(repo, second.as_str())?;
+    if first == second {
+        return Err(Error::Invalid(
+            "reconciliation needs distinct parents".into(),
+        ));
+    }
+    let tree = objects::tree_of(repo, validated)?;
+    authored_commit(repo, &tree, &[&first, &second], message)
+}
+
+const IDENTITY: &[(&str, &str)] = &[
+    ("GIT_AUTHOR_NAME", IGNITE_NAME),
+    ("GIT_AUTHOR_EMAIL", IGNITE_EMAIL),
+    ("GIT_COMMITTER_NAME", IGNITE_NAME),
+    ("GIT_COMMITTER_EMAIL", IGNITE_EMAIL),
+];
+
+fn authored_commit(repo: &Path, tree: &str, parents: &[&Commit], message: &str) -> Result<Commit> {
+    let mut message = message.to_owned();
+    if !message.ends_with('\n') {
+        message.push('\n');
+    }
+    objects::commit_tree(repo, tree, parents, &message, IDENTITY)
 }
 
 /// How many commits `to` holds that `from` does not.

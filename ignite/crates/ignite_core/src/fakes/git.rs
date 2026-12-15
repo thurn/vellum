@@ -5,10 +5,18 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use crate::ids::{Commit, Oid};
+use crate::refname;
 use crate::time::Timestamp;
 use crate::traits::{Error, Git, LineChanges, Push, Rebase, Result, RevertOutcome};
 
 use super::lock;
+
+#[derive(Clone, Copy)]
+enum Update<'a> {
+    Push,
+    Advance(&'a Commit),
+    Replace(Option<&'a Commit>),
+}
 
 /// A repository held in maps: object IDs by path, changed paths by commit pair, branch tips.
 #[derive(Debug, Default)]
@@ -32,6 +40,8 @@ pub struct FakeGit {
     refs: Mutex<HashMap<String, Commit>>,
     /// The next results of `replay`, first queued first.
     replays: Mutex<VecDeque<Rebase>>,
+    selected: Mutex<HashMap<(Commit, Vec<Commit>), Rebase>>,
+    merges: Mutex<HashMap<(Commit, Commit, Commit), Commit>>,
     /// The next results of `revert`, first queued first.
     reverts: Mutex<VecDeque<RevertOutcome>>,
     /// The next results of `merge_base`, first queued first.
@@ -91,7 +101,7 @@ impl FakeGit {
     }
 
     pub fn set_tip(&self, branch: &str, commit: Commit) {
-        lock(&self.tips).insert(branch.to_owned(), commit);
+        lock(&self.tips).insert(refname::remote_ref(branch), commit);
     }
 
     pub fn set_file(&self, commit: &Commit, path: &str, text: &str) {
@@ -119,6 +129,22 @@ impl FakeGit {
     /// given, as a rebase is.
     pub fn script_replay(&self, result: Rebase) {
         lock(&self.replays).push_back(result);
+    }
+
+    /// Sets the result for these patches in this order on this tip.
+    pub fn set_replay_selected(&self, tip: &Commit, commits: &[Commit], result: Rebase) {
+        lock(&self.selected).insert((tip.clone(), commits.to_vec()), result);
+    }
+
+    /// Gives a merge of these ordered parents and this validated tree its commit ID.
+    pub fn set_reconciliation(
+        &self,
+        first: &Commit,
+        second: &Commit,
+        validated: &Commit,
+        result: Commit,
+    ) {
+        lock(&self.merges).insert((first.clone(), second.clone(), validated.clone()), result);
     }
 
     /// Queues the result of a later `revert`; with none queued, a revert is clean and its
@@ -173,7 +199,46 @@ impl FakeGit {
             .load(std::sync::atomic::Ordering::Relaxed)
     }
 
-    /// Every push so far: tree, commit and branch.
+    fn update(
+        &self,
+        tree: &Path,
+        commit: &Commit,
+        branch: &str,
+        update: Update<'_>,
+    ) -> Result<Push> {
+        if let Some(reason) = lock(&self.rejection).clone() {
+            return Ok(Push::Rejected { reason });
+        }
+        let name = refname::remote_ref(branch);
+        // Keep comparison and replacement under the same lock, as on the remote.
+        let mut tips = lock(&self.tips);
+        let current = tips.get(&name);
+        let stale = match update {
+            Update::Push => false,
+            Update::Advance(expected) => current != Some(expected),
+            Update::Replace(expected) => current != expected,
+        };
+        if stale {
+            return Ok(Push::Rejected {
+                reason: "[rejected] (stale info)".to_owned(),
+            });
+        }
+        if !matches!(update, Update::Replace(_))
+            && let Some(old) = current
+            && !self.is_ancestor(old, commit)?
+        {
+            return Ok(Push::Rejected {
+                reason: "[rejected] (non-fast-forward)".to_owned(),
+            });
+        }
+        lock(&self.pushes).push((tree.to_path_buf(), commit.clone(), branch.to_owned()));
+        tips.insert(name, commit.clone());
+        Ok(Push::Pushed {
+            commit: commit.clone(),
+        })
+    }
+
+    /// Every successful push so far: tree, commit and branch.
     pub fn pushes(&self) -> Vec<(PathBuf, Commit, String)> {
         lock(&self.pushes).clone()
     }
@@ -253,19 +318,12 @@ impl Git for FakeGit {
     }
 
     fn push(&self, tree: &Path, commit: &Commit, branch: &str) -> Result<Push> {
-        if let Some(reason) = lock(&self.rejection).clone() {
-            return Ok(Push::Rejected { reason });
-        }
-        lock(&self.pushes).push((tree.to_path_buf(), commit.clone(), branch.to_owned()));
-        lock(&self.tips).insert(branch.to_owned(), commit.clone());
-        Ok(Push::Pushed {
-            commit: commit.clone(),
-        })
+        self.update(tree, commit, branch, Update::Push)
     }
 
     fn tip(&self, branch: &str) -> Result<Commit> {
         lock(&self.tips)
-            .get(branch)
+            .get(&refname::remote_ref(branch))
             .cloned()
             .ok_or_else(|| Error::NotFound(branch.to_owned()))
     }
@@ -290,16 +348,30 @@ impl Git for FakeGit {
         branch: &str,
         expected: &Commit,
     ) -> Result<Push> {
-        if lock(&self.tips).get(branch) != Some(expected) {
-            return Ok(Push::Rejected {
-                reason: "[rejected] (stale info)".to_owned(),
-            });
+        self.update(tree, commit, branch, Update::Replace(Some(expected)))
+    }
+
+    fn replace_observed(
+        &self,
+        tree: &Path,
+        commit: &Commit,
+        name: &str,
+        expected: Option<&Commit>,
+    ) -> Result<Push> {
+        if refname::is_branch(name) {
+            return Err(Error::Invalid(format!("expected a custom ref, got {name}")));
         }
-        lock(&self.pushes).push((tree.to_path_buf(), commit.clone(), branch.to_owned()));
-        lock(&self.tips).insert(branch.to_owned(), commit.clone());
-        Ok(Push::Pushed {
-            commit: commit.clone(),
-        })
+        self.update(tree, commit, name, Update::Replace(expected))
+    }
+
+    fn push_expected(
+        &self,
+        tree: &Path,
+        commit: &Commit,
+        branch: &str,
+        expected: &Commit,
+    ) -> Result<Push> {
+        self.update(tree, commit, branch, Update::Advance(expected))
     }
 
     fn replay(&self, _repo: &Path, _head: &Commit, tip: &Commit) -> Result<Rebase> {
@@ -310,6 +382,36 @@ impl Git for FakeGit {
                 head: tip.clone(),
                 landed_since: 0,
             }))
+    }
+
+    fn replay_selected(&self, _repo: &Path, tip: &Commit, commits: &[Commit]) -> Result<Rebase> {
+        lock(&self.selected)
+            .get(&(tip.clone(), commits.to_vec()))
+            .cloned()
+            .ok_or_else(|| Error::NotFound(format!("no selected replay on {tip} for {commits:?}")))
+    }
+
+    fn reconcile(
+        &self,
+        _repo: &Path,
+        first: &Commit,
+        second: &Commit,
+        validated: &Commit,
+        _message: &str,
+    ) -> Result<Commit> {
+        if first == second {
+            return Err(Error::Invalid(
+                "reconciliation needs distinct parents".into(),
+            ));
+        }
+        lock(&self.merges)
+            .get(&(first.clone(), second.clone(), validated.clone()))
+            .cloned()
+            .ok_or_else(|| {
+                Error::NotFound(format!(
+                    "no merge of {first} and {second} with tree of {validated}"
+                ))
+            })
     }
 
     fn revert(

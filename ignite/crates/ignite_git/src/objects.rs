@@ -152,20 +152,21 @@ pub(crate) fn info(repo: &Path, commit: &Commit) -> Result<CommitInfo> {
     })
 }
 
-/// Writes a commit of `tree` with `parent`, the message fed on standard input so that it is
-/// stored byte for byte, and `env` set (author or committer identity). No ref moves.
+/// Writes a commit of `tree` with `parents` in order and `env` set for the author or committer.
+/// Standard input preserves the message byte for byte. No ref moves.
 pub(crate) fn commit_tree(
     repo: &Path,
     tree: &str,
-    parent: &Commit,
+    parents: &[&Commit],
     message: &str,
     env: &[(&str, &str)],
 ) -> Result<Commit> {
-    let mut command = cmd::git(
-        repo,
-        ["commit-tree", tree, "-p", parent.as_str(), "-F", "-"],
-    );
+    let mut command = cmd::git(repo, ["commit-tree", tree]);
+    for parent in parents {
+        command.args(["-p", parent.as_str()]);
+    }
     command
+        .args(["-F", "-"])
         .envs(env.iter().copied())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

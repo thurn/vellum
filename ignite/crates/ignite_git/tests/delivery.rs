@@ -589,3 +589,157 @@ fn a_cherry_picked_copy_of_a_commit_has_the_same_patch_id() {
     assert_eq!(one.intersection(&two).count(), 1);
     assert!(git.patch_ids(&base, &base).unwrap().is_empty());
 }
+
+#[test]
+fn reconciliation_uses_only_selected_patches_and_retries_on_a_new_first_parent() {
+    let scratch = Scratch::new("reconcile");
+    let (remote, clone) = remote_and_clone(&scratch);
+    let client = cli(&clone);
+    let staging = "refs/ignite/integration";
+    let base = head(&clone);
+    write(&clone, "a.txt", "release only\n");
+    commit_all(&clone, "release only");
+    write(&clone, "fix.txt", "fixed\n");
+    let shipped = commit_all(&clone, "fix");
+    client
+        .push_expected(&clone, &shipped, "main", &base)
+        .unwrap();
+
+    git(&clone, &["checkout", "--quiet", "--detach", base.as_str()]);
+    write(&clone, "work.txt", "staging only\n");
+    let original = commit_all(&clone, "other work");
+    client.push(&clone, &original, staging).unwrap();
+    let prepare = |tip: &Commit| {
+        let before = refs_of(&clone);
+        let Rebase::Clean {
+            head: validated, ..
+        } = client
+            .replay_selected(&clone, tip, std::slice::from_ref(&shipped))
+            .unwrap()
+        else {
+            panic!("expected the fix to apply");
+        };
+        assert_eq!(client.changed(tip, &validated).unwrap(), ["fix.txt"]);
+        assert_eq!(client.subject(&clone, &validated).unwrap(), "fix");
+        let merge = client
+            .reconcile(&clone, tip, &shipped, &validated, "join histories")
+            .unwrap();
+        assert_eq!(refs_of(&clone), before);
+        assert!(client.changed(&validated, &merge).unwrap().is_empty());
+        merge
+    };
+    let stale = prepare(&original);
+    let short = Commit::new(&original.as_str()[..12]).unwrap();
+    assert!(matches!(
+        client.reconcile(&clone, &original, &short, &stale, "duplicate"),
+        Err(Error::Invalid(_))
+    ));
+
+    // Another checkout publishes a landing between validation and publication.
+    let other = scratch.path("seed");
+    let writer = cli(&other);
+    assert_eq!(writer.tip(staging).unwrap(), original);
+    git(
+        &other,
+        &["checkout", "--quiet", "--detach", original.as_str()],
+    );
+    write(&other, "later.txt", "concurrent\n");
+    let newer = commit_all(&other, "concurrent landing");
+    writer.push(&other, &newer, staging).unwrap();
+    assert!(matches!(
+        client
+            .push_expected(&clone, &stale, staging, &original)
+            .unwrap(),
+        Push::Rejected { .. }
+    ));
+    assert_eq!(client.tip(staging).unwrap(), newer);
+    let merge = prepare(&newer);
+    assert!(matches!(
+        client
+            .push_expected(&clone, &merge, staging, &newer)
+            .unwrap(),
+        Push::Pushed { .. }
+    ));
+
+    assert_eq!(client.tip("main").unwrap(), shipped);
+    assert_eq!(client.tip(staging).unwrap(), merge);
+    assert_eq!(
+        git(&remote, &["show", "-s", "--format=%P", staging]).trim(),
+        format!("{newer} {shipped}")
+    );
+    for (file, text) in [
+        ("a.txt", "one"),
+        ("work.txt", "staging only"),
+        ("later.txt", "concurrent"),
+        ("fix.txt", "fixed"),
+    ] {
+        assert_eq!(
+            git(&remote, &["show", &format!("{staging}:{file}")]).trim(),
+            text
+        );
+    }
+}
+
+#[test]
+fn a_conflict_after_a_clean_selected_patch_leaves_both_published_refs_alone() {
+    let scratch = Scratch::new("selected-conflict");
+    let (remote, clone) = remote_and_clone(&scratch);
+    let client = cli(&clone);
+    let base = head(&clone);
+    write(&clone, "fix.txt", "first patch\n");
+    let first = commit_all(&clone, "fix");
+    write(&clone, "a.txt", "second patch\n");
+    let second = commit_all(&clone, "another fix");
+    client.push(&clone, &second, "main").unwrap();
+    git(&clone, &["checkout", "--quiet", "--detach", base.as_str()]);
+    write(&clone, "a.txt", "independent edit\n");
+    let tip = commit_all(&clone, "other work");
+    let staging = "refs/ignite/integration";
+    client.push(&clone, &tip, staging).unwrap();
+    assert_eq!(client.tip("main").unwrap(), second);
+    assert_eq!(client.tip(staging).unwrap(), tip);
+    let before = (refs_of(&remote), refs_of(&clone));
+    assert_eq!(
+        client
+            .replay_selected(&clone, &tip, &[first, second])
+            .unwrap(),
+        Rebase::Conflict {
+            files: vec!["a.txt".to_owned()]
+        }
+    );
+    assert_eq!((refs_of(&remote), refs_of(&clone)), before);
+    assert_eq!(head(&clone), tip);
+    assert_eq!(git(&clone, &["status", "--porcelain"]), "");
+}
+
+#[test]
+fn the_fake_checks_patch_order_and_the_validated_tree_before_reconciliation() {
+    let git = ignite_core::fakes::FakeGit::default();
+    let repo = std::path::Path::new("repo");
+    let [tip, first, second, validated, merge] =
+        ["aaaa", "bbbb", "cccc", "dddd", "eeee"].map(|id| Commit::new(id).unwrap());
+    let patches = [first.clone(), second.clone()];
+    let clean = Rebase::Clean {
+        onto: tip.clone(),
+        head: validated.clone(),
+        landed_since: 0,
+    };
+    git.set_replay_selected(&tip, &patches, clean.clone());
+    git.set_reconciliation(&tip, &second, &validated, merge.clone());
+    assert_eq!(git.replay_selected(repo, &tip, &patches).unwrap(), clean);
+    assert!(
+        git.replay_selected(repo, &tip, &[second.clone(), first])
+            .is_err()
+    );
+    assert!(git.reconcile(repo, &tip, &second, &tip, "join").is_err());
+    assert!(
+        git.reconcile(repo, &second, &tip, &validated, "join")
+            .is_err()
+    );
+    assert_eq!(
+        git.reconcile(repo, &tip, &second, &validated, "join")
+            .unwrap(),
+        merge
+    );
+    assert!(git.pushes().is_empty());
+}

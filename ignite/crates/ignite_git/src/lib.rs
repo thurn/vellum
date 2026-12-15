@@ -115,8 +115,48 @@ impl Git for GitCli {
         push::replace(tree, &self.remote, commit, branch, expected)
     }
 
+    fn replace_observed(
+        &self,
+        tree: &Path,
+        commit: &Commit,
+        name: &str,
+        expected: Option<&Commit>,
+    ) -> Result<Push> {
+        if ignite_core::refname::is_branch(name) {
+            return Err(ignite_core::traits::Error::Invalid(format!(
+                "expected a custom ref, got {name}"
+            )));
+        }
+        push::replace_observed(tree, &self.remote, commit, name, expected)
+    }
+
+    fn push_expected(
+        &self,
+        tree: &Path,
+        commit: &Commit,
+        branch: &str,
+        expected: &Commit,
+    ) -> Result<Push> {
+        push::push_expected(tree, &self.remote, commit, branch, expected)
+    }
+
     fn replay(&self, repo: &Path, head: &Commit, tip: &Commit) -> Result<Rebase> {
         replay::replay(repo, head, tip)
+    }
+
+    fn replay_selected(&self, repo: &Path, tip: &Commit, commits: &[Commit]) -> Result<Rebase> {
+        replay::replay_selected(repo, tip, commits)
+    }
+
+    fn reconcile(
+        &self,
+        repo: &Path,
+        first: &Commit,
+        second: &Commit,
+        validated: &Commit,
+        message: &str,
+    ) -> Result<Commit> {
+        replay::reconcile(repo, first, second, validated, message)
     }
 
     fn revert(

@@ -7,7 +7,7 @@ use ignite_core::ids::Commit;
 use ignite_core::refname;
 use ignite_core::traits::{Error, Push, Result};
 
-use crate::cmd;
+use crate::{cmd, refs};
 
 /// Pushes `commit` from `tree` to `branch` on `remote`, without force.
 ///
@@ -20,6 +20,23 @@ use crate::cmd;
 /// [`Error::Unreachable`].
 pub fn push(tree: &Path, remote: &str, commit: &Commit, branch: &str) -> Result<Push> {
     push_with(tree, remote, commit, branch, None)
+}
+
+/// Advances a ref only from the exact commit the caller checked. Git's explicit lease
+/// permits a forced update, so check ancestry in the pushing repository first.
+pub fn push_expected(
+    tree: &Path,
+    remote: &str,
+    commit: &Commit,
+    branch: &str,
+    expected: &Commit,
+) -> Result<Push> {
+    if !refs::is_ancestor(tree, expected, commit)? {
+        return Ok(Push::Rejected {
+            reason: "[rejected] (non-fast-forward)".to_owned(),
+        });
+    }
+    replace_observed(tree, remote, commit, branch, Some(expected))
 }
 
 /// Pushes `commit` from `tree` to `branch` on `remote` in place of `expected`, the commit the
@@ -66,6 +83,15 @@ fn push_with(
     let stdout = String::from_utf8_lossy(&out.stdout);
     let line = stdout.lines().find(|line| ref_line_for(line, &target));
     match line {
+        // Git skips the lease check for an up-to-date ref. Another writer may have
+        // published the same commit, even when we expected the ref to be absent.
+        Some(line)
+            if line.starts_with('=') && expected.is_some_and(|old| old != commit.as_str()) =>
+        {
+            Ok(Push::Rejected {
+                reason: "[rejected] (stale info)".to_owned(),
+            })
+        }
         Some(line) if line.starts_with('!') && tip_moved(summary(line)) => Ok(Push::Rejected {
             reason: summary(line).to_owned(),
         }),
