@@ -294,8 +294,9 @@ pub(super) fn payable_with_substitutes<L: Layout>(
         return true;
     }
     // When every generic symbol may be paid by tapping, try each priced source
-    // both ways, as for improvise. A tap pays only the cost, never another
-    // source's activation price (see CR 601.2g and CR 701.67a).
+    // both ways, as for improvise. A waterbend tap (see CR 701.67a) comes
+    // after mana abilities are activated (see CR 601.2g), so it cannot pay
+    // another source's activation price.
     t.can_either(Capability::PricedMana, Capability::ManaChanges)
         && cost.generic <= L::Mana::from(most)
         && !(objects & s.in_zone(Zone::Battlefield)).is_empty()
