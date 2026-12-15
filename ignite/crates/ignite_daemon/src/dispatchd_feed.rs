@@ -125,6 +125,13 @@ fn reverted_prompt(detail: &TicketDetail, reserved: &Reserved) -> String {
                 .join(", ")
         })
         .unwrap_or_default();
+    if detail.ticket.metadata[REVERTED_KEY]["retained"] == true {
+        return format!(
+            "The release train excluded your landing of {} after {checks} failed. Repair it in place on staging. Run `ignite start {}`",
+            reserved.ticket,
+            start_arguments(reserved)
+        );
+    }
     format!(
         "your landing of {} was reverted: checks failed at the tip ({checks}). Run `ignite \
          start {}`",

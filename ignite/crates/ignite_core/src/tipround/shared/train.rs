@@ -268,6 +268,11 @@ pub enum Action {
         result: ResultKey,
         owner: TicketId,
     },
+    /// The inverse patch or its safety checks failed before a push.
+    ExclusionBlocked {
+        lease: Lease,
+        reason: String,
+    },
     Retain {
         lease: Lease,
         /// A definite rejection, or a different staging tip that fences the push.
@@ -315,6 +320,12 @@ pub struct Response {
     pub effect: Option<Effect>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub groups: Vec<LandingGroup>,
+    /// Original groups to undo, in integration order, separate from cut membership.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exclusions: Vec<LandingGroup>,
+    /// The original failing checks of repairs in this cut must run again.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rechecks: Vec<ResultKey>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dispositions: Vec<Disposition>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

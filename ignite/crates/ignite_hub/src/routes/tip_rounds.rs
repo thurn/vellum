@@ -68,12 +68,18 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
         }),
         "/tips/shared" => body(request).and_then(|command| {
             let writer = writer.expect("a POST has a writer");
-            ignite_store::hub::candidate_round::apply_by(conn, &writer.machine, &command, now)
-                .map(|reply| Response::json(200, &json!(reply)))
-                .map_err(|error| match error {
-                    StoreError::Rejected(reason) => failure(409, &reason),
-                    other => failure(500, &other.to_string()),
-                })
+            ignite_store::hub::candidate_round::apply_with_handoff(
+                conn,
+                &writer.machine,
+                &command,
+                now,
+                crate::upkeep::reverted::handoff,
+            )
+            .map(|reply| Response::json(200, &json!(reply)))
+            .map_err(|error| match error {
+                StoreError::Rejected(reason) => failure(409, &reason),
+                other => failure(500, &other.to_string()),
+            })
         }),
         "/tips/costs" => body(request).and_then(|asked| costs(conn, &asked, now)),
         "/tips/rounds" => body::<TipRound>(request).and_then(|round| {

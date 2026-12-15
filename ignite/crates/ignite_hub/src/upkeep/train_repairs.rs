@@ -415,7 +415,10 @@ fn save_ticket(
     Ok((ticket, change))
 }
 
-fn original_authors(conn: &Connection, group: &LandingGroup) -> Result<BTreeMap<TicketId, String>> {
+pub(super) fn original_authors(
+    conn: &Connection,
+    group: &LandingGroup,
+) -> Result<BTreeMap<TicketId, String>> {
     let mut authors = BTreeMap::new();
     let commits =
         serde_json::to_string(&group.commits).map_err(|e| StoreError::Invalid(e.to_string()))?;
@@ -503,7 +506,12 @@ fn apply(tx: &mut Transaction<'_>, ops: Vec<Operation>, now: Timestamp) -> Resul
     }
 }
 
-fn close(tx: &mut Transaction<'_>, id: &TicketId, reason: &str, now: Timestamp) -> Result<()> {
+pub(super) fn close(
+    tx: &mut Transaction<'_>,
+    id: &TicketId,
+    reason: &str,
+    now: Timestamp,
+) -> Result<()> {
     if tickets::load(tx, id.as_str())?.is_some_and(|t| t.status != Status::Closed) {
         fleet::release_reservation(tx, id.as_str())?;
         apply(

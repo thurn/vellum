@@ -23,7 +23,7 @@ struct Fleet {
 impl Fleet {
     fn new() -> Self {
         let world = World::new();
-        world.work.add_landing("tk.1", &[CUT], &["src/a"]);
+        world.work.add_landing("TK.1", &[CUT], &["src/a"]);
         world.land(&commit(CUT));
         let (mut linux, _, db) = shared::shared(&world);
         linux.config.train.enabled = true;
@@ -70,7 +70,7 @@ impl Fleet {
 
     fn land(&self, sha: &str, repair: bool) {
         let tip = commit(sha);
-        self.world.work.add_landing("tk.2", &[sha], &["src/b"]);
+        self.world.work.add_landing("TK.2", &[sha], &["src/b"]);
         self.world.land(&tip);
         candidate_round::accept(&self.db.lock().unwrap(), &tip, NOW, repair).unwrap();
     }
@@ -122,11 +122,38 @@ impl Fleet {
         self.intent(&self.active().pin, Operation::Cut, &cut)
     }
 
-    fn exclude(&self) -> Commit {
+    fn repair(&self) -> Commit {
         let pin = self.active().pin;
         self.phase(&pin, Phase::Repairing);
         let head = commit("ffee003");
-        let change = self.intent(&pin, Operation::Exclude(pin.head.clone()), &head);
+        // Simulate the repair worker's recorded intent before the verifier
+        // sees the new head on the remote.
+        let change = {
+            let mut db = self.db.lock().unwrap();
+            let tx = db.transaction().unwrap();
+            let operation = Operation::Repair(pin.head.clone());
+            let lease = journal::claim(
+                &tx,
+                &pin,
+                &operation,
+                &self.linux.machine,
+                NOW,
+                NOW.plus_seconds(90.),
+            )
+            .unwrap();
+            let mutation = Mutation {
+                lease,
+                operation,
+                expected_ref: Some(pin.head),
+                target: head.clone(),
+            };
+            assert_eq!(
+                journal::intent(&tx, &mutation, NOW).unwrap(),
+                journal::Intent::New
+            );
+            tx.commit().unwrap();
+            mutation
+        };
         self.world.git.set_tip(REF, head.clone());
         train::send(
             &self.linux,
@@ -246,7 +273,7 @@ fn a_new_train_generation_outside_staging_is_the_only_tree_a_new_verb_can_build(
     let verb = TipRoundVerb::new(fleet.world.work.clone(), "test", "local", None);
     let stale = TipRoundVerb::selected_request(&original, Seq(0), &fleet.linux.repo);
     fleet.land("cccc002", false);
-    let head = fleet.exclude();
+    let head = fleet.repair();
     fleet.world.git.set_not_ancestor(&head, &commit("cccc002"));
     assert_ne!(verb.run(&fleet.linux, &stale).exit, Exit::Success);
     assert!(fleet.world.work.runs().is_empty());
@@ -283,7 +310,7 @@ fn only_the_shipped_head_may_be_absent_from_staging() {
 
     let fleet = Fleet::new();
     fleet.local().next_target(&fleet.linux).unwrap().unwrap();
-    let head = fleet.exclude();
+    let head = fleet.repair();
     fleet.land("cccc002", false);
     fleet.world.git.set_tip("master", head.clone());
     fleet.world.git.set_not_ancestor(&head, &commit("cccc002"));
@@ -339,7 +366,7 @@ fn an_unreported_ancestor_cannot_ride_a_later_receipt_into_the_cut() {
     fleet
         .world
         .work
-        .add_landing("tk.9", &["eeee009"], &["src/z"]);
+        .add_landing("TK.9", &["eeee009"], &["src/z"]);
     fleet.land("ffff010", false);
     assert!(fleet.local().next_target(&fleet.linux).is_err());
     assert!(fleet.world.git.pushes().is_empty());

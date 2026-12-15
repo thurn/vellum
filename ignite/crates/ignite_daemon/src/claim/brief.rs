@@ -156,7 +156,9 @@ fn working(ticket: &Ticket) -> &'static str {
 
 /// The guide displayed in the brief, including any instructions for a reverted landing.
 fn guide(ticket: &Ticket) -> Option<&'static str> {
-    if ticket.metadata.contains_key("reverted") {
+    if let Some(meta) = ticket.metadata.get("reverted")
+        && meta.get("retained") != Some(&Value::Bool(true))
+    {
         return Some("reverted");
     }
     guide_for_labels(ticket)
@@ -311,7 +313,8 @@ pub fn render(brief: &TicketBrief, tree: &TreeView) -> String {
         rows.push((if i == 0 { "images" } else { "" }, line));
     }
     if let Some(line) = reverted_line(ticket) {
-        rows.push(("reverted", line));
+        let retained = ticket.metadata["reverted"]["retained"] == true;
+        rows.push((if retained { "deferred" } else { "reverted" }, line));
     }
     if let Some(topic) = guide(ticket) {
         rows.push((
@@ -400,6 +403,12 @@ fn reverted_line(ticket: &Ticket) -> Option<String> {
         .and_then(Value::as_array)
         .map(|checks| checks.iter().filter_map(Value::as_str).collect())
         .unwrap_or_default();
+    if reverted["retained"] == true {
+        return Some(format!(
+            "The release train excluded this landing after {} failed. Repair it in place on staging. Do not reapply the commits.",
+            checks.join(", ")
+        ));
+    }
     Some(format!(
         "{} undid your landing: checks failed at the tip ({}); apply your work again with: \
          {restore}",
@@ -610,6 +619,22 @@ mod resolve_tests {
         );
         let line = super::reverted_line(&ticket).unwrap();
         assert!(line.ends_with("git cherry-pick 1111111 2222222"), "{line}");
+    }
+
+    #[test]
+    fn retained_work_is_repaired_without_reapplying_it() {
+        let mut ticket = crate::claim::fakes::ticket("Tq.48", "Counter names", "");
+        ticket.metadata.insert(
+            "reverted".into(),
+            serde_json::json!({
+                "revert":"abcdef0", "range":true, "landed":["1111111"],
+                "checks":["rust:a::b"], "retained":true
+            }),
+        );
+        let line = super::reverted_line(&ticket).unwrap();
+        assert!(line.contains("in place on staging"));
+        assert!(!line.contains("git cherry-pick"));
+        assert_ne!(super::guide(&ticket), Some("reverted"));
     }
 
     #[test]

@@ -21,6 +21,7 @@ mod journal;
 mod progress;
 pub mod repairs;
 mod reporting;
+pub mod restoration;
 pub use journal::{Completion, Intent, effect, intent, observe, unfinished};
 pub use progress::{dispositions, evidence, exclusions, save_disposition, save_evidence};
 pub use reporting::{DeliveryHistory, Shipment, delivery_history, report};
@@ -482,6 +483,11 @@ pub(super) fn invalidate(tx: &Connection, pin: &Pin) -> Result<()> {
         return Err(reject(
             "observe the outstanding push before changing train obligations",
         ));
+    }
+    if record.phase == Phase::Promoting {
+        // No promotion has started. Discard replacement verdicts together
+        // with the superseded obligations and recheck the original failures.
+        tx.execute("DELETE FROM train_dispositions WHERE train=?1 AND json_extract(disposition_json,'$.verified_replacement') IS NOT NULL", [sql_id(pin.train.0)?])?;
     }
     if matches!(record.phase, Phase::Verifying | Phase::Promoting) {
         record.pin.generation += 1;

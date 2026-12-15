@@ -138,6 +138,8 @@ pub(super) fn report(
         if all.iter().all(|e| e.required.is_empty()) {
             return Err(reject("no train obligations were listed"));
         }
+        let (record, _) = train::authorize(tx, lease, now)?;
+        train::restoration::verified(tx, &record, &all)?;
         Phase::Promoting
     };
     train::set_phase(tx, lease, phase, now)

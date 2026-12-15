@@ -22,7 +22,7 @@ crate::tables! {
         train: i64, cause: String, ticket: String, repair_json: String,
     }
     TrainDisposition = "train_dispositions" {
-        train: i64, source: String, excluded: bool, disposition_json: String,
+        train: i64, source: String, excluded: bool, disposition_json: String, replacement: Option<String>,
     }
 
     NightlyStreak = "nightly_streak" {

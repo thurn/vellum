@@ -54,7 +54,10 @@ fn validate(train: &Record, mutation: &Mutation) -> Result<()> {
     let head = &train.pin.head;
     let valid = match mutation.operation {
         Operation::Cut => train.phase == Phase::Preparing && mutation.target == train.cut,
-        Operation::Repair(_) | Operation::RevertTrain(_) | Operation::Exclude(_) => {
+        Operation::Exclude(_) => {
+            train.phase == Phase::Verifying && old == Some(head) && mutation.target != *head
+        }
+        Operation::Repair(_) | Operation::RevertTrain(_) => {
             train.phase == Phase::Repairing && old == Some(head) && mutation.target != *head
         }
         Operation::Promote => {
@@ -98,6 +101,12 @@ pub(super) fn record_intent(
         return Ok(Intent::Existing);
     }
     validate(&train, mutation)?;
+    if matches!(operation, Operation::Exclude(_)) {
+        let plan = super::restoration::plan(tx, id.train)?;
+        if plan.pending_staging || plan.operation().as_ref() != Some(&operation) {
+            return Err(reject("no matching exclusion for this cut"));
+        }
+    }
     if unfinished(tx, id.train)?.is_some() {
         return Err(reject("another train operation needs a remote observation"));
     }
@@ -201,6 +210,9 @@ pub fn observe(
         Operation::RevertTrain(_) | Operation::RevertStaging(_)
     ) {
         super::deferral::finish(tx, &train, &entry.intent)?;
+    }
+    if matches!(operation, Operation::Exclude(_)) {
+        super::restoration::observed(tx, &train, &entry.intent)?;
     }
     match operation {
         Operation::Cut => transition(tx, &mut train, Phase::Verifying)?,

@@ -13,12 +13,15 @@
 
 use std::collections::BTreeMap;
 
-use rusqlite::{Connection, params};
+use ignite_core::ids::TicketId;
+use ignite_core::tipround::shared::train::{BranchDisposition, Disposition, LandingGroup};
+use ignite_store::hub::train;
+use rusqlite::{Connection, Transaction, params};
 use serde_json::{Value, json};
 
 use ignite_core::protocol::hub::Reverted;
 use ignite_core::protocol::tickets::{
-    BatchRequest, EdgeKind, Operation, REVERTED_KEY, Status, TicketFields, TicketType,
+    BatchRequest, EdgeKind, Operation, REVERTED_KEY, Status, Ticket, TicketFields, TicketType,
 };
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::CulpritSearch;
@@ -83,30 +86,18 @@ pub fn file(
     });
     match &existing {
         Some(ticket) => {
-            let id = ticket.id.to_string();
-            let pin =
-                culprit_affinity::for_repair(conn, ticket, Some(ticket), ticket.needs_os, false)?;
-            let mut set_meta = BTreeMap::from([(REVERTED_KEY.to_owned(), meta)]);
-            let (add_labels, remove_labels, unset_meta) =
-                culprit_affinity::update(ticket, pin, &mut set_meta);
-            ops.push(Operation::Reopen { id: id.clone() });
-            ops.push(Operation::Update {
-                id: id.clone(),
-                set: Some(TicketFields {
-                    priority: Some(0),
-                    assignee: Some(None),
-                    ..TicketFields::default()
-                }),
-                add_labels,
-                remove_labels,
-                set_meta,
-                unset_meta,
-            });
-            ops.push(Operation::Comment {
-                id: id.clone(),
-                text: text.clone(),
-            });
-            ops.extend(tell_dependents(conn, &id, report)?);
+            ops = reopen(conn, ticket, meta, text)?;
+            let checks = report
+                .checks
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", ");
+            let message = format!(
+                "{} was reverted because checks failed at the tip ({checks}). Release this ticket with `ignite release`. It is handed out again when {} lands.",
+                ticket.id, ticket.id
+            );
+            ops.extend(tell_dependents(conn, ticket.id.as_str(), &message)?);
         }
         None => ops.push(Operation::Create {
             fields: TicketFields {
@@ -187,7 +178,7 @@ fn details(report: &Reverted, range: bool) -> String {
 /// The operations that tell the session holding each ticket that depends on `reverted` to
 /// release it: a comment, and the `tell` metadata key set to its number, which the dispatcher
 /// of the holding machine delivers (see `ignite tell`).
-fn tell_dependents(conn: &Connection, reverted: &str, report: &Reverted) -> Result<Vec<Operation>> {
+fn tell_dependents(conn: &Connection, reverted: &str, message: &str) -> Result<Vec<Operation>> {
     let mut select = conn.prepare("SELECT src, kind FROM edges WHERE dst = ?1 ORDER BY src")?;
     let sources = select
         .query_map(params![reverted], |row| {
@@ -217,17 +208,7 @@ fn tell_dependents(conn: &Connection, reverted: &str, report: &Reverted) -> Resu
         )?;
         ops.push(Operation::Comment {
             id: src.clone(),
-            text: format!(
-                "{reverted}, which this ticket depends on, was reverted because checks \
-                 failed at the tip ({checks}). Its code is gone from the tip. Release this ticket \
-                 with `ignite release`; it is handed out again when {reverted} lands.",
-                checks = report
-                    .checks
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join(", "),
-            ),
+            text: message.into(),
         });
         ops.push(Operation::Update {
             id: src,
@@ -239,4 +220,163 @@ fn tell_dependents(conn: &Connection, reverted: &str, report: &Reverted) -> Resu
         });
     }
     Ok(ops)
+}
+
+fn reopen(conn: &Connection, ticket: &Ticket, meta: Value, text: String) -> Result<Vec<Operation>> {
+    let mut ops = Vec::new();
+    let id = ticket.id.to_string();
+    let pin = culprit_affinity::for_repair(conn, ticket, Some(ticket), ticket.needs_os, false)?;
+    let mut set_meta = BTreeMap::from([(REVERTED_KEY.to_owned(), meta)]);
+    let (add_labels, remove_labels, unset_meta) =
+        culprit_affinity::update(ticket, pin, &mut set_meta);
+    ops.push(Operation::Reopen { id: id.clone() });
+    ops.push(Operation::Update {
+        id: id.clone(),
+        set: Some(TicketFields {
+            priority: Some(0),
+            assignee: Some(None),
+            ..TicketFields::default()
+        }),
+        add_labels,
+        remove_labels,
+        set_meta,
+        unset_meta,
+    });
+    ops.push(Operation::Comment {
+        id: id.clone(),
+        text,
+    });
+    Ok(ops)
+}
+
+/// Settle each receipt once. A retry sees the staging ticket as its owner
+/// instead of the temporary train repair. Both decisions commit together.
+pub fn handoff(tx: &mut Transaction<'_>, now: Timestamp) -> Result<()> {
+    let Some(record) = train::status(tx)?.active else {
+        return Ok(());
+    };
+    let id = record.pin.train;
+    let owners = train::repairs::owners(tx, id)?;
+    let groups = train::groups(tx, id)?;
+    let decisions = train::dispositions(tx, id)?;
+    for group in &groups {
+        let Some(d) = decisions.iter().find(|d| {
+            d.source == group.receipt
+                && matches!(
+                    d.staging,
+                    BranchDisposition::Retained | BranchDisposition::Removed(_)
+                )
+                && owners.iter().any(|(owner, _)| *owner == d.owner)
+        }) else {
+            continue;
+        };
+        let owner = file_deferred(tx, group, d, now)?;
+        train::restoration::transfer(tx, d, owner)?;
+        super::train_repairs::close(
+            tx,
+            &d.owner,
+            "The train excluded this work. The staging repair now owns it.",
+            now,
+        )?;
+    }
+    Ok(())
+}
+
+fn file_deferred(
+    tx: &mut Transaction<'_>,
+    group: &LandingGroup,
+    d: &Disposition,
+    now: Timestamp,
+) -> Result<TicketId> {
+    let (id, _) = group
+        .tickets
+        .first()
+        .ok_or_else(|| StoreError::Rejected("a deferred group has no ticket".into()))?;
+    let retained = d.staging == BranchDisposition::Retained;
+    let revert = match &d.staging {
+        BranchDisposition::Removed(commit) => commit,
+        _ => match &d.train {
+            BranchDisposition::Removed(commit) => commit,
+            _ => {
+                return Err(StoreError::Rejected(
+                    "the train has not excluded this landing".into(),
+                ));
+            }
+        },
+    };
+    let authors = super::train_repairs::original_authors(tx, group)?;
+    let checks: Vec<_> = d.evidence.iter().map(|k| k.check.to_string()).collect();
+    let meta = json!({
+        "revert":revert, "range":true, "landed":group.commits, "checks":checks,
+        "retained":retained, "group":group, "authors":authors, "decision": d,
+    });
+    let instruction = if retained {
+        "The change remains on staging. Repair it in place.".to_owned()
+    } else {
+        let commits = group
+            .commits
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(" ");
+        format!(
+            "Restore this group on staging with `git cherry-pick {commits}` and fix the failure."
+        )
+    };
+    let text = format!(
+        "Release train {} excluded landing {} after {} failed. {instruction} Run `ignite test {}` before landing.",
+        d.pin.train.0,
+        d.source,
+        checks.join(", "),
+        checks.join(" ")
+    );
+    let ticket = tickets::load(tx, id.as_str())?;
+    let mut ops = if let Some(original) = ticket.filter(|t| {
+        t.status == Status::Closed
+            && t.landed
+                .as_ref()
+                .is_some_and(|w| w.commits.iter().any(|c| group.commits.contains(c)))
+    }) {
+        reopen(tx, &original, meta, text)?
+    } else {
+        // A subsequent claim or landing owns its own transcript and saved work.
+        vec![Operation::Create {
+            fields: TicketFields {
+                title: Some(format!("Repair deferred landing {}", d.source)),
+                status: Some(Status::Open),
+                body: Some(text),
+                ticket_type: Some(TicketType::Bug),
+                priority: Some(0),
+                labels: Some(vec![filing::HUB_LABEL.into(), "tier:high".into()]),
+                metadata: Some(BTreeMap::from([(KEY.to_owned(), meta)])),
+                ..TicketFields::default()
+            },
+            parent: None,
+            deps: Vec::new(),
+            request_key: Some(format!("deferred:{}:{}", d.pin.train.0, d.source)),
+        }]
+    };
+    for (member, _) in &group.tickets {
+        let message = if retained {
+            format!(
+                "The release train excluded {member}. Its code remains on staging while the author repairs it."
+            )
+        } else {
+            format!(
+                "The release train removed {member} from staging. Release this ticket with `ignite release` until the repair lands."
+            )
+        };
+        ops.extend(tell_dependents(tx, member.as_str(), &message)?);
+    }
+    let request = BatchRequest {
+        preconditions: vec![],
+        ops,
+    };
+    let author = filing::UPKEEP;
+    match batch::apply_automatic_in(tx, &request, author.actor, author.machine, now)? {
+        BatchOutcome::Applied(reply) => Ok(reply.results[0].id.clone()),
+        BatchOutcome::Conflict(_) => {
+            Err(StoreError::Rejected("the deferred repair changed".into()))
+        }
+    }
 }

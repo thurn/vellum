@@ -246,6 +246,18 @@ pub(super) fn settle(
     } else if !unproven.is_empty() {
         off_unproven(&ticket, &landed.work, &unproven)
     } else {
+        if let Some(group) = ticket
+            .metadata
+            .get(REVERTED_KEY)
+            .and_then(|v| v.get("group"))
+            && let Some(receipt) = landed.work.commits.last()
+        {
+            let group: ignite_core::tipround::shared::train::LandingGroup =
+                serde_json::from_value(group.clone())
+                    .map_err(|e| super::failure(409, &e.to_string()))?;
+            ignite_store::hub::train::restoration::landed(tx, &ticket.id, &group.receipt, receipt)
+                .map_err(|e| store_failure(&e))?;
+        }
         super::close_after_landing(tx, landed, now, fix)?;
         findings::close_ticket(tx, id, now).map_err(|e| store_failure(&e))?;
         return Ok(());

@@ -443,3 +443,87 @@ fn train_infrastructure_retries_keep_an_owner_and_start_no_repair_window() {
         None
     );
 }
+
+#[test]
+fn a_staging_handoff_saves_the_original_author_and_notifies_a_dependent_once() {
+    use crate::upkeep::reverted;
+    use ignite_core::tipround::shared::train::{BranchDisposition, Disposition};
+
+    let now = start().now();
+    let (mut conn, train, original) = setup(now);
+    register(&conn, "m-1", now);
+    let dependent = apply(
+        &mut conn,
+        vec![create(
+            "Consumer",
+            TicketType::Task,
+            None,
+            &[original.as_str()],
+        )],
+        now,
+    )
+    .remove(0);
+    let (status, brief) = post(
+        &mut conn,
+        "/claims",
+        &claim(&dependent, "local_consumer"),
+        now,
+    );
+    assert_eq!(status, 200, "{brief}");
+    let (verifier, keys) = verdicts(&mut conn, &train.pin, &["unit:one"], false, now);
+    let owner = attribute(&mut conn, &verifier, &keys[0], &original, now);
+    write(&mut conn, |tx| {
+        let decision = Disposition {
+            pin: train.pin.clone(),
+            source: sha("bbbb"),
+            train: BranchDisposition::Removed(sha("cccc")),
+            staging: BranchDisposition::Removed(sha("dddd")),
+            owner: owner.parse().unwrap(),
+            evidence: keys,
+            verified_replacement: None,
+        };
+        let op = TrainOperation::Exclude(decision.source.clone());
+        train::save_disposition(tx, &lease(tx, &train.pin, &op, now)?, &decision, true, now)
+    });
+    for _ in 0..2 {
+        let mut tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .unwrap();
+        reverted::handoff(&mut tx, now).unwrap();
+        tx.commit().unwrap();
+    }
+    assert_eq!(ticket(&conn, &owner).status, Status::Closed);
+    assert_eq!(ticket(&conn, &dependent).metadata["tell"], 1);
+    assert_eq!(tickets::comments(&conn, &dependent).unwrap().len(), 1);
+    let (status, brief) = post(
+        &mut conn,
+        "/claims",
+        &claim(original.as_str(), "local_repair"),
+        now,
+    );
+    assert_eq!(status, 200, "{brief}");
+    assert!(brief.get("repair_target").is_none());
+    let saved = &brief["ticket"]["metadata"]["reverted"];
+    assert_eq!(saved["authors"][original.as_str()], "original-worker");
+    assert_eq!(saved["group"]["tickets"][0][1], "acceptance");
+    assert_eq!(saved["landed"], json!(["bbbb"]));
+    let landing = json!({"ticket": original, "machine": "m-1", "session": "local_repair",
+        "work": {"commits":["eeee"], "files":["src/a.rs"], "note":"Repaired"},
+        "pressure":{"build_slots":6, "build_slots_free":6, "recovery_seconds":0,
+        "queue_seconds":0,"outputs":[],"free_trees":[],"leased":{}}});
+    let (status, reply) = post(&mut conn, "/landed", &landing, now);
+    assert_eq!(status, 200, "{reply}");
+    assert_eq!(train::exclusions(&conn).unwrap()[0].owner, original);
+    let receipt: String = conn
+        .query_row(
+            "SELECT replacement FROM train_dispositions WHERE source='bbbb'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(receipt, "eeee");
+    assert_eq!(
+        train::groups(&conn, train.pin.train).unwrap()[0].commits,
+        [sha("bbbb")]
+    );
+}

@@ -212,15 +212,36 @@ fn a_restarted_hub_keeps_one_cut_and_rejects_a_stale_pass() {
     assert_ne!(attribution.serial, other.serial);
     let wrong_phase = report(&conn, &attribution, Os::Macos, false);
     assert!(send(&mut conn, &mac(), wrong_phase, later).is_err());
-    let exclusion = intent(
-        &mut conn,
-        &pin,
-        Operation::Exclude(sha("bbbb")),
-        Some("bbbb"),
-        "dddd",
-        later,
-    );
-    let next = send(&mut conn, &linux(), observe(&exclusion), later)
+    // The repair worker has recorded a push. A verifier can observe it
+    // after restart, but only the worker could have authorized the write.
+    let repair = {
+        let tx = conn
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .unwrap();
+        let operation = Operation::Repair(pin.head.clone());
+        let lease = train::claim(
+            &tx,
+            &pin,
+            &operation,
+            &linux(),
+            later,
+            later.plus_seconds(90.),
+        )
+        .unwrap();
+        let mutation = Mutation {
+            lease,
+            operation,
+            expected_ref: Some(pin.head.clone()),
+            target: sha("dddd"),
+        };
+        assert_eq!(
+            train::intent(&tx, &mutation, later).unwrap(),
+            train::Intent::New
+        );
+        tx.commit().unwrap();
+        mutation
+    };
+    let next = send(&mut conn, &linux(), observe(&repair), later)
         .unwrap()
         .status
         .active

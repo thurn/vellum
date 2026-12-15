@@ -107,6 +107,16 @@ impl TipVerifier {
         paths: &[String],
         failing: &CheckName,
     ) -> Result<(), PreflightFailure> {
+        self.undo_preflight(ctx, revert, paths, Some(failing))
+    }
+
+    pub(super) fn undo_preflight(
+        &self,
+        ctx: &Context,
+        revert: &Commit,
+        paths: &[String],
+        already_passed: Option<&CheckName>,
+    ) -> Result<(), PreflightFailure> {
         if ctx.config.revert_first() || ctx.config.effective_train().is_some() {
             self.foreign_builds(ctx, revert, paths)?;
         }
@@ -114,7 +124,9 @@ impl TipVerifier {
             .round_builds
             .iter()
             .filter(|check| {
-                check.runnable && check.check != *failing && touches(paths, &check.inputs)
+                check.runnable
+                    && Some(&check.check) != already_passed
+                    && touches(paths, &check.inputs)
             })
             .map(|check| check.check.clone())
             .collect();
@@ -123,7 +135,7 @@ impl TipVerifier {
         self.check_revert(ctx, revert, &builds)?;
         let mut names = Vec::new();
         for name in &ctx.config.revert.preflight_checks {
-            if name == failing || builds.contains(name) || names.contains(name) {
+            if Some(name) == already_passed || builds.contains(name) || names.contains(name) {
                 continue;
             }
             let mut listed = self

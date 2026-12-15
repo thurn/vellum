@@ -628,6 +628,12 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: include_str!("train_repairs.sql"),
         code: None,
     },
+    Migration {
+        version: 109,
+        // Only a landing under the deferred repair can nominate a replacement.
+        sql: "ALTER TABLE train_dispositions ADD COLUMN replacement TEXT;",
+        code: None,
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a

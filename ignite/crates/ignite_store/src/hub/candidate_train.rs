@@ -5,7 +5,8 @@ use ignite_core::config::Os;
 use ignite_core::ids::MachineId;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
-    Action, EffectId, Operation, Phase, Record, Response, Rollback, Status, VERSION,
+    Action, BranchDisposition, EffectId, Operation, Phase, Record, Response, Rollback, Status,
+    VERSION,
 };
 use ignite_core::tipround::shared::{Command, Policy, Reply};
 use rusqlite::{Connection, Transaction, params};
@@ -105,6 +106,7 @@ fn writer(
         Action::Claim { .. } | Action::Diverged { .. } | Action::Append(_) => None,
         Action::Intent(mutation) | Action::Defer { mutation, .. } => Some(&mutation.lease),
         Action::BrokenBuild { lease, .. }
+        | Action::ExclusionBlocked { lease, .. }
         | Action::Retain { lease, .. }
         | Action::Renew(lease)
         | Action::Batch { lease, .. }
@@ -126,11 +128,10 @@ fn verifier(platform: Option<Os>) -> Result<Os> {
 fn claimable(record: &Record, operation: &Operation) -> bool {
     match operation {
         Operation::Cut => record.phase == Phase::Preparing,
-        Operation::Verify(_) => record.phase == Phase::Verifying,
-        Operation::Attribute(_) => record.phase == Phase::Repairing,
+        Operation::Verify(_) | Operation::Exclude(_) => record.phase == Phase::Verifying,
         Operation::Promote => record.phase == Phase::Promoting,
         Operation::Reconcile => record.phase == Phase::Reconciling,
-        Operation::Repair(_) | Operation::RevertTrain(_) | Operation::Exclude(_) => {
+        Operation::Attribute(_) | Operation::Repair(_) | Operation::RevertTrain(_) => {
             record.phase == Phase::Repairing
         }
         Operation::Propagate(_) | Operation::RevertStaging(_) => matches!(
@@ -198,6 +199,8 @@ fn response_for(policy: &Policy) -> Response {
         lease: None,
         effect: None,
         groups: Vec::new(),
+        exclusions: Vec::new(),
+        rechecks: Vec::new(),
         dispositions: Vec::new(),
         evidence: Vec::new(),
     }
@@ -291,6 +294,11 @@ pub(super) fn apply(
             && record.phase == Phase::Verifying
             && remote.as_ref() == Some(&record.pin.head)
             && platform.is_some_and(|os| !state.status.completed.contains(&os))
+            && response.effect.is_none()
+            && !response.dispositions.iter().any(|d| {
+                matches!(d.train, BranchDisposition::Removed(_))
+                    && d.staging == BranchDisposition::Pending
+            })
         {
             reply.selected = Some(record.pin.head.clone());
         }
@@ -349,6 +357,20 @@ fn execute(
         Action::Append(request) => train::repairs::append(tx, machine, request, response, now)?,
         Action::Claim { pin, operation } => {
             require_claim(tx, record, operation)?;
+            if matches!(operation, Operation::Verify(_) | Operation::Exclude(_)) {
+                let plan = train::restoration::plan(tx, pin.train)?;
+                if matches!(operation, Operation::Verify(_)) {
+                    if !plan.ready() {
+                        return Err(reject("resolve the train exclusions before verification"));
+                    }
+                    response.rechecks = plan.rechecks();
+                } else {
+                    if plan.pending_staging || plan.operation().as_ref() != Some(operation) {
+                        return Err(reject("this exclusion is not pending"));
+                    }
+                    response.exclusions = plan.undo;
+                }
+            }
             let lease = train::claim(tx, pin, operation, machine, now, expiry)?;
             if let Operation::Verify(os) = operation {
                 if state.status.completed.contains(os) {
@@ -434,6 +456,16 @@ fn journal(
             )?;
             response.effect = train::effect(tx, &mutation.id())?;
         }
+        Action::ExclusionBlocked { lease, reason } => {
+            let (_, op) = train::authorize(tx, lease, now)?;
+            if !matches!(op, Operation::Exclude(_))
+                || train::unfinished(tx, record.pin.train)?.is_some()
+            {
+                return Err(reject("only an unpushed exclusion can be blocked"));
+            }
+            train::set_blocked(tx, lease, Some(reason.clone()), now)?;
+            train::release(tx, lease, now)?;
+        }
         Action::Retain { lease, rejected_at } => {
             train::deferral::retain(tx, lease, rejected_at.as_ref(), now)?;
         }
@@ -487,17 +519,33 @@ fn journal(
         }
         Action::Disposition { lease, disposition } => {
             let (_, operation) = train::authorize(tx, lease, now)?;
-            train::save_disposition(
-                tx,
-                lease,
-                disposition,
-                matches!(operation, Operation::Exclude(_)),
-                now,
-            )?;
+            if disposition.verified_replacement.is_some()
+                || matches!(
+                    operation,
+                    Operation::Exclude(_) | Operation::RevertStaging(_) | Operation::RevertTrain(_)
+                )
+                || train::exclusions(tx)?
+                    .iter()
+                    .any(|d| d.source == disposition.source)
+            {
+                return Err(reject("only a verified train can settle an exclusion"));
+            }
+            train::save_disposition(tx, lease, disposition, false, now)?;
         }
         _ => return Err(reject("expected a train journal action")),
     }
     Ok(())
+}
+
+pub(super) fn settles_staging(command: &Command) -> bool {
+    let Command::Train(request) = command else {
+        return false;
+    };
+    match &request.action {
+        Action::Retain { .. } => true,
+        Action::Observed { effect, .. } => matches!(effect.operation, Operation::RevertStaging(_)),
+        _ => false,
+    }
 }
 
 #[cfg(test)]

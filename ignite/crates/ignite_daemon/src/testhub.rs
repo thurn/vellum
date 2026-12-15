@@ -173,11 +173,12 @@ impl Hub for SpyHub {
             log.lock().unwrap().push(command.clone());
         }
         if let Some(writer) = &self.candidate_writer {
-            return ignite_store::hub::candidate_round::apply_by(
+            return ignite_store::hub::candidate_round::apply_with_handoff(
                 &mut store.lock().unwrap(),
                 writer,
                 command,
                 self.now(),
+                ignite_hub::upkeep::reverted::handoff,
             )
             .map_err(|e| Error::Conflict(e.to_string()));
         }

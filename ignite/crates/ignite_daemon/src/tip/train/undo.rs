@@ -69,8 +69,38 @@ impl TipVerifier {
         ctx.git.fetch_commit(&pin.head)?;
         let history = self.work.candidate_history(ctx, &master, &record.cut)?;
         work::check_cut(ctx, &response, &master, &history)?;
-        let groups = self.cut_landings(ctx, record, &response)?;
         let claim = Claim(Mutex::new(lease));
+        if let Operation::Exclude(source) = op {
+            return claim.renewing(ctx, self.renew_every, || {
+                let target = match self.exclude(ctx, record, &response, source) {
+                    Ok(target) => target,
+                    Err(error) => {
+                        claim.with_lease(ctx, |lease| {
+                            send(
+                                ctx,
+                                Action::ExclusionBlocked {
+                                    lease,
+                                    reason: format!(
+                                        "Could not exclude {source} from the train. {error}"
+                                    ),
+                                },
+                            )
+                        })?;
+                        return Err(error);
+                    }
+                };
+                claim.with_lease(ctx, |lease| {
+                    let mutation = Mutation {
+                        lease,
+                        operation: op.clone(),
+                        expected_ref: Some(pin.head.clone()),
+                        target,
+                    };
+                    self.push_undo(ctx, record, &mutation, Action::Intent(mutation.clone()))
+                })
+            });
+        }
+        let groups = self.cut_landings(ctx, record, &response)?;
         claim.renewing(ctx, self.renew_every, || match op {
             Operation::Attribute(os) => {
                 let failed = response
@@ -85,6 +115,68 @@ impl TipVerifier {
             }
             _ => Err(Error::Conflict("no train revert to recover".into())),
         })
+    }
+
+    /// The prior train's receipts can already be ancestors of master.
+    /// Read the exact saved commits instead of searching this cut for them.
+    fn exclude(
+        &mut self,
+        ctx: &Context,
+        record: &Record,
+        response: &Response,
+        source: &Commit,
+    ) -> Result<Commit> {
+        let base = &record.pin.head;
+        if response.exclusions.first().map(|g| &g.receipt) != Some(source) {
+            return Err(Error::Conflict("missing original exclusion group".into()));
+        }
+        let mut undone = Vec::new();
+        let mut commits = Vec::new();
+        for group in &response.exclusions {
+            if group.commits.last() != Some(&group.receipt) || group.tickets.is_empty() {
+                return Err(Error::Conflict("incomplete deferred landing".into()));
+            }
+            let mut paths = Vec::new();
+            for commit in &group.commits {
+                if !ctx.git.is_ancestor(commit, base)? || commits.contains(commit) {
+                    return Err(Error::Conflict(format!("invalid deferred commit {commit}")));
+                }
+                paths.extend(ctx.git.commit_paths(commit)?);
+                commits.push(commit.clone());
+            }
+            undone.push(TipLanding {
+                ticket: Some(group.tickets[0].0.clone()),
+                commits: group.commits.clone(),
+                paths,
+                gated_base: None,
+            });
+        }
+        Self::safe_history(ctx, &undone).map_err(Error::Conflict)?;
+        let message = format!(
+            "{}deferred work from the release train\n\nThe original commits are {}.",
+            revert::REVERT_PREFIX,
+            commits
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        let RevertOutcome::Clean { commit } =
+            ctx.git.revert(&ctx.repo, base, &commits, &message)?
+        else {
+            return Err(Error::Conflict(
+                "the exclusion conflicts with later work".into(),
+            ));
+        };
+        if commit == *base {
+            return Err(Error::Conflict("no exclusion commit was produced".into()));
+        }
+        let listing = self.candidate_checks(ctx, &commit, ListingPhase::All)?;
+        self.record_preflight(ctx, &listing);
+        let paths: Vec<_> = undone.into_iter().flat_map(|l| l.paths).collect();
+        self.undo_preflight(ctx, &commit, &paths, None)
+            .map_err(|e| Error::Conflict(format!("exclusion preflight failed: {e:?}")))?;
+        Ok(commit)
     }
 
     /// Git groups a run of commits by ticket. A single receipt can include
@@ -498,7 +590,7 @@ impl TipVerifier {
 
 fn destination<'a>(ctx: &'a Context, op: &Operation) -> Result<&'a str> {
     match op {
-        Operation::RevertTrain(_) => reference(ctx),
+        Operation::RevertTrain(_) | Operation::Exclude(_) => reference(ctx),
         Operation::RevertStaging(_) => Ok(&ctx.config.repository.staging),
         _ => Err(Error::Invalid("not a train revert".into())),
     }

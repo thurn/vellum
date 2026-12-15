@@ -249,6 +249,7 @@ impl TipVerifier {
                 Ok(Some(Attempt {
                     base: base.clone(),
                     progress: Some(evidence),
+                    rechecks: response.rechecks,
                     claim: Arc::new(Claim(Mutex::new(lease))),
                 }))
             }
@@ -341,10 +342,25 @@ fn prepare(ctx: &Context, pin: &Pin) -> Result<Commit> {
 pub(super) struct Attempt {
     base: Commit,
     progress: Option<Evidence>,
+    rechecks: Vec<ignite_core::protocol::hub::ResultKey>,
     claim: Arc<Claim>,
 }
 
 impl Attempt {
+    /// A repair can change the input hash. Rerun the same check on the
+    /// original platform even if the new inputs have a cached pass.
+    fn require_rechecks(&self, checks: &mut [TipCheck]) {
+        for check in checks {
+            if self
+                .rechecks
+                .iter()
+                .any(|k| k.check == check.check && k.platform == check.key.platform)
+            {
+                check.reuse = false;
+            }
+        }
+    }
+
     pub(super) fn check_base(&self, master: &Commit) -> Result<()> {
         if master != &self.base {
             return Err(Error::Conflict("master moved outside the train".into()));
@@ -489,6 +505,10 @@ impl TipVerifier {
         require_running()?;
         listing.train_platform(ctx, evidence.platform);
         let repairs = listing.require_repairs(ctx, tip, self)?;
+        self.train
+            .as_ref()
+            .expect("claimed train")
+            .require_rechecks(&mut listing.checks);
         self.record_preflight(ctx, &listing);
         self.record_listing(&listing);
         let Required {

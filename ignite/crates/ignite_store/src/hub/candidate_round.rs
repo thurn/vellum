@@ -451,12 +451,25 @@ pub fn apply_by(
     command: &Command,
     now: Timestamp,
 ) -> Result<Reply> {
-    execute(conn, Some(machine), command, now)
+    execute(conn, Some(machine), command, now, None)
+}
+
+/// Ticket ownership changes commit with the definitive staging decision.
+pub type Handoff = fn(&mut rusqlite::Transaction<'_>, Timestamp) -> Result<()>;
+
+pub fn apply_with_handoff(
+    conn: &mut Connection,
+    machine: &MachineId,
+    command: &Command,
+    now: Timestamp,
+    handoff: Handoff,
+) -> Result<Reply> {
+    execute(conn, Some(machine), command, now, Some(handoff))
 }
 
 /// Simulations use a private database without a fleet registration.
 pub fn apply(conn: &mut Connection, command: &Command, now: Timestamp) -> Result<Reply> {
-    execute(conn, None, command, now)
+    execute(conn, None, command, now, None)
 }
 
 fn execute(
@@ -464,6 +477,7 @@ fn execute(
     machine: Option<&MachineId>,
     command: &Command,
     now: Timestamp,
+    handoff: Option<Handoff>,
 ) -> Result<Reply> {
     if matches!(command, Command::Recovery) {
         let failed_tip = super::tips::latest_failed_tip(conn)?;
@@ -485,6 +499,11 @@ fn execute(
     let prior = meta::get::<State>(&tx, KEY)?.unwrap_or_default();
     if policy.train.is_some() || matches!(command, Command::Train(_)) {
         let reply = trains::apply(&mut tx, machine, command, policy, prior, now)?;
+        if trains::settles_staging(command) {
+            let assign = handoff
+                .ok_or_else(|| StoreError::Rejected("missing staging repair handler".into()))?;
+            assign(&mut tx, now)?;
+        }
         tx.commit()?;
         return Ok(reply);
     }

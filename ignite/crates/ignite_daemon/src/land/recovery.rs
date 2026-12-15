@@ -13,7 +13,7 @@ use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::{Outcome, client::Exit, tickets::REVERTED_KEY};
 
 pub(super) fn checked_repairs(ctx: &Context, ticket: &TicketId) -> Result<Vec<CheckName>, Stop> {
-    if ctx.config.revert_first() {
+    if ctx.config.revert_first() || ctx.config.effective_train().is_some() {
         Ok(repairs(ctx, ticket)?.1)
     } else {
         Ok(Vec::new())
@@ -23,13 +23,15 @@ pub(super) fn checked_repairs(ctx: &Context, ticket: &TicketId) -> Result<Vec<Ch
 pub(super) fn repairs(ctx: &Context, ticket: &TicketId) -> Result<(bool, Vec<CheckName>), Stop> {
     let detail = match ctx.hub.ticket(ticket) {
         Ok(d) => d,
-        Err(e) if ctx.config.revert_first() => return Err(Box::new(error_reply(&e))),
+        Err(e) if ctx.config.revert_first() || ctx.config.effective_train().is_some() => {
+            return Err(Box::new(error_reply(&e)));
+        }
         Err(_) => return Ok((false, Vec::new())),
     };
     let Some(reverted) = detail.ticket.metadata.get(REVERTED_KEY) else {
         return Ok((false, Vec::new()));
     };
-    if !ctx.config.revert_first() {
+    if !ctx.config.revert_first() && ctx.config.effective_train().is_none() {
         return Ok((true, Vec::new()));
     }
     let checks = reverted

@@ -16,7 +16,7 @@ impl Fleet {
                 "INSERT INTO tickets(id,title,status,created_at,created_by,updated_at,version,landed_at,landed,acceptance_id)
                  VALUES (?1,'test','closed',?2,'agent',?2,1,?2,?3,?1)",
                 rusqlite::params![landing.ticket.as_ref().unwrap().as_str(), NOW.to_string(),
-                    serde_json::json!({"commits":landing.commits}).to_string()]
+                    serde_json::json!({"commits":landing.commits,"files":[],"note":""}).to_string()]
             ).unwrap();
         }
     }
@@ -95,7 +95,7 @@ fn a_broken_build_defers_immediately_and_staging_conflict_does_not_hold_reverifi
     );
     let groups = journal::groups(&fleet.db.lock().unwrap(), before.pin.train).unwrap();
     assert_eq!(groups[0].commits, [commit(CUT)]);
-    assert_eq!(groups[0].tickets, [(ticket("tk.1"), Some("tk.1".into()))]);
+    assert_eq!(groups[0].tickets, [(ticket("TK.1"), Some("TK.1".into()))]);
     let mut fixed = check("a", 'f');
     fixed.kind = TipCheckKind::Build;
     fleet.world.work.set_checks(&after.pin.head, vec![fixed]);
@@ -160,7 +160,7 @@ fn a_conflict_adds_only_the_dependent_group_that_restores_the_build() {
     fleet
         .world
         .work
-        .add_landing("tk.3", &[tip.as_str()], &["src/c"]);
+        .add_landing("TK.3", &[tip.as_str()], &["src/c"]);
     fleet.world.land(&tip);
     candidate_round::accept(&fleet.db.lock().unwrap(), &tip, NOW, false).unwrap();
     fleet
@@ -260,4 +260,250 @@ fn a_rejected_staging_push_does_not_leave_an_open_intent() {
     );
     assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(CUT));
     assert_eq!(fleet.active().pin.head, commit(UNDO));
+}
+
+impl Fleet {
+    /// Complete the two journal effects after both canonical hosts approve.
+    /// The scripted staging range then starts after this shipment.
+    fn ship(&self) {
+        let record = self.active();
+        assert_eq!(record.phase, Phase::Promoting);
+        let head = &record.pin.head;
+        let now = self.linux.clock.now();
+        let mut db = self.db.lock().unwrap();
+        let tx = db.transaction().unwrap();
+        for (op, base) in [
+            (Operation::Promote, record.expected_master),
+            (Operation::Reconcile, self.world.git.tip("staging").unwrap()),
+        ] {
+            let lease = journal::claim(
+                &tx,
+                &record.pin,
+                &op,
+                &self.linux.machine,
+                now,
+                now.plus_seconds(90.),
+            )
+            .unwrap();
+            let mutation = Mutation {
+                lease,
+                operation: op,
+                expected_ref: Some(base),
+                target: head.clone(),
+            };
+            assert_eq!(
+                journal::intent(&tx, &mutation, now).unwrap(),
+                journal::Intent::New
+            );
+            assert_eq!(
+                journal::observe(&tx, &mutation.lease, &mutation.id(), Some(head), now).unwrap(),
+                journal::Completion::Finalized
+            );
+        }
+        tx.commit().unwrap();
+        self.world.git.set_tip("master", head.clone());
+        self.world
+            .work
+            .landings
+            .lock()
+            .unwrap()
+            .retain(|g| g.last() == Some(&commit(STAGED)));
+    }
+
+    fn later_cut(&self, sha: &str, replacement: bool) {
+        let at = self.linux.clock.now().plus_seconds(1.);
+        let receipt = commit(sha);
+        let mut db = self.db.lock().unwrap();
+        let tx = db.transaction().unwrap();
+        let owner = if replacement { "TK.1" } else { "TK.2" };
+        if replacement {
+            journal::restoration::landed(&tx, &ticket(owner), &commit(CUT), &receipt).unwrap();
+            tx.execute(
+                "UPDATE tickets SET landed=?1,landed_at=?2,status='closed' WHERE id=?3",
+                rusqlite::params![
+                    serde_json::json!({"commits":[receipt],"files":[],"note":""}).to_string(),
+                    at.to_string(),
+                    owner
+                ],
+            )
+            .unwrap();
+        }
+        candidate_round::accept(&tx, &receipt, at, replacement).unwrap();
+        tx.commit().unwrap();
+        self.world.work.add_landing(owner, &[sha], &["src/a"]);
+        self.world.land(&receipt);
+        self.world.clock.advance(6. * 3600.);
+    }
+
+    fn defer_and_ship(&self, retained: bool) {
+        let tip = commit(CUT);
+        self.broken(&tip);
+        self.clean(UNDO);
+        assert_eq!(self.recover(), TipOutcome::Recovered);
+        if retained {
+            self.world.git.script_revert(RevertOutcome::Conflict {
+                files: vec!["src/a".into()],
+            });
+        } else {
+            self.clean(STAGED);
+        }
+        assert_eq!(self.recover(), TipOutcome::Recovered);
+        if !retained {
+            self.world.work.add_landing("undo", &[STAGED], &["src/a"]);
+        }
+        let decision = self.decisions().remove(0);
+        assert_eq!(decision.owner, ticket("TK.1"));
+        assert_eq!(decision.staging == BranchDisposition::Retained, retained);
+        {
+            let mut db = self.db.lock().unwrap();
+            let ticket = ignite_store::hub::tickets::load(&db, "TK.1")
+                .unwrap()
+                .unwrap();
+            assert_eq!(ticket.priority, 0);
+            assert_eq!(ticket.status, ignite_core::protocol::tickets::Status::Open);
+            let saved = &ticket.metadata["reverted"];
+            assert_eq!(saved["group"]["commits"], serde_json::json!([CUT]));
+            assert_eq!(saved["group"]["tickets"][0][1], "TK.1");
+            assert_eq!(saved["retained"], retained);
+            let mut tx = db.transaction().unwrap();
+            ignite_hub::upkeep::reverted::handoff(&mut tx, NOW).unwrap();
+            tx.commit().unwrap();
+            assert_eq!(
+                ignite_store::hub::tickets::load(&db, "TK.1")
+                    .unwrap()
+                    .unwrap(),
+                ticket
+            );
+            let open: i64 = db
+                .query_row(
+                    "SELECT count(*) FROM tickets WHERE status='open' AND priority=0",
+                    [],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            assert_eq!(open, 1);
+        }
+        self.world.git.set_commit_paths(&tip, &["src/a"]);
+        let head = commit(UNDO);
+        self.world.work.set_checks(&head, vec![check("a", 'b')]);
+        assert_eq!(self.recover(), TipOutcome::TrainChecked);
+        self.peer().verify(&self.windows, &head).unwrap();
+        self.ship();
+    }
+}
+
+#[test]
+fn a_retained_landing_stays_out_twice_then_returns_once_after_the_full_repair_verdict() {
+    let fleet = Fleet::new();
+    fleet.defer_and_ship(true);
+    fleet.later_cut("cccc002", false);
+    let second = commit("dddd003");
+    fleet.clean(second.as_str());
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    assert_eq!(fleet.active().pin.head, second);
+    assert_eq!(
+        fleet.decisions()[0].train,
+        BranchDisposition::Removed(second.clone())
+    );
+    assert_eq!(fleet.world.git.tip("staging").unwrap(), commit("cccc002"));
+    fleet.world.work.set_checks(&second, vec![check("a", 'c')]);
+    assert_eq!(fleet.recover(), TipOutcome::TrainChecked);
+    fleet.peer().verify(&fleet.windows, &second).unwrap();
+    fleet.ship();
+
+    let replacement = commit("aaaa007");
+    fleet.later_cut(replacement.as_str(), true);
+    let original = check("a", 'd');
+    fleet.world.store(&original.key, Outcome::Pass, "m-1");
+    fleet
+        .world
+        .work
+        .set_checks(&replacement, vec![original.clone(), check("other", 'e')]);
+    assert_eq!(fleet.recover(), TipOutcome::TrainChecked);
+    assert!(
+        fleet
+            .world
+            .work
+            .runs()
+            .iter()
+            .any(|(_, sha, checks, fresh)| *fresh
+                && *sha == replacement
+                && checks.contains(&original.check))
+    );
+    assert_eq!(
+        journal::exclusions(&fleet.db.lock().unwrap())
+            .unwrap()
+            .len(),
+        1
+    );
+    fleet.peer().verify(&fleet.windows, &replacement).unwrap();
+    assert_eq!(
+        fleet.decisions()[0].verified_replacement.as_ref(),
+        Some(&replacement)
+    );
+    fleet.ship();
+    let db = fleet.db.lock().unwrap();
+    assert!(journal::exclusions(&db).unwrap().is_empty());
+    let history = journal::delivery_history(&db).unwrap();
+    assert_eq!(
+        history
+            .shipments
+            .iter()
+            .map(|s| s.decisions[0].excluded)
+            .collect::<Vec<_>>(),
+        [true, true, false]
+    );
+    assert_eq!(
+        history.groups.values().next().unwrap().1[0].commits,
+        [commit(CUT)]
+    );
+}
+
+#[test]
+fn a_conflicting_exclusion_keeps_both_hosts_from_verifying_the_cut() {
+    let fleet = Fleet::new();
+    fleet.defer_and_ship(true);
+    fleet.later_cut("cccc002", false);
+    fleet.world.git.script_revert(RevertOutcome::Conflict {
+        files: vec!["src/a".into()],
+    });
+    assert!(fleet.local().round(&fleet.linux, 0).is_err());
+    let record = fleet.active();
+    assert!(record.blocked.unwrap().contains(CUT));
+    assert_eq!(record.pin.head, commit("cccc002"));
+    assert!(
+        train::send(
+            &fleet.windows,
+            Action::Claim {
+                pin: record.pin.clone(),
+                operation: Operation::Verify(Os::Windows)
+            }
+        )
+        .is_err()
+    );
+    assert!(
+        journal::evidence(&fleet.db.lock().unwrap(), &record.pin)
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(fleet.world.master(), commit(UNDO));
+}
+
+#[test]
+fn a_removed_landing_needs_its_original_check_even_if_the_rest_pass() {
+    let fleet = Fleet::new();
+    fleet.defer_and_ship(false);
+    fleet.later_cut("cccc002", true);
+    let receipt = commit("cccc002");
+    fleet
+        .world
+        .work
+        .set_checks(&receipt, vec![check("other", 'e')]);
+    assert_eq!(fleet.recover(), TipOutcome::TrainChecked);
+    assert!(fleet.peer().verify(&fleet.windows, &receipt).is_err());
+    assert_eq!(fleet.active().phase, Phase::Verifying);
+    let db = fleet.db.lock().unwrap();
+    let left = journal::exclusions(&db).unwrap();
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0].staging, BranchDisposition::Removed(commit(STAGED)));
 }

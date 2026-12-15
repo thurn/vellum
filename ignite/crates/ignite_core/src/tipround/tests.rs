@@ -667,6 +667,8 @@ fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
                 tickets: vec![("T1".parse().unwrap(), Some("work".into()))],
                 dependents: vec![],
             }],
+            exclusions: vec![],
+            rechecks: vec![],
             dispositions: vec![],
             evidence: vec![],
         })),

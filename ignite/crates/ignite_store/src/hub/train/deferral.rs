@@ -37,7 +37,9 @@ pub(crate) fn next(
     let pin = &record.pin;
     if let Some(effect) = unfinished(conn, pin.train)? {
         return Ok(match effect.intent.operation {
-            op @ (Operation::RevertTrain(_) | Operation::RevertStaging(_)) => Some(op),
+            op @ (Operation::RevertTrain(_)
+            | Operation::RevertStaging(_)
+            | Operation::Exclude(_)) => Some(op),
             _ => None,
         });
     }
@@ -65,6 +67,10 @@ pub(crate) fn next(
                     .ok_or_else(|| reject("the deferred group lost its owner"))?;
                 return Ok(Some(Operation::RevertStaging(source)));
             }
+        }
+        let plan = super::restoration::plan(conn, pin.train)?;
+        if !plan.pending_staging {
+            return Ok(plan.operation());
         }
     }
     if record.phase == Phase::Repairing {
