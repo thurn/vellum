@@ -83,6 +83,8 @@ mod program;
 #[path = "cloud_launch_tests.rs"]
 mod tests;
 
+#[cfg(test)]
+use codex::completed_before_claim_reason;
 pub use codex::{CodexCloud, CodexStatus, CodexTurn, PendingCodex, SubmitError};
 pub use program::{ProgramCli, ProgramCodex};
 
@@ -146,6 +148,21 @@ pub struct Followed {
     /// so a running turn's window has a fixed start rather than one that moves with each read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub running_seen_at: Option<Timestamp>,
+    /// Whether this session has been seen claimed at the hub. Ensures a session clears pre-claim
+    /// backoff only once on claim, and is not counted as an unclaimed half-open probe afterward.
+    #[serde(default)]
+    pub claimed: bool,
+}
+
+impl Followed {
+    /// The cloud provider name (`"claude"` or `"codex"`) of this session.
+    pub(super) fn provider(&self) -> &'static str {
+        if self.session.is_codex_thread() {
+            CloudProvider::Codex.as_str()
+        } else {
+            PROVIDER
+        }
+    }
 }
 
 /// What `cloud-launches.json` holds.
@@ -161,6 +178,9 @@ struct State {
     /// Launch failure cooldowns, by cloud provider name.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     provider_backoff: BTreeMap<String, backoff::ProviderBackoff>,
+    /// Consecutive pre-claim failure cooldown and circuit-breaker state, by cloud provider name.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    preclaim_backoff: BTreeMap<String, backoff::PreclaimBackoff>,
 }
 
 /// The launcher of the machine it runs on.
@@ -289,9 +309,12 @@ impl CloudLauncher {
                     }
                 }
                 NextReply::Nothing(reason) => {
-                    return Ok(Some(
-                        reason.unwrap_or_else(|| "the hub gave no reason".to_owned()),
-                    ));
+                    let base = reason.unwrap_or_else(|| "the hub gave no reason".to_owned());
+                    let note = match self.active_backoff_summary(self.now()) {
+                        Some(backoff) => format!("{base}; {backoff}"),
+                        None => base,
+                    };
+                    return Ok(Some(note));
                 }
             }
         }
@@ -512,6 +535,7 @@ impl CloudLauncher {
             woken_at: None,
             tell: 0,
             running_seen_at: None,
+            claimed: false,
         };
         self.update(|state| state.sessions.push(followed));
         let forget = || self.update(|state| state.sessions.retain(|s| s.ticket != *ticket));
@@ -578,7 +602,12 @@ impl CloudLauncher {
     /// Acts on one open session. Returns whether to go on following it.
     fn follow_one(&self, session: &Followed, open: &OpenCloudSession) -> bool {
         let now = self.now();
+        let provider = session.provider();
         let claimed_at = open.session.is_some().then_some(open.since);
+        if claimed_at.is_some() && !session.claimed {
+            self.change(session, |s| s.claimed = true);
+            self.clear_preclaim_failure(provider);
+        }
         let mut watched = Watched {
             prompted_at: session.prompted_at,
             code_expires_at: session.code_expires_at,
@@ -598,10 +627,13 @@ impl CloudLauncher {
                         session.session, session.ticket
                     );
                     self.give_back(&session.ticket, Some(&session.session), &reason);
+                    if claimed_at.is_none() {
+                        self.record_preclaim_failure(provider, &reason);
+                    }
                     return false;
                 }
                 Some(CodexTurn::Completed { summary }) if claimed_at.is_none() => {
-                    let reason = completed_before_claim_reason(
+                    let reason = codex::completed_before_claim_reason(
                         &session.session,
                         &session.ticket,
                         summary.as_deref(),
@@ -612,13 +644,24 @@ impl CloudLauncher {
                         &reason,
                         true,
                     ) {
-                        Some(true) => false,
+                        Some(true) => {
+                            self.record_preclaim_failure(provider, &reason);
+                            false
+                        }
                         // Keep following a worker that claimed between the status and the release.
-                        Some(false) => self.hub.status().map_or(true, |fleet| {
-                            fleet.sessions.iter().any(|open| {
-                                open.session.as_deref() == Some(session.session.as_str())
-                            })
-                        }),
+                        Some(false) => match self.hub.status() {
+                            Ok(fleet) => {
+                                let claimed = fleet.sessions.iter().any(|open| {
+                                    open.session.as_deref() == Some(session.session.as_str())
+                                });
+                                if claimed {
+                                    self.change(session, |s| s.claimed = true);
+                                    self.clear_preclaim_failure(provider);
+                                }
+                                claimed
+                            }
+                            Err(_) => true,
+                        },
                         None => true,
                     };
                 }
@@ -628,6 +671,9 @@ impl CloudLauncher {
         match cloud::watch(&watched, now) {
             Watch::Release(reason) => {
                 self.give_back(&session.ticket, Some(&session.session), &reason);
+                if claimed_at.is_none() {
+                    self.record_preclaim_failure(provider, &reason);
+                }
                 return false;
             }
             Watch::Wake => {
@@ -732,26 +778,5 @@ impl CloudLauncher {
             }
         }
         self.change(session, |s| s.tell = tell);
-    }
-}
-
-const MAX_COMPLETED_SUMMARY_CHARS: usize = 500;
-
-/// Formats the release reason when a Codex thread finishes its turn before claiming its ticket.
-pub(super) fn completed_before_claim_reason(
-    session: &CloudSessionId,
-    ticket: &TicketId,
-    summary: Option<&str>,
-) -> String {
-    let base = format!("the Codex thread {session} finished its turn before claiming {ticket}");
-    let Some(trimmed) = summary.map(str::trim).filter(|s| !s.is_empty()) else {
-        return base;
-    };
-    let mut chars = trimmed.chars();
-    let excerpt: String = chars.by_ref().take(MAX_COMPLETED_SUMMARY_CHARS).collect();
-    if chars.next().is_some() {
-        format!("{base}: {excerpt}...")
-    } else {
-        format!("{base}: {excerpt}")
     }
 }

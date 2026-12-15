@@ -1,10 +1,16 @@
-//! Per-provider launch failure cooldown for [`CloudLauncher`].
+//! Per-provider launch and pre-claim failure cooldowns for [`CloudLauncher`].
 //!
 //! When a cloud provider fails to launch a session (for example during a quota outage, a
 //! provider outage or a rejected prewarm), the launcher backs off that provider exponentially
-//! instead of reserving and returning tickets every 15-second round. Each provider backs off
-//! independently so a Codex outage does not stall Claude launches and vice versa, and a
-//! successful launch clears the provider's backoff.
+//! instead of reserving and returning tickets every 15-second round.
+//!
+//! Independently, when launched sessions exit or time out before trading their one-time code to
+//! claim a ticket (for example because the cloud container image or environment is broken), the
+//! launcher tracks consecutive pre-claim failures per provider, backs off exponentially, and
+//! opens a circuit breaker after [`PRECLAIM_BREAKER_THRESHOLD`] failures without a claim. Each
+//! provider tracks both cooldowns independently, so a broken Codex environment does not stall
+//! Claude launches and vice versa. A successful launch clears launch-failure backoff, while only
+//! a session that actually claims its ticket clears pre-claim backoff.
 
 use std::collections::BTreeMap;
 
@@ -14,11 +20,24 @@ use ignite_core::protocol::cloud::CloudProvider;
 use ignite_core::protocol::hub::{MachineFree, ProviderOffer, Room};
 use ignite_core::time::Timestamp;
 
-use super::{CloudLauncher, PROVIDER};
+use super::{CloudLauncher, PROVIDER, State};
 
 /// Exponential cooldowns after consecutive failed launches for one cloud provider:
 /// 1m, 5m, 15m, 30m, 60m.
 pub(super) const PROVIDER_BACKOFF_S: [f64; 5] = [60.0, 300.0, 900.0, 1_800.0, 3_600.0];
+
+/// Exponential cooldowns after consecutive pre-claim failures for one cloud provider before the
+/// circuit breaker opens: 2m, 5m, 15m.
+pub(super) const PRECLAIM_BACKOFF_S: [f64; 3] = [120.0, 300.0, 900.0];
+
+/// Consecutive pre-claim failures without a single claim that open the circuit breaker.
+pub(super) const PRECLAIM_BREAKER_THRESHOLD: u32 = 4;
+
+/// Cooldown while the pre-claim circuit breaker is open (one hour before probing again).
+pub(super) const PRECLAIM_BREAKER_PAUSE_S: f64 = 3_600.0;
+
+/// Maximum characters kept from the latest pre-claim failure reason for status notes.
+const MAX_PRECLAIM_REASON_CHARS: usize = 200;
 
 /// Launch failure backoff state for one cloud provider, saved in `cloud-launches.json`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -27,13 +46,61 @@ pub(super) struct ProviderBackoff {
     pub(super) retry_at: Timestamp,
 }
 
+/// Consecutive pre-claim failure backoff and circuit-breaker state for one cloud provider, saved
+/// in `cloud-launches.json`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub(super) struct PreclaimBackoff {
+    pub(super) failures: u32,
+    pub(super) retry_at: Timestamp,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) last_reason: Option<String>,
+}
+
+impl PreclaimBackoff {
+    pub(super) fn breaker_open(&self) -> bool {
+        self.failures >= PRECLAIM_BREAKER_THRESHOLD
+    }
+}
+
+/// Whether `provider` already has an unclaimed launched session or pending submission in flight.
+fn has_unclaimed_in_flight(state: &State, provider: &str) -> bool {
+    state
+        .sessions
+        .iter()
+        .any(|s| !s.claimed && s.provider() == provider)
+        || (provider == CloudProvider::Codex.as_str() && !state.pending.is_empty())
+}
+
+/// Single-line bounded excerpt of a pre-claim failure reason for `ignite status`.
+fn bounded_reason(reason: &str) -> Option<String> {
+    let compact: String = reason.split_whitespace().collect::<Vec<_>>().join(" ");
+    if compact.is_empty() {
+        return None;
+    }
+    let mut chars = compact.chars();
+    let excerpt: String = chars.by_ref().take(MAX_PRECLAIM_REASON_CHARS).collect();
+    if chars.next().is_some() {
+        Some(format!("{excerpt}..."))
+    } else {
+        Some(excerpt)
+    }
+}
+
 impl CloudLauncher {
-    /// Whether `provider` is currently in launch failure cooldown at `now`.
-    pub(super) fn provider_in_backoff(&self, provider: &str, now: Timestamp) -> bool {
-        super::lock(&self.state)
+    /// Whether `provider` should be omitted from `ask()` because of launch backoff, pre-claim
+    /// backoff/circuit-breaker pause, or an unclaimed half-open probe already in flight.
+    fn provider_suppressed(&self, provider: &str, now: Timestamp) -> bool {
+        let state = super::lock(&self.state);
+        if state
             .provider_backoff
             .get(provider)
             .is_some_and(|backoff| backoff.retry_at > now)
+        {
+            return true;
+        }
+        state.preclaim_backoff.get(provider).is_some_and(|backoff| {
+            backoff.retry_at > now || has_unclaimed_in_flight(&state, provider)
+        })
     }
 
     /// Records a failed launch for `provider` and schedules the next retry with exponential
@@ -68,8 +135,64 @@ impl CloudLauncher {
         }
     }
 
-    /// Human-readable status note when every configured cloud provider is in launch backoff.
-    pub(super) fn backoff_reason(&self, now: Timestamp) -> String {
+    /// Records a pre-claim session failure for `provider`, applying exponential backoff and
+    /// opening the circuit breaker once [`PRECLAIM_BREAKER_THRESHOLD`] consecutive failures occur
+    /// without a claim.
+    pub(super) fn record_preclaim_failure(&self, provider: &str, reason: &str) {
+        let now = self.now();
+        let excerpt = bounded_reason(reason);
+        let (failures, delay, breaker_open) = self.update(|state| {
+            let entry =
+                state
+                    .preclaim_backoff
+                    .entry(provider.to_owned())
+                    .or_insert(PreclaimBackoff {
+                        failures: 0,
+                        retry_at: now,
+                        last_reason: None,
+                    });
+            entry.failures = entry.failures.saturating_add(1);
+            let delay = if entry.breaker_open() {
+                PRECLAIM_BREAKER_PAUSE_S
+            } else {
+                let index =
+                    (entry.failures.saturating_sub(1) as usize).min(PRECLAIM_BACKOFF_S.len() - 1);
+                PRECLAIM_BACKOFF_S[index]
+            };
+            entry.retry_at = now.plus_seconds(delay);
+            entry.last_reason = excerpt;
+            (entry.failures, delay, entry.breaker_open())
+        });
+        if breaker_open {
+            eprintln!(
+                "ignite: {provider} pre-claim circuit breaker open after {failures} consecutive \
+                 failures; pausing launches for {}s",
+                delay as u64
+            );
+        } else {
+            eprintln!(
+                "ignite: {provider} pre-claim failure #{failures}; backing off launches for {}s",
+                delay as u64
+            );
+        }
+    }
+
+    /// Clears `provider`'s pre-claim failure counter and circuit breaker after a session claims
+    /// its ticket.
+    pub(super) fn clear_preclaim_failure(&self, provider: &str) {
+        let present = super::lock(&self.state)
+            .preclaim_backoff
+            .contains_key(provider);
+        if present {
+            self.update(|state| {
+                state.preclaim_backoff.remove(provider);
+            });
+        }
+    }
+
+    /// Human-readable summary of every provider currently in launch backoff, pre-claim backoff,
+    /// pre-claim circuit breaker pause, or awaiting a half-open pre-claim probe.
+    pub(super) fn active_backoff_summary(&self, now: Timestamp) -> Option<String> {
         let state = super::lock(&self.state);
         let mut parts: Vec<String> = state
             .provider_backoff
@@ -80,16 +203,49 @@ impl CloudLauncher {
                 format!("{provider} in launch backoff ({remaining}s remaining)")
             })
             .collect();
+        for (provider, backoff) in &state.preclaim_backoff {
+            let suffix = backoff
+                .last_reason
+                .as_deref()
+                .map_or_else(String::new, |reason| format!("; last: {reason}"));
+            if backoff.retry_at > now {
+                let remaining = backoff.retry_at.seconds_since(now).ceil().max(1.0) as u64;
+                if backoff.breaker_open() {
+                    parts.push(format!(
+                        "{provider} pre-claim circuit breaker open ({} consecutive failures, \
+                         paused for {remaining}s{suffix})",
+                        backoff.failures
+                    ));
+                } else {
+                    parts.push(format!(
+                        "{provider} in pre-claim backoff ({} consecutive failures, {remaining}s \
+                         remaining{suffix})",
+                        backoff.failures
+                    ));
+                }
+            } else if has_unclaimed_in_flight(&state, provider) {
+                parts.push(format!(
+                    "{provider} awaiting pre-claim probe ({} consecutive failures)",
+                    backoff.failures
+                ));
+            }
+        }
         if parts.is_empty() {
-            "all cloud providers are in launch backoff".to_owned()
+            None
         } else {
             parts.sort();
-            parts.join("; ")
+            Some(parts.join("; "))
         }
     }
 
+    /// Human-readable status note when every configured cloud provider is suppressed by backoff.
+    pub(super) fn backoff_reason(&self, now: Timestamp) -> String {
+        self.active_backoff_summary(now)
+            .unwrap_or_else(|| "all cloud providers are in launch backoff".to_owned())
+    }
+
     /// The cloud's ask: from this machine as itself (the hub checks its registration), for one
-    /// ticket the provider's tiers can run. Providers in launch backoff are omitted.
+    /// ticket the provider's tiers can run. Providers in launch or pre-claim backoff are omitted.
     pub(super) fn ask(&self) -> MachineFree {
         let pool = &self.config.pool;
         let tiers: Vec<String> = pool
@@ -107,12 +263,12 @@ impl CloudLauncher {
         };
         let now = self.now();
         let mut providers = Vec::new();
-        if !self.provider_in_backoff(PROVIDER, now) {
+        if !self.provider_suppressed(PROVIDER, now) {
             providers.push(offer);
         }
         if self.codex.is_some()
             && self.cloud.codex_driver().is_ok()
-            && !self.provider_in_backoff(CloudProvider::Codex.as_str(), now)
+            && !self.provider_suppressed(CloudProvider::Codex.as_str(), now)
         {
             providers.push(ProviderOffer {
                 name: CloudProvider::Codex.as_str().to_owned(),

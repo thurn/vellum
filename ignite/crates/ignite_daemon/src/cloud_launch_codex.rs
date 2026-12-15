@@ -287,6 +287,7 @@ impl CloudLauncher {
             woken_at: None,
             tell: 0,
             running_seen_at: None,
+            claimed: false,
         };
         self.update(|state| {
             state.pending.retain(|p| p.ticket != *ticket);
@@ -408,5 +409,26 @@ fn deliver(codex: &dyn CodexCloud, thread: &CloudSessionId, message: &str, text:
                 ));
             }
         }
+    }
+}
+
+const MAX_COMPLETED_SUMMARY_CHARS: usize = 500;
+
+/// Formats the release reason when a Codex thread finishes its turn before claiming its ticket.
+pub(super) fn completed_before_claim_reason(
+    session: &CloudSessionId,
+    ticket: &TicketId,
+    summary: Option<&str>,
+) -> String {
+    let base = format!("the Codex thread {session} finished its turn before claiming {ticket}");
+    let Some(trimmed) = summary.map(str::trim).filter(|s| !s.is_empty()) else {
+        return base;
+    };
+    let mut chars = trimmed.chars();
+    let excerpt: String = chars.by_ref().take(MAX_COMPLETED_SUMMARY_CHARS).collect();
+    if chars.next().is_some() {
+        format!("{base}: {excerpt}...")
+    } else {
+        format!("{base}: {excerpt}")
     }
 }

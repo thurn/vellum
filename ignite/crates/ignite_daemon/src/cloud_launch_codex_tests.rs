@@ -706,3 +706,94 @@ fn a_completed_unclaimed_turn_includes_a_bounded_summary_in_the_release_reason()
         format!("the Codex thread {THREAD} finished its turn before claiming {TICKET}")
     );
 }
+
+fn offered_providers(rig: &Rig) -> Vec<String> {
+    lock(&rig.hub.asks)
+        .last()
+        .and_then(|ask| ask.room.as_ref())
+        .map(|room| room.providers.iter().map(|p| p.name.clone()).collect())
+        .unwrap_or_default()
+}
+
+/// Consecutive pre-claim Codex failures back off exponentially (2m, 5m, 15m), open a 1-hour
+/// circuit breaker on the 4th failure, keep Claude independent, allow only one half-open probe
+/// at a time, survive daemon restarts, and reset once a session claims its ticket.
+#[test]
+fn preclaim_failures_back_off_trip_circuit_breaker_and_reset_on_claim() {
+    let rig = Rig::new("preclaim-breaker");
+    let fail_preclaim = |rig: &Rig, turn: CodexTurn| {
+        rig.reserve();
+        rig.launcher.round().unwrap();
+        assert_eq!(rig.launcher.followed().len(), 1);
+        rig.open();
+        lock(&rig.hub.status).sessions[0].session = None;
+        *lock(&rig.codex.turn) = Some(turn);
+        rig.launcher.round().unwrap().unwrap()
+    };
+
+    // Failures #1..#3 back off exponentially (2m, 5m, 15m) while Claude remains offered.
+    let done = |s: Option<&str>| CodexTurn::Completed {
+        summary: s.map(str::to_owned),
+    };
+    let failed = |r: &str| CodexTurn::Failed {
+        reason: r.to_owned(),
+    };
+    for (count, delay, turn, reason) in [
+        (
+            1,
+            120.0,
+            done(Some("missing /workspace/repo")),
+            Some("missing /workspace/repo"),
+        ),
+        (
+            2,
+            300.0,
+            failed("container exited"),
+            Some("container exited"),
+        ),
+        (3, 900.0, done(None), None),
+    ] {
+        let note = fail_preclaim(&rig, turn);
+        assert_eq!(offered_providers(&rig), ["claude"]);
+        let want = format!("codex in pre-claim backoff ({count} consecutive failures");
+        assert!(note.contains(&want), "{note}");
+        if let Some(reason) = reason {
+            assert!(note.contains(reason), "{note}");
+        }
+        rig.clock.advance(delay - 1.0);
+        rig.launcher.round().unwrap();
+        assert_eq!(offered_providers(&rig), ["claude"]);
+        rig.clock.advance(1.0);
+    }
+
+    // Failure #4 -> circuit breaker opens for 1h (3600s), persisted across daemon restart.
+    let note = fail_preclaim(&rig, done(None));
+    assert!(
+        note.contains("codex pre-claim circuit breaker open (4 consecutive failures"),
+        "{note}"
+    );
+    let elapsed = rig.clock.now().seconds_since(Timestamp::from_millis(START));
+    let rig = rig.restarted();
+    rig.clock.advance(elapsed + 3599.0);
+    let note = rig.launcher.round().unwrap().unwrap();
+    assert_eq!(offered_providers(&rig), ["claude"]);
+    assert!(
+        note.contains("codex pre-claim circuit breaker open"),
+        "{note}"
+    );
+
+    // At 3600s: one half-open probe launches, then Codex is suppressed until it resolves.
+    rig.clock.advance(1.0);
+    rig.reserve();
+    let note = rig.launcher.round().unwrap().unwrap();
+    assert_eq!(rig.launcher.followed().len(), 1);
+    assert_eq!(offered_providers(&rig), ["claude"]);
+    assert!(note.contains("codex awaiting pre-claim probe"), "{note}");
+
+    // Once the probe claims its ticket, the counter and circuit breaker reset.
+    rig.open();
+    *lock(&rig.codex.turn) = Some(CodexTurn::Running { started_at: None });
+    rig.launcher.round().unwrap();
+    assert_eq!(offered_providers(&rig), ["claude", "codex"]);
+    assert!(!rig.state().contains("preclaim_backoff"), "{}", rig.state());
+}

@@ -758,6 +758,36 @@ fn cloud_launch_e2e_a_session_that_never_posts_is_given_back_after_thirty_minute
 }
 
 #[test]
+fn cloud_launch_e2e_claude_preclaim_timeout_backs_off_and_clears_on_claim() {
+    let rig = Rig::launched("claude-preclaim");
+    rig.open(None, None);
+    rig.clock.advance(1800.0);
+    let note = rig.launcher.round().unwrap().unwrap();
+    assert!(
+        note.contains("claude in pre-claim backoff (1 consecutive failures"),
+        "{note}"
+    );
+    assert_eq!(rig.released().len(), 1);
+    // Still suppressed before 120s elapses, then retries and clears once the session claims.
+    rig.clock.advance(60.0);
+    assert!(
+        rig.launcher
+            .round()
+            .unwrap()
+            .unwrap()
+            .contains("pre-claim backoff")
+    );
+    rig.clock.advance(60.0);
+    rig.reserve();
+    rig.script(3, LAUNCH_OUTPUT, 0);
+    rig.launcher.round().unwrap();
+    assert_eq!(rig.launcher.followed().len(), 1);
+    rig.open(Some(1930.0), Some(1935.0));
+    let note = rig.launcher.round().unwrap().unwrap();
+    assert!(!note.contains("pre-claim"), "{note}");
+}
+
+#[test]
 fn only_the_named_machine_launches() {
     let config = Config::parse("ignite.toml", CONFIG).unwrap();
     assert!(CloudLauncher::launches(&config, "Launcher"));
