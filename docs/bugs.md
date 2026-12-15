@@ -6,6 +6,22 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Starting a combat band from a stacked token panicked with "a band has an
+  attack target".** In `vellum_rules/src/combat/mod.rs`, the
+  `Opt::Attack { slot, band: Some(first) }` arm called
+  `stacks::peel_one_if_stacked(s, slot)` without updating `first` when
+  `slot == first`. When a stacked token in `Large` (such as multiple Wolves of
+  the Hunt tokens from Master of the Hunt) started a new band, peeling moved the
+  attacking token into a new slot while `first` still pointed at the remaining
+  unattacking stack. `banding::attack` then saw `first != attacker.slot()`,
+  treated the creature as joining an existing band, and panicked reading
+  `attack_target()` on the unattacking stack. The arm now records
+  `let starting = slot == first` before peeling and passes the peeled slot as
+  `first` when `starting` is true. Prevention:
+  `stacked_tokens_starting_and_joining_a_band_preserve_the_attack_target` in
+  `vellum_rules_tests/tests/all/combat/attack_cost.rs` and the `combat` family
+  in `shared_games_of_every_family`.
+
 - **`Amount::Power(Objects::This)` and `Amount::Toughness(Objects::This)`
   returned 0 after the source left the battlefield.** In
   `vellum_rules/src/interpret/scene/amounts.rs`, `Amount::Power` and
@@ -29,6 +45,7 @@ fixed in the same session. Newest first.
   `is_untap_with_mana_price` alongside the `{T}` path. Prevention: Pili-Pala's
   scenario "Pili-Pala untaps after attacking to add green mana" activates the
   ability directly at priority.
+
 - **A spell that required two life gained this turn could stay unavailable after
   its caster gained the life.** The game table looked for turn counts in
   abilities and casting options but missed the face's casting restriction. It

@@ -402,6 +402,147 @@ fn a_creature_can_join_a_band_attacking_the_player_only_if_both_attacks_are_paya
     }
 }
 
+fn pick_large(
+    s: &mut crate::facade::State<crate::facade::Large>,
+    t: &GameTable,
+    x: &mut crate::facade::Scratch<crate::facade::Large>,
+    kind: DecisionKind,
+    opt: Opt<crate::facade::Large>,
+) {
+    let d = loop {
+        match next(s, t, x, &mut Replay) {
+            Step::Decide(d) if d.kind == DecisionKind::Priority => {
+                apply(s, t, x, &mut Replay, Choice(0));
+            }
+            Step::Decide(d) => {
+                assert_eq!(d.kind, kind);
+                break d;
+            }
+            Step::Over(o) => panic!("game ended before {kind:?}: {o:?}"),
+        }
+    };
+    let Candidates::Options(opts) = &d.candidates else {
+        panic!("expected options for {kind:?}");
+    };
+    let index = opts
+        .as_slice()
+        .iter()
+        .position(|&candidate| candidate == opt)
+        .unwrap_or_else(|| panic!("expected {opt:?} in {:?}", opts.as_slice()));
+    apply(s, t, x, &mut Replay, Choice(index.try_into().unwrap()));
+}
+
+#[test]
+fn stacked_tokens_starting_and_joining_a_band_preserve_the_attack_target() {
+    use crate::facade::replacement::event::Sink;
+    use crate::facade::state::Zone;
+    use crate::facade::zone::Place;
+    use crate::facade::{Large, Scratch, State};
+    use vellum_card::CounterKind;
+    use vellum_kernel::ids::{LargeCardIx, LargeSlot, SlotId as _};
+    use vellum_kernel::query::Copiable;
+
+    let deck: &Decklist = &[(2, "Bander"), (2, "Walker"), (16, "Isle")];
+    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).expect("band table");
+    let profile = Profile {
+        breakpoint: Some(Breakpoint {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        }),
+        ..Profile::EXACT
+    };
+    let mut s = State::<Large>::deal(&t, 12, profile).unwrap();
+    let mut x = Scratch::<Large>::new();
+    while !matches!(next(&mut s, &t, &mut x, &mut Replay), Step::Decide(d) if d.kind == DecisionKind::Priority)
+    {
+        apply(&mut s, &t, &mut x, &mut Replay, Choice(0));
+    }
+    let attacker = s.turn().active();
+    let defender = s.defending_players().sole().unwrap();
+
+    let make_stack = |s: &mut State<Large>, owner, name, count| {
+        let slot = LargeSlot::pool()
+            .find(|&slot| s.object(slot).zone() == Zone::Nowhere)
+            .unwrap();
+        let card: LargeCardIx = t.index_named(name).unwrap();
+        s.make_token_stack(&t, slot, owner, Copiable::of_card(card), count)
+            .unwrap();
+        s.move_object(&mut Sink::off(), slot, Zone::Battlefield, Place::Top)
+            .unwrap();
+        s.board().set_sick(slot, false);
+        if let Some(loyalty) = s.copiable(slot).face(&t).loyalty {
+            s.board()
+                .set_counters(slot, CounterKind::Loyalty, u64::from(loyalty))
+                .unwrap();
+        }
+        slot
+    };
+    let walker = make_stack(&mut s, defender, "Walker", 1);
+    let stack = make_stack(&mut s, attacker, "Bander", 3);
+
+    // Starting a band from a token stack peels one token; that peeled slot becomes the band's
+    // leader and chooses its attack target.
+    pick_large(
+        &mut s,
+        &t,
+        &mut x,
+        DecisionKind::Attacker,
+        Opt::Attack {
+            slot: stack,
+            band: Some(stack),
+        },
+    );
+    let Pending::DeclareAttackers {
+        attacker: Some(first),
+    } = *s.pending()
+    else {
+        panic!("expected target choice for peeled band leader");
+    };
+    assert_ne!(first, stack);
+    assert_eq!(s.multiplicity(stack), 2);
+    assert_eq!(s.combat_band(first), Some(first));
+
+    pick_large(
+        &mut s,
+        &t,
+        &mut x,
+        DecisionKind::AttackTarget,
+        Opt::Defender(Some(walker)),
+    );
+    assert_eq!(
+        s.object(first).attack_target(),
+        Some(AttackTarget::Planeswalker(walker))
+    );
+
+    // Joining the band from the remaining stack peels a second token that inherits the
+    // planeswalker target.
+    pick_large(
+        &mut s,
+        &t,
+        &mut x,
+        DecisionKind::Attacker,
+        Opt::Attack {
+            slot: stack,
+            band: Some(first),
+        },
+    );
+    assert_eq!(s.multiplicity(stack), 1);
+    let members: Vec<_> = s
+        .band_members()
+        .filter(|&(_, band)| band == first)
+        .map(|(member, _)| member)
+        .collect();
+    assert_eq!(members.len(), 2);
+    for member in members {
+        assert_eq!(
+            s.object(member).attack_target(),
+            Some(AttackTarget::Planeswalker(walker))
+        );
+    }
+    assert_eq!(s.object(stack).attack_target(), None);
+    pick_large(&mut s, &t, &mut x, DecisionKind::Attacker, Opt::Done);
+}
+
 #[test]
 fn thirteen_mana_creatures_can_declare_and_pay_for_an_attack() {
     let mut g = game_of(

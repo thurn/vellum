@@ -318,7 +318,9 @@ pub(crate) fn attack<L: Layout>(
             slot,
             band: Some(first),
         } => {
+            let starting = slot == first;
             let slot = stacks::peel_one_if_stacked(s, slot)?;
+            let first = if starting { slot } else { first };
             banding::attack(
                 s,
                 t,
