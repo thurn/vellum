@@ -128,3 +128,83 @@ fn a_scry_lays_its_piles_in_one_row_with_the_top_card_rightmost() {
         "let go where it lies, it stays"
     );
 }
+
+/// A desktop window may be resized much taller than it is wide, which leaves a stage too
+/// narrow for both the tray's left margin and the stack's clearance on the right. At 1024 by
+/// 1388 points and taller, those margins once left the surveil tray no width at all: both
+/// piles' boxes were zero wide, so a card had nowhere to be let go. Each split of two cards
+/// between the graveyard and the library keeps two separate boxes, each with a viewport a
+/// press target across, whose drop point lands in that pile, at tall windows, at either side
+/// of the width where the margins meet, and at the reference landscape window.
+#[test]
+fn a_surveil_keeps_both_drop_targets_in_a_tall_window() {
+    use game_table::table::{landing, tray_boxes};
+    use kit_ui::input::Size;
+
+    let [first, second] = [ObjectId(0), ObjectId(1)];
+    let splits = [
+        (vec![first], vec![second]),
+        (vec![first, second], vec![]),
+        (vec![], vec![first, second]),
+    ];
+    for (width, height) in [
+        (1024.0, 1440.0),
+        (1024.0, 1388.0),
+        (1024.0, 1387.0),
+        (1024.0, 1200.0),
+        (1600.0, 900.0),
+    ] {
+        let size = Size { width, height };
+        let window = Window {
+            size,
+            scale: 2.0,
+            ..Window::default()
+        };
+        let mut table = Table::new(crate::test_data::data(), window);
+        table.apply(&ViewBuilder::new().build());
+        let space = table.layout().tray;
+        for (graveyard, library) in splits.clone() {
+            let held = Held {
+                piles: vec![graveyard, library],
+                rooms: vec![None, None],
+                kind: TrayKind::Surveil,
+            };
+            let at = format!("{width} x {height}, {:?}", held.piles);
+            let boxes = tray_boxes(&held, space, size);
+            let [grave, deck] = boxes.as_slice() else {
+                panic!("two boxes at {at}: {boxes:?}");
+            };
+            for area in [grave, deck] {
+                assert!(
+                    area.width >= space.grid_target && area.height >= space.grid_target,
+                    "a box a press target across at {at}: {area:?}"
+                );
+                assert!(
+                    area.x >= 0.0 && area.x + area.width <= width,
+                    "a box on screen at {at}: {area:?}"
+                );
+            }
+            assert!(
+                grave.x + grave.width <= deck.x,
+                "the graveyard left of the library, apart, at {at}: {boxes:?}"
+            );
+            let poses = table.tray_poses(&held);
+            table.lift(held.clone(), poses, (0, 200), Curve::EASE_OUT);
+            for (pile, carried) in [(0, second), (1, first)] {
+                let point = table
+                    .tray_drop_point(pile)
+                    .unwrap_or_else(|| panic!("a drop point for pile {pile} at {at}"));
+                assert_eq!(
+                    table.tray_landing(&held, point, carried).map(|(to, _)| to),
+                    Some(pile),
+                    "a card let go at pile {pile}'s drop point lands there at {at}"
+                );
+                assert_eq!(
+                    landing(&held, space, size, point, carried).map(|(to, _)| to),
+                    Some(pile),
+                    "the drawn boxes agree with the input at {at}"
+                );
+            }
+        }
+    }
+}

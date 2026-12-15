@@ -79,7 +79,8 @@ impl TraySpace {
     #[must_use]
     pub fn on_window(&self, size: Size) -> (Rect, f32) {
         let per_point = self.stage_height / size.height;
-        let (left, wide) = across(self, size.width * per_point);
+        let press = self.grid_target * per_point;
+        let (left, wide) = across(self, size.width * per_point, press);
         let rect = Rect {
             x: left / per_point,
             y: self.y / per_point,
@@ -258,8 +259,16 @@ struct Spot {
     drawn: usize,
 }
 
-/// The space's left edge and width on a stage `stage_width` wide.
-fn across(space: &TraySpace, stage_width: f32) -> (f32, f32) {
+/// The space's left edge and width on a stage `stage_width` wide, where a press target is
+/// `press` stage pixels.
+///
+/// About the middle, the space keeps clear of the stack on the right and stays as far from the
+/// left edge. A window much taller than it is wide makes a stage so narrow that those two margins
+/// leave too little between them, or nothing: at 1024 by 1440 points the stage is 640 pixels
+/// wide and the stack's 332 take more than half of it. There the space keeps at least
+/// `TraySpace::least_wide` across, a gap in from the stage's edges: it gives up the left margin
+/// first, keeping clear of the stack, and reaches over the stack only as far as it must.
+fn across(space: &TraySpace, stage_width: f32, press: f32) -> (f32, f32) {
     match space.across {
         Across::Middle {
             half_most,
@@ -267,13 +276,35 @@ fn across(space: &TraySpace, stage_width: f32) -> (f32, f32) {
         } => {
             let middle = stage_width / 2.0;
             let half = half_most.min(middle - stack_side).max(0.0);
-            (middle - half, 2.0 * half)
+            let edge = space.gap.max(0.0);
+            let least = space
+                .least_wide(press)
+                .min(2.0 * half_most)
+                .min(stage_width - 2.0 * edge)
+                .max(0.0);
+            if 2.0 * half >= least {
+                return (middle - half, 2.0 * half);
+            }
+            let right = (stage_width - stack_side)
+                .max(edge + least)
+                .min(stage_width - edge);
+            (right - least, least)
         }
         Across::Column { left, width } => (left, width),
     }
 }
 
 impl TraySpace {
+    /// The narrowest a space about the middle is laid out: two piles side by side, each a box
+    /// round a card at its narrowest with a press target of the other pile's beside it, so that
+    /// both piles keep a place to let a card go and each card can be pressed.
+    fn least_wide(&self, press: f32) -> f32 {
+        // Each box has a gap inside either side, and one gap lies between the boxes, as
+        // `ScreenFit::side_by_side` lays them out.
+        let one = self.least + press + 2.0 * self.gap;
+        2.0 * one + self.gap
+    }
+
     fn press(&self) -> f32 {
         self.grid_target + 0.01 // scene-literals: 0.01 covers rounding when projecting the tray.
     }
@@ -479,7 +510,7 @@ fn laid_out(held: &Held, mut space: TraySpace, size: Size) -> Laid {
     let (per_point, stage_width) = stage_of(&space, size);
     space.grid_target *= per_point;
     let space = &space;
-    let span = across(space, stage_width);
+    let span = across(space, stage_width, space.grid_target);
     let mut laid = match (&held.kind, held.piles.as_slice()) {
         (TrayKind::Pick, [cards]) => Laid::from_grid(
             space
@@ -643,7 +674,7 @@ pub fn tray<T>(piles: &[&[T]], mut space: TraySpace, camera: &Camera) -> Vec<Pos
     space.grid_target *= per_point;
     let counts: Vec<usize> = piles.iter().map(|pile| pile.len()).collect();
     let rooms: Vec<Option<usize>> = counts.iter().copied().map(Some).collect();
-    let span = across(&space, stage_width);
+    let span = across(&space, stage_width, space.grid_target);
     let laid = laid_piles(&counts, &rooms, &space, span, false);
     poses(&laid, &space, stage_width, camera)
 }
