@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from vellum_tools import card, card_store, paths, phase_data, set_plan
+from vellum_tools import card, card_store, catalogs, paths, phase_data, set_plan
 
 Json = card_store.Json
 
@@ -43,7 +43,7 @@ def test_list_and_plan_partition_a_sets_first_printings(
         spell("Unparsed", "Scry 2."),
         spell("No shape", "", layout="meld"),
         spell("Escalated", "Draw a card."),
-        spell("Census gap", "Afflict 2.", keywords=["Afflict"]),
+        spell("Census gap", "Sample keyword.", keywords=["Sample Keyword"]),
         spell("Old printing", "Draw a card.", first_set="lea", set="ths"),
         {
             "name": "Store",
@@ -82,7 +82,12 @@ def test_list_and_plan_partition_a_sets_first_printings(
 
     (tmp_path / "census.json").write_text(
         json.dumps(
-            {"uncovered": [{"kind": "keyword:Afflict"}, {"kind": "keyword:Flying"}]}
+            {
+                "uncovered": [
+                    {"kind": "keyword:SampleKeyword"},
+                    {"kind": "keyword:Flying"},
+                ]
+            }
         )
     )
     (tmp_path / "phase").mkdir()
@@ -112,8 +117,12 @@ def test_list_and_plan_partition_a_sets_first_printings(
             "exact draft": translation(
                 "Scry 1.", {"type": "Scry", "count": {"type": "Fixed", "value": 1}}
             ),
-            "tokens a": translation("Create a Cat token.", {"type": "Token"}),
-            "tokens b": translation("Create a Bird token.", {"type": "Token"}),
+            "tokens a": translation(
+                "Create a Cat token.", {"type": "SampleTokenEffect"}
+            ),
+            "tokens b": translation(
+                "Create a Bird token.", {"type": "SampleTokenEffect"}
+            ),
             "unparsed": translation(
                 "Scry 2.", {"type": "Scry", "count": {"type": "Fixed", "value": 2}}
             ),
@@ -133,7 +142,7 @@ def test_list_and_plan_partition_a_sets_first_printings(
         (group["kind"], group["label"], group["cards"])
         for group in result["vocabulary"]
     ] == [
-        ("phase", "effect:Token", ["Tokens A", "Tokens B"]),
+        ("phase", "effect:SampleTokenEffect", ["Tokens A", "Tokens B"]),
         ("sentence", "scry 2.", ["Unparsed"]),
     ]
     assert result["draft_audit"] == {
@@ -155,10 +164,38 @@ def test_list_and_plan_partition_a_sets_first_printings(
     assert "Largest vocabulary groups" in output.err
 
 
-def test_keyword_abilities_are_checked_without_a_cached_census(tmp_path: Path) -> None:
-    missing = set_plan.missing_keywords(tmp_path, card.Sources())
-    assert "afflict" in missing
-    assert missing.isdisjoint({"enchant", "flying", "heroic"})
+def test_keyword_abilities_are_checked_without_a_cached_census(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    catalog = tmp_path / "catalogs.json"
+    catalog.write_text(
+        json.dumps(
+            {
+                "catalogs": {
+                    "keyword-abilities": [
+                        "Missing Keyword",
+                        "Afflict",
+                        "Enchant",
+                        "Flying",
+                    ]
+                }
+            }
+        )
+    )
+    monkeypatch.setattr(catalogs, "CATALOGS", catalog)
+    vocabulary = tmp_path / "vocabulary"
+    vocabulary.mkdir()
+    (vocabulary / "ability.rs").write_text("""impl Ability {
+    /// Afflict N.
+    pub const fn afflict(n: u8) -> Ability { todo!() }
+    /// An Aura spell.
+    pub const fn spell() -> Ability { todo!() }
+}
+""")
+
+    assert set_plan.missing_keywords(tmp_path, card.Sources(vocabulary=vocabulary)) == {
+        "missingkeyword"
+    }
 
 
 def test_bead_commands_batch_twenty_cards_and_quote_shell_text() -> None:
