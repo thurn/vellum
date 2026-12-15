@@ -156,7 +156,10 @@ fn crowded_table(blocker_x: f32, lift: bool) -> Frame {
     let mut frame = Frame::with_capacity(16, 0, 4096);
     let mut builder = FrameBuilder::new(&mut frame, Tier::Baseline, crate::card());
     for n in 0..8_u32 {
-        builder.resolved("row", table_card(n + 1, 100.0 + n as f32 * 30.0, 300.0, 10.0 + n as f32));
+        builder.resolved(
+            "row",
+            table_card(n + 1, 100.0 + n as f32 * 30.0, 300.0, 10.0 + n as f32),
+        );
     }
     builder.resolved("blocker", table_card(20, blocker_x, 330.0, 40.0));
     let panel = kit_base::geometry::Rect {
@@ -208,8 +211,10 @@ fn crowded_table(blocker_x: f32, lift: bool) -> Frame {
 }
 
 fn on_table(element: &kit_frame::frame::Resolved) -> Option<kit_scene::targets::TableTarget> {
-    (element.role == kit_frame::frame::Role::Card)
-        .then_some(kit_scene::targets::TableTarget { group: 0, shared: None })
+    (element.role == kit_frame::frame::Role::Card).then_some(kit_scene::targets::TableTarget {
+        group: 0,
+        shared: None,
+    })
 }
 
 /// The cards a listing measures on the cell grid are listed with the same targets and press
@@ -234,7 +239,13 @@ fn reused_listings_match_fresh_ones_over_overlapping_lifted_and_covered_cards() 
     let mut measured_on_grid = 0;
     for (at, frame) in frames.iter().enumerate() {
         focus_targets_into(frame, Scope::Screen, &on_table, &mut targets, &mut reused);
-        focus_targets_into(frame, Scope::Screen, &on_table, &mut from_cache, &mut cached);
+        focus_targets_into(
+            frame,
+            Scope::Screen,
+            &on_table,
+            &mut from_cache,
+            &mut cached,
+        );
         let fresh = focus_targets(frame, Scope::Screen, &on_table);
         assert_eq!(targets, fresh, "frame {at}, reused buffers");
         assert_eq!(from_cache, fresh, "frame {at}, cached listing");
@@ -262,12 +273,18 @@ fn reused_listings_match_fresh_ones_over_overlapping_lifted_and_covered_cards() 
             measured_on_grid += usize::from(target.press != centre);
         }
     }
-    assert!(measured_on_grid > 0, "some card is pressed away from its centre");
+    assert!(
+        measured_on_grid > 0,
+        "some card is pressed away from its centre"
+    );
 
     // Inside a modal sheet, no table card is listed, and the cards measured before leave the
     // sheet's listing as a fresh one makes it.
     let mut layer = Layer::new();
-    let sheet = column().name("sheet").holds_focus().child(pressable("close"));
+    let sheet = column()
+        .name("sheet")
+        .holds_focus()
+        .child(pressable("close"));
     layer.show(Some(screen(Some(sheet))));
     let modal = write(&mut layer);
     let scope = Scope::of(&layer, true);
