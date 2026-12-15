@@ -12,7 +12,7 @@ use crate::table::{Capability, GameTable, removed_counter};
 
 use super::super::pool::Funds;
 use super::super::remembered::Paying;
-use super::super::sources::{can_tap, can_untap, controlled, may_have_rich_mana};
+use super::super::sources::{can_tap, controlled, may_have_rich_mana};
 
 /// Whether `cost` needs more mana than the player whose plain funds are `funds` could make
 /// with every source at once: their pool and plain sources, as `funds` counts them, and the
@@ -46,10 +46,10 @@ pub(in crate::mana) fn out_of_reach<L: Layout>(
     let player = funds.player();
     let alternatives = t.can_either(Capability::SacrificeAlternative, Capability::PricedMana);
     // The permanents `Sources::of` would collect activations of: those the plain scan left
-    // out that may have such an ability, and can tap or sacrifice themselves for mana.
+    // out that may have such an ability. Priced mana includes sources that untap for mana.
     for (slot, d) in controlled(s, player) {
         if funds.has_source(slot)
-            || !(alternatives || can_tap(s, player, slot, d) || can_untap(s, t, player, slot, d))
+            || !(alternatives || can_tap(s, player, slot, d))
             || !may_have_rich_mana(s, t, slot)
         {
             continue;

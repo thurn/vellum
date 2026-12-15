@@ -236,10 +236,9 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     activations: &mut Vec<RichActivation<L::Mana>>,
 ) -> Result<bool, Full> {
     let can_tap = can_tap(s, player, slot, d);
-    // A tapped source may still untap for mana ({Q}), which few faces have.
-    let can_untap = !can_tap && super::super::sources::can_untap(s, t, player, slot, d);
+    // A {Q} mana ability has a mana price, so PricedMana covers it here. Check
+    // whether its source can untap only when we find that cost (see CR 107.6).
     if !can_tap
-        && !can_untap
         && (d.controller != player
             || !t.can_either(Capability::SacrificeAlternative, Capability::PricedMana))
     {
@@ -316,7 +315,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     for (obj_ability, a) in abilities {
         if a.kind() != AbilityKind::Mana
             || (!can_tap && a.cost().does(CostAction::Tap))
-            || (!can_untap && a.cost().untaps())
+            || (a.cost().untaps() && !super::super::sources::can_untap(s, t, player, slot, d))
             || a.timing() == Timing::AsInstant
             || !allowed(s, t, slot, a, player, || s.ability_words(slot, obj_ability))
             || super::super::limits::used_up(s, slot, obj_ability, a)

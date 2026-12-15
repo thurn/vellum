@@ -1,5 +1,10 @@
 [
   {
+    "label": "Checking an untap cost only when the mana solver finds that cost reduced the champion benchmark from 930,126,587 to 929,228,140 instructions on the same verifier.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
+  },
+  {
     "label": "Ignite uses saved check names to answer ambiguous why queries and avoids building unrelated products during diagnosis.",
     "metric": "bead.agent-minutes",
     "expect": "down"
