@@ -12,7 +12,7 @@ use crate::beat::Laid;
 use crate::light::Lit;
 use crate::verbs::fly;
 use game_table::table::{Camera, Held, Moves, TrayPoses};
-use kit_base::pose::{Curve, Pose};
+use kit_base::pose::{Curve, Pose, Segment};
 use kit_frame::frame::ShowPlacement;
 
 impl Show {
@@ -157,18 +157,19 @@ impl Show {
                 continue;
             }
             handed.push(slot);
-            for segment in track.segments_mut() {
-                if !hand_over(segment, &resting, from, (camera, target)) {
-                    break;
-                }
-            }
-            for record in
-                (playing.compiled.segments.iter_mut()).filter(|record| record.slot == slot)
-            {
-                if !hand_over(&mut record.segment, &resting, from, (camera, target)) {
-                    break;
-                }
-            }
+            hand_over(
+                track.segments_mut().iter_mut(),
+                &resting,
+                from,
+                (camera, target),
+            );
+            let records = playing
+                .compiled
+                .segments
+                .iter_mut()
+                .filter(|record| record.slot == slot)
+                .map(|record| &mut record.segment);
+            hand_over(records, &resting, from, (camera, target));
         }
         // Only the first script to start after the tray let its cards go takes them over.
         let any = !handed.is_empty();
@@ -195,31 +196,39 @@ impl Show {
 /// from the pile slides each card still in it that far before its own step carries it off.
 const HANDED_NEAR: f32 = 2.0;
 
-/// Starts `segment` from `from`, where the tray let its card go, if it starts from `resting`,
-/// where the card rested before the tray held it up (within `HANDED_NEAR`), and holds it there
-/// too if it also ends there. A flight that leaves keeps to the window seen by `camera`, whose
-/// layout asks to see a square of side `target` of each card (`fly::start_at`). Says whether the
-/// next segment may start from `resting` as well.
-fn hand_over(
-    segment: &mut kit_base::pose::Segment,
+/// Hold the card at the tray until the first move away from its resting place. A flight
+/// can interrupt a slide that closes a gap in the hand. Moving the start of that slide
+/// changes where the flight must pick up the card, even if its destination stayed the same.
+fn hand_over<'a>(
+    segments: impl Iterator<Item = &'a mut Segment>,
     resting: &Pose,
     from: Pose,
     (camera, target): (&Camera, f32),
-) -> bool {
+) {
     let near = |pose: &Pose| {
         pose.position.distance(resting.position) <= HANDED_NEAR
             && pose.rotation == resting.rotation
             && (pose.turn - resting.turn).abs() < 1e-3
     };
-    if !near(&segment.from) {
-        return false;
+    let mut moving: Option<&Segment> = None;
+    for segment in segments {
+        if let Some(previous) = moving {
+            if segment.start >= previous.end() {
+                break;
+            }
+            fly::start_at(segment, previous.pose_at(segment.start), camera, target);
+        } else {
+            if !near(&segment.from) {
+                break;
+            }
+            fly::start_at(segment, from, camera, target);
+            if near(&segment.to) {
+                segment.to = from;
+                continue;
+            }
+        }
+        moving = Some(segment);
     }
-    fly::start_at(segment, from, camera, target);
-    if !near(&segment.to) {
-        return false;
-    }
-    segment.to = from;
-    true
 }
 
 /// Where a let-go of the tray's cards that waited for the script answering a closed prompt was

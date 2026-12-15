@@ -291,6 +291,14 @@ fn update_hud_features(
         stack_items: show.counts().stack_items,
         words: show.words(),
     });
+    // A notice above the viewer's orb must clear the current frame of a rising life gain.
+    if !show.notices().is_empty()
+        && layer
+            .float_size(kit_ui::element::floats::LIFE_CHANGE[0])
+            .is_some()
+    {
+        Tree::solve_float_anchors(layer, builder);
+    }
     features.notices(notices::Draw {
         layer,
         notices: show.notices(),

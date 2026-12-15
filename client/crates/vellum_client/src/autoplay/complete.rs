@@ -25,6 +25,7 @@ use kit_probe::agent::tree::locator_of;
 use kit_ui::input::KeyCode;
 use vellum_protocol::prompt::{PromptView, ShapeBody, shape_name};
 use vellum_protocol::protocol::{DecisionId, DecisionView, PlayerView, Status};
+use vellum_protocol::script::Mark;
 
 use super::actions::{Action, is_settings, is_undo};
 use super::soft_lock::answers;
@@ -121,6 +122,7 @@ impl Completer {
         let steps: &[Step] = match &decision.prompt.body {
             ShapeBody::Candidates => &[Step::Primary, Step::Answers, Step::Eligible, Step::Any],
             ShapeBody::Pick {
+                tray,
                 least,
                 picked,
                 warned,
@@ -131,6 +133,8 @@ impl Completer {
                     // Conventions, exception 7), and its orange button is the "No" that takes
                     // the pick back. The confirming answer is its other button.
                     &[Step::Answers, Step::Primary]
+                } else if picked.len() < usize::from(*least) && !tray.is_empty() {
+                    tray_steps(&decision.prompt)
                 } else if picked.len() < usize::from(*least) {
                     &[Step::Eligible, Step::Primary, Step::Answers, Step::Any]
                 } else {
@@ -195,8 +199,13 @@ impl Completer {
 
     /// The first target of `step` that the completer may press on `revision` of the prompt.
     fn first(&self, tick: &Tick<'_>, step: &Step, revision: u32) -> Option<Target> {
-        let fresh =
-            |target: &&Target| !never(&target.locator) && !self.pressed.contains(&key(target));
+        // The active zone tab looks primary but only reopens the same zone.
+        let fresh = |target: &&Target| {
+            if target.primary && within(tick.frame, target.index, &["zone tabs"]) {
+                return false;
+            }
+            !never(&target.locator) && !self.pressed.contains(&key(target))
+        };
         let mut targets = tick.pressable.iter().filter(fresh);
         match step {
             Step::Primary => {
@@ -228,6 +237,16 @@ impl Completer {
             Step::Cards => targets.find(|target| target.role == Role::Card).cloned(),
             Step::Any => targets.find(|target| answers(target)).cloned(),
         }
+    }
+}
+
+/// Tray cards take presses before their marks appear. Wait for an eligible card so a
+/// press cannot undo an earlier pick. Switch tabs only when this zone has no picks left.
+fn tray_steps(prompt: &PromptView) -> &'static [Step] {
+    if prompt.marks.iter().any(|mark| mark.mark == Mark::Eligible) {
+        &[Step::Eligible]
+    } else {
+        &[Step::Answers, Step::Primary]
     }
 }
 

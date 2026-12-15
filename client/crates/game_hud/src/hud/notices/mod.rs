@@ -25,6 +25,7 @@ use game_table::words::Words;
 use kit_base::data::profiles::SizeClass;
 use kit_base::geometry::Rect;
 use kit_base::tokens::{ratio, size, space};
+use kit_frame::frame::Anchor;
 use kit_scene::{Context, Feature, StateUpdate};
 use kit_ui::element::{Element, FloatId, floats};
 use kit_ui::layout::{FloatLook, Layer};
@@ -325,24 +326,7 @@ impl NoticeFloats {
                 (Place::Banner | Place::Coin, _) => {
                     HudAnchor::Middle.at(Vec2::splat(0.5), Vec2::splat(0.5), slide)
                 }
-                // The orb is drawn over floats, so a pill must clear the orb's art, not just
-                // the number: it sits on the side of the orb that faces the middle of the
-                // table, above your orb and below the opponent's.
-                (Place::Pill(player), None) => {
-                    let clear = orb::ART[3] * layout.play.life.orb_scale / 2.0 + space::S;
-                    match player {
-                        Side::YOU => HudAnchor::Life(player).at(
-                            Vec2::ZERO,
-                            Vec2::new(0.5, 1.0),
-                            slide - Vec2::Y * clear,
-                        ),
-                        _ => HudAnchor::Life(player).at(
-                            Vec2::ZERO,
-                            Vec2::new(0.5, 0.0),
-                            slide + Vec2::Y * clear,
-                        ),
-                    }
-                }
+                (Place::Pill(player), None) => orb_pill(layer, table, id, player, slide),
             };
             layer.anchor_float(
                 id,
@@ -356,6 +340,25 @@ impl NoticeFloats {
             );
         }
     }
+}
+
+/// The pill faces the middle of the table, clear of the orb artwork. A life gain can
+/// rise above the viewer's orb, so the pill moves up with it while their widths overlap.
+fn orb_pill(layer: &Layer, table: &Table, id: FloatId, player: Side, slide: Vec2) -> Anchor {
+    let clear = orb::ART[3] * table.layout().play.life.orb_scale / 2.0 + space::S;
+    let life = HudAnchor::Life(player);
+    if player != Side::YOU {
+        return life.at(Vec2::ZERO, Vec2::new(0.5, 0.0), slide + Vec2::Y * clear);
+    }
+    let mut bottom = slide.y - clear;
+    if let Some(change) = layer.float_rect(floats::LIFE_CHANGE[player.index()]) {
+        let centre = table.life_centre(player);
+        let half = layer.float_size(id).unwrap_or_default().x / 2.0;
+        if change.x < centre.x + half && change.x + change.width > centre.x - half {
+            bottom = bottom.min(change.y - centre.y - space::S);
+        }
+    }
+    life.at(Vec2::ZERO, Vec2::new(0.5, 1.0), Vec2::Y * bottom)
 }
 
 impl NoticeFloats {

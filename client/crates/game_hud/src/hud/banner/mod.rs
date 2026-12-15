@@ -12,7 +12,7 @@
 //!   phone's prompt pill, which the phone lays out in the same band between the opponent's
 //!   permanents and the player's. What the prompt asks matters more than the step it is asked
 //!   in, and the phone has no free row to move either into.
-//! - The banner also stands down while a notice banner (`floats::BANNER`), such as a spell's
+//! - The banner also stands down while a notice banner or a pill, such as a spell's
 //!   title, has a line of text in its place, so that the two never draw text over each other.
 //! - The thinking indicator beneath the opponent's orb lies in the banner's space, so it hides
 //!   while the banner is up. The prepared float
@@ -287,6 +287,9 @@ impl Banner {
                     && up
                     && !layer.screen_text_meets(place)
                     && !layer.float_text_meets(floats::BANNER, place)
+                    && !floats::SCRY_PILL
+                        .iter()
+                        .any(|&id| layer.float_text_meets(id, place))
             })
             .filter(|&(detail, _)| {
                 !popup.is_some_and(|popup| {

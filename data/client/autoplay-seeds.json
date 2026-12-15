@@ -1608,5 +1608,30 @@
     "seed": 59530792597979182,
     "deck": "legacy-lands",
     "seat": 0
+  },
+  {
+    "seed": 59530792597979371,
+    "deck": "dimir-hogaak",
+    "seat": 1
+  },
+  {
+    "seed": 59530792597979528,
+    "deck": "legacy-doomsday",
+    "seat": 0
+  },
+  {
+    "seed": 59530792597979713,
+    "deck": "dimir-hogaak",
+    "seat": 1
+  },
+  {
+    "seed": 59530792597979804,
+    "deck": "legacy-omni-aluren",
+    "seat": 0
+  },
+  {
+    "seed": 59530792597979808,
+    "deck": "legacy-deadguy-ale",
+    "seat": 0
   }
 ]
