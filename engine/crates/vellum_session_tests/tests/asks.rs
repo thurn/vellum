@@ -572,9 +572,14 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
                 "{card}: {purpose}"
             );
             let title = &english(&prompt.title);
+            // Arena shows these with no heading: the instruction in the subtitle stands
+            // alone (the player choice of `prompt-choose-player` in the words files).
             assert_eq!(
                 title.is_empty(),
-                matches!(prompt.purpose, Purpose::Priority | Purpose::ManaColor),
+                matches!(
+                    prompt.purpose,
+                    Purpose::Priority | Purpose::ManaColor | Purpose::ChoosePlayer
+                ),
                 "{card}: {purpose}"
             );
             // A hole left unfilled is a lowercase word in braces; a mana symbol is not.
