@@ -66,7 +66,7 @@ mod streaks;
 pub use confirming::{CONFIRMED, Confirmed, confirm_by_tip};
 pub(super) use failure_location::MOVED_FIXES_KEY;
 pub use moving::{Moved, move_check};
-pub use resolution::{close_refusal, passing, settle, worker_close_refusal};
+pub use resolution::{close_refusal, passing, passing_ignoring_off, settle, worker_close_refusal};
 pub use retiring::{Retired, retire_check};
 pub use streaks::{file_latest_failed_tip, file_replaced_verdict, file_streaks};
 

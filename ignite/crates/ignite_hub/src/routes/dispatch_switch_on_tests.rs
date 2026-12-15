@@ -429,3 +429,85 @@ fn retired_checks_are_settled_by_the_next_tip() {
         .collect();
     assert_eq!(left, ["other:unreported"]);
 }
+
+#[test]
+fn restored_orphaned_check_stays_open_until_gate_switches_it_on() {
+    let mut conn = open();
+    let old = file(&mut conn, &[("old fix", &[], &[])])[0].clone();
+    checks::upsert(
+        &mut conn,
+        &[rows::Check {
+            name: "pkg:orphan".to_owned(),
+            family: "pkg".to_owned(),
+            kind: "regression".to_owned(),
+            state: "off".to_owned(),
+            check_group: "group".to_owned(),
+        }],
+    )
+    .unwrap();
+    conn.execute(
+        "UPDATE tickets SET status = 'closed', closed_at = ?2 WHERE id = ?1",
+        rusqlite::params![old.as_str(), at(0.5).to_string()],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO regressions (check_name, ticket, first_bad, last_good, state)
+         VALUES ('pkg:orphan', ?1, 'bbbb', 'aaaa', 'fixed')",
+        [old.as_str()],
+    )
+    .unwrap();
+    verify_tip(&mut conn, "cccc", 1.0, &[], &[]);
+    ignite_store::hub::listings::put(
+        &conn,
+        "pkg",
+        "h1",
+        r#"{"checks":[{"check":"pkg:orphan"}]}"#,
+        "m-1",
+        &at(2.0).to_string(),
+    )
+    .unwrap();
+
+    let restored = crate::upkeep::orphaned_off::restore(&mut conn, at(3.0)).unwrap();
+    assert_eq!(restored.len(), 1);
+    let owner = restored[0].as_str();
+    assert_eq!(
+        post(&mut conn, "/claims", &claim(owner, "local_a"), at(4.0)).0,
+        200
+    );
+
+    // Landing without running the off check releases the ticket instead of closing it.
+    let body = landed(owner, "local_a", "unrelated");
+    assert_eq!(post(&mut conn, "/landed", &body, at(5.0)).0, 200);
+    assert_eq!(
+        ignite_store::hub::tickets::load(&conn, owner)
+            .unwrap()
+            .unwrap()
+            .status,
+        Status::Open
+    );
+    assert_eq!(
+        check_state::state(&conn, "pkg:orphan").unwrap(),
+        Some(CheckState::Off)
+    );
+
+    // Reclaiming and landing with switch_on restores the check and closes the ticket.
+    assert_eq!(
+        post(&mut conn, "/claims", &claim(owner, "local_b"), at(6.0)).0,
+        200
+    );
+    let mut fixed = landed(owner, "local_b", "fixed pkg:orphan");
+    fixed["work"]["commits"] = serde_json::json!(["dddd1111"]);
+    fixed["switch_on"] = serde_json::json!(["pkg:orphan"]);
+    assert_eq!(post(&mut conn, "/landed", &fixed, at(7.0)).0, 200);
+    assert_eq!(
+        ignite_store::hub::tickets::load(&conn, owner)
+            .unwrap()
+            .unwrap()
+            .status,
+        Status::Closed
+    );
+    assert_eq!(
+        check_state::state(&conn, "pkg:orphan").unwrap(),
+        Some(CheckState::On)
+    );
+}

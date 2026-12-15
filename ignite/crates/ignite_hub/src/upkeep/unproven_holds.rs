@@ -68,6 +68,7 @@ use ignite_store::hub::tip_streaks;
 use ignite_store::{Result, StoreError};
 
 use super::filing::UPKEEP;
+pub(super) use super::orphaned_off::restore as restore_orphaned;
 use super::parse_time;
 use super::regressions;
 

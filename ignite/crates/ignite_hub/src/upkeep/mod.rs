@@ -87,6 +87,7 @@ mod master_lag;
 pub mod missed;
 pub mod offline;
 mod open_holds;
+pub(crate) mod orphaned_off;
 mod platform_wait;
 mod regression_stalls;
 #[cfg(test)]
@@ -528,6 +529,11 @@ impl Upkeep {
             "unproven_holds::switch_off",
             unproven_holds::switch_off(conn, &rules, now)
                 .map(|off| report.checks_switched_off.extend(off)),
+        );
+        steps.keep(
+            "unproven_holds::restore_orphaned",
+            unproven_holds::restore_orphaned(conn, now)
+                .map(|filed| report.tickets_filed.extend(filed)),
         );
         // After every step that switches a check off, so the failed tip it held back is
         // selected again on the same pass.
