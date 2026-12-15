@@ -549,6 +549,15 @@ impl Ctx {
             Amount::Toughness(objects) => {
                 format!("{} toughness", self.objects_possessive(objects))
             }
+            // After naming one target card in a graveyard, Oracle says "that card's mana value".
+            Amount::ManaValue(Objects::Target(n))
+                if self.mentioned.get(n.index()) == Some(&true)
+                    && self.targets.get(n.index()).is_some_and(|spec| {
+                        spec.kind == TargetKind::GraveyardCard && !spec.several()
+                    }) =>
+            {
+                "that card's mana value".to_owned()
+            }
             Amount::ManaValue(objects) => {
                 format!("{} mana value", self.objects_possessive(objects))
             }

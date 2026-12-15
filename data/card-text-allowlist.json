@@ -242,13 +242,6 @@
       "Prismatic Ending: [-converge — exile-] {+if+} target nonland [-permanent if its-] {+permanent's+} mana value is [-less than or equal to-] {+at most+} the number of colors of mana spent to cast ~ {+, exile it+} ."
     ]
   },
-  "Reanimate": {
-    "reason": "wording",
-    "note": "Both possessives refer to the targeted creature card. The amount reads the card's mana value as it last was in the graveyard.",
-    "diff": [
-      "Reanimate: put target creature card from a graveyard onto the battlefield under your control . you lose life equal to [-that card's-] {+its+} mana value ."
-    ]
-  },
   "Scute Swarm": {
     "reason": "wording",
     "note": "\"Landfall\" is an ability word with no rules meaning (CR 207.2c), so the renderer leaves it out. Oracle says \"create a 1/1 green Insect creature token. If you control six or more lands, create a token that's a copy of this creature instead.\" The renderer puts the condition first and the Insect token in the \"Otherwise\" branch, which checks the same condition on resolution and creates the same token.",

@@ -6543,6 +6543,41 @@
       ]
     }
   ],
+  "Healing Technique": [
+    {
+      "published_at": "2021-04-16",
+      "hash": "323ee648cb89",
+      "scenario": [
+        "Healing Technique demonstrated: opponent copy resolves first, then caster copy, then original"
+      ]
+    },
+    {
+      "published_at": "2021-04-16",
+      "hash": "344bfed42ec8",
+      "scenario": [
+        "Healing Technique demonstrated: opponent copy resolves first, then caster copy, then original"
+      ]
+    },
+    {
+      "published_at": "2021-04-16",
+      "hash": "c9743c2540d8",
+      "scenario": [
+        "Healing Technique not demonstrated makes no copies and exiles itself"
+      ]
+    },
+    {
+      "published_at": "2021-04-16",
+      "hash": "af2375b70189",
+      "covered": "Ability::DEMONSTRATE"
+    },
+    {
+      "published_at": "2021-04-16",
+      "hash": "de017fc8128b",
+      "scenario": [
+        "Healing Technique demonstrated: opponent copy resolves first, then caster copy, then original"
+      ]
+    }
+  ],
   "Heartfire Hero": [
     {
       "published_at": "2024-07-26",
