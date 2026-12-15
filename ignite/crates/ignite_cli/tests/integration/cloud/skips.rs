@@ -34,16 +34,8 @@ launch_tier = "light"
 }
 
 /// `native` fails if listed, proving a cloud session never lists it once `staging` skips it.
-const FAILING_NATIVE_MANIFEST: &str = r#"[family.core]
-kind = "regression"
-adapter = "jsonl"
-platforms = "any"
-always = true
-list = '{adapter} list'
-run = '{adapter} run {checks}'
-inputs = ["crate:alpha"]
-
-[family.native]
+/// Keep this fixture to the skipped family so it needs no CPU grant from the host under test.
+const FAILING_NATIVE_MANIFEST: &str = r#"[family.native]
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
@@ -134,6 +126,11 @@ fn a_cloud_tree_whose_ignite_toml_lacks_a_staging_skip_still_skips_that_family()
     // `ignite check` must skip `native` (listing `native` would exit 1).
     let (status, text) = session.ignite(&["check"]);
     assert_eq!(status, Some(0), "{text}");
+    assert!(
+        text.lines()
+            .any(|line| line.contains("deferred") && line.ends_with("native")),
+        "{text}"
+    );
 
     // `ignite land` must also skip `native` and record it as deferred.
     let (status, text, errors) =
