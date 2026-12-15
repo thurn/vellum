@@ -579,6 +579,30 @@
       ]
     }
   ],
+  "Ancient Cornucopia": [
+    {
+      "published_at": "2024-04-12",
+      "hash": "5730fc7c900b",
+      "scenario": [
+        "two-color spell gives 2 life and a second colored spell that turn does not trigger"
+      ]
+    },
+    {
+      "published_at": "2024-04-12",
+      "hash": "bd206de9050f",
+      "scenario": [
+        "two-color spell gives 2 life and a second colored spell that turn does not trigger",
+        "declining the first colored spell lets the second trigger"
+      ]
+    },
+    {
+      "published_at": "2024-04-12",
+      "hash": "4b0e12b04167",
+      "scenario": [
+        "countered spell still gives life from its last-known colors"
+      ]
+    }
+  ],
   "Ancient Tomb": [],
   "Animate Dead": [
     {
@@ -6225,6 +6249,36 @@
       ]
     }
   ],
+  "Heartfire Hero": [
+    {
+      "published_at": "2024-07-26",
+      "hash": "6775331d2a70",
+      "scenario": [
+        "dies with two counters and deals 3 damage to opponent"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "65e5bcb0c58a",
+      "scenario": [
+        "redirecting your own spell onto Heartfire Hero triggers valiant"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "87b1c5f8a9bb",
+      "scenario": [
+        "copying a spell on the stack targeting Heartfire Hero triggers valiant"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "e95f335ca261",
+      "scenario": [
+        "valiant resolves before the spell and only triggers once per turn"
+      ]
+    }
+  ],
   "Heartless Act": [
     {
       "published_at": "2020-04-17",
@@ -6729,6 +6783,24 @@
       "hash": "c50da9416cff",
       "scenario": [
         "A creature with morph cast with Illusionary Mask turns up for its morph cost"
+      ]
+    }
+  ],
+  "Inti, Seneschal of the Sun": [
+    {
+      "published_at": "2023-11-10",
+      "hash": "ca2714c00267",
+      "scenario": [
+        "attacking and discarding puts a counter on target attacker and exiles a card playable in main phase 2",
+        "exiled land can't be played during the end step"
+      ]
+    },
+    {
+      "published_at": "2023-11-10",
+      "hash": "cbe627c1ff54",
+      "scenario": [
+        "attacking and discarding puts a counter on target attacker and exiles a card playable in main phase 2",
+        "declining the discard creates no reflexive trigger"
       ]
     }
   ],

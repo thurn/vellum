@@ -6,6 +6,19 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **`Amount::Power(Objects::This)` and `Amount::Toughness(Objects::This)`
+  returned 0 after the source left the battlefield.** In
+  `vellum_rules/src/interpret/scene/amounts.rs`, `Amount::Power` and
+  `Amount::Toughness` handled last-known information for `Objects::TriggeredOn`
+  and `Objects::Paid`, but fell through to `self.total` for `Objects::This`.
+  Because `self.objects(Objects::This)` is empty once a permanent dies and
+  `self.moved(Objects::This)` returns nothing, a dies trigger reading its
+  source's power (such as Heartfire Hero) dealt 0 damage instead of using the
+  permanent's last-known power. Both arms now read `self.subject.of.source` from
+  `self.s.last_known` when `self.objects(Objects::This)` is empty. Prevention:
+  Heartfire Hero's "dies with two counters and deals 3 damage to opponent"
+  scenario.
+
 - **Amplify reported the entering card's zone as the source of cards to
   reveal.** The entry replacement put the entering card in `Decision::about`,
   which the session uses to find the zone a pick shows. The amplify pick now

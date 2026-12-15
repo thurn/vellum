@@ -259,10 +259,11 @@ impl Ctx {
                     ability.body(),
                     Behavior::Data(Effect::Sequence([Effect::MayPay { .. }, Effect::If { .. }]))
                 ))
-            // "When this Spacecraft enters, it deals damage equal to ...", where no intervening
-            // "if" has called it "it" already.
+            // "When this Spacecraft enters, it deals damage equal to ...", and "When this
+            // creature dies, it deals damage equal to its power ...", where no intervening "if"
+            // has called it "it" already.
             || (matches!(trigger.subject, Subject::This)
-                && trigger.event == TriggerEvent::Enters
+                && matches!(trigger.event, TriggerEvent::Enters | TriggerEvent::Dies)
                 && ability.condition().is_none()
                 && matches!(
                     ability.body(),

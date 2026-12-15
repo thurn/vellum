@@ -261,6 +261,15 @@ impl<L: Layout> Scene<'_, L> {
             Amount::ManaValue(Objects::Paid(_)) if self.paid_gone() => {
                 self.departed_paid(|row| known_mana_value(self.t, row))
             }
+            // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the
+            // object’s last known information." When an ability's source has left its zone
+            // (such as a dies trigger reading the creature's power), read its last-known row.
+            Amount::Power(Objects::This) if self.objects(Objects::This).is_empty() => {
+                self.departed_this(|row| row.derived.power.to_i64())
+            }
+            Amount::Toughness(Objects::This) if self.objects(Objects::This).is_empty() => {
+                self.departed_this(|row| row.derived.toughness.to_i64())
+            }
             Amount::Power(objects) => self.total(
                 objects,
                 |scene, slot| scene.s.power(scene.t, slot).to_i64(),
@@ -337,6 +346,12 @@ impl<L: Layout> Scene<'_, L> {
     /// with no row.
     #[cold]
     #[inline(never)]
+    fn departed_this(&self, read: impl Fn(&vellum_kernel::state::LastKnown<L>) -> i64) -> i64 {
+        (self.subject.of.source)
+            .and_then(|object| self.s.last_known(object))
+            .map_or(0, read)
+    }
+
     fn departed_triggered_on(
         &self,
         read: impl Fn(&vellum_kernel::state::LastKnown<L>) -> i64,
