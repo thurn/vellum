@@ -31,6 +31,19 @@ fn temp_dirs(label: &str) -> (PathBuf, Dirs) {
     (root, dirs)
 }
 
+fn socket_test_dirs() -> (tempfile::TempDir, Dirs) {
+    // The listener binds a Unix socket in a private subdirectory before publishing it.
+    // macOS's default temporary directory can make that bind path too long.
+    let root = if cfg!(unix) {
+        tempfile::tempdir_in("/tmp")
+    } else {
+        tempfile::tempdir()
+    }
+    .expect("create a temporary directory for the console socket");
+    let dirs = Dirs::new(root.path(), root.path().join("logs"), &Profile::default());
+    (root, dirs)
+}
+
 fn dummy_inbox() -> Inbox {
     let (tx, _rx) = channel();
     Inbox::new(tx, || true)
@@ -479,14 +492,14 @@ fn report_command_writes_console_txt() {
 fn socket_rejects_oversized_lines_and_caps_connections() {
     use vellum_client::console::socket::{ConsoleSocket, MAX_CONCURRENT_CONNECTIONS};
 
-    let (root, dirs) = temp_dirs("socket-limits");
+    let (root, dirs) = socket_test_dirs();
     let replays_dir = dirs.data.join("replays");
     std::fs::create_dir_all(&replays_dir).expect("create replays dir");
 
     let sessions = Arc::new(Sessions::new(&vellum_cards::CARDS, None, |_| {}));
     let service = ConsoleService::for_sessions(sessions, dummy_inbox(), Some(replays_dir));
     let socket = ConsoleSocket::start_service_only(
-        &root,
+        root.path(),
         std::process::id(),
         service.handle().expect("console handle"),
     )
@@ -539,14 +552,13 @@ fn socket_rejects_oversized_lines_and_caps_connections() {
 
     drop(socket);
     service.close();
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 #[test]
 fn terminal_edit_does_not_block_on_hung_game() {
     use vellum_client::console::socket::ConsoleSocket;
 
-    let (root, dirs) = temp_dirs("edit-hung");
+    let (root, dirs) = socket_test_dirs();
     let replays_dir = dirs.data.join("replays");
     std::fs::create_dir_all(&replays_dir).expect("create replays dir");
     let (views_tx, views_rx) = channel();
@@ -588,7 +600,7 @@ fn terminal_edit_does_not_block_on_hung_game() {
         HANG,
     );
     let socket = ConsoleSocket::start_service_only(
-        &root,
+        root.path(),
         std::process::id(),
         service.handle().expect("console handle"),
     )
@@ -614,5 +626,4 @@ fn terminal_edit_does_not_block_on_hung_game() {
     drop(socket);
     service.close();
     sessions.close();
-    let _ = std::fs::remove_dir_all(&root);
 }
