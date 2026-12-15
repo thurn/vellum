@@ -118,12 +118,6 @@ fixed in the same session. Newest first.
   last-known-power scenario checks that destroying it in response to its attack
   trigger still produces three tokens.
 
-- **Waterbend could be offered with too little mana.** The payment check
-  counted an artifact with a priced mana ability twice, once as a tap for
-  waterbend and again as a mana source. It now includes those artifacts in
-  the source list and tries the two uses separately. A test in `hand_mana`
-  checks the shortfall, the same payment with one more mana from hand, and
-  tapping three artifacts whose mana abilities the player cannot afford.
 - **Waterbend could be offered with too little mana.** The payment check counted
   an artifact with a priced mana ability twice, once as a tap for waterbend and
   again as a mana source. It now includes those artifacts in the source list and
