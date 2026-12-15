@@ -48,6 +48,29 @@ def test_cloud_shares_cygnus_frame_profiles_and_lists_a_digest(
     assert client_frame_counts.list_checks()[0].digest == ""
 
 
+def test_jarvis_shares_multivac_instruction_limits_for_the_same_lima_guest(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("IGNITE_MACHINE", "m-cf83bfb6")
+    assert frame_profiles.registered("native").verifier == "m-cf83bfb6"
+    profile = frame_profiles.registered("instructions")
+    assert (profile.verifier, profile.sharer) == ("m-2c8c786b", "m-cf83bfb6")
+    assert profile.packages is not None
+    assert set(profile.packages) == {"libc6", "valgrind", "gcc-15"}
+    assert set(profile.packages) <= set(counts.PROBED_PACKAGES)
+    live = profile.runtime | {
+        f"dpkg:{name}": version for name, version in profile.packages.items()
+    }
+    calibration.require_runtime(profile, live)
+    with pytest.raises(calibration.SetupError, match="gcc-15"):
+        calibration.require_runtime(profile, live | {"dpkg:gcc-15": "different"})
+
+    budgets = counts.budgets_for(gate.read_budgets(), profile)
+    assert {"worst_frame_instructions", "total_instructions"} <= set(
+        budgets["boards"]["shared-verbs-lapse"]
+    )
+
+
 def test_cloud_native_gate_checks_the_shared_package(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

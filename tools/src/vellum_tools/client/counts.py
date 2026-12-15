@@ -34,8 +34,8 @@ TARGET = "$HOME/targets/client-gate"
 PROGRAM = "client-frame-counts"
 # The distribution packages the probe reports as `dpkg:<package>`, which a sharer of another
 # verifier's profile must match exactly (`calibration.require_runtime`). Client frame counts
-# still link dynamically against glibc, so they pin `libc6` and `gcc-13` as well as `valgrind`.
-PROBED_PACKAGES: tuple[str, ...] = ("libc6", "valgrind", "gcc-13")
+# link dynamically against glibc. The cloud pins GCC 13 and the Lima guest pins GCC 15.
+PROBED_PACKAGES: tuple[str, ...] = ("libc6", "valgrind", "gcc-13", "gcc-15")
 
 
 def runtime_script(channel: str) -> str:

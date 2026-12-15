@@ -46,109 +46,6 @@
     }
   },
   "instructions": {
-    "m-cf83bfb6": {
-      "revision": "7b8e150040fe2a932567fa239c7dfe6daa8fe1c6",
-      "fixture": "client-frame-instructions/v1",
-      "runtime": {
-        "backend": "lima",
-        "guest": "ubuntu 26.04",
-        "arch": "aarch64",
-        "valgrind": "valgrind-3.26.0",
-        "libc": "glibc 2.43",
-        "cc": "15.2.0",
-        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
-      },
-      "limits": {
-        "base": "budgets.json",
-        "boards": {
-          "stress-255": {
-            "worst_frame_instructions": {
-              "max": 6000000,
-              "why": "Jarvis measured up to 5,187,221 instructions. The original limit covers both runs."
-            },
-            "total_instructions": {
-              "max": 98944542,
-              "why": "Jarvis measured up to 80,765,498 instructions. The original limit covers both runs."
-            }
-          },
-          "stress-1024": {
-            "worst_frame_instructions": {
-              "max": 15000000,
-              "why": "Jarvis measured up to 14,337,776 instructions. The original limit covers both runs."
-            },
-            "total_instructions": {
-              "max": 166314131,
-              "why": "Jarvis measured up to 135,096,909 instructions. The original limit covers both runs."
-            }
-          },
-          "stress-verbs": {
-            "worst_frame_instructions": {
-              "max": 12000000,
-              "why": "Jarvis measured up to 11,289,368 instructions. The original limit covers both runs."
-            },
-            "total_instructions": {
-              "max": 120164496,
-              "why": "Jarvis measured up to 95,690,542 instructions. The original limit covers both runs."
-            }
-          },
-          "stress-hand": {
-            "worst_frame_instructions": {
-              "max": 2563000,
-              "why": "Jarvis measured up to 2,440,705 instructions. The limit adds 5% headroom and rounds up to the nearest thousand."
-            },
-            "total_instructions": {
-              "max": 99097000,
-              "why": "Jarvis measured up to 94,377,850 instructions at staging 4beccd8, after the soft card edges and the crowded-row and pile changes added work. The limit adds 5% headroom and rounds up to the nearest thousand."
-            }
-          },
-          "stress-stack": {
-            "worst_frame_instructions": {
-              "max": 4000000,
-              "why": "Jarvis measured up to 3,307,439 instructions. The original limit covers both runs."
-            },
-            "total_instructions": {
-              "max": 453052230,
-              "why": "Jarvis measured up to 334,619,760 instructions. The original limit covers both runs."
-            }
-          },
-          "verbs-zones": {
-            "worst_frame_instructions": {
-              "max": 12346000,
-              "why": "Jarvis measured up to 11,757,751 instructions. The limit adds 5% headroom and rounds up to the nearest thousand."
-            },
-            "total_instructions": {
-              "max": 507433000,
-              "why": "Jarvis measured up to 483,268,700 instructions at staging 4beccd8, after the soft card edges and the crowded-row and pile changes added work. The limit adds 5% headroom and rounds up to the nearest thousand."
-            }
-          },
-          "pay-default": {
-            "worst_frame_instructions": {
-              "max": 3000000,
-              "why": "Jarvis measured up to 2,769,702 instructions. The original limit covers both runs."
-            },
-            "total_instructions": {
-              "max": 29378000,
-              "why": "Jarvis measured up to 27,978,372 instructions at staging 4beccd8, after the soft card edges and the crowded-row and pile changes added work. The limit adds 5% headroom and rounds up to the nearest thousand."
-            }
-          }
-        },
-        "scaling": {
-          "stress-1024": {
-            "over": "stress-255",
-            "limits": {
-              "worst_frame_instructions": {
-                "max": 3.85,
-                "why": "Jarvis measured 2.764. The original ceiling holds."
-              },
-              "total_instructions": {
-                "max": 2.44,
-                "why": "Jarvis measured 1.673. The original ceiling holds."
-              }
-            }
-          }
-        }
-      }
-    },
     "m-1d943bdd": {
       "revision": "94f6bed66b0cea2aafabc218bed519950f6fce8c",
       "fixture": "client-frame-instructions/v1",
@@ -488,6 +385,13 @@
               }
             }
           }
+        }
+      },
+      "sharers": {
+        "m-cf83bfb6": {
+          "libc6": "2.43-2ubuntu2.8",
+          "valgrind": "1:3.26.0-0ubuntu1",
+          "gcc-15": "15.2.0-16ubuntu1"
         }
       }
     }
