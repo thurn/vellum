@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Observes the parent module's calculation without changing the game.
 
+use crate::bitboard::Bitboard;
 use crate::card::{FaceIx, Layer};
 use crate::definition::Definition;
 use crate::fixed::Full;
@@ -71,7 +72,7 @@ pub(super) enum Stage<'a, L: Layout> {
     Base,
     Designation,
     Text,
-    Effect(&'a Apply<L>),
+    Effect(&'a Apply<L>, &'a Bitboard<L::Slot>),
     Counters,
 }
 
@@ -299,7 +300,7 @@ impl<L: Layout> Trace<L> for Watch<'_, L> {
             Stage::Text => return self.report.text(s, self.slot, after),
             Stage::Designation => (Layer::Ability, Source::Designation),
             Stage::Counters => (Layer::PtModifying, Source::Counters),
-            Stage::Effect(a) => {
+            Stage::Effect(a, _) => {
                 if after == self.report.current {
                     return;
                 }

@@ -863,7 +863,9 @@
     {
       "published_at": "2014-02-01",
       "hash": "9733a7dbdaf0",
-      "untestable": "Vellum does not follow this ruling yet: a resolving spell's grant of first strike to an opponent's creature is created, Archetype's \"can't have or gain\" overrides it while Archetype is on the battlefield, and it applies again if Archetype leaves that turn. Following it needs the layers to report which resolved grants a \"can't have\" stopped as each effect began, which is its own mechanism."
+      "scenario": [
+        "Coordinated Assault cannot grant first strike after Archetype leaves"
+      ]
     },
     {
       "published_at": "2014-02-01",

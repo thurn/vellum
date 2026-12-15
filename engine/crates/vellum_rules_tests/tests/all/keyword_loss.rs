@@ -61,6 +61,16 @@ static SWIFTNESS: Ability = Ability::spell().target(&CREATURE).effect(&modify(
     vellum_card::Duration::EndOfTurn,
 ));
 
+/// "All creatures get +1/+0 and gain first strike and flying until end of turn."
+static RALLY: Ability = Ability::spell().effect(&modify(
+    permanents(Filter::Types(Types::CREATURE)),
+    &[
+        Modification::ModifyPt(1, 0),
+        Modification::AddKeywords(Keywords::FIRST_STRIKE.union(Keywords::FLYING)),
+    ],
+    vellum_card::Duration::EndOfTurn,
+));
+
 /// "Put a first strike counter on target creature."
 static FIRST_STRIKE_COUNTER: Ability =
     Ability::spell()
@@ -73,7 +83,7 @@ static SPELLS: CardDef = CardDef {
     shape: vellum_card::definition::Shape::Single,
     faces: &[Face {
         types: Types::SORCERY,
-        abilities: &[SPEAR, WRATH, SHIELD, SWIFTNESS, FIRST_STRIKE_COUNTER],
+        abilities: &[SPEAR, WRATH, SHIELD, SWIFTNESS, RALLY, FIRST_STRIKE_COUNTER],
         has_mana_cost: true,
         ..Face::EMPTY
     }],
@@ -350,6 +360,50 @@ fn a_later_grant_does_nothing_under_cant_have() {
     let theirs = enters(&t, &mut s, Seat::P1, "Test Myr");
     resolves(&t, &mut s, &SWIFTNESS, Some(theirs));
     assert!(!has(&s, theirs, Keywords::FIRST_STRIKE));
+}
+
+/// The spell resolves while the opponent's Archetype forbids first strike. Removing
+/// Archetype cannot make the spell grant first strike later in the turn (see [CR 113.11]).
+///
+/// [CR 113.11]: https://yawgatog.com/resources/magic-rules/#R11311
+#[test]
+fn a_forbidden_grant_does_not_start_when_archetype_leaves() {
+    let (t, mut s) = game();
+    let mine = enters(&t, &mut s, Seat::P0, "Test Myr");
+    let archetype = enters(&t, &mut s, Seat::P1, "Test Archetype");
+    resolves(&t, &mut s, &SWIFTNESS, Some(mine));
+    assert!(!has(&s, mine, Keywords::FIRST_STRIKE));
+    s.move_object(&mut Sink::off(), archetype, Zone::Graveyard, Place::Top)
+        .unwrap();
+    refresh(&t, &mut s);
+    assert!(!has(&s, mine, Keywords::FIRST_STRIKE));
+    s.expire(Duration::EndOfTurn);
+    refresh(&t, &mut s);
+    assert!(!has(&s, mine, Keywords::FIRST_STRIKE));
+}
+
+/// Only one creature is forbidden first strike. Both keep the other keyword and the
+/// power bonus, and the allowed grant lasts even after the static ability ends.
+#[test]
+fn a_group_grant_keeps_the_parts_each_creature_can_gain() {
+    let (t, mut s) = game();
+    let mine = enters(&t, &mut s, Seat::P0, "Test Myr");
+    let theirs = enters(&t, &mut s, Seat::P1, "Test Myr");
+    let archetype = enters(&t, &mut s, Seat::P1, "Test Archetype");
+    resolves(&t, &mut s, &RALLY, None);
+    s.move_object(&mut Sink::off(), archetype, Zone::Graveyard, Place::Top)
+        .unwrap();
+    refresh(&t, &mut s);
+    assert!(!has(&s, mine, Keywords::FIRST_STRIKE));
+    assert!(has(&s, theirs, Keywords::FIRST_STRIKE));
+    for slot in [mine, theirs] {
+        assert!(has(&s, slot, Keywords::FLYING));
+        assert_eq!(s.power(&t, slot), 1);
+    }
+    s.expire(Duration::EndOfTurn);
+    refresh(&t, &mut s);
+    assert!(!has(&s, theirs, Keywords::FIRST_STRIKE));
+    assert!(!has(&s, mine, Keywords::FLYING));
 }
 
 /// A first strike counter (see [CR 122.1b]) grants first strike in layer 6 like any other

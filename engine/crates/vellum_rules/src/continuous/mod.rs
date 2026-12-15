@@ -36,7 +36,7 @@ use crate::interpret::{Outcome, Run, no_primitive};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Event, Impact};
 use crate::resolution::Resolution;
-use crate::state::{Continuous, Duration, LayerChange, Subject};
+use crate::state::{Continuous, Duration, LayerChange, State, Subject};
 use crate::table::Capability;
 use vellum_kernel::store::{SeatBound, SeatBoundKind};
 
@@ -68,8 +68,7 @@ pub fn start<L: Layout>(
 /// the layers of its parts `changes`
 /// (see [CR 611.2c](https://yawgatog.com/resources/magic-rules/#R6112c)): "the set of objects it
 /// affects is determined when that continuous effect begins. After that point, the set won't
-/// change." They are the permanents as they are now; the effect has one timestamp, whichever
-/// of them it changes and in whichever layer
+/// change." Each group that can gain the same keywords shares one timestamp across layers
 /// (see [CR 613.7](https://yawgatog.com/resources/magic-rules/#R6137)).
 #[inline]
 pub fn start_on_set<L: Layout>(
@@ -80,14 +79,26 @@ pub fn start_on_set<L: Layout>(
     duration: Duration,
 ) -> Result<(), Full> {
     let card = resolution.entry.card();
-    if duration.bound_to_source() {
+    let holder = if duration.bound_to_source() {
         // See CR 611.2b at `bound_source`: nothing starts if the duration does not begin.
         let Some(source) = bound::bound_source(game, resolution, duration) else {
             return Ok(());
         };
-        (game.state).start_bound_on_set(source, card, permanents, changes, duration)?;
+        Some(source)
     } else {
-        (game.state).start_effect_on_set(card, permanents, changes, duration)?;
+        None
+    };
+    let start = |s: &mut State<L>, members, parts: &[LayerChange<L>]| {
+        if let Some(source) = holder {
+            s.start_bound_on_set(source, card, members, parts, duration)
+        } else {
+            s.start_effect_on_set(card, members, parts, duration)
+        }
+    };
+    if game.table.can(Capability::ForbidKeywords) {
+        layers::start_allowed(game, permanents, changes, start)?;
+    } else {
+        start(game.state, permanents, changes)?;
     }
     layers::refresh(game.state, game.table, game.sink)?;
     crate::game::designations::check_permanents(game.state, game.table, game.sink)

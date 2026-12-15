@@ -97,12 +97,14 @@ fn numbers() {
         (Capability::CastConditions, 125),
         (Capability::SneakWindow, 126),
         (Capability::Devotion, 127),
+        (Capability::XTargets, 128),
+        (Capability::ForbidKeywords, 129),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
     }
     assert_eq!(Capabilities::BITS, 192);
-    assert!((Capability::Devotion as u32) < Capabilities::BITS);
+    assert!((Capability::ForbidKeywords as u32) < Capabilities::BITS);
 
     let kinds = [
         (EventKind::Blocked, 22),

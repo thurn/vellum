@@ -512,9 +512,12 @@ pub enum Capability {
     Devotion,
     /// A spell requires a target whose mana value, power or toughness is compared with X.
     XTargets,
+    /// A face can forbid a keyword, so a resolving grant checks which abilities each
+    /// permanent can gain (see CR 113.11).
+    ForbidKeywords,
 }
 
-const _: () = assert!((Capability::XTargets as u32) < Capabilities::BITS);
+const _: () = assert!((Capability::ForbidKeywords as u32) < Capabilities::BITS);
 
 pub(super) fn before_state_actions(capabilities: Capabilities, listens: Listens) -> Capabilities {
     let special = Capability::Ascend.bit()

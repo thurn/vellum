@@ -473,13 +473,15 @@ fn granted_keyword_capabilities(keywords: Keywords) -> Capabilities {
     found
 }
 
-/// The capabilities of the keywords and the protection a continuous effect gives.
+/// The capabilities for keyword grants, prohibitions and protection in a continuous effect.
 pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
     modifications
         .iter()
         .fold(Capabilities::NONE, |found, modification| {
             if let Modification::AddKeywords(keywords) = modification {
                 found | granted_keyword_capabilities(*keywords)
+            } else if let Modification::CantHaveKeywords(_) = modification {
+                found | Capability::ForbidKeywords.bit()
             } else if let Modification::AddProtection(vellum_card::Protection::From(_)) =
                 modification
             {

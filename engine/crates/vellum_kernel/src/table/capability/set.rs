@@ -125,16 +125,17 @@ mod tests {
 
     #[test]
     fn a_capability_in_the_third_word_is_set_and_read_alone() {
-        // No capability is declared at bit 128 or above yet, so the third word is tested with
-        // a hand-made set beside the last capability.
-        let last = Capability::Devotion;
-        let third = Capabilities([0, 0, 1 << 5]);
-        let both = Capabilities::of(last) | third;
-        assert!(both.contains(last) && !third.contains(last));
+        let second = Capability::Devotion;
+        let third = Capabilities::of(Capability::ForbidKeywords);
+        assert_eq!(third, Capabilities([0, 0, 1 << 1]));
+        let both = Capabilities::of(second) | third;
+        assert!(both.contains(second) && !third.contains(second));
+        assert!(both.contains(Capability::ForbidKeywords));
         assert!(both.intersects(third) && both.contains_all(third));
-        assert!(!third.contains_all(both) && !third.intersects(Capabilities::of(last)));
-        assert!(!third.intersects(Capabilities([0, 0, 1 << 6])));
-        assert!(third.intersects(Capabilities([0, 0, (1 << 5) | 1])));
+        assert!(!third.contains_all(both) && !third.intersects(Capabilities::of(second)));
+        let other = Capabilities::of(Capability::XTargets);
+        assert!(!third.intersects(other));
+        assert!(third.intersects(other | third));
         assert_eq!(Capabilities::BITS, 192);
     }
 }

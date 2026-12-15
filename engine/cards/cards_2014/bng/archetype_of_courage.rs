@@ -79,6 +79,39 @@ pub mod scenarios {
                 THEM.has(Zone::Graveyard, KNIGHT, 1),
                 ME.has(Zone::Battlefield, ARCHETYPE, 1),
             ]),
+        // The blocker keeps the power bonus. If it also gained first strike when
+        // Archetype left, it would kill the Knight in the first-strike damage step.
+        Scenario::new("Coordinated Assault cannot grant first strike after Archetype leaves")
+            .interaction(&[KNIGHT, ASSAULT])
+            .battlefield(P0, &[ARCHETYPE, KNIGHT])
+            .battlefield(
+                P1,
+                &[
+                    Prop::Vanilla,
+                    Card::Mountain,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .hand(P1, &[ASSAULT, Prop::Removal])
+            .actions(&[
+                THEM.casts(ASSAULT),
+                THEM.target_count(1),
+                THEM.targets(Prop::Vanilla),
+                Resolve,
+                THEM.casts(Prop::Removal),
+                THEM.targets(ARCHETYPE),
+                ME.has(Zone::Hand, ARCHETYPE, 1),
+                THEM.pt(Prop::Vanilla, 3, 1),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(KNIGHT),
+                THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
+                advance_to(1, TurnStep::EndOfCombat),
+                THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
+                ME.has(Zone::Battlefield, KNIGHT, 1),
+            ]),
         // Once Archetype leaves the battlefield, the Knight has first strike again and kills
         // the 2/1 that attacks it before that creature deals damage.
         Scenario::new("First strike returns when Archetype of Courage leaves")

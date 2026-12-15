@@ -10,6 +10,7 @@ mod copied;
 mod dependency;
 mod emblems;
 pub mod entering;
+mod forbidden;
 mod granted;
 pub mod inspect;
 mod key;
@@ -26,6 +27,7 @@ use key::{Apply, Target};
 use text::reader;
 
 pub(crate) use entering::{entered, lost_entering};
+pub(super) use forbidden::start_allowed;
 pub(crate) use player_rules::listening;
 pub(crate) use together::order_may_matter;
 
@@ -532,7 +534,7 @@ fn apply_one<L: Layout>(
         by,
         granted::granter(s, a),
     ));
-    trace.record(s, Stage::Effect(a));
+    trace.record(s, Stage::Effect(a, &members));
     result
 }
 
