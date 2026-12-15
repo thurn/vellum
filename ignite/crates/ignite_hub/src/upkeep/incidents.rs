@@ -19,6 +19,10 @@ use rusqlite::{Connection, OptionalExtension, params};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
+#[path = "incident_wait.rs"]
+mod wait;
+pub(crate) use wait::parked;
+
 impl Upkeep {
     #[must_use]
     pub fn with_master(mut self, master: String) -> Self {
@@ -38,7 +42,8 @@ impl Upkeep {
             let resolved = enabled && contains(conn, &issue, reference)?;
             // Never hold the write lock across a fetch. Reload the report in
             // case a verifier completed a round while we checked ancestry.
-            let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+            let mut tx =
+                conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
             let Some(mut issue) = incidents::outstanding(&tx)?
                 .into_iter()
                 .find(|live| live.view.oldest == issue.view.oldest)
@@ -58,6 +63,14 @@ impl Upkeep {
             }
             issue.refresh_repairs(&tx)?;
             incidents::observe_results(&tx, &mut issue, now)?;
+            let verifying = wait::progressing(&tx, &mut issue, now)?;
+            if verifying {
+                issue.view.resource = wait::VERIFYING.into();
+                issue.view.next_action = "Verify the remaining candidate checks.".into();
+            } else if issue.view.resource == wait::VERIFYING && now >= issue.view.deadline {
+                issue.view.resource = "a stalled candidate verifier".into();
+                issue.view.next_action = "Inspect the verifier and retry abandoned work.".into();
+            }
             let mut unowned = issue
                 .view
                 .obstacles
@@ -103,6 +116,9 @@ impl Upkeep {
                         {
                             issue.view.ticket = None;
                         }
+                    }
+                    Some(ticket) if ticket.status == Status::Open => {
+                        wait::refresh_ticket(&mut tx, &issue, &ticket, now)?;
                     }
                     Some(_) => {}
                 }
@@ -321,11 +337,8 @@ fn inspect(conn: &Connection, issue: &mut Incident, now: Timestamp) -> Result<bo
     Ok(true)
 }
 
-fn escalate_once(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Result<Option<Filed>> {
+fn report(issue: &Incident) -> TicketFields {
     let v = &issue.view;
-    if incidents::promoted(conn, &v.oldest)? || !incidents::active(conn)? {
-        return Ok(None);
-    }
     let title = format!("Candidate {} could not advance master", v.candidate);
     let body = format!(
         "Master is waiting on {}. The oldest outstanding landing is {}. \
@@ -333,6 +346,27 @@ fn escalate_once(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Res
         remaining checks in the ticket metadata.",
         v.resource, v.oldest, v.empty_rounds, v.next_action
     );
+    TicketFields {
+        priority: Some(0),
+        ticket_type: Some(TicketType::Bug),
+        title: Some(title),
+        body: Some(body),
+        labels: Some(vec!["incident".into(), "tier:high".into()]),
+        metadata: Some(BTreeMap::from([(
+            "candidate_incident".into(),
+            serde_json::json!({
+                "rounds":issue.timeline,"evidence":v
+            }),
+        )])),
+        ..TicketFields::default()
+    }
+}
+
+fn escalate_once(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Result<Option<Filed>> {
+    let v = &issue.view;
+    if incidents::promoted(conn, &v.oldest)? || !incidents::active(conn)? {
+        return Ok(None);
+    }
     let signature = Signature::of_subject(v.oldest.as_str(), "candidate-incident");
     // A timeout used to turn the last close time into new evidence every
     // half hour, even when the verifier had reported nothing since. A new
@@ -348,20 +382,7 @@ fn escalate_once(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Res
     let filing = Filing {
         signature,
         evidence,
-        fields: TicketFields {
-            priority: Some(0),
-            ticket_type: Some(TicketType::Bug),
-            title: Some(title),
-            body: Some(body),
-            labels: Some(vec!["incident".into(), "tier:high".into()]),
-            metadata: Some(BTreeMap::from([(
-                "candidate_incident".into(),
-                serde_json::json!({
-                    "rounds":issue.timeline,"evidence":v
-                }),
-            )])),
-            ..TicketFields::default()
-        },
+        fields: report(issue),
         deps: Vec::new(),
         released: true,
         person: false,
@@ -437,4 +458,4 @@ mod tests;
 
 #[cfg(test)]
 #[path = "incident_escalation_tests.rs"]
-mod escalation_tests;
+pub(super) mod escalation_tests;

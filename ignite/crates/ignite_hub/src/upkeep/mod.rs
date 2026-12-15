@@ -77,7 +77,7 @@ pub mod filing_loops;
 mod flaky;
 pub mod freeze;
 pub mod freeze_holds;
-mod incidents;
+pub(crate) mod incidents;
 mod invalid_checks;
 pub mod justiciar;
 pub mod last_holder;

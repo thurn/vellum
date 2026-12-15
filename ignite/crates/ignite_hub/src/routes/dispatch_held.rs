@@ -22,7 +22,7 @@ use super::{Requirements, named_implementation_files, pins, resolved_files};
 use crate::routes::checks::baseline::VERIFICATION_KEY;
 use crate::routes::dispatch::mix as dispatch_mix;
 use crate::upkeep::filing::BLOCKED_TIPS_KEY;
-use crate::upkeep::{justiciar, regressions};
+use crate::upkeep::{incidents, justiciar, regressions};
 
 /// The states of a regression whose check still fails, so that its ticket holds `master` back.
 pub const FAILING: [&str; 2] = ["open", ignite_store::hub::tips::REOPENED];
@@ -390,6 +390,9 @@ pub(super) fn stall_reserve_for(
         let Some(ticket) = tickets::load(conn, &id)? else {
             continue;
         };
+        if incidents::parked(conn, &ticket, now)? {
+            continue;
+        }
         let pins = pins::effective(conn, &ticket, heard, now)?;
         if !pins.admits_machine(name) || ticket.needs_os.is_some_and(|needed| needed != os) {
             continue;
@@ -460,6 +463,7 @@ pub(super) fn retry_reservation(
         if let Some(ticket) = tickets::load(conn, reservation.ticket.as_str())?
             && (landing_retry_blocked(&ticket, freeze.as_ref())
                 || crate::upkeep::freeze::parked_recovery(conn, now)?.as_ref() == Some(&ticket.id)
+                || incidents::parked(conn, &ticket, now)?
                 || justiciar::parked_master_lag(conn, &ticket, now)?
                 || regressions::passing(conn, &ticket)?.is_some())
         {

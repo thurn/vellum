@@ -727,7 +727,7 @@ fn parse<T: DeserializeOwned>(value: Value) -> Result<T, Response> {
 
 #[cfg(test)]
 #[path = "dispatch_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(test)]
 #[path = "dispatch_settle_tests.rs"]

@@ -116,6 +116,9 @@ impl Snapshot {
                 "upkeep is waiting for tip verification to move master",
             ));
         }
+        if crate::upkeep::incidents::parked(conn, ticket, now)? {
+            return Ok(Some("the verifier is checking the candidate after repair"));
+        }
         if justiciar::parked_master_lag(conn, ticket, now)? {
             return Ok(Some("upkeep is handling the diagnosed master-lag alert"));
         }

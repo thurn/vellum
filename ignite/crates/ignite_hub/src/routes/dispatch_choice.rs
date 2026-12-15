@@ -210,7 +210,8 @@ fn free(
             "SELECT t.status = 'open' AND t.assignee IS NULL
                 AND NOT EXISTS (SELECT 1 FROM dispatch_slices s WHERE s.member=t.id AND s.leader!=s.member)
                 AND NOT EXISTS (SELECT 1 FROM reservations r WHERE r.ticket = t.id),
-                coalesce(json_type(t.metadata, '$.' || ?2) = 'object', 0)
+                (coalesce(json_type(t.metadata, '$.' || ?2) = 'object', 0)
+                 OR json_type(t.metadata, '$.candidate_incident') IS NOT NULL)
              FROM tickets t WHERE t.id = ?1",
             [id, justiciar::DIAGNOSIS_KEY],
             |row| Ok((row.get(0)?, row.get(1)?)),
@@ -221,7 +222,8 @@ fn free(
     };
     if diagnosed
         && let Some(ticket) = tickets::load(conn, id)?
-        && justiciar::parked_master_lag(conn, &ticket, now)?
+        && (justiciar::parked_master_lag(conn, &ticket, now)?
+            || crate::upkeep::incidents::parked(conn, &ticket, now)?)
     {
         return Ok(false);
     }

@@ -394,3 +394,52 @@ fn urgent_nightly_audit_waiting_at_limit_sheds_newest_p2_build() {
         "expected shed comment on {audit_id}"
     );
 }
+
+#[test]
+fn fresh_verification_stops_a_shed_from_an_old_snapshot_until_progress_expires() {
+    use crate::upkeep::incidents::escalation_tests::fixture::{pass_check, replacement};
+    let (mut conn, id) = replacement(at(0), "cccc");
+    let mut upkeep = Upkeep::new(None).unwrap();
+    machine(&conn, "m-1", Os::Linux);
+    let freeze = create_ticket(
+        &mut conn,
+        TicketFields {
+            title: Some("Freeze recovery".into()),
+            labels: Some(vec!["justiciar".into()]),
+            ..TicketFields::default()
+        },
+        None,
+    );
+    impose_freeze(
+        &conn,
+        freeze.clone(),
+        vec![Allowance {
+            ticket: id.parse().unwrap(),
+            verb: None,
+        }],
+    );
+    let victim = create_build(&mut conn, "Product work", "app/src/product.rs");
+    claim_on(&conn, &victim, "m-1", "cli-1", 1);
+    let waiting = MachineSnapshot {
+        next_ticket: Some(id.parse().unwrap()),
+        start_block: Some(StartBlock::Trees),
+        start_reason: Some(format!(
+            "{id} {BUILD_SLOT_WAIT} on m-1: no slot available to tickets (1 configured)"
+        )),
+        idle_workers: 1,
+        ready_tickets: 1,
+        ..healthy()
+    };
+    pass_check(&conn, "dddd", "unit:socket", "linux", at(29));
+    record(&conn, "m-1", 30..=45, waiting.clone());
+    upkeep.pass(&mut conn, at(45)).unwrap();
+    assert!(shed::take(&conn, "m-1").unwrap().is_none());
+    assert_eq!(
+        emergency::in_force(&conn, at(45)).unwrap().unwrap().ticket,
+        freeze
+    );
+    // Heartbeats still arrive, but there is no new result for thirty minutes.
+    record(&conn, "m-1", 46..=59, waiting);
+    upkeep.pass(&mut conn, at(59)).unwrap();
+    assert!(shed::take(&conn, "m-1").unwrap().unwrap().by.contains(&id));
+}

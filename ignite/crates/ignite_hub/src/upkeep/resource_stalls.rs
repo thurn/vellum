@@ -303,7 +303,11 @@ fn shed_for_stall(
     let Some(waiting) = tickets::load(conn, waiting_id.as_str())? else {
         return Ok(());
     };
-    if waiting.status != Status::Open || !is_stall_priority(conn, &waiting, now)? {
+    // The last machine snapshot may predate a verifier's latest results.
+    if waiting.status != Status::Open
+        || !is_stall_priority(conn, &waiting, now)?
+        || super::incidents::parked(conn, &waiting, now)?
+    {
         return Ok(());
     }
     let nightly_audit = waiting.metadata.contains_key("nightly_audit");

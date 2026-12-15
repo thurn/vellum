@@ -662,3 +662,83 @@ fn closed_incident_ticket_is_no_longer_named_as_active_owner() {
     assert_eq!(after.view.owner, None);
     assert_eq!(after.view.ticket.as_deref(), Some(ticket_id.as_str()));
 }
+
+#[path = "incident_fixture.rs"]
+pub(in crate::upkeep) mod fixture;
+use crate::routes::dispatch::tests::{free, post};
+use fixture::{pass_check, replacement};
+
+#[test]
+fn repaired_incident_waits_past_release_but_a_new_failure_wakes_it() {
+    use ignite_core::protocol::hub::{ResultKey, TipCheckFailures};
+    let clock = start();
+    let (mut conn, id) = replacement(clock.now(), "cccc");
+    clock.advance(STALE - 60.);
+    pass_check(&conn, "dddd", "unit:socket", "linux", clock.now());
+    // A timed release remains held at the deadline itself.
+    clock.advance(61.);
+    let ask = free("m-1", &["next"]);
+    assert_eq!(
+        post(&mut conn, "/next", &ask, clock.now()).1,
+        serde_json::Value::Null
+    );
+    Upkeep::new(None)
+        .unwrap()
+        .pass(&mut conn, clock.now())
+        .unwrap();
+    let live = incidents::current(&conn).unwrap().unwrap().view;
+    assert_eq!(live.owner.as_ref(), Some(&id));
+    assert!(live.obstacles.is_empty());
+    assert!(!live.resource.contains("socket"));
+    let open = ticket(&conn, &id);
+    assert_eq!(open.status, Status::Open);
+    assert!(!open.body.contains("socket"));
+    assert_eq!(
+        open.metadata["candidate_incident"]["evidence"]["candidate"],
+        "dddd"
+    );
+    // Another batch advances the deadline again before the next upkeep pass.
+    clock.advance(STALE - 30.);
+    pass_check(&conn, "dddd", "unit:other", "linux", clock.now());
+    assert_eq!(
+        post(&mut conn, "/next", &ask, clock.now()).1,
+        serde_json::Value::Null
+    );
+    tips::note_check_failures(
+        &mut conn,
+        &TipCheckFailures {
+            commit: sha("dddd"),
+            checks: vec![ResultKey {
+                check: "unit:new".parse().unwrap(),
+                hash: "c".repeat(64).parse().unwrap(),
+                platform: Some(Os::Linux),
+            }],
+        },
+    )
+    .unwrap();
+    assert_eq!(post(&mut conn, "/next", &ask, clock.now()).1["ticket"], id);
+}
+
+#[test]
+fn a_pass_must_cover_the_failure_and_include_its_repair() {
+    for (fix, commit, check, os) in [
+        ("eeee", "dddd", "unit:socket", "linux"),
+        ("cccc", "cccc", "unit:socket", "linux"),
+        ("cccc", "dddd", "unit:socket", "macos"),
+        ("cccc", "dddd", "unit:different", "linux"),
+    ] {
+        let clock = start();
+        let (mut conn, id) = replacement(clock.now(), fix);
+        clock.advance(STALE + 1.);
+        pass_check(&conn, "dddd", "unit:progress", "linux", clock.now());
+        pass_check(&conn, commit, check, os, clock.now());
+        assert_eq!(
+            post(&mut conn, "/next", &free("m-1", &["next"]), clock.now()).1["ticket"],
+            id,
+            "repair {fix}, pass at {commit} for {check} on {os}"
+        );
+    }
+}
+
+#[path = "incident_wait_tests.rs"]
+mod wait_tests;

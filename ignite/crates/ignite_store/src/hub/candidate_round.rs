@@ -750,7 +750,7 @@ fn record(
                     obstacles, omitted, ..
                 } = command
                 {
-                    incidents::blocked(tx, commit, obstacles, *omitted)?;
+                    incidents::blocked(tx, commit, *platform, obstacles, *omitted)?;
                     state.note_obstacles(obstacles, *omitted);
                 } else {
                     // A finished verifier says nothing about which checks lack a verdict.

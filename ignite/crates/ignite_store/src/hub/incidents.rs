@@ -4,7 +4,8 @@
 
 use super::{candidate_round, results::parse};
 use crate::{Result, StoreError};
-use ignite_core::ids::Commit;
+use ignite_core::config::Os;
+use ignite_core::ids::{CheckName, Commit};
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::{
     AcceptedLanding,
@@ -13,7 +14,7 @@ use ignite_core::tipround::{
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 pub const STALE: f64 = 30.0 * 60.0;
 pub const ACTIVE: &str = "active";
@@ -30,6 +31,8 @@ pub struct Incident {
     #[serde(default)]
     last_empty_round_at: Option<Timestamp>,
     #[serde(default)]
+    last_failed_candidate: Option<Commit>,
+    #[serde(default)]
     pub transient_unreported_rounds: u32,
     completed_cpu_s: f64,
     pub timeline: Vec<Event>,
@@ -38,6 +41,12 @@ pub struct Incident {
     path: Vec<Commit>,
     /// Collect each verifier's terminal report until the last peer settles.
     pending: Vec<Obstacle>,
+    // Two platforms can report the same obstacle. Deduplicating the display
+    // must not let a pass on one platform clear the other platform's failure.
+    #[serde(default)]
+    platforms: BTreeMap<CheckName, BTreeSet<Os>>,
+    #[serde(default)]
+    pending_platforms: BTreeMap<CheckName, BTreeSet<Os>>,
     #[serde(default)]
     pending_missing: u64,
     #[serde(default)]
@@ -225,19 +234,51 @@ impl Incident {
         }
     }
 
+    // Older reports kept the last failed commit and time only in the timeline.
+    fn last_failure(&self) -> Option<&Event> {
+        self.timeline
+            .iter()
+            .rev()
+            .find(|event| event.action.starts_with("No prefix advanced."))
+    }
+
     fn last_empty_round_at(&self) -> Option<Timestamp> {
-        self.last_empty_round_at.or_else(|| {
-            self.timeline
-                .iter()
-                .rev()
-                .find(|event| event.action.starts_with("No prefix advanced."))
-                .map(|event| event.at)
-        })
+        self.last_empty_round_at
+            .or_else(|| self.last_failure().map(|event| event.at))
     }
 
     /// When the current candidate was pinned.
     pub fn pinned_at(&self) -> Timestamp {
         self.pinned_at
+    }
+
+    /// Only the history through the selected commit is evidence of a repair.
+    /// A budget retry can select an earlier commit than the staging tip.
+    pub fn includes_repair(&self, fix: &str) -> bool {
+        let Some(failure) = self
+            .last_failed_candidate
+            .as_ref()
+            .or_else(|| self.last_failure().map(|event| &event.candidate))
+        else {
+            return false;
+        };
+        let Some(pin) = self.path.iter().position(|sha| sha == &self.view.candidate) else {
+            return false;
+        };
+        let prefix = &self.path[..=pin];
+        prefix
+            .iter()
+            .position(|sha| sha == failure)
+            .is_some_and(|bad| prefix[bad + 1..].iter().any(|sha| sha.as_str() == fix))
+    }
+
+    pub fn failed_platforms(&self, check: &CheckName) -> Option<&BTreeSet<Os>> {
+        self.platforms.get(check)
+    }
+
+    /// A peer can report a blocker before the last verifier releases the pin.
+    pub fn pending_obstacles(&self) -> &[Obstacle] {
+        &self.pending
     }
 
     /// Whether this incident has fresh evidence of being stuck after a prior
@@ -304,10 +345,13 @@ pub(super) fn start(
             running: false,
             pinned_at: now,
             last_empty_round_at: None,
+            last_failed_candidate: None,
             transient_unreported_rounds: 0,
             completed_cpu_s: 0.0,
             timeline: Vec::new(),
             pending: Vec::new(),
+            platforms: BTreeMap::new(),
+            pending_platforms: BTreeMap::new(),
             pending_missing: 0,
             pending_omitted: 0,
             path: Vec::new(),
@@ -325,6 +369,7 @@ pub(super) fn start(
     issue.completed_cpu_s = 0.0;
     issue.view.estimated_reserved_finish_at = None;
     issue.pending.clear();
+    issue.pending_platforms.clear();
     issue.pending_missing = 0;
     issue.pending_omitted = 0;
     issue.note(now, "The hub pinned this candidate.");
@@ -389,6 +434,7 @@ fn summarize(
 pub(super) fn blocked(
     conn: &Connection,
     commit: &Commit,
+    platform: Os,
     obstacles: &[Obstacle],
     omitted: u32,
 ) -> Result<()> {
@@ -411,6 +457,13 @@ pub(super) fn blocked(
                 continue;
             }
             samples += 1;
+        }
+        if failed(&obstacle.cause) || obstacle.infrastructure {
+            issue
+                .pending_platforms
+                .entry(obstacle.check.clone())
+                .or_default()
+                .insert(platform);
         }
         let mut block = obstacle.clone();
         block.repair = repair.cloned();
@@ -435,6 +488,7 @@ pub(super) fn finished(
     };
     issue.running = false;
     issue.last_empty_round_at = Some(now);
+    issue.last_failed_candidate = Some(commit.clone());
     issue.view.estimated_reserved_finish_at = None;
     let v = &mut issue.view;
     v.empty_rounds = v.empty_rounds.saturating_add(1);
@@ -446,6 +500,7 @@ pub(super) fn finished(
         obstacles.extend(v.obstacles.drain(..).filter(|o| o.broken_green));
     }
     v.obstacles = obstacles;
+    issue.platforms = std::mem::take(&mut issue.pending_platforms);
     v.missing_results = std::mem::take(&mut issue.pending_missing);
     v.omitted_obstacles = std::mem::take(&mut issue.pending_omitted);
     let transient_unreported = !broken
@@ -485,7 +540,7 @@ pub(super) fn finished(
 
 /// Command records are server-side observations of results. Never extend
 /// the deadline for machine heartbeats, grants, polls or lease renewals.
-pub fn observe_results(
+pub fn observe_progress(
     conn: &Connection,
     issue: &mut Incident,
     now: Timestamp,
@@ -497,7 +552,7 @@ pub fn observe_results(
          AND at>?2 AND at<=?3",
         params![
             v.candidate.as_str(),
-            v.last_evidence_at.to_string(),
+            v.last_evidence_at.max(issue.pinned_at).to_string(),
             now.to_string()
         ],
         |row| Ok((row.get(0)?, row.get(1)?)),
@@ -506,7 +561,22 @@ pub fn observe_results(
         .map(|value| parse("candidate result", &value))
         .transpose()?;
     issue.completed_cpu_s += cpu;
-    let latest = at.unwrap_or(v.last_evidence_at);
+    if let Some(observed) = at {
+        issue.evidence(observed);
+    }
+    Ok(at)
+}
+
+/// Upkeep also estimates completion. Dispatch only needs the deadline, so
+/// it can skip loading the verifier's reservations for every machine asking.
+pub fn observe_results(
+    conn: &Connection,
+    issue: &mut Incident,
+    now: Timestamp,
+) -> Result<Option<Timestamp>> {
+    let at = observe_progress(conn, issue, now)?;
+    let v = &issue.view;
+    let latest = v.last_evidence_at;
     let elapsed = latest.seconds_since(issue.pinned_at);
     issue.view.estimated_reserved_finish_at = if issue.running
         && issue.completed_cpu_s > 0.0
@@ -526,9 +596,6 @@ pub fn observe_results(
     } else {
         None
     };
-    if let Some(observed) = at {
-        issue.evidence(observed);
-    }
     Ok(at)
 }
 

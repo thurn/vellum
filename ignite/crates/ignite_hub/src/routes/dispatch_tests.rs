@@ -30,7 +30,7 @@ pub(super) fn at(seconds: f64) -> Timestamp {
 
 /// Posts as the machine the body names (the hub refuses a body that names another machine than
 /// the token's), or as `m-1` when it names none.
-pub(super) fn post(
+pub(crate) fn post(
     conn: &mut Connection,
     path: &str,
     body: &Value,
@@ -145,7 +145,7 @@ pub(super) fn open() -> Connection {
 }
 
 /// Gives each named provider a share of one, replacing the saved provider settings.
-pub(super) fn share_providers(conn: &mut Connection, names: &[&str]) {
+pub(crate) fn share_providers(conn: &mut Connection, names: &[&str]) {
     let mut settings = hub::fleet_settings::settings(conn).unwrap();
     let version = settings.version;
     settings.providers.clear();
@@ -167,7 +167,7 @@ pub(super) fn register(conn: &mut Connection) {
     assert_eq!(post(conn, "/machines/register", &register, start()).0, 200);
 }
 
-pub(super) fn free(machine: &str, sessions: &[&str]) -> Value {
+pub(crate) fn free(machine: &str, sessions: &[&str]) -> Value {
     json!(MachineFree {
         room: None,
         offers: None,
@@ -206,7 +206,7 @@ pub(super) fn free(machine: &str, sessions: &[&str]) -> Value {
     })
 }
 
-pub(super) fn claim(ticket: &str, session: &str) -> Value {
+pub(crate) fn claim(ticket: &str, session: &str) -> Value {
     json!({"ticket": ticket, "machine": "m-1", "session": session, "tree": "tree-01"})
 }
 
@@ -224,7 +224,7 @@ pub(super) fn landed(ticket: &str, session: &str, note: &str) -> Value {
                         "queue_seconds": 0, "outputs": [], "free_trees": [], "leased": {}}})
 }
 
-pub(super) fn release(ticket: &str, session: &str) -> Value {
+pub(crate) fn release(ticket: &str, session: &str) -> Value {
     json!({"ticket": ticket, "machine": "m-1", "session": session, "reason": "blocked"})
 }
 
