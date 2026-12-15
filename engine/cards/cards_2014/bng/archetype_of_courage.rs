@@ -100,6 +100,7 @@ pub mod scenarios {
                 THEM.target_count(1),
                 THEM.targets(Prop::Vanilla),
                 Resolve,
+                ME.passes(),
                 THEM.casts(Prop::Removal),
                 THEM.targets(ARCHETYPE),
                 ME.has(Zone::Hand, ARCHETYPE, 1),

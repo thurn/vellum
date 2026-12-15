@@ -36,7 +36,7 @@ use crate::interpret::{Outcome, Run, no_primitive};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Event, Impact};
 use crate::resolution::Resolution;
-use crate::state::{Continuous, Duration, LayerChange, State, Subject};
+use crate::state::{Continuous, Duration, LayerChange, Subject};
 use crate::table::Capability;
 use vellum_kernel::store::{SeatBound, SeatBoundKind};
 
@@ -79,26 +79,16 @@ pub fn start_on_set<L: Layout>(
     duration: Duration,
 ) -> Result<(), Full> {
     let card = resolution.entry.card();
-    let holder = if duration.bound_to_source() {
+    if game.table.can(Capability::ForbidKeywords) {
+        layers::start_allowed(game, resolution, permanents, changes, duration)?;
+    } else if duration.bound_to_source() {
         // See CR 611.2b at `bound_source`: nothing starts if the duration does not begin.
         let Some(source) = bound::bound_source(game, resolution, duration) else {
             return Ok(());
         };
-        Some(source)
+        (game.state).start_bound_on_set(source, card, permanents, changes, duration)?;
     } else {
-        None
-    };
-    let start = |s: &mut State<L>, members, parts: &[LayerChange<L>]| {
-        if let Some(source) = holder {
-            s.start_bound_on_set(source, card, members, parts, duration)
-        } else {
-            s.start_effect_on_set(card, members, parts, duration)
-        }
-    };
-    if game.table.can(Capability::ForbidKeywords) {
-        layers::start_allowed(game, permanents, changes, start)?;
-    } else {
-        start(game.state, permanents, changes)?;
+        (game.state).start_effect_on_set(card, permanents, changes, duration)?;
     }
     layers::refresh(game.state, game.table, game.sink)?;
     crate::game::designations::check_permanents(game.state, game.table, game.sink)

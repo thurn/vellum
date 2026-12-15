@@ -8,10 +8,12 @@ use vellum_kernel::reference::Permanents;
 
 use super::{Stage, Trace, recompute};
 use crate::bitboard::Bitboard;
+use crate::continuous::bound;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::layout::Layout;
-use crate::state::{LayerChange, State};
+use crate::resolution::Resolution;
+use crate::state::{Duration, LayerChange, State};
 
 /// A prohibition applies even when the permanent had no such keyword to lose. Record
 /// the members the layers selected, since comparing characteristics would miss that case.
@@ -43,16 +45,34 @@ impl<L: Layout> Trace<L> for Forbidden<L> {
 #[inline(never)]
 pub(in crate::continuous) fn start_allowed<L: Layout>(
     game: &mut Game<'_, L>,
+    resolution: &Resolution<'_, L>,
     permanents: Permanents<L>,
     changes: &[LayerChange<L>],
-    mut start: impl FnMut(&mut State<L>, Permanents<L>, &[LayerChange<L>]) -> Result<(), Full>,
+    duration: Duration,
 ) -> Result<(), Full> {
-    let grants = changes
-        .iter()
-        .fold(Keywords::NONE, |all, change| match change {
-            LayerChange::AddKeywords(k) => all.union(*k),
-            _ => all,
-        });
+    // Check the duration once, before any group changes the layer inputs (see CR 611.2b).
+    let card = resolution.entry.card();
+    let holder = if duration.bound_to_source() {
+        let Some(source) = bound::bound_source(game, resolution, duration) else {
+            return Ok(());
+        };
+        Some(source)
+    } else {
+        None
+    };
+    let start = |s: &mut State<L>, members, parts: &[LayerChange<L>]| {
+        if let Some(source) = holder {
+            s.start_bound_on_set(source, card, members, parts, duration)
+        } else {
+            s.start_effect_on_set(card, members, parts, duration)
+        }
+    };
+    let mut grants = Keywords::NONE;
+    for &change in changes {
+        if let LayerChange::AddKeywords(k) = change {
+            grants = grants.union(k);
+        }
+    }
     if grants.is_empty() || permanents.is_empty() {
         return start(game.state, permanents, changes);
     }
