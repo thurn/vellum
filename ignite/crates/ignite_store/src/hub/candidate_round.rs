@@ -36,6 +36,7 @@ mod trains;
 #[path = "candidate_witnesses.rs"]
 mod witnesses;
 pub(super) use attempt::canonical;
+pub(super) use trains::joined;
 pub use witnesses::accept_catches;
 
 const KEY: &str = "shared_candidate";

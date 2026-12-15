@@ -148,6 +148,9 @@ pub struct Append {
 pub struct Effect {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repair: Option<Box<Append>>,
+    /// A single undo can remove several dependent landing groups.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub removed_groups: Vec<Commit>,
     /// Earlier staging tips that advanced without the gated patch. Each
     /// observation fences the previous push before a fresh gate can replace it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -304,6 +307,12 @@ pub enum Action {
         remote: Commit,
         reason: String,
     },
+    /// The checked join could not be built or failed its staging gate.
+    JoinBlocked {
+        lease: Lease,
+        staging: Commit,
+        reason: String,
+    },
     Intent(Mutation),
     Observed {
         lease: Lease,
@@ -333,6 +342,9 @@ pub struct Response {
     /// inspecting the remote, even if the writer still holds the lease.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub push_authorized: bool,
+    /// Exact ordered changes after the cut, including every commit of a repair.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub train_commits: Vec<Commit>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recovery: Option<Operation>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -367,4 +379,35 @@ impl super::Policy {
         let bytes = serde_json::to_vec(self).expect("a policy serializes as JSON");
         InputHash::new(format!("{:x}", Sha256::digest(bytes))).expect("SHA-256 hex")
     }
+}
+
+/// Each canonical host must have finished the same generation. A pass for
+/// another input or platform cannot cover a missing obligation.
+pub fn sealed(
+    pin: &Pin,
+    hash: &InputHash,
+    hosts: impl Iterator<Item = Os>,
+    reports: &[Evidence],
+) -> bool {
+    use std::collections::HashSet;
+    let mut remaining: HashSet<_> = hosts.collect();
+    let mut obligations = HashSet::new();
+    for report in reports {
+        let passed: HashSet<_> = report.passed.iter().collect();
+        if &report.pin != pin
+            || &report.policy_hash != hash
+            || !remaining.remove(&report.platform)
+            || !report.listing_complete
+            || !report.failed.is_empty()
+            || report.required.len() != report.passed.len()
+            || report.required.iter().any(|key| {
+                key.platform.is_some_and(|os| os != report.platform)
+                    || !obligations.insert((&key.check, key.platform))
+                    || !passed.contains(key)
+            })
+        {
+            return false;
+        }
+    }
+    remaining.is_empty() && !obligations.is_empty()
 }

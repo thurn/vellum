@@ -146,7 +146,7 @@ pub(crate) fn begin(
             "the revert has no confirmed owner or names an unknown group",
         ));
     }
-    if super::intent(tx, mutation, now)? == super::Intent::Existing {
+    if super::journal::record_intent(tx, mutation, None, sources, now)? == super::Intent::Existing {
         return Ok(false);
     }
     for receipt in sources {

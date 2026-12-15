@@ -341,7 +341,15 @@ fn only_the_shipped_head_may_be_absent_from_staging() {
     );
     tx.commit().unwrap();
     drop(db);
-    assert!(fleet.local().next_target(&fleet.linux).unwrap().is_none());
+    let recovery = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    assert_eq!(recovery.recovery, Some(Operation::Promote));
+    // A journal intent alone cannot replace the missing canonical passes.
+    assert!(
+        fleet
+            .local()
+            .verify_selected(&fleet.linux, &recovery)
+            .is_err()
+    );
     let mut db = fleet.db.lock().unwrap();
     let tx = db.transaction().unwrap();
     assert_eq!(
@@ -350,7 +358,15 @@ fn only_the_shipped_head_may_be_absent_from_staging() {
     );
     tx.commit().unwrap();
     drop(db);
-    assert!(fleet.peer().next_target(&fleet.windows).unwrap().is_none());
+    assert_eq!(
+        fleet
+            .peer()
+            .next_candidate(&fleet.windows)
+            .unwrap()
+            .unwrap()
+            .recovery,
+        Some(Operation::Reconcile)
+    );
     assert_eq!(fleet.active().phase, Phase::Reconciling);
     assert_eq!(fleet.active().pin, pin);
     fleet
@@ -438,3 +454,6 @@ mod undo;
 
 #[path = "train_propagation.rs"]
 mod propagation;
+
+#[path = "train_delivery.rs"]
+mod delivery;

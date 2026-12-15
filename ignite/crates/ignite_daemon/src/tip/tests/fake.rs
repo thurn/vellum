@@ -26,6 +26,8 @@ pub(super) type Run = (MachineId, Commit, Vec<CheckName>, bool);
 
 #[derive(Default)]
 pub(super) struct FakeWork {
+    /// Ranges across two branches cannot be represented by one list of landings.
+    pub(super) histories: Mutex<HashMap<(Commit, Commit), Vec<Commit>>>,
     pub(super) gated: Mutex<Vec<Commit>>,
     pub(super) during_gate: Mutex<Option<Box<dyn FnOnce() + Send>>>,
     pub(super) gate_fails: Mutex<bool>,
@@ -260,6 +262,22 @@ impl FakeWork {
 }
 
 impl TipWork for FakeWork {
+    fn candidate_history(&self, ctx: &Context, from: &Commit, to: &Commit) -> Result<Vec<Commit>> {
+        if let Some(commits) = self
+            .histories
+            .lock()
+            .unwrap()
+            .get(&(from.clone(), to.clone()))
+        {
+            return Ok(commits.clone());
+        }
+        Ok(self
+            .landings(ctx, from, to)?
+            .into_iter()
+            .flat_map(|g| g.commits)
+            .collect())
+    }
+
     fn staging_gate(&self, _ctx: &Context, commit: &Commit) -> Result<Option<Vec<CheckName>>> {
         self.gated.lock().unwrap().push(commit.clone());
         if let Some(race) = self.during_gate.lock().unwrap().take() {

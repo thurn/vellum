@@ -263,51 +263,55 @@ fn a_rejected_staging_push_does_not_leave_an_open_intent() {
 }
 
 impl Fleet {
-    /// Complete the two journal effects after both canonical hosts approve.
-    /// The scripted staging range then starts after this shipment.
+    /// After a release-only revert the merge keeps the staging tree,
+    /// including any deliberately retained work. The next cut sees this
+    /// merge on its first-parent line and the revert only on its second.
     fn ship(&self) {
         let record = self.active();
-        assert_eq!(record.phase, Phase::Promoting);
         let head = &record.pin.head;
-        let now = self.linux.clock.now();
-        let mut db = self.db.lock().unwrap();
-        let tx = db.transaction().unwrap();
-        for (op, base) in [
-            (Operation::Promote, record.expected_master),
-            (Operation::Reconcile, self.world.git.tip("staging").unwrap()),
-        ] {
-            let lease = journal::claim(
-                &tx,
-                &record.pin,
-                &op,
-                &self.linux.machine,
-                now,
-                now.plus_seconds(90.),
-            )
-            .unwrap();
-            let mutation = Mutation {
-                lease,
-                operation: op,
-                expected_ref: Some(base),
-                target: head.clone(),
-            };
-            assert_eq!(
-                journal::intent(&tx, &mutation, now).unwrap(),
-                journal::Intent::New
-            );
-            assert_eq!(
-                journal::observe(&tx, &mutation.lease, &mutation.id(), Some(head), now).unwrap(),
-                journal::Completion::Finalized
+        let staging = self.world.git.tip("staging").unwrap();
+        let work = &self.world.work;
+        if head != &record.cut {
+            let mut history = work
+                .candidate_history(&self.linux, &record.expected_master, &record.cut)
+                .unwrap();
+            history.push(head.clone());
+            let mut ranges = work.histories.lock().unwrap();
+            ranges.insert((record.expected_master.clone(), head.clone()), history);
+            ranges.insert(
+                (head.clone(), staging.clone()),
+                if staging == record.cut {
+                    vec![]
+                } else {
+                    vec![staging.clone()]
+                },
             );
         }
-        tx.commit().unwrap();
-        self.world.git.set_tip("master", head.clone());
-        self.world
-            .work
-            .landings
-            .lock()
-            .unwrap()
-            .retain(|g| g.last() == Some(&commit(STAGED)));
+        assert_eq!(self.recover(), TipOutcome::Verified);
+        assert_eq!(self.world.master(), *head);
+        if head == &staging {
+            assert_eq!(self.recover(), TipOutcome::Recovered);
+            work.landings.lock().unwrap().clear();
+        } else {
+            let merge = commit(&format!("abba00{}", record.pin.train.0));
+            self.world.git.set_not_ancestor(head, &staging);
+            self.world
+                .git
+                .set_reconciliation(&staging, head, &staging, merge.clone());
+            assert_eq!(self.recover(), TipOutcome::Recovered);
+            assert_eq!(self.world.git.tip("staging").unwrap(), merge);
+            work.landings
+                .lock()
+                .unwrap()
+                .retain(|g| g.last() == Some(&commit(STAGED)));
+            work.add_landing("join", &[merge.as_str()], &[]);
+        }
+        assert!(
+            journal::status(&self.db.lock().unwrap())
+                .unwrap()
+                .active
+                .is_none()
+        );
     }
 
     fn later_cut(&self, sha: &str, replacement: bool) {

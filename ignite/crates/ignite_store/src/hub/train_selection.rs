@@ -24,7 +24,7 @@ struct Cursor {
     reconciled: Option<(Timestamp, Commit, Commit)>,
 }
 
-pub(super) fn joined(tx: &Transaction<'_>) -> Result<Option<Commit>> {
+pub(crate) fn joined(tx: &Transaction<'_>) -> Result<Option<Commit>> {
     Ok(meta::get::<Cursor>(tx, CURSOR)?
         .and_then(|c| c.reconciled)
         .map(|(_, _, joined)| joined))

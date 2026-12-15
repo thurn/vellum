@@ -461,31 +461,32 @@ fn observe_promotion(
         ));
     }
     let commits = report.promoted.as_ref().expect("checked promotion");
-    let mut prefix = commits
-        .iter()
-        .map(|entry| &entry.commit)
-        .collect::<std::collections::HashSet<_>>();
-    let members = super::train::groups(tx, lease.pin.train)?;
-    if prefix.len() != commits.len()
-        || members
-            .iter()
-            .flat_map(|g| &g.commits)
-            .any(|c| !prefix.remove(c))
+    let (record, _) = super::train::authorize(tx, lease, now)?;
+    super::train::history::require_seal(tx, &record, &policy)?;
+    let changes = super::train::history::changes(tx, &record)?;
+    let groups = super::train::groups(tx, lease.pin.train)?;
+    let join = super::candidate_round::joined(tx)?.filter(|j| j != &record.expected_master);
+    let history = commits.iter().filter(|e| Some(&e.commit) != join.as_ref());
+    if mutation.expected_ref.as_ref() != Some(&record.expected_master)
+        || mutation.target != record.pin.head
+        || commits.len()
+            != commits
+                .iter()
+                .map(|e| &e.commit)
+                .collect::<std::collections::HashSet<_>>()
+                .len()
+        || history
+            .map(|e| &e.commit)
+            .ne(groups.iter().flat_map(|g| &g.commits).chain(&changes))
+        || join.is_some_and(|j| {
+            !commits
+                .iter()
+                .any(|e| e.commit == j && e.product == Some(false))
+        })
     {
         return Err(StoreError::Rejected(
-            "the promotion omits or duplicates train work".into(),
+            "the promotion differs from the sealed train history".into(),
         ));
-    }
-    let mut receipt = tx.prepare_cached(
-        "SELECT EXISTS(SELECT 1 FROM candidate_receipts r WHERE r.commit_sha=?1
-             AND r.accepted_at IS NOT NULL)",
-    )?;
-    for commit in prefix {
-        if receipt.query_row([commit.as_str()], |r| r.get::<_, bool>(0))? {
-            return Err(StoreError::Rejected(
-                "the promotion includes a staging receipt outside the train".into(),
-            ));
-        }
     }
     if super::train::observe(tx, lease, &mutation.id(), Some(&verdict.commit), now)?
         != super::train::Completion::Finalized

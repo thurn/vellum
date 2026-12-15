@@ -17,6 +17,7 @@ use super::results::parse;
 use crate::{Result, StoreError};
 
 pub(super) mod deferral;
+pub(super) mod history;
 mod journal;
 mod progress;
 pub(super) mod propagation;

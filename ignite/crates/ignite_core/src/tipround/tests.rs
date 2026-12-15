@@ -625,6 +625,7 @@ fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
     });
     let effect = Effect {
         races: vec![],
+        removed_groups: vec![],
         displaced_catches: vec![],
         repair: None,
         intent: mutation.clone(),
@@ -642,6 +643,7 @@ fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
             joined: None,
             policy_hash: None,
             push_authorized: false,
+            train_commits: vec![],
             recovery: None,
             batch: None,
             lease: Some(lease),

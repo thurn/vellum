@@ -22,6 +22,7 @@ use super::verify::count;
 use super::{ListingPhase, TipCheck, TipOutcome, TipVerifier, meter};
 use crate::server::Context;
 
+mod delivery;
 mod propagate;
 mod undo;
 
@@ -119,7 +120,12 @@ impl TipVerifier {
             if !ctx.git.is_ancestor(&active.cut, staging)? {
                 return Err(Error::Conflict("staging lost the shipped cut".into()));
             }
-            return Ok(None);
+            return Ok(response.recovery.map(|operation| Selected {
+                commit: active.pin.head.clone(),
+                descendant: None,
+                pin: Some(active.pin),
+                recovery: Some(operation),
+            }));
         }
 
         // Poll again after creating the ref. Only the hub can say whether

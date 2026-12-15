@@ -10,7 +10,7 @@ const FIX: &str = "eeee004";
 const COPY: &str = "ffff005";
 const LATER: &str = "cccc006";
 
-fn queued() -> Fleet {
+pub(super) fn queued() -> Fleet {
     let fleet = Fleet::new();
     fleet.broken(&commit(CUT));
     let pin = fleet.active().pin;
@@ -69,7 +69,7 @@ fn queued() -> Fleet {
     fleet
 }
 
-fn replay(fleet: &Fleet, base: &str, target: &str) {
+pub(super) fn replay(fleet: &Fleet, base: &str, target: &str) {
     fleet.world.git.set_replay_selected(
         &commit(base),
         &[commit("dddd003"), commit(FIX)],

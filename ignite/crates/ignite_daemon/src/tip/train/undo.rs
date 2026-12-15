@@ -46,6 +46,9 @@ impl TipVerifier {
         self.round_preflight.clear();
         candidate::require_current_policy(ctx)?;
         let (lease, response) = claim(ctx, pin, op.clone())?;
+        if matches!(op, Operation::Promote | Operation::Reconcile) {
+            return self.deliver(ctx, op, lease, &response);
+        }
         if let Operation::Propagate(source) = op {
             return self.propagate(ctx, source, lease, &response);
         }

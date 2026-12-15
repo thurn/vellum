@@ -106,6 +106,7 @@ impl TipVerifier {
         failed_descendant: Option<&Commit>,
         checks: &[TipCheck],
     ) -> Result<TipOutcome> {
+        require_legacy(ctx)?;
         let repository = &ctx.config.repository;
         let lease = if ctx.config.effective_candidate().is_some() {
             let pin = failed_descendant.unwrap_or(tip);
@@ -267,6 +268,7 @@ impl TipVerifier {
         failed_descendant: Option<&Commit>,
         promoted: Option<Vec<PromotedCommit>>,
     ) -> Result<TipOutcome> {
+        require_legacy(ctx)?;
         // A listing at an earlier landing says nothing of a descendant's checks.
         let listings = if failed_descendant.is_none() {
             listings
@@ -309,6 +311,15 @@ impl TipVerifier {
         tip: &Commit,
     ) -> Option<Vec<PromotedCommit>> {
         let history = self.work.candidate_history(ctx, base, tip).ok()?;
+        Some(Self::classify(ctx, base, tip, &history))
+    }
+
+    pub(super) fn classify(
+        ctx: &Context,
+        base: &Commit,
+        tip: &Commit,
+        history: &[Commit],
+    ) -> Vec<PromotedCommit> {
         // The promoted prefix defines its own product paths. An operator can add
         // or remove the key without a daemon restart.
         let config = ctx
@@ -320,7 +331,7 @@ impl TipVerifier {
             .filter(|config| !config.repository.product_paths.is_empty());
         let mut previous = base;
         let mut evidence = Vec::new();
-        for commit in &history {
+        for commit in history {
             let product = config
                 .as_ref()
                 .and_then(|config| is_product(ctx, config, previous, commit));
@@ -330,7 +341,7 @@ impl TipVerifier {
             });
             previous = commit;
         }
-        Some(evidence)
+        evidence
     }
 }
 
@@ -369,4 +380,13 @@ fn is_product(ctx: &Context, config: &Config, previous: &Commit, commit: &Commit
     }
     let tests = ctx.git.test_only_files(previous, commit, &files).ok()?;
     Some(files.iter().any(|file| !tests.contains(file)))
+}
+
+fn require_legacy(ctx: &Context) -> Result<()> {
+    if ctx.config.effective_train().is_some() {
+        return Err(ignite_core::traits::Error::Conflict(
+            "only the sealed train can advance master or record a prefix".into(),
+        ));
+    }
+    Ok(())
 }

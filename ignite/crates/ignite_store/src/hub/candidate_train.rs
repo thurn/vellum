@@ -17,6 +17,7 @@ use crate::{Result, StoreError};
 
 #[path = "train_selection.rs"]
 mod selection;
+pub(crate) use selection::joined;
 #[path = "train_verifier.rs"]
 mod verifier;
 
@@ -114,6 +115,7 @@ fn writer(
         | Action::Forward { mutation, .. }
         | Action::Defer { mutation, .. } => Some(&mutation.lease),
         Action::BrokenBuild { lease, .. }
+        | Action::JoinBlocked { lease, .. }
         | Action::ExclusionBlocked { lease, .. }
         | Action::ForwardFailed { lease, .. }
         | Action::Retain { lease, .. }
@@ -197,6 +199,7 @@ fn drain(tx: &Transaction<'_>, active: Option<&Record>, action: &Action) -> Resu
                 || (record.phase == Phase::Reconciling && *operation == Operation::Reconcile)
         }
         Action::Observed { .. }
+        | Action::JoinBlocked { .. }
         | Action::Renew(_)
         | Action::ForwardFailed {
             target: Some(_), ..
@@ -226,6 +229,7 @@ fn response_for(policy: &Policy) -> Response {
         joined: None,
         policy_hash: None,
         push_authorized: false,
+        train_commits: vec![],
         recovery: None,
         batch: None,
         lease: None,
@@ -318,8 +322,8 @@ pub(super) fn apply(
         if matches!(action, Action::Claim { .. } | Action::Evidence { .. }) {
             response.evidence = train::evidence(tx, &record.pin)?;
         }
-        if matches!(action, Action::Poll { .. }) {
-            response.recovery = train::deferral::next(tx, record, verifier(platform)?, now)?;
+        if let Action::Poll { history, .. } | Action::Diverged { history, .. } = action {
+            response.recovery = recovery(tx, record, history, verifier(platform)?, draining, now)?;
         }
         if let Action::Poll { remote, .. } = action
             && !draining
@@ -339,6 +343,27 @@ pub(super) fn apply(
     meta::put(tx, KEY, &state)?;
     reply.train = Some(Box::new(response));
     Ok(reply)
+}
+
+fn recovery(
+    tx: &Transaction<'_>,
+    record: &Record,
+    history: &[ignite_core::ids::Commit],
+    platform: Os,
+    draining: bool,
+    now: Timestamp,
+) -> Result<Option<Operation>> {
+    match record.phase {
+        Phase::Promoting if !draining || train::unfinished(tx, record.pin.train)?.is_some() => {
+            Ok(Some(Operation::Promote))
+        }
+        Phase::Reconciling => {
+            Ok(train::history::adaptations_ready(tx, record, history)?
+                .then_some(Operation::Reconcile))
+        }
+        _ if draining => Ok(None),
+        _ => train::deferral::next(tx, record, platform, now),
+    }
 }
 
 /// A changed generation invalidates every attempt, even on a return to the same SHA.
@@ -411,6 +436,14 @@ fn execute(
                     },
                 )?;
             }
+            if matches!(operation, Operation::Promote | Operation::Reconcile) {
+                if *operation == Operation::Promote {
+                    train::history::require_seal(tx, record, &state.status.policy)?;
+                    response.policy_hash = Some(state.status.policy.train_hash());
+                }
+                response.train_commits = train::history::changes(tx, record)?;
+                response.effect = response.effect.take().filter(|e| e.finalized_at.is_none());
+            }
             if matches!(operation, Operation::Propagate(_)) {
                 train::propagation::claimed(tx, record, operation, response)?;
             }
@@ -453,6 +486,13 @@ fn execute(
             displaced_catches,
         } => {
             train::propagation::begin(tx, mutation, passes, displaced_catches, now, response)?;
+        }
+        Action::JoinBlocked {
+            lease,
+            staging,
+            reason,
+        } => {
+            train::history::blocked(tx, lease, staging, reason, now)?;
         }
         Action::ForwardFailed {
             lease,
@@ -508,25 +548,7 @@ fn journal(
             train::deferral::retain(tx, lease, rejected_at.as_ref(), now)?;
         }
         Action::Intent(mutation) => {
-            if matches!(mutation.operation, Operation::Propagate(_)) {
-                return Err(reject("a staging repair requires a fresh gate"));
-            }
-            if matches!(mutation.operation, Operation::RevertTrain(_)) {
-                return Err(reject(
-                    "a train revert requires its landing groups and proof",
-                ));
-            }
-            if let Operation::RevertStaging(source) = &mutation.operation {
-                train::deferral::pending(tx, record, source)?;
-            }
-            if matches!(mutation.operation, Operation::Repair(_)) {
-                return Err(reject("a repair push requires a gated append"));
-            }
-            if !claimable(record, &mutation.operation) {
-                return Err(reject("the operation does not match the train phase"));
-            }
-            response.push_authorized = train::intent(tx, mutation, now)? == train::Intent::New;
-            response.effect = train::effect(tx, &mutation.id())?;
+            begin(tx, record, mutation, now, response)?;
         }
         Action::Observed {
             lease,
@@ -538,6 +560,11 @@ fn journal(
             }
             let completion = train::observe(tx, lease, effect, remote.as_ref(), now)?;
             response.effect = train::effect(tx, effect)?;
+            if completion == train::Completion::Mismatch && effect.operation == Operation::Reconcile
+            {
+                let saved = response.effect.as_mut().expect("observed effect");
+                train::history::moved(tx, lease, saved, now)?;
+            }
             if completion == train::Completion::Finalized {
                 let saved = response.effect.as_ref().expect("observed effect");
                 finish(tx, record, saved, now)?;
@@ -569,6 +596,41 @@ fn journal(
         }
         _ => return Err(reject("expected a train journal action")),
     }
+    Ok(())
+}
+
+fn begin(
+    tx: &Transaction<'_>,
+    record: &Record,
+    mutation: &ignite_core::tipround::shared::train::Mutation,
+    now: Timestamp,
+    response: &mut Response,
+) -> Result<()> {
+    if matches!(mutation.operation, Operation::Propagate(_)) {
+        return Err(reject("a staging repair requires a fresh gate"));
+    }
+    if matches!(mutation.operation, Operation::RevertTrain(_)) {
+        return Err(reject(
+            "a train revert requires its landing groups and proof",
+        ));
+    }
+    if let Operation::RevertStaging(source) = &mutation.operation {
+        train::deferral::pending(tx, record, source)?;
+    }
+    if matches!(mutation.operation, Operation::Repair(_)) {
+        return Err(reject("a repair push requires a gated append"));
+    }
+    if !claimable(record, &mutation.operation) {
+        return Err(reject("the operation does not match the train phase"));
+    }
+    if matches!(
+        mutation.operation,
+        Operation::Promote | Operation::Reconcile
+    ) {
+        return train::history::begin(tx, record, mutation, now, response);
+    }
+    response.push_authorized = train::intent(tx, mutation, now)? == train::Intent::New;
+    response.effect = train::effect(tx, &mutation.id())?;
     Ok(())
 }
 

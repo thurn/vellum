@@ -232,6 +232,17 @@ pub fn commits_between(repo: &Path, from: &Commit, to: &Commit) -> Result<Vec<Co
         .collect()
 }
 
+/// Integration order excludes work brought in by a merge's second parent.
+/// Exclude the entire ancestry of the shipped head, even when that head
+/// entered staging as the second parent of the latest reconciliation.
+pub fn integration_history(repo: &Path, from: &Commit, to: &Commit) -> Result<Vec<Commit>> {
+    let range = format!("{from}..{to}");
+    cmd::run(repo, ["rev-list", "--first-parent", "--reverse", &range])?
+        .lines()
+        .map(cmd::commit)
+        .collect()
+}
+
 /// The stable patch IDs of the commits after `base` up to and including `head`: `git log -p`
 /// of the range piped into `git patch-id --stable`, which prints one `<patch id> <commit>` line
 /// for each commit that changes something.

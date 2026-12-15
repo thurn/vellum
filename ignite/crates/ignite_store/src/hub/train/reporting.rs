@@ -161,7 +161,10 @@ pub fn delivery_history(conn: &Connection) -> Result<DeliveryHistory> {
         )?,
         reconciliations: reconciliations
             .into_iter()
-            .filter(|e| e.intent.expected_ref.as_ref() != Some(&e.intent.target))
+            .filter(|e| {
+                e.intent.expected_ref.as_ref() != Some(&e.intent.target)
+                    && e.observed.as_ref().and_then(|o| o.remote.as_ref()) == Some(&e.intent.target)
+            })
             .filter_map(|e| Some((e.intent.target, e.finalized_at?)))
             .collect(),
     })

@@ -68,7 +68,7 @@ pub(crate) fn claimed(
     Ok(())
 }
 
-fn update(tx: &Transaction<'_>, decision: &Disposition) -> Result<()> {
+pub(super) fn update(tx: &Transaction<'_>, decision: &Disposition) -> Result<()> {
     tx.execute(
         "UPDATE train_dispositions SET disposition_json=?3 WHERE train=?1 AND source=?2",
         params![
@@ -80,7 +80,7 @@ fn update(tx: &Transaction<'_>, decision: &Disposition) -> Result<()> {
     Ok(())
 }
 
-fn store(tx: &Transaction<'_>, entry: &Effect) -> Result<()> {
+pub(super) fn store(tx: &Transaction<'_>, entry: &Effect) -> Result<()> {
     let id = entry.intent.id();
     tx.execute(
         "UPDATE train_effects SET effect_json=?4 WHERE train=?1 AND generation=?2 AND operation=?3",
@@ -116,9 +116,8 @@ pub(crate) fn begin(
         .expected_ref
         .as_ref()
         .ok_or_else(|| reject("missing staging tip"))?;
-    let id = mutation.id();
-    let saved = effect(tx, &id)?;
     if *base == mutation.target {
+        let saved = effect(tx, &mutation.id())?;
         if passes.is_empty()
             || saved.is_some_and(|e| e.finalized_at.is_none())
             || decision.evidence.iter().any(|failed| {
@@ -136,6 +135,20 @@ pub(crate) fn begin(
         return update(tx, &decision);
     }
 
+    staging_intent(tx, mutation, displaced, now, response)
+}
+
+/// A rejected conditional write can be replaced only after staging moved.
+/// Preserve the previous base and observation with the replacement intent.
+pub(super) fn staging_intent(
+    tx: &Transaction<'_>,
+    mutation: &Mutation,
+    displaced: &[CheckName],
+    now: Timestamp,
+    response: &mut Response,
+) -> Result<()> {
+    let id = mutation.id();
+    let saved = effect(tx, &id)?;
     let mut races = Vec::new();
     if let Some(old) = saved.filter(|e| e.finalized_at.is_some()) {
         let observation = old

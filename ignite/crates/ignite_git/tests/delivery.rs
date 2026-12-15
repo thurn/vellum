@@ -664,6 +664,14 @@ fn reconciliation_uses_only_selected_patches_and_retries_on_a_new_first_parent()
     assert_eq!(client.tip("main").unwrap(), shipped);
     assert_eq!(client.tip(staging).unwrap(), merge);
     assert_eq!(
+        ignite_git::refs::integration_history(&clone, &shipped, &merge).unwrap(),
+        [original, newer.clone(), merge.clone()]
+    );
+    assert_eq!(
+        ignite_git::refs::integration_history(&clone, &newer, &merge).unwrap(),
+        std::slice::from_ref(&merge)
+    );
+    assert_eq!(
         git(&remote, &["show", "-s", "--format=%P", staging]).trim(),
         format!("{newer} {shipped}")
     );

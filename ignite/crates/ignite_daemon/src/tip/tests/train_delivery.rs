@@ -1,0 +1,355 @@
+//! Run the public verifier with the real hub journal. Each step can be
+//! resumed by a different canonical host with no previous local state.
+
+use super::*;
+use ignite_core::tipround::shared::train::BranchDisposition;
+
+const BASE: &str = "aaaa000";
+const FIX: &str = "eeee004";
+const COPY: &str = "ffff005";
+const LATER: &str = "cccc006";
+const JOIN: &str = "abcd007";
+const FRESH: &str = "abcd008";
+
+impl Fleet {
+    fn history(&self, from: &str, to: &str, commits: &[&str]) {
+        self.world.work.histories.lock().unwrap().insert(
+            (commit(from), commit(to)),
+            commits.iter().map(|s| commit(s)).collect(),
+        );
+    }
+
+    fn seal(&self) {
+        let target = self.world.git.tip(REF).unwrap_or_else(|_| commit(CUT));
+        self.world.work.set_checks(&target, vec![check("a", 'e')]);
+        assert_eq!(self.recover(), TipOutcome::TrainChecked);
+        self.peer().verify(&self.windows, &target).unwrap();
+        assert_eq!(self.active().phase, Phase::Promoting);
+    }
+
+    fn merge(&self, staging: &str, target: &str) {
+        let base = commit(staging);
+        let head = self.world.master();
+        self.world.git.set_not_ancestor(&head, &base);
+        self.world
+            .git
+            .set_reconciliation(&base, &head, &base, commit(target));
+    }
+
+    fn interrupted(&self, operation: Operation, base: &str, target: &str) -> Mutation {
+        let (_, claim) = train::send(
+            &self.linux,
+            Action::Claim {
+                pin: self.active().pin,
+                operation: operation.clone(),
+            },
+        )
+        .unwrap();
+        let mutation = Mutation {
+            lease: claim.lease.unwrap(),
+            operation,
+            expected_ref: Some(commit(base)),
+            target: commit(target),
+        };
+        assert!(
+            train::send(&self.linux, Action::Intent(mutation.clone()))
+                .unwrap()
+                .1
+                .push_authorized
+        );
+        mutation
+    }
+
+    fn complete(&self) {
+        let db = self.db.lock().unwrap();
+        assert!(journal::status(&db).unwrap().active.is_none());
+        assert_eq!(journal::delivery_history(&db).unwrap().shipments.len(), 1);
+    }
+}
+
+fn repaired() -> Fleet {
+    let fleet = propagation::queued();
+    propagation::replay(&fleet, CUT, COPY);
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    fleet.world.work.add_landing("COPY", &[COPY], &["src/a"]);
+    fleet.history(BASE, FIX, &[CUT, "dddd003", FIX]);
+    fleet.history(FIX, COPY, &[COPY]);
+    fleet.seal();
+    fleet
+}
+
+#[test]
+fn a_clean_cut_ships_once_without_creating_an_unnecessary_merge() {
+    let fleet = Fleet::new();
+    fleet.seal();
+    fleet.land(LATER, false);
+    let selected = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    assert_eq!(fleet.recover(), TipOutcome::Verified);
+    assert_eq!(fleet.world.master(), commit(CUT));
+    assert!(
+        fleet
+            .local()
+            .verify_selected(&fleet.linux, &selected)
+            .is_err()
+    );
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    fleet.complete();
+    assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(LATER));
+    assert_eq!(fleet.world.git.pushes().len(), 2);
+    assert!(
+        journal::delivery_history(&fleet.db.lock().unwrap())
+            .unwrap()
+            .reconciliations
+            .is_empty()
+    );
+}
+
+#[test]
+fn the_expected_master_exact_passes_and_recorded_changes_are_all_required() {
+    for fault in [
+        "master",
+        "missing",
+        "wrong input",
+        "extra commit",
+        "disposition",
+    ] {
+        let fleet = repaired();
+        let selected = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+        match fault {
+            "master" => fleet.world.git.set_tip("master", commit("cbca001")),
+            "missing" => {
+                fleet
+                    .db
+                    .lock()
+                    .unwrap()
+                    .execute("DELETE FROM train_evidence WHERE platform='linux'", [])
+                    .unwrap();
+            }
+            "wrong input" => {
+                fleet.db.lock().unwrap().execute("UPDATE train_evidence SET evidence_json=json_set(evidence_json,'$.passed[0].hash',?1) WHERE json_array_length(evidence_json,'$.passed')>0", ["f".repeat(64)]).unwrap();
+            }
+            "extra commit" => fleet.history(BASE, FIX, &[CUT, "aaaa999", "dddd003", FIX]),
+            _ => {
+                fleet
+                    .db
+                    .lock()
+                    .unwrap()
+                    .execute("DELETE FROM train_dispositions", [])
+                    .unwrap();
+            }
+        }
+        assert!(
+            fleet
+                .local()
+                .verify_selected(&fleet.linux, &selected)
+                .is_err(),
+            "{fault}"
+        );
+        assert_eq!(fleet.active().phase, Phase::Promoting);
+        assert_eq!(fleet.world.git.pushes().len(), 2);
+    }
+}
+
+#[test]
+fn a_new_verifier_recovers_both_publications_even_after_another_landing() {
+    let fleet = repaired();
+    let promote = fleet.interrupted(Operation::Promote, BASE, FIX);
+    assert!(fleet.local().round(&fleet.linux, 0).is_err());
+    assert_eq!(fleet.world.git.pushes().len(), 2);
+    fleet.world.git.set_tip("master", promote.target);
+    fleet.merge(COPY, JOIN);
+    fleet.world.clock.advance(3600.);
+    assert_eq!(
+        fleet.peer().round(&fleet.windows, 0).unwrap().unwrap().1,
+        TipOutcome::Verified
+    );
+    assert_eq!(fleet.active().phase, Phase::Reconciling);
+    fleet.interrupted(Operation::Reconcile, COPY, JOIN);
+    fleet.land(LATER, false);
+    fleet.history(FIX, LATER, &[COPY, JOIN, LATER]);
+    fleet.history(COPY, LATER, &[JOIN, LATER]);
+    fleet.world.clock.advance(3600.);
+    assert_eq!(
+        fleet.peer().round(&fleet.windows, 0).unwrap().unwrap().1,
+        TipOutcome::Recovered
+    );
+    fleet.complete();
+    assert_eq!(fleet.world.git.pushes().len(), 2);
+    assert!(
+        fleet
+            .world
+            .work
+            .gated
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|c| *c == commit(COPY))
+    );
+    assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(LATER));
+    fleet.world.clock.advance(6. * 3600.);
+    fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    let next = fleet.active();
+    assert_eq!(next.cut, commit(LATER));
+    let groups = journal::groups(&fleet.db.lock().unwrap(), next.pin.train).unwrap();
+    assert_eq!(
+        groups.iter().map(|g| g.receipt.clone()).collect::<Vec<_>>(),
+        [commit(COPY), commit(LATER)]
+    );
+}
+
+#[test]
+fn a_moved_first_parent_requires_a_new_gate_and_fences_the_previous_writer() {
+    let fleet = repaired();
+    assert_eq!(fleet.recover(), TipOutcome::Verified);
+    fleet.merge(COPY, JOIN);
+    let old = fleet.interrupted(Operation::Reconcile, COPY, JOIN);
+    fleet.land(LATER, false);
+    fleet.history(FIX, LATER, &[COPY, LATER]);
+    fleet.merge(LATER, FRESH);
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    assert_eq!(fleet.active().phase, Phase::Reconciling);
+    assert!(
+        train::send(
+            &fleet.linux,
+            Action::Observed {
+                effect: old.id(),
+                lease: old.lease.clone(),
+                remote: Some(commit(JOIN))
+            }
+        )
+        .is_err()
+    );
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    fleet.complete();
+    let entry = journal::effect(&fleet.db.lock().unwrap(), &old.id())
+        .unwrap()
+        .unwrap();
+    assert_eq!(entry.races[0].0, old);
+    assert_eq!(entry.intent.expected_ref, Some(commit(LATER)));
+    assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(FRESH));
+    assert_eq!(
+        *fleet.world.work.gated.lock().unwrap(),
+        [commit(COPY), commit(FRESH)]
+    );
+}
+
+#[test]
+fn a_gate_conflict_keeps_master_and_assigns_one_owner_until_a_fresh_gate_passes() {
+    let fleet = repaired();
+    assert_eq!(fleet.recover(), TipOutcome::Verified);
+    fleet.merge(COPY, JOIN);
+    *fleet.world.work.gate_fails.lock().unwrap() = true;
+    fleet.world.clock.advance(7. * 3600.);
+    for _ in 0..2 {
+        assert!(matches!(fleet.recover(), TipOutcome::Waiting { .. }));
+        assert_eq!(fleet.active().phase, Phase::Reconciling);
+        assert!(fleet.active().blocked.is_some());
+        assert_eq!(fleet.world.master(), commit(FIX));
+        assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(COPY));
+    }
+    let owners: i64 = fleet.db.lock().unwrap().query_row(
+        "SELECT count(*) FROM tickets WHERE priority=0 AND status='open' AND title LIKE 'Repair staging%'", [], |r| r.get(0)).unwrap();
+    assert_eq!(owners, 1);
+    *fleet.world.work.gate_fails.lock().unwrap() = false;
+    let git = fleet.world.git.clone();
+    *fleet.world.work.during_gate.lock().unwrap() =
+        Some(Box::new(move || git.set_tip("staging", commit(LATER))));
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(LATER));
+    fleet.land(LATER, false);
+    fleet.history(FIX, LATER, &[COPY, LATER]);
+    fleet.merge(LATER, FRESH);
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    fleet.complete();
+    assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(FRESH));
+}
+
+#[test]
+fn a_pending_adaptation_allows_shipment_but_blocks_a_later_cut_until_it_lands() {
+    let fleet = propagation::queued();
+    propagation::replay(&fleet, CUT, COPY);
+    *fleet.world.work.gate_fails.lock().unwrap() = true;
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    let BranchDisposition::Adaptation(owner) = fleet.decisions().remove(0).staging else {
+        panic!()
+    };
+    *fleet.world.work.gate_fails.lock().unwrap() = false;
+    fleet.history(BASE, FIX, &[CUT, "dddd003", FIX]);
+    fleet.seal();
+    assert_eq!(fleet.recover(), TipOutcome::Verified);
+    fleet.merge(CUT, JOIN);
+    fleet.history(FIX, CUT, &[]);
+    fleet.world.clock.advance(7. * 3600.);
+    assert!(
+        fleet
+            .local()
+            .next_candidate(&fleet.linux)
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(fleet.active().phase, Phase::Reconciling);
+    fleet
+        .db
+        .lock()
+        .unwrap()
+        .execute(
+            "UPDATE tickets SET status='closed' WHERE id=?1",
+            [owner.as_str()],
+        )
+        .unwrap();
+    assert!(
+        fleet
+            .local()
+            .next_candidate(&fleet.linux)
+            .unwrap()
+            .is_none()
+    );
+    fleet.land(LATER, false);
+    fleet.history(FIX, LATER, &[LATER]);
+    fleet.merge(LATER, FRESH);
+    fleet
+        .db
+        .lock()
+        .unwrap()
+        .execute(
+            "UPDATE tickets SET landed_at=?1,landed=?2 WHERE id=?3",
+            rusqlite::params![
+                NOW.to_string(),
+                serde_json::json!({"commits":[LATER],"files":[],"note":""}).to_string(),
+                owner.as_str()
+            ],
+        )
+        .unwrap();
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    fleet.complete();
+    assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(FRESH));
+}
+
+#[test]
+fn an_expired_staging_lease_cannot_authorize_a_checked_merge() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let mut fleet = repaired();
+    assert_eq!(fleet.recover(), TipOutcome::Verified);
+    fleet.merge(COPY, JOIN);
+    let calls = AtomicUsize::new(0);
+    fleet.linux.hub = Arc::new(
+        SpyHub::new(fleet.world.hub.clone())
+            .with_candidates(fleet.db.clone())
+            .with_clock(fleet.world.clock.clone())
+            .with_verifier(fleet.linux.machine.clone())
+            .refusing(move |method| {
+                (method == "lease" && calls.fetch_add(1, Ordering::SeqCst) == 1)
+                    .then(|| ignite_core::traits::Error::Conflict("expired".into()))
+            }),
+    );
+    assert!(fleet.local().round(&fleet.linux, 0).is_err());
+    assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(COPY));
+    assert_eq!(fleet.world.master(), commit(FIX));
+    let record = fleet.active();
+    assert_eq!(record.phase, Phase::Reconciling);
+    assert!(
+        journal::unfinished(&fleet.db.lock().unwrap(), record.pin.train)
+            .unwrap()
+            .is_none()
+    );
+}

@@ -78,13 +78,14 @@ fn validate(train: &Record, mutation: &Mutation) -> Result<()> {
 }
 
 pub fn intent(tx: &Transaction<'_>, mutation: &Mutation, now: Timestamp) -> Result<Intent> {
-    record_intent(tx, mutation, None, now)
+    record_intent(tx, mutation, None, &[], now)
 }
 
 pub(super) fn record_intent(
     tx: &Transaction<'_>,
     mutation: &Mutation,
     repair: Option<Box<ignite_core::tipround::shared::train::Append>>,
+    sources: &[Commit],
     now: Timestamp,
 ) -> Result<Intent> {
     let (train, operation) = authorize(tx, &mutation.lease, now)?;
@@ -101,16 +102,19 @@ pub(super) fn record_intent(
         return Ok(Intent::Existing);
     }
     validate(&train, mutation)?;
+    let mut removed_groups = sources.to_vec();
     if matches!(operation, Operation::Exclude(_)) {
         let plan = super::restoration::plan(tx, id.train)?;
         if plan.pending_staging || plan.operation().as_ref() != Some(&operation) {
             return Err(reject("no matching exclusion for this cut"));
         }
+        removed_groups = plan.undo.into_iter().map(|g| g.receipt).collect();
     }
     if unfinished(tx, id.train)?.is_some() {
         return Err(reject("another train operation needs a remote observation"));
     }
     let entry = Effect {
+        removed_groups,
         races: Vec::new(),
         displaced_catches: Vec::new(),
         repair,

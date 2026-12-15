@@ -226,7 +226,8 @@ pub(crate) fn append(
         expected_ref: Some(pin.head.clone()),
         target: head.clone(),
     };
-    let grant = super::journal::record_intent(tx, &mutation, Some(Box::new(request.clone())), now)?;
+    let grant =
+        super::journal::record_intent(tx, &mutation, Some(Box::new(request.clone())), &[], now)?;
     response.push_authorized = grant == super::Intent::New;
     response.effect = super::effect(tx, &mutation.id())?;
     response.lease = Some(lease);

@@ -262,6 +262,9 @@ impl TipWork for CheckTipWork {
         master: &Commit,
         staging: &Commit,
     ) -> Result<Vec<Commit>> {
+        if ctx.config.effective_train().is_some() {
+            return ignite_git::refs::integration_history(&ctx.repo, master, staging);
+        }
         ignite_git::refs::commits_between(&ctx.repo, master, staging)
     }
     fn checks(&self, ctx: &Context, commit: &Commit, phase: ListingPhase) -> Result<TipSet> {

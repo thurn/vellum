@@ -208,10 +208,11 @@ impl Hub for SpyHub {
     ) -> Result<()> {
         if self.candidate_writer.is_some() {
             let store = self.candidate_store.as_ref().expect("test candidate store");
-            ignite_store::hub::tips::verified_prefix(
+            ignite_store::hub::tips::verified_prefix_by(
                 &mut store.lock().unwrap(),
+                self.candidate_writer.as_ref(),
                 report,
-                ignite_core::time::Timestamp::EPOCH,
+                self.now(),
             )
             .map_err(|e| Error::Conflict(e.to_string()))?;
         }
