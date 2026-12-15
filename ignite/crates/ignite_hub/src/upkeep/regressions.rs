@@ -36,6 +36,7 @@ use std::fmt::Write as _;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde_json::{Value, json};
 
+use ignite_core::config::Os;
 use ignite_core::ids::Commit;
 use ignite_core::protocol::hub::RegressionReport;
 use ignite_core::protocol::tickets::{
@@ -61,6 +62,7 @@ mod no_culprit_tests;
 mod reopen_tests;
 mod resolution;
 mod retiring;
+mod routing;
 pub(crate) mod searcher;
 mod streaks;
 pub use confirming::{CONFIRMED, Confirmed, confirm_by_tip};
@@ -141,7 +143,8 @@ fn file_report(
             if loaded.status != Status::Closed {
                 if state == tips::RETIRED {
                     tips::regression(&tx, report, ticket)?;
-                    let ops = added(&tx, ticket, author, report, now)?;
+                    let needed_os = routing::needed_os(&tx, &loaded, report)?;
+                    let ops = added(&tx, &loaded, author, report, needed_os, true, now)?;
                     let write_at = loaded.claimed_at.map_or(now, |claimed| now.max(claimed));
                     apply(&mut tx, author, check, ops, write_at)?;
                     if let Some(queued) = queued {
@@ -165,21 +168,12 @@ fn file_report(
     let target = pick(&tx, &open, report)?;
     let mut write_at = now;
     let (ops, outcome) = match (&target, closed) {
-        (Some(target), _) => {
-            let mut ops = added(&tx, target, author, report, now)?;
-            if let Some(ticket) = tickets::load(&tx, target)?
-                && regression_culprit(&ticket).is_none()
-            {
-                write_at = ticket.claimed_at.map_or(now, |claimed| now.max(claimed));
-                // Attribution goes first so its notification names its own comment number.
-                let mut with_attribution = attribution(&tx, &ticket, author, report, false)?;
-                with_attribution.append(&mut ops);
-                ops = with_attribution;
-            }
-            (ops, Outcome::Added)
-        }
+        (Some(target), _) => (
+            add_to_open(&tx, target, author, report, now, &mut write_at)?,
+            Outcome::Added,
+        ),
         (None, None) => {
-            let pin = affinity(&tx, report, None)?;
+            let pin = affinity(&tx, report, None, report.platform)?;
             (vec![create(report, pin)], Outcome::Created)
         }
         (None, Some(ticket)) => (reopen(&tx, &ticket, author, report)?, Outcome::Reopened),
@@ -251,7 +245,7 @@ fn update_open(
     report: &RegressionReport,
     now: Timestamp,
 ) -> Result<Outcome> {
-    let ops = attribution(tx, ticket, author, report, false)?;
+    let ops = attribution(tx, ticket, author, report, ticket.needs_os, false)?;
     let check = report.check.as_str();
     if let Some(culprit) = &report.caused_by {
         // A grouped check can get a confirmed culprit without changing the ticket's routing.
@@ -306,9 +300,24 @@ fn reopen(
     } else {
         "The check still fails after the fix."
     };
-    let set_meta = moved.map_or_else(BTreeMap::new, |fixes| {
-        BTreeMap::from([(failure_location::MOVED_FIXES_KEY.to_owned(), json!(fixes))])
-    });
+    let needed_os = routing::needed_os(conn, ticket_data, report)?;
+    let needs_os = (needed_os != ticket_data.needs_os).then_some(needed_os);
+    let mut set_meta = BTreeMap::from([(
+        filing::FILERS_KEY.to_owned(),
+        json!(filers(ticket_data, author)),
+    )]);
+    if let Some(fixes) = moved {
+        set_meta.insert(failure_location::MOVED_FIXES_KEY.to_owned(), json!(fixes));
+    }
+    let attr_ops = attribution(conn, ticket_data, author, report, needed_os, cleared)?;
+    let (add_labels, remove_labels, unset_meta) = if attr_ops.is_empty()
+        && let Some(pin) = culprit_affinity::affinity(ticket_data)
+        && !culprit_affinity::fits_os(conn, &pin, needed_os)?
+    {
+        culprit_affinity::update(ticket_data, None, &mut set_meta)
+    } else {
+        (Vec::new(), Vec::new(), Vec::new())
+    };
     let details = details(report);
     let title = ticket_data
         .title
@@ -317,7 +326,7 @@ fn reopen(
     let mut ops = vec![
         Operation::Reopen { id: ticket.clone() },
         // Reopening drops the assignee, so dispatch offers the ticket again.
-        // Update the title and body to the check that reopened the ticket so a
+        // Update the title, body and OS routing to the check that reopened the ticket so a
         // worker reading `ignite start` or `ignite show` without `--comments` sees
         // the check that still fails rather than an earlier grouped check.
         Operation::Update {
@@ -325,19 +334,20 @@ fn reopen(
             set: Some(TicketFields {
                 title,
                 body: Some(details.clone()),
+                needs_os,
                 ..TicketFields::default()
             }),
-            add_labels: Vec::new(),
-            remove_labels: Vec::new(),
+            add_labels,
+            remove_labels,
             set_meta,
-            unset_meta: Vec::new(),
+            unset_meta,
         },
         Operation::Comment {
             id: ticket,
             text: format!("{again}\n\n{details}"),
         },
     ];
-    ops.extend(attribution(conn, ticket_data, author, report, cleared)?);
+    ops.extend(attr_ops);
     Ok(ops)
 }
 
@@ -368,6 +378,7 @@ fn affinity(
     conn: &Connection,
     report: &RegressionReport,
     repair: Option<&Ticket>,
+    needed_os: Option<Os>,
 ) -> Result<Option<CulpritAffinity>> {
     let Some(id) = &report.caused_by else {
         return Ok(None);
@@ -375,7 +386,6 @@ fn affinity(
     let Some(culprit) = tickets::load(conn, id.as_str())? else {
         return Ok(None);
     };
-    let needed_os = repair.map_or(report.platform, |ticket| ticket.needs_os);
     // A regression holds `master` back, so the culprit's machine is only a preference.
     culprit_affinity::for_repair(conn, &culprit, repair, needed_os, true)
 }
@@ -387,6 +397,7 @@ fn attribution(
     ticket: &Ticket,
     author: Author,
     report: &RegressionReport,
+    needed_os: Option<Os>,
     cleared: bool,
 ) -> Result<Vec<Operation>> {
     if report.caused_by.is_none() && !cleared {
@@ -404,7 +415,7 @@ fn attribution(
         return Ok(Vec::new());
     }
     let cause_changed = regression_culprit(ticket) != report.caused_by;
-    let pin = affinity(conn, report, Some(ticket))?;
+    let pin = affinity(conn, report, Some(ticket), needed_os)?;
     let pin_changed = culprit_affinity::affinity(ticket) != pin;
     let cause = json!(report.caused_by);
     if ticket.metadata.get(CAUSED_BY_KEY) == Some(&cause) && !pin_changed {
@@ -584,18 +595,69 @@ fn pick(
         .map(|(_, ticket)| ticket.clone()))
 }
 
-/// The writes that add a check to the open regression ticket `target`. Whoever reports it is
-/// recorded among the ticket's filers, so that `super::clearing` does not read the comment as a
-/// person's and stop closing the ticket.
-fn added(
+fn add_to_open(
     conn: &Connection,
     target: &str,
     author: Author,
     report: &RegressionReport,
     now: Timestamp,
+    write_at: &mut Timestamp,
 ) -> Result<Vec<Operation>> {
-    let filers =
-        tickets::load(conn, target)?.map_or_else(Vec::new, |ticket| filers(&ticket, author));
+    let Some(ticket) = tickets::load(conn, target)? else {
+        return Ok(Vec::new());
+    };
+    let needed_os = routing::needed_os(conn, &ticket, report)?;
+    let mut ops = if regression_culprit(&ticket).is_none() {
+        *write_at = ticket.claimed_at.map_or(now, |claimed| now.max(claimed));
+        // Attribution goes first so its notification names its own comment number.
+        attribution(conn, &ticket, author, report, needed_os, false)?
+    } else {
+        Vec::new()
+    };
+    let clear_ineligible_affinity = ops.is_empty();
+    ops.extend(added(
+        conn,
+        &ticket,
+        author,
+        report,
+        needed_os,
+        clear_ineligible_affinity,
+        now,
+    )?);
+    Ok(ops)
+}
+
+/// The writes that add a check to the open regression ticket `ticket`. Whoever reports it is
+/// recorded among the ticket's filers, so that `super::clearing` does not read the comment as a
+/// person's and stop closing the ticket.
+fn added(
+    conn: &Connection,
+    ticket: &Ticket,
+    author: Author,
+    report: &RegressionReport,
+    needed_os: Option<Os>,
+    clear_ineligible_affinity: bool,
+    now: Timestamp,
+) -> Result<Vec<Operation>> {
+    let target = ticket.id.as_str();
+    let mut set_meta = BTreeMap::from([
+        (ADDED_KEY.to_owned(), json!(now.to_string())),
+        (filing::FILERS_KEY.to_owned(), json!(filers(ticket, author))),
+    ]);
+    let needs_os = (needed_os != ticket.needs_os).then_some(needed_os);
+    let mut add_labels = vec![format!("check:{}", report.check.family())];
+    let (extra_add, remove_labels, unset_meta) = if clear_ineligible_affinity
+        && let Some(pin) = culprit_affinity::affinity(ticket)
+        && !culprit_affinity::fits_os(conn, &pin, needed_os)?
+    {
+        culprit_affinity::update(ticket, None, &mut set_meta)
+    } else {
+        (Vec::new(), Vec::new(), Vec::new())
+    };
+    add_labels.extend(extra_add);
+    if (needs_os.is_some() || !unset_meta.is_empty()) && ticket.status == Status::Open {
+        fleet::release_reservation(conn, target)?;
+    }
     let text = format!(
         "Another check fails: {check}. Failing checks are grouped on as few regression tickets \
          as can be (at most {OPEN_TICKETS}), so it is added to this one. This ticket is done \
@@ -610,14 +672,14 @@ fn added(
         },
         Operation::Update {
             id: target.to_owned(),
-            set: None,
-            add_labels: vec![format!("check:{}", report.check.family())],
-            remove_labels: Vec::new(),
-            set_meta: BTreeMap::from([
-                (ADDED_KEY.to_owned(), json!(now.to_string())),
-                (filing::FILERS_KEY.to_owned(), json!(filers)),
-            ]),
-            unset_meta: Vec::new(),
+            set: needs_os.map(|os| TicketFields {
+                needs_os: Some(os),
+                ..TicketFields::default()
+            }),
+            add_labels,
+            remove_labels,
+            set_meta,
+            unset_meta,
         },
     ])
 }

@@ -67,6 +67,17 @@ pub fn affinity(ticket: &Ticket) -> Option<CulpritAffinity> {
     serde_json::from_value(ticket.metadata.get(CULPRIT_AFFINITY_KEY)?.clone()).ok()
 }
 
+/// Whether the machine holding `pin`'s transcript runs `needed_os` (or any OS when `None`).
+pub fn fits_os(conn: &Connection, pin: &CulpritAffinity, needed_os: Option<Os>) -> Result<bool> {
+    let Some(os) = needed_os else {
+        return Ok(true);
+    };
+    Ok(fleet::machines(conn)?
+        .into_iter()
+        .find(|machine| machine.id == pin.landing.machine.as_str())
+        .is_some_and(|machine| machine.os == os.as_str()))
+}
+
 pub fn added_label(ticket: &Ticket) -> Option<String> {
     added_label_of(&affinity(ticket)?)
 }
