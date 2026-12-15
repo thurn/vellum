@@ -1462,7 +1462,12 @@ fn assert_scrolled_reorder(
     );
 }
 
-fn drag_tray_card(client: &mut Client, kind: kit_ui::input::PointerKind, start: Vec2, end: Vec2) {
+pub(super) fn drag_tray_card(
+    client: &mut Client,
+    kind: kit_ui::input::PointerKind,
+    start: Vec2,
+    end: Vec2,
+) {
     // A sideways touch picks up the card. A vertical swipe scrolls.
     for (phase, position) in [
         (PointerPhase::Down, start),

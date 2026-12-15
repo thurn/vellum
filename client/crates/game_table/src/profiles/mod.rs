@@ -215,7 +215,7 @@ impl<'a> Profile<'a> {
                 }]
             });
         }
-        layout.tray = self.fit_tray(layout.tray);
+        layout.tray = self.with_safe_sides(self.fit_tray(layout.tray));
         self.region_fit.apply(self.data, self.window, &mut layout);
         layout
     }
@@ -232,14 +232,14 @@ impl<'a> Profile<'a> {
     pub fn tray(self) -> TraySpace {
         let table = &self.data.table;
         if let Some(anchored) = &table.anchored {
-            return desktop::tray(
+            return self.with_safe_sides(desktop::tray(
                 anchored.tray,
                 table.tray_tuning,
                 table.camera.card,
                 self.data.checks.target_points,
-            );
+            ));
         }
-        phone::tray_in(
+        let tray = phone::tray_in(
             (self.window, self.data),
             &self.bands().expect("validated banded table"),
             table.banded.expect("validated banded table"),
@@ -249,7 +249,8 @@ impl<'a> Profile<'a> {
                 table.camera.card,
                 self.data.checks.target_points,
             ),
-        )
+        );
+        self.with_safe_sides(tray)
     }
 
     /// Fits the order row using its own tray, then the available anchored tray.
@@ -270,12 +271,24 @@ impl<'a> Profile<'a> {
         let Some((tray, tuning)) = tray else {
             return self.tray();
         };
-        desktop::tray(
+        self.with_safe_sides(desktop::tray(
             tray,
             tuning,
             table.camera.card,
             self.data.checks.target_points,
-        )
+        ))
+    }
+
+    /// `tray` with the window's left and right safe-area insets in its stage pixels, so that the
+    /// table's cards, the prompt's boxes and where a dragged card lands all keep inside it.
+    fn with_safe_sides(self, mut tray: TraySpace) -> TraySpace {
+        let height = self.window.size.height;
+        if height > 0.0 {
+            let per_point = tray.stage_height / height;
+            let inset = self.window.safe_area;
+            tray.safe = (inset.left * per_point, inset.right * per_point);
+        }
+        tray
     }
 
     /// The regions of the table, if the profile supplies window bands.

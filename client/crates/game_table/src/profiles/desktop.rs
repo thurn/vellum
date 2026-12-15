@@ -97,6 +97,7 @@ pub(super) fn tray(
         least: data.least,
         gap: data.gap,
         least_step: 0.0,
+        safe: (0.0, 0.0),
         grid_target,
         heading: data.heading,
         tuning,

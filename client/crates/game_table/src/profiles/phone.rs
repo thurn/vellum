@@ -396,6 +396,7 @@ pub(super) fn tray_in(
         least: shape.least,
         gap: shape.gap,
         least_step: shape.least_step,
+        safe: (0.0, 0.0),
         grid_target,
         heading: shape.heading,
         tuning,
