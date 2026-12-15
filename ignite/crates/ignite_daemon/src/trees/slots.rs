@@ -118,8 +118,15 @@ fn ordinary_limit(total: u32) -> u32 {
     total.saturating_sub(1).max(1)
 }
 
+/// Only idle jobs that can be stopped through their owner may borrow the landing slot.
+/// Otherwise a full set of ticket caches can keep every warm tree out of reach of audits.
+pub(super) fn idle_needs_ordinary_slot(holder: Option<&str>, owned: bool) -> bool {
+    crate::idle::is_idle_holder(holder) && !(owned && holder == Some(crate::idle::AUDIT_HOLDER))
+}
+
 fn uses_ordinary_slot(row: &rows::Tree) -> bool {
-    row.kind == Kind::Ticket.as_str() || crate::idle::is_idle_holder(row.ticket.as_deref())
+    row.kind == Kind::Ticket.as_str()
+        || idle_needs_ordinary_slot(row.ticket.as_deref(), row.owner.is_some())
 }
 
 /// The lock stays beside the checkout, so an output cleanup or a reset cannot unlink it.
@@ -478,6 +485,14 @@ impl Trees {
                 let Some((row, guard)) =
                     self.reclaim_candidate(&locked, &mut rows, ordinary_full, spare)?
                 else {
+                    // A repair can have a free checkout but still need the audit's slot.
+                    // Retry admission after the owner stops and releases its outputs.
+                    if !ordinary
+                        && !crate::idle::is_idle_holder(Some(&ticket))
+                        && self.stop_audit_for(&ticket, rows.iter()).is_some()
+                    {
+                        return Ok(None);
+                    }
                     if urgent
                         && let Some(frozen) = self.frozen_eviction(&mut locked, &rows, &ticket)?
                     {
