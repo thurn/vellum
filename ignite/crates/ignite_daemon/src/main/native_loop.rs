@@ -173,6 +173,7 @@ impl NativeSweep {
                     || "no spare tree for platform checks".into(),
                     |error| error.to_string(),
                 )),
+                failures: Vec::new(),
                 missing_manifest: false,
             }),
         }

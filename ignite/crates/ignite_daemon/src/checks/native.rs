@@ -2,11 +2,12 @@
 use crate::checks::{CheckRun, Checks, Failure, Keyed, RunOptions, adapters};
 use crate::server::Context;
 use ignite_core::ids::{CheckName, Commit, TreeId};
-use ignite_core::manifest::Kind;
+use ignite_core::manifest::{Family, Kind};
 use ignite_core::protocol::{
     Class, Outcome,
     hub::{CachedResult, CheckState, ExplorationFind, RunStage, output_tail},
 };
+use ignite_core::tipround::native;
 use ignite_core::traits::{CommandSpec, Error, Launcher, Reserve, Result, RunResult};
 use std::path::Path;
 use std::sync::Arc;
@@ -16,6 +17,7 @@ struct Sweep {
     passed: u32,
     total: u32,
     failed: Option<CheckName>,
+    failures: Vec<native::Failure>,
     incomplete: Option<String>,
     findings: Vec<(String, Failure)>,
 }
@@ -66,6 +68,7 @@ impl Checks {
             passed,
             total,
             failed,
+            failures,
             incomplete,
             findings,
         } = result.unwrap_or_else(|error| Sweep {
@@ -85,6 +88,7 @@ impl Checks {
             passed,
             total,
             failed,
+            failures,
             incomplete,
             missing_manifest,
         })
@@ -97,12 +101,7 @@ impl Checks {
         replay: String,
         failure: Failure,
     ) -> ExplorationFind {
-        let output = failure
-            .output
-            .as_ref()
-            .and_then(|path| std::fs::read_to_string(path).ok())
-            .and_then(|text| output_tail(&text))
-            .unwrap_or_else(|| failure.message.or(failure.at).unwrap_or_default());
+        let output = diagnostic(&failure);
         ExplorationFind {
             check: failure.check,
             machine: ctx.machine.clone(),
@@ -197,26 +196,49 @@ impl Checks {
             );
         }
         checks.run_prepared_keeping(&ctx, &open, prepared, &options, &mut run, None, &reusable);
+        Ok(Sweep::from_run(
+            &run,
+            family,
+            declaration,
+            total,
+            selected.as_ref().map(std::collections::HashSet::len),
+        ))
+    }
+}
+
+impl Sweep {
+    fn from_run(
+        run: &CheckRun,
+        family: &str,
+        declaration: &Family,
+        total: usize,
+        selected_count: Option<usize>,
+    ) -> Self {
         let passed = run
             .outcomes
             .iter()
             .filter(|(_, o)| *o == Outcome::Pass)
             .count();
-        let failed = run
-            .outcomes
-            .iter()
-            .find(|(_, o)| *o == Outcome::Fail)
-            .map(|(check, _)| check.clone());
+        let mut failures = Vec::new();
         let mut findings = Vec::new();
         let exploration = declaration.kind == Kind::Exploration;
-        if exploration {
-            let command = declaration.run.as_deref().unwrap_or_default();
-            for failure in run.failures.iter().filter(|f| f.outcome == Outcome::Fail) {
+        let command = declaration.run.as_deref().unwrap_or_default();
+        for failure in run.failures.iter().filter(|f| f.outcome == Outcome::Fail) {
+            if exploration {
                 let replay = adapters::jsonl_run(command, &[&failure.check]).join(" ");
                 findings.push((replay, failure.clone()));
+            } else if let Some(key) = run.failed_keys.iter().find(|k| k.check == failure.check) {
+                failures.push(native::Failure {
+                    key: key.clone(),
+                    output: diagnostic(failure),
+                });
             }
         }
-        let incomplete = (selected.is_some_and(|s| s.len() != total)
+        let failed = failures
+            .first()
+            .map(|f| f.key.check.clone())
+            .or_else(|| findings.first().map(|(_, f)| f.check.clone()));
+        let incomplete = (selected_count.is_some_and(|count| count != total)
             || (exploration
                 && (run
                     .authoritative_listings
@@ -227,14 +249,26 @@ impl Checks {
             || passed != total
             || total == 0)
             .then(|| "the native suite has missing, disabled or incomplete checks".to_string());
-        Ok(Sweep {
+        Self {
             passed: passed as u32,
             total: total as u32,
             failed,
+            failures,
             incomplete,
             findings,
-        })
+        }
     }
+}
+
+fn diagnostic(failure: &Failure) -> String {
+    failure
+        .output
+        .as_ref()
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .and_then(|text| output_tail(&text))
+        .or_else(|| failure.message.as_deref().and_then(output_tail))
+        .or_else(|| failure.at.as_deref().and_then(output_tail))
+        .unwrap_or_default()
 }
 
 /// A late platform check gets one of the cores available to tip rounds.

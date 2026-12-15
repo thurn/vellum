@@ -145,7 +145,8 @@ fn plan_checks(ctx: &Context, checks: &Checks, tree: &mut OpenTree, options: &Ru
     let read = worktree_changes(checks, ctx, tree);
     let mut changes = read.as_ref().map(GateChanges::from).unwrap_or_default();
     changes.remove_deleted_paths(tree);
-    let catches = plan::GateCatches::read(checks, ctx, tree, changes.paths);
+    let catches =
+        plan::GateCatches::read(checks, ctx, tree, changes.paths, options.ticket.as_ref());
     let among = if read.is_ok() {
         let (among, left_out) = checks.scope_with_deletions(ctx, tree, &regression, &mut changes);
         run.out_of_scope = left_out;
@@ -341,7 +342,7 @@ fn gate_view(
 ) -> GateView {
     let read = worktree_changes(checks, ctx, tree).unwrap_or_default();
     let mut changes = GateChanges::from(&read);
-    let catches = plan::GateCatches::read(checks, ctx, tree, changes.paths);
+    let catches = plan::GateCatches::read(checks, ctx, tree, changes.paths, None);
     if !changes.deleted.is_empty() {
         let families: Vec<_> = checks
             .families()
@@ -448,13 +449,20 @@ pub(super) fn unbuilt<'a>(
     products
 }
 
-/// The open regression ticket of each check the hub has one for, including a check the hub
-/// grouped onto another check's ticket. A hub that cannot be reached answers none, which only
-/// means the gate plans every check as if none were known to fail. A hub that does not know the
-/// request is read by the titles of its regression tickets (`Regression: <check>`), which name
-/// only the check each ticket was filed for.
+/// Older hubs identify only the first check on each ticket by its title.
+/// If the hub is unavailable the gate treats no check as known to fail.
 pub(super) fn open_regressions(ctx: &Context) -> BTreeMap<CheckName, TicketId> {
-    if let Ok(open) = ctx.hub.open_regressions() {
+    regressions_for(ctx, None)
+}
+
+pub(super) fn regressions_for(
+    ctx: &Context,
+    ticket: Option<&TicketId>,
+) -> BTreeMap<CheckName, TicketId> {
+    if let Ok(open) = ticket.map_or_else(
+        || ctx.hub.open_regressions(),
+        |id| ctx.hub.gate_regressions(id),
+    ) {
         return open
             .into_iter()
             .filter(|o| !o.retiring)

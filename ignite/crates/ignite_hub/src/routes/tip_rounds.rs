@@ -60,7 +60,19 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
         "/tips/native" => body(request).and_then(|command| {
             let writer = writer.expect("a POST has a writer");
             ignite_store::hub::tip_coverage::native::apply(conn, &writer.machine, &command, now)
-                .map(|reply| Response::json(200, &json!(reply)))
+                .map(|reply| {
+                    // The accepted evidence is durable. A filing error can retry in
+                    // upkeep without asking the host to resubmit a spent lease.
+                    if matches!(
+                        command,
+                        ignite_core::tipround::native::Request::Report { .. }
+                    ) && let Err(error) =
+                        crate::upkeep::regressions::native::reconcile(conn, now)
+                    {
+                        eprintln!("ignite-hub: could not file a native repair: {error}");
+                    }
+                    Response::json(200, &json!(reply))
+                })
                 .map_err(|error| match error {
                     StoreError::Rejected(reason) => failure(409, &reason),
                     other => failure(500, &other.to_string()),

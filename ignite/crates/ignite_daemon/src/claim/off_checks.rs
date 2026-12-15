@@ -54,7 +54,7 @@ pub fn on_ticket(ctx: &Context, ticket: &TicketId) -> Vec<CheckName> {
 pub fn ticket_regressions(ctx: &Context, ticket: &TicketId) -> (Vec<CheckName>, Vec<CheckName>) {
     let mut off = Vec::new();
     let mut all = Vec::new();
-    for open in ctx.hub.open_regressions().unwrap_or_default() {
+    for open in ctx.hub.gate_regressions(ticket).unwrap_or_default() {
         if &open.ticket == ticket && !open.retiring {
             if open.off {
                 off.push(open.check.clone());

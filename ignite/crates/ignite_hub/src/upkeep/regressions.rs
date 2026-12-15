@@ -54,6 +54,7 @@ mod confirming;
 mod failure_location;
 pub(crate) mod landing;
 mod moving;
+pub(crate) mod native;
 #[cfg(test)]
 mod no_culprit_tests;
 #[cfg(test)]

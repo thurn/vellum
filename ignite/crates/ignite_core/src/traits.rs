@@ -353,6 +353,10 @@ pub trait Hub: Send + Sync {
     fn open_regressions(&self) -> Result<Vec<OpenRegression>> {
         Err(not_supported("list open regressions"))
     }
+    /// Only the repair's own landing must run a scheduled native failure.
+    fn gate_regressions(&self, _ticket: &TicketId) -> Result<Vec<OpenRegression>> {
+        self.open_regressions()
+    }
     /// Every check whose regression ticket is closed (`GET /regressions/closed`).
     fn closed_regressions(&self) -> Result<Vec<CheckName>> {
         Err(not_supported("list closed regressions"))

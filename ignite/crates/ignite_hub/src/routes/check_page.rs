@@ -194,7 +194,10 @@ pub(super) fn builds(
 /// Every check with an open regression, the open ticket that holds it, and whether it is
 /// switched off, then each check a landing retired that no verified tip has confirmed absent
 /// yet, marked `retiring`.
-pub(super) fn open_regressions(conn: &Connection) -> Result<Response, Response> {
+pub(super) fn open_regressions(
+    conn: &Connection,
+    gate: Option<&str>,
+) -> Result<Response, Response> {
     let rows = tips::open_regression_states(conn).map_err(|e| store_failure(&e))?;
     let regressions = rows
         .into_iter()
@@ -212,6 +215,10 @@ pub(super) fn open_regressions(conn: &Connection) -> Result<Response, Response> 
         })
         .collect::<Result<Vec<_>, Response>>()?;
     let mut regressions = regressions;
+    if let Some(ticket) = gate {
+        crate::upkeep::regressions::native::include_gate(conn, ticket, &mut regressions)
+            .map_err(|e| store_failure(&e))?;
+    }
     for pending in retirements::unconfirmed(conn).map_err(|e| store_failure(&e))? {
         regressions.push(OpenRegression {
             off: true,

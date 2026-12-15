@@ -70,11 +70,12 @@ impl GateCatches {
         ctx: &Context,
         tree: &OpenTree,
         changed: &[String],
+        ticket: Option<&TicketId>,
     ) -> Self {
         let areas = areas(changed, &tree.graph);
         let now = ctx.clock.now();
         let records = product_catches(checks, ctx, tree);
-        let regressions = super::verbs::open_regressions(ctx);
+        let regressions = super::verbs::regressions_for(ctx, ticket);
         let mut by_close = BTreeMap::<(&TicketId, Timestamp), BTreeSet<CheckName>>::new();
         for catch in records
             .iter()

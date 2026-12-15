@@ -138,7 +138,7 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
         "/checks/deletions" => super::check_page::deletions(conn, &request.query),
         "/checks/replay" => super::check_page::replay(conn, &request.query, now),
         "/checks/fix-outcomes" => fixes(conn, &request.query, now),
-        "/regressions/open" => super::check_page::open_regressions(conn),
+        "/regressions/open" => super::check_page::open_regressions(conn, request.param("gate")),
         "/regressions/closed" => closed_regressions(conn),
         "/tips/candidate" => {
             let candidate = tips::candidate(conn).map_err(|e| store_failure(&e))?;

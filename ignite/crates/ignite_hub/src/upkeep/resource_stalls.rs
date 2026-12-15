@@ -173,6 +173,7 @@ pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
             }
         }
     }
+    filed.extend(super::regressions::native::reconcile(conn, now)?);
     Ok(filed)
 }
 

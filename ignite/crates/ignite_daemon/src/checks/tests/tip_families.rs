@@ -660,7 +660,7 @@ fn a_scheduled_exploration_requires_a_full_listing_and_reports_confirmed_failure
         .script("client-corpus:last", &[Some("fail"), Some("fail")]);
     let failed = report();
     assert!(
-        matches!(&failed, Sweep::Report { passed: 1, total: 2, failed: Some(check), .. } if *check == name("client-corpus:last")),
+        matches!(&failed, Sweep::Report { passed: 1, total: 2, failed: Some(check), failures, .. } if failures.is_empty() && *check == name("client-corpus:last")),
         "{failed:?}"
     );
     let finds = w.hub.exploration_finds();
@@ -714,4 +714,62 @@ fn a_commit_sample_needs_a_capable_host_and_an_actual_verdict() {
     );
     cfg.gate.family_shares = false;
     assert!(trend(cfg).is_none());
+}
+
+#[test]
+fn native_regressions_report_each_key_and_diagnostic_only_for_the_assigned_commit() {
+    use ignite_core::tipround::native::Request;
+    use ignite_store::hub::tip_coverage::native;
+    let (w, mut hub) = native_fixture();
+    let start = Timestamp::EPOCH;
+    let claim = claim_at("abc1234".parse().unwrap());
+    let job = native::apply(&mut hub, &w.ctx.machine, &claim, start)
+        .unwrap()
+        .job
+        .unwrap();
+    let report = |job| w.checks.native_report(&w.ctx, &tree(), job, false).unwrap();
+    *w.launcher.listing.lock().unwrap() = r#"{"check":"ios:a"}
+{"check":"ios:b"}
+{"check":"ios:c"}"#
+        .into();
+    w.launcher.script("ios:a", &[None, None, None]);
+    w.launcher.script("ios:b", &[Some("cannot-run")]);
+    w.launcher.script("ios:c", &[Some("fail"), Some("pass")]);
+    let interrupted = report(&job);
+    assert!(
+        matches!(&interrupted, Request::Report {
+        failed: None, failures, incomplete: Some(_), ..
+    } if failures.is_empty()),
+        "{interrupted:?}"
+    );
+    native::apply(&mut hub, &w.ctx.machine, &interrupted, start).unwrap();
+    assert!(native::repairs(&hub).unwrap().is_empty());
+
+    let retry = start.plus_seconds(300.);
+    let job = native::apply(&mut hub, &w.ctx.machine, &claim, retry)
+        .unwrap()
+        .job
+        .unwrap();
+    let mut wrong = job.clone();
+    wrong.target = Some("bbbb".parse().unwrap());
+    assert!(
+        matches!(report(&wrong), Request::Report { failed: None, failures, .. } if failures.is_empty())
+    );
+    for check in ["ios:a", "ios:b"] {
+        w.launcher.script(check, &[Some("fail"), Some("fail")]);
+    }
+    let failed = report(&job);
+    native::apply(&mut hub, &w.ctx.machine, &failed, retry).unwrap();
+    let repairs = native::repairs(&hub).unwrap();
+    assert_eq!(repairs.len(), 2, "{failed:?}");
+    for check in ["ios:a", "ios:b"] {
+        let row = repairs
+            .iter()
+            .find(|r| r.failure.key.check == name(check))
+            .unwrap();
+        assert_eq!(Some(&row.target), job.target.as_ref());
+        assert_eq!(row.platform, Os::Macos);
+        assert!(row.failure.output.contains("src/a.py:3"));
+    }
+    assert!(w.hub.exploration_finds().is_empty());
 }

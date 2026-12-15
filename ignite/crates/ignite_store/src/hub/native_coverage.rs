@@ -8,6 +8,10 @@ use ignite_core::time::Timestamp;
 use ignite_core::tipround::native::{Coverage, Reply, Request, Schedule};
 use rusqlite::{Connection, TransactionBehavior, params};
 
+#[path = "native_repairs.rs"]
+mod native_repairs;
+pub use native_repairs::{Repair, repairs, save_repairs};
+
 pub fn active(conn: &Connection) -> Result<Vec<Coverage>> {
     // A dashboard may be reading a snapshot taken by an older hub.
     if !conn.table_exists(None, "native_coverage")? {
@@ -144,7 +148,7 @@ fn next_due(row: &Coverage, now: Timestamp) -> Timestamp {
 
 fn dispatch(
     conn: &Connection,
-    mut owned: impl Iterator<Item = Coverage>,
+    owned: impl Iterator<Item = Coverage>,
     request: &Request,
     now: Timestamp,
     night_end: Option<Timestamp>,
@@ -153,73 +157,98 @@ fn dispatch(
         Request::Claim { master, yielding } => {
             return claim(conn, owned, master, yielding.as_deref(), now, night_end);
         }
-        Request::Report {
-            family,
-            platform,
-            target,
-            attempt,
-            passed,
-            total,
-            failed,
-            incomplete,
-            missing_manifest,
-        } => {
-            let mut row = owned
-                .find(|r| {
-                    r.schedule.family == *family
-                        && r.schedule.platform == *platform
-                        && r.attempt != 0
-                        && r.attempt == *attempt
-                        && r.target.as_ref() == Some(target)
-                })
-                .ok_or_else(|| {
-                    StoreError::Rejected("the native sweep was replaced or disabled".into())
-                })?;
-            if (*missing_manifest && (*total != 0 || incomplete.is_none()))
-                || passed > total
-                || failed
-                    .as_ref()
-                    .is_some_and(|name| name.family() != family || passed >= total)
-            {
-                return Err(StoreError::Rejected("inconsistent native coverage".into()));
-            }
-            if let Some(failure) = failed {
-                conn.execute(
-                    "DELETE FROM nightly_streak WHERE check_name=?1",
-                    [failure.as_str()],
-                )?;
-            }
-            row.measured = Some(now);
-            row.attempt = 0;
-            row.passed = *passed;
-            row.total = *total;
-            row.failure = failed
-                .as_ref()
-                .map(ToString::to_string)
-                .or_else(|| incomplete.as_deref().map(|s| s.chars().take(512).collect()));
-            if *total > 0 && passed == total && row.failure.is_none() {
-                if row.rotation {
-                    super::rotation::completed(conn, &row, *total, now)?;
-                }
-                row.verified = Some(target.clone());
-                row.passed_at = Some(now);
-                row.due = next_due(&row, now);
-                row.next_try = row.due;
-                row.target = None;
-                row.started = None;
-            } else {
-                row.next_try = now.plus_seconds(300.0);
-                // A confirmed failure needs another master before a repair
-                // can pass. An interruption resumes at the pinned commit.
-                if failed.is_some() || *missing_manifest {
-                    row.target = None;
-                    row.started = None;
-                }
-            }
-            save(conn, &row)?;
-        }
+        Request::Report { .. } => accept(conn, owned, request, now)?,
     }
     Ok(Reply::default())
+}
+
+fn accept(
+    conn: &Connection,
+    mut owned: impl Iterator<Item = Coverage>,
+    request: &Request,
+    now: Timestamp,
+) -> Result<()> {
+    let Request::Report {
+        family,
+        platform,
+        target,
+        attempt,
+        passed,
+        total,
+        failed,
+        failures,
+        incomplete,
+        missing_manifest,
+    } = request
+    else {
+        unreachable!("only reports reach acceptance");
+    };
+    let mut row = owned
+        .find(|r| {
+            r.schedule.family == *family
+                && r.schedule.platform == *platform
+                && r.attempt != 0
+                && r.attempt == *attempt
+                && r.target.as_ref() == Some(target)
+        })
+        .ok_or_else(|| StoreError::Rejected("the native sweep was replaced or disabled".into()))?;
+    let mut names = std::collections::BTreeSet::new();
+    if (*missing_manifest && (*total != 0 || incomplete.is_none()))
+        || passed > total
+        || failures.len() > (total - passed) as usize
+        || failures
+            .first()
+            .is_some_and(|f| Some(&f.key.check) != failed.as_ref())
+        || failures.iter().any(|f| {
+            f.key.check.family() != family
+                || f.key.platform.is_some_and(|os| os != *platform)
+                || !names.insert(&f.key.check)
+        })
+        || failed
+            .as_ref()
+            .is_some_and(|name| name.family() != family || passed >= total)
+    {
+        return Err(StoreError::Rejected("inconsistent native coverage".into()));
+    }
+    names.extend(failed);
+    for failure in names {
+        conn.execute(
+            "DELETE FROM nightly_streak WHERE check_name=?1",
+            [failure.as_str()],
+        )?;
+    }
+    row.measured = Some(now);
+    row.attempt = 0;
+    row.passed = *passed;
+    row.total = *total;
+    row.failure = failed
+        .as_ref()
+        .map(ToString::to_string)
+        .or_else(|| incomplete.as_deref().map(|s| s.chars().take(512).collect()));
+    let complete = *total > 0 && passed == total && row.failure.is_none();
+    if complete || !failures.is_empty() {
+        native_repairs::record(conn, &mut row, target, failures, complete)?;
+    }
+    if complete {
+        if row.rotation {
+            super::rotation::completed(conn, &row, *total, now)?;
+        }
+        row.verified = Some(target.clone());
+        row.passed_at = Some(now);
+        row.due = next_due(&row, now);
+        row.next_try = row.due;
+        row.target = None;
+        row.started = None;
+    } else {
+        row.next_try = now.plus_seconds(300.0);
+        // A confirmed failure needs another master before a repair
+        // can pass. An interruption resumes at the pinned commit.
+        if failed.is_some() || *missing_manifest {
+            row.target = None;
+            row.started = None;
+        }
+    }
+    save(conn, &row)
 }
 
 /// Lease the next due sweep of `owned`, never the `yielding` family that is still running.
@@ -308,6 +337,7 @@ mod tests {
             total: 2,
             failed: None,
             incomplete: None,
+            failures: Vec::new(),
             missing_manifest: false,
         }
     }

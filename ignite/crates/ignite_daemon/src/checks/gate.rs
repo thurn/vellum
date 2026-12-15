@@ -221,14 +221,12 @@ impl Checks {
                 };
             }
         };
-        // Which families the change can affect is decided first, so a family it cannot affect
-        // is neither listed nor built.
         let mut changes = GateChanges::from(&changes);
         changes.remove_deleted_paths(tree);
-        let catches = plan::GateCatches::read(self, ctx, tree, changes.paths);
+        let catches =
+            plan::GateCatches::read(self, ctx, tree, changes.paths, options.ticket.as_ref());
         let required = required_families(&catches, options);
-        // An `any_of` family joins the gate only through its `dispatch_paths`, or when the
-        // landing fixes one of its checks' regressions.
+        // A repair must run its check even when the changed paths would skip the family.
         let regression: Vec<(&str, &Family)> = self
             .families()
             .filter(|(_, f)| f.kind == Kind::Regression)

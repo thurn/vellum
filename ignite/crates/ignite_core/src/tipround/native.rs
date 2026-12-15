@@ -84,6 +84,14 @@ impl Coverage {
     }
 }
 
+/// A regression check with a verdict on the assigned inputs. Exploration
+/// findings already have their own filing path.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Failure {
+    pub key: crate::protocol::hub::ResultKey,
+    pub output: String,
+}
+
 /// The authenticated host asks for one family. A retry keeps the master's
 /// original SHA across other promotions and daemon restarts.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -103,7 +111,10 @@ pub enum Request {
         attempt: i64,
         passed: u32,
         total: u32,
+        // Older hubs and cloud accounting read just the first failure.
         failed: Option<CheckName>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        failures: Vec<Failure>,
         incomplete: Option<String>,
         /// Master may not yet include a new declaration on staging.
         #[serde(default)]

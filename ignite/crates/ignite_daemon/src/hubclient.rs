@@ -537,6 +537,12 @@ impl Hub for HubClient {
         Ok(reply.regressions)
     }
 
+    fn gate_regressions(&self, ticket: &TicketId) -> Result<Vec<OpenRegression>> {
+        let reply: OpenRegressions =
+            self.get("/regressions/open", &[("gate", ticket.to_string())])?;
+        Ok(reply.regressions)
+    }
+
     fn closed_regressions(&self) -> Result<Vec<CheckName>> {
         let reply: ClosedRegressions = self.get("/regressions/closed", &[])?;
         Ok(reply.checks)

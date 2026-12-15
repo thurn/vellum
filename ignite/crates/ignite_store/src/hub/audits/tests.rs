@@ -428,6 +428,7 @@ fn matrix_pass(job: &Assignment, target: Commit) -> AuditRequest {
             total: 2,
             failed: None,
             incomplete: None,
+            failures: Vec::new(),
             missing_manifest: false,
         }),
         stopped: false,
@@ -737,6 +738,7 @@ fn native_and_cloud_reports_survive_a_returning_hosts_debt_and_repayment() {
         total: 2,
         failed: None,
         incomplete: None,
+        failures: Vec::new(),
         missing_manifest: false,
     };
     native::apply(&mut db, &host, &pass, now).unwrap();
