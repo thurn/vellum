@@ -25,6 +25,24 @@ fn landed(conn: &Connection, id: &str, landed_at: &str) {
     .unwrap();
 }
 
+fn landed_by(
+    conn: &Connection,
+    id: &str,
+    machine: &str,
+    session: &str,
+    claimed_at: &str,
+    landed_at: &str,
+) {
+    conn.execute(
+        "INSERT INTO tickets (id, title, type, status, created_at, updated_at, created_by,
+                              version, machine, session, claimed_at, landed_at)
+         VALUES (?1, 'A title', 'task', 'closed', '2026-11-17T08:00:00Z',
+                 '2026-11-17T08:00:00Z', 'seed', 1, ?2, ?3, ?4, ?5)",
+        params![id, machine, session, claimed_at, landed_at],
+    )
+    .unwrap();
+}
+
 /// A record of `machine` under `ticket`, stamped `at` (minutes past 18:00 UTC).
 fn record(machine: &str, ticket: &str, verb: &str, family: &str, at: f64) -> Record {
     Record {
@@ -184,7 +202,16 @@ fn the_records_query_uses_the_ticket_index() {
         .prepare(&format!("EXPLAIN QUERY PLAN {RECORDS_SQL}"))
         .unwrap();
     let details: Vec<String> = statement
-        .query_map(["T1"], |row| row.get::<_, String>(3))
+        .query_map(
+            params![
+                "T1",
+                Some("cloud-cse_1"),
+                Some("cse_1"),
+                Some("2026-11-17T18:00:00Z"),
+                "2026-11-17T20:00:00Z"
+            ],
+            |row| row.get::<_, String>(3),
+        )
         .unwrap()
         .collect::<rusqlite::Result<_>>()
         .unwrap();
@@ -196,4 +223,244 @@ fn the_records_query_uses_the_ticket_index() {
         !details.iter().any(|d| d.starts_with("SCAN")),
         "{details:?}"
     );
+}
+
+#[test]
+fn a_fleet_landing_after_a_cloud_attempt_is_excluded() {
+    let mut conn = hub::open_in_memory().unwrap();
+    // T5 had an earlier cloud attempt (54.3 min gate + container failure), then a fleet machine
+    // (`cygnus`) claimed and landed it.
+    landed_by(
+        &conn,
+        "T5",
+        "cygnus",
+        "cli-cygnus",
+        "2026-11-17T19:30:00Z",
+        "2026-11-17T19:50:00Z",
+    );
+    let prior_cloud = vec![
+        Record {
+            machine: "cloud-cse_old".parse().unwrap(),
+            session: Some("cse_old".parse().unwrap()),
+            ..command("T5", "build", 10.0, 20.0, 0.0)
+        },
+        Record {
+            machine: "cloud-cse_old".parse().unwrap(),
+            session: Some("cse_old".parse().unwrap()),
+            peak_mb: 8 * 1024,
+            ..verb_end("T5", "land", 64.3, 54.3, old_disk())
+        },
+        Record {
+            session: Some("cli-cygnus".parse().unwrap()),
+            wall_s: 600.0,
+            ..record("cygnus", "T5", "land", "engine", 105.0)
+        },
+    ];
+    records::insert(&mut conn, &prior_cloud).unwrap();
+    container_failures::record(
+        &conn,
+        "T5",
+        "cse_old",
+        &container_failures::ContainerFailure {
+            check: "ui:old".to_owned(),
+            commit: "1111111".to_owned(),
+        },
+        Timestamp::parse("2026-11-17T18:50:00Z").unwrap(),
+    )
+    .unwrap();
+
+    let part = cloud(&conn, 24.0);
+    assert_eq!(
+        part["lines"],
+        json!(["0 cloud landings, median gate not recorded: none has its gate time"])
+    );
+    assert_eq!(part["data"]["landings"], json!([]));
+    assert_eq!(part["data"]["median_gate_s"], json!(null));
+}
+
+#[test]
+fn a_cloud_landing_after_an_earlier_cloud_session_scopes_to_the_landing_claim() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let base = Timestamp::parse("2026-11-17T18:00:00Z").unwrap();
+
+    // T6: an earlier cloud session (`cse_old`) failed/released, then `cse_new` claimed and landed.
+    landed_by(
+        &conn,
+        "T6",
+        "cloud-cse_new",
+        "cse_new",
+        "2026-11-17T19:00:00Z",
+        "2026-11-17T19:30:00Z",
+    );
+    let t6_records = vec![
+        Record {
+            machine: "cloud-cse_old".parse().unwrap(),
+            session: Some("cse_old".parse().unwrap()),
+            ..command("T6", "build", 5.0, 30.0, 0.0)
+        },
+        Record {
+            machine: "cloud-cse_old".parse().unwrap(),
+            session: Some("cse_old".parse().unwrap()),
+            peak_mb: 12 * 1024,
+            ..verb_end(
+                "T6",
+                "land",
+                50.0,
+                60.0,
+                DiskObservation::Progress {
+                    min_free_bytes: Some(10 * GB),
+                    total_bytes: Some(100 * GB),
+                    packs: Some(Vec::new()),
+                },
+            )
+        },
+        Record {
+            machine: "cloud-cse_new".parse().unwrap(),
+            session: Some("cse_new".parse().unwrap()),
+            ..command("T6", "build", 65.0, 10.0, 0.0)
+        },
+        Record {
+            machine: "cloud-cse_new".parse().unwrap(),
+            session: Some("cse_new".parse().unwrap()),
+            ..command("T6", "land", 75.0, 15.0, 0.0)
+        },
+        Record {
+            machine: "cloud-cse_new".parse().unwrap(),
+            session: Some("cse_new".parse().unwrap()),
+            peak_mb: 5 * 1024,
+            ..verb_end(
+                "T6",
+                "land",
+                89.0,
+                25.0,
+                DiskObservation::Progress {
+                    min_free_bytes: Some(60 * GB),
+                    total_bytes: Some(100 * GB),
+                    packs: Some(Vec::new()),
+                },
+            )
+        },
+    ];
+    records::insert(&mut conn, &t6_records).unwrap();
+    container_failures::record(
+        &conn,
+        "T6",
+        "cse_old",
+        &container_failures::ContainerFailure {
+            check: "ui:old".to_owned(),
+            commit: "1111111".to_owned(),
+        },
+        base.plus_seconds(20.0 * 60.0),
+    )
+    .unwrap();
+    container_failures::record(
+        &conn,
+        "T6",
+        "cse_new",
+        &container_failures::ContainerFailure {
+            check: "ui:new".to_owned(),
+            commit: "2222222".to_owned(),
+        },
+        base.plus_seconds(80.0 * 60.0),
+    )
+    .unwrap();
+
+    let part = cloud(&conn, 24.0);
+    assert_eq!(
+        part["lines"],
+        json!([
+            "T6       landed Tue Nov 17 11:30 AM  gate 25.0 min  building 10.0 min, testing \
+             15.0 min, queued for cores 0.0 min  peak disk 40.0 GB, memory 5.0 GB  fresh pack \
+             none  failed only in the container: ui:new",
+            "1 cloud landings, median gate 25.0 min over the 1 with gate time recorded",
+        ])
+    );
+    assert_eq!(part["data"]["median_gate_s"], json!(1500.0));
+    assert_eq!(part["data"]["landings"][0]["peak_disk_bytes"], json!(40 * GB));
+    assert_eq!(
+        part["data"]["landings"][0]["container_only"],
+        json!([{ "check": "ui:new", "commit": "2222222" }])
+    );
+}
+
+#[test]
+fn a_reopened_ticket_reclaimed_by_the_same_session_excludes_old_attempts() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let base = Timestamp::parse("2026-11-17T18:00:00Z").unwrap();
+
+    // T7: reopened ticket re-claimed by the same session/machine (`cse_repeat`); old attempt at
+    // 18:05..18:45 must be excluded, keeping only the 19:35..19:50 claim.
+    landed_by(
+        &conn,
+        "T7",
+        "cloud-cse_repeat",
+        "cse_repeat",
+        "2026-11-17T19:35:00Z",
+        "2026-11-17T19:50:00Z",
+    );
+    let t7_records = vec![
+        Record {
+            machine: "cloud-cse_repeat".parse().unwrap(),
+            session: Some("cse_repeat".parse().unwrap()),
+            ..command("T7", "build", 5.0, 40.0, 0.0)
+        },
+        Record {
+            machine: "cloud-cse_repeat".parse().unwrap(),
+            session: Some("cse_repeat".parse().unwrap()),
+            peak_mb: 16 * 1024,
+            ..verb_end("T7", "land", 45.0, 45.0, old_disk())
+        },
+        Record {
+            machine: "cloud-cse_repeat".parse().unwrap(),
+            session: Some("cse_repeat".parse().unwrap()),
+            ..command("T7", "build", 100.0, 5.0, 0.0)
+        },
+        Record {
+            machine: "cloud-cse_repeat".parse().unwrap(),
+            session: Some("cse_repeat".parse().unwrap()),
+            ..command("T7", "land", 102.0, 5.0, 0.0)
+        },
+        Record {
+            machine: "cloud-cse_repeat".parse().unwrap(),
+            session: Some("cse_repeat".parse().unwrap()),
+            peak_mb: 3 * 1024,
+            ..verb_end(
+                "T7",
+                "land",
+                109.0,
+                10.0,
+                DiskObservation::Progress {
+                    min_free_bytes: Some(70 * GB),
+                    total_bytes: Some(100 * GB),
+                    packs: Some(Vec::new()),
+                },
+            )
+        },
+    ];
+    records::insert(&mut conn, &t7_records).unwrap();
+    container_failures::record(
+        &conn,
+        "T7",
+        "cse_repeat",
+        &container_failures::ContainerFailure {
+            check: "ui:stale".to_owned(),
+            commit: "3333333".to_owned(),
+        },
+        base.plus_seconds(30.0 * 60.0),
+    )
+    .unwrap();
+
+    let part = cloud(&conn, 24.0);
+    assert_eq!(
+        part["lines"],
+        json!([
+            "T7       landed Tue Nov 17 11:50 AM  gate 10.0 min  building 5.0 min, testing \
+             5.0 min, queued for cores 0.0 min  peak disk 30.0 GB, memory 3.0 GB  fresh pack \
+             none  failed only in the container: none",
+            "1 cloud landings, median gate 10.0 min over the 1 with gate time recorded",
+        ])
+    );
+    assert_eq!(part["data"]["median_gate_s"], json!(600.0));
+    assert_eq!(part["data"]["landings"][0]["peak_disk_bytes"], json!(30 * GB));
+    assert_eq!(part["data"]["landings"][0]["container_only"], json!([]));
 }

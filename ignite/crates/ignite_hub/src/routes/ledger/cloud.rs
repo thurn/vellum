@@ -29,14 +29,26 @@ use ignite_store::hub::container_failures;
 
 use super::{Lines, Period};
 
-/// The tickets that landed in the period, oldest landing first.
-pub(super) const LANDED_SQL: &str = "SELECT id, landed_at FROM tickets \
+/// The tickets that landed in the period on a cloud machine (or with no recorded machine for
+/// legacy rows), oldest landing first.
+pub(super) const LANDED_SQL: &str = "SELECT id, landed_at, machine, session, claimed_at \
+    FROM tickets \
     WHERE julianday(landed_at) >= julianday(?1, ?2) AND julianday(landed_at) <= julianday(?1) \
+      AND (machine IS NULL OR machine GLOB 'cloud-*') \
+      AND (claimed_at IS NULL OR julianday(claimed_at) <= julianday(landed_at)) \
     ORDER BY landed_at, id";
 
-/// A ticket's records from cloud sessions, oldest first.
+/// A ticket's records from its landing cloud session within its claim interval, oldest first.
+/// Allows a short grace after `landed_at` because `disk-sample` is stamped as `ignite land` exits,
+/// right after `POST /landed` sets `landed_at`.
 pub(super) const RECORDS_SQL: &str = "SELECT verb, family, queued_s, wall_s, peak_mb, disk, at \
-    FROM records WHERE ticket = ?1 AND machine GLOB 'cloud-*' ORDER BY at, id";
+    FROM records \
+    WHERE ticket = ?1 \
+      AND ((?2 IS NULL AND machine GLOB 'cloud-*') OR machine = ?2) \
+      AND (?3 IS NULL OR session IS NULL OR session = ?3) \
+      AND (?4 IS NULL OR julianday(at) >= julianday(?4)) \
+      AND julianday(at) <= julianday(?5, '+5 minutes') \
+    ORDER BY at, id";
 
 const NOT_RECORDED: &str = "not recorded";
 const GB: f64 = 1_073_741_824.0;
@@ -73,42 +85,71 @@ struct Landing {
     container_only: Vec<container_failures::ContainerFailure>,
 }
 
+struct LandedTicket {
+    id: String,
+    landed_at: String,
+    machine: Option<String>,
+    session: Option<String>,
+    claimed_at: Option<String>,
+}
+
 pub(super) fn report(conn: &Connection, period: &Period) -> Result<Lines, String> {
     let landed = {
         let mut statement = conn.prepare(LANDED_SQL).map_err(|e| e.to_string())?;
         statement
             .query_map(params![period.now, period.since], |row| {
-                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                Ok(LandedTicket {
+                    id: row.get(0)?,
+                    landed_at: row.get(1)?,
+                    machine: row.get(2)?,
+                    session: row.get(3)?,
+                    claimed_at: row.get(4)?,
+                })
             })
             .and_then(Iterator::collect::<rusqlite::Result<Vec<_>>>)
             .map_err(|e| e.to_string())?
     };
     let mut records = conn.prepare(RECORDS_SQL).map_err(|e| e.to_string())?;
     let mut landings = Vec::new();
-    for (ticket, landed_at) in landed {
+    for ticket in landed {
         let rows = records
-            .query_map([&ticket], |row| {
-                let disk: Option<String> = row.get(5)?;
-                let at: String = row.get(6)?;
-                Ok(Row {
-                    verb: row.get(0)?,
-                    family: row.get(1)?,
-                    queued_s: row.get(2)?,
-                    wall_s: row.get(3)?,
-                    peak_mb: row.get(4)?,
-                    disk: disk.and_then(|text| serde_json::from_str(&text).ok()),
-                    at: Timestamp::parse(&at).unwrap_or(Timestamp::EPOCH),
-                })
-            })
+            .query_map(
+                params![
+                    &ticket.id,
+                    &ticket.machine,
+                    &ticket.session,
+                    &ticket.claimed_at,
+                    &ticket.landed_at,
+                ],
+                |row| {
+                    let disk: Option<String> = row.get(5)?;
+                    let at: String = row.get(6)?;
+                    Ok(Row {
+                        verb: row.get(0)?,
+                        family: row.get(1)?,
+                        queued_s: row.get(2)?,
+                        wall_s: row.get(3)?,
+                        peak_mb: row.get(4)?,
+                        disk: disk.and_then(|text| serde_json::from_str(&text).ok()),
+                        at: Timestamp::parse(&at).unwrap_or(Timestamp::EPOCH),
+                    })
+                },
+            )
             .and_then(Iterator::collect::<rusqlite::Result<Vec<_>>>)
             .map_err(|e| e.to_string())?;
         if rows.is_empty() {
             continue;
         }
-        let container_only =
-            container_failures::for_ticket(conn, &ticket).map_err(|e| e.to_string())?;
-        let landed = Timestamp::parse(&landed_at).unwrap_or(Timestamp::EPOCH);
-        landings.push(measure(ticket, landed, &rows, container_only));
+        let container_only = container_failures::for_landing(
+            conn,
+            &ticket.id,
+            ticket.session.as_deref(),
+            ticket.claimed_at.as_deref(),
+            &ticket.landed_at,
+        )
+        .map_err(|e| e.to_string())?;
+        let landed = Timestamp::parse(&ticket.landed_at).unwrap_or(Timestamp::EPOCH);
+        landings.push(measure(ticket.id, landed, &rows, container_only));
     }
     Ok(lines(&landings))
 }
