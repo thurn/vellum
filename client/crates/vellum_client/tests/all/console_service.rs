@@ -510,7 +510,7 @@ fn report_command_writes_console_txt() {
 
 #[test]
 fn socket_rejects_oversized_lines_and_caps_connections() {
-    use vellum_client::console::socket::{ConsoleSocket, MAX_CONCURRENT_CONNECTIONS};
+    use vellum_client::console::socket::ConsoleSocket;
 
     let (root, dirs) = socket_test_dirs();
     let replays_dir = dirs.data.join("replays");
@@ -534,6 +534,7 @@ fn socket_rejects_oversized_lines_and_caps_connections() {
     #[cfg(unix)]
     {
         use std::os::unix::net::UnixStream;
+        use vellum_client::console::socket::MAX_CONCURRENT_CONNECTIONS;
 
         let mut held = Vec::with_capacity(MAX_CONCURRENT_CONNECTIONS);
         for _ in 0..MAX_CONCURRENT_CONNECTIONS {
