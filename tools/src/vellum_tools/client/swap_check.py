@@ -402,19 +402,20 @@ def check_happy_swap(
     held = result.handoff_before.get("start") or {}
     if {key: held.get(key) for key in START_FORM} != START_FORM:
         raise SwapCheckError(
-            f"{label} swap: the first library's Start form is not the one given: "
-            f"expected {START_FORM!r}, got {result.handoff_before!r}"
+            f"{label} swap: the first library held the wrong Start form: "
+            f"expected {START_FORM!r}, got {result.handoff_before!r}:\n{result.output}"
         )
-    for handoff in (result.handoff_before, result.handoff):
+    handoffs = {"before": result.handoff_before, "after": result.handoff}
+    for phase, handoff in handoffs.items():
         if handoff.get("screen") != "start":
             raise SwapCheckError(
-                f"{label} swap: expected handoff screen 'start', got {handoff!r}"
+                f"{label} swap: expected Start {phase} the swap:\n{result.output}"
             )
     if result.handoff.get("start") != result.handoff_before.get("start"):
         raise SwapCheckError(
             f"{label} swap: the replacement's Start form "
             f"{result.handoff.get('start')!r} differs from the first library's "
-            f"{result.handoff_before.get('start')!r}"
+            f"{result.handoff_before.get('start')!r}:\n{result.output}"
         )
     # A first library that was playing music when it handed over leaves its audio thread
     # playing on until the second library's music starts (`audio::linger`).
