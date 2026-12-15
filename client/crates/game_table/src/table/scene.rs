@@ -389,6 +389,11 @@ impl Table {
             .max(self.objects.cards.len());
         for slot in 0..slots {
             builder.visit();
+            if builder.tier() == kit_base::atlas::Tier::Enhanced
+                && let Some(pose) = self.battlefield_rest(slot)
+            {
+                builder.table_card(pose);
+            }
             // A box shows the card as the table holds it at rest, in the view the table shows,
             // which the screen laying the box out was drawn from: while a script plays, the
             // card it moves may already have left for another zone, or its slot hold another

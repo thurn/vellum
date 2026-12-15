@@ -90,9 +90,31 @@ pub(super) fn draw_in(
     (width, height): (u32, u32),
     records: &[(Band, Draw)],
 ) -> (Picture, u32) {
-    let mut frame = Frame::with_capacity(0, records.len(), 0);
+    draw_on_table(
+        tier,
+        renderer,
+        view_projection,
+        (width, height),
+        records,
+        &[],
+    )
+}
+
+/// Draws cards that can be away from their resting poses on the table.
+pub(super) fn draw_on_table(
+    tier: Tier,
+    renderer: &mut Renderer,
+    view_projection: Mat4,
+    (width, height): (u32, u32),
+    records: &[(Band, Draw)],
+    resting: &[kit_base::pose::Pose],
+) -> (Picture, u32) {
+    let mut frame = Frame::with_capacity(resting.len(), records.len(), 0);
     let mut builder = FrameBuilder::new(&mut frame, tier, crate::card());
     builder.camera(view_projection);
+    for &pose in resting {
+        builder.table_card(pose);
+    }
     for &(band, record) in records {
         builder.draw(band, record);
     }

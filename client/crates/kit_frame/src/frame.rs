@@ -421,6 +421,9 @@ pub struct Frame {
     /// A card's printed width and height in millimetres, the size of the card mesh. The
     /// renderer builds its card mesh at this size, and `finish` bounds card records by it.
     pub card: Vec2,
+    /// Resting poses of cards that need space on the Enhanced tabletop.
+    /// The renderer can move scenery without following the pointer.
+    pub table_cards: Vec<Pose>,
     /// Clip rectangles in physical pixels; entry 0 is not used.
     pub clips: [Rect; CLIPS],
     /// Whether a clip was asked for after all 15 entries were taken. The records that wanted it
@@ -516,6 +519,7 @@ impl Frame {
             view_projection: Mat4::IDENTITY,
             inset: None,
             card: Vec2::ONE,
+            table_cards: Vec::with_capacity(elements),
             clips: [Rect::default(); CLIPS],
             clips_full: false,
             paints: Paints::default(),

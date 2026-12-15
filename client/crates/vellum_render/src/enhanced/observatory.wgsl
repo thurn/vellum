@@ -4,7 +4,7 @@ struct Instrument {
     @location(0) p: vec3<f32>,
     @location(1) n: vec3<f32>,
     @location(2) surface: vec2<f32>,
-    @location(3) joint: vec3<f32>,
+    @location(3) joint: vec4<f32>,
 };
 
 fn stroke(v: Instrument) -> f32 {
@@ -12,7 +12,7 @@ fn stroke(v: Instrument) -> f32 {
 }
 
 fn turned(v: Instrument, value: vec3<f32>, pivot: vec2<f32>) -> vec3<f32> {
-    let angle = stroke(v)*v.joint.z;
+    let angle = stroke(v)*v.joint.z + lit.travel.z*v.joint.w;
     let d = value.xy - pivot;
     return vec3<f32>(pivot + d*cos(angle) + vec2<f32>(-d.y,d.x)*sin(angle), value.z);
 }

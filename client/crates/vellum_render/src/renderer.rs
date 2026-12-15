@@ -362,8 +362,10 @@ impl Renderer {
 
     /// The Enhanced tier's lighting `frame` is drawn with, or `None` when it is drawn in
     /// Baseline.
-    fn lit_by(&self, frame: &Frame) -> Option<&Enhanced> {
-        (self.enhanced.as_ref()).filter(|_| frame.tier == Tier::Enhanced)
+    fn lit_by(&mut self, frame: &Frame) -> Option<&mut Enhanced> {
+        self.enhanced
+            .as_mut()
+            .filter(|_| frame.tier == Tier::Enhanced)
     }
 
     /// Writes `frame`'s uniforms, for its display and raster sizes, and its
@@ -553,7 +555,7 @@ impl Renderer {
 fn write_uniforms(
     frame: &Frame,
     size: SceneSize,
-    lit: Option<&Enhanced>,
+    lit: Option<&mut Enhanced>,
     uniforms: &mut [u8; UNIFORM_BUFFER as usize],
 ) -> u64 {
     let mut baseline = [0.0_f32; (UNIFORMS / 4) as usize];

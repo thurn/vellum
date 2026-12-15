@@ -1,6 +1,7 @@
 //! Optional Enhanced tabletop. One immutable mesh is seen from both the camera and
 //! the key light. Its surface is flush with the old floor, including on phones.
 mod model;
+mod motion;
 
 use kit_base::data::lighting::ShadowMap;
 use kit_frame::frame::{Band, Frame, Material, sprites};
@@ -28,64 +29,6 @@ pub(super) fn placement(frame: &Frame, floor: Option<f32>, darkness: f32) -> [f3
     let width = (m.w_axis.w / m.x_axis.x).abs();
     let height = (m.w_axis.w / m.y_axis.y).abs();
     [darkness, width / 515., height, z]
-}
-
-// Project each card onto the deck along the viewing rays. An elevated
-// stack card and a tapped permanent can both reach beyond their centres.
-// The inverse projection gives the eye (or a direction for an overhead
-// orthographic view) in homogeneous coordinates.
-pub(super) fn travel(frame: &Frame, scale: f32, floor: f32) -> [f32; 4] {
-    use glam::{Vec4, Vec4Swizzles, vec3};
-    let eye = frame.view_projection.inverse() * Vec4::Z;
-    let mut reach = [0.0_f32; 2];
-    let dragged = frame.bands[Band::Dragged as usize] as usize;
-    let end = frame.bands[Band::Foreground as usize] as usize;
-    for card in frame.draws[..frame.layer as usize]
-        .iter()
-        .chain(&frame.draws[dragged..end])
-    {
-        if card.material != Material::Card as u8 || card.is_edge_only() || card.tint[3] == 0 {
-            continue;
-        }
-        let m = card.model;
-        let center = vec3(m[3], m[7], m[11]);
-        let u = vec3(m[0], m[4], m[8]) * (frame.card.x * 0.5);
-        let v = vec3(m[1], m[5], m[9]) * (frame.card.y * 0.5);
-        let mut far = [f32::NEG_INFINITY; 2];
-        let mut top = f32::NEG_INFINITY;
-        let mut bottom = f32::INFINITY;
-        for p in [
-            center - u - v,
-            center - u + v,
-            center + u - v,
-            center + u + v,
-        ] {
-            let ray = eye.xyz() - p * eye.w;
-            let point = (p + ray * ((floor - p.z) / ray.z)) / scale;
-            far[0] = far[0].max(-point.x);
-            far[1] = far[1].max(point.x);
-            top = top.max(point.y);
-            bottom = bottom.min(point.y);
-        }
-        // The opening narrows towards the land rows. Continue along a
-        // tangent near the end of the arch to avoid a sudden jump when
-        // the nearest corner leaves the slot.
-        let radius = model::HALF_HEIGHT;
-        let near = bottom.max(-top).max(0.);
-        let y = near.min(0.985 * radius);
-        let chord = (radius * radius - y * y).sqrt();
-        let setback = radius - chord + (near - y) * y / chord;
-        for side in 0..2 {
-            reach[side] = reach[side].max(far[side] - setback);
-        }
-    }
-    // Follow the animated row directly so seeking and reversing a replay
-    // produce the same pose. Start early and ease into both end stops.
-    let stroke = |x: f32| {
-        let t = ((x - model::LIP + 66.) / 300.).clamp(0., 1.);
-        250. * t * t * (3. - 2. * t)
-    };
-    [-stroke(reach[0]), stroke(reach[1]), 0., 0.]
 }
 
 // The glass reflects the underside and luminous edge of the held card.
@@ -137,6 +80,7 @@ pub(super) fn flash(frame: &Frame) -> [[f32; 4]; 2] {
 }
 
 pub(super) struct Scene {
+    motion: motion::Motion,
     vertices: wgpu::Buffer,
     count: u32,
     surface: wgpu::RenderPipeline,
@@ -197,7 +141,7 @@ impl Scene {
                     buffers: &[Some(wgpu::VertexBufferLayout {
                         array_stride: size_of::<model::Vertex>() as u64,
                         step_mode: wgpu::VertexStepMode::Vertex,
-                        attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2, 3 => Float32x3],
+                        attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2, 3 => Float32x4],
                     })],
                 },
                 fragment: (!caster).then_some(wgpu::FragmentState {
@@ -225,6 +169,7 @@ impl Scene {
             })
         };
         Self {
+            motion: motion::Motion::default(),
             vertices,
             count: mesh.len() as u32,
             surface: pipeline(false, false),

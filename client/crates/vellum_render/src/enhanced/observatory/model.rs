@@ -19,6 +19,7 @@ pub(super) const HALF_HEIGHT: f32 = 108.;
 const AXLE: f32 = 458.;
 const WHEEL: i32 = 80;
 const PINION: i32 = 24;
+const CLOCK: i32 = 56;
 const MODULE: f32 = 1.48;
 const PITCH: f32 = MODULE * PI;
 const RADIUS: f32 = WHEEL as f32 * MODULE / 2.;
@@ -31,14 +32,14 @@ pub(super) struct Vertex {
     normal: [f32; 3],
     // The finish and the fraction of rack travel.
     surface: [f32; 2],
-    // The bearing's coordinates and radians per unit of rack travel.
-    joint: [f32; 3],
+    // The bearing, radians per unit of rack travel and ratio to the clock.
+    joint: [f32; 4],
 }
 
 #[derive(Default)]
 struct Movement {
     vertices: Vec<Vertex>,
-    joint: [f32; 3],
+    joint: [f32; 4],
     slide: f32,
 }
 
@@ -231,14 +232,38 @@ impl Movement {
         }
     }
 
+    fn wheel_race(&mut self, center: Vec3, inner: f32) {
+        // The annular gear rides on a fixed race, leaving the clock
+        // wheel free to turn on the central staff.
+        for i in 0..8 {
+            let a = i as f32 * TAU / 8.;
+            self.screw(center + ray(a) * (inner + 6.) + Vec3::Z, 2.3, a);
+        }
+        self.joint = [0.; 4];
+        self.turn(
+            center,
+            160,
+            &[
+                (54., -17., BRONZE),
+                (54., -5., STEEL),
+                (44., -5., BRONZE),
+                (44., -17., BED),
+            ],
+        );
+    }
+
     // All gears share the rack pitch. A tooth on the large wheel faces
     // a gap in each pinion at zero travel.
     fn gear(&mut self, center: Vec3, teeth: i32, arms: i32) {
         let radius = teeth as f32 * MODULE / 2.;
-        let drive = teeth == WHEEL;
-        self.joint = [center.x, center.y, if drive { 1. } else { -1. } / radius];
+        let (rack, clock) = match teeth {
+            CLOCK => (0., center.x.signum()),
+            WHEEL => (1. / radius, 0.),
+            _ => (-1. / radius, 0.),
+        };
+        self.joint = [center.x, center.y, rack, clock];
         let pitch = TAU / teeth as f32;
-        let phase = if drive { 0. } else { 0.5 };
+        let phase = if teeth == PINION { 0.5 } else { 0. };
         let contact = if center.y >= 0. {
             -FRAC_PI_2
         } else {
@@ -285,6 +310,10 @@ impl Movement {
                 (inner, -5., BED),
             ],
         );
+        if teeth == WHEEL {
+            self.wheel_race(center, inner);
+            return;
+        }
         for i in 0..arms {
             let angle = i as f32 * TAU / arms as f32;
             let spoke = ray(angle);
@@ -294,7 +323,7 @@ impl Movement {
                 [5., 2.2],
                 BRASS,
             );
-            if drive {
+            if teeth == CLOCK {
                 // Forks brace the thin wheel at its rim.
                 for side in [-1., 1.] {
                     self.bridge(
@@ -304,7 +333,6 @@ impl Movement {
                         BRASS,
                     );
                 }
-                self.screw(center + spoke * (inner + 6.) + Vec3::Z, 2.3, angle);
             }
         }
         self.turn(
@@ -317,7 +345,7 @@ impl Movement {
                 (0., 2., BED),
             ],
         );
-        self.joint = [0.; 3];
+        self.joint = [0.; 4];
     }
 
     // A lower bearing fixed to the back plate supports each wheel's staff.
@@ -338,7 +366,8 @@ impl Movement {
     fn train(&mut self, side: f32) {
         let c = vec3(side * AXLE, 0., -21.);
         self.bearing(c);
-        self.gear(c, WHEEL, 8);
+        self.gear(c, WHEEL, 0);
+        self.gear(c, CLOCK, 6);
         for sign in [-1., 1.] {
             let axis = c + Vec3::Y * (sign * (RADIUS + SMALL));
             self.turn(axis, 24, &[(4., -17., BRONZE), (4., 3., BED)]);

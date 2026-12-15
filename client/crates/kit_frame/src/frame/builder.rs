@@ -27,6 +27,7 @@ impl<'a> FrameBuilder<'a> {
     /// Starts a frame drawn in `tier`, whose card mesh is `card` millimetres wide and high.
     pub fn new(frame: &'a mut Frame, tier: Tier, card: Vec2) -> Self {
         frame.resolved.clear();
+        frame.table_cards.clear();
         frame.shows.clear();
         frame.anchors.clear();
         frame.anchor_nodes.clear();
@@ -173,6 +174,11 @@ impl<'a> FrameBuilder<'a> {
     #[must_use]
     pub fn card(&self) -> Vec2 {
         self.frame.card
+    }
+
+    /// Reserves space on the tabletop at a card's resting pose.
+    pub fn table_card(&mut self, pose: kit_base::pose::Pose) {
+        self.frame.table_cards.push(pose);
     }
 
     /// Sets the camera's view and projection, `Frame::view_projection`, which `finish` also uses

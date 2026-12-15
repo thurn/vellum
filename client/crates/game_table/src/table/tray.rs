@@ -221,6 +221,21 @@ impl Table {
         self.prompt_covers
     }
 
+    /// A permanent reserves its place on the table even while the pointer
+    /// carries it or a prompt holds it up in a tray.
+    pub(super) fn battlefield_rest(&self, slot: usize) -> Option<Pose> {
+        let card = self.objects.cards.get(slot)?.as_ref()?;
+        if !card.place.on_battlefield() {
+            return None;
+        }
+        let (pose, visible) = if self.in_tray(slot) {
+            self.tray.zone.get(slot).copied().flatten()?
+        } else {
+            (card.pose, card.visible)
+        };
+        visible.then_some(pose)
+    }
+
     /// Whether the card in `slot` is held up in the tray.
     #[must_use]
     pub fn in_tray(&self, slot: usize) -> bool {

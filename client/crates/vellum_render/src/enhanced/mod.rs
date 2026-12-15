@@ -73,13 +73,17 @@ pub(crate) struct Lit {
 
 impl Lit {
     /// The lights of `frame`, from `tuning`.
-    pub(crate) fn of(frame: &Frame, tier: &Enhanced) -> Self {
+    pub(crate) fn of(frame: &Frame, tier: &mut Enhanced) -> Self {
         let tuning = &tier.tuning;
         let floor = tier
             .observatory
             .as_ref()
             .and_then(|_| observatory::floor(frame));
         let shade = observatory::placement(frame, floor, tuning.shadow.darkness);
+        let travel = tier
+            .observatory
+            .as_mut()
+            .map_or([0.; 4], |scene| scene.travel(frame, shade[1], floor));
         let lights = light::lights(frame, tuning);
         let key = tuning.shadow.toward_light();
         Self {
@@ -89,7 +93,7 @@ impl Lit {
             eye: lights.eye.to_array(),
             fill: lights.fill.to_array(),
             shade,
-            travel: floor.map_or([0.0; 4], |z| observatory::travel(frame, shade[1], z)),
+            travel,
             mirror: floor.map_or([[0.; 4]; 3], |_| observatory::mirror(frame)),
             flash: floor.map_or([[0.0; 4]; 2], |_| observatory::flash(frame)),
         }

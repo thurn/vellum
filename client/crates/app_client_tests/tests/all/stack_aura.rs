@@ -106,6 +106,23 @@ fn played(page: &mut Page) -> Vec<(usize, usize)> {
     frames
 }
 
+// Generic motion checks follow the drawn cards. They cannot see which
+// resting poses the scenery uses while the spell flies and resolves.
+#[test]
+fn a_spell_on_the_stack_leaves_only_the_two_lands_on_the_table() {
+    let mut page = cast_and_resolved("Time Warp");
+    let mut on_stack = false;
+    for _ in 0..100 {
+        page.step(Duration::from_millis(20));
+        let frame = page.frame();
+        if drawn(frame, Vfx::PrismaticAura) > 0 {
+            on_stack = true;
+            assert_eq!(frame.table_cards.len(), 2);
+        }
+    }
+    assert!(on_stack);
+}
+
 #[test]
 fn a_mythic_spell_wears_its_aura_on_the_stack_and_bursts_as_it_leaves() {
     // Time Warp's printing in the card store is a mythic rare.

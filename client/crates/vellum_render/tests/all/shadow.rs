@@ -301,7 +301,7 @@ fn observatory_receives_card_shadows_and_leaves_baseline_unchanged() {
     assert!(darkening(shaded, open) > 0.1, "{shaded:?} over {open:?}");
     assert_eq!(held.at(130, 130), empty.at(130, 130));
 
-    // The shared library stays in front of the extended leaf.
+    // The shared library stays in front of the mechanism.
     let pile = small_card(Vec3::new(-94.0, -7.0, 0.0));
     let covered = draw(&mut renderer, Tier::Enhanced, &[pile, floor]);
     let paper = draw(&mut renderer, Tier::Enhanced, &[pile]);
@@ -333,6 +333,23 @@ fn a_flash_lights_the_dial_outside_its_sprite() {
     assert_eq!(&before[1..], &during[1..]);
 }
 
+fn with_permanent(renderer: &mut Renderer, x: f32, records: &[(Band, Draw)]) -> Picture {
+    let pose = kit_base::pose::Pose {
+        position: Vec3::new(x, 0., 0.),
+        scale: 0.15,
+        ..Default::default()
+    };
+    super::render::draw_on_table(
+        Tier::Enhanced,
+        renderer,
+        overhead(),
+        (200, 200),
+        records,
+        &[pose],
+    )
+    .0
+}
+
 // Layout sees only the cards. Render both windows to check that each
 // train turns on approach and disappears beneath enamel before a card
 // reaches it. A dark shadow alone cannot turn brass into green enamel.
@@ -349,7 +366,7 @@ fn each_rack_covers_its_wheels_as_a_row_grows_and_reopens_as_it_shrinks() {
     );
     let mut at = |x| {
         let card = small_card(Vec3::new(x, 0., 0.));
-        draw(&mut renderer, Tier::Enhanced, &[card, floor])
+        with_permanent(&mut renderer, x, &[card, floor])
     };
     let open = at(0.);
     for side in [-1., 1.] {
@@ -366,7 +383,7 @@ fn each_rack_covers_its_wheels_as_a_row_grows_and_reopens_as_it_shrinks() {
                 }
                 let opposite = 199 - x;
                 assert_eq!(open.at(opposite, y), closed.at(opposite, y));
-                // Leave the pile itself and its shadow out of the sample.
+                // Leave the permanent itself and its shadow out of the sample.
                 if (89..111).contains(&y) {
                     continue;
                 }
@@ -382,6 +399,91 @@ fn each_rack_covers_its_wheels_as_a_row_grows_and_reopens_as_it_shrinks() {
         assert_eq!(turning.pixels, at(side * 61.).pixels);
         assert_eq!(open.pixels, at(0.).pixels);
     }
+}
+
+// A layout check sees the cards but cannot see the rendered lip of the rack.
+#[test]
+fn the_rack_keeps_a_held_permanents_place_and_ignores_other_cards() {
+    let mut renderer = enhanced();
+    renderer.enable_observatory();
+    let floor = (
+        Band::Opaque,
+        Draw::tabletop(
+            Affine3A::from_translation(Vec3::new(0., 0., -0.5)),
+            [255; 4],
+        ),
+    );
+    let left = small_card(Vec3::new(-96., 0., 0.));
+    let right = small_card(Vec3::new(96., 0., 0.));
+    let before = with_permanent(&mut renderer, -96., &[left, floor]);
+    // Carry the permanent across the table, then draw an ordinary opaque
+    // card there too. Neither picture changes the permanent's seat.
+    for band in [Band::Dragged, Band::Opaque] {
+        let after = with_permanent(&mut renderer, -96., &[(band, right.1), floor]);
+        for x in (20..42).chain(158..180) {
+            for y in 90..110 {
+                assert_eq!(before.at(x, y), after.at(x, y));
+            }
+        }
+    }
+}
+
+// Layout checks cannot see the rack. Follow the rendered rim while a
+// card crosses the entire left window between consecutive frames.
+#[test]
+fn a_fast_card_cannot_snap_the_rack_or_stop_the_idle_wheel() {
+    let mut renderer = enhanced();
+    renderer.enable_observatory();
+    let floor = (
+        Band::Opaque,
+        Draw::tabletop(
+            Affine3A::from_translation(Vec3::new(0., 0., -0.5)),
+            [255; 4],
+        ),
+    );
+    let mut at = |x, seconds| {
+        // This transparent quad supplies the same clock as the ambient light.
+        let clock = Draw::vfx(
+            Affine3A::IDENTITY,
+            [0; 4],
+            kit_frame::frame::Vfx::Ambient,
+            [seconds, 0., 0., 1.],
+        );
+        with_permanent(
+            &mut renderer,
+            x,
+            &[
+                small_card(Vec3::new(x, 0., 0.)),
+                floor,
+                (Band::TableMarks, clock),
+            ],
+        )
+    };
+    let changed = |a: &Picture, b: &Picture, region: std::ops::Range<u32>| {
+        region
+            .flat_map(|x| (92..108).map(move |y| (x, y)))
+            .filter(|&(x, y)| !super::enhanced::within(a.at(x, y), b.at(x, y), 4))
+            .count()
+    };
+    let start = at(0., 0.);
+    let idle = at(0., 5.);
+    assert!(changed(&start, &idle, 4..18) > 10);
+    assert_eq!(changed(&start, &idle, 26..42), 0);
+    let passing = at(-96., 5.05);
+    assert_eq!(changed(&idle, &passing, 26..42), 0);
+    let clear = at(0., 5.10);
+    assert_eq!(changed(&idle, &clear, 26..42), 0);
+    let mut advancing = at(-96., 5.15);
+    for i in 4..=12 {
+        advancing = at(-96., 5. + i as f32 * 0.05);
+    }
+    // Half a second into a full stroke the lip has left its seat, but
+    // the drive pinion and the inner wheel are still in view.
+    assert!(changed(&idle, &advancing, 28..39) > 30);
+    assert!(changed(&idle, &advancing, 10..18) > 10);
+    assert_eq!(advancing.pixels, at(-96., 5.6).pixels);
+    let settled = at(-96., 0.);
+    assert!(changed(&advancing, &settled, 14..27) > 30);
 }
 
 #[test]
