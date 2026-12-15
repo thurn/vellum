@@ -12,7 +12,7 @@ use vellum_protocol::script::Verb;
 
 use game_play::play::record::{Cause, ScriptRecord, SegmentRecord, StepRecord};
 use game_table::table::Camera;
-use game_table::table::Place;
+use game_table::table::{Place, labels::OVERLAPPED};
 use kit_base::data::Audit;
 use kit_base::pose::{Pose, Segment};
 use kit_frame::frame::{Frame, Role, StateBits};
@@ -361,8 +361,9 @@ pub fn sample(frame: &Frame, slot: usize, t: u64, size: Size, audit: Audit) -> O
         let point = Vec2::new(rect.x + rect.width * x, rect.y + rect.height * y);
         point.x >= 0.0 && point.y >= 0.0 && point.x <= size.width && point.y <= size.height
     });
-    // A buried copy is shown by the pile when its visible top covers the copy's centre.
-    // The web stage audit also counts a card under its twin as shown.
+    // A buried copy is shown when the pile's visible top shows its face. A collapsed
+    // battlefield row hides the pile count, so use the face and the deliberate overlap
+    // to distinguish a copy from a different card that the row hides.
     let shown_by_pile = element.count == 0
         && hit(
             frame,
@@ -370,10 +371,15 @@ pub fn sample(frame: &Frame, slot: usize, t: u64, size: Size, audit: Audit) -> O
         )
         .is_some_and(|top| {
             let top = &frame.resolved[top as usize];
-            top.count > 1
+            let same_face_in_collapsed_row = top.count == 1
+                && element.state.has(OVERLAPPED)
+                && element.face.is_some()
+                && top.face == element.face;
+            top.role == Role::Card
                 && top.place == element.place
                 && top.opacity > audit.transparent
                 && frame.name(top.name) == frame.name(element.name)
+                && (top.count > 1 || same_face_in_collapsed_row)
         });
     // A card flying with others to the same place, as a hand and a graveyard shuffled into a
     // library do, is shown by the card of its batch that covers it: the batch is seen moving
