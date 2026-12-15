@@ -68,6 +68,20 @@ pub(super) fn check_inputs(family: &super::Family) -> Result<(), (String, String
             return fail(&field, "crate-closure belongs in the family's inputs");
         }
     }
+    if !family.test_list_groups.is_empty()
+        && (family.adapter != super::Adapter::Jsonl
+            || family.machine_relative
+            || family
+                .list
+                .as_deref()
+                .is_some_and(|s| s.contains("{stage}"))
+            || family.test_list_groups[0].trim().is_empty())
+    {
+        return fail(
+            "test_list_groups",
+            "requires a command and a portable JSONL listing without stage history",
+        );
+    }
     if !family.gate_list_paths.is_empty()
         && (family.adapter != super::Adapter::Jsonl
             || family.machine_relative

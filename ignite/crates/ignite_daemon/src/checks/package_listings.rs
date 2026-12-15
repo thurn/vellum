@@ -118,6 +118,7 @@ impl Checks {
             }
         }
         Listing {
+            partial: false,
             checks,
             origin: Origin::Made { key },
             reads: Some(reads),

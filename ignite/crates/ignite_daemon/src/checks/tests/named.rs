@@ -398,3 +398,113 @@ fn another_word_does_not_turn_a_family_name_back_into_a_substring() {
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert_eq!(reply.json.unwrap()["outcomes"].as_array().unwrap().len(), 2);
 }
+
+pub(super) fn grouped() -> (World, TestVerb) {
+    let world = world(
+        r#"
+[family.unit]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+inputs = ["src"]
+digest_inputs = ["src"]
+list = "lister"
+run = "runner {checks}"
+test_list_groups = ["groups", '{"groups":["red","red-fox","blue"],"reserved":["fixtures"]}']
+"#,
+        &[],
+        FakeHistory::default(),
+    );
+    let verb = TestVerb {
+        checks: world.checks.clone(),
+        express: None,
+    };
+    (world, verb)
+}
+
+#[test]
+fn a_group_boundary_preserves_globs_and_deduplicates_the_requested_groups() {
+    let (world, verb) = grouped();
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:red/play/a","digest":"1"}
+{"check":"unit:red/play/b","digest":"2"}
+{"check":"unit:blue/play/a","digest":"3"}"#
+        .into();
+    let request = test_request(&world, &["unit:blue", "unit:red/*/a", "unit:red/play/a"]);
+    let reply = verb.run(&world.ctx, &request);
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(
+        world.launcher.commands("lister")[0],
+        ["lister", "red", "blue"]
+    );
+    assert_eq!(reply.json.unwrap()["outcomes"].as_array().unwrap().len(), 2);
+    assert!(world.checks.latest_listing("unit").is_none());
+    assert!(world.hub.listing_keys().is_empty());
+    let again = verb.run(&world.ctx, &request);
+    assert_eq!(again.json.unwrap()["from_cache"], 2);
+    assert_eq!(world.launcher.commands("groups").len(), 1);
+    assert_eq!(world.launcher.commands("lister").len(), 1);
+}
+
+#[test]
+fn broad_or_ambiguous_words_keep_all_matches_and_unknown_names_still_fail() {
+    for (words, count) in [
+        (vec!["unit:red"], 2),
+        (vec!["unit:re"], 2),
+        (vec!["unit:r*"], 2),
+        (vec!["unit:red/", "play"], 3),
+        (vec!["unit:fixtures/"], 1),
+        (vec!["unit:blue", "unit:"], 4),
+        (vec!["unit:blue", "unit:red"], 3),
+        (vec!["unit:missing/"], 0),
+        (vec!["unit:Blue"], 0),
+    ] {
+        let (world, verb) = grouped();
+        *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:red/play/a"}
+{"check":"unit:red-fox/play/b"}
+{"check":"unit:blue/play/c"}
+{"check":"unit:fixtures/example/a"}"#
+            .into();
+        let reply = verb.run(&world.ctx, &test_request(&world, &words));
+        assert_eq!(
+            world.launcher.commands("lister")[0],
+            ["lister"],
+            "{words:?}"
+        );
+        if count == 0 {
+            assert_eq!(reply.exit, Exit::Usage, "{}", reply.text);
+            assert!(reply.text.contains("no check matches"));
+        } else {
+            assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+            assert_eq!(
+                reply.json.unwrap()["outcomes"].as_array().unwrap().len(),
+                count,
+                "{words:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_panicking_play_still_fails_and_can_be_rerun_by_name() {
+    let (world, verb) = grouped();
+    let check = "unit:red/panic/a";
+    *world.launcher.listing.lock().unwrap() = format!(r#"{{"check":"{check}","digest":"panic"}}"#);
+    world
+        .launcher
+        .script(check, &[Some("fail"), Some("fail"), Some("pass")]);
+    let ask = |words: &[&str]| verb.run(&world.ctx, &test_request(&world, words));
+    let failed = ask(&[check]);
+    assert_eq!(failed.exit, Exit::CheckFailed, "{}", failed.text);
+    assert!(failed.text.contains(check));
+    let cached = ask(&[check]);
+    assert_eq!(cached.exit, Exit::CheckFailed);
+    assert!(
+        cached
+            .text
+            .contains(&format!("ignite test --rerun {check}"))
+    );
+    let rerun = ask(&["--rerun", check]);
+    assert_eq!(rerun.exit, Exit::Success, "{}", rerun.text);
+    assert_eq!(world.launcher.commands("runner").len(), 3);
+    assert_eq!(world.launcher.commands("lister"), [vec!["lister", "red"]]);
+}

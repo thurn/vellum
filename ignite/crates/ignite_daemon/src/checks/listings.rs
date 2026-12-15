@@ -100,6 +100,8 @@ pub(crate) enum Origin {
 /// A family's checks and where they came from.
 #[derive(Clone, Debug)]
 pub(crate) struct Listing {
+    /// An edited-path or named-group listing belongs only in the daemon's memory.
+    pub partial: bool,
     pub checks: Vec<Listed>,
     pub origin: Origin,
     /// What each package's compile units were observed to read, for a `nextest` family whose
@@ -494,12 +496,16 @@ impl Checks {
         kept: Option<(ListingKey, Arc<Kept>)>,
         scope: Option<&[String]>,
     ) -> std::result::Result<Listing, ListError> {
-        if let Some((key, kept)) = kept {
+        let selection = selected::Selection::new(family, scope, key.as_ref());
+        let gate_subset = tree.gate_paths.get(name).is_some();
+        let partial = gate_subset || (kept.is_none() && selection.is_some());
+        if let Some((key, kept)) = kept.or_else(|| selection.as_ref()?.cached(self)) {
             run.listings_kept += 1;
-            if tree.gate_paths.get(name).is_none() {
+            if !partial {
                 self.note_listed(name, &kept.checks);
             }
             return Ok(Listing {
+                partial,
                 checks: kept.checks.clone(),
                 origin: Origin::Kept {
                     key,
@@ -550,9 +556,18 @@ impl Checks {
             family: name.to_owned(),
             ..ListingTime::default()
         };
+        let mut groups = selection
+            .as_ref()
+            .and_then(|s| s.resolve(self, ctx, tree, family, options, &mut time));
         // The tries run in a closure so that their time is recorded however the listing ends.
         let listing = (|| {
-            for _ in 0..TRIES {
+            // If the targeted command fails, give the full list its normal retries.
+            for _ in 0..TRIES + u32::from(groups.is_some()) {
+                let selected = groups.take();
+                let mut command = args.clone();
+                if let Some(groups) = &selected {
+                    command.extend_from_slice(groups);
+                }
                 let mut env = base_env(ctx);
                 if let Some(path) = tree.signals.path(name) {
                     env.push(("IGNITE_STAGE_HISTORY".into(), path));
@@ -571,7 +586,7 @@ impl Checks {
                     name,
                     family,
                     execute::LIST,
-                    args.clone(),
+                    command,
                     &cwd,
                     env,
                     options,
@@ -597,14 +612,16 @@ impl Checks {
                 // A whole nextest family must still list checks, even if its command exits 0.
                 let Some(mut listed) = listed.filter(|listed| {
                     scoped
-                        || tree.gate_paths.get(name).is_some()
+                        || gate_subset
+                        || selected.is_some()
                         || !listed.is_empty()
                         || !self.cannot_be_empty(name, family)
                 }) else {
                     let _ = crate::supervise::keep(&result.output);
                     continue;
                 };
-                if tree.gate_paths.get(name).is_none() {
+                let partial = gate_subset || selected.is_some();
+                if !partial {
                     self.note_listed(name, &listed);
                 }
                 if ctx.config.family_shares() && family.adapter == Adapter::Nextest {
@@ -633,6 +650,11 @@ impl Checks {
                         || listed
                             .iter()
                             .all(|l| l.digest.is_none() || digests_from_files));
+                let key = if selected.is_some() {
+                    selection.map(|s| s.key)
+                } else {
+                    key
+                };
                 let key = key.filter(|key| {
                     if !keepable {
                         let mut not_kept =
@@ -663,6 +685,7 @@ impl Checks {
                     Origin::Made { key }
                 };
                 return Ok(Listing {
+                    partial,
                     checks: listed,
                     origin,
                     reads,
@@ -692,31 +715,6 @@ impl Checks {
     pub(crate) fn target_dir(&self, family: &Family) -> Option<String> {
         let product = self.settings.manifest.products.get(family.needs.first()?)?;
         product.outputs.first().cloned()
-    }
-
-    /// The packages to list a family for when `ignite test` named only checks of `matched`, as
-    /// its newest listing has them: those packages, and every package of their workspaces
-    /// that holds a path of `changed`, the files the tree's branch changes, so that a test the
-    /// branch added to a package is listed too.
-    pub(crate) fn test_scope(
-        tree: &OpenTree,
-        matched: &BTreeSet<String>,
-        changed: &[String],
-    ) -> Vec<String> {
-        let packages = &tree.graph.packages;
-        let workspaces: BTreeSet<&str> = packages
-            .iter()
-            .filter(|p| matched.contains(&p.name))
-            .map(|p| p.workspace.as_str())
-            .collect();
-        let mut scope = matched.clone();
-        for package in packages {
-            let holds = changed.iter().any(|path| within(path, &package.dir));
-            if holds && workspaces.contains(package.workspace.as_str()) {
-                scope.insert(package.name.clone());
-            }
-        }
-        scope.into_iter().collect()
     }
 
     /// Whether the family's `list` can list some of its packages: a `nextest` family whose

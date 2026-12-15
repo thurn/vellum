@@ -99,7 +99,7 @@ fn absent(tree: &OpenTree, word: &str) -> Option<String> {
 pub(crate) struct TestFamilies<'a> {
     /// The families to list, sorted.
     pub families: Vec<&'a str>,
-    /// The packages to list some `nextest` families for (see [`Checks::test_scope`]).
+    /// The packages of a nextest family or possible groups of a JSONL family.
     pub scopes: BTreeMap<String, Vec<String>>,
     /// Families whose listing needs a product build, listed only when some name still matches
     /// no check once `families` are listed. Each is moved to `skipped` otherwise.
@@ -191,6 +191,49 @@ fn cheap(family: &Family, kept: bool) -> bool {
     kept || needs.is_empty() || Checks::lists_packages(family)
 }
 
+/// Only explicitly qualified words can narrow discovery. A bare substring
+/// could also match a check in a different group. For families that opt in,
+/// retain the slash so that the adapter's current index can distinguish an
+/// exact component from a possible prefix. A glob after the slash stays local.
+pub(super) fn group_scopes(checks: &Checks, words: &[&str]) -> BTreeMap<String, Vec<String>> {
+    let mut scopes = BTreeMap::new();
+    for (name, _) in checks
+        .families()
+        .filter(|(_, f)| !f.test_list_groups.is_empty())
+    {
+        let mut groups = BTreeSet::new();
+        for &word in words {
+            let Some((prefix, rest)) = word.split_once(':') else {
+                return BTreeMap::new();
+            };
+            if prefix != name {
+                // A substring like `it:x` can also occur in `unit:x`.
+                if prefix.contains(['*', '?']) || name.ends_with(prefix) {
+                    groups.clear();
+                    break;
+                }
+                continue;
+            }
+            let head = rest.split_inclusive('/').next().unwrap_or_default();
+            let slug = head.trim_end_matches('/');
+            if slug.is_empty()
+                || slug.starts_with('-')
+                || !slug
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+            {
+                groups.clear();
+                break;
+            }
+            groups.insert(head.to_owned());
+        }
+        if !groups.is_empty() && groups.iter().map(String::len).sum::<usize>() <= 16_384 {
+            scopes.insert(name.to_owned(), groups.into_iter().collect());
+        }
+    }
+    scopes
+}
+
 /// The families whose checks `words` could name, found without building anything. A word with
 /// a known `<family>:` prefix names that family. Any other word is looked up in each family's
 /// kept listing for the tree's inputs or, when it has none, in the newest listing this machine
@@ -253,6 +296,7 @@ pub(crate) fn test_families<'a>(
         .collect();
     if bare.is_empty() {
         return Ok(TestFamilies {
+            scopes: group_scopes(checks, words),
             families,
             ..TestFamilies::default()
         });

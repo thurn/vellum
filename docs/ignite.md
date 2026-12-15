@@ -2078,6 +2078,19 @@ The fields:
   clippy family lists one check per package from `cargo metadata`, and waiting
   for the `clippy` product made a one-line card change build clippy only to list
   it.
+- A JSONL family with checks named `family:group/path` can set
+  `test_list_groups` to an array containing a command and its arguments. The
+  command prints a JSON object such as
+  `{"groups":["red","red-fox","blue"],"reserved":["fixtures"]}`. Together the
+  arrays must cover every group in the current tree. Each check name has only
+  one colon. The ordinary list command must accept one or more names from
+  `groups` as trailing arguments and return those groups' checks in full,
+  including their digests and failures. The index and checks must depend only on
+  the normal listing inputs. Keep groups in listing order.
+  `ignite test family:red/` can then list just `red`. A request for `family:red`
+  still lists the whole family because it also matches `red-fox`. Reserved
+  groups, bare words and globs in the group name also use full discovery. Only
+  the local daemon remembers partial listings.
 - `list_without_resources = true` lets `list` run without the family's shared
   resources when it only reads files. The benchmark families use it to list
   checks while the virtual machine is busy. Their run commands still reserve the

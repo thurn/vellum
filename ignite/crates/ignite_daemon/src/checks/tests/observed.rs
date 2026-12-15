@@ -511,6 +511,7 @@ fn keying_shares_inputs_across_checks_and_tip_records() {
         ..plain.listed.clone()
     };
     let listing = Listing {
+        partial: false,
         checks: vec![
             recorded.listed.clone(),
             declared("rust:core::declared_opened", "data/opened.json"),

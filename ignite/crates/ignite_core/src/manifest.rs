@@ -216,6 +216,11 @@ pub struct Family {
     /// A full candidate listing and a gate rollback omit the variable.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gate_list_paths: Vec<String>,
+    /// For named tests only, the command and arguments that enumerate the first
+    /// path components of this family's checks. The list command accepts exact
+    /// groups as trailing arguments. Reserved groups require a full listing.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub test_list_groups: Vec<String>,
     /// Repository paths or globs that require this family for ordinary ticket dispatch.
     /// When omitted, dispatch uses the path patterns from `inputs`, `package_inputs`, and
     /// `digest_inputs`. An empty list opts out of path-based dispatch for this family.

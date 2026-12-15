@@ -139,6 +139,7 @@ impl Launcher for ScriptLauncher {
         let mut exit = Some(0);
         let mut hung = false;
         let text = match spec.args[0].as_str() {
+            "groups" => spec.args[1].clone(),
             "lister" => {
                 exit = Some(*self.list_exit.lock().unwrap());
                 self.discovery(spec)

@@ -104,8 +104,7 @@ impl Checks {
         )
     }
 
-    /// [`Checks::prepare`], listing each family in `scopes` for the packages it names only
-    /// (see [`Checks::list`]), which `ignite test <names>` asks for.
+    /// [`Checks::prepare`], with package or group selectors from `ignite test <names>`.
     pub(crate) fn prepare_scoped(
         &self,
         ctx: &Context,
@@ -167,7 +166,7 @@ impl Checks {
 
     /// `gate` is the landing gate's test for a family it leaves unlisted; `None` for every
     /// other caller, which lists every family and does not stop at the first fault. `scopes`
-    /// names the packages to list some families for.
+    /// names the packages or groups to list some families for.
     ///
     /// Outside the landing gate each family is listed on a thread of its own, so a family whose
     /// `list` needs no product, or a product already current, is listed while another family's
@@ -416,7 +415,7 @@ impl Checks {
         if !retirement::allowed(ctx, self, name, &listing, options, run) {
             return None;
         }
-        let partial = tree.gate_paths.get(name).is_some();
+        let partial = listing.partial;
         if !partial
             && only.is_none()
             && !matches!(listing.origin, Origin::Scoped)
@@ -490,6 +489,7 @@ impl Checks {
                 run.listings_kept += 1;
                 self.note_listed(name, &base.checks);
                 Ok(Listing {
+                    partial: false,
                     checks: base.checks,
                     origin: Origin::Made { key },
                     reads: base.reads,

@@ -712,6 +712,12 @@ fn listing_inputs_opt_in_only_with_repository_paths() {
             .to_string()
             .contains("gate_list_paths")
     );
+    assert!(
+        parse(r#"test_list_groups = ["groups"]"#)
+            .unwrap_err()
+            .to_string()
+            .contains("test_list_groups")
+    );
     let off = parse("list_inputs = []").unwrap();
     assert_eq!(old, off);
     assert!(

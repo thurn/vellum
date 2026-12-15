@@ -75,3 +75,60 @@ fn a_deletion_or_rollback_uses_the_complete_listing() {
     assert!(checks.gate(&w.ctx, &tree, &options(false)).run.passed());
     assert_eq!(lists(&w), [None, None]);
 }
+
+#[test]
+fn partial_discovery_keeps_the_digest_but_never_supplies_a_candidate_inventory() {
+    let (w, _) = super::super::named::grouped();
+    let tree = TreeId::new("tree-01").unwrap();
+    let red = r#"{"check":"unit:red/play/a","digest":"one"}"#;
+    let blue = r#"{"check":"unit:blue/play/b","digest":"two"}"#;
+    for (line, check) in [(red, "unit:red/play/a"), (blue, "unit:blue/play/b")] {
+        *w.launcher.listing.lock().unwrap() = line.into();
+        assert_eq!(run(&w, &[check]).ran, 1);
+        assert_eq!(run(&w, &[check]).from_cache, 1);
+        assert!(w.checks.latest_listing("unit").is_none());
+        assert!(w.hub.listing_keys().is_empty());
+    }
+    *w.launcher.listing.lock().unwrap() = format!("{red}\n{blue}\n");
+    let mut tip = options(false);
+    tip.class = Class::Tip;
+    tip.stage = RunStage::TipBefore;
+    let full = w
+        .checks
+        .run(&w.ctx, &tree, &[name("unit:red/play/a")], &tip);
+    assert_eq!(full.from_cache, 1, "{full:?}");
+    assert_eq!(w.checks.latest_listing("unit").unwrap().checks.len(), 2);
+    assert_eq!(w.hub.listing_keys().len(), 1);
+    assert_eq!(run(&w, &["unit:blue/play/b"]).from_cache, 1);
+    assert_eq!(
+        w.launcher.commands("lister"),
+        [
+            vec!["lister", "red"],
+            vec!["lister", "blue"],
+            vec!["lister"],
+        ]
+    );
+    w.git.set_object("src", Oid::new("b".repeat(40)).unwrap());
+    *w.launcher.listing.lock().unwrap() = red.replace("one", "changed");
+    assert_eq!(run(&w, &["unit:red/play/a"]).ran, 1);
+    assert_eq!(w.launcher.commands("lister")[3], ["lister", "red"]);
+    assert_eq!(w.checks.latest_listing("unit").unwrap().checks.len(), 2);
+}
+
+#[test]
+fn a_failed_group_listing_falls_back_to_the_ordinary_listing_errors() {
+    let (w, _) = super::super::named::grouped();
+    *w.launcher.list_exit.lock().unwrap() = 1;
+    let failed = run(&w, &["unit:red/play/a"]);
+    assert_eq!(failed.incomplete_families.len(), 1);
+    assert!(w.launcher.commands("runner").is_empty());
+    assert_eq!(
+        w.launcher.commands("lister"),
+        [
+            vec!["lister", "red"],
+            vec!["lister"],
+            vec!["lister"],
+            vec!["lister"],
+        ]
+    );
+}

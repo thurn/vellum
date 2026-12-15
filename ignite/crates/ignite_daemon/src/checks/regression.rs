@@ -355,6 +355,7 @@ impl Checks {
         on_threads(work, |(name, family, key, kept), _| {
             let kept = Arc::unwrap_or_clone(kept);
             let listing = Listing {
+                partial: false,
                 checks: kept.checks,
                 origin: Origin::Kept {
                     key,

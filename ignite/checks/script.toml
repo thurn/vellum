@@ -48,6 +48,19 @@ legacy_stage = "gate"
 # In a gate that forbids extra builds, play only edited cards when the listing
 # products are current. A candidate and a rollback still list every moment.
 gate_list_paths = ["engine/cards/*/*/*.rs"]
+# A selector without a slash can match longer card names. Resolve the live
+# modules in registry order, including split cards, before playing any moments.
+# The adapter accepts these slugs as arguments to its ordinary list command.
+test_list_groups = [
+  "uv", "run", "--quiet", "--project", "tools", "python", "-c",
+  """
+import json
+from pathlib import Path
+from vellum_tools.ignite.script import edited_cards
+paths = sorted(p.as_posix() for p in Path("engine/cards").glob("*/*/*.rs"))
+print(json.dumps({"groups": edited_cards(Path.cwd(), json.dumps(paths)), "reserved": ["fixtures"]}))
+""",
+]
 kind = "regression"
 # Reported when one landing's gate spends past it, and never refuses the landing. In the 7 days
 # to 2026-12-09, the hub's records of this family's commands in each landing had a median of 31 s
