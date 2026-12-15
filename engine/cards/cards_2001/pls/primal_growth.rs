@@ -61,11 +61,18 @@ pub mod scenarios {
             .hand(P0, &[GROWTH])
             .battlefield(
                 P0,
-                &[Card::Forest, Card::Forest, Card::Forest, Prop::Vanilla],
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Prop::Vanilla,
+                    Prop::GreenCreature,
+                ],
             )
             .library(P0, &[Card::Plains, Card::Island, Card::Mountain])
             .actions(&[
                 KICKED,
+                ME.picks(Prop::Vanilla),
                 Resolve,
                 ME.picks_up_to(Card::Plains),
                 ME.picks_up_to(Card::Island),

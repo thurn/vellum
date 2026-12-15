@@ -346,7 +346,7 @@ fn advance<L: Layout>(
         let priority = d.kind == DecisionKind::Priority;
         let forced = (d.len() == 1 || only_idle(s, t, &d))
             && (priority || s.profile().stops != Stops::Forced)
-            && !profile::asks_lone(s.profile(), s, &d)
+            && !profile::asks_lone(s, t, &d)
             || profile::pointless_trigger_target(s, t, &d);
         let silent = (forced || (priority && !profile::stops_for(s.profile(), s, d.player)))
             && !(priority && s.profile().asks_pass(*s.turn(), d.player));

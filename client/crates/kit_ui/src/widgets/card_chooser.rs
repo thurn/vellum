@@ -19,7 +19,8 @@ pub struct Choice<'a> {
     pub face: Option<Shown>,
     pub enabled: bool,
     pub badge: Option<&'a str>,
-    pub selected: bool,
+    /// The rim and halo around a face, absent when it has no highlight.
+    pub ring: Option<[u8; 4]>,
     /// The part of the face that the choice stands for, outlined over it, as shares of the
     /// face's width and height from its top left corner: a dungeon's room, when every room of
     /// the dungeon shows the same card.
@@ -93,7 +94,7 @@ pub fn card_button<'a>(
         face,
         enabled,
         badge,
-        selected,
+        ring,
         mark,
     } = choice;
     let Tile {
@@ -107,7 +108,7 @@ pub fn card_button<'a>(
         hover,
     } = tile;
     let height = width * aspect;
-    let face = face.map(|face| face_element(face, tile, selected, enabled, mark));
+    let face = face.map(|face| face_element(face, tile, ring, enabled, mark));
     let caption_below = captions.is_none().then(|| {
         column()
             .align_items(Align::Center)
@@ -172,12 +173,12 @@ fn marked_part(mark: Rect, width: f32, height: f32) -> Element {
         .passes(true)
 }
 
-/// The card face of a button: sized by the tile, ringed when selected, marked when the choice
+/// The card face of a button: sized by the tile, ringed when highlighted, marked when the choice
 /// has a mark, grayed out when disabled, and enlarged on hover when the tile asks for it.
 fn face_element(
     face: Shown,
     tile: Tile,
-    selected: bool,
+    ring: Option<[u8; 4]>,
     enabled: bool,
     mark: Option<Rect>,
 ) -> Element {
@@ -197,8 +198,10 @@ fn face_element(
     .height(height)
     .radius(width * ratio::WAY_FACE_RADIUS)
     .parent_highlight_shadow(&shadow::WAY_HIGHLIGHT);
-    if selected {
-        element = element.border((color::GOLD, size::ORDER_ITEM_RING));
+    if let Some(color) = ring {
+        element = element
+            .border((color, size::ORDER_ITEM_RING))
+            .box_shadow(vec![Shadow::new(0.0, 0.0, space::M, color)]);
     }
     if let Some(mark) = mark {
         element = element.child(marked_part(mark, width, height));
@@ -454,12 +457,20 @@ impl Panel {
                 geometry.hover.1,
             ),
         };
+        // Leave three quarters of a card between two modes on a wide table
+        // (krskVfn2v5Q 16:53.0). The phone and crowded rows keep the usual gap.
+        let column_gap = if choices.len() == 2 && geometry.hover.0 > 1.0 && picked.is_none() {
+            (self.area.width - 2.0 * width)
+                .min(width * ratio::TWO_MODE_GAP)
+                .max(gap)
+        } else {
+            gap
+        };
         let mut options = column().name("modes").gap(gap).align_items(Align::Center);
         for line in choices.chunks(columns) {
-            options =
-                options.child(row().gap(gap).children(line.iter().map(|(choice, action)| {
-                    grid_button(*choice, action.as_ref(), tile, badge_height)
-                })));
+            options = options.child(row().gap(column_gap).children(line.iter().map(
+                |(choice, action)| grid_button(*choice, action.as_ref(), tile, badge_height),
+            )));
         }
         let picks = picked.map(|counts| {
             let wide = width * pick_scale;

@@ -172,6 +172,14 @@ impl Show {
         }
         // Only the first script to start after the tray let its cards go takes them over.
         let any = !handed.is_empty();
+        if handed.len() > 1 {
+            fly::separate_tray(
+                &mut playing.compiled.tracks,
+                &mut playing.compiled.segments,
+                &handed,
+                camera,
+            );
+        }
         self.table.handed_over_tray(handed);
         if any && let Some(playing) = self.playing.take() {
             self.write_record(playing.number, &playing.compiled);

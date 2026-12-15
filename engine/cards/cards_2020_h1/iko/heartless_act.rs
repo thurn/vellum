@@ -86,11 +86,19 @@ pub mod scenarios {
         BASE.titled("Heartless Act removes a stun counter and a +1/+1 counter")
             .interaction(&[BATTLEGROWTH])
             .hand(P0, &[SPELL, BATTLEGROWTH])
-            .permanents(P1, &[with_counters(CounterKind::Stun, 1)])
+            .permanents(
+                P1,
+                &[
+                    with_counters(CounterKind::Stun, 1),
+                    Permanent::new(Prop::GreenCreature).counters(CounterKind::PlusOne, 1),
+                ],
+            )
             .actions(&[
                 ME.casts(BATTLEGROWTH),
+                ME.targets(CREATURE),
                 Resolve,
                 ME.casts(SPELL),
+                ME.targets(CREATURE),
                 Resolve,
                 ME.removes_counter(CounterKind::Stun),
                 ME.removes_counter(CounterKind::PlusOne),

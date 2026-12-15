@@ -135,6 +135,14 @@ macro_rules! counters {
 counter_kinds!(counters);
 
 impl Counter {
+    /// A counter removal choice numbers the kinds in the order of the card vocabulary.
+    pub fn from_index(index: u64) -> Option<Self> {
+        CounterKind::ALL
+            .get(usize::try_from(index).ok()?)
+            .copied()
+            .map(Self::from)
+    }
+
     /// The protocol kind for a counter with this printed name.
     pub fn named(name: &str) -> Option<Self> {
         CounterKind::named(name).map(Self::from)

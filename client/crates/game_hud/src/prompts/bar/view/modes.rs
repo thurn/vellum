@@ -3,15 +3,15 @@
 use kit_base::data::profiles::SlotName;
 use kit_base::geometry::Rect;
 use kit_base::pose::Curve;
-use kit_base::tokens::{ratio, size, space, type_style};
-use kit_ui::element::{Align, Element, Justify, Shown, Timing, column, row};
+use kit_base::tokens::{badge, color, ratio, size, space, type_style};
+use kit_ui::element::{Align, Element, Justify, Shown, Timing, column, row, text};
 use kit_ui::input::FaceSize;
 use kit_ui::widgets::{
     button,
     card_chooser::{Choice, Grid, Panel},
 };
-use vellum_protocol::prompt::{ButtonId, ModeSelection, PromptView};
-use vellum_protocol::protocol::Side;
+use vellum_protocol::prompt::{ButtonId, ModeSelection, PromptView, Purpose};
+use vellum_protocol::protocol::{Candidate, Counter, Side, Status};
 
 use super::{Message, PromptSlots};
 use crate::hud::HudIn;
@@ -30,6 +30,25 @@ pub(super) fn view(
         let labels: Vec<String> = (selection.options.iter())
             .map(|option| words.format(&option.label))
             .collect();
+        let actions: Vec<_> = prompt
+            .buttons
+            .iter()
+            .filter(|action| matches!(action.id, ButtonId::Confirm | ButtonId::Cancel))
+            .map(|action| {
+                slots.map_or_else(
+                    || super::super::heading::action_button(action, words, false),
+                    |slots| slots.button(action),
+                )
+            })
+            .collect();
+        if prompt.is(Purpose::RemoveCounterKind) {
+            let lines = counter_choices(prompt, selection, input, slots, panel, &labels);
+            return panel.view(
+                asks,
+                &words.format(&prompt.subtitle),
+                with_actions(panel, lines, actions),
+            );
+        }
         let costs = mode_costs(selection);
         let choices: Vec<_> = selection
             .options
@@ -46,7 +65,16 @@ pub(super) fn view(
                         face: face.map(|face| Shown::Face(face, FaceSize::Full)),
                         enabled: option.candidate.is_some(),
                         badge: cost.as_deref().or(room),
-                        selected: option.additional_cost.is_some() && *picked != 0,
+                        // Arena lights only legal modes (krskVfn2v5Q 16:53.0).
+                        ring: if (selection.range || option.additional_cost.is_some())
+                            && *picked != 0
+                        {
+                            Some(color::GOLD)
+                        } else if prompt.is(Purpose::Modes) && option.candidate.is_some() {
+                            Some(color::CYAN)
+                        } else {
+                            None
+                        },
                         // Every room of a dungeon shows the same card, so each option outlines
                         // its room on it.
                         mark: face
@@ -60,33 +88,11 @@ pub(super) fn view(
                 )
             })
             .collect();
-        let actions = prompt
-            .buttons
-            .iter()
-            .filter(|action| matches!(action.id, ButtonId::Confirm | ButtonId::Cancel))
-            .map(|action| {
-                slots.map_or_else(
-                    || super::super::heading::action_button(action, words, false),
-                    |slots| slots.button(action),
-                )
-            });
-        let tray = input.profile.tray();
-        let hover = if input.profile.data().table.banded.is_some() {
-            1.0
-        } else {
-            ratio::WAY_HOVER_SCALE
-        };
-        let grid = Grid {
-            aspect: tray.card.height / tray.card.width,
-            min_width: input.profile.data().checks.target_points,
-            max_width: tray.most,
-            hover: (
-                hover,
-                Timing::new(input.data.flat.way_hover_ms, 0.0, Curve::EASE),
-            ),
-        };
-        let picks = (prompt.count.unwrap_or(1) > 1).then_some(selection.picked.as_slice());
-        let actions: Vec<Element> = actions.collect();
+        let grid = grid(input);
+        // A range marks the selected faces in place. Only sequential picks need a
+        // second row of thumbnails, which can include repeats.
+        let picks = (!selection.range && prompt.count.unwrap_or(1) > 1)
+            .then_some(selection.picked.as_slice());
         if let Some(slots) =
             slots.filter(|slots| picks.is_none() && lists_words(&choices, slots, &panel, grid))
         {
@@ -100,18 +106,7 @@ pub(super) fn view(
             return panel.view(
                 asks,
                 &words.format(&prompt.subtitle),
-                column()
-                    .gap(panel.gap)
-                    .align_items(Align::Stretch)
-                    .min_height(0.0)
-                    .shrink(1.0)
-                    .child(lines)
-                    .children((!actions.is_empty()).then(|| {
-                        row()
-                            .gap(panel.gap)
-                            .justify_content(Justify::Center)
-                            .children(actions)
-                    })),
+                with_actions(panel, lines, actions),
             );
         }
         panel.face_choices(&choices, picks, grid, actions)
@@ -126,6 +121,100 @@ pub(super) fn view(
         )
     };
     panel.view(asks, &words.format(&prompt.subtitle), choices)
+}
+
+fn grid(input: &HudIn<'_>) -> Grid {
+    let tray = input.profile.tray();
+    let hover = if input.profile.data().table.banded.is_some() {
+        1.0
+    } else {
+        ratio::WAY_HOVER_SCALE
+    };
+    Grid {
+        aspect: tray.card.height / tray.card.width,
+        min_width: input.profile.data().checks.target_points,
+        max_width: tray.most,
+        hover: (
+            hover,
+            Timing::new(input.data.flat.way_hover_ms, 0.0, Curve::EASE),
+        ),
+    }
+}
+
+fn with_actions(panel: Panel, lines: Element, actions: Vec<Element>) -> Element {
+    column()
+        .gap(panel.gap)
+        .align_items(Align::Stretch)
+        .min_height(0.0)
+        .shrink(1.0)
+        .child(lines)
+        .children((!actions.is_empty()).then(|| {
+            row()
+                .gap(panel.gap)
+                .justify_content(Justify::Center)
+                .children(actions)
+        }))
+}
+
+/// Counter kinds use the scrollable chooser. Show the count still on the permanent
+/// above each name, even on a phone where a card-sized tile cannot fit the words.
+fn counter_choices(
+    prompt: &PromptView,
+    selection: &ModeSelection,
+    input: &HudIn<'_>,
+    slots: Option<&PromptSlots<'_>>,
+    panel: Panel,
+    labels: &[String],
+) -> Element {
+    panel.text_choices(selection.options.iter().zip(labels).map(|(option, label)| {
+        let mut line = button(label);
+        if let Some(slots) = slots {
+            line = slots.sized(line);
+        }
+        if let Some(index) = option.candidate {
+            line = line.on_press(Message::Button(ButtonId::Option { index }));
+            if let Some(disc) = counter_badge(prompt, input, index) {
+                line = line.child(
+                    row()
+                        .justify_content(Justify::Center)
+                        .passes(true)
+                        .child(disc),
+                );
+            }
+        }
+        (line, label.as_str(), option.candidate.is_some())
+    }))
+}
+
+fn counter_badge(prompt: &PromptView, input: &HudIn<'_>, index: u16) -> Option<Element> {
+    let view = input.view?;
+    let Status::Deciding { decision } = &view.status else {
+        return None;
+    };
+    let Candidate::Number { n } = decision.candidates.get(usize::from(index))?.option else {
+        return None;
+    };
+    let kind = Counter::from_index(n)?;
+    let slot = *prompt.about.first()?;
+    let source = view.objects.iter().find(|object| object.slot == slot)?;
+    let count = source.counters.iter().find(|c| c.kind == kind)?.count;
+    let (label, ink) = match kind {
+        Counter::PlusOne => (format!("+{count}"), color::STAT_UP),
+        Counter::MinusOne => (format!("−{count}"), color::STAT_DOWN),
+        _ => (count.to_string(), badge::COUNTER_DISC_INK),
+    };
+    Some(
+        text(&label)
+            .style(type_style::POOL_COUNT)
+            .color(ink)
+            .background(badge::COUNTER_DISC)
+            .border((badge::COUNTER_DISC_RIM, 1.0))
+            .radius(size::PLAYER_COUNTER_RADIUS)
+            .min_width(size::PLAYER_COUNTER_WIDTH)
+            .text_align(kit_ui::element::TextAlign::Center)
+            .padding(space::S)
+            .passes(true),
+    )
 }
 
 /// Each mode's additional cost as its badge reads. A spree mode's cost reads "+ {1}{U}" above

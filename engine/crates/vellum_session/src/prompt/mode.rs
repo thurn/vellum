@@ -125,19 +125,22 @@ impl Mode {
             .filter(|c| cast(&c.option))
             .count();
         let first = (decision.candidates.iter()).position(|c| c.option != Candidate::Pass);
-        let pass = (purpose == Purpose::Modes)
-            .then(|| {
-                decision
-                    .candidates
-                    .iter()
-                    .position(|c| c.option == Candidate::Pass)
-                    .map(|i| u16::try_from(i).expect("at most 64 candidates"))
-            })
-            .flatten();
+        // The chooser puts the optional end below the choices. A mode run ends with
+        // Pass, while a player removing up to a number of counters answers Done.
+        let end = match purpose {
+            Purpose::Modes => Some(Candidate::Pass),
+            Purpose::RemoveCounterKind => Some(Candidate::Done),
+            _ => None,
+        };
+        let pass = end.as_ref().and_then(|end| {
+            decision
+                .candidates
+                .iter()
+                .position(|c| &c.option == end)
+                .map(|i| u16::try_from(i).expect("at most 64 candidates"))
+        });
         let mut buttons: Vec<_> = (decision.candidates.iter().enumerate())
-            .filter(|(_, candidate)| {
-                !(purpose == Purpose::Modes && candidate.option == Candidate::Pass)
-            })
+            .filter(|(_, candidate)| Some(&candidate.option) != end.as_ref())
             .map(|(i, candidate)| {
                 let label = match &candidate.option {
                     Candidate::Pass if !words.decline.is_empty() => &words.decline,
@@ -156,7 +159,7 @@ impl Mode {
                     ButtonId::Option { index },
                     label.clone(),
                     true,
-                    purpose != Purpose::Modes && first == Some(i),
+                    end.is_none() && first == Some(i),
                 );
                 button.kind = match candidate.option {
                     Candidate::Mulligan => ButtonKind::Mulligan,
@@ -195,7 +198,7 @@ impl Mode {
                 words,
             );
             None
-        } else if purpose == Purpose::Modes {
+        } else if end.is_some() {
             if stage_pick {
                 buttons.push(staged_submit(false));
             }

@@ -346,7 +346,7 @@ fn draw_way(
             face,
             enabled: way.enabled,
             badge: None,
-            selected: false,
+            ring: None,
             mark: None,
         },
         tile,

@@ -382,16 +382,23 @@ pub(super) fn reveal_bar(prompt: &PromptView, asks: &str, input: &HudIn) -> Elem
         .children(bar_buttons(prompt).map(|b| action_button(b, input.words, false)));
     let stops_bottom =
         face_centre(Side::YOU, input.profile).y + size::STEP + size::STEP_ROW_GAP / 2.0;
-    let sections = centered_sections(
+    let [heading, mut actions] = centered_sections(
         input.window.size,
         (top, stops_bottom + space::S),
         heading,
         actions,
     );
+    // A look that takes up to several cards counts the picks in the lower-right
+    // dock (nBj2ikeYCtk 0:06.5, 4:02.5). Other browsers center the controls.
+    if prompt.is(Purpose::Look)
+        && matches!(prompt.body, ShapeBody::Pick { least: 0, most, .. } if most > 1)
+    {
+        actions.anchor = Some(Anchor::Point(dock_corner(input), Vec2::ONE));
+    }
     // The prompt inserts its shade into this holder. Leave the shade below the HUD.
     holder()
         .name("prompt")
-        .children(sections.map(|mut section| {
+        .children([heading, actions].map(|mut section| {
             section.layer_depth = LayerDepth::AboveCards;
             section
         }))

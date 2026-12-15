@@ -2209,6 +2209,10 @@
         "value": 1.1,
         "note": "The brightness multiplier for an action button under the pointer, including the pass-on button's face in `ui/src/screens/styles/controls.css`."
       },
+      "TWO_MODE_GAP": {
+        "value": 0.75,
+        "note": "The gap between two mode faces on a wide table as a share of one face’s width (krskVfn2v5Q at 16:53.0)."
+      },
       "WAY_HOVER_SCALE": {
         "value": 1.15,
         "note": "The maximum enlargement of a casting or payment choice under the desktop pointer. The tray leaves room for the grown face."

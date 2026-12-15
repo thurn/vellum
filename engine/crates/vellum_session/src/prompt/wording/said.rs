@@ -239,8 +239,10 @@ impl Holes<'_> {
                 title: Msg::prompt_room_title(),
                 ..Said::default()
             },
+            // Choose One (krskVfn2v5Q 16:53.0) with a composed instruction.
             Purpose::RemoveCounterKind => Said {
-                title: Msg::prompt_remove_counter_kind_title(),
+                title: Msg::prompt_modes_title(1),
+                subtitle: Msg::prompt_remove_counter_kind_subtitle(),
                 ..Said::default()
             },
             Purpose::Learn => Said {
@@ -269,6 +271,11 @@ impl Holes<'_> {
             }
             Purpose::Choose => Said {
                 subtitle: match (zone, self.source, what) {
+                    // The search has already found these cards. Name the destination
+                    // of the chosen one, so the two lands in the browser are unambiguous.
+                    (Some(Zone::Library), _, _) if to != Place::None && rest != Place::None => {
+                        of_them(to, false, one)
+                    }
                     (Some(Zone::Exile), Some(source), Some(what)) if most <= 1 => {
                         Msg::prompt_choose_from_exile(source, what)
                     }
@@ -334,6 +341,16 @@ impl Holes<'_> {
                     ..Said::picks(Msg::prompt_look_graveyard_title()).declining()
                 }
             }
+            // A multi-card look counts the selected cards even when none are selected
+            // (nBj2ikeYCtk 0:06.5, 4:02.5 and 20:18.0).
+            Purpose::Look if self.optional && to == Place::Battlefield && most > 1 => Said {
+                subtitle: named(
+                    what,
+                    |what| Msg::prompt_look_battlefield_up_to(what, most),
+                    Msg::prompt_look_battlefield_up_to_unnamed(most),
+                ),
+                ..Said::picks(Msg::prompt_look_battlefield_heading(most))
+            },
             // Taking none is asked first (`Part::Whether`) and folded into the look. A look
             // that takes one card the filter describes names it.
             Purpose::Look => {

@@ -32,6 +32,16 @@ pub mod scenarios {
                 ME.controls(Card::DeathsShadow, 0),
                 ME.has(Zone::Graveyard, Card::DeathsShadow, 1),
             ]),
+        Scenario::new("Death's Shadow enters as a 6/6 at 7 life")
+            .life(P0, 7)
+            .hand(P0, &[Card::DeathsShadow])
+            .battlefield(P0, &[Card::Swamp])
+            .actions(&[
+                ME.casts(Card::DeathsShadow),
+                Resolve,
+                ME.life(7),
+                ME.pt(Card::DeathsShadow, 6, 6),
+            ]),
         Scenario::new("Death's Shadow grows as its controller loses life")
             .life(P0, 10)
             .permanents(P0, &[Permanent::new(Card::DeathsShadow).tapped()])

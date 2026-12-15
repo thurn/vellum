@@ -1,5 +1,23 @@
 {
   "entries": {
+    "Choosing a range of modes": {
+      "recording": "farewell/can-exile-creatures-only-0",
+      "at": "prompt:1",
+      "do": [
+        "press button \"Exile all artifacts.\"",
+        "press button \"Exile all creatures.\""
+      ],
+      "shows": "button \"Done\""
+    },
+    "Taking cards onto the battlefield from a private look": {
+      "recording": "collected-company/two-eligible-creatures-enter-together-and-their-enter-triggers-wait-together-0",
+      "at": "prompt:1",
+      "do": [
+        "press card \"Elvish Visionary\"",
+        "press card \"Stitcher's Supplier\""
+      ],
+      "shows": "button \"Submit 2\""
+    },
     "A battle on the table": {
       "recording": "invasion-of-zendikar/it-enters-with-three-defense-counters-and-fetches-two-basic-lands-tapped",
       "at": "end",

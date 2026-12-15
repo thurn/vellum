@@ -9,7 +9,7 @@ use std::sync::{Mutex, OnceLock};
 use vellum_cli::specs::{self, Moment, View};
 use vellum_cli::{Catalog, fixture};
 use vellum_session::ipc::FixtureMessage;
-use vellum_session::{GameUpdate, Seat, SessionId, card_records};
+use vellum_session::{Seat, card_records};
 
 use vellum_inspect::pack::{Copies, NoCopies, Recorded, Recorder};
 use vellum_inspect::recordings::FIXTURE_DEFINITIONS;
@@ -232,14 +232,8 @@ fn record(catalog: &'static Catalog, job: &Job) -> Recorded {
                 View::Yours => Seat::P0,
                 View::Theirs => Seat::P1,
             },
-            messages: specs::trace(catalog, moment, *view)
-                .map(|(_, views)| {
-                    let session = SessionId(1);
-                    let messages = (views.into_iter())
-                        .map(|view| FixtureMessage::game_update(&GameUpdate { session, view }))
-                        .collect();
-                    with_card_records(catalog, messages)
-                })
+            messages: specs::recording(catalog, moment, *view)
+                .map(|messages| with_card_records(catalog, messages))
                 .map_err(|why| format!("{card}/{}: {why}", moment.name)),
         },
     }

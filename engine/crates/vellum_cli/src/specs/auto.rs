@@ -122,9 +122,12 @@ fn question_of(recorded: &[String]) -> Vec<&str> {
     // Before the first turn, how many cards an opening hand offers to act with is part of the
     // question: one card and two lay out differently.
     let before_the_game = recorded.iter().any(|c| c == "turn 0");
+    // The number of options distinguishes a lone legal mode from a choice, and
+    // one counter kind from several on the same permanent.
     let mode_choices = recorded
         .iter()
-        .any(|c| c.starts_with("mode choices remaining "));
+        .any(|c| c.starts_with("mode choices remaining ") || c == "prompt remove-counter-kind");
+    let modes = recorded.iter().any(|c| c == "prompt modes");
     recorded
         .iter()
         .map(String::as_str)
@@ -140,6 +143,7 @@ fn question_of(recorded: &[String]) -> Vec<&str> {
             ]
             .iter()
             .any(|p| c.starts_with(p))
+                || (modes && *c == "1 candidates")
                 || ((before_the_game || mode_choices) && c.ends_with(" candidates"))
         })
         .collect()

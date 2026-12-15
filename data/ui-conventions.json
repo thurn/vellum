@@ -1703,6 +1703,36 @@
     },
     {
       "kind": "settled",
+      "name": "Choosing a range of modes",
+      "rule": "When several modes can be chosen, Choose Options appears above Choose options. The player toggles the modes in place and presses Done. Done is disabled until the first pick. When only one mode is legal, Choose One appears with Cancel and picking the available mode goes straight to targets. Only the caster sees the chooser.",
+      "arena": {
+        "does": "Farewell offers four modes with Done and Cancel. Overwhelming Surge shows a dimmed artifact mode and a glowing creature mode. The caster goes straight to targeting a creature. The other seat sees the spell on the stack.",
+        "evidence": [
+          {
+            "recording": "E5Hzcz9AWLk",
+            "time": "25:44.5"
+          },
+          {
+            "recording": "krskVfn2v5Q",
+            "time": "16:53.0"
+          },
+          {
+            "recording": "krskVfn2v5Q",
+            "time": "38:51.5"
+          },
+          {
+            "recording": "IEXcjBn3BXk",
+            "time": "22:48.5"
+          },
+          {
+            "recording": "SswBO8aOOgc",
+            "time": "29:24.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Choosing a replicate count",
       "rule": "Choose options. appears across the table. The stepper starts at Replicate 0 and updates the amount on the confirm button. The outer steps change the amount by five where available. Cancel remains a separate action. After payment, the trigger shows the keyword and cost on its ability card for both players.",
       "arena": {
@@ -2730,6 +2760,28 @@
           {
             "recording": "y1U1ASq94mY",
             "time": "19:00.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
+      "name": "Taking cards onto the battlefield from a private look",
+      "rule": "The player sees all the cards in one fan. Only eligible cards glow. Choose Up To Two appears over the instruction without the words from among them. Submit counts the picks and can submit zero.",
+      "arena": {
+        "does": "Collected Company shows six cards under Choose Up To Two and Put up to two creature cards with mana value 3 or less onto the battlefield. The button reads Submit 0 before a pick and Submit 1 after the first.",
+        "evidence": [
+          {
+            "recording": "nBj2ikeYCtk",
+            "time": "0:06.5"
+          },
+          {
+            "recording": "nBj2ikeYCtk",
+            "time": "4:02.5"
+          },
+          {
+            "recording": "nBj2ikeYCtk",
+            "time": "20:18.0"
           }
         ]
       }
@@ -3822,6 +3874,11 @@
       "kind": "not-seen",
       "name": "Choosing a companion before the game",
       "rule": "Before the opening hands are drawn, a player whose deck fulfills a sideboard card's companion condition gets the sideboard catalog titled Choose Companion, listing each card they may reveal. Done reveals none. Arena reveals a companion without asking."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Choosing a counter to remove",
+      "rule": "Removing a counter whose kind the player chooses opens the choose-one chooser with one option per counter kind on the permanent, shown with its counter badge, and Done when the removal is 'up to'. The heading is Choose One. The composed instruction is Remove a counter."
     },
     {
       "kind": "not-seen",

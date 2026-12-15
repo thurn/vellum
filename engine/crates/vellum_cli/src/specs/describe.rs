@@ -1,8 +1,8 @@
 //! A moment as text: played headless to its first live decision from each seat ([`reach`]),
 //! with the views shown on the way, for `specs-describe`.
 
-use vellum_session::Status;
 use vellum_session::script::Follow;
+use vellum_session::{GameUpdate, PlayerView, Sessions, Status};
 
 use super::{Moment, Phase, View, auto, chosen, start_guarded};
 use crate::Catalog;
@@ -51,11 +51,29 @@ pub fn trace(
     moment: &'static Moment,
     view: View,
 ) -> Result<(vellum_session::PlayerView, Vec<vellum_session::PlayerView>), Unreached> {
+    let reached = play_to_decision(catalog, moment, view)?;
+    Ok((reached.update.view, reached.views))
+}
+
+pub(super) struct Reached {
+    pub update: GameUpdate,
+    pub views: Vec<PlayerView>,
+    pub sessions: Sessions,
+    pub received: std::sync::mpsc::Receiver<Result<(GameUpdate, Phase), String>>,
+}
+
+/// Keep the live session with its final view so a recording can continue through
+/// choices that the client holds until confirmation.
+pub(super) fn play_to_decision(
+    catalog: &'static Catalog,
+    moment: &'static Moment,
+    view: View,
+) -> Result<Reached, Unreached> {
     let (sent, received) = std::sync::mpsc::channel();
     let told = sent.clone();
     // The session's thread owns the guard, which tells of a panic there, however early.
     let guard = crate::panics::Guard::new(move |panic| drop(told.send(Err(panic))));
-    let (_sessions, progress) =
+    let (sessions, progress) =
         start_guarded(catalog, moment, view, Some(guard), move |update, phase| {
             let _ = sent.send(Ok((update, phase)));
         })
@@ -86,7 +104,12 @@ pub fn trace(
         match update.view.status {
             // A game won or lost once shown is a moment too: its end.
             Status::Over { .. } if shown && boards::lock(&progress).done() => {
-                return Ok((update.view, views));
+                return Ok(Reached {
+                    update,
+                    views,
+                    sessions,
+                    received,
+                });
             }
             Status::Over { .. } | Status::Stopped => {
                 return Err(Unreached::Failed(match boards::lock(&progress).stalled() {
@@ -98,7 +121,12 @@ pub fn trace(
                 if !shown {
                     return Err(Unreached::Failed("nothing was shown".to_owned()));
                 }
-                return Ok((update.view, views));
+                return Ok(Reached {
+                    update,
+                    views,
+                    sessions,
+                    received,
+                });
             }
             _ => {}
         }

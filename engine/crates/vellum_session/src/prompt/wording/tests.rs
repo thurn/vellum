@@ -691,3 +691,44 @@ fn every_message_cites_a_recording_or_says_it_is_composed() {
     }
     assert!(messages > 40, "{messages} messages");
 }
+
+#[test]
+fn an_optional_battlefield_look_counts_from_zero_and_names_the_filter() {
+    let look = Prompt::new(Purpose::Look)
+        .places(Place::Battlefield, Place::None)
+        .count(6)
+        .most(2);
+    let holes = Holes {
+        count: 6,
+        most: 2,
+        optional: true,
+        what: Some("creature cards with mana value 3 or less"),
+        ..Holes::default()
+    };
+    let words = holes.said(&look, Some(Zone::Library));
+    assert_eq!(english(&words.title), "Choose Up To Two");
+    assert_eq!(
+        english(&words.subtitle),
+        "Put up to two creature cards with mana value 3 or less onto the battlefield."
+    );
+    assert_eq!(english(&words.decline), "Submit 0");
+    for n in 0..=2 {
+        assert_eq!(
+            english(&counted(&words.counted, n, 2)),
+            format!("Submit {n}")
+        );
+    }
+}
+
+#[test]
+fn a_split_search_names_the_destination_of_the_chosen_card() {
+    let split = Prompt::new(Purpose::Choose)
+        .places(Place::Battlefield, Place::Hand)
+        .most(1);
+    let words = Holes::default().said(&split, Some(Zone::Library));
+    assert_eq!(english(&words.title), "Choose One");
+    assert_eq!(
+        english(&words.subtitle),
+        "Put one of them onto the battlefield."
+    );
+}

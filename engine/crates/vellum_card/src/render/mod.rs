@@ -87,8 +87,8 @@ pub use card::{
     render_face, render_face_read, render_mode,
 };
 pub use filters::{
-    render_card_filter, render_card_filter_with_x, render_divided_recipients,
-    render_optional_target_subject, render_target_subject,
+    render_card_filter, render_card_filter_plural, render_card_filter_with_x,
+    render_divided_recipients, render_optional_target_subject, render_target_subject,
 };
 pub use mobilize::mobilize_trigger_label;
 pub use turn_points::render_cast_condition;

@@ -55,9 +55,17 @@ pub(crate) fn asks_payment<L: Layout>(s: &State<L>, player: crate::ids::Seat) ->
 /// Whether `d`, a decision with one candidate, is still asked: a target of a spell its
 /// player casts or an ability they activate, while [`Profile::asks_targets`] names them,
 /// or a costed mode or payment even when only one is available to the human.
+/// A human also sees the first choice of a range when only one mode is legal.
+/// The chooser shows why the other modes are unavailable (see [CR 700.2a]):
+/// "If one of the modes would be illegal (due to an inability to choose legal
+/// targets, for example), that mode can't be chosen."
+///
+/// [CR 700.2a]: https://yawgatog.com/resources/magic-rules/#R7002a
+///
 /// A triggered ability's lone target stays silent, as nothing can take it back
 /// (see [CR 603.3d](https://yawgatog.com/resources/magic-rules/#R6033d)).
-pub(crate) fn asks_lone<L: Layout>(profile: Profile, s: &State<L>, d: &Decision<L>) -> bool {
+pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> bool {
+    let profile = s.profile();
     (profile.taps_mana == Some(d.player)
         && (matches!(
             d.prompt.purpose,
@@ -68,6 +76,16 @@ pub(crate) fn asks_lone<L: Layout>(profile: Profile, s: &State<L>, d: &Decision<
             .is_some_and(|seat| seat == s.decider(d.player))
             && d.kind == DecisionKind::PaymentPlan
             && d.prompt.purpose == Purpose::Mana)
+        || d.prompt.purpose == Purpose::Modes
+            && profile.asks_targets == Some(d.player)
+            && d.prompt.count > 1
+            && d.prompt.most == d.prompt.count
+            && s.stack()
+                .last()
+                .and_then(|entry| crate::casting::modal::definition(t, entry))
+                .is_some_and(|modal| {
+                    !modal.spree && modal.extra.is_none() && modal.choose.is_range()
+                })
         || d.kind == DecisionKind::Target
             && profile.asks_targets == Some(d.player)
             && (matches!(s.pending(), Pending::Casting(c) if !c.triggered())

@@ -702,6 +702,15 @@ restore the old behavior.
   stack. The two slots above Manamorphose's wheel fill one at a time as the
   player chooses (tovCPHl-gOM 44:03.17, IHPV6yRaFlk 23:04.40, 2VW6ZzmS8U4
   6:17.03).
+- **Choosing a range of modes.** When several modes can be chosen, Choose
+  Options appears above Choose options. The player toggles the modes in place
+  and presses Done. Done is disabled until the first pick. When only one mode is
+  legal, Choose One appears with Cancel and picking the available mode goes
+  straight to targets. Only the caster sees the chooser. Farewell offers four
+  modes with Done and Cancel. Overwhelming Surge shows a dimmed artifact mode
+  and a glowing creature mode. The caster goes straight to targeting a creature.
+  The other seat sees the spell on the stack (E5Hzcz9AWLk 25:44.5, krskVfn2v5Q
+  16:53.0, krskVfn2v5Q 38:51.5, IEXcjBn3BXk 22:48.5, SswBO8aOOgc 29:24.5).
 - **Choosing a replicate count.** Choose options. appears across the table. The
   stepper starts at Replicate 0 and updates the amount on the confirm button.
   The outer steps change the amount by five where available. Cancel remains a
@@ -1110,6 +1119,13 @@ restore the old behavior.
   Choose One over Put one of them into your hand. or Choose Two over Put two of
   them into your hand. The Submit button counts the selection (SN9QFe2kM4Y
   54:07.5, y1U1ASq94mY 18:59.0, y1U1ASq94mY 19:00.5).
+- **Taking cards onto the battlefield from a private look.** The player sees all
+  the cards in one fan. Only eligible cards glow. Choose Up To Two appears over
+  the instruction without the words from among them. Submit counts the picks and
+  can submit zero. Collected Company shows six cards under Choose Up To Two and
+  Put up to two creature cards with mana value 3 or less onto the battlefield.
+  The button reads Submit 0 before a pick and Submit 1 after the first
+  (nBj2ikeYCtk 0:06.5, nBj2ikeYCtk 4:02.5, nBj2ikeYCtk 20:18.0).
 - **Targeting a permanent.** A spell or ability that asks for one permanent
   names the kind of permanent in its targeting instruction. Only the eligible
   permanents are marked to pick. The confirmed arrow connects the stack item to
@@ -1792,6 +1808,10 @@ recordings do not show them.
   a player whose deck fulfills a sideboard card's companion condition gets the
   sideboard catalog titled Choose Companion, listing each card they may reveal.
   Done reveals none. Arena reveals a companion without asking.
+- **Choosing a counter to remove.** Removing a counter whose kind the player
+  chooses opens the choose-one chooser with one option per counter kind on the
+  permanent, shown with its counter badge, and Done when the removal is 'up to'.
+  The heading is Choose One. The composed instruction is Remove a counter.
 - **Choosing a replacement effect.** When a draw could be replaced by dredge,
   the player picks the card to dredge, or declines and draws, with the pick
   prompt Vellum uses for choosing up to a number of cards. The title reads

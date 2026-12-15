@@ -1,5 +1,10 @@
 {
   "entries": {
+    "Choosing a counter to remove": {
+      "recording": "heartless-act/removes-a-stun-counter-and-a-11-counter-ask-4",
+      "at": "end",
+      "shows": "button \"stun counter\""
+    },
     "Attacking and blocking with several players": {
       "recording": "commander-pod-4-blocked",
       "at": "end",

@@ -19,6 +19,7 @@
 pub mod auto;
 pub mod describe;
 pub mod playground;
+mod recording;
 pub mod script;
 pub mod start;
 
@@ -32,6 +33,7 @@ use vellum_session::Seat;
 use crate::Catalog;
 
 pub use describe::{Unreached, describe, trace};
+pub use recording::recording;
 pub use script::scripts;
 pub(crate) use script::text as script_text;
 pub use start::{FAULTS, Phase, Shown, prepare, recorded_cast_moves, start};

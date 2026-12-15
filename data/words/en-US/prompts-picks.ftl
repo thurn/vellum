@@ -70,7 +70,7 @@ prompt-retarget =
 prompt-ring-bearer =
     .title = Choose a creature to be your Ring-bearer.
 
-# Arena: gIhJjyoJ0_M 25:26.5 ("Choose One", over "Choose options."); iRr-GeSF0lI 1:04:35.5
+# Arena: gIhJjyoJ0_M 25:26.5, krskVfn2v5Q 16:53.0, 38:51.5 ("Choose One", over "Choose options."); iRr-GeSF0lI 1:04:35.5
 # ("Choose 3"); E5Hzcz9AWLk 25:44.5 ("Choose Options", over "Choose options.", Farewell's "Choose
 # one or more"). The line under a chooser that takes several is composed from the repeated
 # chooser's "You may choose the same option more than once, N options remaining".
@@ -118,7 +118,7 @@ prompt-room =
 # the permanent, each as `prompt-remove-counter-kind-option` names it, and Done where the removal
 # may stop.
 prompt-remove-counter-kind =
-    .title = Remove a counter
+    .subtitle = Remove a counter.
 # Composed: an option of `prompt-remove-counter-kind`. `$counter` is the counter's name ("+1/+1").
 prompt-remove-counter-kind-option = { $counter } counter
 
@@ -294,8 +294,16 @@ prompt-look-graveyard-to =
     .named-whether = Put { $what } into your graveyard?
 
 # Arena: sybcO8S7x6A 26:33.5, nBj2ikeYCtk 17:02.5 ("Put an artifact, creature, enchantment, or
-# land card onto the battlefield?", `.named-whether`). Composed: the others.
+# land card onto the battlefield?", `.named-whether`). nBj2ikeYCtk 0:06.5, 4:02.5 and 20:18.0
+# show "Choose Up To Two" over the instruction without "from among them". Composed: the others.
 prompt-look-battlefield =
+    .heading =
+        { $most ->
+            [2] Choose Up To Two
+           *[other] Choose Up To { $most }
+        }
+    .up-to = Put up to { prompt-number-word } { $what } onto the battlefield.
+    .up-to-unnamed = Put up to { prompt-number-word } of them onto the battlefield.
     .title = Put { prompt-number-word } of them onto the battlefield.
     .whether = Put { prompt-number-word } of them onto the battlefield?
     .named = Put { $what } onto the battlefield.

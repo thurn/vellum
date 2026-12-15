@@ -36,6 +36,18 @@ pub fn snapshot(view: &PlayerView, def: &'static CardDef) -> Vec<String> {
             out.push(format!("decision {}", protocol(json!(decision.kind))));
         }
         prompt_conditions(&decision.prompt, def, &mut out);
+        // The second target can exclude the first one. Its prompt is about the
+        // remaining targets, so identify the spell by its source on the stack.
+        if decision.prompt.is(Purpose::Target)
+            && view.stack.iter().any(|item| {
+                matches!(item,
+                StackItem::Spell { slot, targets, .. }
+                    if Some(*slot) == decision.source && !targets.is_empty())
+            })
+            && Condition::Casting(def.name.to_owned()).holds(view)
+        {
+            out.push(format!("casting {}", def.name));
+        }
         if json!(decision.kind) != json!("priority") {
             out.push(format!("{} candidates", decision.candidates.len()));
         }

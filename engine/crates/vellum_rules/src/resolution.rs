@@ -271,7 +271,7 @@ impl<'a, L: Layout> Resolution<'a, L> {
         game: &mut Game<'_, L>,
         d: &Decision<L>,
     ) -> Result<Choice, Stop> {
-        let ask_lone = crate::profile::asks_lone(game.state.profile(), game.state, d);
+        let ask_lone = crate::profile::asks_lone(game.state, game.table, d);
         let answer = self.answer_with_stop::<false>(game, d, ask_lone)?;
         if d.len() > 1 {
             game.state.note_choice();

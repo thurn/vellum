@@ -145,13 +145,23 @@ pub fn render_card_filter_with_x(
     words: &crate::words::Words,
     x: Option<u8>,
 ) -> String {
-    let mut ctx = Ctx {
+    let kind = Kind::Card(None);
+    card_noun(filter, words, x).indefinite(kind)
+}
+
+/// The same filter after a number greater than one, as in "two creature cards with
+/// mana value 3 or less".
+pub fn render_card_filter_plural(filter: Filter, words: &crate::Words, x: Option<u8>) -> String {
+    card_noun(filter, words, x).plural(Kind::Card(None))
+}
+
+fn card_noun(filter: Filter, words: &crate::Words, x: Option<u8>) -> Noun {
+    Ctx {
         words: *words,
         x,
         ..Ctx::bare(crate::ability::AbilityKind::Spell)
-    };
-    let kind = Kind::Card(None);
-    ctx.noun(filter, kind).indefinite(kind)
+    }
+    .noun(filter, Kind::Card(None))
 }
 
 /// What a target prompt names, as "a creature" or "an activated ability". `None` for any

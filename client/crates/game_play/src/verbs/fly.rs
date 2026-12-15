@@ -42,7 +42,7 @@ mod mill;
 mod separate;
 mod window;
 
-pub(crate) use separate::reseparate_retargeted;
+pub(crate) use separate::{reseparate_retargeted, separate_tray};
 use window::kept_in_window;
 pub(crate) use window::start_at;
 

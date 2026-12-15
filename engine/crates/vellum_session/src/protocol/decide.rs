@@ -1,9 +1,9 @@
 //! Building the open decision, its refusals and what passing leads to.
 
 use vellum_card::render::{
-    opponents_exiled_counter_card, render_card_filter, render_card_filter_with_x,
-    render_cast_choice, render_cost_permanents, render_divided_recipients,
-    render_optional_target_subject,
+    opponents_exiled_counter_card, render_card_filter, render_card_filter_plural,
+    render_card_filter_with_x, render_cast_choice, render_cost_permanents,
+    render_divided_recipients, render_optional_target_subject,
 };
 use vellum_card::{Behavior, Effect, Filter, Objects};
 use vellum_engine::card::{CostAction, Measure, Part, Players, Purpose, TargetKind};
@@ -539,11 +539,12 @@ fn resolved_filter_what<L: Layout>(
                 &words,
             )
         } else {
-            Some(render_card_filter_with_x(
-                filter,
-                &words,
-                Some(vellum_engine::UnsignedNumber::to_u8_saturating(e.x)),
-            ))
+            let x = Some(vellum_engine::UnsignedNumber::to_u8_saturating(e.x));
+            if d.prompt.purpose == Purpose::Look && d.prompt.most > 1 {
+                Some(render_card_filter_plural(filter, &words, x))
+            } else {
+                Some(render_card_filter_with_x(filter, &words, x))
+            }
         }
     })
 }

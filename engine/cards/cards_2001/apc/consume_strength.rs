@@ -34,12 +34,13 @@ pub mod scenarios {
             .hand(P0, &[Card::ConsumeStrength])
             .battlefield(P0, &[Card::Swamp, Card::Forest, Card::Forest])
             .permanents(P0, &[Permanent::new(Prop::Vanilla).tapped()])
-            .battlefield(P1, &[Prop::GreenCreature])
+            .battlefield(P1, &[Prop::GreenCreature, Prop::GreenWhiteCreature])
             .library(P0, &[Card::Swamp, Card::Swamp])
             .library(P1, &[Card::Swamp, Card::Swamp])
             .actions(&[
                 ME.casts(Card::ConsumeStrength),
                 ME.targets(Prop::Vanilla),
+                ME.targets(Prop::GreenCreature),
                 Resolve,
                 ME.pt(Prop::Vanilla, 4, 3),
                 THEM.controls(Prop::GreenCreature, 0),

@@ -71,9 +71,9 @@ fn is_crossing_segment(segment: &Segment) -> bool {
 
 /// Earlier crossing flights whose segments overlap this flight, pre-sampled at `SAMPLES` interior
 /// timestamps.
-struct PeerSamples {
+struct PeerSamples<Peers = Vec<Box2>> {
     times: [u64; SAMPLES],
-    boxes: [Vec<Box2>; SAMPLES],
+    boxes: [Peers; SAMPLES],
 }
 
 impl PeerSamples {
@@ -153,12 +153,15 @@ impl PeerSamples {
         }
         Some(Self { times, boxes })
     }
+}
 
+impl<Peers: AsRef<[Box2]>> PeerSamples<Peers> {
     /// Scores `segment` by `(covered_samples, total_cover)` against the sampled peer flights.
     fn score(&self, segment: &Segment, camera: &Camera) -> (usize, f32) {
         let mut covered = 0usize;
         let mut total = 0.0_f32;
         for (&t, peers) in self.times.iter().zip(self.boxes.iter()) {
+            let peers = peers.as_ref();
             if peers.is_empty() {
                 continue;
             }
@@ -238,7 +241,7 @@ fn better(a: (usize, f32), b: (usize, f32)) -> bool {
 fn separate_straight_spline_with(
     segment: Segment,
     spline: Spline,
-    peers: &PeerSamples,
+    peers: &PeerSamples<impl AsRef<[Box2]>>,
     camera: &Camera,
 ) -> Option<Shape> {
     let base_score = peers.score(&segment, camera);
@@ -446,6 +449,52 @@ pub(super) fn local_draw(
     best_shape
 }
 
+/// Cards chosen together can leave a fan one after another. The ordinary flight
+/// planner saw them in their library. After the tray hands them over, an earlier
+/// card can fly behind a neighbour still waiting in the fan. Try the same arcs
+/// used for crossing flights against each later departure. The handover runs
+/// during a frame, so sample one neighbour at a time without allocating.
+pub(crate) fn separate_tray(
+    tracks: &mut [Track],
+    records: &mut [SegmentRecord],
+    handed: &[usize],
+    camera: &Camera,
+) {
+    for &slot in handed {
+        let Some((index, &segment)) = tracks[slot]
+            .segments()
+            .iter()
+            .enumerate()
+            .find(|(_, segment)| segment.shifts())
+        else {
+            continue;
+        };
+        let Shape::Spline(spline) = segment.shape else {
+            continue;
+        };
+        if !spline.is_straight() || segment.duration == 0 {
+            continue;
+        }
+        for &other in handed {
+            let waiting = &tracks[other];
+            if other == slot || waiting.begun(segment.start) {
+                continue;
+            }
+            let times = std::array::from_fn(|i| {
+                segment.start + segment.duration * (i as u64 + 1) / (SAMPLES as u64 + 1)
+            });
+            let peers = PeerSamples {
+                times,
+                boxes: times.map(|t| [Box2::of(camera, &waiting.pose_at(t))]),
+            };
+            if let Some(shape) = separate_straight_spline_with(segment, spline, &peers, camera) {
+                replace_segment(tracks, records, slot, index, Segment { shape, ..segment });
+                break;
+            }
+        }
+    }
+}
+
 /// Re-checks any in-flight crossing segment of `slot` that `retarget` just redirected at `from`
 /// against earlier crossing tracks, updating both the track and `records` if the new destination
 /// puts it directly behind an earlier flight.
@@ -499,15 +548,25 @@ pub(crate) fn reseparate_retargeted(
         return;
     }
     for (index, new_segment) in updates {
-        let start = tracks[slot].segments()[index].start;
-        tracks[slot].segments_mut()[index] = new_segment;
-        for record in records.iter_mut() {
-            if record.slot == slot
-                && record.segment.start == start
-                && record.segment.step == new_segment.step
-            {
-                record.segment = new_segment;
-            }
+        replace_segment(tracks, records, slot, index, new_segment);
+    }
+}
+
+fn replace_segment(
+    tracks: &mut [Track],
+    records: &mut [SegmentRecord],
+    slot: usize,
+    index: usize,
+    new_segment: Segment,
+) {
+    let start = tracks[slot].segments()[index].start;
+    tracks[slot].segments_mut()[index] = new_segment;
+    for record in records.iter_mut() {
+        if record.slot == slot
+            && record.segment.start == start
+            && record.segment.step == new_segment.step
+        {
+            record.segment = new_segment;
         }
     }
 }

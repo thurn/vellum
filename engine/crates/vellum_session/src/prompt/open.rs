@@ -129,9 +129,13 @@ pub(crate) fn prompt_view<L: Layout>(
     word_hand_pick(&mut view, &holes);
     if matches!(
         d.prompt.purpose,
-        Purpose::Room | Purpose::Dungeon | Purpose::Learn | Purpose::CostChoice
+        Purpose::Room
+            | Purpose::Dungeon
+            | Purpose::Learn
+            | Purpose::CostChoice
+            | Purpose::RemoveCounterKind
     ) {
-        show_rooms(&mut view, t, obs, d);
+        show_choices(&mut view, t, obs, d);
     }
     if d.prompt.purpose == Purpose::Modes {
         show_modes(&mut view, t, obs, d, &holes);
@@ -182,12 +186,18 @@ fn show_modes<L: Layout>(
             Some(mana_text(t.def(card).face(obs.object(slot).face()).cost))
         })
         .flatten();
-    // "Choose one or both" and "Choose one or more" pick modes in one chooser, as spree does.
+    // With one legal mode, the player picks it directly (krskVfn2v5Q 16:53.0).
     let range = !modal.spree && modal.extra.is_none() && modal.choose.is_range();
+    let single = range && picks.is_empty() && d.len() == 1;
     if modal.tiered {
         (view.title, view.subtitle) = tiered_words();
     } else if modal.spree {
         (view.title, view.subtitle) = spree_words();
+    } else if single {
+        view.count = Some(1);
+        view.words.confirm = Msg::default();
+        view.title = Msg::prompt_modes_title(1);
+        view.subtitle = Msg::prompt_modes_single();
     } else if range {
         (view.title, view.subtitle) = range_words();
     } else {
@@ -200,7 +210,11 @@ fn show_modes<L: Layout>(
     view.body = ShapeBody::Mode {
         about: view.about.clone(),
         selection: Some(ModeSelection {
-            remaining: u8::try_from(d.prompt.most).unwrap_or(u8::MAX),
+            remaining: if single {
+                1
+            } else {
+                u8::try_from(d.prompt.most).unwrap_or(u8::MAX)
+            },
             repeat: modal.repeat,
             picked: indices
                 .clone()
@@ -218,7 +232,7 @@ fn show_modes<L: Layout>(
                 })
                 .collect(),
             spree,
-            range,
+            range: range && !single,
         }),
         displays: Vec::new(),
     };
@@ -226,8 +240,8 @@ fn show_modes<L: Layout>(
 
 /// A venture into a room that leads to more than one is chosen in the chooser a modal spell's
 /// modes use, one option for each room the venture marker may move to, each its name and text.
-/// The dungeon to venture into and learn's actions are chosen in the same chooser.
-fn show_rooms<L: Layout>(
+/// The same chooser lists dungeons, learn actions, alternative costs and counter kinds.
+fn show_choices<L: Layout>(
     view: &mut PromptView,
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -245,6 +259,9 @@ fn show_rooms<L: Layout>(
             // complete it, the length of each path from its topmost room to its bottommost.
             let label = if d.prompt.purpose == Purpose::Learn {
                 crate::prompt::wording::learn_option(number)
+            } else if d.prompt.purpose == Purpose::RemoveCounterKind {
+                let kind = crate::protocol::Counter::from_index(u64::from(number))?;
+                Msg::prompt_remove_counter_kind_option(kind.name())
             } else if d.prompt.purpose == Purpose::CostChoice {
                 Msg::prompt_cost_choice_option(crate::protocol::cost_choice_label(t, obs, number)?)
             } else if d.prompt.purpose == Purpose::Dungeon {

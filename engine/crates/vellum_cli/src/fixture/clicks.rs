@@ -15,7 +15,9 @@ use vellum_session::{DecisionId, GameUpdate, Status};
 
 /// One click, as a definition writes it.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum Written {
+pub(crate) enum Written {
+    /// A spec recording knows the object, even when two cards have the same name.
+    On(Subject),
     /// On a card, by its name: the one of that name the open prompt marks, or with none
     /// marked, the first the view shows.
     Card(String),
@@ -106,6 +108,7 @@ impl Written {
                 .ok_or_else(|| format!("the view shows no {name}"))
         };
         Ok(match self {
+            Written::On(on) => Click::On { on: *on },
             Written::Press(button) => Click::Button { button: *button },
             Written::Player(player) => Click::On {
                 on: Subject::Player { player: *player },
@@ -146,7 +149,7 @@ impl Written {
 /// stopped at, and adds what the session said to `messages`: each click's reply, and after
 /// one that answered, the views up to the human's next decision. `send` gives the session's
 /// reply to a click, and `next` its next view, or why there is none.
-pub(super) fn play(
+pub(crate) fn play(
     clicks: &[Written],
     send: &mut dyn FnMut(ClickRequest) -> Result<ClickReply, String>,
     stop: &GameUpdate,

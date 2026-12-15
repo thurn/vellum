@@ -73,8 +73,8 @@ pub(super) fn tiered_words() -> (Msg, Msg) {
     (Msg::prompt_tiered_title(), Msg::prompt_tiered_subtitle())
 }
 
-/// The heading and instruction over the modes of a spell that chooses "one or more" or "one or
-/// both", as Arena's over Farewell's (`E5Hzcz9AWLk 25:44.5`).
+/// The heading and instruction when several modes can be toggled (`E5Hzcz9AWLk` 25:44.5).
+/// With only one legal option the ordinary Choose One heading applies (`krskVfn2v5Q` 16:53.0).
 pub(super) fn range_words() -> (Msg, Msg) {
     (Msg::prompt_modes_range(), Msg::prompt_modes_single())
 }

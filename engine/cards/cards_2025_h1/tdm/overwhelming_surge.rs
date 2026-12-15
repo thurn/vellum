@@ -73,6 +73,9 @@ pub mod scenarios {
                 THEM.controls(CREATURE, 1),
                 THEM.controls(ARTIFACT, 0),
             ]),
+        BASE.titled("With no artifact, Overwhelming Surge can only damage the creature")
+            .battlefield(P1, &[CREATURE])
+            .actions(&[ME.casts(SPELL), Resolve, THEM.controls(CREATURE, 0)]),
         BASE.titled("With no creature, Overwhelming Surge destroys the artifact alone")
             .battlefield(P1, &[ARTIFACT])
             .actions(&[ME.casts(SPELL), Resolve, THEM.controls(ARTIFACT, 0)]),
