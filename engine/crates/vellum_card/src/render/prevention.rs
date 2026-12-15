@@ -24,6 +24,19 @@ impl Ctx {
                 self.this_word()
             )];
         }
+        if let Amount::Count(objects) = amount
+            && to == Recipients::Players(Players::DefendingPlayer)
+        {
+            let count = self.counted_objects(*objects).replacen(
+                "defending player controls",
+                "they control",
+                1,
+            );
+            return vec![format!(
+                "{} deals damage to defending player equal to the number of {count}",
+                self.this_word()
+            )];
+        }
         let damage = if let Amount::Count(objects) = amount {
             format!(
                 "damage equal to the number of {}",

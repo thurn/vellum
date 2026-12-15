@@ -5692,6 +5692,15 @@
       "untestable": "a joke, not a rule"
     }
   ],
+  "Generous Plunderer": [
+    {
+      "published_at": "2024-04-12",
+      "hash": "47ad80907eec",
+      "scenario": [
+        "Generous Plunderer reflexive trigger targeting an opponent commits a crime with Magda"
+      ]
+    }
+  ],
   "Ghor-Clan Wrecker": [
     {
       "published_at": "2019-01-25",

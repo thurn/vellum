@@ -259,6 +259,14 @@ impl Ctx {
                     ability.body(),
                     Behavior::Data(Effect::Sequence([Effect::MayPay { .. }, Effect::If { .. }]))
                 ))
+            // "Whenever this creature attacks, it deals damage to defending player equal to ..."
+            || (matches!(trigger.subject, Subject::This)
+                && matches!(trigger.event, TriggerEvent::Attacks)
+                && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })))
+            // "At the beginning of your draw step, if this artifact is tapped, it deals 1 damage
+            // to you."
+            || (matches!(ability.condition(), Some(Condition::Is(Objects::This, _)))
+                && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })))
             // "When this Spacecraft enters, it deals damage equal to ...", and "When this
             // creature dies, it deals damage equal to its power ...", where no intervening "if"
             // has called it "it" already.
