@@ -558,3 +558,48 @@ fn changing_failure_signatures_keep_one_stall_and_an_accountable_owner() {
     let next = incidents::current(&conn).unwrap().unwrap();
     assert_eq!(next.view.owner.as_deref(), Some(ticket_id.as_str()));
 }
+
+#[test]
+fn closed_incident_ticket_is_no_longer_named_as_active_owner() {
+    let clock = start();
+    let mut conn = hub();
+    let mut upkeep = Upkeep::new(None).unwrap();
+
+    let mut history = Vec::new();
+    for (commit, check) in [
+        ("bbbb", "unit:first"),
+        ("cccc", "unit:second"),
+        ("dddd", "unit:third"),
+    ] {
+        clock.advance(60.0);
+        history.push(commit);
+        pin(&mut conn, &history, clock.now());
+        block_with(&mut conn, commit, failed_check(check), clock.now());
+    }
+
+    let pass = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(pass.tickets_filed.len(), 1);
+    let ticket_id = pass.tickets_filed[0].clone();
+
+    // Close the incident ticket while a new candidate starts running.
+    clock.advance(60.0);
+    conn.execute(
+        "UPDATE tickets SET status = 'closed', closed_at = ?2 WHERE id = ?1",
+        rusqlite::params![ticket_id.as_str(), clock.now().to_string()],
+    )
+    .unwrap();
+    history.push("eeee");
+    pin(&mut conn, &history, clock.now());
+
+    // Live reads and upkeep must not name the closed ticket as the incident owner, while
+    // keeping `view.ticket` so upkeep does not re-escalate before `stalled_after_close`.
+    let current = incidents::current(&conn).unwrap().unwrap();
+    assert_eq!(current.view.owner, None);
+    assert_eq!(current.view.ticket.as_deref(), Some(ticket_id.as_str()));
+
+    let pass = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert!(pass.tickets_filed.is_empty());
+    let after = incidents::current(&conn).unwrap().unwrap();
+    assert_eq!(after.view.owner, None);
+    assert_eq!(after.view.ticket.as_deref(), Some(ticket_id.as_str()));
+}

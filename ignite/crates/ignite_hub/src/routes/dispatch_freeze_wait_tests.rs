@@ -717,3 +717,76 @@ fn a_failure_whose_fix_landed_after_the_failing_tip_parks_recovery() {
     recovery.beat(None);
     assert_eq!(recovery.park().0, 409);
 }
+
+#[test]
+fn freeze_recovery_ticket_owning_its_own_repaired_regression_stays_parked() {
+    // When the freeze recovery ticket lands a fix and takes ownership of the failing check,
+    // it stays open until `master` catches up. Releasing it with `--await-tip` must park
+    // while the old failed tip finishes and while the clean tip with its fix verifies, and
+    // must wake if a tip seen after the landing fails that check again.
+    let mut recovery = Recovery::new();
+    let reg_ticket = recovery.seed_failed_tip_with_off_regression();
+    checks::set_state(&recovery.conn, REGRESSION_CHECK, CheckState::On).unwrap();
+    recovery
+        .conn
+        .execute(
+            "UPDATE regressions SET ticket = ?1 WHERE check_name = ?2",
+            params![recovery.ticket.as_str(), REGRESSION_CHECK],
+        )
+        .unwrap();
+    recovery
+        .conn
+        .execute(
+            "UPDATE tickets SET status = 'closed', assignee = NULL WHERE id = ?1",
+            [reg_ticket.as_str()],
+        )
+        .unwrap();
+    recovery.clock.advance(600.0);
+    let landed_at = recovery.clock.now().to_string();
+    recovery
+        .conn
+        .execute(
+            "UPDATE tickets SET landed_at = ?2 WHERE id = ?1",
+            params![recovery.ticket.as_str(), landed_at],
+        )
+        .unwrap();
+
+    // Still on the older failed tip: the recovery ticket's landing after `seen` accounts for it.
+    recovery.beat(None);
+    let (status, reply) = recovery.park();
+    assert_eq!(status, 200, "{reply}");
+    recovery.assert_parked();
+
+    // Hub cuts the clean candidate containing the fix while the regression row is still open.
+    recovery.clock.advance(60.0);
+    let clean = "bbbbbbb";
+    let clean_tip = TipVerified {
+        commit: clean.parse().unwrap(),
+        machine: "m-1".parse().unwrap(),
+        state: TipState::Verifying,
+        regression_passes: None,
+        regression_absences: None,
+        regression_listed: None,
+        failure: None,
+        failed_descendant: None,
+    };
+    tips::verified(&recovery.conn, &clean_tip, recovery.clock.now()).unwrap();
+    let change = TipCandidateUpdate {
+        superseding: false,
+        expected: tips::candidate(&recovery.conn).unwrap(),
+        replacement: TipCandidate::exhausted(clean.parse().unwrap()),
+    };
+    assert!(tips::update_candidate(&mut recovery.conn, &change, recovery.clock.now()).unwrap());
+    recovery.beat(Some((clean, "T-2", recovery.clock.now())));
+    recovery.assert_parked();
+
+    // If the newer candidate seen after the landing still fails the check, recovery wakes.
+    let key = ResultKey {
+        check: REGRESSION_CHECK.parse().unwrap(),
+        hash: "bd".repeat(32).parse().unwrap(),
+        platform: None,
+    };
+    let observed = serde_json::from_value(json!({ "commit": clean, "checks": [key] })).unwrap();
+    tips::note_check_failures(&mut recovery.conn, &observed).unwrap();
+    recovery.assert_claimable();
+}

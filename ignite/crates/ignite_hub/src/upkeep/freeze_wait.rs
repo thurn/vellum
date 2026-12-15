@@ -86,7 +86,7 @@ pub(crate) fn release_recovery(
         let repair = if caught_up(conn, freeze.since, now)? {
             None
         } else {
-            match progress(conn, now)? {
+            match progress(conn, now, &freeze.ticket)? {
                 Some(Progress::Verifying) => None,
                 Some(Progress::Fallback(commit)) => {
                     fallback = Some(commit);
@@ -133,7 +133,7 @@ pub(crate) fn parked_recovery(conn: &Connection, now: Timestamp) -> Result<Optio
     {
         return Ok(None);
     }
-    let parked = match progress(conn, now)? {
+    let parked = match progress(conn, now, &freeze.ticket)? {
         Some(Progress::Verifying) => true,
         Some(Progress::Fallback(commit)) => waiting.fallback.as_ref() == Some(&commit),
         Some(Progress::Repairing(evidence)) => waiting
@@ -189,23 +189,26 @@ pub(crate) fn candidate_active_rounds(
     Ok(rounds)
 }
 
-fn progress(conn: &Connection, now: Timestamp) -> Result<Option<Progress>> {
+fn progress(
+    conn: &Connection,
+    now: Timestamp,
+    freeze_ticket: &TicketId,
+) -> Result<Option<Progress>> {
     let Some(tip) = tips::candidate(conn)? else {
         return Ok(None);
     };
     if let Some(descendant) = tip.failed_descendant() {
-        return fallback_progress(conn, &tip.commit, descendant, now);
+        return fallback_progress(conn, &tip.commit, descendant, now, freeze_ticket);
     }
     let Some((failures, seen)) = candidate_failures(conn, &tip.commit)? else {
         return Ok(None);
     };
-    let Some(waiting_on_repair) = failures_accounted_for(conn, &failures, seen, now)? else {
+    let Some(waiting_on_repair) =
+        failures_accounted_for(conn, &failures, seen, now, freeze_ticket)?
+    else {
         return Ok(None);
     };
-    if !regression_stalls::open_repairs(conn, now)?
-        .values()
-        .all(|status| status.owned && status.stall.is_none())
-    {
+    if !open_repairs_progressing(conn, now, freeze_ticket)? {
         return Ok(None);
     }
     if waiting_on_repair {
@@ -228,18 +231,33 @@ fn fallback_progress(
     commit: &Commit,
     descendant: &Commit,
     now: Timestamp,
+    freeze_ticket: &TicketId,
 ) -> Result<Option<Progress>> {
     let Some((failures, seen)) = candidate_failures(conn, descendant)? else {
         return Ok(None);
     };
-    if failures_accounted_for(conn, &failures, seen, now)?.is_none()
-        || !regression_stalls::open_repairs(conn, now)?
-            .values()
-            .all(|status| status.owned && status.stall.is_none())
+    if failures_accounted_for(conn, &failures, seen, now, freeze_ticket)?.is_none()
+        || !open_repairs_progressing(conn, now, freeze_ticket)?
     {
         return Ok(None);
     }
     Ok(candidate_has_active_round(conn, commit, now)?.then(|| Progress::Fallback(commit.clone())))
+}
+
+/// Every open regression ticket must be owned and progressing, except the freeze recovery
+/// ticket itself once it has landed a fix: landing under the freeze recovery ticket keeps that
+/// ticket open until `master` catches up, and `failures_accounted_for` already wakes it if the
+/// selected tip still has a failure from at or after its landing.
+fn open_repairs_progressing(
+    conn: &Connection,
+    now: Timestamp,
+    freeze_ticket: &TicketId,
+) -> Result<bool> {
+    let freeze_landed = ticket_landed_at(conn, freeze_ticket.as_str())?.is_some();
+    Ok(regression_stalls::open_repairs(conn, now)?
+        .into_iter()
+        .filter(|(id, _)| !(freeze_landed && id == freeze_ticket.as_str()))
+        .all(|(_, status)| status.owned && status.stall.is_none()))
 }
 
 /// A tip's state, failure, observed failures, whether a platform wait names it, and when the
@@ -311,18 +329,22 @@ fn recorded_failures(
 }
 
 /// Each required failure needs a progressing regression owner, or a regression ticket that
-/// closed with a landing after the candidate was `seen`: that fix is in a newer tip, which
-/// tip verification selects next. Report whether any such check is still enabled, which means
-/// the candidate needs a repair before it can verify.
+/// closed with a landing after the candidate was `seen`, or the freeze recovery ticket itself
+/// having landed a fix after `seen`: that fix is in a newer tip, which tip verification selects
+/// next. Report whether any such check is still enabled, which means the candidate needs a
+/// repair before it can verify.
 fn failures_accounted_for(
     conn: &Connection,
     failures: &[ResultKey],
     seen: Timestamp,
     now: Timestamp,
+    freeze_ticket: &TicketId,
 ) -> Result<Option<bool>> {
     if failures.is_empty() {
         return Ok(Some(false));
     }
+    let freeze_repaired =
+        ticket_landed_at(conn, freeze_ticket.as_str())?.is_some_and(|at| at > seen);
     let settings = fleet_settings::settings(conn)?;
     let deferred = fleet_settings::unavailable_platforms(conn, &settings, now)?;
     let mut check_state = conn.prepare_cached("SELECT state FROM checks WHERE name = ?1")?;
@@ -353,6 +375,7 @@ fn failures_accounted_for(
             )
             .optional()?;
         match ticket {
+            Some(ticket) if freeze_repaired && ticket == freeze_ticket.as_str() => {}
             Some(ticket) => {
                 repair_tickets.insert(ticket);
             }
@@ -371,4 +394,22 @@ fn failures_accounted_for(
 /// Whether `key`'s regression ticket closed with a landing after the failing tip was `seen`.
 fn regression_repaired(conn: &Connection, key: &ResultKey, seen: Timestamp) -> Result<bool> {
     Ok(regressions::repaired_after(conn, key.check.as_str(), seen)?.is_some())
+}
+
+fn ticket_landed_at(conn: &Connection, ticket: &str) -> Result<Option<Timestamp>> {
+    let landed_at: Option<Option<String>> = conn
+        .query_row(
+            "SELECT landed_at FROM tickets WHERE id = ?1",
+            [ticket],
+            |row| row.get(0),
+        )
+        .optional()?;
+    landed_at
+        .flatten()
+        .map(|raw| {
+            Timestamp::parse(&raw).map_err(|error| {
+                StoreError::Invalid(format!("ticket {ticket} landed_at {raw:?}: {error}"))
+            })
+        })
+        .transpose()
 }

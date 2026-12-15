@@ -131,11 +131,23 @@ impl Incident {
             &mut self.pending_missing,
             &mut self.pending_omitted,
         );
+        let open_ticket = match &v.ticket {
+            Some(id)
+                if conn.query_row(
+                    "SELECT EXISTS (SELECT 1 FROM tickets WHERE id = ?1 AND status != 'closed')",
+                    [id.as_str()],
+                    |row| row.get::<_, bool>(0),
+                )? =>
+            {
+                Some(id.clone())
+            }
+            _ => None,
+        };
         v.owner = v
             .obstacles
             .iter()
             .find_map(|block| block.repair.clone())
-            .or_else(|| v.ticket.clone());
+            .or(open_ticket);
         Ok(())
     }
 
