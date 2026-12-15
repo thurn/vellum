@@ -5,6 +5,7 @@
 
 use std::fs::OpenOptions;
 use std::io::{self, Read, Write};
+use std::net::Shutdown;
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::{Path, PathBuf};
@@ -38,6 +39,7 @@ use windows_sys::Win32::System::Threading::{
 pub(super) trait Connection: Read + Write + Send {
     fn set_read_timeout(&self, timeout: Option<Duration>) -> io::Result<()>;
     fn set_write_timeout(&self, timeout: Option<Duration>) -> io::Result<()>;
+    fn shutdown(&self, how: Shutdown) -> io::Result<()>;
 }
 
 impl Connection for Socket {
@@ -47,6 +49,10 @@ impl Connection for Socket {
 
     fn set_write_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
         Socket::set_write_timeout(self, timeout)
+    }
+
+    fn shutdown(&self, how: Shutdown) -> io::Result<()> {
+        Socket::shutdown(self, how)
     }
 }
 
@@ -94,6 +100,10 @@ impl Connection for NamedPipe {
         self.write_timeout_ms
             .store(encode_timeout(timeout), Ordering::Relaxed);
         Ok(())
+    }
+
+    fn shutdown(&self, _how: Shutdown) -> io::Result<()> {
+        Err(io::ErrorKind::Unsupported.into())
     }
 }
 

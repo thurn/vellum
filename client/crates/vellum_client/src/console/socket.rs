@@ -20,6 +20,7 @@ mod windows;
 
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read, Write};
+use std::net::Shutdown;
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 #[cfg(unix)]
@@ -457,9 +458,8 @@ fn respond(mut stream: Stream, answer: &Answer) {
     let _ = stream.write_all(text.as_bytes());
 }
 
-/// Writes `answer`, signals EOF on the write half, and drains unread request bytes up to
-/// `max_drain` within `drain_timeout` so Unix peers read the error reply instead of seeing
-/// `ECONNRESET` from closing a socket with unread data in its receive buffer.
+/// Writes `answer`. For Unix sockets, half-closes the write side and drains unread request bytes
+/// so closing with pending input does not reset the connection before the peer reads the reply.
 fn respond_and_drain(
     mut stream: Stream,
     answer: &Answer,
@@ -471,19 +471,16 @@ fn respond_and_drain(
         Err(why) => format!("error\n{why}"),
     };
     let _ = stream.write_all(text.as_bytes());
-    #[cfg(unix)]
-    {
-        let _ = stream.shutdown(std::net::Shutdown::Write);
-        let _ = stream.set_read_timeout(Some(drain_timeout));
-        let mut sink = [0_u8; 4096];
-        let mut drained = 0usize;
-        while drained < max_drain {
-            match stream.read(&mut sink) {
-                Ok(0) | Err(_) => break,
-                Ok(n) => drained += n,
-            }
+    if stream.shutdown(Shutdown::Write).is_err() {
+        return;
+    }
+    let _ = stream.set_read_timeout(Some(drain_timeout));
+    let mut sink = [0_u8; 4096];
+    let mut drained = 0usize;
+    while drained < max_drain {
+        match stream.read(&mut sink) {
+            Ok(0) | Err(_) => break,
+            Ok(n) => drained += n,
         }
     }
-    #[cfg(not(unix))]
-    let _ = (drain_timeout, max_drain);
 }

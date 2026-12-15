@@ -134,11 +134,14 @@ fn a_report_saved_from_a_replay_holds_the_picture_the_tree_and_the_logs() {
 
 #[test]
 fn a_windowless_report_retries_and_keeps_its_worker_receipt_off_screen_with_collection_off() {
-    if !super::close::isolated(
+    if super::close::isolated(
         "bugs::a_windowless_report_retries_and_keeps_its_worker_receipt_off_screen_with_collection_off",
     ) {
-        return;
+        check_windowless_report_retry();
     }
+}
+
+fn check_windowless_report_retry() {
     const DESCRIPTION: &str = "The start screen stopped responding";
     let temp = tempfile::tempdir().expect("an isolated desktop profile");
     let dirs = vellum_shell::Dirs {
