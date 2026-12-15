@@ -1324,8 +1324,8 @@ cruel-edict/generated-2-cast-from-hand
 cruel-edict/generated-3-cast-from-hand-with-filter-partners
 cruel-edict/generated-4-cast-from-hand-with-filter-partners
 crush-of-tentacles/cast-first-in-the-turn-it-has-no-surge-offer-and-makes-no-octopus
+crush-of-tentacles/cast-first-in-the-turn-it-has-no-surge-offer-and-makes-no-octopus-ways-0
 crush-of-tentacles/cast-for-its-mana-cost-after-lightning-bolt-it-makes-no-octopus
-crush-of-tentacles/cast-for-its-mana-cost-after-lightning-bolt-it-makes-no-octopus-ways-2
 crush-of-tentacles/cast-for-its-surge-cost-after-lightning-bolt-it-makes-an-88-octopus
 crypt-feaster/seven-cards-in-the-graveyard-make-the-attacking-feaster-54
 crypt-feaster/six-cards-in-the-graveyard-leave-the-attacking-feaster-34
