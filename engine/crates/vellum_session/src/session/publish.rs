@@ -107,7 +107,9 @@ pub(super) fn publish_view(
     if shared.status.inspect_enabled() {
         recent_events.push_batch(game.events());
         let snap = game.inspect_snapshot(recent_events.snapshot(), None);
-        shared.status.publish_inspect(Arc::new(snap));
+        shared
+            .status
+            .publish_inspect(game.session(), Arc::new(snap));
     }
     // A pending concession closes the current decision.
     if reopen && open.is_some() && !shared.conceded.load(Ordering::Relaxed) {

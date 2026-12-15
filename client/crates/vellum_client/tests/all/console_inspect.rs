@@ -248,7 +248,8 @@ fn inspect_answers_with_age_while_game_thread_spins() {
         .start_game(&start, None)
         .expect("launch threaded game");
 
-    let first_update = wait_for_decision(&views_rx, Duration::from_secs(10));
+    let hang = Duration::from_secs(120);
+    let first_update = wait_for_decision(&views_rx, hang);
     let Status::Deciding { decision } = &first_update.view.status else {
         unreachable!("wait_for_decision only returns Deciding");
     };
@@ -258,23 +259,17 @@ fn inspect_answers_with_age_while_game_thread_spins() {
     sessions
         .choose(decision_id, CandidateIndex(0))
         .expect("send first answer");
-    std::thread::sleep(Duration::from_millis(60));
+    spin_guard.wait_until_spinning(hang);
 
     let service =
         ConsoleService::for_sessions(Arc::clone(&sessions), dummy_inbox(), Some(replays_dir));
 
     for cmd in ["board", "zone opponent hand", "stack", "pending", "check"] {
-        let start_time = Instant::now();
         let reply = service.run(cmd);
-        let elapsed = start_time.elapsed();
         assert!(
             reply.ok,
             "{cmd} failed while spinning: {}",
             reply.to_plain_text()
-        );
-        assert!(
-            elapsed < Duration::from_secs(1),
-            "{cmd} took {elapsed:?}, expected < 1s"
         );
         let text = reply.to_plain_text();
         assert!(

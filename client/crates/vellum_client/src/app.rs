@@ -658,6 +658,8 @@ impl Feed for AppFeed {
     }
 
     fn shutdown_workers(&mut self) {
+        // Release any console command waiting for a frame before joining the workers.
+        self.pending_console_ops.clear();
         #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
         drop(self.console_socket.take());
         if let Some(console) = self.console.take() {

@@ -280,6 +280,7 @@ impl GameSession {
         } else {
             let (commands, received) = channel();
             let faults = fault::Armed::take();
+            let detached = Arc::clone(&detached);
             thread = Some(spawn_named(THREAD, move || {
                 let play = Play {
                     game,
@@ -294,6 +295,8 @@ impl GameSession {
                     faults.arm_here();
                     run(play, first, &received)
                 }));
+                // Disconnect queued replies before panic recovery locks the current session.
+                drop(received);
                 let end = match played {
                     Ok(end) => {
                         status_for_thread.on_end(session, ThreadState::Stopped);
@@ -307,7 +310,9 @@ impl GameSession {
                             "the game stopped: its thread panicked",
                             json!({ "session": session.0, "panic": msg }),
                         );
-                        stopped(session);
+                        if !detached.load(Ordering::Relaxed) {
+                            stopped(session);
+                        }
                         "panicked"
                     }
                 };
@@ -440,18 +445,18 @@ impl GameSession {
         self.send(Command::Choose(answer))
     }
 
-    /// Takes a click on the prompt of the human's open decision ([`Game::click`]) and returns
-    /// the prompt's state after it. A click that answers closes the decision, and the next
-    /// view arrives through `emit`.
-    pub(crate) fn click(&self, request: ClickRequest) -> Result<ClickReply, SessionError> {
+    /// Checks and sends the click while the caller still holds the current session lock.
+    pub(crate) fn send_click(
+        &self,
+        request: ClickRequest,
+        reply: Sender<Result<ClickReply, SessionError>>,
+    ) -> Result<(), SessionError> {
         self.open
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .ok_or(SessionError::NotDeciding)?
             .answer(request.decision, crate::CandidateIndex(0))?;
-        let (reply, received) = channel();
-        self.send(Command::Click(request, reply))?;
-        received.recv().map_err(|_| SessionError::Ended)?
+        self.send(Command::Click(request, reply))
     }
 
     /// Takes back the cast the human's open decision `id` is part of ([`Game::cancel`]). The
@@ -581,41 +586,44 @@ fn run<E: FnMut(PlayerView)>(
     first: Option<PlayerView>,
     commands: &Receiver<Command>,
 ) -> &'static str {
+    let session = play.game.session();
     if let Some(end) = play.begin(first) {
         return end;
     }
     loop {
-        play.shared.status.set_state(ThreadState::WaitingForHuman);
+        play.shared
+            .status
+            .set_state(session, ThreadState::WaitingForHuman);
         let Ok(command) = commands.recv() else {
             return "closed";
         };
         match command {
             Command::Pause { ack, resume } => {
-                play.shared.status.set_state(ThreadState::Paused);
+                play.shared.status.set_state(session, ThreadState::Paused);
                 if play.shared.status.inspect_enabled() {
                     let snap = play
                         .game
                         .inspect_snapshot(play.recent_events.snapshot(), None);
-                    play.shared.status.publish_inspect(Arc::new(snap));
+                    play.shared.status.publish_inspect(session, Arc::new(snap));
                 }
-                play.shared.status.note_answer();
+                play.shared.status.note_answer(session);
                 let _ = ack.send(());
                 let _ = resume.recv();
             }
             Command::WithGame(f) => {
-                play.shared.status.set_state(ThreadState::Paused);
+                play.shared.status.set_state(session, ThreadState::Paused);
                 f(&mut play.game);
-                play.shared.status.note_answer();
+                play.shared.status.note_answer(session);
             }
             Command::Edit(f) => {
-                play.shared.status.set_state(ThreadState::Paused);
+                play.shared.status.set_state(session, ThreadState::Paused);
                 if let Some(view) = f(&mut play.game) {
                     play.publish(view, true);
                 }
-                play.shared.status.note_answer();
+                play.shared.status.note_answer(session);
             }
             other => {
-                play.shared.status.set_state(ThreadState::Playing);
+                play.shared.status.set_state(session, ThreadState::Playing);
                 if let Some(end) = play.command(other) {
                     return end;
                 }

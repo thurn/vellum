@@ -1,29 +1,19 @@
-//! Lock-free status snapshot of [`super::Sessions`] for the debug console.
+//! Status of [`super::Sessions`] for the debug console.
 //!
-//! `status` must answer even while the game thread is spinning or searching, so it never takes
-//! `Sessions::current` or any lock held during play. Thread state, last-answer timestamp and
-//! leaked-thread count live in atomics; metadata updated only between decisions lives in a
-//! small `Mutex<Snapshot>` that is locked only long enough to copy a few fields.
+//! A game thread can outlive the game the console abandoned. Check its session and update
+//! the snapshot under the same lock so a new game cannot start between the two. The game
+//! never holds this lock while playing, searching or building an inspection snapshot.
 
 use std::fmt;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering};
-use std::sync::{Arc, LazyLock, Mutex, PoisonError};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use super::inspect::InspectSnapshot;
 use crate::protocol::{DecisionId, Kind, SessionId};
 
-/// Monotonic origin for atomic timestamps in [`StatusTracker`].
-static ORIGIN: LazyLock<Instant> = LazyLock::new(Instant::now);
-
-fn now_ms_plus_one() -> u64 {
-    let ms = u64::try_from(ORIGIN.elapsed().as_millis()).unwrap_or(u64::MAX - 1);
-    ms.saturating_add(1)
-}
-
-/// The state of the session's game thread, stored in an atomic so it can be read without
-/// waiting on any lock.
+/// What the session's game thread is doing.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(u8)]
 pub enum ThreadState {
@@ -47,19 +37,6 @@ pub enum ThreadState {
 }
 
 impl ThreadState {
-    fn from_u8(v: u8) -> Self {
-        match v {
-            1 => Self::Playing,
-            2 => Self::Thinking,
-            3 => Self::WaitingForHuman,
-            4 => Self::Paused,
-            5 => Self::Stopped,
-            6 => Self::Panicked,
-            7 => Self::Inline,
-            _ => Self::Idle,
-        }
-    }
-
     /// Short lowercase label for console output.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
@@ -122,60 +99,52 @@ struct Snapshot {
     decisions: usize,
     open_decision: Option<OpenDecisionSummary>,
     last_panic: Option<String>,
+    thread_state: ThreadState,
+    last_answer: Option<Instant>,
+    inspect: Option<Arc<InspectSnapshot>>,
 }
 
-/// Shared tracker owned by [`super::Sessions`] and updated by the game thread between
-/// decisions.
+#[derive(Default)]
 pub(crate) struct StatusTracker {
-    thread_state: AtomicU8,
-    /// `0` means no answer/view yet; otherwise `elapsed_ms_since_origin + 1`.
-    last_answer_ms: AtomicU64,
     leaked_threads: AtomicU32,
     inspect_enabled: AtomicBool,
     snapshot: Mutex<Snapshot>,
-    inspect: Mutex<Option<Arc<InspectSnapshot>>>,
-}
-
-impl Default for StatusTracker {
-    fn default() -> Self {
-        Self {
-            thread_state: AtomicU8::new(ThreadState::Idle as u8),
-            last_answer_ms: AtomicU64::new(0),
-            leaked_threads: AtomicU32::new(0),
-            inspect_enabled: AtomicBool::new(false),
-            snapshot: Mutex::new(Snapshot::default()),
-            inspect: Mutex::new(None),
-        }
-    }
 }
 
 impl StatusTracker {
+    fn lock(&self) -> MutexGuard<'_, Snapshot> {
+        self.snapshot.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn update(&self, session: SessionId, change: impl FnOnce(&mut Snapshot)) {
+        let mut snap = self.lock();
+        if snap.session == Some(session) {
+            change(&mut snap);
+        }
+    }
+
     pub(crate) fn enable_inspect(&self) {
         self.inspect_enabled.store(true, Ordering::Relaxed);
     }
 
-    #[inline]
     pub(crate) fn inspect_enabled(&self) -> bool {
         self.inspect_enabled.load(Ordering::Relaxed)
     }
 
-    pub(crate) fn publish_inspect(&self, snap: Arc<InspectSnapshot>) {
-        *self.inspect.lock().unwrap_or_else(PoisonError::into_inner) = Some(snap);
+    pub(crate) fn publish_inspect(&self, session: SessionId, inspect: Arc<InspectSnapshot>) {
+        self.update(session, |snap| snap.inspect = Some(inspect));
     }
 
     pub(crate) fn inspect_snapshot(&self) -> Option<Arc<InspectSnapshot>> {
-        self.inspect
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
-    }
-    pub(crate) fn set_state(&self, state: ThreadState) {
-        self.thread_state.store(state as u8, Ordering::Relaxed);
+        self.lock().inspect.clone()
     }
 
-    pub(crate) fn note_answer(&self) {
-        self.last_answer_ms
-            .store(now_ms_plus_one(), Ordering::Relaxed);
+    pub(crate) fn set_state(&self, session: SessionId, state: ThreadState) {
+        self.update(session, |snap| snap.thread_state = state);
+    }
+
+    pub(crate) fn note_answer(&self, session: SessionId) {
+        self.update(session, |snap| snap.last_answer = Some(Instant::now()));
     }
 
     pub(crate) fn note_leaked(&self) -> u32 {
@@ -183,21 +152,19 @@ impl StatusTracker {
     }
 
     pub(crate) fn on_start(&self, session: SessionId, replay: Option<PathBuf>, inline: bool) {
-        {
-            let mut snap = self.snapshot.lock().unwrap_or_else(PoisonError::into_inner);
-            snap.session = Some(session);
-            snap.replay = replay;
-            snap.turn = None;
-            snap.decisions = 0;
-            snap.open_decision = None;
-        }
-        *self.inspect.lock().unwrap_or_else(PoisonError::into_inner) = None;
-        self.note_answer();
-        self.set_state(if inline {
-            ThreadState::Inline
-        } else {
-            ThreadState::Playing
-        });
+        let mut snap = self.lock();
+        *snap = Snapshot {
+            session: Some(session),
+            replay,
+            last_panic: snap.last_panic.take(),
+            last_answer: Some(Instant::now()),
+            thread_state: if inline {
+                ThreadState::Inline
+            } else {
+                ThreadState::Playing
+            },
+            ..Snapshot::default()
+        };
     }
 
     pub(crate) fn on_view(
@@ -208,74 +175,54 @@ impl StatusTracker {
         open_decision: Option<OpenDecisionSummary>,
         state: ThreadState,
     ) {
-        {
-            let mut snap = self.snapshot.lock().unwrap_or_else(PoisonError::into_inner);
-            if snap.session == Some(session) {
-                snap.turn = Some(turn);
-                snap.decisions = decisions;
-                snap.open_decision = open_decision;
-            }
-        }
-        self.note_answer();
-        self.set_state(state);
+        self.update(session, |snap| {
+            snap.turn = Some(turn);
+            snap.decisions = decisions;
+            snap.open_decision = open_decision;
+            snap.last_answer = Some(Instant::now());
+            snap.thread_state = state;
+        });
     }
 
     pub(crate) fn on_panic(&self, session: SessionId, message: String) {
-        {
-            let mut snap = self.snapshot.lock().unwrap_or_else(PoisonError::into_inner);
+        self.update(session, |snap| {
             snap.last_panic = Some(message);
-            if snap.session == Some(session) {
-                snap.session = None;
-                snap.open_decision = None;
-            }
-        }
-        *self.inspect.lock().unwrap_or_else(PoisonError::into_inner) = None;
-        self.note_answer();
-        self.set_state(ThreadState::Panicked);
+            snap.session = None;
+            snap.open_decision = None;
+            snap.inspect = None;
+            snap.last_answer = Some(Instant::now());
+            snap.thread_state = ThreadState::Panicked;
+        });
     }
 
     pub(crate) fn on_end(&self, session: SessionId, state: ThreadState) {
-        let mut snap = self.snapshot.lock().unwrap_or_else(PoisonError::into_inner);
-        if snap.session == Some(session) {
+        self.update(session, |snap| {
             snap.open_decision = None;
-            drop(snap);
-            self.set_state(state);
-        }
+            snap.thread_state = state;
+        });
     }
 
     pub(crate) fn on_abandon(&self, session: SessionId) {
-        {
-            let mut snap = self.snapshot.lock().unwrap_or_else(PoisonError::into_inner);
-            if snap.session == Some(session) {
-                snap.session = None;
-                snap.open_decision = None;
-            }
-        }
-        *self.inspect.lock().unwrap_or_else(PoisonError::into_inner) = None;
-        self.set_state(ThreadState::Idle);
+        self.update(session, |snap| {
+            snap.session = None;
+            snap.open_decision = None;
+            snap.inspect = None;
+            snap.thread_state = ThreadState::Idle;
+        });
     }
 
     pub(crate) fn snapshot(&self) -> SessionStatus {
-        let thread_state = ThreadState::from_u8(self.thread_state.load(Ordering::Relaxed));
-        let last_ms = self.last_answer_ms.load(Ordering::Relaxed);
-        let last_answer_age = if last_ms == 0 {
-            None
-        } else {
-            let now = now_ms_plus_one();
-            Some(Duration::from_millis(now.saturating_sub(last_ms)))
-        };
-        let leaked_threads = self.leaked_threads.load(Ordering::Relaxed);
-        let snap = self.snapshot.lock().unwrap_or_else(PoisonError::into_inner);
+        let snap = self.lock();
         SessionStatus {
             session: snap.session,
             replay: snap.replay.clone(),
             turn: snap.turn,
             decisions: snap.decisions,
             open_decision: snap.open_decision,
-            thread_state,
-            last_answer_age,
+            thread_state: snap.thread_state,
+            last_answer_age: snap.last_answer.map(|when| when.elapsed()),
             last_panic: snap.last_panic.clone(),
-            leaked_threads,
+            leaked_threads: self.leaked_threads.load(Ordering::Relaxed),
         }
     }
 }

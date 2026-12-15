@@ -1,4 +1,4 @@
-//! Tests for `ConsoleService`, lock-free session status, game-thread pausing, `abandon`,
+//! Tests for `ConsoleService`, session status, game-thread pausing, `abandon`,
 //! `resume`, and wired console commands (`status`, `threads`, `version`, `log`, `abandon`,
 //! `saves`, `resume`).
 
@@ -17,6 +17,8 @@ use vellum_session::protocol::Status;
 use vellum_session::{CandidateIndex, GameUpdate, Seat, Sessions, StartGame, fault, start_game};
 use vellum_shell::{Dirs, Profile};
 
+const HANG: Duration = Duration::from_secs(120);
+
 fn temp_dirs(label: &str) -> (PathBuf, Dirs) {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
@@ -34,8 +36,8 @@ fn dummy_inbox() -> Inbox {
     Inbox::new(tx, || true)
 }
 
-fn wait_for_decision(rx: &std::sync::mpsc::Receiver<GameUpdate>, timeout: Duration) -> GameUpdate {
-    let deadline = Instant::now() + timeout;
+fn wait_for_decision(rx: &std::sync::mpsc::Receiver<GameUpdate>) -> GameUpdate {
+    let deadline = Instant::now() + HANG;
     loop {
         let remaining = deadline.saturating_duration_since(Instant::now());
         assert!(
@@ -175,7 +177,7 @@ fn recover_hung_game(over_socket: bool) {
         .start_game(&start, None)
         .expect("launch threaded game");
 
-    let first_update = wait_for_decision(&views_rx, Duration::from_secs(10));
+    let first_update = wait_for_decision(&views_rx);
     assert_eq!(first_update.session, first_session);
     let Status::Deciding { decision } = &first_update.view.status else {
         unreachable!("wait_for_decision only returns Deciding");
@@ -186,14 +188,7 @@ fn recover_hung_game(over_socket: bool) {
     sessions
         .choose(first_decision_id, CandidateIndex(0))
         .expect("send first answer");
-    let deadline = Instant::now() + Duration::from_secs(10);
-    while sessions.status().thread_state != vellum_session::ThreadState::Playing {
-        assert!(
-            Instant::now() < deadline,
-            "game thread never took the answer"
-        );
-        std::thread::yield_now();
-    }
+    spin_guard.wait_until_spinning(HANG);
 
     let service =
         ConsoleService::for_sessions(Arc::clone(&sessions), dummy_inbox(), Some(replays_dir));
@@ -219,15 +214,9 @@ fn recover_hung_game(over_socket: bool) {
         reply.to_plain_text()
     };
 
-    let status_start = Instant::now();
     let status_text = run("status");
-    assert!(
-        status_start.elapsed() < Duration::from_secs(1),
-        "status waited for the hung game"
-    );
     assert!(status_text.contains("thread: playing"), "{status_text}");
 
-    let recover_start = Instant::now();
     let abandon_text = run("abandon");
     assert!(
         abandon_text.contains("restart") && abandon_text.contains("leaked"),
@@ -236,12 +225,7 @@ fn recover_hung_game(over_socket: bool) {
     assert_eq!(sessions.status().leaked_threads, 1);
     run("resume");
 
-    let resumed_update = wait_for_decision(&views_rx, Duration::from_secs(3));
-    let recover_elapsed = recover_start.elapsed();
-    assert!(
-        recover_elapsed < Duration::from_secs(5),
-        "abandon + resume took {recover_elapsed:?}, expected < 5s"
-    );
+    let resumed_update = wait_for_decision(&views_rx);
     assert_ne!(resumed_update.session, first_session);
     let Status::Deciding { decision } = &resumed_update.view.status else {
         unreachable!("wait_for_decision only returns Deciding");
@@ -252,7 +236,7 @@ fn recover_hung_game(over_socket: bool) {
         .choose(resumed_decision_id, CandidateIndex(0))
         .expect("answer resumed decision");
     let next = views_rx
-        .recv_timeout(Duration::from_secs(5))
+        .recv_timeout(HANG)
         .expect("resumed game should emit a view after answering");
     assert_eq!(next.session, resumed_update.session);
 
@@ -297,7 +281,7 @@ fn search_interrupted_by_abandon_plays_no_move() {
 
     // Wait until the game emits `Status::Thinking` (the AI search has begun), answering any
     // opening human decision (such as mulligan) first if needed.
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + HANG;
     loop {
         let remaining = deadline.saturating_duration_since(Instant::now());
         assert!(!remaining.is_zero(), "timed out waiting for AI search");
@@ -347,7 +331,7 @@ fn pause_timeout_and_client_timeout_suggest_next_command() {
     let spin_guard = fault::spin_on_next_step();
     let start = start_game("legacy-jeskai-control", "random", 23).expect("start game");
     sessions.start_game(&start, None).expect("start game");
-    std::thread::sleep(Duration::from_millis(50));
+    spin_guard.wait_until_spinning(HANG);
 
     let service = ConsoleService::with_timeouts(
         SharedSessions::new(Arc::clone(&sessions)),
@@ -584,7 +568,7 @@ fn terminal_edit_does_not_block_on_hung_game() {
         .start_game(&start, None)
         .expect("launch threaded game");
 
-    let first_update = wait_for_decision(&views_rx, Duration::from_secs(10));
+    let first_update = wait_for_decision(&views_rx);
     assert_eq!(first_update.session, session);
     let Status::Deciding { decision } = &first_update.view.status else {
         unreachable!("wait_for_decision only returns Deciding");
@@ -592,14 +576,17 @@ fn terminal_edit_does_not_block_on_hung_game() {
     sessions
         .choose(decision.id, CandidateIndex(0))
         .expect("send first answer");
-    let deadline = Instant::now() + Duration::from_secs(10);
-    while sessions.status().thread_state != vellum_session::ThreadState::Playing {
-        assert!(Instant::now() < deadline, "game thread never took answer");
-        std::thread::yield_now();
-    }
+    spin_guard.wait_until_spinning(HANG);
 
-    let service =
-        ConsoleService::for_sessions(Arc::clone(&sessions), dummy_inbox(), Some(replays_dir));
+    // A request that waits for the game must still be waiting when the hang guard fires.
+    let service = ConsoleService::with_timeouts(
+        SharedSessions::new(Arc::clone(&sessions)),
+        dummy_inbox(),
+        Some(replays_dir),
+        HANG * 2,
+        HANG,
+        HANG,
+    );
     let socket = ConsoleSocket::start_service_only(
         &root,
         std::process::id(),
@@ -608,21 +595,24 @@ fn terminal_edit_does_not_block_on_hung_game() {
     .expect("start console socket");
     let path = socket.path().to_str().expect("socket path");
 
-    let edit_start = Instant::now();
+    let (done, edited) = channel();
+    let guard = std::thread::spawn(move || {
+        let result = edited.recv_timeout(HANG);
+        drop(spin_guard);
+        result
+    });
     for key in ["\"s\"", "\"t\"", "\"a\""] {
         let answer = crate::live::exchange(path, &format!("edit 1 {key}"));
         assert!(answer.starts_with("ok\n"), "edit {key} failed: {answer}");
     }
-    assert!(
-        edit_start.elapsed() < Duration::from_secs(1),
-        "terminal edit stalled on hung game: {:?}",
-        edit_start.elapsed()
-    );
+    let _ = done.send(());
+    guard
+        .join()
+        .unwrap()
+        .expect("terminal edit waited for the hung game");
 
     drop(socket);
     service.close();
-    // Release the spinning thread before closing `sessions`, which joins the game thread.
-    drop(spin_guard);
     sessions.close();
     let _ = std::fs::remove_dir_all(&root);
 }

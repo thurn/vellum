@@ -133,11 +133,17 @@ pub fn is_backup_generation(path: &Path) -> bool {
 /// Removes any rolling backup generations (`.1.json`, `.2.json`) for the primary save at `base`
 /// and fsyncs the folder on Unix. Missing generations are ignored.
 pub(crate) fn clear_backup_generations(base: &Path) -> io::Result<()> {
+    #[cfg(unix)]
     let mut removed = false;
     for generation in 1..GENERATIONS {
         let backup = generation_path(base, generation);
         match std::fs::remove_file(&backup) {
-            Ok(()) => removed = true,
+            Ok(()) => {
+                #[cfg(unix)]
+                {
+                    removed = true;
+                }
+            }
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             Err(error) => return Err(error),
         }

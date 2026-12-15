@@ -1,4 +1,4 @@
-//! Console control over a running game session: lock-free [`Sessions::status`], pausing the
+//! Console control over a running game session: [`Sessions::status`], pausing the
 //! game thread ([`Sessions::pause`], [`Sessions::with_paused_game`]), and abandoning a hung or
 //! searching game ([`Sessions::abandon`]).
 
@@ -72,7 +72,7 @@ pub enum AbandonOutcome {
 }
 
 impl Sessions {
-    /// Returns a lock-free status snapshot of this session without taking any lock held while
+    /// Returns a status snapshot of this session without taking any lock held while
     /// the game thread plays.
     #[must_use]
     pub fn status(&self) -> SessionStatus {
@@ -182,10 +182,10 @@ impl Sessions {
             current.replay = None;
             current.moves = None;
             current.forgotten = Some(session);
+            self.status.on_abandon(session);
             let retired = game.abandon();
             (session, retired)
         };
-        self.status.on_abandon(session);
         journal::warn("session", "game abandoned", json!({ "session": session.0 }));
         let Some(retired) = retired else {
             return AbandonOutcome::Stopped { session };

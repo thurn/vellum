@@ -9,6 +9,7 @@ use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
 use crate::replay::Entry;
@@ -18,10 +19,18 @@ type BeforePlay = Box<dyn FnOnce() + Send>;
 /// A guard that releases a spinning test fault when dropped or explicitly released, so tests
 /// never leave background threads spinning after they finish.
 pub struct SpinGuard {
+    started: Receiver<()>,
     release: Arc<AtomicBool>,
 }
 
 impl SpinGuard {
+    /// Waits for the game to enter the stuck step, failing if it never gets there.
+    pub fn wait_until_spinning(&self, timeout: Duration) {
+        self.started
+            .recv_timeout(timeout)
+            .expect("the game never reached the stuck step");
+    }
+
     /// Releases the spinning thread now.
     pub fn release(&self) {
         self.release.store(true, Ordering::Release);
@@ -35,6 +44,7 @@ impl Drop for SpinGuard {
 }
 
 struct SpinFault {
+    started: Sender<()>,
     release: Arc<AtomicBool>,
     /// How many human answers must occur before the next step spins.
     after_answers: usize,
@@ -128,24 +138,25 @@ pub fn before_next_game_plays(action: impl FnOnce() + Send + 'static) {
 /// Makes the next game thread started from this thread spin in its step loop as soon as it
 /// starts playing, until the returned [`SpinGuard`] is released or dropped.
 pub fn spin_on_next_step() -> SpinGuard {
-    let release = Arc::new(AtomicBool::new(false));
-    SPIN_STEP.set(Some(SpinFault {
-        release: Arc::clone(&release),
-        after_answers: 0,
-    }));
-    SpinGuard { release }
+    spin_after(0)
 }
 
 /// Makes the next game thread started from this thread spin in its step loop after the human
 /// answers their first decision (so the first decision's save is already written), until the
 /// returned [`SpinGuard`] is released or dropped.
 pub fn spin_after_first_decision() -> SpinGuard {
+    spin_after(1)
+}
+
+fn spin_after(after_answers: usize) -> SpinGuard {
+    let (signal, started) = channel();
     let release = Arc::new(AtomicBool::new(false));
     SPIN_STEP.set(Some(SpinFault {
         release: Arc::clone(&release),
-        after_answers: 1,
+        after_answers,
+        started: signal,
     }));
-    SpinGuard { release }
+    SpinGuard { started, release }
 }
 
 /// The faults armed on this thread, taken off it to carry to a game thread.
@@ -202,15 +213,16 @@ pub(crate) fn note_answer() {
 /// Spins if a step spin fault is armed and its answer countdown has reached zero, until its
 /// [`SpinGuard`] is released or dropped.
 pub(crate) fn before_step() {
-    let release = SPIN_STEP.with_borrow_mut(|slot| {
+    let spin = SPIN_STEP.with_borrow_mut(|slot| {
         if slot.as_ref().is_some_and(|fault| fault.after_answers == 0) {
-            slot.take().map(|fault| fault.release)
+            slot.take()
         } else {
             None
         }
     });
-    if let Some(release) = release {
-        while !release.load(Ordering::Acquire) {
+    if let Some(fault) = spin {
+        let _ = fault.started.send(());
+        while !fault.release.load(Ordering::Acquire) {
             std::thread::sleep(Duration::from_millis(5));
         }
     }

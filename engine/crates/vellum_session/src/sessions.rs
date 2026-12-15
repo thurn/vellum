@@ -118,7 +118,7 @@ pub struct Sessions {
     on_started: Option<Arc<OnStarted>>,
     /// The latest view emitted, of whichever game emitted last.
     latest: Arc<Mutex<Option<GameUpdate>>>,
-    /// Lock-free status snapshot updated by the game thread between decisions.
+    /// Status snapshot updated by the game thread between decisions.
     status: Arc<StatusTracker>,
     budget: Budget,
     /// Each game plays on the thread that sends its commands rather than on its own
@@ -152,12 +152,14 @@ struct Current {
 
 impl Current {
     /// Forgets the game of `session` if it is the current one; see [`Sessions::forget`].
-    fn forget(&mut self, session: SessionId) {
+    fn forget(&mut self, session: SessionId) -> bool {
         if self.game.as_ref().is_some_and(|(s, _)| *s == session) {
             self.retire();
             self.forgotten = Some(session);
             journal::info("session", "game forgotten", json!({ "session": session.0 }));
+            return true;
         }
+        false
     }
 
     /// Lets the game in progress go, keeping its thread for [`Sessions::close`] to join, and
@@ -553,13 +555,14 @@ impl Sessions {
             ledger,
             finished,
             Box::new(move |session| {
-                if let Some(current) = Weak::upgrade(&forget) {
+                // The game may have been replaced while the panic handler waited for the lock.
+                let forgotten = Weak::upgrade(&forget).is_some_and(|current| {
                     current
                         .lock()
                         .unwrap_or_else(PoisonError::into_inner)
-                        .forget(session);
-                }
-                if let Some(stopped) = stopped {
+                        .forget(session)
+                });
+                if forgotten && let Some(stopped) = stopped {
                     stopped(session);
                 }
             }),
@@ -673,14 +676,18 @@ impl Sessions {
     /// game up again ([`Sessions::current`]) finds the prompt as the clicks left it.
     pub fn click(&self, request: ClickRequest) -> Result<ClickReply, SessionError> {
         let data = json!({ "decision": request.decision.seq, "revision": request.revision });
-        let reply = self.with("click", data, request.decision.session, |game| {
-            game.click(request)
+        let (reply, received) = std::sync::mpsc::channel();
+        self.with("click", data, request.decision.session, |game| {
+            game.send_click(request, reply)
         })?;
+        // Recovery must be able to abandon a game that never answers the click.
+        let reply = received.recv().map_err(|_| SessionError::Ended)??;
         let mut latest = self.latest.lock().unwrap_or_else(PoisonError::into_inner);
         if let (ClickReply::Open { prompt }, Some(update)) = (&reply, latest.as_mut())
             && let Status::Deciding { decision } = &mut update.view.status
             && decision.id == request.decision
             && decision.prompt.purpose == prompt.purpose
+            && decision.prompt.revision <= prompt.revision
         {
             decision.prompt.clone_from(prompt);
         }
