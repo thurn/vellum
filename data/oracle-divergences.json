@@ -705,5 +705,12 @@
     "scenario": "in the graveyard on the opponent's turn, cast at instant speed",
     "cr": "CR 702.133a (https://yawgatog.com/resources/magic-rules/#R702133a): \"Jump-start appears on some instants and sorceries. It represents two static abilities: one that functions while the card is in a player's graveyard and another that functions while the card is on the stack. 'Jump-start' means 'You may cast this card from your graveyard if the resulting spell is an instant or sorcery spell by discarding a card as an additional cost to cast it' and 'If this spell was cast using its jump-start ability, exile this card instead of putting it anywhere else any time it would leave the stack.' Casting a spell using its jump-start ability follows the rules for paying additional costs in rules 601.2b and 601.2f-h.\"",
     "reason": "Forge does not cast an instant with jump-start from the graveyard during an opponent's turn and instead waits until its controller's next main phase"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Archetype of Courage",
+    "scenario": "Coordinated Assault cannot grant first strike after Archetype leaves",
+    "cr": "CR 113.11 (https://yawgatog.com/resources/magic-rules/#R11311): \"Effects can stop an object from having a specified ability. These effects say that the object 'can't have' that ability. If the object has that ability, it loses it. It's also impossible for an effect or keyword counter to add that ability to the object. If a resolving spell or ability creates a continuous effect that would add the specified ability to such an object, that part of that continuous effect does not apply; however, other parts of that continuous effect will still apply, and that resolving spell or ability can still create other continuous effects. Continuous effects created by static abilities that would add the specified ability won't apply to that object.\"",
+    "reason": "XMage lets Wetland Sambar deal first-strike damage and kill Youthful Knight after Archetype of Courage leaves. Coordinated Assault resolved while the Sambar could not gain first strike, so only the +1/+0 applies. The Knight should kill the Sambar before it deals damage, as in Vellum and Forge."
   }
 ]
