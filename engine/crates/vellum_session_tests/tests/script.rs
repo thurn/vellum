@@ -68,6 +68,7 @@ fn trigger(source: Option<u16>, name: &str, targets: Vec<TargetRef>) -> StackIte
         taps_to_pay: None,
         chapter: None,
         crew: None,
+        related_object: None,
         cycling: false,
         nth: 0,
         text: None,
@@ -386,6 +387,63 @@ fn abilities_emerge_and_cards_turn() {
         ..island
     };
     assert_eq!(line(Act::Tap { object: tapped }), "tap #4 (Island)");
+}
+
+#[test]
+fn a_trigger_that_already_resolved_still_emerges_before_its_source_leaves() {
+    use vellum_session::protocol::{GameEvent, PlayerState, PlayerView};
+    use vellum_session::script::{Cause, Heard, Move, Screen};
+
+    let slot = ObjectId(12);
+    let mut before = PlayerView::neutral(PlayerState::neutral(20), PlayerState::neutral(20));
+    before.objects.push(creature(slot.0, "Creature", 2, 2));
+    before.battlefield.push(slot);
+
+    let mut after = before.clone();
+    after.battlefield.clear();
+    after.objects[0].zone = ZoneName::Graveyard;
+    after.players.you_mut().graveyard.push(slot);
+    after.events.push(GameEvent::ZoneChange {
+        slot,
+        from: ZoneName::Battlefield,
+        to: ZoneName::Graveyard,
+        reason: Why::StateBased,
+        library_top: None,
+        count: 1,
+    });
+    let heard = Heard {
+        moves: vec![
+            (
+                1,
+                Move::Arrival {
+                    id: 1,
+                    item: trigger(Some(slot.0), "Creature", Vec::new()),
+                    cause: Cause::Rules,
+                },
+            ),
+            (
+                1,
+                Move::Departure {
+                    id: 1,
+                    cause: Cause::Effect {
+                        entry: Some(Subject::Ability { id: 1 }),
+                    },
+                },
+            ),
+        ],
+        ..Heard::default()
+    };
+    let mut screen = Screen::default();
+    screen.script(&before, &Heard::default());
+    let script = screen.script(&after, &heard);
+    let steps = || script.beats.iter().flatten().map(|step| &step.act);
+    let enters = steps()
+        .position(|act| matches!(act, Act::Emerge { id: 1, .. }))
+        .expect("the trigger emerges");
+    let leaves = steps()
+        .position(|act| matches!(act, Act::Vanish { subject, .. } if *subject == object(slot.0)))
+        .expect("the creature leaves");
+    assert!(enters < leaves);
 }
 
 #[test]

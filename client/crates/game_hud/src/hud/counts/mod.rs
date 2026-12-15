@@ -494,12 +494,19 @@ impl CountFloats {
             let paged = side != Side::YOU && table.layout().pager.is_some();
             let hidden = paged || dimmed && (life_style.opening_hides_viewer || side != Side::YOU);
             let counts = counts.player(side).filter(|_| visible && !hidden);
+            let by = counts.map_or(0, |counts| counts.change);
+            // Damage and lifelink can leave both effects active. Use the motion for the sign
+            // of the change being displayed, so a gain rises clear of the phase toggles.
             let effect = effects
                 .iter()
                 .filter(|run| {
                     run.on == game_table::effect::target(Subject::Player { player: side })
                 })
-                .find_map(|run| effects::text(run, now, tier, color::LIFE))
+                .filter_map(|run| effects::text(run, now, tier, color::LIFE))
+                .find(|look| {
+                    look.number
+                        .is_none_or(|number| (number.origin == NumberOrigin::Above) == (by > 0))
+                })
                 .unwrap_or_default();
             let row = counts.and_then(|counts| counts.counters.as_deref());
             let mut want = Shown {
@@ -574,7 +581,6 @@ impl CountFloats {
             );
             self.shown[at] = want;
             if let Some(number) = effect.number {
-                let by = counts.map_or(0, |counts| counts.change);
                 let incoming = counts.is_some_and(|counts| counts.incoming);
                 let placed = (number, effect.tint, offset);
                 self.place_change(layer, side, (table, by, incoming), placed);

@@ -721,6 +721,13 @@ pub enum StackItem {
         /// The power required by a crew ability, including abilities a permanent gained.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         crew: Option<u8>,
+        /// A permanent the triggering event names, such as the Vehicle a creature crewed.
+        #[serde(
+            default,
+            rename = "relatedObject",
+            skip_serializing_if = "Option::is_none"
+        )]
+        related_object: Option<ObjectId>,
         /// The ability is cycling or typecycling.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         cycling: bool,

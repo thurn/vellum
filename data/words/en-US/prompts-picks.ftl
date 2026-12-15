@@ -176,7 +176,9 @@ prompt-discard-up-to =
 # ("Discard two cards.", the discard of Seasoned Cryomancer's enters ability). Composed:
 # `.instead`, which folds Arena's two screens into one (UrGalw_f35w 21:13.5).
 # Arena: bJQDi6NIrZA 23:29.0, 57:20.5 ("(Mox Diamond) Discard a land card?", over Decline and
-# Submit 0): `.whether`, the question a card asks as it enters; `.whether-unnamed` is composed.
+# Submit 0): `.whether`, the question a card asks as it enters.
+# Arena: 3sEoP_s4DQE 35:54.2, IEXcjBn3BXk 45:46.0 ("Discard a card?" over Decline and
+# counted Submit): `.whether-unnamed`.
 # Arena: _IBqPx0gcag 7:59.5 ("Discard a card. (If you discard a nonland card, put a +1/+1
 # counter on the conniving creature.)", over Submit 0): `.connive`, connive's discard.
 # Arena: IEXcjBn3BXk 32:07.5, RwKoGGUmw2k 40:02.0 ("Discard a land card.", the cost of a retrace

@@ -16,7 +16,8 @@
 //!   "Surveil" does over the instructions for dragging (`iRr-GeSF0lI` 1:01:36.5).
 //! - A prompt that picks is confirmed by "Submit" and the number picked, a browser that
 //!   arranges by "Done", a "may" by "Take Action" or "Decline"; what a cast asks is taken back
-//!   by "Cancel" ([`cancel_word`]).
+//!   by "Cancel" ([`cancel_word`]). An optional discard is a hand pick with "Discard a card?"
+//!   above the hand and "Decline" and "Submit 0" as buttons (`3sEoP_s4DQE` 35:54.2).
 //! - Arena words many prompts from the text of the card that asks ("Target a creature.",
 //!   "Search for a basic land card."). The record carries no such text. Where the decision
 //!   names the filter its candidates passed, a look or a search says it (`what`);

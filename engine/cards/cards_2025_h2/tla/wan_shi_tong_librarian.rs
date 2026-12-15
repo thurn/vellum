@@ -51,6 +51,7 @@ pub mod scenarios {
         Scenario::new("Casting Wan Shi Tong for X = 3 puts on three counters and draws one card")
             .battlefield(P0, &[Card::Island; 5])
             .hand(P0, &[LIBRARIAN])
+            .hand(P1, &[Card::Forest])
             .library(P0, &[Card::Island, Card::Plains, Card::Swamp])
             .actions(&[
                 ME.casts(LIBRARIAN),
@@ -59,6 +60,19 @@ pub mod scenarios {
                 Resolve,
                 ME.counters(LIBRARIAN, CounterKind::PlusOne, 3),
                 ME.has_cards(Zone::Hand, 1),
+            ]),
+        Scenario::new("Wan Shi Tong enters with X = 0")
+            .battlefield(P0, &[Card::Island; 3])
+            .hand(P0, &[LIBRARIAN])
+            .hand(P1, &[Card::Forest])
+            .actions(&[
+                ME.casts(LIBRARIAN),
+                ME.x(0),
+                Resolve,
+                stack(1),
+                Resolve,
+                ME.counters(LIBRARIAN, CounterKind::PlusOne, 0),
+                ME.has_cards(Zone::Hand, 0),
             ]),
         Scenario::new("Wan Shi Tong triggers after an opponent's Polluted Delta finds a land")
             .interaction(&[DELTA])

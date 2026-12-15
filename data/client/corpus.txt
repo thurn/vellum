@@ -2943,6 +2943,7 @@ inti-seneschal-of-the-sun/attacking-and-discarding-puts-a-counter-on-target-atta
 inti-seneschal-of-the-sun/declining-the-discard-creates-no-reflexive-trigger
 inti-seneschal-of-the-sun/declining-the-discard-creates-no-reflexive-trigger-yes-3
 inti-seneschal-of-the-sun/exiled-land-cant-be-played-during-the-end-step
+inti-seneschal-of-the-sun/the-exiled-creature-is-available-in-the-second-main-phase
 invasion-of-zendikar/a-sieges-controller-attacks-it-defeats-it-and-casts-its-back-face
 invasion-of-zendikar/burn-removes-its-defense-counters
 invasion-of-zendikar/burn-removes-its-defense-counters-ask-2
@@ -6360,6 +6361,7 @@ wall-of-one-thousand-cuts/stops-their-end
 wall-of-one-thousand-cuts/without-activating-it-cannot-attack
 wan-shi-tong-librarian/casting-wan-shi-tong-for-x-3-puts-on-three-counters-and-draws-one-card
 wan-shi-tong-librarian/casting-wan-shi-tong-for-x-3-puts-on-three-counters-and-draws-one-card-0
+wan-shi-tong-librarian/wan-shi-tong-enters-with-x-0
 wan-shi-tong-librarian/wan-shi-tong-triggers-after-an-opponents-polluted-delta-finds-a-land
 wan-shi-tong-librarian/your-demonic-tutor-does-not-trigger-your-wan-shi-tong
 warmaker-gunship/a-stationed-warmaker-gunship-is-an-artifact-the-next-one-counts

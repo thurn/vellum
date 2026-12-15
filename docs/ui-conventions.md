@@ -653,9 +653,10 @@ restore the old behavior.
   0\. A picked card turns the button to Submit 1. With nothing that qualifies,
   the question is not asked. Grist's −2 resolves and "Sacrifice a creature?"
   shows above the table, the one creature its controller has outlined, with
-  Decline over Submit 0. Formidable Speaker's enters trigger asks "Discard a
-  card?" over the hand with Decline and Submit 1 once a card is picked
-  (XYkigNjhINU 33:11.0, IEXcjBn3BXk 45:46.0).
+  Decline over Submit 0. Inti's attack trigger opens "Discard a card?" over the
+  hand with Decline and Submit 0. Formidable Speaker's enters trigger shows
+  Submit 1 once a card is picked (XYkigNjhINU 33:11.0, IEXcjBn3BXk 45:46.0,
+  3sEoP_s4DQE 35:54.2).
 - **Attacking a planeswalker.** No prompt: an attacker defaults to the player,
   and the player pulls an arrow to the planeswalker (by-p00u). Attackers that
   can attack get a cyan outline; a clicked attacker turns gold, the opponent's
@@ -1641,6 +1642,11 @@ recordings do not show them.
   (by-yfw, by-ad8, by-8uw, by-2wsl).
 - **A token that leaves.** It dissolves in place like any permanent. No token
   leaving the battlefield is seen (by-1ug).
+- **A trigger from crewing a Vehicle.** A crew trigger (Veteran Motorist) goes
+  on the stack above the crew ability with an arrow to the Vehicle it names.
+- **A trigger from tapping a land for mana.** A trigger from tapping a land for
+  mana while paying for a spell (Manabarbs) goes on the stack above that spell
+  once it is cast.
 - **A trigger whose cost cannot be paid.** A triggered ability that does nothing
   unless its controller pays mana as it resolves ("you may pay {1}{C}. If you
   do, gain control of target creature") asks for no target while that player
@@ -1651,6 +1657,9 @@ recordings do not show them.
   reacts to being targeted or to a crime. The recordings show only reflexive
   triggers of this kind ("When you do", such as Guide of Souls and Lich's
   Relic), which choose their target after the payment.
+- **A triggered ability granted by an Aura.** A triggered ability that an Aura
+  grants (Sunbond) goes on the stack from the enchanted creature, with the usual
+  trigger presentation.
 - **A turn-long combat damage prevention.** A creature that Maze of Ith has
   untapped keeps its place in the combat row, and wears a shield badge in its
   corner, the corner badge the lock and the monstrous claw marks use, until the
@@ -1672,6 +1681,9 @@ recordings do not show them.
   graveyard through the way chooser, which shows the aftermath half's face
   beside the other ways to cast the card. Aftermath is seen only in the deck
   builder, so no recording shows the half being cast.
+- **An ability that triggers only once each turn.** A "Do this only once each
+  turn" ability that was used this turn does not trigger again, so nothing is
+  shown.
 - **An ability with no source on the battlefield.** It emerges from the pile its
   source lies in, and appears on the stack when it has no source. No trigger
   from a graveyard is seen.
@@ -1706,6 +1718,8 @@ recordings do not show them.
   count on Submit, which this one is built from, and Delirium's count in the
   card preview is the model for the line (krskVfn2v5Q 40:37.0, 3SEgIYXJgdQ
   36:25.5).
+- **An expend trigger.** An expend trigger goes on the stack after the spell
+  whose payment crossed the number, with the usual trigger presentation.
 - **An independent non-targeted choice mark.** The open sacrifice prompt in
   SswBO8aOOgc 46:22–46:37 shows eligibility outlines, but does not distinguish
   an independent looping choice mark from ordinary selection feedback. Vellum

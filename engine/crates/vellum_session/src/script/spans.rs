@@ -142,6 +142,7 @@ fn aimed(table: &Table, casting: Option<ObjectId>) -> Vec<Open> {
                 source,
                 targets,
                 controller,
+                related_object,
                 ..
             } => {
                 // Always shown while the ability is on the stack, thin and faint (UI
@@ -149,6 +150,11 @@ fn aimed(table: &Table, casting: Option<ObjectId>) -> Vec<Open> {
                 // `IEXcjBn3BXk 20:39.3`).
                 if let Some(source) = source.filter(|&slot| permanent(slot).is_some()) {
                     want(Arrow::Source, from, Subject::Object { slot: source });
+                }
+                if Some(place) == top
+                    && let Some(slot) = related_object.filter(|&slot| permanent(slot).is_some())
+                {
+                    want(Arrow::Source, from, Subject::Object { slot });
                 }
                 (targets, Some(*controller))
             }

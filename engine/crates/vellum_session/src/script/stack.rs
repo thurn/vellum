@@ -154,9 +154,12 @@ impl Builder<'_> {
     /// before that goes (Arena, `I3Te0m1bBFw 26:56.75`).
     pub(super) fn lift_ahead(&mut self, i: usize, told: &[Told]) {
         let after = self.after;
-        let leaving: Vec<ObjectId> = (i..told.len())
-            .take_while(|&j| j == i || told[j].together)
-            .filter_map(|j| match self.events[j] {
+        let end = (i + 1..told.len())
+            .find(|&j| !told[j].together)
+            .unwrap_or(told.len());
+        let leaving: Vec<ObjectId> = self.events[i..end]
+            .iter()
+            .filter_map(|event| match *event {
                 GameEvent::ZoneChange {
                     slot,
                     from: ZoneName::Battlefield,
@@ -166,6 +169,9 @@ impl Builder<'_> {
                 _ => None,
             })
             .collect();
+        if leaving.is_empty() {
+            return;
+        }
         let from_leaving = |item: &StackItem| {
             matches!(item, StackItem::Ability { source: Some(source), triggered: true, .. }
                 if leaving.contains(source))
@@ -175,6 +181,21 @@ impl Builder<'_> {
         });
         if let Some(through) = through {
             self.lift_through(through);
+        }
+        // A trigger can finish before the next view and appear only in this script's moves.
+        // Its arrival immediately after the departure still lifts from its battlefield pose.
+        for (before, movement) in self.moves {
+            if *before > end {
+                break;
+            }
+            if let Move::Arrival { id, item, cause } = movement
+                && *before > i
+                && from_leaving(item)
+                && self.shows(*id)
+                && !self.stacked(Subject::Ability { id: *id })
+            {
+                self.lift(*id, item.clone(), cause.subject());
+            }
         }
     }
 

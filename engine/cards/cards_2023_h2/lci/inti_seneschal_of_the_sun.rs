@@ -73,6 +73,29 @@ pub mod scenarios {
             Resolve,
             ME.controls(Prop::GreenCreature, 1),
         ]),
+        Scenario::new("the exiled creature is available in the second main phase")
+            .battlefield(P0, &[INTI, Card::Forest, Card::Forest])
+            .hand(P0, &[Card::Mountain])
+            .library(P0, &[Prop::GreenCreature])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(INTI),
+                advance_to(1, TurnStep::DeclareAttackers),
+                Resolve,
+                ME.yes(),
+                ME.chooses(DecisionKind::TriggerOrder, INTI),
+                Resolve,
+                Resolve,
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.has(Zone::Exile, Prop::GreenCreature, 1),
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Prop::GreenCreature,
+                    available: true,
+                }),
+            ]),
         Scenario::new("declining the discard creates no reflexive trigger")
             .battlefield(P0, &[INTI])
             .hand(P0, &[Card::Mountain])

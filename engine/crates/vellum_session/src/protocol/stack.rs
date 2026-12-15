@@ -1,8 +1,8 @@
 //! Spells and abilities as they appear on the stack, including their paid costs.
 
 use vellum_engine::card::{
-    Amount, Behavior, CastingIx, CastingOption, CostKeyword, Effect, FaceAbility, Measure,
-    ReducingKeyword, RewritingKeyword,
+    Act, Amount, Behavior, CastingIx, CastingOption, CostKeyword, Effect, FaceAbility, Measure,
+    ReducingKeyword, RewritingKeyword, TriggerEvent,
 };
 use vellum_engine::layout::Queue;
 use vellum_engine::stacks::TriggerBatch as _;
@@ -221,7 +221,7 @@ pub(super) fn stack_item_cast<L: Layout>(
     // (`krskVfn2v5Q 32:38.0`, `IACoyoys7w8 21:19.0`) and "Battle cry" (`3sEoP_s4DQE 57:20.5`).
     // Flanking and bushido, not in the recordings, follow them.
     let text = vellum_card::render::trigger_keyword_label(ability).or(text);
-    let text = cycle_x_text(def, e, ability, &words, text);
+    let text = trigger_x_text(def, e, ability, &words, text);
     let replicate = replicate_text(def, e.face(), ability);
     let (source, name, text) = earthbend_plate(t, obs, e).map_or_else(
         || (source, def.face_name(e.face()).to_owned(), text),
@@ -237,6 +237,7 @@ pub(super) fn stack_item_cast<L: Layout>(
             .then_some(true),
         chapter,
         crew,
+        related_object: related_trigger_object(obs, e, ability),
         cycling: ability.is_cycling(),
         nth,
         text: replicate.or_else(|| warp_trigger_text(e, face)).or(text),
@@ -247,10 +248,26 @@ pub(super) fn stack_item_cast<L: Layout>(
     }
 }
 
-/// A "when you cycle this card" trigger names the X paid for the cycling cost before its text,
-/// as "X=2" (`uzg_P976qhc` 31:11.5); the trigger's stack X is that value. A printed ability has
-/// no `text` of its own, so its plate is then written from the ability's rules text.
-fn cycle_x_text<L: Layout>(
+/// The Vehicle or Mount that the triggering creature helped crew or saddle.
+fn related_trigger_object<L: Layout>(
+    obs: Observation<'_, L>,
+    e: &StackEntry<L>,
+    ability: &vellum_engine::card::Ability,
+) -> Option<ObjectId> {
+    match ability.trigger().map(|trigger| trigger.event) {
+        Some(TriggerEvent::Acts(acts)) if acts.has(Act::Crews) || acts.has(Act::Saddles) => e
+            .info()
+            .and_then(|info| info.object)
+            .filter(|&object| obs.shown().is_current(object))
+            .map(|object| ObjectId(object.slot.num())),
+        _ => None,
+    }
+}
+
+/// A cycling trigger names the X paid for its cycling cost (`uzg_P976qhc` 31:11.5).
+/// An enters trigger that reads the spell's X shows that value even when it is zero
+/// (`iRr-GeSF0lI` 49:13.5, `MnhyzykajXw` 32:44.0).
+fn trigger_x_text<L: Layout>(
     def: &vellum_engine::card::CardDef,
     e: &StackEntry<L>,
     ability: &vellum_engine::card::Ability,
@@ -258,16 +275,27 @@ fn cycle_x_text<L: Layout>(
     text: Option<String>,
 ) -> Option<String> {
     let x = e.x.to_u64();
-    let cycles = ability
-        .trigger()
-        .is_some_and(|t| matches!(t.event, vellum_engine::card::TriggerEvent::Cycles));
-    if x == 0 || !cycles {
-        return text;
-    }
+    let separator = match ability.trigger().map(|trigger| trigger.event) {
+        Some(TriggerEvent::Cycles) if x != 0 => ' ',
+        Some(
+            TriggerEvent::Enters
+            | TriggerEvent::EntersOrTransformsInto
+            | TriggerEvent::EntersUntapped,
+        ) => {
+            let mut reads_x = false;
+            ability
+                .walk(&mut |node| reads_x |= matches!(node, vellum_card::Node::Amount(Amount::X)));
+            if !reads_x {
+                return text;
+            }
+            '\n'
+        }
+        _ => return text,
+    };
     let rules = text.unwrap_or_else(|| {
         vellum_card::render::render_ability_of_read(def, e.face(), ability, words)
     });
-    Some(format!("X={x} {rules}"))
+    Some(format!("X={x}{separator}{rules}"))
 }
 
 /// Arena's replicate ability shows the printed keyword and cost (`yvNZVakbnrQ 46:04.5`).

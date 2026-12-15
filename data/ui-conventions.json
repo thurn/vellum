@@ -1547,7 +1547,7 @@
       "name": "An optional sacrifice or discard",
       "rule": "An effect that says the player may sacrifice a permanent or discard a card asks once, as a pick that can be declined: \"Sacrifice a creature?\" over the battlefield with the creatures that qualify outlined, or \"Discard a card?\" over the hand, with Decline over Submit 0. A picked card turns the button to Submit 1. With nothing that qualifies, the question is not asked.",
       "arena": {
-        "does": "Grist's −2 resolves and \"Sacrifice a creature?\" shows above the table, the one creature its controller has outlined, with Decline over Submit 0. Formidable Speaker's enters trigger asks \"Discard a card?\" over the hand with Decline and Submit 1 once a card is picked.",
+        "does": "Grist's −2 resolves and \"Sacrifice a creature?\" shows above the table, the one creature its controller has outlined, with Decline over Submit 0. Inti's attack trigger opens \"Discard a card?\" over the hand with Decline and Submit 0. Formidable Speaker's enters trigger shows Submit 1 once a card is picked.",
         "evidence": [
           {
             "recording": "XYkigNjhINU",
@@ -1556,6 +1556,10 @@
           {
             "recording": "IEXcjBn3BXk",
             "time": "45:46.0"
+          },
+          {
+            "recording": "3sEoP_s4DQE",
+            "time": "35:54.2"
           }
         ]
       }
@@ -3703,8 +3707,23 @@
     },
     {
       "kind": "not-seen",
+      "name": "A trigger from crewing a Vehicle",
+      "rule": "A crew trigger (Veteran Motorist) goes on the stack above the crew ability with an arrow to the Vehicle it names."
+    },
+    {
+      "kind": "not-seen",
+      "name": "A trigger from tapping a land for mana",
+      "rule": "A trigger from tapping a land for mana while paying for a spell (Manabarbs) goes on the stack above that spell once it is cast."
+    },
+    {
+      "kind": "not-seen",
       "name": "A trigger whose cost cannot be paid",
       "rule": "A triggered ability that does nothing unless its controller pays mana as it resolves (\"you may pay {1}{C}. If you do, gain control of target creature\") asks for no target while that player can't pay the cost with the mana they can make. The engine picks a legal target, the ability goes on the stack, and it resolves doing nothing, with no payment asked. With the mana to pay, the target and then the payment are asked. Full control asks for the target, and so does any game with a card that reacts to being targeted or to a crime. The recordings show only reflexive triggers of this kind (\"When you do\", such as Guide of Souls and Lich's Relic), which choose their target after the payment."
+    },
+    {
+      "kind": "not-seen",
+      "name": "A triggered ability granted by an Aura",
+      "rule": "A triggered ability that an Aura grants (Sunbond) goes on the stack from the enchanted creature, with the usual trigger presentation."
     },
     {
       "kind": "not-seen",
@@ -3725,6 +3744,11 @@
       "kind": "not-seen",
       "name": "Aftermath halves from the graveyard",
       "rule": "An aftermath half is cast from the graveyard through the way chooser, which shows the aftermath half's face beside the other ways to cast the card. Aftermath is seen only in the deck builder, so no recording shows the half being cast."
+    },
+    {
+      "kind": "not-seen",
+      "name": "An ability that triggers only once each turn",
+      "rule": "A \"Do this only once each turn\" ability that was used this turn does not trigger again, so nothing is shown."
     },
     {
       "kind": "not-seen",
@@ -3775,6 +3799,11 @@
           }
         ]
       }
+    },
+    {
+      "kind": "not-seen",
+      "name": "An expend trigger",
+      "rule": "An expend trigger goes on the stack after the spell whose payment crossed the number, with the usual trigger presentation."
     },
     {
       "kind": "not-seen",

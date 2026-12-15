@@ -291,8 +291,9 @@ impl Holes<'_> {
             Purpose::Discard if count != 0 => {
                 Said::picks(Msg::prompt_discard_up_to_title(most)).declining()
             }
-            // A cost a permanent pays as it enters, asked first (`Part::Whether`) and folded into
-            // the pick: "(Mox Diamond) Discard a land card?" over Decline and Submit 0.
+            // Fold the yes-or-no question into a hand pick with Decline and Submit 0.
+            // A discard with no filter reads "Discard a card?" (3sEoP_s4DQE 35:54.2,
+            // IEXcjBn3BXk 45:46.0). A cost to enter names the source and its filter.
             Purpose::Discard if part == Part::Whether => Said::picks(match (self.source, what) {
                 (Some(source), Some(what)) => Msg::prompt_discard_whether(source, what),
                 _ => Msg::prompt_discard_whether_unnamed(),

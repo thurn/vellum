@@ -346,6 +346,32 @@
       "at": "end",
       "shows": "button \"OVER\" interactive primary"
     },
+    "A triggered ability granted by an Aura": {
+      "recording": "sunbond/gives-vampire-nighthawk-two-counters-for-its-combat-damage",
+      "at": "2520ms",
+      "shows": "The life-gain trigger shows Vampire Nighthawk as its source while Sunbond remains attached."
+    },
+    "An ability that triggers only once each turn": {
+      "recording": "ancient-cornucopia/two-color-spell-gives-2-life-and-a-second-colored-spell-that-turn-does-not-trigger",
+      "seat": "opponent",
+      "at": "end",
+      "shows": "Grizzly Bears is the only stack item after the second colored spell is cast."
+    },
+    "An expend trigger": {
+      "recording": "bark-knuckle-boxer/gains-indestructible-until-end-of-turn-on-expend-4",
+      "at": "1750ms",
+      "shows": "The expend 4 ability is on the stack above Wetland Sambar."
+    },
+    "A trigger from crewing a Vehicle": {
+      "recording": "veteran-motorist/smugglers-copter-gets-11-after-veteran-motorist-dies",
+      "at": "1130ms",
+      "shows": "Veteran Motorist’s trigger sits above the crew ability and points to Smuggler’s Copter."
+    },
+    "A trigger from tapping a land for mana": {
+      "recording": "manabarbs/triggers-separately-for-both-lands-tapped-to-cast-counterspell",
+      "at": "prompt:1",
+      "shows": "Both Manabarbs triggers sit above Counterspell after its two Islands have tapped."
+    },
     "A permanent's chosen value": {
       "recording": "painters-servant/with-red-chosen-a-colorless-artifact-is-a-red-source",
       "at": "end",

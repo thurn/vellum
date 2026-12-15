@@ -188,6 +188,7 @@ fn exile_prompt() -> Page {
             taps_to_pay: None,
             chapter: None,
             crew: None,
+            related_object: None,
             cycling: false,
             nth: 0,
             text: None,

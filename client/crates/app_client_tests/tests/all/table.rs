@@ -449,6 +449,7 @@ fn abilities_on_the_stack_are_drawn_as_cards_above_the_spell_beneath_them() {
         taps_to_pay: None,
         chapter: None,
         crew: None,
+        related_object: None,
         cycling: false,
         nth: 0,
         text: None,
