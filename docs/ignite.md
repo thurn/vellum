@@ -4387,8 +4387,9 @@ output (last 40 lines; whole output on jarvis at ...)
 - When every check on a regression ticket passes at the newest verified tip, the
   hub closes the ticket immediately if nobody holds it. That tip must have been
   first seen after the ticket was filed, reopened, or last given another check.
-  A switched-off check counts as passing. The close reason names the tip and any
-  landings known to have produced passing results.
+  A switched-off check keeps its repair ticket open until a landing passes it in
+  the gate and re-enables it, or retires it. The close reason names the tip and
+  any landings known to have produced passing results.
 - If a worker holds the ticket, the hub sends a message as `ignite tell` does.
   The worker can land work that is still needed or run `ignite close`. If the
   worker releases the ticket, the hub closes it in the same transaction. Passing

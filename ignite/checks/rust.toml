@@ -48,6 +48,10 @@
 # of the tests it names, and every run selects only its tests' packages (docs/ignite.md,
 # "Declaring a family").
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
+# The gate scopes this family by changed inputs, including this manifest. A
+# documentation-only landing can leave it out even if the ticket holds its
+# disabled checks. Named tests can verify those checks on their own, and a
+# passing landing gate can switch them back on.
 [family.rust]
 # Generated card checks may be the only test of a card's behavior.
 preserve_prefixes = ["vellum_cards::", "vellum_cards:"]
