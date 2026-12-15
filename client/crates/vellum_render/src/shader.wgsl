@@ -214,6 +214,9 @@ const EDGE_ONLY: u32 = 1u;
 // Whether the vertex `v` belongs to a card's own triangles in a record that draws only the
 // card's edge strip.
 fn dropped(v: VertexIn) -> bool {
+    if ((v.layer_material.y & 255u) == TABLE && v.params.z < 0.0) {
+        return true;
+    }
     return (v.layer_material.y & 255u) == CARD && v.rect.y == EDGE_ONLY && v.edge == 0.0
         && all(v.outward == vec2<f32>(0.0));
 }
@@ -221,31 +224,7 @@ fn dropped(v: VertexIn) -> bool {
 // A clip-space position outside the view, past its right side.
 const OUTSIDE: vec4<f32> = vec4<f32>(2.0, 0.0, 0.5, 1.0);
 
-// The image covers the approved floor plan in table millimetres. Sampling in the plane lets
-// the camera foreshorten the art with the cards, including after a resize or a shake.
-fn table_image_uv(position: vec2<f32>) -> vec2<f32> {
-    return (position - vec2<f32>(-620.0, 370.0)) / vec2<f32>(1240.0, -730.0);
-}
-
-// Continue the stone used by `restore_overscan` beyond the image. Both sides of the seam
-// then sample the same reflected patch, in table space, even as the window rotates.
-fn table_image_sample_uv(uv: vec2<f32>) -> vec2<f32> {
-    let size = vec2<f32>(textureDimensions(pictures));
-    let texel = uv * size;
-    if (all(texel >= vec2<f32>(0.5)) && all(texel <= size - 0.5)) {
-        return uv;
-    }
-    let origin = vec2<f32>(320.0, 210.0);
-    let extent = vec2<f32>(960.0, 520.0);
-    let phase = fract(texel / (2.0 * extent)) * 2.0 * extent;
-    let reflected = extent - abs(extent - phase);
-    return (origin + clamp(reflected, vec2<f32>(0.5), extent - 0.5)) / size;
-}
-
-fn picture_uv(uv: vec2<f32>, material: u32, params: vec4<f32>, back: bool) -> vec2<f32> {
-    if (material == TABLE && params.w < 0.0) {
-        return table_image_sample_uv(uv);
-    }
+fn picture_uv(uv: vec2<f32>, back: bool) -> vec2<f32> {
     return select(uv, vec2<f32>(uv.x, 1.0 - uv.y), back);
 }
 
@@ -276,10 +255,7 @@ fn vs(v: VertexIn) -> VertexOut {
     out.rect = v.rect;
     // The clip is bits 4 to 7 of the flags, the high byte.
     out.masked_by = select(0u, (v.layer_material.y >> 12u) & 15u, u.masked != 0u);
-    if (out.material == TABLE && v.params.w < 0.0) {
-        out.uv = table_image_uv(position.xy);
-        out.layers = vec2<u32>(v.layer_material.x);
-    } else if (out.material == CARD) {
+    if (out.material == CARD) {
         // A card's face fills its layer; its back's layer is in the record's `uv[0]`.
         out.uv = v.uv;
         out.layers = vec2<u32>(v.layer_material.x, v.rect.x);
@@ -298,68 +274,10 @@ fn rounded_box(p: vec2<f32>, half: vec2<f32>, radius: f32) -> f32 {
     return length(max(q, vec2<f32>(0.0))) + min(max(q.x, q.y), 0.0) - radius;
 }
 
-// How much of the tabletop's color the web's grain (`--grain` in `data/design-tokens.json`, black
-// fractal noise at 9% opacity) leaves on average. Measured over the web's tabletop, every pixel
-// is the gradient's color times 0.952, give or take a level or two of noise; the noise itself is
-// left out, since no pattern drawn here would fall on the same pixels as the web's.
-const GRAIN: f32 = 0.952;
-
-// `color` carried on toward `next` across the stretch of the tabletop's gradient from `low` to
-// `high`: unchanged before `low`, `next` past `high`. Applied to each pair of stops in turn, from
-// the middle out, it gives the gradient's color at `t`.
-fn tabletop_stop(color: vec3<f32>, t: f32, low: f32, high: f32, next: vec3<f32>) -> vec3<f32> {
-    return mix(color, next / 255.0, clamp((t - low) / (high - low), 0.0, 1.0));
-}
-
-// The web's `--tabletop` (`data/design-tokens.json`) at `t`, how far a pixel is from the middle
-// of the screen as a share of half the screen's width and height (CSS's `radial-gradient(ellipse
-// 50% 50% at 50% 50%, ...)`): its stops' colors and offsets, from the warm brown of the middle to
-// the near black of the corners at t = 1.41. The render test `the_cloth_paints_the_tabletop`
-// holds these stops to the token's.
-fn tabletop_at(t: f32) -> vec3<f32> {
-    var color = vec3<f32>(133.0, 113.0, 105.0) / 255.0;
-    color = tabletop_stop(color, t, 0.0, 0.42, vec3<f32>(131.0, 112.0, 105.0));
-    color = tabletop_stop(color, t, 0.42, 0.52, vec3<f32>(126.0, 108.0, 101.0));
-    color = tabletop_stop(color, t, 0.52, 0.61, vec3<f32>(117.0, 100.0, 93.0));
-    color = tabletop_stop(color, t, 0.61, 0.71, vec3<f32>(112.0, 96.0, 90.0));
-    color = tabletop_stop(color, t, 0.71, 0.81, vec3<f32>(104.0, 89.0, 83.0));
-    color = tabletop_stop(color, t, 0.81, 0.90, vec3<f32>(89.0, 76.0, 70.0));
-    color = tabletop_stop(color, t, 0.90, 1.0, vec3<f32>(74.0, 63.0, 59.0));
-    color = tabletop_stop(color, t, 1.0, 1.23, vec3<f32>(59.0, 51.0, 49.0));
-    color = tabletop_stop(color, t, 1.23, 1.33, vec3<f32>(42.0, 38.0, 36.0));
-    color = tabletop_stop(color, t, 1.33, 1.41, vec3<f32>(27.0, 24.0, 24.0));
-    return color;
-}
-
-// The elliptical shade over the tabletop fades from near black at its centre to transparent
-// at its edge. Its color and stops match `.far-shade` in `ui/src/screens/styles/table.css`.
-const TABLETOP_SHADE: vec3<f32> = vec3<f32>(10.0, 7.0, 5.0) / 255.0;
-
-// The shade's opacity at `t`, the distance from its centre in units of the ellipse's radius.
-fn tabletop_shade_at(t: f32) -> f32 {
-    var a = mix(0.8, 0.64, clamp(t / 0.5, 0.0, 1.0));
-    a = select(a, mix(0.64, 0.32, clamp((t - 0.5) / 0.3, 0.0, 1.0)), t > 0.5);
-    return select(a, mix(0.32, 0.0, clamp((t - 0.8) / 0.2, 0.0, 1.0)), t > 0.8);
-}
-
-// The table is solid at `params.z == 0`, a screen-space cloth with nonnegative `params.w`,
-// or an image on its plane with negative `params.w`. Positive `params.z` adds the
-// ellipsoidal shade to either floor, with radii `params.z` and `abs(params.w)`.
-fn shade_table(tint: vec4<f32>, params: vec4<f32>, fragment: vec2<f32>, picture: vec4<f32>) -> vec4<f32> {
-    if (params.z == 0.0) {
-        return vec4<f32>(tint.rgb * tint.a, tint.a);
-    }
-    let at = fragment * u.display_per_raster - u.shake;
-    var surface = picture.rgb;
-    if (params.w >= 0.0) {
-        let from_middle = at / u.target_size * 2.0 - vec2<f32>(1.0);
-        surface = tabletop_at(length(from_middle)) * GRAIN;
-    }
-    if (params.z > 0.0) {
-        let radii = vec2<f32>(params.z, abs(params.w));
-        surface = mix(surface, TABLETOP_SHADE, tabletop_shade_at(length((at - params.xy) / radii)));
-    }
-    return vec4<f32>(surface * tint.rgb * tint.a, tint.a);
+// The clockwork mesh replaces the tabletop marker. Other table records
+// still draw solid shapes, including the backing of a card.
+fn shade_table(tint: vec4<f32>) -> vec4<f32> {
+    return vec4<f32>(tint.rgb * tint.a, tint.a);
 }
 
 // A card's broken edge as it dissolves: the cells of a 24 by 34 grid over the card, each with
@@ -673,7 +591,7 @@ fn fs(in: VertexOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f3
     // texture coordinates run bottom to top.
     let back = in.material == CARD && !front;
     let layer = select(in.layers.x, in.layers.y, back);
-    let uv = picture_uv(in.uv, in.material, in.params, back);
+    let uv = picture_uv(in.uv, back);
     // Sampled before branching on the material, which varies per instance: WGSL allows
     // `textureSample` only in uniform control flow.
     let picture = textureSampleBias(pictures, picture_sampler, uv, i32(layer), PICTURE_LOD_BIAS);
@@ -681,7 +599,7 @@ fn fs(in: VertexOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f3
     let mesh_pixel = fwidth(in.mesh_uv);
     var color = vec4<f32>(0.0);
     switch in.material {
-        case TABLE: { color = shade_table(in.tint, in.params, in.clip.xy, picture); }
+        case TABLE: { color = shade_table(in.tint); }
         case CARD: { color = shade_card(picture, in.mesh_uv, in.tint, in.params); }
         case CONTACT_SHADOW: { color = shade_contact_shadow(in.mesh_uv, in.tint, in.params); }
         case GLOW: { color = shade_glow(picture, in.tint, in.params); }

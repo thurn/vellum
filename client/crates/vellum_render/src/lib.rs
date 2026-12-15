@@ -21,7 +21,6 @@ mod runs;
 mod scale;
 mod slots;
 mod surface;
-mod table_images;
 mod target;
 
 pub use atlas::ATLAS_PAGES;

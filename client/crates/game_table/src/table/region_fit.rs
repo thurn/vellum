@@ -39,7 +39,6 @@ impl RegionFit {
             layout.row_zoom = Some(fit.zoom);
             layout.fitted_piles = Some(fit.piles);
             layout.shared_pile_scale = fit.piles.shared_scale;
-            layout.tabletop_shade = fit.tabletop_shade;
         }
     }
 
@@ -93,20 +92,12 @@ impl ScreenProjection {
     };
 }
 
-/// Screen-projected overrides for a profile's rows, piles and cloth shade.
+/// Screen-projected overrides for a profile's rows and piles.
 pub struct FittedRegions {
     /// Each region's rows and piles, by side.
     pub sides: Vec<FittedSide>,
     pub zoom: RowZoom,
     pub piles: FittedPiles,
-    pub tabletop_shade: Option<TabletopShade>,
-}
-
-/// An elliptical shade painted into the cloth, in physical pixels from the target's top left.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct TabletopShade {
-    pub centre: Vec2,
-    pub radii: Vec2,
 }
 
 /// One region's rows and piles, placed by a screen projection.

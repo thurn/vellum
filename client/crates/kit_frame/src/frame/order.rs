@@ -602,7 +602,11 @@ fn draw_calls(frame: &Frame) -> u32 {
     };
     let edge_at = frame.bands[Band::TableMarks as usize];
     let edge_calls = super::index(frame.table_edge_runs().count());
-    let mut calls = edge_calls;
+    // The renderer draws the mechanism and its glass before the instanced runs.
+    let table = frame.draws[..frame.opaque as usize]
+        .iter()
+        .any(Draw::is_tabletop);
+    let mut calls = edge_calls + 2 * u32::from(table);
     let mut previous = None;
     for (index, (draw, &key)) in frame.draws.iter().zip(&frame.scratch.keys).enumerate() {
         if super::index(index) == edge_at && edge_calls > 0 {

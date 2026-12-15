@@ -180,12 +180,22 @@ fn metalwork(input: SurfacePoint, v: vec3<f32>, l: vec3<f32>, grain: f32, pixel:
 
 @fragment
 fn instrument_fragment(input: SurfacePoint) -> @location(0) vec4<f32> {
+    let shadow = lit_by_key(lit.light_view_projection * vec4<f32>(input.point,1.));
+    return instrument_color(input, shadow);
+}
+
+// Baseline draws contact shadows over the glass in the same pass as the cards.
+@fragment
+fn instrument_baseline(input: SurfacePoint) -> @location(0) vec4<f32> {
+    return instrument_color(input, 1.);
+}
+
+fn instrument_color(input: SurfacePoint, shadow: f32) -> vec4<f32> {
     let p = input.point.xy / lit.shade.y;
     let pixel = max(0.23,fwidth(p.x));
     let grain = fleck(floor(input.local*1.9))-0.5;
     let v = normalize(lit.eye.xyz-input.point);
     let l = normalize(lit.key.xyz);
-    let shadow = lit_by_key(lit.light_view_projection * vec4<f32>(input.point,1.));
     let top = input.point.y/lit.shade.z;
     let pool = vec2<f32>(p.x/515.+0.52,top-0.53);
     let window = exp(-dot(pool,pool)*1.36);

@@ -361,8 +361,7 @@ impl Table {
     }
 
     /// Writes a resolved element and a draw record for every visible card, with a contact
-    /// shadow for each card above what lies under it, and one draw record for the cloth, which
-    /// comes last among the opaque records and carries any shade supplied by the region fit.
+    /// shadow for each card above what lies under it, and a record for the table surface.
     /// `view` is the view the table shows. While a script
     /// plays, `motion` gives the objects that move their poses, and the records of the view the
     /// script leads to. A permanent wears the marks its record calls for (`own`). Each card is
@@ -389,9 +388,7 @@ impl Table {
             .max(self.objects.cards.len());
         for slot in 0..slots {
             builder.visit();
-            if builder.tier() == kit_base::atlas::Tier::Enhanced
-                && let Some(pose) = self.battlefield_rest(slot)
-            {
+            if let Some(pose) = self.battlefield_rest(slot) {
                 builder.table_card(pose);
             }
             // A box shows the card as the table holds it at rest, in the view the table shows,
@@ -461,7 +458,7 @@ impl Table {
         self.write_tray_library(back, builder);
         self.write_abilities(view, motion, faces, (back, dress), builder);
         self.write_revealed(faces, (back, dress.now), revealed, builder);
-        self.write_floor(dress.tabletop, builder);
+        self.write_floor(builder);
         let ambient = &self.data().own.ambient;
         super::ambient::write(
             &self.camera,
@@ -473,8 +470,8 @@ impl Table {
         self.write_tray_grids(builder);
     }
 
-    /// The floor uses the same camera, shade and cloth before a game view arrives.
-    pub fn write_floor(&self, image: Option<u16>, builder: &mut FrameBuilder) {
+    /// The menu uses the same table before a game view arrives.
+    pub fn write_floor(&self, builder: &mut FrameBuilder) {
         let cloth = self.layout.cloth;
         let cloth_transform = Affine3A::from_scale_rotation_translation(
             Vec3::new(
@@ -485,14 +482,7 @@ impl Table {
             glam::Quat::IDENTITY,
             Vec3::new(0.0, 0.0, -cloth.depth),
         );
-        let mut tabletop = image.map_or_else(
-            || Draw::tabletop(cloth_transform, [255; 4]),
-            |layer| Draw::tabletop_image(cloth_transform, layer),
-        );
-        if let Some(shade) = self.layout.tabletop_shade {
-            tabletop = tabletop.with_tabletop_shade(shade.centre, shade.radii);
-        }
-        builder.draw(Band::Opaque, tabletop);
+        builder.draw(Band::Opaque, Draw::tabletop(cloth_transform, [255; 4]));
     }
 
     /// The object in `slot` as this frame draws it, its current record, and whether it is

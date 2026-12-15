@@ -520,7 +520,7 @@ fn twenty_cards_with_three_raised_draw_in_perspective() {
         let frame = builder.finish();
         let mut target = Target::offscreen(&renderer, width, height);
         let drawn = renderer.render(frame, &mut target);
-        assert_eq!(drawn.draw_calls, 3, "{limits:?}");
+        assert_eq!(drawn.draw_calls, 5, "{limits:?}");
         let path = std::env::temp_dir().join(format!("twenty-cards-{limits:?}.png"));
         renderer
             .write_png(&target, &path)
@@ -534,11 +534,10 @@ fn twenty_cards_with_three_raised_draw_in_perspective() {
             let p = camera.to_screen(point);
             picture.at(p.x as u32, p.y as u32)
         };
-        // The cloth far from every card is the tabletop's warm brown (`tabletop.rs` checks its
-        // gradient), and darker where a shadow falls on it than in the same place unshadowed.
+        // The green enamel stays visible beyond the cards and darkens under them.
         let cloth = pixel(cloth_point);
         assert!(
-            cloth[0] > 90 && cloth[0] > cloth[2] + 15,
+            cloth[1] > cloth[0] && cloth[2] > cloth[0],
             "{limits:?}: {cloth:?}"
         );
         let unshadowed: Vec<(Band, Draw)> = records

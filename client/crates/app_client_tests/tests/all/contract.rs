@@ -498,32 +498,25 @@ mod milestone_three {
 }
 
 #[test]
-fn the_table_image_is_picked_for_the_session_and_stays_through_views() {
+fn the_client_places_one_table_under_each_game_without_host_configuration() {
+    use vellum_protocol::protocol::SessionId;
+    use vellum_protocol::testing::ViewBuilder;
     let mut client = Client::new(crate::test_data::data(), Config::LARGEST);
-    client.set_tabletop_seed(23);
-    let layer = |frame: &Frame| {
-        frame
-            .draws
-            .iter()
-            .find(|draw| draw.texture_array() == kit_frame::frame::TextureArray::TableImages)
-            .expect("the game draws a floor image")
-            .layer
-    };
-    let mut layers = std::collections::BTreeSet::new();
-    for session in 1..=16 {
-        use vellum_protocol::protocol::SessionId;
-        use vellum_protocol::testing::ViewBuilder;
-
+    for session in 1..=2 {
         let mut update = ViewBuilder::sample().update();
         update.session = SessionId(session);
-        client.handle(Input::Update(Box::new(update.clone())));
         let now = u64::from(session) * 2_000_000_000;
-        let chosen = layer(client.frame(now));
-        layers.insert(chosen);
-
-        update.view.turn.number += 1;
-        client.handle(Input::Update(Box::new(update)));
-        assert_eq!(layer(client.frame(now + 1_000_000_000)), chosen);
+        for time in [now, now + 1_000_000_000] {
+            client.handle(Input::Update(Box::new(update.clone())));
+            let frame = client.frame(time);
+            assert_eq!(
+                frame.draws[..frame.opaque as usize]
+                    .iter()
+                    .filter(|d| d.is_tabletop())
+                    .count(),
+                1
+            );
+            update.view.turn.number += 1;
+        }
     }
-    assert_eq!(layers, (0..kit_frame::frame::TABLE_IMAGES).collect());
 }

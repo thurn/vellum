@@ -15,7 +15,7 @@
 pub(crate) mod bloom;
 mod light;
 pub(crate) mod menu;
-mod observatory;
+pub(crate) mod observatory;
 mod shadow;
 pub(crate) mod vfx;
 
@@ -73,17 +73,14 @@ pub(crate) struct Lit {
 
 impl Lit {
     /// The lights of `frame`, from `tuning`.
-    pub(crate) fn of(frame: &Frame, tier: &mut Enhanced) -> Self {
-        let tuning = &tier.tuning;
-        let floor = tier
-            .observatory
-            .as_ref()
-            .and_then(|_| observatory::floor(frame));
+    pub(crate) fn of(
+        frame: &Frame,
+        tuning: &Lighting,
+        table: Option<&mut observatory::Scene>,
+        floor: Option<f32>,
+    ) -> Self {
         let shade = observatory::placement(frame, floor, tuning.shadow.darkness);
-        let travel = tier
-            .observatory
-            .as_mut()
-            .map_or([0.; 4], |scene| scene.travel(frame, shade[1], floor));
+        let travel = table.map_or([0.; 4], |scene| scene.travel(frame, shade[1], floor));
         let lights = light::lights(frame, tuning);
         let key = tuning.shadow.toward_light();
         Self {
@@ -122,7 +119,6 @@ pub(crate) struct Enhanced {
     /// The layout of bind group 1: `Lit`, the shadow map and its comparison sampler.
     layout: wgpu::BindGroupLayout,
     shadow: Shadow,
-    observatory: Option<observatory::Scene>,
     bloom: Bloom,
     menu: Option<menu::Passes>,
     comparison: wgpu::Sampler,
@@ -175,7 +171,6 @@ impl Enhanced {
             pipelines,
             vfx: Vfx::new(device, format, layout),
             layout: lit_layout,
-            observatory: None,
             shadow: Shadow::new(device, &uniforms, &tuning.enhanced.shadow_map),
             bloom: Bloom::new(device, format, layout, tuning.enhanced.bloom),
             menu: None,
@@ -190,23 +185,6 @@ impl Enhanced {
             .map(|buffer| enhanced.group(device, buffer))
             .collect();
         Some(enhanced)
-    }
-
-    pub(crate) fn enable_observatory(
-        &mut self,
-        device: &wgpu::Device,
-        layout: &wgpu::BindGroupLayout,
-    ) {
-        self.observatory.get_or_insert_with(|| {
-            observatory::Scene::new(
-                device,
-                self.format,
-                layout,
-                &self.layout,
-                &self.shadow,
-                &self.tuning.enhanced.shadow_map,
-            )
-        });
     }
 
     /// Takes new tuning, as when a watched data file changes. The lights and darkness are read
@@ -226,9 +204,6 @@ impl Enhanced {
         if old.enhanced.shadow_map != tuning.enhanced.shadow_map {
             let uniforms: Vec<&wgpu::Buffer> = uniforms.collect();
             self.shadow = Shadow::new(device, &uniforms, &tuning.enhanced.shadow_map);
-            if self.observatory.take().is_some() {
-                self.enable_observatory(device, layout);
-            }
             self.groups = uniforms
                 .iter()
                 .map(|buffer| self.group(device, buffer))
@@ -280,12 +255,7 @@ impl Enhanced {
         layer_depth: &wgpu::TextureView,
         counter: Option<&FragmentCounter>,
     ) -> u32 {
-        let scene = self
-            .observatory
-            .as_ref()
-            .filter(|_| observatory::floor(draws.frame).is_some());
-        let mut draw_calls = self.shadow.draw(encoder, draws, counter, scene);
-        let instrument = scene.is_some();
+        let mut draw_calls = self.shadow.draw(encoder, draws, counter);
         // Bloom's targets are made with the main pass's, on the first frame of a size, so that
         // the first frame with a glow, often the first of a script, makes none.
         self.bloom.size_targets(device, draws.width, draws.height);
@@ -314,12 +284,7 @@ impl Enhanced {
             };
             pass.set_bind_group(1, group, &[]);
             count::begin(counter, &mut pass);
-            if let Some(scene) = self.observatory.as_ref().filter(|_| instrument) {
-                pass.set_bind_group(0, &draws.slot.bind_groups[0], &[]);
-                pass.set_viewport(0.0, 0.0, draws.width as f32, draws.height as f32, 0.5, 1.0);
-                scene.draw(&mut pass, false);
-                draw_calls += 2;
-            }
+            draw_calls += draws.draw_table(&mut pass);
             draw_calls += draws.record_with(&mut pass, |run| {
                 (!run.pass.is_layer()).then(|| {
                     if run.vfx {

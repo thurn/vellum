@@ -571,9 +571,10 @@ fn menu_card_preserves_its_shape_and_touch_targets_across_rotation_and_insets() 
         // Generic layout checks do not inspect the floor under a menu
         // before the host has supplied a game view.
         assert!(
-            page.frame().draws.iter().any(|draw| {
-                draw.texture_array() == kit_frame::frame::TextureArray::TableImages
-            })
+            page.frame()
+                .draws
+                .iter()
+                .any(kit_frame::frame::Draw::is_tabletop)
         );
         if size != wide {
             assert!(page.try_find("button \"Quit Game\"").is_err());

@@ -25,8 +25,6 @@ pub struct Dress<'a> {
     pub pile_names: &'a [String; PILE_SLOTS],
     /// The pile index (`PileShown`) keyboard focus is on while its highlight shows, if any.
     pub focused_pile: Option<usize>,
-    /// The image layer chosen for the game, when the host supplies a seed.
-    pub tabletop: Option<u16>,
     /// Whether both hands are out of view while a sheet covers the game.
     pub hands_hidden: bool,
 }

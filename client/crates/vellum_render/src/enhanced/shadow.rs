@@ -87,6 +87,45 @@ const RECORD_ATTRIBUTES: [wgpu::VertexAttribute; 7] = [
     },
 ];
 
+/// The shadow pass writes the map and Baseline uses no map. Both bind
+/// just the lighting uniforms from each frame slot.
+pub(super) fn uniform_groups(
+    device: &wgpu::Device,
+    uniforms: &[&wgpu::Buffer],
+) -> (wgpu::BindGroupLayout, Vec<wgpu::BindGroup>) {
+    let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+        label: Some("table lighting"),
+        entries: &[wgpu::BindGroupLayoutEntry {
+            binding: 0,
+            visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+            ty: wgpu::BindingType::Buffer {
+                ty: wgpu::BufferBindingType::Uniform,
+                has_dynamic_offset: false,
+                min_binding_size: NonZeroU64::new(LIT),
+            },
+            count: None,
+        }],
+    });
+    let groups = uniforms
+        .iter()
+        .map(|buffer| {
+            device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("table lighting"),
+                layout: &layout,
+                entries: &[wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
+                        buffer,
+                        offset: LIT_OFFSET,
+                        size: NonZeroU64::new(LIT),
+                    }),
+                }],
+            })
+        })
+        .collect();
+    (layout, groups)
+}
+
 /// The shadow map and what draws it.
 pub(crate) struct Shadow {
     /// The map, bound as bind group 1's binding 1.
@@ -119,38 +158,7 @@ impl Shadow {
                 view_formats: &[],
             })
             .create_view(&wgpu::TextureViewDescriptor::default());
-        // The map pass's bind group 1 holds `Lit` alone, since the map cannot be bound while it
-        // is drawn into.
-        let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("shadow map lit"),
-            entries: &[wgpu::BindGroupLayoutEntry {
-                binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Uniform,
-                    has_dynamic_offset: false,
-                    min_binding_size: NonZeroU64::new(LIT),
-                },
-                count: None,
-            }],
-        });
-        let groups = uniforms
-            .iter()
-            .map(|buffer| {
-                device.create_bind_group(&wgpu::BindGroupDescriptor {
-                    label: Some("shadow map lit"),
-                    layout: &layout,
-                    entries: &[wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
-                            buffer,
-                            offset: LIT_OFFSET,
-                            size: NonZeroU64::new(LIT),
-                        }),
-                    }],
-                })
-            })
-            .collect();
+        let (layout, groups) = uniform_groups(device, uniforms);
         Self {
             view,
             pipeline: pipeline(device, &layout, map),
@@ -167,7 +175,6 @@ impl Shadow {
         encoder: &mut wgpu::CommandEncoder,
         draws: &Draws,
         counter: Option<&FragmentCounter>,
-        scene: Option<&super::observatory::Scene>,
     ) -> u32 {
         let Some(group) = self.groups.get(draws.slot.index) else {
             debug_assert!(
@@ -225,8 +232,8 @@ impl Shadow {
             pass.draw_indexed(indices.clone(), 0, 0..records.len() as u32);
             draw_calls += 1;
         }
-        if let Some(scene) = scene {
-            scene.draw(&mut pass, true);
+        if let Some(scene) = draws.table {
+            scene.cast(&mut pass);
             draw_calls += 1;
         }
         count::end(counter, &mut pass);

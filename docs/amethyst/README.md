@@ -112,8 +112,8 @@ text metrics but cannot specify the final lighting.
 
 ### Build the image from back to front
 
-1. Keep the live tabletop and its camera. The examples use
-   [Tideglass Observatory](../../client/crates/vellum_render/assets/tabletops/tideglass-observatory.png).
+1. Keep the live tabletop and its camera. The examples show the former Tideglass
+   Observatory background.
    Quiet the table under the menu while keeping the surface grain visible.
 2. Give the dark glass panel a thin silver chamfer and a fine inset line. Light
    it with a broad cool key from above left. Use a soft cast shadow in the

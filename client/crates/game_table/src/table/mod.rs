@@ -63,7 +63,7 @@ pub use place::{
 };
 pub use region_fit::{
     FittedPiles, FittedRegions, FittedRow, FittedSide, FittedSidePiles, RegionFit, RegionPolicy,
-    RowProjection, RowZoom, ScreenProjection, TabletopShade,
+    RowProjection, RowZoom, ScreenProjection,
 };
 pub use rows::{Beneath, Groups, NameIds, RowChange, SameName, grouped, reposed};
 pub use scene::{ABILITY_IDS, Motion, RecordAt, Table, Turn};
@@ -330,7 +330,6 @@ pub struct Layout {
     /// The shared piles, anchored at the projected centre of their top cards, if a projection
     /// fit supplies them. Each region holds its own rows and piles (`Region::fitted`).
     pub fitted_piles: Option<FittedPiles>,
-    pub(crate) tabletop_shade: Option<TabletopShade>,
 }
 
 /// The phone pager of a game of more than two players: the top half of the table shows the

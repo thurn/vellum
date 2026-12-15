@@ -60,12 +60,7 @@ impl Renderer {
     pub(super) fn rebind(&mut self) {
         let (device, layout, sampler) = (&self.device, &self.layout, &self.sampler);
         let atlas = &self.atlas.view;
-        let arrays = [
-            &self.faces[0].view,
-            &self.faces[1].view,
-            atlas,
-            self.table_images.as_ref().unwrap_or(atlas),
-        ];
+        let arrays = [&self.faces[0].view, &self.faces[1].view, atlas];
         self.slots
             .rebind(|uniforms| bind_groups(device, layout, uniforms, sampler, arrays));
     }

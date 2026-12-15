@@ -654,7 +654,6 @@ pub(super) fn layout(profile: &ProfileData, window: Window, data: Banded) -> Lay
             row_zoom(&camera, (lands.y, -table.others.y), (rows, width))
         }),
         fitted_piles: None,
-        tabletop_shade: None,
         pager: None,
         dock_room: data.dock_room,
         phase_room: data.phase_room,

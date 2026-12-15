@@ -10,7 +10,6 @@ use kit_base::paint::Geometry;
 use kit_base::paint::Shadow;
 
 mod table;
-pub use table::TABLE_IMAGES;
 
 /// One shape to draw. 80 bytes, laid out as the renderer's instance buffer expects.
 #[repr(C)]
@@ -65,8 +64,6 @@ pub enum TextureArray {
     FullFaces = 1,
     /// Everything else: glyph pages, icons, and the shapes of shadows and glows.
     Atlas = 2,
-    /// The floor images for the table mesh.
-    TableImages = 3,
 }
 
 /// The mesh a record is drawn with.
@@ -284,15 +281,12 @@ pub mod sprites {
 }
 
 const ARRAY_COUNT: u8 = 3;
-/// The one batch key left after the regular mesh/array combinations. A floor image always uses
-/// the same mesh as the solid table, so it needs one key rather than another key per mesh.
-const TABLE_IMAGE_BATCH: u8 = Mesh::COUNT as u8 * ARRAY_COUNT;
 /// A card record's `uv[1]` when it draws only its edge strip (`Draw::edge`). The shaders read
 /// it as `rect.y`.
 const EDGE_ONLY: u16 = 1;
 const CLIP_SHIFT: u8 = 4;
 const BATCH_MASK: u8 = (1 << CLIP_SHIFT) - 1;
-const _: () = assert!(TABLE_IMAGE_BATCH <= BATCH_MASK);
+const _: () = assert!(Mesh::COUNT as u8 * ARRAY_COUNT <= BATCH_MASK + 1);
 
 impl Draw {
     /// A card showing `face` on its front and `back` on its back, both layers of the array for
@@ -656,9 +650,6 @@ impl Draw {
     #[must_use]
     pub fn mesh(&self) -> Mesh {
         let batch = self.flags & BATCH_MASK;
-        if batch == TABLE_IMAGE_BATCH {
-            return Mesh::Card;
-        }
         match batch / ARRAY_COUNT {
             0 => Mesh::Card,
             1 => Mesh::CardEdge,
@@ -673,9 +664,6 @@ impl Draw {
     #[must_use]
     pub fn texture_array(&self) -> TextureArray {
         let batch = self.flags & BATCH_MASK;
-        if batch == TABLE_IMAGE_BATCH {
-            return TextureArray::TableImages;
-        }
         match batch % ARRAY_COUNT {
             0 => TextureArray::SmallFaces,
             1 => TextureArray::FullFaces,

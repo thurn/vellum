@@ -1,7 +1,7 @@
 
 // The Enhanced tier's entry points (docs/vellum-3d.md, "The Enhanced tier"), appended to the
-// Baseline shader, whose structures and shading functions they reuse. The Baseline shader is
-// frozen, and WGSL cannot call an entry point, so `vs_lit` repeats `vs` and `fs_lit` repeats
+// Baseline shader, whose structures and shading functions they reuse. WGSL cannot
+// call an entry point, so `vs_lit` repeats `vs` and `fs_lit` repeats
 // the start of `fs`.
 
 struct Lit {
@@ -13,7 +13,7 @@ struct Lit {
     eye: vec4<f32>,
     // The direction toward the fill light times its strength, and the sheen's power in w.
     fill: vec4<f32>,
-    // Shadow darkness, model scale (zero disables the observatory), half height and floor z.
+    // Shadow darkness, model scale (zero without a table), half height and floor z.
     shade: vec4<f32>,
     flash: vec4<f32>,
     flash_color: vec4<f32>,
@@ -70,15 +70,7 @@ fn vs_lit(v: VertexIn) -> LitOut {
     out.params = v.params;
     out.edge = v.edge;
     out.rect = v.rect;
-    if (lit.shade.y > 0.0) {
-        if (out.material == TABLE && v.params.z != 0.0) {
-            out.clip = OUTSIDE;
-        }
-    }
-    if (out.material == TABLE && v.params.w < 0.0) {
-        out.uv = table_image_uv(position.xy);
-        out.layers = vec2<u32>(v.layer_material.x);
-    } else if (out.material == CARD) {
+    if (out.material == CARD) {
         out.uv = v.uv;
         out.layers = vec2<u32>(v.layer_material.x, v.rect.x);
     } else {
@@ -96,7 +88,7 @@ fn lit_surface(in: LitOut, front: bool, shadow: f32) -> vec4<f32> {
     // As in `fs`: a card seen from behind shows its back, upside down.
     let back = in.material == CARD && !front;
     let layer = select(in.layers.x, in.layers.y, back);
-    let uv = picture_uv(in.uv, in.material, in.params, back);
+    let uv = picture_uv(in.uv, back);
     // Sampled before branching on the material, in uniform control flow, as `fs` samples it;
     // the shadow map too.
     let face = textureSampleBias(pictures, picture_sampler, uv, i32(layer), PICTURE_LOD_BIAS);
@@ -106,7 +98,7 @@ fn lit_surface(in: LitOut, front: bool, shadow: f32) -> vec4<f32> {
     let view = normalize(lit.eye.xyz - in.world);
     var color = vec4<f32>(0.0);
     switch in.material {
-        case TABLE: { color = shade_table_lit(in.tint, in.params, in.clip.xy, normal, face, shadow); }
+        case TABLE: { color = shade_table_lit(in.tint, normal, shadow); }
         case CARD: { color = shade_card_lit(face, in.mesh_uv, in.tint, in.params, normal, view, shadow); }
         case CONTACT_SHADOW: { color = shade_contact_shadow(in.mesh_uv, in.tint, in.params); }
         case GLOW: { color = shade_glow(face, in.tint, in.params); }

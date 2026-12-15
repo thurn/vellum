@@ -216,7 +216,6 @@ RECORDING_OPTIONS = {
     "--crop",
     "--region",
     "--beside",
-    "--floor",
     "--frames",
     "--every",
     "--rate",

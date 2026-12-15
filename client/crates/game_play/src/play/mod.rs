@@ -95,9 +95,6 @@ pub struct Show {
     faces: Faces,
     /// The view the table shows at rest.
     shown: Option<Rc<GameUpdate>>,
-    /// The host's cosmetic randomness and the image chosen for the displayed session.
-    tabletop_seed: Option<u64>,
-    tabletop: Option<u16>,
     /// How many views the table has shown at rest, counting `shown` (`views_shown`).
     views_shown: usize,
     playing: Option<Playing>,
@@ -180,8 +177,6 @@ impl Show {
             table,
             faces: Faces::default(),
             shown: None,
-            tabletop_seed: None,
-            tabletop: None,
             views_shown: 0,
             playing: None,
             waiting: VecDeque::new(),
@@ -552,14 +547,8 @@ impl Show {
 
     /// Advances the clock to `now`, ending each script whose time is up and starting the next,
     /// and writes the table as it is at `now`. `show_hands` controls whether either hand is
-    /// drawn. A fallback floor appears only when the session has no image. Allocates nothing.
-    pub fn frame_with_floor(
-        &mut self,
-        now: u64,
-        show_hands: bool,
-        fallback: Option<u16>,
-        builder: &mut FrameBuilder,
-    ) {
+    /// drawn. Allocates nothing.
+    pub fn frame_with_hands(&mut self, now: u64, show_hands: bool, builder: &mut FrameBuilder) {
         self.prepare(now);
         self.take_recompiled(now);
         // When the script before ended, so that the next starts then and not at a later frame.
@@ -622,9 +611,6 @@ impl Show {
         self.lit.advance(now);
         self.forget_ended(now);
         let Some(shown) = self.shown.as_ref().map(|update| &update.view) else {
-            if fallback.is_some() {
-                self.table.write_floor(fallback, builder);
-            }
             return;
         };
         let motion = self
@@ -647,7 +633,7 @@ impl Show {
                 .cloned(),
         );
         self.table.settle_cover(self.settled());
-        self.write_table(shown, motion, now, show_hands, fallback, builder);
+        self.write_table(shown, motion, now, show_hands, builder);
         // The view shown, its scripts played out, asks something other than priority, as the
         // web stage's `#prompt` says: the line from an ability to its source is hidden then.
         let prompt = self.settled()

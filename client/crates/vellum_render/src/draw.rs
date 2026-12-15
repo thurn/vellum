@@ -15,6 +15,7 @@ use crate::slots::Slot;
 /// into and the meshes, in a target `width` by `height` physical pixels.
 pub(crate) struct Draws<'a> {
     pub(crate) frame: &'a Frame,
+    pub(crate) table: Option<&'a crate::enhanced::observatory::Scene>,
     pub(crate) menu: Option<&'a crate::menu::Menu>,
     /// How many of the frame's records the instance buffer holds.
     pub(crate) kept: u32,
@@ -31,6 +32,17 @@ pub(crate) struct Draws<'a> {
 }
 
 impl Draws<'_> {
+    /// Draw the mechanism and its glass in the resting cards' depth range.
+    pub(crate) fn draw_table(&self, pass: &mut wgpu::RenderPass<'_>) -> u32 {
+        let Some(table) = self.table else {
+            return 0;
+        };
+        pass.set_bind_group(0, &self.slot.bind_groups[0], &[]);
+        pass.set_viewport(0.0, 0.0, self.width as f32, self.height as f32, 0.5, 1.0);
+        table.draw(pass, self.slot.index);
+        2
+    }
+
     /// Records the runs for which `pipeline` returns a pipeline into `pass`, and returns how
     /// many draw calls it recorded.
     pub(crate) fn record_with<'p>(
@@ -175,7 +187,8 @@ pub(crate) fn baseline_pass(
         multiview_mask: None,
     });
     count::begin(counter, &mut pass);
-    let draw_calls = draws.record_menu(&mut pass, pipelines, 0..draws.kept, None);
+    let draw_calls =
+        draws.draw_table(&mut pass) + draws.record_menu(&mut pass, pipelines, 0..draws.kept, None);
     count::end(counter, &mut pass);
     draw_calls
 }

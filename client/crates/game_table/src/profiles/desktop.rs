@@ -70,7 +70,6 @@ pub(super) fn reference(profile: &ProfileData, data: &Anchored) -> Layout {
         row_zoom: Some(RowZoom::independent(data.least_row_scale)),
         bands: None,
         fitted_piles: None,
-        tabletop_shade: None,
         pager: None,
         dock_room: 0.0,
         pile_room: 0.0,

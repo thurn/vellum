@@ -277,10 +277,10 @@ fn a_renderer_handed_new_lighting_shades_with_it() {
     );
 }
 
-// The layout checks see the same cards with either floor. Only a rendered
+// The layout checks see the same cards with either tier. Only a rendered
 // frame can tell us whether the mesh receives the shadow or hides a card.
 #[test]
-fn observatory_receives_card_shadows_and_leaves_baseline_unchanged() {
+fn the_clockwork_table_receives_card_shadows() {
     let mut renderer = enhanced();
     let transform = Affine3A::from_scale_rotation_translation(
         Vec3::splat(8.0),
@@ -288,10 +288,6 @@ fn observatory_receives_card_shadows_and_leaves_baseline_unchanged() {
         Vec3::new(0.0, 0.0, -0.5),
     );
     let floor = (Band::Opaque, Draw::tabletop(transform, [255; 4]));
-    let original = draw(&mut renderer, Tier::Baseline, &[floor]);
-    renderer.enable_observatory();
-    let baseline = draw(&mut renderer, Tier::Baseline, &[floor]);
-    assert_eq!(original.pixels, baseline.pixels);
     let empty = draw(&mut renderer, Tier::Enhanced, &[floor]);
     let lifted = small_card(Vec3::new(0.0, 0.0, 20.0));
     let held = draw(&mut renderer, Tier::Enhanced, &[lifted, floor]);
@@ -313,7 +309,6 @@ fn observatory_receives_card_shadows_and_leaves_baseline_unchanged() {
 #[test]
 fn a_flash_lights_the_dial_outside_its_sprite() {
     let mut renderer = enhanced();
-    renderer.enable_observatory();
     let floor = (
         Band::Opaque,
         Draw::tabletop(Affine3A::from_scale(Vec3::splat(8.0)), [255; 4]),
@@ -356,7 +351,6 @@ fn with_permanent(renderer: &mut Renderer, x: f32, records: &[(Band, Draw)]) -> 
 #[test]
 fn each_rack_covers_its_wheels_as_a_row_grows_and_reopens_as_it_shrinks() {
     let mut renderer = enhanced();
-    renderer.enable_observatory();
     let floor = (
         Band::Opaque,
         Draw::tabletop(
@@ -405,7 +399,6 @@ fn each_rack_covers_its_wheels_as_a_row_grows_and_reopens_as_it_shrinks() {
 #[test]
 fn the_rack_keeps_a_held_permanents_place_and_ignores_other_cards() {
     let mut renderer = enhanced();
-    renderer.enable_observatory();
     let floor = (
         Band::Opaque,
         Draw::tabletop(
@@ -433,7 +426,6 @@ fn the_rack_keeps_a_held_permanents_place_and_ignores_other_cards() {
 #[test]
 fn a_fast_card_cannot_snap_the_rack_or_stop_the_idle_wheel() {
     let mut renderer = enhanced();
-    renderer.enable_observatory();
     let floor = (
         Band::Opaque,
         Draw::tabletop(
@@ -489,7 +481,6 @@ fn a_fast_card_cannot_snap_the_rack_or_stop_the_idle_wheel() {
 #[test]
 fn the_glass_reflects_a_held_edge_without_revealing_the_face() {
     let mut renderer = enhanced();
-    renderer.enable_observatory();
     let mut render = |band, face| {
         let floor = Draw::tabletop(
             Affine3A::from_translation(Vec3::new(0., 0., -0.5)),

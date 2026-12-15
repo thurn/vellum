@@ -7,7 +7,7 @@
 
 use kit_base::atlas::{FaceSize, Tier};
 use kit_base::data::lighting::Lighting;
-use kit_frame::frame::{Frame, Mesh, TextureArray};
+use kit_frame::frame::{Frame, Mesh};
 use vellum_assets::Format;
 use wgpu::util::DeviceExt;
 
@@ -15,7 +15,7 @@ use crate::atlas::Atlas;
 use crate::backdrop::Filter;
 use crate::count::FragmentCounter;
 use crate::draw::{Draws, baseline_pass, over_pass};
-use crate::enhanced::{Enhanced, LIT_OFFSET, Lit};
+use crate::enhanced::{Enhanced, LIT_OFFSET, Lit, observatory};
 use crate::faces::{COMPRESSION, FaceArray, Waiting, empty_arrays, supported};
 use crate::mesh::meshes;
 use crate::panel_blur::{self, PanelBlur};
@@ -86,8 +86,9 @@ pub struct Renderer {
     faces: [FaceArray; 2],
     /// The atlas of glyph pages and shapes.
     atlas: Atlas,
-    /// The floor textures, uploaded when the first game that uses them is drawn.
-    table_images: Option<wgpu::TextureView>,
+    /// The table is built only for frames with a floor, at the active sample count.
+    table: Option<observatory::Scene>,
+    lighting: Lighting,
     /// Faces that arrived during play, waiting to be uploaded (`hold`).
     waiting: Waiting,
     /// The format of the full-size array that `low_memory` freed, which the next full-size
@@ -166,16 +167,10 @@ impl Renderer {
                 &layout,
                 uniforms,
                 &sampler,
-                [&faces[0].view, &faces[1].view, &atlas.view, &atlas.view],
+                [&faces[0].view, &faces[1].view, &atlas.view],
             )
         });
-        let mut enhanced =
-            Enhanced::new(&device, target_format, &layout, slots.uniforms(), lighting);
-        if std::env::var_os("VELLUM_OBSERVATORY").as_deref() == Some(std::ffi::OsStr::new("1"))
-            && let Some(tier) = &mut enhanced
-        {
-            tier.enable_observatory(&device, &layout);
-        }
+        let enhanced = Enhanced::new(&device, target_format, &layout, slots.uniforms(), lighting);
         let backdrop = Filter::new(&device, target_format);
         let inset = crate::inset::Compositor::new(&device, target_format);
         let panel_blur = enhanced
@@ -195,7 +190,8 @@ impl Renderer {
             card,
             faces,
             atlas,
-            table_images: None,
+            table: None,
+            lighting,
             menu: None,
             waiting: Waiting::default(),
             freed_full: None,
@@ -281,6 +277,10 @@ impl Renderer {
     /// Lights later frames with `lighting`, as when a watched data file changes. Nothing is
     /// made when it equals the tuning in use, so a host may call it before every frame.
     pub fn set_lighting(&mut self, lighting: Lighting) {
+        if self.lighting.enhanced.shadow_map != lighting.enhanced.shadow_map {
+            self.table = None;
+        }
+        self.lighting = lighting;
         if let Some(enhanced) = &mut self.enhanced
             && enhanced.tuning != lighting
         {
@@ -353,21 +353,6 @@ impl Renderer {
         self.render_view(frame, kept, &target.view, size, None)
     }
 
-    /// Opt into the clockwork table under glass for Enhanced gameplay frames.
-    pub fn enable_observatory(&mut self) {
-        if let Some(tier) = &mut self.enhanced {
-            tier.enable_observatory(&self.device, &self.layout);
-        }
-    }
-
-    /// The Enhanced tier's lighting `frame` is drawn with, or `None` when it is drawn in
-    /// Baseline.
-    fn lit_by(&mut self, frame: &Frame) -> Option<&mut Enhanced> {
-        self.enhanced
-            .as_mut()
-            .filter(|_| frame.tier == Tier::Enhanced)
-    }
-
     /// Writes `frame`'s uniforms, for its display and raster sizes, and its
     /// records into the next slot, and returns how many records it kept, or `None` when the
     /// device was lost. On Metal this may wait for the GPU to finish an earlier frame, so a
@@ -375,23 +360,34 @@ impl Renderer {
     /// no drawable the next frame could need. The slot is drawn by `encode_scene`, or given
     /// back with `Slots::skip` when the frame is not drawn.
     pub(crate) fn write_scene(&mut self, frame: &Frame, size: SceneSize) -> Option<u32> {
-        if self.table_images.is_none()
-            && frame
-                .draws
-                .iter()
-                .take(frame.opaque as usize)
-                .any(|draw| draw.texture_array() == TextureArray::TableImages)
+        let tier = self
+            .enhanced
+            .as_ref()
+            .filter(|_| frame.tier == Tier::Enhanced);
+        let floor = observatory::floor(frame);
+        if floor.is_some()
+            && self
+                .table
+                .as_ref()
+                .is_none_or(|table| table.enhanced() != tier.is_some())
         {
-            self.table_images = Some(crate::table_images::upload(&self.device, &self.queue));
-            self.rebind();
+            self.table = Some(observatory::Scene::new(
+                &self.device,
+                self.format,
+                &self.layout,
+                &self.slots,
+                tier,
+            ));
         }
+        let lit = (tier.is_some() || floor.is_some())
+            .then(|| Lit::of(frame, &self.lighting, self.table.as_mut(), floor));
         if !frame.menu_faces.is_empty() {
             self.menu
                 .get_or_insert_with(|| crate::menu::Menu::new(&self.device, self.format))
                 .write(&self.queue, frame, size.display);
         }
         let mut uniforms = [0_u8; UNIFORM_BUFFER as usize];
-        let written = write_uniforms(frame, size, self.lit_by(frame), &mut uniforms);
+        let written = write_uniforms(frame, size, lit.as_ref(), &mut uniforms);
         // A client made with `Config::LARGEST` never writes more records than the buffer holds.
         // Records past it are not drawn, rather than making a buffer during play.
         let kept = frame.draws.len().min(RECORDS as usize);
@@ -422,17 +418,17 @@ impl Renderer {
         last: FinalPass<'_>,
     ) -> Drawn {
         let [width, height] = size.raster;
-        let enhanced = self.lit_by(frame).is_some();
+        let enhanced = frame.tier == Tier::Enhanced && self.enhanced.is_some();
         let depth = self.depth_view(width, height);
-        let slot = self.slots.take();
         let work = timing
             .as_ref()
             .and_then(|(timer, tick, _)| timer.begin(*tick));
         let draws = Draws {
             frame,
+            table: observatory::floor(frame).and(self.table.as_ref()),
             menu: self.menu.as_ref().filter(|_| !frame.menu_faces.is_empty()),
             kept,
-            slot,
+            slot: self.slots.take(),
             vertices: &self.vertices,
             indices: &self.indices,
             ranges: &self.ranges,
@@ -555,7 +551,7 @@ impl Renderer {
 fn write_uniforms(
     frame: &Frame,
     size: SceneSize,
-    lit: Option<&mut Enhanced>,
+    lit: Option<&Lit>,
     uniforms: &mut [u8; UNIFORM_BUFFER as usize],
 ) -> u64 {
     let mut baseline = [0.0_f32; (UNIFORMS / 4) as usize];
@@ -566,9 +562,9 @@ fn write_uniforms(
     baseline[22..24].copy_from_slice(&size.raster_per_display().recip().to_array());
     uniforms[..UNIFORMS as usize].copy_from_slice(bytemuck::cast_slice(&baseline));
     let mut written = UNIFORMS;
-    if let Some(enhanced) = lit {
+    if let Some(lighting) = lit {
         let lit = LIT_OFFSET as usize..LIT_OFFSET as usize + size_of::<Lit>();
-        uniforms[lit.clone()].copy_from_slice(bytemuck::bytes_of(&Lit::of(frame, enhanced)));
+        uniforms[lit.clone()].copy_from_slice(bytemuck::bytes_of(lighting));
         written = lit.end as u64;
     }
     // Only the part of the paint table the frame uses is written: none when it draws no
@@ -595,8 +591,8 @@ fn bind_groups(
     layout: &wgpu::BindGroupLayout,
     uniforms: &wgpu::Buffer,
     sampler: &wgpu::Sampler,
-    arrays: [&wgpu::TextureView; 4],
-) -> [wgpu::BindGroup; 4] {
+    arrays: [&wgpu::TextureView; 3],
+) -> [wgpu::BindGroup; 3] {
     arrays.map(|view| {
         device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("pictures"),

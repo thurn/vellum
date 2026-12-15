@@ -48,9 +48,7 @@ impl Client {
         // An open pile viewer covers the table's life totals and pile counts, not notices.
         let counted = visible && self.features.viewer().open().is_none();
         let card = self.data().card.size();
-        // Tideglass Observatory is the third image in the shipped table array.
-        // A session's own table always takes precedence over this menu background.
-        let floor = self.menu_location().map(|_| 2);
+        let menu_open = self.menu_location().is_some();
         let focus = self.focus_shown().then(|| self.layer.focused()).flatten();
         let mut builder = FrameBuilder::new(&mut self.frame, self.tier, card);
         // The flat layer is placed for the table's camera, so the frame takes it even when no
@@ -62,7 +60,10 @@ impl Client {
         }));
         let show_hands = self.features.sheet != Some(Sheet::Analytics);
         self.show
-            .frame_with_floor(table_now, show_hands, floor, &mut builder);
+            .frame_with_hands(table_now, show_hands, &mut builder);
+        if menu_open && self.show.shown().is_none() {
+            self.show.table().write_floor(&mut builder);
+        }
         // The frame may have played its scripts out, which opens the layer (`PromptCover`).
         let covers = self.show.table().prompt_covers();
         // Elements anchored to a card, an ability or a player stand where the table drew it.
@@ -102,13 +103,12 @@ impl Client {
             layer: &face_layers,
         };
         let plane = table.camera().screen_plane();
-        let orbs = visible;
         let open = layer_open(&self.features, reporting, console_open);
         self.layer
             .write_with(&mut builder, &plane, open, Some(&layers), |builder| {
-                draw_orb_effects(&self.show, &self.features, (table_now, orbs), builder);
+                draw_orb_effects(&self.show, &self.features, (table_now, visible), builder);
                 result::write(&self.show, &self.features, table_now, &plane, builder);
-                if orbs {
+                if visible {
                     game_hud::hud::orb_marks::write(
                         self.show.lit(),
                         self.show.focused_player(),

@@ -1,22 +1,20 @@
-//! Optional Enhanced tabletop. One immutable mesh is seen from both the camera and
+//! The clockwork tabletop. One immutable mesh is seen from both the camera and
 //! the key light. Its surface is flush with the old floor, including on phones.
 mod model;
 mod motion;
 
-use kit_base::data::lighting::ShadowMap;
 use kit_frame::frame::{Band, Frame, Material, sprites};
 use wgpu::util::DeviceExt;
 
-use super::{DEPTH, SAMPLES, SHADER, Shadow};
+use super::{DEPTH, Enhanced, SAMPLES, SHADER, shadow};
+use crate::slots::Slots;
 
-// Solid table records also draw small shapes. Only a cloth or a painted floor
-// has a nonzero third parameter (Draw::tabletop and Draw::tabletop_image).
-pub(super) fn floor(frame: &Frame) -> Option<f32> {
+pub(crate) fn floor(frame: &Frame) -> Option<f32> {
     frame
         .draws
         .iter()
         .take(frame.opaque as usize)
-        .find(|draw| draw.material == Material::Table as u8 && draw.params[2] != 0.0)
+        .find(|draw| draw.is_tabletop())
         .map(|draw| draw.model[11])
 }
 
@@ -79,37 +77,59 @@ pub(super) fn flash(frame: &Frame) -> [[f32; 4]; 2] {
     result
 }
 
-pub(super) struct Scene {
+pub(crate) struct Scene {
     motion: motion::Motion,
     vertices: wgpu::Buffer,
     count: u32,
     surface: wgpu::RenderPipeline,
-    caster: wgpu::RenderPipeline,
+    lighting: Lighting,
     crystal: wgpu::RenderPipeline,
 }
 
+fn mesh(device: &wgpu::Device) -> (wgpu::Buffer, u32) {
+    let mesh = model::instruments();
+    let vertices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+        label: Some("observatory"),
+        contents: bytemuck::cast_slice(&mesh),
+        usage: wgpu::BufferUsages::VERTEX,
+    });
+    (vertices, mesh.len() as u32)
+}
+
+enum Lighting {
+    Baseline(Vec<wgpu::BindGroup>),
+    Enhanced(wgpu::RenderPipeline),
+}
+
 impl Scene {
-    pub(super) fn new(
+    pub(crate) fn enhanced(&self) -> bool {
+        matches!(self.lighting, Lighting::Enhanced(_))
+    }
+
+    pub(crate) fn new(
         device: &wgpu::Device,
         format: wgpu::TextureFormat,
         frame: &wgpu::BindGroupLayout,
-        light: &wgpu::BindGroupLayout,
-        shadow: &Shadow,
-        map: &ShadowMap,
+        slots: &Slots,
+        tier: Option<&Enhanced>,
     ) -> Self {
-        let mesh = model::instruments();
-        let vertices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("observatory"),
-            contents: bytemuck::cast_slice(&mesh),
-            usage: wgpu::BufferUsages::VERTEX,
-        });
+        let (vertices, count) = mesh(device);
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("observatory"),
             source: wgpu::ShaderSource::Wgsl(
                 [SHADER, include_str!("observatory.wgsl")].concat().into(),
             ),
         });
-        let caster_layout = shadow.pipeline.get_bind_group_layout(1);
+        let (layout, groups) = match tier {
+            Some(tier) => (tier.shadow.pipeline.get_bind_group_layout(1), Vec::new()),
+            None => shadow::uniform_groups(device, &slots.uniforms().collect::<Vec<_>>()),
+        };
+        let light = tier.map_or(&layout, |tier| &tier.layout);
+        let surface = if tier.is_some() {
+            "instrument_fragment"
+        } else {
+            "instrument_baseline"
+        };
         let pipeline = |caster: bool, glass: bool| {
             let label = Some(if caster {
                 "instrument shadows"
@@ -117,7 +137,7 @@ impl Scene {
                 "observatory"
             });
             let groups = if caster {
-                [None, Some(&caster_layout)]
+                [None, Some(&layout)]
             } else {
                 [Some(frame), Some(light)]
             };
@@ -146,7 +166,7 @@ impl Scene {
                 },
                 fragment: (!caster).then_some(wgpu::FragmentState {
                     module: &shader,
-                    entry_point: Some(if glass { "crystal_fragment" } else { "instrument_fragment" }),
+                    entry_point: Some(if glass { "crystal_fragment" } else { surface }),
                     compilation_options: wgpu::PipelineCompilationOptions::default(),
                     targets: &targets,
                 }),
@@ -156,12 +176,19 @@ impl Scene {
                     depth_write_enabled: Some(true),
                     depth_compare: Some(wgpu::CompareFunction::Less),
                     stencil: wgpu::StencilState::default(),
-                    bias: if caster { wgpu::DepthBiasState {
-                        constant: map.bias, slope_scale: map.slope_bias, clamp: 0.0,
-                    }} else { wgpu::DepthBiasState::default() },
+                    bias: if let Some(tier) = tier.filter(|_| caster) {
+                        let map = &tier.tuning.enhanced.shadow_map;
+                        wgpu::DepthBiasState {
+                            constant: map.bias,
+                            slope_scale: map.slope_bias,
+                            clamp: 0.0,
+                        }
+                    } else {
+                        wgpu::DepthBiasState::default()
+                    },
                 }),
                 multisample: wgpu::MultisampleState {
-                    count: if caster { 1 } else { SAMPLES },
+                    count: if caster || tier.is_none() { 1 } else { SAMPLES },
                     ..Default::default()
                 },
                 multiview_mask: None,
@@ -171,22 +198,35 @@ impl Scene {
         Self {
             motion: motion::Motion::default(),
             vertices,
-            count: mesh.len() as u32,
+            count,
             surface: pipeline(false, false),
-            caster: pipeline(true, false),
+            lighting: if tier.is_some() {
+                Lighting::Enhanced(pipeline(true, false))
+            } else {
+                Lighting::Baseline(groups)
+            },
             crystal: pipeline(false, true),
         }
     }
 
-    pub(super) fn draw(&self, pass: &mut wgpu::RenderPass<'_>, caster: bool) {
-        pass.set_pipeline(if caster { &self.caster } else { &self.surface });
+    pub(super) fn cast(&self, pass: &mut wgpu::RenderPass<'_>) {
+        let Lighting::Enhanced(caster) = &self.lighting else {
+            unreachable!("only Enhanced draws a shadow map");
+        };
+        pass.set_pipeline(caster);
         pass.set_vertex_buffer(0, self.vertices.slice(..));
         pass.draw(6..self.count, 0..1);
-        // The glass transmits the key light and closes the depth buffer
-        // at exactly the same height as a conventional table.
-        if !caster {
-            pass.set_pipeline(&self.crystal);
-            pass.draw(0..6, 0..1);
+    }
+
+    pub(crate) fn draw(&self, pass: &mut wgpu::RenderPass<'_>, slot: usize) {
+        if let Lighting::Baseline(groups) = &self.lighting {
+            pass.set_bind_group(1, &groups[slot], &[]);
         }
+        pass.set_pipeline(&self.surface);
+        pass.set_vertex_buffer(0, self.vertices.slice(..));
+        pass.draw(6..self.count, 0..1);
+        // The glass transmits light and closes the depth buffer at the table plane.
+        pass.set_pipeline(&self.crystal);
+        pass.draw(0..6, 0..1);
     }
 }

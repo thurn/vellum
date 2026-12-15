@@ -36,7 +36,7 @@ pub use backdrop::{Backdrop, BackdropPanel};
 pub use builder::FrameBuilder;
 pub use draw::{
     Draw, Material, Mesh, RADIAL, SIDE_BOTTOM, SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, Sprite,
-    TABLE_IMAGES, TextureArray, box_shadow_reach, fixed, gradient_reach, rows, sprites,
+    TextureArray, box_shadow_reach, fixed, gradient_reach, rows, sprites,
 };
 pub use look::{EffectLook, EffectTarget, ElementLook, LookPaint, LookShadow, Looks};
 pub use paint::{GRADIENTS, GradientEntry, MaskEntry, PaintTable, Paints, ScreenClip};
@@ -421,7 +421,7 @@ pub struct Frame {
     /// A card's printed width and height in millimetres, the size of the card mesh. The
     /// renderer builds its card mesh at this size, and `finish` bounds card records by it.
     pub card: Vec2,
-    /// Resting poses of cards that need space on the Enhanced tabletop.
+    /// Resting poses of cards that need space on the tabletop.
     /// The renderer can move scenery without following the pointer.
     pub table_cards: Vec<Pose>,
     /// Clip rectangles in physical pixels; entry 0 is not used.

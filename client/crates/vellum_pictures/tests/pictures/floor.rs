@@ -1,9 +1,8 @@
-//! Generic layout checks cannot see the repeated rows or columns in a painted floor.
+//! The layout checks cannot see gaps in the table mesh after rotation or at the edges.
 
 use app_client::{Client, Input};
-use glam::Affine3A;
 use image::{DynamicImage, Rgb, RgbImage, RgbaImage};
-use kit_frame::frame::{Draw, Material};
+use kit_frame::frame::Draw;
 use kit_ui::input::{Input as DeviceInput, Insets, Size};
 use vellum_inspect::scene::Scene;
 use vellum_protocol::protocol::Side;
@@ -14,10 +13,10 @@ use super::{Scratch, render, written};
 #[test]
 fn the_floor_keeps_its_texture_at_the_captured_perspective_edges() {
     let scratch = Scratch::new("floor-edges");
-    for (edge, floor, tier, region) in [
-        ("far", "ember", "enhanced", "280,43,193,20"),
-        ("near", "ember", "enhanced", "1450,1059,235,24"),
-        ("far", "cedar", "baseline", "63,42,205,15"),
+    for (edge, tier, region) in [
+        ("far", "enhanced", "280,43,193,20"),
+        ("near", "enhanced", "1450,1059,235,24"),
+        ("far", "baseline", "63,42,205,15"),
     ] {
         let name = format!("ember-foundry-{edge}-edge.story");
         let text = vellum_test_files::read(format!("client/crates/game_table/stories/{name}"))
@@ -35,8 +34,6 @@ fn the_floor_keeps_its_texture_at_the_captured_perspective_edges() {
             "desktop",
             "--tier",
             tier,
-            "--floor",
-            floor,
             "--region",
             region,
         ]));
@@ -46,13 +43,13 @@ fn the_floor_keeps_its_texture_at_the_captured_perspective_edges() {
         // ratio alone, so require visible detail across the boundary as well.
         assert!(
             across * 2 > along && across * 5 > 12 * samples,
-            "{tier} {floor} {edge} edge: RGB differences across {across}, along {along}, over {samples} samples"
+            "{tier} {edge} edge: RGB differences across {across}, along {along}, over {samples} samples"
         );
     }
 }
 
 #[test]
-fn cedar_fills_the_captured_landscape_png() {
+fn the_table_fills_the_captured_landscape_png() {
     let scratch = Scratch::new("cedar-landscape-png");
     let story = cedar_story(&scratch);
     let (path, size) = written(&render(&[
@@ -66,8 +63,6 @@ fn cedar_fills_the_captured_landscape_png() {
         "852x393",
         "--scale",
         "3",
-        "--floor",
-        "cedar",
         "--at",
         "end",
     ]));
@@ -75,11 +70,11 @@ fn cedar_fills_the_captured_landscape_png() {
     let image = image::open(path)
         .expect("the landscape capture")
         .into_rgb8();
-    assert_cedar_edges(&image);
+    assert_table_edges(&image);
 }
 
 #[test]
-fn cedar_fills_the_view_after_rotation() {
+fn the_table_fills_the_view_after_rotation() {
     let scratch = Scratch::new("cedar-rotation");
     let story = cedar_story(&scratch);
     let portrait = Size {
@@ -105,16 +100,16 @@ fn cedar_fills_the_view_after_rotation() {
     let now = page.now();
     let (client, _) = page.host_assets();
     let mut renderer = Renderer::headless(Limits::Default, client.data().lighting).expect("a GPU");
-    let upright = render_cedar(&mut renderer, client, now, portrait, portrait_safe);
+    let upright = render_table(&mut renderer, client, now, portrait, portrait_safe);
     for width in [852.0, 874.0] {
         let size = Size {
             width,
             height: 393.0,
         };
-        let image = render_cedar(&mut renderer, client, now, size, landscape_safe);
-        assert_cedar_edges(&image);
+        let image = render_table(&mut renderer, client, now, size, landscape_safe);
+        assert_table_edges(&image);
     }
-    let upright_again = render_cedar(&mut renderer, client, now, portrait, portrait_safe);
+    let upright_again = render_table(&mut renderer, client, now, portrait, portrait_safe);
     assert!(
         upright_again == upright,
         "rotating back restores the portrait floor"
@@ -130,21 +125,21 @@ fn cedar_story(scratch: &Scratch) -> std::path::PathBuf {
     story
 }
 
-fn assert_cedar_edges(image: &RgbImage) {
-    // Both the window's edges and the safe area's edges should show stone detail.
+fn assert_table_edges(image: &RgbImage) {
+    // Both the window's edges and the safe area's edges should show surface detail.
     // The original capture repeated the same outer texel across many of these columns.
     for x in [0, 59 * 3, image.width() - 59 * 3 - 64, image.width() - 64] {
         let crop = image::imageops::crop_imm(image, x, 320, 64, 240).to_image();
         let (horizontal, vertical, samples) = pixel_differences(&crop);
         assert!(
             horizontal > 2 * samples && vertical > 2 * samples,
-            "width {} px at x={x}: stone detail {horizontal}, {vertical} over {samples} samples",
+            "width {} px at x={x}: surface detail {horizontal}, {vertical} over {samples} samples",
             image.width()
         );
     }
 }
 
-fn render_cedar(
+fn render_table(
     renderer: &mut Renderer,
     client: &mut Client,
     now: u64,
@@ -161,15 +156,9 @@ fn render_cedar(
     let tabletop = frame
         .draws
         .iter()
-        .position(|draw| draw.material == Material::Table as u8 && draw.params[2] < 0.0)
+        .position(Draw::is_tabletop)
         .expect("the captured game draws a floor");
     frame.keep_records(|index| index == tabletop);
-    // The capture does not record the random floor choice. Use Cedar Sanctuary, as shown
-    // in the report. Keep its world transform and the camera from the live resize path.
-    let draw = &mut frame.draws[0];
-    draw.flags = Draw::tabletop_image(Affine3A::IDENTITY, 0).flags;
-    draw.layer = 0;
-    draw.params[3] = -1.0;
     let (width, height) = ((size.width * SCALE) as u32, (size.height * SCALE) as u32);
     let mut target = Target::offscreen(renderer, width, height);
     renderer.render(&frame, &mut target);
@@ -177,7 +166,7 @@ fn render_cedar(
     DynamicImage::ImageRgba8(pixels).into_rgb8()
 }
 
-/// Four physical pixels span about two source texels in these cropped perspective views.
+/// Compare pixels four physical pixels apart in each direction.
 fn pixel_differences(image: &RgbImage) -> (u32, u32, u32) {
     let mut horizontal = 0;
     let mut vertical = 0;
