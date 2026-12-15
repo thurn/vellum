@@ -694,13 +694,15 @@ pub enum Effect {
     /// ([`super::KeywordEffect`]). Held by reference so that `Effect` keeps its size.
     Keyword(&'static super::KeywordEffect),
     /// "Proliferate" (see CR 701.34a): each chosen permanent and player gets one more of each
-    /// kind of counter it has. The controller chooses among those with counters.
+    /// kind of counter it has. The controller chooses among those with counters. Yawgmoth,
+    /// Thran Physician and Atomize have it.
     Proliferate,
     /// An instruction about a spell or ability on the stack ([`super::StackEffect`]).
     OnStack(super::StackEffect),
     /// "[First] fights [second]" ([`super::build::fight`]): Prey Upon and Kraul Harpooner.
     Fight(Objects, Objects),
-    /// "Adapt N" (see CR 701.46a): N +1/+1 counters if it has none. Sharktocrab.
+    /// "Adapt N" (see CR 701.46a): N +1/+1 counters if it has none. Sharktocrab and Emperor
+    /// of Bones have it.
     Adapt(u8),
     /// "Unattach [objects]": each attached object becomes attached to nothing and stays on the
     /// battlefield (see CR 701.3d), as Lion Sash's reconfigure and Leech Gauntlet say.
@@ -709,17 +711,20 @@ pub enum Effect {
     /// The Celestus and Brimstone Vandal.
     ItBecomes(super::TimeOfDay),
     /// "[Player's] speed increases by [n]" or, with a negative `by`, "reduce [player's] speed
-    /// by [n]" (see CR 702.179): the inherent ability of speed and Spikeshell Harrier.
+    /// by [n]" (see CR 702.179): the inherent ability of speed (Walking Sarcophagus) and
+    /// Spikeshell Harrier.
     ChangeSpeed { player: Players, by: i8 },
     /// "The Ring tempts [players]" (see CR 701.54a): Enraged Huorn and Call of the Ring.
     RingTempts(Players),
     /// "Roll a d[sides]." and its results table, one ability (see CR 706): [`super::dice`].
+    /// Arcane Investigator and Component Pouch have it.
     RollDie(super::Roll),
     /// "[Player] creates [count] X/X [token] tokens, where X is [size]" ([`super::SizedTokens`]).
     CreateSizedTokens(&'static super::SizedTokens),
     /// "Manifest" or "cloak" cards ([`super::face_down::Manifest`]; see CR 701.40, CR 701.58).
     Manifest(super::face_down::Manifest),
-    /// Firebending's mana, kept until end of combat (see CR 702.189a): Zuko, Exiled Prince.
+    /// Firebending's mana, kept until end of combat (see CR 702.189a): Zuko, Exiled Prince
+    /// and Firebending Student.
     AddManaUntilEndOfCombat {
         player: Players,
         color: ManaColor,

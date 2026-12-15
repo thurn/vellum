@@ -81,7 +81,8 @@ impl CostPart {
         CostPart::This(CostAction::RemoveCounters(None, n))
     }
 
-    /// Station's cost ([CR 702.184a]): "Tap another untapped creature you control".
+    /// Station's cost ([CR 702.184a]): "Tap another untapped creature you control", as Warmaker
+    /// Gunship and Adagia, Windswept Bastion have.
     ///
     /// [CR 702.184a]: https://yawgatog.com/resources/magic-rules/#R702184a
     pub const fn station() -> CostPart {
@@ -280,7 +281,7 @@ impl CostPart {
     }
 
     /// "Blight N" (CR 701.68a): N -1/-1 counters on one creature the payer controls, which
-    /// need not survive them.
+    /// need not survive them, as Wild Unraveling and Auntie Ool, Cursewretch have.
     pub const fn blight(n: u8) -> CostPart {
         CostPart::Chosen(
             CostAction::PutCounters(CounterKind::MinusOne, n),

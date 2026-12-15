@@ -33,16 +33,17 @@ pub enum CastingKind {
     /// A printed flashback cost ([`CastingOption::Flashback`]).
     Flashback,
     Replicate,
-    /// Madness, as "its madness cost was paid" asks.
+    /// Madness, as "its madness cost was paid" asks (Avacyn's Judgment, Grave Scrabbler).
     Madness,
-    /// Blitz, as "its blitz cost was paid" asks.
+    /// Blitz, as "its blitz cost was paid" asks (Tenacious Underdog, Jaxis, the Troublemaker).
     Blitz,
-    /// Foretell, as "it was foretold" asks.
+    /// Foretell, as "it was foretold" asks (Haunting Voyage, Poison the Cup).
     Foretell,
-    /// Bargain, an additional cost, as "it was bargained" asks.
+    /// Bargain, an additional cost, as "it was bargained" asks (Beseech the Mirror, Candy
+    /// Grapple).
     Bargain,
-    /// Gift, an additional cost, as "the gift was promised" asks
-    /// ([`CastingOption::Gift`]).
+    /// Gift, an additional cost, as "the gift was promised" asks ([`CastingOption::Gift`]):
+    /// Scrapshooter, Crumb and Get It.
     Gift,
     /// Spectacle, as "its spectacle cost was paid" asks. An alternative cost kept as a bit of
     /// the second byte: casting holds the one-alternative rule, not this encoding.

@@ -13,8 +13,9 @@ impl Ability {
     /// Firebending ([CR 702.189a]), with `effect` its mana: an
     /// [`Effect::AddManaUntilEndOfCombat`] of {R} for "you". The ability uses the stack and is
     /// no mana ability, and each instance triggers separately. The prelude's `firebending(n)`
-    /// says "Firebending N"; a card whose N is an amount, as Firebending Student's "Firebending
-    /// X, where X is this creature's power", passes its own `firebending_mana(amount)`.
+    /// says "Firebending N", as Zuko, Exiled Prince's "Firebending 2"; a card whose N is an
+    /// amount, as Firebending Student's "Firebending X, where X is this creature's power",
+    /// passes its own `firebending_mana(amount)`.
     ///
     /// [CR 702.189a]: https://yawgatog.com/resources/magic-rules/#R702189a
     pub const fn firebending(effect: &'static Effect) -> Ability {

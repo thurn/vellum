@@ -144,15 +144,17 @@ pub enum CastingOption {
     /// would discard this card, that player discards it, but exiles it instead of putting it
     /// into their graveyard' and 'When this card is exiled this way, its owner may cast it by
     /// paying [cost] rather than paying its mana cost." Castable only through the madness
-    /// trigger.
+    /// trigger. Fiery Temper and Arrogant Wurm have it.
     Madness(ManaCost),
     /// Foretell ([CR 702.143a](https://yawgatog.com/resources/magic-rules/#R702143a)): "They may cast that card after the current
     /// turn has ended by paying any foretell cost it has rather than paying that spell's mana
-    /// cost." Castable only under a foretold permission.
+    /// cost." Castable only under a foretold permission. Kaya's Onslaught and Behold the
+    /// Multiverse have it.
     Foretell(ManaCost),
     /// Blitz ([CR 702.152a](https://yawgatog.com/resources/magic-rules/#R702152a)): "'Blitz [cost]' means 'You may cast this
     /// card by paying [cost] rather than its mana cost,'". The cost is `cost` and `parts`, as
-    /// "Blitz--{2}{B}{B}, Pay 2 life".
+    /// Tenacious Underdog's "Blitz--{2}{B}{B}, Pay 2 life" and Jaxis, the Troublemaker's
+    /// "Blitz {1}{R}".
     Blitz {
         cost: ManaCost,
         parts: &'static [CostPart],
@@ -168,45 +170,47 @@ pub enum CastingOption {
     },
     /// Bestow ([CR 702.103a](https://yawgatog.com/resources/magic-rules/#R702103a)): "'Bestow [cost]' means 'As you cast this
     /// spell, you may choose to cast it bestowed. If you do, you pay [cost] rather than its mana
-    /// cost.'" A bestowed spell is cast with the face at [`crate::FaceIx::BESTOWED`].
+    /// cost.'" A bestowed spell is cast with the face at [`crate::FaceIx::BESTOWED`]. Springheart
+    /// Nantuko and Boon Satyr have it.
     Bestow(ManaCost),
     /// Disturb ([CR 702.146a](https://yawgatog.com/resources/magic-rules/#R702146a)): "'Disturb [cost]' means 'You may cast this
     /// card transformed from your graveyard by paying [cost] rather than its mana cost.'" The
-    /// spell has [`crate::FaceIx::BACK`] up.
+    /// spell has [`crate::FaceIx::BACK`] up. Lunarch Veteran and Baithook Angler have it.
     Disturb(ManaCost),
     /// Retrace ([CR 702.81a](https://yawgatog.com/resources/magic-rules/#R70281a)): "'Retrace' means 'You may cast this card
     /// from your graveyard by discarding a land card as an additional cost to cast it.'" The
-    /// additional cost is [`RETRACE_PARTS`].
+    /// additional cost is [`RETRACE_PARTS`]. Flame Jab and Raven's Crime have it.
     Retrace,
     /// Bargain ([CR 702.166a](https://yawgatog.com/resources/magic-rules/#R702166a)): "'Bargain' means 'As an additional cost to
     /// cast this spell, you may sacrifice an artifact, enchantment, or token.'" The cost is
-    /// [`BARGAIN_PARTS`].
+    /// [`BARGAIN_PARTS`]. Beseech the Mirror and Candy Grapple have it.
     Bargain,
     /// Casualty N ([CR 702.153a](https://yawgatog.com/resources/magic-rules/#R702153a)): "Casualty N means 'As an additional cost
     /// to cast this spell, you may sacrifice a creature with power N or greater,' and 'When you
     /// cast this spell, if a casualty cost was paid for it, copy it." The cost is one of
-    /// [`CASUALTY_PARTS`].
+    /// [`CASUALTY_PARTS`]. A Little Chat and Cut of the Profits have it.
     Casualty(u8),
     /// Buyback ([CR 702.27a](https://yawgatog.com/resources/magic-rules/#R70227a)): "'Buyback [cost]' means 'You may pay an
     /// additional [cost] as you cast this spell' and 'If the buyback cost was paid, put this
     /// spell into its owner's hand instead of into that player's graveyard as it resolves.'"
+    /// Capsize and Constant Mists have it.
     Buyback(ManaCost),
     /// Entwine ([CR 702.42a](https://yawgatog.com/resources/magic-rules/#R70242a)): "'Entwine [cost]' means 'You may choose all
     /// modes of this spell instead of just the number specified. If you do, you pay an
-    /// additional [cost].'"
+    /// additional [cost].'" Tooth and Nail and Barbed Lightning have it.
     Entwine {
         cost: ManaCost,
         parts: &'static [CostPart],
     },
     /// Multikicker ([CR 702.33c](https://yawgatog.com/resources/magic-rules/#R70233c)): "'Multikicker [cost]' means 'You may pay
     /// an additional [cost] any number of times as you cast this spell.' A multikicker cost is a
-    /// kicker cost."
+    /// kicker cost." Everflowing Chalice and Comet Storm have it.
     Multikicker(ManaCost),
     /// Aftermath ([CR 702.127a](https://yawgatog.com/resources/magic-rules/#R702127a)), listed on the half that has it:
     /// "'Aftermath' means 'You may cast this half of this split card from your graveyard,' 'This
     /// half of this split card can't be cast from any zone other than a graveyard,' and 'If this
     /// spell was cast from a graveyard, exile it instead of putting it anywhere else any time it
-    /// would leave the stack.'"
+    /// would leave the stack.'" Cut // Ribbons and Dusk // Dawn have it.
     Aftermath,
     /// Gift ([CR 702.174a]): "The first ability is always 'As an additional cost to cast this
     /// spell, you may choose an opponent.'" It costs no mana and nothing else: choosing to pay

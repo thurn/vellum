@@ -285,24 +285,27 @@ bitset! {
         /// means 'Whenever this creature becomes blocked by a creature without flanking, the
         /// blocking creature gets -1/-1 until end of turn.'" The bit answers "a creature
         /// without flanking"; the trigger is [`crate::Ability::flanking`], which a face with
-        /// the bit also lists.
+        /// the bit also lists. Zhalfirin Knight and Benalish Cavalry have it.
         FLANKING = 43,
         /// [CR 702.3b](https://yawgatog.com/resources/magic-rules/#R7023b): "A creature with
-        /// defender can't attack."
+        /// defender can't attack." Sylvan Caryatid and Academy Wall have it.
         DEFENDER = 38,
         /// [CR 702.36b](https://yawgatog.com/resources/magic-rules/#R70236b): "A creature with
-        /// fear can't be blocked except by artifact creatures and/or black creatures."
+        /// fear can't be blocked except by artifact creatures and/or black creatures." Dread
+        /// and Avatar of Woe have it.
         FEAR = 39,
         /// [CR 702.13b](https://yawgatog.com/resources/magic-rules/#R70213b): "A creature with
         /// intimidate can't be blocked except by artifact creatures and/or creatures that
-        /// share a color with it."
+        /// share a color with it." Vela the Night-Clad and Bellowing Tanglewurm have it.
         INTIMIDATE = 40,
         /// [CR 702.118b](https://yawgatog.com/resources/magic-rules/#R702118b): "A creature
-        /// with skulk can't be blocked by creatures with greater power."
+        /// with skulk can't be blocked by creatures with greater power." Fogwalker and Farbog
+        /// Revenant have it.
         SKULK = 41,
         /// [CR 702.31b](https://yawgatog.com/resources/magic-rules/#R70231b): "A creature with
         /// horsemanship can't be blocked by creatures without horsemanship. A creature with
-        /// horsemanship can block a creature with or without horsemanship."
+        /// horsemanship can block a creature with or without horsemanship." Zhao Zilong,
+        /// Tiger General and Guan Yu, Sainted Warrior have it.
         HORSEMANSHIP = 42,
         /// [CR 702.90b](https://yawgatog.com/resources/magic-rules/#R70290b): "Damage dealt to
         /// a player by a source with infect doesn’t cause that player to lose life. Rather, it
@@ -310,12 +313,13 @@ bitset! {
         /// rule 120.3." [CR 702.90c](https://yawgatog.com/resources/magic-rules/#R70290c):
         /// "Damage dealt to a creature by a source with infect isn’t marked on that creature.
         /// Rather, it causes that source’s controller to put that many -1/-1 counters on that
-        /// creature. See rule 120.3."
+        /// creature. See rule 120.3." Blightsteel Colossus and Blighted Agent have it.
         INFECT = 44,
         /// [CR 702.80a](https://yawgatog.com/resources/magic-rules/#R70280a): "Wither is a
         /// static ability. Damage dealt to a creature by a source with wither isn’t marked on
         /// that creature. Rather, it causes that source’s controller to put that many -1/-1
-        /// counters on that creature. See rule 120.3."
+        /// counters on that creature. See rule 120.3." Stigma Lasher and Boggart Ram-Gang
+        /// have it.
         WITHER = 45,
         /// [CR 702.147a](https://yawgatog.com/resources/magic-rules/#R702147a): "“Decayed”
         /// means “This creature can’t block” and “When this creature attacks, sacrifice it at

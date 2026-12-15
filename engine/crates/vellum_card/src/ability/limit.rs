@@ -18,11 +18,13 @@ pub enum Limit {
     /// triggers only once each turn." ([`Ability::triggers_once_each_turn`]).
     OnceEachTurn,
     /// Boast ([`Ability::boast`]): once each turn, and only if this creature attacked this turn.
+    /// Duskwielder and Axgard Braggart have it.
     Boast,
-    /// Exhaust ([`Ability::exhaust`]): only once for this object.
+    /// Exhaust ([`Ability::exhaust`]): only once for this object. Loot, the Pathfinder and Camera
+    /// Launcher have it.
     Exhaust,
     /// Power-up ([`Ability::power_up`]): only once for this object, and it costs less the turn
-    /// the object entered.
+    /// the object entered. Volcanic Villain and Aerial Doombot have it.
     PowerUp,
     /// Of a triggered ability, "for the first time each turn" said after its trigger event
     /// ([`Ability::first_time_each_turn`]): Heartfire Hero's, Seedglaive Mentor's and Attended

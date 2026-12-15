@@ -13,13 +13,15 @@ use super::{Ability, AbilityKind, OfKind};
 /// [CR 702.124]: https://yawgatog.com/resources/magic-rules/#R702124
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CommanderKeyword {
-    /// "Partner" ([CR 702.124h]), as Akiri, Line-Slinger has: "You may designate two
-    /// legendary cards as your commander rather than one if each of them has partner."
+    /// "Partner" ([CR 702.124h]), as Akiri, Line-Slinger and Alena, Kessig Trapper have:
+    /// "You may designate two legendary cards as your commander rather than one if each of
+    /// them has partner."
     ///
     /// [CR 702.124h]: https://yawgatog.com/resources/magic-rules/#R702124h
     Partner,
     /// "Partner—[text]", a partner ability that pairs only with cards that have the same one
-    /// ([CR 702.124i]): the text after the dash, as "Character select".
+    /// ([CR 702.124i]): the text after the dash, as "Character select" on Abby, Merciless
+    /// Soldier and Ellie, Brick Master.
     ///
     /// [CR 702.124i]: https://yawgatog.com/resources/magic-rules/#R702124i
     PartnerVariant(&'static str),
@@ -29,16 +31,17 @@ pub enum CommanderKeyword {
     ///
     /// [CR 702.124j]: https://yawgatog.com/resources/magic-rules/#R702124j
     PartnerWith(&'static str),
-    /// "Choose a Background" ([CR 702.124k]), as Gut, True Soul Zealot has.
+    /// "Choose a Background" ([CR 702.124k]), as Gut, True Soul Zealot and Abdel Adrian,
+    /// Gorion's Ward have.
     ///
     /// [CR 702.124k]: https://yawgatog.com/resources/magic-rules/#R702124k
     ChooseABackground,
-    /// "Doctor's companion" ([CR 702.124m]), as Clara Oswald has.
+    /// "Doctor's companion" ([CR 702.124m]), as Clara Oswald and Amy Pond have.
     ///
     /// [CR 702.124m]: https://yawgatog.com/resources/magic-rules/#R702124m
     DoctorsCompanion,
-    /// "Friends forever", as Will the Wise has: the "partner—Friends forever" ability of
-    /// [CR 702.124i], which Oracle prints as "Friends forever".
+    /// "Friends forever", as Will the Wise and Eleven, the Mage have: the "partner—Friends
+    /// forever" ability of [CR 702.124i], which Oracle prints as "Friends forever".
     ///
     /// [CR 702.124i]: https://yawgatog.com/resources/magic-rules/#R702124i
     FriendsForever,

@@ -26,13 +26,13 @@ pub enum Tally {
     /// turn" (Enterprising Scallywag).
     Descended,
     /// The crimes the player committed: "if you've committed a crime this turn" (Omenport
-    /// Vigilante).
+    /// Vigilante, Nimble Brigand).
     Crimes,
     /// Whether a permanent left the battlefield under the player's control: kept as yes or no
     /// (revolt, Fatal Push).
     PermanentsLeft,
     /// Whether the player was dealt damage: kept as yes or no (bloodthirst's "if an opponent
-    /// was dealt damage this turn").
+    /// was dealt damage this turn", as Stormblood Berserker and Blood Ogre ask).
     DealtDamage,
     /// The mana the player spent to cast spells this turn (see CR 700.14): kept for
     /// [`Span::ThisTurn`] only. Bark-Knuckle Boxer's and Junkblade Bruiser's "whenever you

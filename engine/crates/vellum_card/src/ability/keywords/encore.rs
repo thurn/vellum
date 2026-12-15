@@ -40,7 +40,8 @@ impl Ability {
     /// so the face's static ability data owns the instructions, and list
     /// [`Ability::encore_sacrifice`] on the same face at `sacrifice_index`, counting from
     /// zero. The copies are of the card as it is in exile, its printed values (see CR 707.2),
-    /// since the cost moved it there before the ability resolves.
+    /// since the cost moved it there before the ability resolves. Trove Tracker and Amphin
+    /// Mutineer have it.
     ///
     /// [CR 702.141a]: https://yawgatog.com/resources/magic-rules/#R702141a
     pub const fn encore(mana: ManaCost, effect: &'static Effect) -> Ability {

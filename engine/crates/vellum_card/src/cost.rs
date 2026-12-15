@@ -295,7 +295,8 @@ impl Cost {
         Cost::of_parts(&CREW[n as usize])
     }
 
-    /// Blight N's cost (CR 701.68a), as "blight 2 or pay {1}" has it among its alternatives.
+    /// Blight N's cost (CR 701.68a), as Wild Unraveling's "blight 2 or pay {1}" and Auntie Ool,
+    /// Cursewretch's "Ward—Blight 2" have it.
     pub const fn blight(n: u8) -> Cost {
         Cost::of_parts(&BLIGHT[n as usize])
     }
@@ -315,7 +316,7 @@ impl Cost {
         Cost::of_parts(&EVIDENCE[n as usize])
     }
 
-    /// Station's cost (CR 702.184a).
+    /// Station's cost (CR 702.184a), as Warmaker Gunship and Adagia, Windswept Bastion have.
     pub const fn station() -> Cost {
         Cost::of_parts(&STATION)
     }

@@ -12,7 +12,8 @@ pub enum StackEffect {
     /// because a `const fn` cannot build a `&'static Effect` from a cost argument. "That spell
     /// or ability" is the one the trigger recorded
     /// ([`crate::TriggerEvent::BecomesTargetOfSpellOrAbility`]), and "that player" its
-    /// controller. Only [`crate::Ability::ward`] holds it.
+    /// controller. Only [`crate::Ability::ward`] holds it, as Kappa Cannoneer and Hexing
+    /// Squelcher have.
     Ward,
     /// Changes the targets of the spell or ability `of` names, as `how` says (see CR 115.7):
     /// Misdirection's "change the target of target spell with a single target", Swerve's

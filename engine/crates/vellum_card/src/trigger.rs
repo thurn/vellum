@@ -465,7 +465,7 @@ pub enum TriggerEvent {
     /// Brutal Cathar's, Tovolar's Huntmaster's and Hound Tamer's.
     EntersOrTransformsInto,
     /// "Whenever the Ring tempts [whose]" (see CR 701.54a), with no creature to choose too (see
-    /// CR 701.54d). The player is the one tempted. Sméagol, Helpful Guide's.
+    /// CR 701.54d). The player is the one tempted. Sméagol, Helpful Guide's and Nazgûl's.
     RingTempts,
     /// "When you cycle [subject]" and "whenever [whose] cycles [subject]" ([CR 702.29c]):
     /// "'When you cycle this card' means 'When you discard this card to pay an activation cost

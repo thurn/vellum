@@ -414,7 +414,8 @@ impl Ability {
     /// from their graveyard, with the usual timing and costs, once in each of their turns for
     /// each permanent with the ability. The filter is read of the spell as it would be cast,
     /// with the value of X chosen. A spell cast from the graveyard under another permission,
-    /// such as flashback, leaves the permission unused.
+    /// such as flashback, leaves the permission unused. Lurrus of the Dream-Den and Karador,
+    /// Ghost Chieftain have it.
     pub const fn cast_from_graveyard_each_turn(spells: &'static Filter) -> Ability {
         Ability {
             of_kind: OfKind::CastFromGraveyard(spells),
