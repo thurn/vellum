@@ -15,7 +15,7 @@ use crate::facade::{CardTable, DecisionKind, GameTable, Opt, Payment, Profile};
 use vellum_kernel::format::Format;
 
 /// "Exile this card from your hand: Add {R}." on a {2}{R} creature.
-static GUIDE: CardDef = vellum_card::definition::card(
+pub(super) static GUIDE: CardDef = vellum_card::definition::card(
     "Test Spirit Guide",
     &[Face {
         cost: vellum_card::mana("{2}{R}"),

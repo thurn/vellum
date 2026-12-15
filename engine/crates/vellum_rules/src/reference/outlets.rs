@@ -15,15 +15,16 @@ use std::collections::BTreeSet;
 
 use vellum_card::CounterKind;
 
+use crate::bitboard::Bitboard;
 use crate::card::{
     Ability, AbilityKind, Chosen, CostAction, CostPart, Keywords, ManaCost, Timing, Types,
 };
 use crate::filter::Evaluate;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue};
 use crate::mana::Paying;
 use crate::state::{State, Zone};
-use crate::table::{GameTable, removed_counter};
+use crate::table::{Capability, GameTable, is_hand_mana, removed_counter};
 
 use super::sequences::{
     Activation, ReferenceChanges, activation_on, changed_activation, intrinsic_activations,
@@ -105,7 +106,7 @@ pub fn reference_outlets<L: Layout>(
     if permanents.len() > MOST_PERMANENTS {
         return None;
     }
-    let pool = pool_units(s, player)?;
+    let pool = pool_units(s, t, player, Bitboard::EMPTY)?;
     let status: Vec<u8> = (permanents.iter())
         .map(|p| u8::from(s.object(p.slot).is_tapped()))
         .collect();
@@ -120,16 +121,41 @@ pub fn reference_outlets<L: Layout>(
     search.search(&status, &counters, pool, Vec::new())
 }
 
-/// Unrestricted mana as individual units for the exhaustive references, which skip
-/// pools larger than their search can enumerate.
-pub(super) fn pool_units<L: Layout>(s: &State<L>, player: Seat) -> Option<Vec<u8>> {
+/// The unrestricted mana both searches can start with. Each eligible card in hand
+/// exiles only itself, so activating it first leaves every permanent available and
+/// lets its mana pay another ability's price (see [CR 605.3a]): "A player may activate
+/// an activated mana ability ... whenever they are casting a spell or activating an
+/// ability that requires a mana payment".
+///
+/// [CR 605.3a]: https://yawgatog.com/resources/magic-rules/#R6053a
+pub(super) fn pool_units<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    exclude: Bitboard<L::Slot>,
+) -> Option<Vec<u8>> {
     let mut pool = Vec::new();
     for (k, &n) in s.player(player).mana().amounts().iter().enumerate() {
         let n = vellum_kernel::UnsignedNumber::to_usize(n);
-        if n > 512 {
+        if n > UNITS - pool.len() {
             return None;
         }
         pool.extend(std::iter::repeat_n(1u8 << k, n));
+    }
+    if t.can(Capability::HandMana) {
+        for &slot in s.hand_by_definition(player).as_slice() {
+            if exclude.contains(slot) {
+                continue;
+            }
+            if let Some((_, ability)) = s.abilities(t, slot).find(|&(_, a)| is_hand_mana(a)) {
+                let mana = ability.produces();
+                let n = usize::from(mana.amount);
+                if n > UNITS - pool.len() {
+                    return None;
+                }
+                pool.extend(std::iter::repeat_n(mana.colors, n));
+            }
+        }
     }
     Some(pool)
 }

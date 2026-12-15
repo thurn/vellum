@@ -15,9 +15,9 @@ use crate::card::{AbilityKind, CostAction, Keywords, ManaCost, Timing, Types};
 #[cfg(test)]
 use crate::card::{Amount, CostPart};
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue};
+use crate::layout::Layout;
 use crate::state::State;
-use crate::table::{Capability, GameTable, is_hand_mana, removed_counter};
+use crate::table::{GameTable, removed_counter};
 
 use super::{UNITS, controls, reference_pays, spendable};
 use crate::mana::Paying;
@@ -136,7 +136,7 @@ pub(super) fn reference_sequences_with<L: Layout>(
     exclude: Bitboard<L::Slot>,
     spare: &[u8],
 ) -> Option<bool> {
-    let pool = super::outlets::pool_units(s, player)?;
+    let pool = super::outlets::pool_units(s, t, player, exclude)?;
     let mut spare = spare.to_vec();
     if paying.reads_restrictions(t) {
         for mana in s.player(player).remembered_mana() {
@@ -145,24 +145,7 @@ pub(super) fn reference_sequences_with<L: Layout>(
             }
         }
     }
-    // A hand mana ability can pay another mana ability's price (see CR 605.3a):
-    // "A player may activate an activated mana ability ... whenever they are casting a spell
-    // or activating an ability that requires a mana payment".
-    let mut permanents = activations(s, t, player, paying, exclude)?;
-    if t.can(Capability::HandMana) {
-        for &slot in s.hand_by_definition(player).as_slice() {
-            if exclude.contains(slot) {
-                continue;
-            }
-            if let Some((_, ability)) = s.abilities(t, slot).find(|&(_, a)| is_hand_mana(a)) {
-                let mana = ability.produces();
-                permanents.push(vec![Activation::of(
-                    ManaCost::NONE,
-                    &[(mana.colors, mana.amount, false)],
-                )]);
-            }
-        }
-    }
+    let permanents = activations(s, t, player, paying, exclude)?;
     sequences_pay_with(&pool, &permanents, cost, &spare)
 }
 

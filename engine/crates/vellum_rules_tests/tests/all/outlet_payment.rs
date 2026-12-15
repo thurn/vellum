@@ -696,6 +696,60 @@ static SWAMP: CardDef = CardDef {
 static PRISM_OUTLET_CARDS: CardTable =
     CardTable::new(&[&SWAMP, &PRISM, &TAP_ARTIFACT, &SAC_ARTIFACT, &SPELL_3]);
 
+fn check_payment(s: &State, t: &GameTable, p: crate::facade::Seat, cost: &str, expected: bool) {
+    let mana: ManaCost = vellum_card::mana(cost);
+    let funds = mana::Funds::of(s, t, p).unwrap();
+    assert_eq!(
+        crate::facade::reference::reference_outlets(s, t, p, mana, mana::Paying::NOTHING),
+        Some(expected),
+        "reference {cost}"
+    );
+    assert_eq!(
+        mana::payable(s, t, p, mana, Bitboard::EMPTY, mana::Paying::NOTHING).unwrap(),
+        expected,
+        "payable {cost}"
+    );
+    assert_eq!(
+        funds.pays_for(s, t, mana, Bitboard::EMPTY, mana::Paying::NOTHING),
+        expected,
+        "funds {cost}"
+    );
+}
+
+/// Exiling the card in hand pays for {R} once. The outlet can add {U} only if the
+/// artifact did not already tap to attack.
+#[test]
+fn outlet_payments_count_hand_mana_once_even_with_a_tapped_artifact() {
+    use super::hand_mana::GUIDE;
+
+    static CARDS: CardTable = CardTable::new(&[&LAND, &GUIDE, &TAP_ARTIFACT, &THOPTER]);
+    let deck = &[
+        (37, LAND.name),
+        (1, GUIDE.name),
+        (1, TAP_ARTIFACT.name),
+        (1, THOPTER.name),
+    ];
+    let mut g = super::cast::Game::with(&CARDS, deck, Profile::EXACT);
+    g.give(g.me, GUIDE.name, Zone::Hand);
+    g.give(g.me, TAP_ARTIFACT.name, Zone::Battlefield);
+    let artifact = g.give(g.me, THOPTER.name, Zone::Battlefield);
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut Sink::off()).unwrap();
+
+    for tapped in [true, false] {
+        g.s.board().set_tapped(artifact, tapped);
+        for (cost, expected) in [
+            ("{R}", true),
+            ("{R}{R}", false),
+            ("{U}", !tapped),
+            ("{U}{R}", !tapped),
+            ("{2}", !tapped),
+            ("{3}", false),
+        ] {
+            check_payment(&g.s, &g.t, g.me, cost, expected);
+        }
+    }
+}
+
 /// A permanent tapped by an outlet (as Urza, Lord High Artificer taps Pentad Prism) can still
 /// activate its own counter-removing mana ability that has no {T} in its cost, both while it
 /// stays on the battlefield and before a second outlet sacrifices it.
@@ -734,25 +788,7 @@ fn tap_artifact_outlet_keeps_counter_mana_of_tapped_artifact() {
     }
     crate::facade::continuous::layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
 
-    let check = |s: &State, cost: &str, expected: bool| {
-        let mana: ManaCost = vellum_card::mana(cost);
-        let funds = mana::Funds::of(s, &t, p).unwrap();
-        assert_eq!(
-            crate::facade::reference::reference_outlets(s, &t, p, mana, mana::Paying::NOTHING),
-            Some(expected),
-            "reference {cost}"
-        );
-        assert_eq!(
-            mana::payable(s, &t, p, mana, Bitboard::EMPTY, mana::Paying::NOTHING).unwrap(),
-            expected,
-            "payable {cost}"
-        );
-        assert_eq!(
-            funds.pays_for(s, &t, mana, Bitboard::EMPTY, mana::Paying::NOTHING),
-            expected,
-            "funds {cost}"
-        );
-    };
+    let check = |s: &State, cost: &str, expected: bool| check_payment(s, &t, p, cost, expected);
 
     check(&s, "{W/U}{W/U}", true);
     check(&s, "{W}{U}", true);
