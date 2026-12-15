@@ -7,10 +7,9 @@ use std::collections::BTreeMap;
 use serde_json::json;
 
 use ignite_core::config::Os;
-use ignite_core::ids::{CheckName, Commit, InputHash, MachineId, TicketId};
+use ignite_core::ids::{CheckName, Commit, MachineId, TicketId};
 use ignite_core::protocol::hub::{
     FoundBy, LandingRegression, MachineRegister, RegressionAttribution, RegressionReport,
-    ResultKey, TipState, TipVerified,
 };
 use ignite_core::protocol::tickets::{
     CLI_LANDING_KEY, Operation, Status, TicketFields, TicketType, regression_culprit,
@@ -19,7 +18,7 @@ use ignite_core::tipround::CulpritSearch;
 use ignite_core::traits::Clock;
 use ignite_store::hub::{self, fleet, tickets, tips};
 
-use super::{Outcome, file, landing, passing};
+use super::{Outcome, file, landing};
 use crate::upkeep::culprit_affinity;
 use crate::upkeep::filing::UPKEEP;
 use crate::upkeep::tests::{apply, create, start};
@@ -169,36 +168,6 @@ fn culprit_landed_on(
     TicketId::new(&id).unwrap()
 }
 
-fn verify_pass(
-    conn: &rusqlite::Connection,
-    sha: &str,
-    machine: &str,
-    check: &str,
-    platform: Option<Os>,
-    at: ignite_core::time::Timestamp,
-) {
-    tips::seen(conn, sha, at).unwrap();
-    tips::verified(
-        conn,
-        &TipVerified {
-            commit: Commit::new(sha).unwrap(),
-            machine: MachineId::new(machine).unwrap(),
-            state: TipState::Verified,
-            regression_passes: Some(vec![ResultKey {
-                check: CheckName::new(check).unwrap(),
-                hash: InputHash::new("a".repeat(64)).unwrap(),
-                platform,
-            }]),
-            regression_absences: None,
-            regression_listed: None,
-            failed_descendant: None,
-            failure: None,
-        },
-        at,
-    )
-    .unwrap();
-}
-
 fn report_for(
     check: &str,
     tip: &str,
@@ -225,7 +194,7 @@ fn close_ticket(conn: &mut rusqlite::Connection, id: &str, at: ignite_core::time
 }
 
 #[test]
-fn reopen_from_macos_to_linux_drops_ineligible_affinity_and_keeps_linux_proof() {
+fn a_late_search_can_prefer_the_linux_worker_after_a_grouped_reopen() {
     let clock = start();
     let mut conn = hub::open_in_memory().unwrap();
     register_machine(&conn, "m-mac", "cygnus", Os::Macos, clock.now());
@@ -235,7 +204,7 @@ fn reopen_from_macos_to_linux_drops_ineligible_affinity_and_keeps_linux_proof() 
 
     // Initial macOS regression with macOS culprit affinity.
     let first = report_for(
-        "client-test:one",
+        "test:one",
         "1111",
         Some(Os::Macos),
         Some(mac_culprit.clone()),
@@ -249,19 +218,19 @@ fn reopen_from_macos_to_linux_drops_ineligible_affinity_and_keeps_linux_proof() 
         Some("m-mac".to_owned())
     );
 
-    // Group client-clippy onto the same ticket, close it, and mark client-test fixed.
-    let clippy = report_for("client-clippy:desktop", "1111", Some(Os::Macos), None);
+    // Group the lint failure with the test failure. Only the test gets fixed.
+    let clippy = report_for("lint:desktop", "1111", Some(Os::Macos), None);
     assert_eq!(
         file(&mut conn, UPKEEP, &clippy, clock.now()).unwrap(),
         (id.clone(), Outcome::Added)
     );
     clock.advance(600.0);
     close_ticket(&mut conn, &id, clock.now());
-    tips::regression_fixed(&conn, "client-test:one").unwrap();
+    tips::regression_fixed(&conn, "test:one").unwrap();
 
-    // Later, client-clippy fails on Linux and reopens the ticket before culprit search.
+    // The lint check fails on Linux before the search can name a culprit.
     clock.advance(600.0);
-    let mut linux_fail = report_for("client-clippy:desktop", "2222", Some(Os::Linux), None);
+    let mut linux_fail = report_for("lint:desktop", "2222", Some(Os::Linux), None);
     linux_fail.search = Some(CulpritSearch::NotRun {
         why: "master was held back".to_owned(),
     });
@@ -278,14 +247,15 @@ fn reopen_from_macos_to_linux_drops_ineligible_affinity_and_keeps_linux_proof() 
     assert_eq!(reopened.needs_os, Some(Os::Linux));
     assert_eq!(culprit_affinity::affinity(&reopened), None);
 
-    // Even if culprit search attributes the failure to a macOS landing, affinity stays absent.
+    // A fixed check must not keep its transcript or block the new culprit search.
+    assert_eq!(regression_culprit(&reopened), None);
     clock.advance(60.0);
     let pending = landing::next(&conn, UPKEEP.machine, clock.now())
         .unwrap()
         .expect("reopen queued a culprit search");
     let mut attr_report = pending.baseline.report.clone();
     attr_report.search = Some(CulpritSearch::OneCandidate);
-    attr_report.caused_by = Some(mac_culprit);
+    attr_report.caused_by = Some(linux_culprit.clone());
     landing::finish(
         &mut conn,
         UPKEEP,
@@ -297,42 +267,29 @@ fn reopen_from_macos_to_linux_drops_ineligible_affinity_and_keeps_linux_proof() 
         clock.now(),
     )
     .unwrap();
-    let after_mac_attr = tickets::load(&conn, &id).unwrap().unwrap();
-    assert_eq!(after_mac_attr.needs_os, Some(Os::Linux));
-    assert_eq!(culprit_affinity::affinity(&after_mac_attr), None);
-
-    // A macOS pass cannot close the Linux repair.
-    clock.advance(60.0);
-    verify_pass(
-        &conn,
-        "3333",
-        "m-mac",
-        "client-clippy:desktop",
-        Some(Os::Macos),
-        clock.now(),
+    let attributed = tickets::load(&conn, &id).unwrap().unwrap();
+    assert_eq!(regression_culprit(&attributed), Some(linux_culprit));
+    assert_eq!(
+        culprit_affinity::affinity(&attributed)
+            .unwrap()
+            .landing
+            .machine
+            .as_str(),
+        "m-linux"
     );
-    assert!(passing(&conn, &after_mac_attr).unwrap().is_none());
 
-    // Closing and reopening directly with a Linux culprit sets Linux affinity.
+    // A confirmed culprit on macOS cannot make that machine eligible for the Linux fix.
     clock.advance(60.0);
     close_ticket(&mut conn, &id, clock.now());
     clock.advance(60.0);
-    let direct_linux = report_for(
-        "client-clippy:desktop",
-        "4444",
-        Some(Os::Linux),
-        Some(linux_culprit),
-    );
+    let direct = report_for("lint:desktop", "4444", Some(Os::Linux), Some(mac_culprit));
     assert_eq!(
-        file(&mut conn, UPKEEP, &direct_linux, clock.now()).unwrap(),
+        file(&mut conn, UPKEEP, &direct, clock.now()).unwrap(),
         (id.clone(), Outcome::Reopened)
     );
-    let with_linux_pin = tickets::load(&conn, &id).unwrap().unwrap();
-    assert_eq!(with_linux_pin.needs_os, Some(Os::Linux));
-    assert_eq!(
-        culprit_affinity::affinity(&with_linux_pin).map(|pin| pin.landing.machine.to_string()),
-        Some("m-linux".to_owned())
-    );
+    let reopened = tickets::load(&conn, &id).unwrap().unwrap();
+    assert_eq!(reopened.needs_os, Some(Os::Linux));
+    assert_eq!(culprit_affinity::affinity(&reopened), None);
 }
 
 #[test]
@@ -343,7 +300,7 @@ fn reopen_by_portable_check_clears_macos_requirement_without_hard_pinning() {
     let mac_culprit = culprit_landed_on(&mut conn, "macOS change", "m-mac", clock.now());
 
     let mut mac = failed_at("1111");
-    mac.check = CheckName::new("client-test:one").unwrap();
+    mac.check = CheckName::new("test:one").unwrap();
     mac.platform = Some(Os::Macos);
     let (id, _) = file(&mut conn, UPKEEP, &mac, clock.now()).unwrap();
     assert_eq!(
@@ -357,16 +314,8 @@ fn reopen_by_portable_check_clears_macos_requirement_without_hard_pinning() {
     let (same, outcome) = file(&mut conn, UPKEEP, &portable, clock.now()).unwrap();
     assert_eq!((same.as_str(), outcome), (id.as_str(), Outcome::Added));
     clock.advance(600.0);
-    apply(
-        &mut conn,
-        vec![Operation::Close {
-            id: id.clone(),
-            reason: "fixed".to_owned(),
-            include_ready: false,
-        }],
-        clock.now(),
-    );
-    tips::regression_fixed(&conn, "client-test:one").unwrap();
+    close_ticket(&mut conn, &id, clock.now());
+    tips::regression_fixed(&conn, "test:one").unwrap();
 
     // Reopen with only the portable check failing.
     clock.advance(600.0);
@@ -380,6 +329,12 @@ fn reopen_by_portable_check_clears_macos_requirement_without_hard_pinning() {
     );
     let reopened = tickets::load(&conn, &id).unwrap().unwrap();
     assert_eq!(reopened.needs_os, None);
+    assert!(
+        !reopened
+            .labels
+            .iter()
+            .any(|label| label.starts_with("machine:"))
+    );
     assert_eq!(
         culprit_affinity::affinity(&reopened).map(|pin| pin.landing.machine.to_string()),
         Some("m-mac".to_owned()),

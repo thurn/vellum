@@ -1,17 +1,8 @@
-//! Operating system routing for regression tickets.
-//!
-//! A regression ticket's `needs_os` follows the platforms of its current outstanding checks:
-//! - Portable checks (`platform = ""` or `None`) require no operating system.
-//! - When every platform-specific outstanding check shares one operating system, the ticket
-//!   requires that operating system.
-//! - When outstanding checks span more than one operating system (a mixed-platform group),
-//!   `needs_os` is cleared so neither platform is excluded and the group is not stranded.
-//! - An explicit `needs_os` set outside automatic regression routing is preserved.
-
-use std::collections::BTreeSet;
+//! Only the outstanding platform-specific failures constrain dispatch. Verification still
+//! needs the platform of each check, even when the group can go to more than one OS.
 
 use rusqlite::{Connection, params};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use ignite_core::config::Os;
 use ignite_core::protocol::hub::RegressionReport;
@@ -19,86 +10,106 @@ use ignite_core::protocol::tickets::Ticket;
 use ignite_store::Result;
 use ignite_store::hub::{tickets, tips};
 
-use crate::upkeep::filing;
+use super::CULPRIT_CHECK_KEY;
 
-/// The operating system `ticket` needs once `report` is active on it, combining any other
-/// currently active checks on `ticket` with `report.platform`.
+/// The last requirement Ignite chose. A different requirement is an explicit host override.
+pub(super) const AUTO_OS: &str = "ignite_regression_os";
+
+/// Before Ignite recorded its choice, only creating a regression set its OS automatically.
+/// An existing requirement on a ticket that received a moved check belongs to that ticket.
+fn explicit_os(conn: &Connection, ticket: &Ticket) -> Result<bool> {
+    if ticket.needs_os.is_none() {
+        return Ok(false);
+    }
+    if let Some(automatic) = ticket.metadata.get(AUTO_OS) {
+        return Ok(*automatic != json!(ticket.needs_os));
+    }
+    let history = tickets::history(conn, ticket.id.as_str())?;
+    let Some((first, later)) = history.split_first() else {
+        return Ok(true);
+    };
+    let regression = first
+        .change
+        .get("labels")
+        .and_then(|labels| labels.get(1))
+        .and_then(Value::as_array)
+        .is_some_and(|labels| labels.iter().any(|label| label == "regression"));
+    Ok(!regression || later.iter().any(|row| row.change.get("needs_os").is_some()))
+}
+
+/// Include the incoming report in place of the previous failure of the same check.
 pub(super) fn needed_os(
     conn: &Connection,
     ticket: &Ticket,
     report: &RegressionReport,
 ) -> Result<Option<Os>> {
-    if has_explicit_needs_os(conn, ticket)? {
+    if explicit_os(conn, ticket)? {
         return Ok(ticket.needs_os);
     }
+    // Older rows relied on the ticket's OS for proof (see resolution::passing). Preserve it
+    // before changing the ticket. A portable check already has an empty string.
+    if let Some(os) = ticket.needs_os {
+        conn.execute(
+            "UPDATE regressions SET platform = ?2 WHERE ticket = ?1 AND platform IS NULL
+             AND state IN (?3, ?4) AND check_name != ?5",
+            params![
+                ticket.id.as_str(),
+                os.as_str(),
+                tips::OPEN,
+                tips::REOPENED,
+                report.check.as_str()
+            ],
+        )?;
+    }
     let mut stmt = conn.prepare(
-        "SELECT platform FROM regressions
-         WHERE ticket = ?1 AND state IN (?2, ?3) AND check_name != ?4",
+        "SELECT DISTINCT platform FROM regressions
+         WHERE ticket = ?1 AND state IN (?2, ?3) AND check_name != ?4 AND platform != ''",
     )?;
     let rows = stmt.query_map(
         params![
             ticket.id.as_str(),
             tips::OPEN,
             tips::REOPENED,
-            report.check.as_str(),
+            report.check.as_str()
         ],
-        |row| row.get::<_, Option<String>>(0),
+        |row| row.get::<_, String>(0),
     )?;
-    let mut platforms = BTreeSet::new();
+    let mut needed = report.platform;
     for row in rows {
-        if let Some(raw) = row?
-            && let Some(os) = parse_os(&raw)
-        {
-            platforms.insert(os);
+        let platform = row?;
+        if needed.is_some_and(|os| os.as_str() != platform) {
+            // A mixed group can be repaired on either platform.
+            return Ok(None);
         }
+        needed = [Os::Macos, Os::Windows, Os::Linux]
+            .into_iter()
+            .find(|os| os.as_str() == platform);
     }
-    if let Some(os) = report.platform {
-        platforms.insert(os);
-    }
-    Ok((platforms.len() == 1).then(|| *platforms.iter().next().unwrap()))
+    Ok(needed)
 }
 
-fn parse_os(raw: &str) -> Option<Os> {
-    [Os::Macos, Os::Windows, Os::Linux]
-        .into_iter()
-        .find(|os| os.as_str() == raw)
-}
-
-/// Whether `ticket.needs_os` was set explicitly (outside automatic regression routing) and
-/// must be preserved instead of replaced by the outstanding checks' platforms.
-fn has_explicit_needs_os(conn: &Connection, ticket: &Ticket) -> Result<bool> {
-    if ticket.needs_os.is_none() {
+/// When the old culprit's check is already fixed or has moved, its transcript must not
+/// prevent a later search for the newly failing check from selecting an eligible worker.
+pub(super) fn stale_culprit(
+    conn: &Connection,
+    ticket: &Ticket,
+    report: &RegressionReport,
+) -> Result<bool> {
+    let Some(check) = ticket
+        .metadata
+        .get(CULPRIT_CHECK_KEY)
+        .and_then(Value::as_str)
+    else {
+        return Ok(false);
+    };
+    if check == report.check.as_str() {
         return Ok(false);
     }
-    let history = tickets::history(conn, ticket.id.as_str())?;
-    let created_as_regression = history.first().is_some_and(|row| {
-        row.change
-            .get("labels")
-            .and_then(|value| value.get(1))
-            .and_then(Value::as_array)
-            .is_some_and(|labels| {
-                labels
-                    .iter()
-                    .any(|label| label.as_str() == Some("regression"))
-            })
-    });
-    let Some(latest) = history
-        .iter()
-        .rev()
-        .find(|row| row.change.get("needs_os").is_some())
-    else {
-        return Ok(!created_as_regression);
-    };
-    if history.first().is_some_and(|first| first.seq == latest.seq) {
-        return Ok(!created_as_regression);
-    }
-    let filers = filing::strings(&ticket.metadata, filing::FILERS_KEY);
-    let mut automatic: BTreeSet<&str> = BTreeSet::from([filing::UPKEEP.actor]);
-    if created_as_regression {
-        automatic.insert(ticket.created_by.as_str());
-    }
-    for filer in &filers {
-        automatic.insert(filer.as_str());
-    }
-    Ok(!automatic.contains(latest.actor.as_str()))
+    conn.query_row(
+        "SELECT NOT EXISTS(SELECT 1 FROM regressions WHERE ticket = ?1 AND check_name = ?2
+         AND state IN (?3, ?4))",
+        params![ticket.id.as_str(), check, tips::OPEN, tips::REOPENED],
+        |row| row.get(0),
+    )
+    .map_err(Into::into)
 }

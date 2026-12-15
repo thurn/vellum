@@ -14,7 +14,7 @@ use ignite_core::traits::Clock;
 use ignite_store::StoreError;
 use ignite_store::hub::{self, edges, results, tickets, tips};
 
-use super::super::{ADDED_KEY, Outcome, file, mark_fixed, passing};
+use super::super::{ADDED_KEY, Outcome, file, mark_fixed, settle};
 use super::{Moved, move_check};
 use crate::upkeep::filing::{Author, UPKEEP};
 use crate::upkeep::freeze_holds::{HOLD_TICKET, TICKET_HOLD_LASTS_S};
@@ -198,164 +198,110 @@ fn a_grouped_check_reopening_a_regression_updates_the_title_and_body() {
     assert!(reopened.body.contains("file.rs: 801 lines"));
 }
 
-#[test]
-fn grouped_reopen_transitions_from_macos_to_linux_and_requires_linux_pass_to_clear() {
-    let clock = start();
-    let mut conn = hub::open_in_memory().unwrap();
-    let mut mac = failing("client-test:one", "1111");
-    mac.platform = Some(Os::Macos);
-    let (id, _) = file(&mut conn, UPKEEP, &mac, clock.now()).unwrap();
-    assert_eq!(ticket(&conn, &id).needs_os, Some(Os::Macos));
-
-    let mut clippy = failing("client-clippy:desktop", "1111");
-    clippy.platform = Some(Os::Macos);
-    let (same, outcome) = file(&mut conn, UPKEEP, &clippy, clock.now()).unwrap();
-    assert_eq!((same.as_str(), outcome), (id.as_str(), Outcome::Added));
-    clock.advance(600.0);
-    close(&mut conn, &id, clock.now());
-    tips::regression_fixed(&conn, "client-test:one").unwrap();
-
-    clock.advance(600.0);
-    clippy.first_bad = Commit::new("2222").unwrap();
-    clippy.platform = Some(Os::Linux);
-    let (reopened_id, outcome) = file(&mut conn, UPKEEP, &clippy, clock.now()).unwrap();
-    assert_eq!(
-        (reopened_id.as_str(), outcome),
-        (id.as_str(), Outcome::Reopened)
-    );
-    let reopened = ticket(&conn, &id);
-    assert_eq!(reopened.needs_os, Some(Os::Linux));
-
-    // A pass on macOS (wrong platform) must not clear the Linux regression.
-    clock.advance(60.0);
-    let verify_tip = |conn: &Connection, sha: &str, platform: Option<Os>, at: Timestamp| {
-        tips::seen(conn, sha, at).unwrap();
-        tips::verified(
-            conn,
-            &TipVerified {
-                commit: Commit::new(sha).unwrap(),
-                machine: MachineId::new("m-1").unwrap(),
-                state: TipState::Verified,
-                regression_passes: Some(vec![ResultKey {
-                    check: name("client-clippy:desktop"),
-                    hash: InputHash::new("a".repeat(64)).unwrap(),
-                    platform,
-                }]),
-                regression_absences: None,
-                regression_listed: None,
-                failed_descendant: None,
-                failure: None,
-            },
-            at,
-        )
-        .unwrap();
-    };
-    verify_tip(&conn, "3333", Some(Os::Macos), clock.now());
-    assert!(
-        passing(&conn, &reopened).unwrap().is_none(),
-        "macOS pass must not clear a Linux regression"
-    );
-
-    // Only a Linux pass clears the Linux regression.
-    clock.advance(60.0);
-    verify_tip(&conn, "4444", Some(Os::Linux), clock.now());
-    assert!(
-        passing(&conn, &reopened).unwrap().is_some(),
-        "Linux pass should clear the Linux regression"
-    );
+fn verified(conn: &Connection, sha: &str, passes: &[(&str, Os)], at: Timestamp) {
+    tips::seen(conn, sha, at).unwrap();
+    let keys = passes
+        .iter()
+        .map(|(check, os)| ResultKey {
+            check: name(check),
+            hash: InputHash::new("a".repeat(64)).unwrap(),
+            platform: Some(*os),
+        })
+        .collect();
+    tips::verified(
+        conn,
+        &TipVerified {
+            commit: Commit::new(sha).unwrap(),
+            machine: MachineId::new("m-1").unwrap(),
+            state: TipState::Verified,
+            regression_passes: Some(keys),
+            regression_absences: None,
+            regression_listed: None,
+            failed_descendant: None,
+            failure: None,
+        },
+        at,
+    )
+    .unwrap();
 }
 
 #[test]
-fn mixed_platform_group_clears_needs_os_without_losing_per_check_platform_proof() {
+fn a_grouped_check_that_reopens_on_linux_requires_a_linux_pass() {
     let clock = start();
     let mut conn = hub::open_in_memory().unwrap();
-    let mut mac = failing("client-test:one", "1111");
+    let mut mac = failing("test:one", "1111");
     mac.platform = Some(Os::Macos);
     let (id, _) = file(&mut conn, UPKEEP, &mac, clock.now()).unwrap();
-    assert_eq!(ticket(&conn, &id).needs_os, Some(Os::Macos));
-
-    let mut linux = failing("client-clippy:desktop", "1111");
-    linux.platform = Some(Os::Linux);
-    let (same, outcome) = file(&mut conn, UPKEEP, &linux, clock.now()).unwrap();
-    assert_eq!((same.as_str(), outcome), (id.as_str(), Outcome::Added));
-    let grouped = ticket(&conn, &id);
+    let mut lint = failing("lint:desktop", "1111");
+    lint.platform = Some(Os::Macos);
     assert_eq!(
-        grouped.needs_os, None,
-        "mixed-platform group must not be stranded on one OS"
+        file(&mut conn, UPKEEP, &lint, clock.now()).unwrap(),
+        (id.clone(), Outcome::Added)
     );
-
-    // Passing both checks on macOS does not satisfy the Linux check.
     clock.advance(60.0);
-    tips::seen(&conn, "2222", clock.now()).unwrap();
-    tips::verified(
-        &conn,
-        &TipVerified {
-            commit: Commit::new("2222").unwrap(),
-            machine: MachineId::new("m-1").unwrap(),
-            state: TipState::Verified,
-            regression_passes: Some(vec![
-                ResultKey {
-                    check: name("client-test:one"),
-                    hash: InputHash::new("a".repeat(64)).unwrap(),
-                    platform: Some(Os::Macos),
-                },
-                ResultKey {
-                    check: name("client-clippy:desktop"),
-                    hash: InputHash::new("b".repeat(64)).unwrap(),
-                    platform: Some(Os::Macos),
-                },
-            ]),
-            regression_absences: None,
-            regression_listed: None,
-            failed_descendant: None,
-            failure: None,
-        },
-        clock.now(),
-    )
-    .unwrap();
-    assert!(passing(&conn, &grouped).unwrap().is_none());
+    close(&mut conn, &id, clock.now());
+    tips::regression_fixed(&conn, "test:one").unwrap();
 
-    // Passing each check on its own failing platform clears the ticket.
     clock.advance(60.0);
-    tips::seen(&conn, "3333", clock.now()).unwrap();
-    tips::verified(
+    lint.first_bad = Commit::new("2222").unwrap();
+    lint.platform = Some(Os::Linux);
+    assert_eq!(
+        file(&mut conn, UPKEEP, &lint, clock.now()).unwrap(),
+        (id.clone(), Outcome::Reopened)
+    );
+    assert_eq!(ticket(&conn, &id).needs_os, Some(Os::Linux));
+
+    clock.advance(60.0);
+    verified(&conn, "3333", &[("lint:desktop", Os::Macos)], clock.now());
+    assert!(settle(&mut conn, clock.now()).unwrap().is_empty());
+    assert_eq!(ticket(&conn, &id).status, Status::Open);
+    clock.advance(60.0);
+    verified(&conn, "4444", &[("lint:desktop", Os::Linux)], clock.now());
+    assert_eq!(settle(&mut conn, clock.now()).unwrap(), [id]);
+}
+
+#[test]
+fn a_mixed_group_can_go_to_either_os_but_requires_both_passes() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let mut mac = failing("test:one", "1111");
+    mac.platform = Some(Os::Macos);
+    let (id, _) = file(&mut conn, UPKEEP, &mac, clock.now()).unwrap();
+    let mut linux = failing("lint:desktop", "1111");
+    linux.platform = Some(Os::Linux);
+    assert_eq!(
+        file(&mut conn, UPKEEP, &linux, clock.now()).unwrap(),
+        (id.clone(), Outcome::Added)
+    );
+    assert_eq!(ticket(&conn, &id).needs_os, None);
+
+    clock.advance(60.0);
+    verified(
         &conn,
-        &TipVerified {
-            commit: Commit::new("3333").unwrap(),
-            machine: MachineId::new("m-1").unwrap(),
-            state: TipState::Verified,
-            regression_passes: Some(vec![
-                ResultKey {
-                    check: name("client-test:one"),
-                    hash: InputHash::new("a".repeat(64)).unwrap(),
-                    platform: Some(Os::Macos),
-                },
-                ResultKey {
-                    check: name("client-clippy:desktop"),
-                    hash: InputHash::new("b".repeat(64)).unwrap(),
-                    platform: Some(Os::Linux),
-                },
-            ]),
-            regression_absences: None,
-            regression_listed: None,
-            failed_descendant: None,
-            failure: None,
-        },
+        "2222",
+        &[("test:one", Os::Macos), ("lint:desktop", Os::Macos)],
         clock.now(),
-    )
-    .unwrap();
-    assert!(passing(&conn, &grouped).unwrap().is_some());
+    );
+    assert!(settle(&mut conn, clock.now()).unwrap().is_empty());
+    clock.advance(60.0);
+    verified(
+        &conn,
+        "3333",
+        &[("test:one", Os::Macos), ("lint:desktop", Os::Linux)],
+        clock.now(),
+    );
+    assert_eq!(settle(&mut conn, clock.now()).unwrap(), [id]);
 }
 
 #[test]
 fn explicit_needs_os_is_preserved_across_reopen() {
     let clock = start();
     let mut conn = hub::open_in_memory().unwrap();
-    // 1. A person explicitly sets needs_os on a portable regression ticket.
+    // A person explicitly sets needs_os on a portable regression ticket.
     let (id, _) = file(
         &mut conn,
         UPKEEP,
-        &failing("client-clippy:desktop", "1111"),
+        &failing("lint:desktop", "1111"),
         clock.now(),
     )
     .unwrap();
@@ -379,7 +325,7 @@ fn explicit_needs_os_is_preserved_across_reopen() {
     close(&mut conn, &id, clock.now());
 
     clock.advance(600.0);
-    let mut linux = failing("client-clippy:desktop", "2222");
+    let mut linux = failing("lint:desktop", "2222");
     linux.platform = Some(Os::Linux);
     let (reopened_id, outcome) = file(&mut conn, UPKEEP, &linux, clock.now()).unwrap();
     assert_eq!(
@@ -388,7 +334,7 @@ fn explicit_needs_os_is_preserved_across_reopen() {
     );
     assert_eq!(ticket(&conn, &id).needs_os, Some(Os::Macos));
 
-    // 2. A non-regression ticket created with an explicit needs_os keeps it after a move + reopen.
+    // A check moved to a ticket with an explicit OS keeps that requirement on reopen.
     let split = apply(
         &mut conn,
         vec![Operation::Create {
@@ -405,7 +351,7 @@ fn explicit_needs_os_is_preserved_across_reopen() {
         clock.now(),
     )
     .remove(0);
-    let check = name("client-clippy:desktop");
+    let check = name("lint:desktop");
     move_check(&mut conn, WORKER, &check, &split, clock.now()).unwrap();
     clock.advance(600.0);
     close(&mut conn, &split, clock.now());

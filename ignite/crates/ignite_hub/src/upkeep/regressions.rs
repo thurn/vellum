@@ -1,10 +1,8 @@
 //! Regression tickets: P0 tickets for failing checks, linked to the landings that caused them.
 //!
 //! - A check with no regression gets a new ticket, linked to the culprit's ticket or, when the
-//!   culprit search ended with a range, to every ticket in the range. It is pinned to the
-//!   machine that reported it, and records the operating system of a check that is not
-//!   portable. A regression holds `master` back, so when that machine goes silent it falls back
-//!   to any other machine with that system.
+//!   culprit search ended with a range, to every ticket in the range. Dispatch prefers the
+//!   culprit's machine when it meets the current checks' requirements (see [`routing`]).
 //! - Failures are grouped: a newly failing check is added to an open regression ticket
 //!   ([`Outcome::Added`]) when one holds a check with the same first bad commit. One bad landing
 //!   often fails several checks, and when each had a ticket and a worker of its own, most of
@@ -141,10 +139,9 @@ fn file_report(
                 return Ok((ticket.clone(), Outcome::Unchanged));
             };
             if loaded.status != Status::Closed {
-                if state == tips::RETIRED {
+                if state == tips::RETIRED || state == tips::FIXED {
                     tips::regression(&tx, report, ticket)?;
-                    let needed_os = routing::needed_os(&tx, &loaded, report)?;
-                    let ops = added(&tx, &loaded, author, report, needed_os, true, now)?;
+                    let ops = added(&tx, &loaded, author, report, now)?;
                     let write_at = loaded.claimed_at.map_or(now, |claimed| now.max(claimed));
                     apply(&mut tx, author, check, ops, write_at)?;
                     if let Some(queued) = queued {
@@ -168,10 +165,10 @@ fn file_report(
     let target = pick(&tx, &open, report)?;
     let mut write_at = now;
     let (ops, outcome) = match (&target, closed) {
-        (Some(target), _) => (
-            add_to_open(&tx, target, author, report, now, &mut write_at)?,
-            Outcome::Added,
-        ),
+        (Some(target), _) => {
+            write_at = target.claimed_at.map_or(now, |claimed| now.max(claimed));
+            (added(&tx, target, author, report, now)?, Outcome::Added)
+        }
         (None, None) => {
             let pin = affinity(&tx, report, None, report.platform)?;
             (vec![create(report, pin)], Outcome::Created)
@@ -179,7 +176,10 @@ fn file_report(
         (None, Some(ticket)) => (reopen(&tx, &ticket, author, report)?, Outcome::Reopened),
     };
     let created = apply(&mut tx, author, check, ops, write_at)?;
-    let ticket = target.unwrap_or_else(|| created.expect("filing had an operation"));
+    let ticket = target
+        .map(|t| t.id.to_string())
+        .or(created)
+        .expect("filing had an operation");
     if outcome == Outcome::Reopened {
         let cleared =
             ["session", "tree", "machine", "claimed_at"].map(|column| (column, Value::Null));
@@ -309,7 +309,11 @@ fn reopen(
     if let Some(fixes) = moved {
         set_meta.insert(failure_location::MOVED_FIXES_KEY.to_owned(), json!(fixes));
     }
-    let attr_ops = attribution(conn, ticket_data, author, report, needed_os, cleared)?;
+    if needs_os.is_some() {
+        set_meta.insert(routing::AUTO_OS.to_owned(), json!(needed_os));
+    }
+    let reset = cleared || routing::stale_culprit(conn, ticket_data, report)?;
+    let attr_ops = attribution(conn, ticket_data, author, report, needed_os, reset)?;
     let (add_labels, remove_labels, unset_meta) = if attr_ops.is_empty()
         && let Some(pin) = culprit_affinity::affinity(ticket_data)
         && !culprit_affinity::fits_os(conn, &pin, needed_os)?
@@ -398,9 +402,9 @@ fn attribution(
     author: Author,
     report: &RegressionReport,
     needed_os: Option<Os>,
-    cleared: bool,
+    reset: bool,
 ) -> Result<Vec<Operation>> {
-    if report.caused_by.is_none() && !cleared {
+    if report.caused_by.is_none() && !reset {
         return Ok(Vec::new());
     }
     // Several failing checks can share the ticket. Once a check supplies the transcript, other
@@ -418,7 +422,7 @@ fn attribution(
     let pin = affinity(conn, report, Some(ticket), needed_os)?;
     let pin_changed = culprit_affinity::affinity(ticket) != pin;
     let cause = json!(report.caused_by);
-    if ticket.metadata.get(CAUSED_BY_KEY) == Some(&cause) && !pin_changed {
+    if ticket.metadata.get(CAUSED_BY_KEY) == Some(&cause) && !pin_changed && !reset {
         return Ok(Vec::new());
     }
     let id = ticket.id.to_string();
@@ -464,12 +468,11 @@ fn attribution(
     }
     let (add_labels, remove_labels, unset_meta) =
         culprit_affinity::update(ticket, pin, &mut set_meta);
-    let set = ((cause_changed || cleared)
-        && ticket.title == format!("Regression: {}", report.check))
-    .then(|| TicketFields {
-        body: Some(details(report)),
-        ..TicketFields::default()
-    });
+    let set = ((cause_changed || reset) && ticket.title == format!("Regression: {}", report.check))
+        .then(|| TicketFields {
+            body: Some(details(report)),
+            ..TicketFields::default()
+        });
     ops.push(Operation::Update {
         id,
         set,
@@ -567,10 +570,10 @@ fn pick(
     conn: &Connection,
     open: &BTreeMap<String, Vec<String>>,
     report: &RegressionReport,
-) -> Result<Option<String>> {
+) -> Result<Option<Ticket>> {
     // Shares the first bad commit, same system, fewest checks; the first ticket wins a tie.
     type Rank = (bool, bool, std::cmp::Reverse<usize>);
-    let mut best: Option<(Rank, &String)> = None;
+    let mut best: Option<(Rank, Ticket)> = None;
     for (ticket, commits) in open {
         let Some(loaded) = tickets::load(conn, ticket)? else {
             continue;
@@ -586,45 +589,13 @@ fn pick(
             std::cmp::Reverse(commits.len()),
         );
         if best.as_ref().is_none_or(|(top, _)| rank > *top) {
-            best = Some((rank, ticket));
+            best = Some((rank, loaded));
         }
     }
     let full = open.len() >= OPEN_TICKETS;
     Ok(best
         .filter(|((shared, _, _), _)| *shared || full)
-        .map(|(_, ticket)| ticket.clone()))
-}
-
-fn add_to_open(
-    conn: &Connection,
-    target: &str,
-    author: Author,
-    report: &RegressionReport,
-    now: Timestamp,
-    write_at: &mut Timestamp,
-) -> Result<Vec<Operation>> {
-    let Some(ticket) = tickets::load(conn, target)? else {
-        return Ok(Vec::new());
-    };
-    let needed_os = routing::needed_os(conn, &ticket, report)?;
-    let mut ops = if regression_culprit(&ticket).is_none() {
-        *write_at = ticket.claimed_at.map_or(now, |claimed| now.max(claimed));
-        // Attribution goes first so its notification names its own comment number.
-        attribution(conn, &ticket, author, report, needed_os, false)?
-    } else {
-        Vec::new()
-    };
-    let clear_ineligible_affinity = ops.is_empty();
-    ops.extend(added(
-        conn,
-        &ticket,
-        author,
-        report,
-        needed_os,
-        clear_ineligible_affinity,
-        now,
-    )?);
-    Ok(ops)
+        .map(|(_, ticket)| ticket))
 }
 
 /// The writes that add a check to the open regression ticket `ticket`. Whoever reports it is
@@ -635,18 +606,26 @@ fn added(
     ticket: &Ticket,
     author: Author,
     report: &RegressionReport,
-    needed_os: Option<Os>,
-    clear_ineligible_affinity: bool,
     now: Timestamp,
 ) -> Result<Vec<Operation>> {
     let target = ticket.id.as_str();
+    let needed_os = routing::needed_os(conn, ticket, report)?;
+    // Attribution goes first so its notification names its own comment number.
+    let mut ops = if regression_culprit(ticket).is_none() {
+        attribution(conn, ticket, author, report, needed_os, false)?
+    } else {
+        Vec::new()
+    };
     let mut set_meta = BTreeMap::from([
         (ADDED_KEY.to_owned(), json!(now.to_string())),
         (filing::FILERS_KEY.to_owned(), json!(filers(ticket, author))),
     ]);
     let needs_os = (needed_os != ticket.needs_os).then_some(needed_os);
+    if needs_os.is_some() {
+        set_meta.insert(routing::AUTO_OS.to_owned(), json!(needed_os));
+    }
     let mut add_labels = vec![format!("check:{}", report.check.family())];
-    let (extra_add, remove_labels, unset_meta) = if clear_ineligible_affinity
+    let (extra_add, remove_labels, unset_meta) = if ops.is_empty()
         && let Some(pin) = culprit_affinity::affinity(ticket)
         && !culprit_affinity::fits_os(conn, &pin, needed_os)?
     {
@@ -665,7 +644,7 @@ fn added(
         check = report.check,
         details = details(report),
     );
-    Ok(vec![
+    ops.extend([
         Operation::Comment {
             id: target.to_owned(),
             text,
@@ -681,7 +660,8 @@ fn added(
             set_meta,
             unset_meta,
         },
-    ])
+    ]);
+    Ok(ops)
 }
 
 fn filers(ticket: &Ticket, author: Author) -> Vec<String> {
@@ -717,7 +697,10 @@ fn create(report: &RegressionReport, pin: Option<CulpritAffinity>) -> Operation 
         "regression".to_owned(),
         format!("check:{}", report.check.family()),
     ];
-    let mut metadata = BTreeMap::from([(CAUSED_BY_KEY.to_owned(), json!(report.caused_by))]);
+    let mut metadata = BTreeMap::from([
+        (CAUSED_BY_KEY.to_owned(), json!(report.caused_by)),
+        (routing::AUTO_OS.to_owned(), json!(report.platform)),
+    ]);
     if report.caused_by.is_some() {
         metadata.insert(CULPRIT_CHECK_KEY.to_owned(), json!(report.check));
     }
