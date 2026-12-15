@@ -92,14 +92,11 @@ fn nightly_borrows_only_its_clean_checkout_and_verifies_the_pin_on_both_sides() 
     let older = refs::first_parents(&lease.path, &f.tip(), 2).unwrap()[1].clone();
     let ticket = TicketId::new("T.1").unwrap();
     let other = TicketId::new("T.2").unwrap();
-    assert!(
-        land.on_master(&lease.tree, &other, &older, |_| Ok(()))
-            .is_err()
-    );
+    assert!(land.with_nightly(&lease.tree, &other, |_| Ok(())).is_err());
     for pin in [&older, &lease.at] {
         let actual = land
-            .on_master(&lease.tree, &ticket, pin, |path| {
-                Ok(refs::head(path).unwrap())
+            .with_nightly(&lease.tree, &ticket, |checkout| {
+                checkout.on_master(pin, true, |_, path| refs::head(path))
             })
             .unwrap();
         assert_eq!(actual, *pin);
@@ -112,8 +109,12 @@ fn nightly_borrows_only_its_clean_checkout_and_verifies_the_pin_on_both_sides() 
     fs::write(lease.path.join("a.txt"), "unsaved").unwrap();
     for pin in [&older, &lease.at] {
         assert!(
-            land.on_master(&lease.tree, &ticket, pin, |_| Ok(()))
-                .is_err()
+            land.with_nightly(&lease.tree, &ticket, |checkout| checkout.on_master(
+                pin,
+                true,
+                |_, _| Ok(())
+            ))
+            .is_err()
         );
         assert_eq!(
             fs::read_to_string(lease.path.join("a.txt")).unwrap(),
@@ -125,4 +126,64 @@ fn nightly_borrows_only_its_clean_checkout_and_verifies_the_pin_on_both_sides() 
         land.ticket_tree(&lease.tree).unwrap().unwrap().ticket,
         ticket
     );
+}
+
+#[test]
+fn matrix_pins_are_independent_and_an_exploration_error_returns_the_branch() {
+    let (f, lease, land) = container();
+    let commits = refs::first_parents(&lease.path, &f.tip(), 3).unwrap();
+    let ticket = TicketId::new("T.1").unwrap();
+    let result = land.with_nightly(&lease.tree, &ticket, |checkout| {
+        checkout.on_master(&commits[1], true, |_, _| Ok(()))?;
+        for pin in &commits[1..] {
+            let actual = checkout.on_master(pin, false, |_, path| refs::head(path))?;
+            assert_eq!(&actual, pin);
+            assert_eq!(refs::branch(&lease.path)?.as_ref(), Some(&lease.branch));
+        }
+        checkout.on_master(&commits[2], true, |_, path| {
+            assert_eq!(refs::head(path)?, commits[2]);
+            Err::<(), _>(Error::Io("audit failed".into()))
+        })
+    });
+    assert!(matches!(result, Err(Error::Io(reason)) if reason == "audit failed"));
+    assert_eq!(refs::branch(&lease.path).unwrap(), Some(lease.branch));
+    assert_eq!(refs::head(&lease.path).unwrap(), lease.at);
+    assert!(land.uncommitted(&lease.path).unwrap().is_empty());
+}
+
+#[test]
+fn nightly_leaves_edits_at_the_pin_untouched() {
+    let (f, lease, land) = container();
+    let older = refs::first_parents(&lease.path, &f.tip(), 2).unwrap()[1].clone();
+    let ticket = TicketId::new("T.1").unwrap();
+    let result = land.with_nightly(&lease.tree, &ticket, |checkout| {
+        let ran = checkout.on_master(&older, true, |_, path| {
+            fs::write(path.join("a.txt"), "unsaved")?;
+            Ok(())
+        });
+        assert!(ran.is_err());
+        ran
+    });
+    assert!(result.is_err());
+    assert_eq!(refs::head(&lease.path).unwrap(), older);
+    assert_eq!(
+        fs::read_to_string(lease.path.join("a.txt")).unwrap(),
+        "unsaved"
+    );
+}
+
+#[test]
+fn nightly_checks_ownership_again_before_reusing_or_restoring_the_pin() {
+    let (f, lease, land) = container();
+    let older = refs::first_parents(&lease.path, &f.tip(), 2).unwrap()[1].clone();
+    let ticket = TicketId::new("T.1").unwrap();
+    let result = land.with_nightly(&lease.tree, &ticket, |checkout| {
+        checkout.on_master(&older, true, |_, _| Ok(()))?;
+        f.trees
+            .set_ticket(&lease.tree, &TicketId::new("T.2").unwrap())?;
+        checkout.on_master(&older, true, |_, _| panic!("the lease changed"))
+    });
+    assert!(matches!(result, Err::<(), _>(Error::Invalid(_))));
+    assert_eq!(refs::head(&lease.path).unwrap(), older);
+    assert_eq!(refs::branch(&lease.path).unwrap(), None);
 }

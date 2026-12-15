@@ -5,7 +5,7 @@ use std::fs;
 use std::path::Path;
 
 use ignite_core::explore::{Assignment, AuditRequest, Completion};
-use ignite_core::ids::TreeId;
+use ignite_core::ids::{TicketId, TreeId};
 use ignite_core::manifest::{Adapter, Family, Kind};
 use ignite_core::protocol::client::Request;
 use ignite_core::protocol::hub::{ExplorationFind, RunStage};
@@ -14,6 +14,7 @@ use ignite_core::traits::{Error, Reserve, Result};
 
 use super::{Idle, IdleJob, JobRunner};
 use crate::checks::{RunOptions, adapters};
+use crate::cloud_trees::{CloudLandTrees, NightlyCheckout};
 use crate::server::Context;
 
 mod meter;
@@ -102,20 +103,18 @@ impl Idle {
         let Some(id) = req.args.get(1) else {
             return Err(Error::Invalid("missing nightly ticket".into()));
         };
-        let ticket = ignite_core::ids::TicketId::new(id.clone())
-            .map_err(|e| Error::Invalid(e.to_string()))?;
+        let ticket = TicketId::new(id.clone()).map_err(|e| Error::Invalid(e.to_string()))?;
         let Some((checkout, tree)) = self.checkout.get().zip(ctx.tree.as_ref()) else {
             return Err(Error::Invalid(
                 "nightly work requires its leased checkout".into(),
             ));
         };
-        checkout.nightly_tree(tree, &ticket)?;
         if ctx
             .machine
             .as_str()
             .starts_with(ignite_core::config::CLOUD_MACHINE_PREFIX)
         {
-            return self.run_nightly(ctx, &ticket);
+            return self.run_nightly(ctx, checkout, tree, &ticket);
         }
 
         // A fleet machine can run several nightly tickets alongside its persistent
@@ -129,16 +128,28 @@ impl Idle {
             self.host.clone(),
             self.rerun.clone(),
         )?;
-        worker.nightly_checkout(checkout.clone());
-        worker.run_nightly(ctx, &ticket)
+        // Only the cloud checkout shares a lock with landings. Fleet tickets
+        // have separate trees and must be able to run at the same time.
+        let checkout = CloudLandTrees::new(checkout.inner.clone());
+        worker.run_nightly(ctx, &checkout, tree, &ticket)
     }
 
     fn run_nightly(
         &self,
         ctx: &Context,
-        ticket: &ignite_core::ids::TicketId,
+        trees: &CloudLandTrees,
+        tree: &TreeId,
+        ticket: &TicketId,
     ) -> Result<(bool, String)> {
         let _work = self.work()?;
+        trees.with_nightly(tree, ticket, |checkout| self.nightly_batches(ctx, checkout))
+    }
+
+    fn nightly_batches(
+        &self,
+        ctx: &Context,
+        checkout: &mut NightlyCheckout<'_>,
+    ) -> Result<(bool, String)> {
         // A session can start with an older policy than the one that funded its matrix.
         // Read the committed schedule policy on the staging tip so audit debt does not
         // hide the active matrix budget.
@@ -146,6 +157,7 @@ impl Idle {
         crate::manifests::refresh_schedule_policy(&mut current);
         let ctx = &current;
         self.flush_audit(ctx)?;
+        let ticket = checkout.ticket().clone();
         let request = AuditRequest::Nightly {
             ticket: ticket.clone(),
         };
@@ -155,6 +167,9 @@ impl Idle {
             let tally = format!(
                 "{batches} batches with a result ({failing} with failures) used {executed:.0} CPU seconds"
             );
+            if crate::steps::stop_requested() {
+                return Ok((false, format!("Stopped: {tally}.")));
+            }
             if self.clock.now().seconds_since(started) >= NIGHTLY_WALL_S {
                 return Ok((
                     true,
@@ -183,7 +198,7 @@ impl Idle {
                 batches + 1,
                 job.family
             ));
-            let ran = self.run_assignment(ctx, &job)?;
+            let ran = self.run_assignment(ctx, &job, Some(checkout))?;
             executed += ran.cpu_s;
             let Some(outcome) = ran.outcome else {
                 if job.matrix.is_none() && !ran.stopped {
@@ -233,7 +248,12 @@ impl Idle {
         Ok(())
     }
 
-    pub(super) fn run_assignment(&self, ctx: &Context, job: &Assignment) -> Result<Ran> {
+    pub(super) fn run_assignment(
+        &self,
+        ctx: &Context,
+        job: &Assignment,
+        checkout: Option<&mut NightlyCheckout<'_>>,
+    ) -> Result<Ran> {
         let mut result = Completion {
             id: job.id,
             cpu_s: 0.,
@@ -243,7 +263,7 @@ impl Idle {
             stopped: false,
         };
         let (measured, meter) = meter::measure(ctx, job, self.parallel(job));
-        let ran = self.run_pinned(&measured, job, &meter, &mut result);
+        let ran = self.run_pinned(&measured, job, checkout, &meter, &mut result);
         result.cpu_s = meter.seconds();
         let mut why = match &ran {
             Ok(why) => why.clone(),
@@ -288,14 +308,17 @@ impl Idle {
         &self,
         ctx: &Context,
         job: &Assignment,
+        checkout: Option<&mut NightlyCheckout<'_>>,
         meter: &meter::Meter,
         result: &mut Completion,
     ) -> Result<Option<String>> {
-        if let Some(ticket) = &job.ticket {
-            let Some((checkout, tree)) = self.checkout.get().zip(ctx.tree.as_ref()) else {
-                return Err(Error::Invalid("missing nightly checkout".into()));
-            };
-            return checkout.on_master(tree, ticket, &job.commit, |path| {
+        if job.ticket.as_ref() != checkout.as_deref().map(NightlyCheckout::ticket) {
+            return Err(Error::Invalid(
+                "audit assignment does not match its checkout".into(),
+            ));
+        }
+        if let Some(checkout) = checkout {
+            return checkout.on_master(&job.commit, job.matrix.is_none(), |tree, path| {
                 if let Some(matrix) = &job.matrix {
                     let report = self.rerun.matrix(ctx, tree, matrix)?;
                     let mut why = None;

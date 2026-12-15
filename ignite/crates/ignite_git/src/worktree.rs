@@ -109,6 +109,36 @@ pub fn detach(tree: &Path, at: &Commit) -> Result<()> {
     Ok(())
 }
 
+/// Detaches at `at` without discarding edits, including ignored files in the way.
+pub fn checkout_detached_keeping(tree: &Path, at: &Commit) -> Result<()> {
+    cmd::run(
+        tree,
+        [
+            "switch",
+            "--quiet",
+            "--no-overwrite-ignore",
+            "--detach",
+            at.as_str(),
+        ],
+    )?;
+    Ok(())
+}
+
+/// Returns to an existing local branch without resetting its tip or overwriting edits.
+pub fn switch_back(tree: &Path, branch: &str) -> Result<()> {
+    cmd::run(
+        tree,
+        [
+            "switch",
+            "--quiet",
+            "--no-overwrite-ignore",
+            "--no-guess",
+            branch,
+        ],
+    )?;
+    Ok(())
+}
+
 /// Checks out `at` in `tree` with a detached `HEAD`, discarding edits to tracked files.
 /// Untracked files, build directories among them, are kept, so a build in the tree after the
 /// checkout is incremental.

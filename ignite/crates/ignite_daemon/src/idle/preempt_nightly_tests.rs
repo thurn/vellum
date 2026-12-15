@@ -2,14 +2,18 @@
 
 use super::super::{Exit, Fixture, request};
 use super::{NothingToBuild, TreeFixture};
+use crate::idle::AuditVerb;
 use crate::server::Verb;
 use crate::steps::{Kind, Steps, Work};
+use crate::trees::TreeLease;
+use crate::trees::tests::git;
 use ignite_core::explore::{Assignment, AuditReply, AuditRequest, Lane};
 use ignite_core::fakes::{FakeClock, FakeHub};
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::{Outcome, Usage};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Clock as _, CommandSpec, Launcher, RunResult};
+use ignite_git::refs;
 use std::ops::RangeInclusive;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -19,6 +23,7 @@ struct AdvancingSlices {
     clock: Arc<FakeClock>,
     outputs: PathBuf,
     slice_s: f64,
+    pin: Commit,
     next_batch: AtomicUsize,
     in_activity: AtomicBool,
 }
@@ -26,6 +31,8 @@ struct AdvancingSlices {
 impl Launcher for AdvancingSlices {
     fn run(&self, spec: &CommandSpec) -> RunResult {
         if spec.args.get(1).map(String::as_str) != Some("run") {
+            assert_eq!(refs::head(&spec.cwd).unwrap(), self.pin);
+            assert_eq!(refs::branch(&spec.cwd).unwrap(), None);
             let batch = self.next_batch.fetch_add(1, Ordering::SeqCst);
             std::fs::create_dir_all(&self.outputs).unwrap();
             let path = self.outputs.join(format!("next-{batch}.jsonl"));
@@ -87,12 +94,9 @@ fn script_nightly_jobs(hub: &FakeHub, tip: &Commit, start: Timestamp, ids: Range
     }
 }
 
-#[test]
-fn a_nightly_audit_reports_slice_progress_and_continues_after_the_wall_limit() {
-    let f = Fixture::new();
-    let trees = TreeFixture::with_landing(1, 0, 1);
+fn nightly(f: &Fixture, trees: &TreeFixture) -> (AuditVerb, TreeLease, Commit) {
     let lease = trees.lease("T.1", false);
-    let tip = trees.tip();
+    let pin = refs::first_parents(&lease.path, &trees.tip(), 2).unwrap()[1].clone();
     let land = Arc::new(crate::cloud_trees::CloudLandTrees::new(
         crate::land::env::MachineTrees {
             trees: trees.trees.clone(),
@@ -103,10 +107,40 @@ fn a_nightly_audit_reports_slice_progress_and_continues_after_the_wall_limit() {
     idle.rerun = Arc::new(NothingToBuild);
     idle.settings.shared_cores = 2;
 
+    (
+        AuditVerb {
+            idle: Arc::new(idle),
+        },
+        lease,
+        pin,
+    )
+}
+
+fn assert_restored(lease: &TreeLease) {
+    assert_eq!(refs::head(&lease.path).unwrap(), lease.at);
+    assert_eq!(
+        refs::branch(&lease.path).unwrap().as_ref(),
+        Some(&lease.branch)
+    );
+    assert!(
+        ignite_git::save::uncommitted(&lease.path)
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn a_nightly_audit_reports_slice_progress_and_continues_after_the_wall_limit() {
+    let f = Fixture::new();
+    let trees = TreeFixture::with_landing(1, 0, 2);
+    let (verb, lease, pin) = nightly(&f, &trees);
+    let history = || git(&lease.path, &["reflog", "--format=%H", "HEAD"]);
+    let before = history();
     let launcher = Arc::new(AdvancingSlices {
         clock: f.clock.clone(),
-        outputs: idle.settings.outputs.clone(),
+        outputs: verb.idle.settings.outputs.clone(),
         slice_s: 5.0 * 60.0,
+        pin: pin.clone(),
         next_batch: AtomicUsize::new(0),
         in_activity: AtomicBool::new(true),
     });
@@ -115,14 +149,11 @@ fn a_nightly_audit_reports_slice_progress_and_continues_after_the_wall_limit() {
     ctx.launcher = launcher.clone();
 
     let start = f.clock.now();
-    script_nightly_jobs(&f.hub, &tip, start, 10..=12);
+    script_nightly_jobs(&f.hub, &pin, start, 10..=12);
 
     let steps = Steps::new(f.clock.clone());
     let activity = steps.begin(Kind::Verb("audit".to_owned()), Work::default());
     let observed = activity.subscribe();
-    let verb = crate::idle::AuditVerb {
-        idle: Arc::new(idle),
-    };
     let req = request("audit", &["--nightly", "T.1"]);
 
     let reply = {
@@ -139,6 +170,24 @@ fn a_nightly_audit_reports_slice_progress_and_continues_after_the_wall_limit() {
         reply.text
     );
     assert!(launcher.in_activity.load(Ordering::SeqCst));
+
+    // Each batch claims and pays for its own work, but both share one checkout.
+    assert_eq!(launcher.next_batch.load(Ordering::SeqCst), 2);
+    let requests = f.hub.audit_work_requests();
+    let [
+        AuditRequest::Nightly { .. },
+        AuditRequest::Finish(first),
+        AuditRequest::Nightly { .. },
+        AuditRequest::Finish(second),
+    ] = requests.as_slice()
+    else {
+        panic!("unexpected nightly requests: {requests:?}");
+    };
+    assert_eq!((first.id, second.id), (10, 11));
+    assert_eq!((first.cpu_s, second.cpu_s), (8., 8.));
+    assert_restored(&lease);
+    let pair = format!("{}\n{pin}\n", lease.at);
+    assert_eq!(history(), format!("{pair}{before}"));
 
     let seen: Vec<String> = observed.try_iter().collect();
     for needle in [
@@ -161,6 +210,8 @@ fn a_nightly_audit_reports_slice_progress_and_continues_after_the_wall_limit() {
         verb.run(&ctx, &req)
     };
     assert_eq!(continuation.exit, Exit::Success, "{}", continuation.text);
+    assert_restored(&lease);
+    assert_eq!(history(), format!("{pair}{pair}{before}"));
     assert!(
         continuation
             .text
@@ -277,4 +328,58 @@ fn nightly_keeps_every_undispatched_check_when_all_four_commands_time_out() {
     assert!((first.cpu_s - 80.).abs() < 1e-8);
     assert_eq!(second.outcome, Some(Outcome::Pass));
     assert!((second.cpu_s - 49.).abs() < 1e-8);
+}
+
+/// Interrupt a batch after it produces a result, before the hub receives it.
+struct Interrupt {
+    seeds: Arc<dyn Launcher>,
+    outage: Option<Arc<FakeHub>>,
+}
+
+impl Launcher for Interrupt {
+    fn run(&self, spec: &CommandSpec) -> RunResult {
+        let mut run = self.seeds.run(spec);
+        if spec.args.get(1).map(String::as_str) == Some("run") {
+            run.usage.cpu_s = 1.;
+            if let Some(hub) = &self.outage {
+                hub.set_unreachable(true);
+            } else {
+                crate::steps::current().unwrap().request_stop().unwrap();
+            }
+        }
+        run
+    }
+}
+
+#[test]
+fn a_stop_or_an_unreachable_hub_returns_the_branch_before_another_claim() {
+    for outage in [false, true] {
+        let f = Fixture::new();
+        let trees = TreeFixture::with_landing(1, 0, 2);
+        let (verb, lease, pin) = nightly(&f, &trees);
+        script_nightly_jobs(&f.hub, &pin, f.clock.now(), 1..=2);
+        f.seeds
+            .next
+            .lock()
+            .unwrap()
+            .push(r#"{"check": "seeds:s1", "inputs": ["src/**"]}"#.to_owned());
+        let mut ctx = f.ctx.clone();
+        ctx.tree = Some(lease.tree.clone());
+        ctx.launcher = Arc::new(Interrupt {
+            seeds: f.seeds.clone(),
+            outage: outage.then(|| f.hub.clone()),
+        });
+        let steps = Steps::new(f.clock.clone());
+        let activity = steps.begin(Kind::Verb("audit".to_owned()), Work::default());
+        let _entered = activity.enter();
+        let reply = verb.run(&ctx, &request("audit", &["--nightly", "T.1"]));
+        assert_restored(&lease);
+        if outage {
+            assert_eq!(reply.exit, Exit::Unreachable, "{}", reply.text);
+        } else {
+            assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+            assert!(matches!(f.hub.audit_work_requests().as_slice(),
+                [AuditRequest::Nightly { .. }, AuditRequest::Finish(done)] if done.outcome == Some(Outcome::Pass)));
+        }
+    }
 }

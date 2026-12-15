@@ -456,7 +456,7 @@ impl Idle {
         self.send_reports(ctx);
         let ran = match job {
             IdleJob::Explore { family } => self.explore(ctx, family),
-            IdleJob::Scheduled(job) => return self.run_assignment(ctx, job).map(|_| ()),
+            IdleJob::Scheduled(job) => return self.run_assignment(ctx, job, None).map(|_| ()),
             IdleJob::Audit => self.audit(ctx, false).map(|_| true),
             IdleJob::Rebuild { name } => self.rebuild(ctx, name).map(|count| count.is_some()),
         };

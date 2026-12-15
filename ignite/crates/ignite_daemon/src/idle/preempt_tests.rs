@@ -285,7 +285,7 @@ fn a_batch_cut_short_keeps_the_checks_it_finished_and_plays_the_rest_later() {
         matrix: None,
     };
 
-    let ran = idle.run_assignment(&ctx, &job).unwrap();
+    let ran = idle.run_assignment(&ctx, &job, None).unwrap();
 
     assert_eq!(ran.outcome, Some(Outcome::Pass), "{:?}", ran.why);
     let left = idle.state().batches[&format!("audit:{tip}:seeds")].clone();
@@ -410,7 +410,7 @@ fn a_cold_build_past_the_batch_cap_still_builds_and_runs_checks() {
         matrix: None,
     };
 
-    let ran = idle.run_assignment(&ctx, &job).unwrap();
+    let ran = idle.run_assignment(&ctx, &job, None).unwrap();
 
     assert_eq!(ran.outcome, Some(Outcome::Pass), "{:?}", ran.why);
     assert!(

@@ -342,9 +342,18 @@ impl CloudLandTrees {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// A nightly worker borrows only the clean checkout of its own ticket,
-    /// even when the branch already holds the pin.
-    pub(crate) fn nightly_tree(&self, tree: &TreeId, ticket: &TicketId) -> Result<TicketTree> {
+    /// Keep the checkout exclusive through the last hub reply. Every way out of the
+    /// nightly loop, including a failed claim or completion, gives the branch back.
+    pub(crate) fn with_nightly<T>(
+        &self,
+        tree: &TreeId,
+        ticket: &TicketId,
+        run: impl FnOnce(&mut NightlyCheckout<'_>) -> Result<T>,
+    ) -> Result<T> {
+        let lent = self.lent();
+        if lent.is_some() {
+            return Err(Error::Invalid("the checkout is in use".into()));
+        }
         let held = self
             .ticket_tree(tree)?
             .filter(|lease| lease.ticket == *ticket && lease.branch.is_some())
@@ -356,47 +365,14 @@ impl CloudLandTrees {
                 "nightly work requires a clean ticket branch".into(),
             ));
         }
-        Ok(held)
-    }
-
-    pub(crate) fn on_master<T>(
-        &self,
-        tree: &TreeId,
-        ticket: &TicketId,
-        at: &Commit,
-        run: impl FnOnce(&Path) -> Result<T>,
-    ) -> Result<T> {
-        let held = self.nightly_tree(tree, ticket)?;
-        let mut lent = self.lent();
-        if lent.is_some() {
-            return Err(Error::Invalid("the checkout is in use".into()));
-        }
-        let moved = self.head(&held.path)? != *at;
-        if moved {
-            ignite_git::worktree::checkout_detached(&held.path, at)?;
-        }
-        let check = || {
-            if self.head(&held.path)? != *at || !self.uncommitted(&held.path)?.is_empty() {
-                return Err(Error::Invalid(
-                    "the audit checkout changed during execution".into(),
-                ));
-            }
-            Ok(())
+        let mut checkout = NightlyCheckout {
+            trees: self,
+            tip: self.head(&held.path)?,
+            held,
+            detached: None,
         };
-        let result = check().and_then(|()| run(&held.path));
-        check()?;
-        if moved {
-            *lent = Some(Lent {
-                tree: tree.clone(),
-                path: held.path,
-                branch: held
-                    .branch
-                    .ok_or_else(|| Error::Invalid("missing nightly branch".into()))?,
-                owner: None,
-            });
-            drop(lent);
-            self.restore(None, Some(tree))?;
-        }
+        let result = run(&mut checkout);
+        checkout.restore()?;
         result
     }
 
@@ -456,6 +432,76 @@ impl CloudLandTrees {
         ignite_git::worktree::check_out_keeping(&held.path, &held.branch, &tip)?;
         *lent = None;
         Ok(())
+    }
+}
+
+/// A nightly command borrows one ticket tree. Checking the branch out between
+/// exploration batches at the same commit rewrites sources and makes Cargo rebuild
+/// them inside the next timed command.
+pub(crate) struct NightlyCheckout<'a> {
+    trees: &'a CloudLandTrees,
+    held: TicketTree,
+    tip: Commit,
+    detached: Option<Commit>,
+}
+
+impl NightlyCheckout<'_> {
+    pub(crate) fn ticket(&self) -> &TicketId {
+        &self.held.ticket
+    }
+
+    fn check(&self) -> Result<()> {
+        let path = &self.held.path;
+        let branch = if self.detached.is_some() {
+            None
+        } else {
+            self.held.branch.as_ref()
+        };
+        if self.trees.ticket_tree(&self.held.tree)?.as_ref() != Some(&self.held)
+            || self.trees.branch(path)?.as_ref() != branch
+            || self.trees.head(path)? != *self.detached.as_ref().unwrap_or(&self.tip)
+            || !self.trees.uncommitted(path)?.is_empty()
+        {
+            return Err(Error::Invalid(
+                "the audit checkout changed during execution".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    fn restore(&mut self) -> Result<()> {
+        if self.detached.is_some() {
+            self.check()?;
+            let branch = self.held.branch.as_deref().expect("checked nightly branch");
+            ignite_git::worktree::switch_back(&self.held.path, branch)?;
+            self.detached = None;
+        }
+        Ok(())
+    }
+
+    /// Matrix jobs have independent pins. Only exploration can keep a pin for
+    /// the next assignment, and every assignment checks its lease and files anew.
+    pub(crate) fn on_master<T>(
+        &mut self,
+        at: &Commit,
+        exploration: bool,
+        run: impl FnOnce(&TreeId, &Path) -> Result<T>,
+    ) -> Result<T> {
+        if !exploration || self.detached.as_ref() != Some(at) {
+            self.restore()?;
+        }
+        self.check()?;
+        if self.detached.is_none() && at != &self.tip {
+            ignite_git::worktree::checkout_detached_keeping(&self.held.path, at)?;
+            self.detached = Some(at.clone());
+            self.check()?;
+        }
+        let result = run(&self.held.tree, &self.held.path);
+        self.check()?;
+        if !exploration {
+            self.restore()?;
+        }
+        result
     }
 }
 
