@@ -30,11 +30,9 @@ pub(crate) fn casting_facts(bit: usize, option: CastingOption) -> CastingFacts {
             mana: mana_text(option.cost()),
             parts: option.parts().iter().map(part_facts).collect(),
         },
-        turn_up: if let CastingOption::Morph(cost) = option {
-            cost_facts(&cost)
-        } else {
-            None
-        },
+        turn_up: option
+            .face_down_cast()
+            .and_then(|(cost, _)| cost_facts(&cost)),
         ability: match option {
             CastingOption::Rewritten { ability, .. } => Some(format!("Own {}", ability.get())),
             _ => None,

@@ -230,7 +230,7 @@ pub struct CastingFacts {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub conditional: bool,
     pub cost: CostFacts,
-    /// The cost to turn a permanent with morph face up.
+    /// The cost that morph, megamorph or disguise grants for turning a permanent face up.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub turn_up: Option<CostFacts>,
     /// An overload's or cleave's changed text: the face's ability the spell has instead.

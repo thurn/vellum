@@ -1714,5 +1714,17 @@
     "card": "Basilica Screecher",
     "scenario": "Two Basilica Screechers trigger extort separately",
     "gap": "XMage asks to order the two identical extort triggers; Vellum puts them on the stack without asking, so the exporter has no answer to send."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Unyielding Gatekeeper",
+    "scenario": "Disguise casts Unyielding Gatekeeper face down for three generic mana",
+    "gap": "The spell face lookup rejects Vellum's face-down value for a spell cast with disguise, so the XMage exporter cannot select the disguise spell ability."
+  },
+  {
+    "oracle": "forge",
+    "card": "Unyielding Gatekeeper",
+    "scenario": "Disguise casts Unyielding Gatekeeper face down for three generic mana",
+    "gap": "The spell face lookup rejects Vellum's face-down value for a spell cast with disguise, so the Forge exporter cannot replay the face-down cast."
   }
 ]

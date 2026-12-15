@@ -4,6 +4,7 @@ use vellum_scenario::Scenario;
 
 use crate::names;
 
+pub mod activation_choices;
 pub mod ascend;
 pub mod banding;
 pub mod boast;
@@ -46,6 +47,51 @@ pub mod ward;
 /// The keyword entries of the library's scenarios ([`super::SCENARIOS`]), listed here so that
 /// list stays short: the library module, the card that has the effect, and the scenarios.
 pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
+    (
+        "keywords::activation_choices",
+        names::NETTLECYST,
+        activation_choices::LIVING_WEAPON,
+    ),
+    (
+        "keywords::activation_choices",
+        names::CAUSTIC_BRONCO,
+        activation_choices::SADDLE,
+    ),
+    (
+        "keywords::activation_choices",
+        names::WARMAKER_GUNSHIP,
+        activation_choices::STATION,
+    ),
+    (
+        "keywords::activation_choices",
+        names::GUARDIAN_SCALELORD,
+        activation_choices::BACKUP,
+    ),
+    (
+        "keywords::activation_choices",
+        names::LOOT_THE_PATHFINDER,
+        activation_choices::EXHAUST,
+    ),
+    (
+        "keywords::activation_choices",
+        names::VOLCANIC_VILLAIN,
+        activation_choices::POWER_UP,
+    ),
+    (
+        "keywords::activation_choices",
+        names::WHISPERWOOD_ELEMENTAL,
+        activation_choices::MANIFEST,
+    ),
+    (
+        "keywords::activation_choices",
+        names::STRATUS_DANCER,
+        activation_choices::MEGAMORPH,
+    ),
+    (
+        "keywords::activation_choices",
+        names::UNYIELDING_GATEKEEPER,
+        activation_choices::DISGUISE,
+    ),
     (
         "keywords::banding",
         names::BENALISH_HERO,
