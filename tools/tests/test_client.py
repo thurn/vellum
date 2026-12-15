@@ -18,10 +18,6 @@ def test_b3d_lists_its_commands_and_names_the_nearest_unknown_one(
     assert any(line.split()[:1] == ["gate"] for line in listed)
     assert client_cli.main(["gaet"]) == client_cli.USAGE
     assert "'gate'" in capsys.readouterr().err
-    with pytest.raises(SystemExit):
-        client_cli.main(["gate", "--help"])
-    shown = capsys.readouterr().out
-    assert "examples:" in shown and shown.count("just client gate") >= 2
 
 
 def test_client_help_prints_examples(capsys: pytest.CaptureFixture[str]) -> None:
@@ -29,12 +25,18 @@ def test_client_help_prints_examples(capsys: pytest.CaptureFixture[str]) -> None
         if command.passthrough:
             continue
         with pytest.raises(SystemExit) as exited:
-            client_cli.parser(command).parse_args(["--help"])
+            client_cli.main([command.name, "--help"])
         assert exited.value.code == 0, command.name
         shown = capsys.readouterr().out
-        assert "examples:\n" in shown, command.name
-        for example, _ in command.examples:
-            assert example in shown, command.name
+        _, heading, examples = shown.partition("\nexamples:\n")
+        assert heading, command.name
+        expected = [
+            f"{example} {description}".split()
+            for example, description in command.examples
+        ]
+        assert [
+            line.split() for line in examples.splitlines()
+        ] == expected, command.name
 
 
 def test_clippy_builds_in_its_own_target_directory(
