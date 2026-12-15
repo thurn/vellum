@@ -83,7 +83,6 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
         "vellum_messages",
         "vellum_protocol",
         "vellum_rules",
-        "vellum_scenario",
         "vellum_search",
         "vellum_search_frozen",
     ):
@@ -93,6 +92,7 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
         "vellum_exhaust",
         "vellum_cli_main",
         "vellum_rules_tests",
+        "vellum_scenario",
         "vellum_workspace_hack",
     ):
         assert packages[name]["opt-level"] == 0, name

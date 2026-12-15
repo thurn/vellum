@@ -2265,5 +2265,10 @@
     "label": "Making `vellum_search_frozen` optional for client, headless client, engine binaries and Rust tests cut an `engine-bins` rebuild after touching `vellum_engine/src/lib.rs` from 316.9 to 170.4 CPU seconds (111.2 to 61.3 seconds elapsed).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Compiling `vellum_scenario` at opt-level 0 in both the `dev` and `test` profiles (while `vellum_rules` and `vellum_engine` stay at opt-level 1) cut a cold rebuild of the `vellum_scenario` library on arm64 macOS from 9.49 to 2.35 CPU-seconds with incremental compilation off (75% less) and from 9.38 to 3.34 CPU-seconds with a fresh incremental cache (64% less). `vellum_cli specs-check --digests` stayed nearly unchanged (158.63 to 160.41 CPU-seconds), `vellum_scenario` unit tests ran in 0.187 s against 0.220 s, and the binary-cached `vellum_scenario dump --generated 100` rose from 52.11 to 61.89 CPU-seconds.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

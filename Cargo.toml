@@ -261,10 +261,11 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.vellum_words]
 opt-level = 1
-# On arm64 macOS, omitting line tables cut the scenario library from 110.79 to 99.97 CPU-seconds
-# in a cold client build and from 4.47 to 3.55 CPU-seconds after a warm rules edit.
+# Compiling `vellum_scenario` unoptimized without line tables avoids rebuilding its JSON,
+# script and setup code at opt-level 1 on every engine edit while keeping game execution
+# fast in `vellum_rules` and `vellum_engine`.
 [profile.dev.package.vellum_scenario]
-opt-level = 1
+opt-level = 0
 debug = 0
 # The face encoders and the scaler they use, at opt-level 3. `just client png` compresses a
 # placeholder on every run for each face whose scan is missing, since placeholders are never
@@ -306,7 +307,7 @@ codegen-units = 1
 #
 # Everything is at opt-level 1: the engine crates, the third-party crates and the build scripts.
 # The tests of the hot engine crates (`vellum_card`, `vellum_cards`, `vellum_kernel`,
-# `vellum_messages`, `vellum_protocol`, `vellum_rules`, `vellum_scenario`, `vellum_search`,
+# `vellum_messages`, `vellum_protocol`, `vellum_rules`, `vellum_search`,
 # `vellum_search_frozen`) have always run at opt-level 1: `vellum_cli script-check`,
 # `vellum_scenario dump` and the `oracle` runs need their speed. Unoptimized, the workspace's
 # tests took about 437 test-seconds, 27 s on the clock at load 40 on 18 cores, and the tests step
@@ -471,9 +472,15 @@ debug = "line-tables-only"
 # tables into every test binary. Keep the callers' own line tables.
 [profile.test.package.vellum_engine]
 debug = 0
-# Line tables add compile CPU to the scenario runner and its test harness.
-# Keep opt-level 1 because the CLI and oracle dump also use this library.
+# Most of `vellum_scenario` is setup, script parsing, JSON export and reporting, while game
+# execution runs in `vellum_rules` and `vellum_engine` (which stay at opt-level 1). On arm64
+# macOS, setting opt-level 0 cut a cold rebuild of `vellum_scenario` from 9.49 to 2.35
+# CPU-seconds with incremental compilation off (9.38 to 3.34 with a fresh incremental cache),
+# left `vellum_cli specs-check --digests` nearly unchanged (158.63 to 160.41 CPU-seconds) and
+# added 9.78 CPU-seconds to the binary-cached `vellum_scenario dump --generated 100`
+# (52.11 to 61.89 CPU-seconds). Keep `debug = 0` to match `[profile.dev.package.vellum_scenario]`.
 [profile.test.package.vellum_scenario]
+opt-level = 0
 debug = 0
 
 # The client's crates keep line tables in `test`, as `dev` gives them, unless a table below says
