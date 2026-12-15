@@ -1054,7 +1054,7 @@
       "board": "choice-x-wide",
       "until": "first x decision for seat 0",
       "where": ["casting Mind Twist"],
-      "clicks": ["number 5", "number 0"]
+      "clicks": ["number 5", "number 0", "number 1", "number 2"]
     },
     {
       "name": "choice-replicate",

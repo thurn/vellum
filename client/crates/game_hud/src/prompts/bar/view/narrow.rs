@@ -155,14 +155,17 @@ pub(super) fn number_below_stack(
         .map(|card| card.y + card.height)
         .fold(0.0, f32::max)
         + gap;
-    let right = slots.bar.x + slots.bar.width;
     if top + height > bottom
         || top < slots.middle.y + slots.middle.height
         || width > slots.bar.width
     {
         return None;
     }
-    let left = (front.x + (front.width - width) / 2.0).clamp(slots.bar.x, right - width);
+    // When the row fits exactly, rounding the bar's right edge before subtracting the
+    // row width can put the upper bound to the left of the bar.
+    let spare = slots.bar.width - width;
+    let preferred = front.x + (front.width - width) / 2.0;
+    let left = preferred.clamp(slots.bar.x, slots.bar.x + spare);
     let mut avoids = table_rows();
     avoids.extend([Group::Piles.children(), PlacementScene::phase_query()]);
     scene

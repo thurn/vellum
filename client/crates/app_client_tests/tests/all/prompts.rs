@@ -491,6 +491,66 @@ fn pays_between_the_steps(purpose: Purpose) {
     );
 }
 
+/// At 720 physical pixels the payment row exactly fills the bar. Rounding its right edge
+/// used to make the client panic before it drew Pay. The replay matrix checks reachability,
+/// but cannot tell whether pressing Pay sends Confirm at the boundary and one pixel either side.
+#[test]
+fn pays_x_when_the_stepper_exactly_fits_the_bar() {
+    let mut builder = ViewBuilder::new();
+    builder.script(ScriptBuilder::reset().build());
+    builder.card(ZoneName::Stack, Side::YOU, "Mind Twist");
+    let mut pay = button(ButtonId::Confirm, "Pay", true, true);
+    pay.caption = Msg::prompt_x_value(2);
+    let number = prompt(
+        Purpose::X,
+        "Select a value for X.",
+        vec![pay, button(ButtonId::Cancel, "Cancel", false, true)],
+        ShapeBody::Number {
+            range_max: None,
+            values: (0..=7).collect(),
+            value: 2,
+            detail: None,
+            symbols: Vec::new(),
+        },
+    );
+    let scale = 2.4;
+    for pixels in [719.0, 720.0, 721.0] {
+        let mut client = client();
+        client.handle(Input::Device(DeviceInput::Surface {
+            size: Size {
+                width: pixels / scale,
+                height: 760.0,
+            },
+            scale,
+            safe_area: Insets {
+                left: 25.0 / scale,
+                right: 26.0 / scale,
+                top: 106.0 / scale,
+                bottom: 82.0 / scale,
+            },
+        }));
+        client.handle(deciding(&builder, number.clone(), Vec::new()));
+        let frame = client.frame(0);
+        find(frame, Role::Text, "X = 2");
+        let point = |name| {
+            let index = find(frame, Role::Button, name);
+            kit_probe::agent::press_point(frame, index as u32)
+                .unwrap_or_else(|| panic!("{name} is unreachable at {pixels} pixels"))
+        };
+        for name in ["-5", "Less", "More", "+5", "Cancel"] {
+            point(name);
+        }
+        let pay = point("Pay");
+        assert_eq!(
+            press(&mut client, pay),
+            Some(Click::Button {
+                button: ButtonId::Confirm
+            }),
+            "Pay at {pixels} pixels"
+        );
+    }
+}
+
 #[test]
 fn a_number_at_its_highest_value_cannot_step_up() {
     let mut builder = ViewBuilder::sample();
