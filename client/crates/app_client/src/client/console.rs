@@ -65,6 +65,8 @@ pub struct State {
     saves: Vec<String>,
     /// Optional suggested command shown as ghost text when the input line is empty.
     suggestion: Option<String>,
+    /// Times open decisions that have no clickable answer so the console can offer recovery.
+    pub(super) soft_lock: game_probe::agent::soft_lock::RuntimeProbe,
     /// Whether the next frame should scroll the transcript to its bottom.
     scroll_to_bottom: bool,
     /// Whether the client is currently in recovery safe mode (Baseline tier and reduced motion).
@@ -83,6 +85,7 @@ impl Default for State {
             screen_open: false,
             saves: Vec::new(),
             suggestion: None,
+            soft_lock: game_probe::agent::soft_lock::RuntimeProbe::default(),
             scroll_to_bottom: false,
             in_recovery: false,
         }

@@ -1,6 +1,6 @@
 //! Tests for `Game` console commands (`decision`, `choose`, `pass`, `delegate`, `concede`,
 //! `undo`, `checkpoints`, `rewind`, surgery, `spawn`), object completion including hidden zones,
-//! and epic acceptance items 1 and 2 driven through `ConsoleService` with `SyncSession`.
+//! and console recovery driven through `ConsoleService` with `SyncSession`.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
@@ -355,6 +355,121 @@ fn game_commands_decisions_rewind_surgery_and_completion() {
     );
     let conceded = service.run("concede");
     assert!(conceded.ok, "concede failed: {}", conceded.to_plain_text());
+
+    service.close();
+    sessions.close();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn acceptance_6_soft_lock_hint_and_choose() {
+    use app_client::{Client, Config, Input};
+    use kit_frame::frame::{Role, Wake};
+    use kit_ui::input::{Insets, Size};
+
+    let (root, dirs) = temp_dirs("acc6");
+    let replays_dir = dirs.data.join("replays");
+    let mut sync = SyncSession::in_dirs("legacy-jeskai-control", "random", 7, dirs)
+        .expect("start sync session");
+    let sessions = sync.sessions();
+    let service = ConsoleService::for_sessions(sessions.clone(), sync.inbox(), Some(replays_dir));
+
+    let mut client = Client::new(crate::test_data::data(), Config::LARGEST);
+    client.handle(Input::Device(kit_ui::input::Input::Surface {
+        size: Size {
+            width: 1280.0,
+            height: 800.0,
+        },
+        scale: 2.0,
+        safe_area: Insets::default(),
+    }));
+
+    // Deliver the session's initial inputs to the client, then strip clickable answers from the
+    // open human decision to simulate a UI soft-lock while keeping the session's real decision id.
+    let mut initial_update = None;
+    for input in sync.take() {
+        if let Input::Update(update) = &input {
+            initial_update = Some(update.clone());
+        }
+        client.handle(input);
+    }
+    let mut stuck_update = initial_update.expect("initial update");
+    let original_id = match &mut stuck_update.view.status {
+        Status::Deciding { decision } => {
+            decision.candidates.clear();
+            decision.pass_to = None;
+            decision.pass_on = None;
+            decision.prompt.buttons.clear();
+            decision.prompt.marks.clear();
+            decision.id
+        }
+        other => panic!("expected Deciding status, got {other:?}"),
+    };
+    client.handle(Input::Update(stuck_update));
+
+    // Settle the opening scripts, then advance past 5 seconds without clicking anything.
+    let mut now = 0_u64;
+    for _ in 0..180 {
+        now += 16_666_667;
+        let _ = client.frame(now);
+    }
+    let Wake::At(deadline) = client.wake() else {
+        panic!("the stalled decision should schedule a wake without further input");
+    };
+    assert!((now + 1..=now + 5_000_000_000).contains(&deadline));
+    assert_eq!(client.screen(), app_screens::screens::Screen::Game);
+    assert!(client.settled(), "opening scripts should be settled");
+    let before = client.frame(deadline - 1);
+    assert!(
+        !game_probe::agent::soft_lock::has_clickable_answer(before),
+        "soft-locked decision should have no clickable answer"
+    );
+    assert!(
+        before
+            .resolved
+            .iter()
+            .all(|el| before.name(el.name) != "failure notice"),
+        "hint notice should not appear before 5 seconds"
+    );
+
+    let _ = client.frame(deadline);
+    assert_eq!(client.wake(), Wake::Now, "the notice needs a new frame");
+    let after = client.frame(deadline + 1);
+    assert!(
+        after
+            .resolved
+            .iter()
+            .any(|el| after.name(el.name) == "Something went wrong. Press ` for the debug console."),
+        "soft-lock hint notice should appear within 5 seconds"
+    );
+    assert!(
+        after
+            .resolved
+            .iter()
+            .any(|el| el.role == Role::Button && after.name(el.name) == "Console"),
+        "hint notice should offer Console button"
+    );
+
+    // Open the console via backquote and verify `decision` is prefilled as ghost text.
+    client.handle(Input::Device(kit_ui::input::Input::Key(
+        kit_ui::input::Key {
+            code: kit_ui::input::KeyCode::Backquote,
+            phase: kit_ui::input::KeyPhase::Down,
+            modifiers: kit_ui::input::Modifiers::default(),
+        },
+    )));
+    let _ = client.frame(deadline + 2);
+    assert!(client.console_open());
+    assert_eq!(client.console_ghost().as_deref(), Some("decision"));
+
+    // Run `choose 0` through the console service and verify the decision completes.
+    let chose = service.run("choose 0");
+    assert!(chose.ok, "choose 0 failed: {}", chose.to_plain_text());
+    assert_ne!(
+        sessions.status().open_decision.as_ref().map(|d| d.id),
+        Some(original_id),
+        "choose 0 should complete the pending decision"
+    );
 
     service.close();
     sessions.close();

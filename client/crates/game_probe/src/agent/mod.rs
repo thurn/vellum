@@ -5,6 +5,7 @@ pub mod face_check;
 mod report;
 mod rows;
 pub mod schedule;
+pub mod soft_lock;
 pub mod steps;
 
 pub use cards::blank_cards;

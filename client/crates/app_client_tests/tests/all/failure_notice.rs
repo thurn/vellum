@@ -245,3 +245,39 @@ fn repeated_panic_notice_offers_console_with_rewind_suggestion() {
         "repeated panic prefills the rewind suggestion"
     );
 }
+
+#[test]
+fn console_hint_shows_platform_wording_and_opens_console() {
+    let mut regular = client_on_start();
+    regular.handle(Input::Failure(Failure::SoftLocked));
+    let shown = frame(&mut regular, 1);
+    assert!(
+        reads(
+            &shown,
+            "Something went wrong. Press ` for the debug console."
+        ),
+        "keyboard hint wording"
+    );
+    let console = named(&shown, Role::Button, "Console").expect("a Console button");
+    press(&mut regular, middle(console));
+    let _ = frame(&mut regular, 2);
+    assert!(regular.console_open());
+    assert_eq!(regular.console_ghost().as_deref(), Some("decision"));
+
+    let mut compact = Client::new(crate::test_data::data(), Config::LARGEST);
+    compact.handle(Input::Device(DeviceInput::Surface {
+        size: Size {
+            width: 393.0,
+            height: 759.0,
+        },
+        scale: 2.0,
+        safe_area: Insets::default(),
+    }));
+    compact.handle(Input::Agents(Vec::new()));
+    compact.handle(Input::Failure(Failure::SoftLocked));
+    let compact_frame = frame(&mut compact, 1);
+    assert!(
+        reads(&compact_frame, "Hold three fingers for the debug console."),
+        "gesture hint wording"
+    );
+}

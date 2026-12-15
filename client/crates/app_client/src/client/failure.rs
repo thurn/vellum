@@ -18,6 +18,9 @@ impl Client {
     /// Shows the notice for `failure` in place of any notice already shown.
     pub(super) fn show_failure(&mut self, failure: Failure) {
         self.features.failure = Some(failure);
+        if let Some(command) = failure.console_suggestion() {
+            self.take_console_suggestion(Some(command.to_owned()));
+        }
         if self.notice_card() {
             self.cancel_menu_press();
             self.show_screen();
@@ -31,12 +34,14 @@ impl Client {
         let window = self.layout_window();
         let safe_width =
             (window.size.width - window.safe_area.left - window.safe_area.right).max(0.0);
+        let compact = self.window.size_class == Some(SizeClass::Compact);
         self.layer.float(
             floats::FAILURE,
             Some(failure::notice(
                 failure,
                 failure::max_width(safe_width),
                 &self.words,
+                compact,
             )),
         );
     }
@@ -79,6 +84,7 @@ impl Client {
                 &self.words.format(&Msg::screen_close_tool()),
                 card.width,
                 &self.words,
+                compact,
             )
         } else if self.features.sheet.is_none()
             && let Some(update) = self.menu_update()

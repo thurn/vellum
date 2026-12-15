@@ -7,6 +7,7 @@
 //! id changes, as it does when an Undo returns to an earlier decision. The navigation policy
 //! hands over the same way, since both policies take their actions in the same loop.
 
+use game_probe::agent::soft_lock::answers_element;
 use kit_frame::frame::Role;
 use vellum_protocol::protocol::{DecisionId, Status};
 
@@ -52,8 +53,11 @@ impl Verdict for SoftLock {
             return None;
         }
         let stuck = match tick.view.map(|view| &view.status) {
-            Some(Status::Deciding { .. }) => (!tick.pressable.iter().any(answers))
-                .then_some("a decision is pending and nothing on screen answers it"),
+            Some(Status::Deciding { .. }) => (!tick
+                .pressable
+                .iter()
+                .any(|target| answers_element(tick.frame, target.index)))
+            .then_some("a decision is pending and nothing on screen answers it"),
             Some(Status::Thinking) => None,
             _ => Some("no decision is pending and the opponent is not deciding"),
         };
@@ -67,9 +71,7 @@ impl Verdict for SoftLock {
     }
 }
 
-/// Whether a press on `target` can answer a decision: a card, or a control other than the
-/// stop toggles and the buttons that every screen of the game shows (the settings sheet's and
-/// the log's).
+/// Whether the completer should try `target` when it explores the available controls.
 pub(super) fn answers(target: &Target) -> bool {
     match target.role {
         Role::Card => true,

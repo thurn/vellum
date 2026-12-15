@@ -152,6 +152,8 @@ pub struct Hooks {
     timing: Timing,
     /// How long the AI has gone without answering.
     silence: Silence,
+    /// Whether AI silence crossed `AI_SILENT_AFTER` and awaits delivery to the client.
+    ai_silent_hint: bool,
     /// The commit that bug reports are queued under. Tests replace it, since a test build carries
     /// the development stamp and a development build queues no report.
     commit: &'static str,
@@ -181,6 +183,7 @@ impl Hooks {
             games: Vec::new(),
             timing: Timing::new(0, Arc::new(SystemClock::default())),
             silence: Silence::new(Arc::new(SystemClock::default())),
+            ai_silent_hint: false,
             commit: build_commit(),
         }
     }
@@ -575,19 +578,27 @@ impl Hooks {
         self.update_native();
     }
 
+    /// Returns the notice input once when the AI has been silent for [`AI_SILENT_AFTER`].
+    pub fn take_ai_silent_hint(&mut self) -> Option<Input> {
+        std::mem::take(&mut self.ai_silent_hint).then_some(Input::Failure(Failure::AiSilent))
+    }
+
     /// A frame was drawn in `tier`: sends `app_started` after the first frame shown, and
     /// `tier_changed` when the tier or the rate changed since the frame before.
     pub fn frame(&mut self, tier: Tier, ticked: &Ticked) {
         self.send_write_failures();
+        if let Some(silent) = self.silence.passed() {
+            self.ai_silent_hint = true;
+            if let Some(telemetry) = &self.telemetry {
+                telemetry.report_warning(
+                    "Vellum AI stopped answering",
+                    [("silent_s".to_owned(), silent.as_secs().to_string())].into(),
+                );
+            }
+        }
         let Some(telemetry) = &self.telemetry else {
             return;
         };
-        if let Some(silent) = self.silence.passed() {
-            telemetry.report_warning(
-                "Vellum AI stopped answering",
-                [("silent_s".to_owned(), silent.as_secs().to_string())].into(),
-            );
-        }
         self.timing
             .tick(Some(telemetry), self.consent.gameplay_logs);
         let was = self.tier.replace(tier);

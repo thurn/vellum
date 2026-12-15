@@ -35,36 +35,59 @@ pub enum Failure {
     GameNotStarted,
     /// The game panicked twice at the same decision; the notice offers the debug console.
     RepeatedPanic,
+    /// The AI stopped answering.
+    AiSilent,
+    /// The client has no reachable control for the open human decision.
+    SoftLocked,
 }
 
 impl Failure {
     /// Every failure, in declaration order.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::GameStopped,
         Self::SaveNotRestored,
         Self::SaveFailed,
         Self::SettingsReset,
         Self::GameNotStarted,
         Self::RepeatedPanic,
+        Self::AiSilent,
+        Self::SoftLocked,
     ];
+
+    /// The command offered in the debug console when this failure appears.
+    #[must_use]
+    pub fn console_suggestion(self) -> Option<&'static str> {
+        match self {
+            Self::RepeatedPanic => Some("rewind decision 1 --reroll"),
+            Self::AiSilent => Some("abandon"),
+            Self::SoftLocked => Some("decision"),
+            _ => None,
+        }
+    }
 
     /// The line the notice shows.
     #[must_use]
-    fn text(self, words: &Words) -> String {
+    fn text(self, words: &Words, compact: bool) -> String {
         match self {
             Self::GameStopped => "The game stopped.".to_owned(),
             Self::SaveNotRestored => "A saved game could not be restored.".to_owned(),
             Self::SaveFailed => "Could not save. Check disk space.".to_owned(),
             Self::SettingsReset => "Settings were reset.".to_owned(),
             Self::GameNotStarted => "The game could not start.".to_owned(),
-            Self::RepeatedPanic => words.format(&Msg::screen_console_repeated_panic()),
+            Self::RepeatedPanic | Self::AiSilent | Self::SoftLocked => {
+                if compact {
+                    words.format(&Msg::screen_console_hint_gesture())
+                } else {
+                    words.format(&Msg::screen_console_hint_keyboard())
+                }
+            }
         }
     }
 
     fn action(self, words: &Words) -> Option<(String, Press)> {
         match self {
             Self::GameStopped => Some((RESUME.to_owned(), Press::Resume)),
-            Self::RepeatedPanic => Some((
+            _ if self.console_suggestion().is_some() => Some((
                 words.format(&Msg::screen_console_open()),
                 Press::OpenConsole,
             )),
@@ -82,6 +105,8 @@ impl Failure {
             Self::SettingsReset => "settings-reset",
             Self::GameNotStarted => "game-not-started",
             Self::RepeatedPanic => "repeated-panic",
+            Self::AiSilent => "ai-silent",
+            Self::SoftLocked => "soft-locked",
         }
     }
 
@@ -105,20 +130,26 @@ pub enum Press {
 }
 
 /// The notice's panel for `failure`, at most `max_width` points wide so it stays inside the
-/// window's safe area. Only `GameStopped` carries the `Resume` button.
+/// window's safe area.
 #[must_use]
-pub fn notice(failure: Failure, max_width: f32, words: &Words) -> Element {
+pub fn notice(failure: Failure, max_width: f32, words: &Words, compact: bool) -> Element {
+    let compact_console = compact && failure.console_suggestion().is_some();
+    let across = if compact_console {
+        space::S
+    } else {
+        size::TIMING_REFUSAL_PADDING_X
+    };
     let mut notice = row()
         .name(NOTICE)
         .background(color::TIMING_REFUSAL)
         .border((color::STAT_DOWN, 1.0))
         .radius(size::TIMING_REFUSAL_RADIUS)
-        .gap(size::TIMING_REFUSAL_PADDING_X)
+        .gap(across)
         .align_items(Align::Center)
         .min_height(size::ICON_BUTTON)
         .max_width(max_width)
         .on_press(Press::Dismiss)
-        .child(text(&failure.text(words)).style(type_style::TIMING_REFUSAL));
+        .child(text(&failure.text(words, compact)).style(type_style::TIMING_REFUSAL));
     if let Some((label, press)) = failure.action(words) {
         // The button is as tall as a touch target, not a full action button, so the notice ends
         // above the opponent's phase stops in the narrowest desktop windows.
@@ -127,13 +158,19 @@ pub fn notice(failure: Failure, max_width: f32, words: &Words) -> Element {
             .height(size::ICON_BUTTON)
             .min_width(0.0)
             .shrink(0.0);
-        action.style.padding = [0.0, size::BUTTON_PADDING, 0.0, size::BUTTON_PADDING];
+        // Keep the action label at the notice's text size so the gesture instruction has
+        // enough room to wrap without crowding the table below it.
+        let padding = if compact_console {
+            action.style.text = type_style::TIMING_REFUSAL;
+            action.style.min_width = Some(size::ICON_BUTTON);
+            space::S
+        } else {
+            size::BUTTON_PADDING
+        };
+        action.style.padding = [0.0, padding, 0.0, padding];
         notice = notice.child(action);
     }
-    let (across, down) = (
-        size::TIMING_REFUSAL_PADDING_X,
-        size::TIMING_REFUSAL_PADDING_Y,
-    );
+    let down = size::TIMING_REFUSAL_PADDING_Y;
     notice.style.padding = [down, across, down, across];
     notice
 }
@@ -141,10 +178,10 @@ pub fn notice(failure: Failure, max_width: f32, words: &Words) -> Element {
 /// Failures in the menu stay in the card. The player can dismiss the
 /// message without activating Resume, including with a controller.
 #[must_use]
-pub fn in_card(failure: Failure, close: &str, width: f32, words: &Words) -> Element {
+pub fn in_card(failure: Failure, close: &str, width: f32, words: &Words, compact: bool) -> Element {
     use kit_frame::frame::Role;
     use kit_ui::widgets::amethyst::Card;
-    let message = text(&failure.text(words))
+    let message = text(&failure.text(words, compact))
         .style(type_style::AMETHYST_HELP)
         .color(color::AMETHYST_TEXT)
         .min_width(0.0)

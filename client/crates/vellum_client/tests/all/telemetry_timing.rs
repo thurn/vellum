@@ -583,3 +583,47 @@ fn an_ai_silent_for_a_minute_writes_one_warning() {
     assert_eq!(event["tags"]["silent_s"], silent.as_str());
     assert!(replay, "the replay is attached");
 }
+
+#[test]
+fn ai_silence_prefills_abandon_and_shows_console_hint() {
+    use app_client::{Client, Config, Input};
+    use kit_ui::input::{Insets, Size};
+
+    let _guard = super::write_failures::hook_lock();
+    let (mut hooks, clock, _data) = warning_hooks("silent-ai-hint", false, false);
+    hooks.input(&view_update(SessionId(1), Status::Thinking));
+    clock.advance(
+        vellum_client::app::telemetry::AI_SILENT_AFTER.saturating_sub(Duration::from_nanos(1)),
+    );
+    hooks.frame(Tier::Baseline, &dummy_tick());
+    assert!(hooks.take_ai_silent_hint().is_none());
+    clock.advance(Duration::from_nanos(1));
+    hooks.frame(Tier::Baseline, &dummy_tick());
+    let hint = hooks
+        .take_ai_silent_hint()
+        .expect("AI silence triggers the console hint");
+    assert!(
+        hooks.take_ai_silent_hint().is_none(),
+        "AI silence hint is delivered once per silence"
+    );
+
+    let mut client = Client::new(crate::test_data::data(), Config::LARGEST);
+    client.handle(Input::Device(kit_ui::input::Input::Surface {
+        size: Size {
+            width: 1280.0,
+            height: 800.0,
+        },
+        scale: 2.0,
+        safe_area: Insets::default(),
+    }));
+    client.handle(hint);
+    let frame = client.frame(1);
+    assert!(
+        frame
+            .resolved
+            .iter()
+            .any(|el| frame.name(el.name) == "Something went wrong. Press ` for the debug console."),
+        "AI silence shows the console hint notice"
+    );
+    assert_eq!(client.console_ghost().as_deref(), Some("abandon"));
+}

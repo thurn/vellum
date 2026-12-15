@@ -433,6 +433,9 @@ impl Feed for AppFeed {
 
     fn after(&mut self, client: &mut Client, ticked: &Ticked) {
         self.telemetry.frame(client.tier(), ticked);
+        if let Some(hint) = self.telemetry.take_ai_silent_hint() {
+            self.give(client, hint);
+        }
         self.telemetry
             .set_overlay(telemetry::overlay_shown(client.last_frame()));
         self.measures.frame(ticked);

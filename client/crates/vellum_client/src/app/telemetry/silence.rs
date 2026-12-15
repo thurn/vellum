@@ -6,9 +6,9 @@
 //!
 //! Each decision the AI makes changes the game, so the session sends a new view after each. A
 //! live view that says the AI is thinking ([`Status::Thinking`]) and is followed by no other
-//! for [`AI_SILENT_AFTER`] means the AI has stopped answering: the feed sends one Sentry
-//! warning, "Vellum AI stopped answering", with the game's replay
-//! ([`vellum_telemetry::Telemetry::report_warning`]), once per silence.
+//! for [`AI_SILENT_AFTER`] means the AI has stopped answering. The feed offers the debug
+//! console and, if crash reporting is enabled, sends a Sentry warning with the game's replay.
+//! Both happen once per silence.
 
 use std::sync::Arc;
 use std::time::Duration;

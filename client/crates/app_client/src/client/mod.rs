@@ -209,10 +209,6 @@ impl Client {
             Input::Failure(Failure::GameStopped) if self.features.start_dealing() => {
                 self.start_refused();
             }
-            Input::Failure(Failure::RepeatedPanic) => {
-                self.take_console_suggestion(Some("rewind decision 1 --reroll".to_owned()));
-                self.show_failure(Failure::RepeatedPanic);
-            }
             Input::Failure(failure) => self.show_failure(failure),
             Input::Update(update) => self.take_game_update(update),
             Input::Reply(Reply::Click(reply)) => self.take_click_reply(reply),
@@ -295,6 +291,7 @@ impl Client {
     }
 
     fn handle_game_started(&mut self, resumed: bool) {
+        self.features.console_mut().soft_lock.reset();
         self.clear_recovery_state();
         if resumed && self.views == 0 {
             self.update_start(&start::Message::Resuming);
@@ -303,6 +300,7 @@ impl Client {
     }
 
     fn handle_game_stopped(&mut self) {
+        self.features.console_mut().soft_lock.reset();
         if self.features.resuming() {
             self.update_start(&start::Message::Open(Screen::Start));
             self.show_screen();

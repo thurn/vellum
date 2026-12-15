@@ -55,6 +55,7 @@ use std::path::PathBuf;
 use app_client::command::Reply;
 use app_client::{Client, Input};
 use game_play::play::record::ScriptRecord;
+use game_probe::agent::soft_lock::NEVER_PRESSED;
 use game_probe::agent::steps::{Found, segment_checks};
 use glam::Vec2;
 use kit_base::data::Data;
@@ -97,20 +98,6 @@ pub const COMPACT_WINDOW: Size = Size {
     width: 393.0,
     height: 759.0,
 };
-
-/// The buttons the autoplayer never presses, by name: those that end the game or leave it
-/// (conceding, quitting, a new game, leaving a table), "Choose for me", which has the AI answer
-/// the decision under test, and the bug report, whose sheet waits on a screenshot that only a
-/// host with a renderer takes. Each ends the run without exercising the game.
-const NEVER_PRESSED: [&str; 7] = [
-    "Concede",
-    "Choose for me",
-    "Confirm Concede",
-    "Quit",
-    "New Game",
-    "Leave table",
-    "Report bug",
-];
 
 /// Physical pixels to a logical point in every run.
 const SCALE: f32 = 2.0;

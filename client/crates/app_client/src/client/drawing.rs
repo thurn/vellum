@@ -124,10 +124,37 @@ impl Client {
             .draw_menu(focus, now, reporting, &plane, &mut builder);
         builder.finish();
         self.follow_entry();
-        self.finish_frame(table_now, transitioning);
+        self.finish_frame(now, table_now, transitioning);
         self.update_navigation(transitioning);
         self.place_story();
         &self.frame
+    }
+
+    /// Runs the soft-lock runtime probe on the finished frame and shows the console hint when
+    /// a human decision has had nothing clickable for five seconds.
+    fn check_soft_lock(&mut self, now: u64) -> bool {
+        if self.features.screen != Screen::Game
+            || self.features.sheet.is_some()
+            || self.console_open()
+            || self.bug_open()
+            || !self.settled()
+            || self.features.opening.view_pending(&self.show)
+            || self.waiting_for_reply()
+        {
+            self.features.console_mut().soft_lock.pause();
+            return false;
+        }
+        let status = self.show.latest().map(|update| &update.view.status);
+        if self
+            .features
+            .console_mut()
+            .soft_lock
+            .check(now, status, &self.frame)
+        {
+            self.show_failure(super::Failure::SoftLocked);
+            return true;
+        }
+        false
     }
 
     /// On the phone, an inspected card and the log sheet cannot cover one another.
@@ -144,7 +171,8 @@ impl Client {
     }
 
     /// Updates hover over the drawn frame and schedules its successor.
-    fn finish_frame(&mut self, table_now: u64, transitioning: bool) {
+    fn finish_frame(&mut self, now: u64, table_now: u64, transitioning: bool) {
+        let soft_locked = self.check_soft_lock(now);
         // This frame may have played the game's last script out, which starts the result music.
         self.refresh_music();
         self.features.prompts.placed_let_go(&mut self.show);
@@ -157,7 +185,8 @@ impl Client {
         // The console pauses the table, but a report beneath it can still finish its capture.
         self.wake = if self.console_open() && !transitioning {
             self.bug_wake(table_now)
-        } else if transitioning
+        } else if soft_locked
+            || transitioning
             || hover_pose_changed
             || self.seen_cards_need_layout(table_now)
             || own_due
@@ -171,6 +200,7 @@ impl Client {
             Wake::Now
         } else {
             self.timed_wake(table_now)
+                .or_at(self.features.console().soft_lock.due())
         };
     }
 }
