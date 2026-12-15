@@ -7,8 +7,9 @@ import re
 import subprocess
 import sys
 import tomllib
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -230,6 +231,35 @@ def test_fuzz_batches_never_overlap(tmp_path: Path) -> None:
 
 def test_no_fuzz_batch_plays_more_seeds_than_it_reserved() -> None:
     assert max(games for _, games in adapter.FUZZ_TARGETS.values()) <= adapter.WIDTH
+
+
+def test_session_fuzz_reports_before_cargo_finishes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    results = tmp_path / "results.jsonl"
+    failure: str = "first failure fuzz::pool generator 42 seed 17 (human P1): a panic"
+
+    def interrupted() -> Iterator[str]:
+        yield "test fuzz::replay ... ok\n"
+        yield failure + "\n"
+        yield "session fuzz fuzz::shared generator 42 case 1/3 seed 17\n"
+        output = capsys.readouterr().out
+        assert "test fuzz::replay ... ok" in output
+        assert failure in output
+        assert "fuzz::shared generator 42 case 1/3" in output
+
+    with patch.object(subprocess, "Popen") as cargo:
+        process = cargo.return_value.__enter__.return_value
+        process.stdout = interrupted()
+        process.wait.return_value = 137
+        adapter.run_fuzz(["fuzz:session/42+3"], tmp_path, results)
+        assert cargo.call_args.kwargs["stderr"] == subprocess.STDOUT
+    assert not results.exists()
+    # A completed failure still identifies the first game after many shrink attempts.
+    assert adapter.judged(101, failure + "\nseed 12" * 10, "x") == {
+        "outcome": "fail",
+        "message": failure,
+    }
 
 
 def test_exhaust_yields_a_check_per_card_with_the_card_file_as_input(

@@ -11,9 +11,10 @@
 //! through the session as a client does, the other seat is an agent reading the same list. It
 //! plays until its choices run out or it ends. proptest generates the choices and, when a game
 //! panics, shrinks them to the fewest that still do, as `vellum_search`'s `tests/shrink.rs` does
-//! for engine games; the test prints the seed, the choices and the panic, which names the
-//! script that broke a check and holds its text.
+//! for engine games. The first report gives the generated input before shrinking starts.
+//! The final report gives the minimized game with the indices actually taken.
 
+use std::cell::Cell;
 use std::hash::{DefaultHasher, Hasher};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::Ordering;
@@ -261,12 +262,12 @@ impl Fuzz {
     }
 }
 
-/// The generator's randomness: the same for every run, unless `VELLUM_FUZZ_FIRST_SEED` is set,
-/// when it starts from that seed so that a run plays games no earlier run did.
-fn rng() -> TestRng {
-    let first =
-        std::env::var("VELLUM_FUZZ_FIRST_SEED").map_or(0, |n| n.parse::<u64>().expect("a seed"));
-    rng_from(first)
+fn check_games(deck: Deck, shared: bool) {
+    let first = std::env::var("VELLUM_FUZZ_FIRST_SEED").map_or(0, |n| n.parse().expect("a seed"));
+    let cases = std::env::var("VELLUM_FUZZ_GAMES").map_or(3, |n| n.parse().expect("a game count"));
+    if let Some((game, why)) = shrink(first, cases, deck, shared, |line| eprintln!("{line}")) {
+        panic!("minimized {}", report(&game, &why, first, cases));
+    }
 }
 
 /// The generator's randomness starting from `first`; zero is the fixed default.
@@ -279,19 +280,13 @@ fn rng_from(first: u64) -> TestRng {
     TestRng::from_seed(RngAlgorithm::ChaCha, &seed)
 }
 
-/// Runs `cases` fuzz games of at most `most` choices, deterministically, and returns the game
-/// proptest shrank a failure to, with each choice as the index it took, and why it fails.
-fn shrink(cases: u32, most: usize, rng: TestRng, deck: Deck) -> Option<(Fuzz, String)> {
-    shrink_games(cases, most, rng, deck, false)
-}
-
-/// [`shrink`], for shared-deck games when `shared` says so.
-fn shrink_games(
+/// Runs the same sequence for each deck and returns the minimized failure, if any.
+fn shrink(
+    first: u64,
     cases: u32,
-    most: usize,
-    rng: TestRng,
     deck: Deck,
     shared: bool,
+    emit: impl Fn(String),
 ) -> Option<(Fuzz, String)> {
     let config = Config {
         cases,
@@ -299,18 +294,60 @@ fn shrink_games(
         max_shrink_iters: 100_000,
         ..Config::default()
     };
-    let mut runner = TestRunner::new_with_rng(config, rng);
-    let games =
-        (0..u64::from(u32::MAX), vec(any::<u16>(), 0..most)).prop_map(move |(seed, choices)| {
-            Fuzz {
-                seed,
-                deck,
-                shared,
-                choices,
+    let mut runner = TestRunner::new_with_rng(config, rng_from(first));
+    let games = (0..u64::from(u32::MAX), vec(any::<u16>(), 0..MOST_CHOICES)).prop_map(
+        move |(seed, choices)| Fuzz {
+            seed,
+            deck,
+            shared,
+            choices,
+        },
+    );
+    let thread = std::thread::current();
+    let test = thread.name().expect("a named test thread");
+    let case = Cell::new(0_u32);
+    let attempts = Cell::new(0_u32);
+    // Proptest calls the same closure for generated games and shrink attempts. Once it
+    // sees a failure, every subsequent call tries to simplify that game.
+    let result = runner.run(&games, |game| {
+        let attempt = attempts.get();
+        if attempt == 0 {
+            let n = case.get() + 1;
+            case.set(n);
+            if n == 1 || n.is_multiple_of(16) || n == cases {
+                emit(format!(
+                    "session fuzz {test} generator {first} case {n}/{cases} seed {}",
+                    game.seed
+                ));
             }
-        });
-    match runner.run(&games, |game| game.play().1.map_err(TestCaseError::fail)) {
-        Ok(()) => None,
+        } else {
+            if attempt == 1 || attempt.is_multiple_of(64) {
+                emit(format!(
+                    "session fuzz {test} shrinking case {} attempt {attempt} seed {}",
+                    case.get(),
+                    game.seed
+                ));
+            }
+            attempts.set(attempt + 1);
+        }
+        game.play().1.map_err(|why| {
+            if attempt == 0 {
+                // A later attempt can hang. Print the input and the panic or error before
+                // returning to proptest, with only the prefix needed to reproduce it.
+                emit(format!(
+                    "first failure {}",
+                    report(&game, &why, first, case.get())
+                ));
+                attempts.set(1);
+            }
+            TestCaseError::fail(why)
+        })
+    });
+    match result {
+        Ok(()) => {
+            emit(format!("session fuzz {test} passed {cases} cases"));
+            None
+        }
         Err(TestError::Fail(why, game)) => {
             let (choices, _) = game.play();
             Some((
@@ -325,12 +362,6 @@ fn shrink_games(
         }
         Err(TestError::Abort(why)) => panic!("fuzzing stopped: {why}"),
     }
-}
-
-/// How many games to play: `VELLUM_FUZZ_GAMES` when set, for a long run on demand, else
-/// `default`.
-fn games(default: u32) -> u32 {
-    std::env::var("VELLUM_FUZZ_GAMES").map_or(default, |n| n.parse().expect("a game count"))
 }
 
 /// Hashes the position and decision without the transient events and animation script that
@@ -362,24 +393,55 @@ fn view_hash(view: &PlayerView) -> u64 {
 }
 
 /// The failure as the test prints it.
-fn report(game: &Fuzz, why: &str) -> String {
+fn report(game: &Fuzz, why: &str, first: u64, cases: u32) -> String {
     let stops = if game.stops() == StopsSetting::SMART {
         "smart"
     } else {
         "exact"
     };
-    let generator = std::env::var("VELLUM_FUZZ_FIRST_SEED").unwrap_or_else(|_| "0".to_owned());
-    let cases = games(3);
     let thread = std::thread::current();
-    let test = thread
-        .name()
-        .unwrap_or("fuzz::session_games_keep_the_script_checks");
+    let test = thread.name().expect("a named test thread");
     format!(
-        "seed {} (human P{}, {stops} stops), choices {:?}: {why}\nrepeat generator: VELLUM_FUZZ_FIRST_SEED={generator} VELLUM_FUZZ_GAMES={cases} cargo test -p vellum_session_tests --test session {test} -- --exact --include-ignored",
+        "{test} generator {first} seed {} (human P{}, {stops} stops): {why}\nchoices {:?}\n\
+         repeat generator: (cd engine && VELLUM_FUZZ_FIRST_SEED={first} VELLUM_FUZZ_GAMES={cases} \
+         CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS=true \
+         cargo test --release --locked -p vellum_session_tests --test session {test} -- --exact --nocapture --include-ignored)",
         game.seed,
         game.human().get(),
         game.choices
     )
+}
+
+#[test]
+fn the_first_panic_survives_an_interrupted_shrink() {
+    fn broken_deck(_: u64) -> Vec<(u8, &'static str)> {
+        panic!("could not deal the deck")
+    }
+
+    let log = std::cell::RefCell::new(Vec::new());
+    let (game, why) = shrink(42, 1, broken_deck, false, |line| {
+        log.borrow_mut().push(line);
+    })
+    .expect("every deal panics");
+    let log = log.into_inner();
+    let seed = log[0].split_once("seed ").unwrap().1;
+    // Stop reading at the first shrink attempt, as if it never returned.
+    let [_, failure, attempt, ..] = log.as_slice() else {
+        panic!("expected a case, a failure and a shrink attempt: {log:?}");
+    };
+    assert!(attempt.contains("shrinking case 1 attempt 1"));
+    assert!(failure.contains(&format!(
+        "first failure fuzz::the_first_panic_survives_an_interrupted_shrink generator 42 seed {seed} "
+    )));
+    assert!(failure.contains("a panic: could not deal the deck"));
+    assert!(failure.contains("choices ["));
+    assert!(failure.contains("VELLUM_FUZZ_FIRST_SEED=42 VELLUM_FUZZ_GAMES=1"));
+    assert_eq!(
+        log.iter().filter(|s| s.contains("first failure")).count(),
+        1
+    );
+    assert_eq!(game.seed, 0);
+    assert!(why.contains("could not deal the deck"));
 }
 
 /// Every script of every update of every fuzz game, for both seats, replays to its view and
@@ -388,9 +450,7 @@ fn report(game: &Fuzz, why: &str) -> String {
 #[test]
 #[ignore = "a handful of session games, about 4.5 CPU seconds: `just fuzz` plays them"]
 fn session_games_keep_the_script_checks() {
-    if let Some((game, why)) = shrink(games(3), MOST_CHOICES, rng(), fuzz_deck) {
-        panic!("{}", report(&game, &why));
-    }
+    check_games(fuzz_deck, false);
 }
 
 /// The same, with decks dealt from the keystones that change the shape of a turn or a game
@@ -404,25 +464,19 @@ fn session_games_keep_the_script_checks() {
 #[test]
 #[ignore = "a handful of session games: `just fuzz` plays them"]
 fn card_shape_keystone_games_keep_the_script_checks() {
-    if let Some((game, why)) = shrink(games(3), MOST_CHOICES, rng(), card_shape_deck) {
-        panic!("{}", report(&game, &why));
-    }
+    check_games(card_shape_deck, false);
 }
 
 #[test]
 #[ignore = "a handful of session games: `just fuzz` plays them"]
 fn turn_and_game_keystone_games_keep_the_script_checks() {
-    if let Some((game, why)) = shrink(games(3), MOST_CHOICES, rng(), turn_and_game_deck) {
-        panic!("{}", report(&game, &why));
-    }
+    check_games(turn_and_game_deck, false);
 }
 
 #[test]
 #[ignore = "a handful of session games: `just fuzz` plays them"]
 fn casting_and_combat_keystone_games_keep_the_script_checks() {
-    if let Some((game, why)) = shrink(games(3), MOST_CHOICES, rng(), casting_and_combat_deck) {
-        panic!("{}", report(&game, &why));
-    }
+    check_games(casting_and_combat_deck, false);
 }
 
 /// The same, with decks dealt from every keystone and partner of every family together
@@ -431,9 +485,7 @@ fn casting_and_combat_keystone_games_keep_the_script_checks() {
 #[test]
 #[ignore = "a handful of session games: `just fuzz` plays them"]
 fn keystone_pool_games_keep_the_script_checks() {
-    if let Some((game, why)) = shrink(games(3), MOST_CHOICES, rng(), pool_deck) {
-        panic!("{}", report(&game, &why));
-    }
+    check_games(pool_deck, false);
 }
 
 /// The 80-card shared library of the shared-deck format, whatever the seed.
@@ -447,9 +499,7 @@ fn forgetful_fish(_: u64) -> Vec<(u8, &'static str)> {
 #[test]
 #[ignore = "a handful of session games: `just fuzz` plays them"]
 fn shared_deck_games_keep_the_script_checks() {
-    if let Some((game, why)) = shrink_games(games(3), MOST_CHOICES, rng(), forgetful_fish, true) {
-        panic!("{}", report(&game, &why));
-    }
+    check_games(forgetful_fish, true);
 }
 
 /// The shared library of a pool game: the two decks a per-player game of the seed deals from
@@ -463,9 +513,16 @@ fn shared_pool_deck(seed: u64) -> Vec<(u8, &'static str)> {
 #[test]
 #[ignore = "a handful of session games: `just fuzz` plays them"]
 fn shared_pool_games_keep_the_script_checks() {
-    if let Some((game, why)) = shrink_games(games(3), MOST_CHOICES, rng(), shared_pool_deck, true) {
-        panic!("{}", report(&game, &why));
-    }
+    check_games(shared_pool_deck, true);
+}
+
+fn replay(game: &Fuzz) {
+    let thread = std::thread::current();
+    let test = thread.name().expect("a named test thread");
+    eprintln!("session fuzz {test} replaying seed {}", game.seed);
+    let (taken, result) = game.play();
+    assert_eq!(result, Ok(()), "{}", report(game, "failed", 0, 1));
+    eprintln!("session fuzz {test} passed after {} choices", taken.len());
 }
 
 /// A game the fuzzer once panicked in, reading face 1 of a one-face card definition. It plays
@@ -482,9 +539,7 @@ fn the_game_that_read_an_invalid_face_replays() {
             1, 1, 5, 5, 3, 1, 3, 0, 2, 4, 0, 2, 0, 0, 0, 0, 5, 1, 7, 0, 0, 5, 0, 1, 3, 2,
         ],
     };
-    let (taken, result) = game.play();
-    println!("took {} of {} choices", taken.len(), game.choices.len());
-    assert_eq!(result, Ok(()), "{}", report(&game, "failed"));
+    replay(&game);
 }
 
 /// A game the fuzzer once failed in: a player Forked a Time Stop, and the copy ended the turn.
@@ -506,7 +561,5 @@ fn the_game_that_forked_a_time_stop_replays() {
             3, 4, 0, 1, 0, 0, 1, 0, 0, 8, 0, 1, 1,
         ],
     };
-    let (taken, result) = game.play();
-    println!("took {} of {} choices", taken.len(), game.choices.len());
-    assert_eq!(result, Ok(()), "{}", report(&game, "failed"));
+    replay(&game);
 }

@@ -306,18 +306,33 @@ def cannot_run(check: str, why: str) -> dict[str, Any]:
 
 
 def cargo(
-    args: Sequence[str], root: Path, env: dict[str, str] | None = None
+    args: Sequence[str],
+    root: Path,
+    env: dict[str, str] | None = None,
+    *,
+    stream: bool = False,
 ) -> tuple[int, str]:
-    done = subprocess.run(
+    # Keep the session's first failure and each test's outcome in the run log even
+    # if a later game hangs and Cargo never returns a verdict.
+    with subprocess.Popen(
         ["cargo", *args],
         cwd=root / "engine",
         env={**os.environ, **(env or {})},
         stdin=subprocess.DEVNULL,
-        capture_output=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT if stream else subprocess.PIPE,
         text=True,
-        check=False,
-    )
-    return done.returncode, done.stdout + done.stderr
+    ) as process:
+        if not stream:
+            out, err = process.communicate()
+            return process.returncode, out + err
+        output = process.stdout
+        assert output is not None
+        lines: list[str] = []
+        for line in output:
+            print(line, end="", flush=True)
+            lines.append(line)
+        return process.wait(), "".join(lines)
 
 
 def judged(code: int, output: str, what: str) -> dict[str, Any] | None:
@@ -327,6 +342,9 @@ def judged(code: int, output: str, what: str) -> dict[str, Any] | None:
         return {"outcome": "pass"}
     if code != 101:
         return None
+    for line in output.splitlines():
+        if "first failure fuzz::" in line:
+            return {"outcome": "fail", "message": clip(line)}
     findings = [
         line.strip()
         for line in output.splitlines()
@@ -529,6 +547,7 @@ def run_fuzz(names: Sequence[str], root: Path, results: Path) -> None:
                 "VELLUM_FUZZ_GAMES": str(games),
                 "VELLUM_FUZZ_FIRST_SEED": str(first),
             },
+            stream=target == "session",
         )
         result = judged(code, output, "the search failed")
         if result:

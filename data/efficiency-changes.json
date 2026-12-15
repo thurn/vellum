@@ -1,5 +1,10 @@
 [
   {
+    "label": "Session fuzz tests print the first failing game before shrinking so an interrupted run no longer costs hours of replay to identify the failure.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
+  },
+  {
     "label": "The headless client uses 600 of the native build's 866 Linux units. Binary-only checks skip a recording pack that took 502 CPU seconds with an empty cache. A cold headless build measured 1,267 CPU seconds over 86 recompiled crates, and the test build 615 CPU seconds, with no recording pack in either",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

@@ -256,18 +256,21 @@ workspace-hack:
 [group('test')]
 fuzz games="10000":
     run_with_progress() { \
+        phase=$1; shift; \
         if [ -z "${IGNITE_PROGRESS_FILE:-}" ]; then "$@"; return $?; fi; \
         printf 'starting %s\n' "$*" > "$IGNITE_PROGRESS_FILE"; \
         status_file=$(mktemp); \
         { rc=0; "$@" 2>&1 || rc=$?; printf '%s' "$rc" > "$status_file"; } | while IFS= read -r line; do \
             printf '%s\n' "$line"; \
-            case "$line" in *[![:space:]]*) printf '%s\n' "$line" > "$IGNITE_PROGRESS_FILE" ;; esac; \
+            case "$phase:$line" in \
+                search:*[![:space:]]*|session:*"session fuzz "*) printf '%s\n' "$line" > "$IGNITE_PROGRESS_FILE" ;; \
+            esac; \
         done; \
         status=$(cat "$status_file"); rm -f "$status_file"; return "$status"; \
     }; \
     cd engine && export VELLUM_FUZZ_GAMES="$1" CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS=true && \
-    run_with_progress cargo test --release -p vellum_search --test all -- games:: shrink:: families:: --nocapture --include-ignored && \
-    run_with_progress cargo test --release -p vellum_session_tests --test session fuzz:: -- --nocapture --include-ignored
+    run_with_progress search cargo test --release -p vellum_search --test all -- games:: shrink:: families:: --nocapture --include-ignored && \
+    run_with_progress session cargo test --release --locked -p vellum_session_tests --test session fuzz:: -- --nocapture --include-ignored
 
 # Every decision sequence from the scenarios' end positions, deeper than the fast check: one card's or all (--depth N, --nodes N per scenario), or from positions of keystone pool games (--pool [FIRST+GAMES], 16 games from seed 0 by default)
 [group('test')]
