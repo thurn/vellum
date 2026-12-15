@@ -16,7 +16,8 @@ use crate::replacement::event::Sink;
 use crate::state::{Derived, Pending, State};
 use crate::table::{
     Capability, FaceFacts, GameTable, has_dynamic_kinds, is_instant_mana, is_outlet_mana,
-    is_priced, is_sacrificed, is_simple, is_tap_with_mana_price, outlet_part, removed_counter,
+    is_priced, is_sacrificed, is_simple, is_tap_with_mana_price, is_untap_with_mana_price,
+    outlet_part, removed_counter,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
@@ -68,10 +69,12 @@ fn has_tap_product<L: Layout>(
     })
 }
 
-/// Whether the source can be tapped for this ability at priority when its mana price is
-/// payable. Its mana is unrestricted, and the cost may also sacrifice the source.
+/// Whether the source can be tapped or untapped for this ability at priority when its mana price
+/// is payable. Its mana is unrestricted, and the cost may also sacrifice the source.
 fn is_mana_priced(a: &Ability) -> bool {
-    a.timing() != Timing::AsInstant && a.spend().is_none() && is_tap_with_mana_price(a)
+    a.timing() != Timing::AsInstant
+        && a.spend().is_none()
+        && (is_tap_with_mana_price(a) || is_untap_with_mana_price(a))
 }
 
 /// Whether `ability` of the permanent in `slot`, `a`, is a mana ability whose cost removes a
@@ -139,11 +142,14 @@ fn has_mana_priced<L: Layout>(
     d: &crate::state::Derived<L>,
     funds: &std::cell::OnceCell<Option<Funds<L>>>,
 ) -> bool {
-    if !can_tap(s, player, slot, d) {
+    let tap = can_tap(s, player, slot, d);
+    let untap = !tap && super::sources::can_untap(s, t, player, slot, d);
+    if !tap && !untap {
         return false;
     }
     s.abilities(t, slot).any(|(ability, a)| {
         !super::limits::used_up(s, slot, ability, a)
+            && ((tap && is_tap_with_mana_price(a)) || (untap && is_untap_with_mana_price(a)))
             && is_mana_priced_now(
                 s,
                 t,
@@ -672,10 +678,24 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
                 }
             }
         }
-        // A mana ability whose cost removes a counter, which need not tap its source.
+        // A mana ability whose cost removes a counter or untaps its source, which need not tap its source.
         if priced {
+            let untap = super::sources::can_untap(s, t, player, slot, d);
             for (ability, a) in s.abilities(t, slot) {
-                if is_counter_mana_now(s, t, player, slot, ability, a) {
+                if is_counter_mana_now(s, t, player, slot, ability, a)
+                    || (untap
+                        && is_untap_with_mana_price(a)
+                        && !super::limits::used_up(s, slot, ability, a)
+                        && is_mana_priced_now(
+                            s,
+                            t,
+                            player,
+                            slot,
+                            a,
+                            &s.ability_words(slot, ability),
+                            &funds,
+                        ))
+                {
                     out.push(Opt::Activate { slot, ability })?;
                 }
             }

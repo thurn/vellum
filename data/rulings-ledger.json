@@ -3666,6 +3666,13 @@
       "covered": "Ability::MELEE"
     }
   ],
+  "Deranged Assistant": [
+    {
+      "published_at": "2025-01-24",
+      "hash": "39fd15d46f8e",
+      "untestable": "Predates the CR 605.1a rules change; Deranged Assistant's ability is no longer a mana ability and uses the stack"
+    }
+  ],
   "Devourer of Destiny": [
     {
       "published_at": "2024-06-07",
@@ -10443,6 +10450,34 @@
     }
   ],
   "Phyrexian Altar": [],
+  "Pili-Pala": [
+    {
+      "published_at": "2008-05-01",
+      "hash": "27f4605cf91a",
+      "scenario": [
+        "Pili-Pala untaps after attacking to add green mana"
+      ]
+    },
+    {
+      "published_at": "2008-05-01",
+      "hash": "0b5d3409ce33",
+      "untestable": "Mana Reflection is not implemented; untapping is not tapping for mana"
+    },
+    {
+      "published_at": "2008-05-01",
+      "hash": "45ee2d70fd0a",
+      "scenario": [
+        "Pili-Pala cannot activate its untap ability while untapped"
+      ]
+    },
+    {
+      "published_at": "2008-05-01",
+      "hash": "2e601a9633ba",
+      "scenario": [
+        "Pili-Pala cannot activate its untap ability the turn it enters"
+      ]
+    }
+  ],
   "Pithing Needle": [
     {
       "published_at": "2005-06-01",

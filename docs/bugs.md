@@ -19,6 +19,17 @@ fixed in the same session. Newest first.
   Heartfire Hero's "dies with two counters and deals 3 damage to opponent"
   scenario.
 
+- **A `{Q}` mana ability with a mana price was not offered as a standalone
+  activation at priority.** In `vellum_rules/src/mana/priority.rs`,
+  `is_mana_priced`, `has_mana_priced`, and `add_activations` checked `can_tap`
+  and `is_tap_with_mana_price`, omitting `can_untap` and
+  `is_untap_with_mana_price`. A tapped permanent such as Pili-Pala could pay for
+  spells through the mana solver, but could not be activated directly when a
+  player had priority. `priority.rs` now checks `can_untap` and
+  `is_untap_with_mana_price` alongside the `{T}` path. Prevention: Pili-Pala's
+  scenario "Pili-Pala untaps after attacking to add green mana" activates the
+  ability directly at priority.
+
 - **Amplify reported the entering card's zone as the source of cards to
   reveal.** The entry replacement put the entering card in `Decision::about`,
   which the session uses to find the zone a pick shows. The amplify pick now
