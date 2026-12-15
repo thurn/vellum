@@ -900,6 +900,36 @@
       ]
     }
   ],
+  "Argivian Cavalier": [
+    {
+      "published_at": "2022-09-09",
+      "hash": "7ff354ceb8af",
+      "scenario": [
+        "Argivian Cavalier enlists a 3-power creature and attacks as a 5/2"
+      ]
+    },
+    {
+      "published_at": "2022-09-09",
+      "hash": "38f8e7c4cd40",
+      "covered": "Ability::enlist"
+    },
+    {
+      "published_at": "2022-09-09",
+      "hash": "a55665615949",
+      "scenario": [
+        "Argivian Cavalier cannot enlist the Soldier it created this turn",
+        "Argivian Cavalier cannot enlist itself",
+        "Argivian Cavalier enlists a creature with haste that entered this turn"
+      ]
+    },
+    {
+      "published_at": "2022-09-09",
+      "hash": "b3b2c0d8b58d",
+      "scenario": [
+        "Argivian Cavalier enlists a 3-power creature and attacks as a 5/2"
+      ]
+    }
+  ],
   "Armasaur Guide": [
     {
       "published_at": "2024-11-08",
@@ -2096,6 +2126,7 @@
       ]
     }
   ],
+  "Brontotherium": [],
   "Bruna, the Fading Light": [
     {
       "published_at": "2016-07-13",

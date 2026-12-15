@@ -50,8 +50,8 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         return
     kind = answer["kind"]
     scrying = exporter.scry is not None and kind == "ChooseObject"
-    # An unasked attacker still needs an XMage attack declaration.
-    if kind == "Attacker":
+    # Silent combat declarations still determine the attacks, blocks and damage XMage scripts.
+    if kind in ("Attacker", "Blocker"):
         exporter.answer(
             answer,
             replace(p, turn=cast(int, answer["turn"]), step=cast(str, answer["step"])),

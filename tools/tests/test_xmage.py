@@ -1315,14 +1315,15 @@ def test_object_payment_attaches_scripted_and_forced_picks_to_one_cast(
 
 
 @pytest.mark.parametrize(
-    ("attacker", "source"),
+    ("attacker", "source", "required"),
     [
-        ("Colossal Dreadmaw", "Colossal Dreadmaw"),
-        ("Human Knight Token", "Forth Eorlingas!"),
+        ("Colossal Dreadmaw", "Colossal Dreadmaw", False),
+        ("Human Knight Token", "Forth Eorlingas!", False),
+        ("Brontotherium", "Brontotherium", True),
     ],
 )
 def test_a_blocked_trampler_queues_lethal_damage_for_its_lone_blocker(
-    attacker: str, source: str
+    attacker: str, source: str, required: bool
 ) -> None:
     # XMage asks how to divide damage even with one blocker. Vellum assigns the
     # 2/1 lethal damage and the rest to the player, so playerA answers 1.
@@ -1353,15 +1354,22 @@ def test_a_blocked_trampler_queues_lethal_damage_for_its_lone_blocker(
         {"player": 0, "kind": "Attacker", "pick": {"pick": "Card", "card": attacker}},
         replace(position, step="DeclareAttackers", decider=0, kind="Attacker"),
     )
-    writer.answer(
-        {"player": 1, "kind": "Blocker", "pick": {"pick": "Card", "card": blocker}},
-        position,
-    )
-    assert export.body == [
-        f'attack(1, playerA, "{attacker}", playerB);',
-        f'block(1, playerB, "{blocker}", "{attacker}");',
-        "setChoiceAmount(playerA, 1);",
-    ]
+    expected = [f'attack(1, playerA, "{attacker}", playerB);']
+    block: card_facts.Json = {
+        "player": 1,
+        "kind": "Blocker",
+        "pick": {"pick": "Card", "card": blocker},
+    }
+    if required:
+        writer.combat.required[1] = {attacker: blocker}
+        writer.forced(
+            {**block, "turn": 1, "step": "DeclareBlockers"},
+            replace(position, step="EndOfCombat", kind="Priority"),
+        )
+    else:
+        writer.answer(block, position)
+        expected.append(f'block(1, playerB, "{blocker}", "{attacker}");')
+    assert export.body == [*expected, "setChoiceAmount(playerA, 1);"]
 
 
 @pytest.mark.parametrize("accept", ["Yes", "No"])
@@ -1482,7 +1490,8 @@ def test_a_forced_attacker_is_exported(aim: str) -> None:
     assert export.body == [f'attack(1, playerA, "{attacker}", {defender});']
 
 
-def test_a_block_target_among_multiple_attackers_is_exported() -> None:
+@pytest.mark.parametrize("forced", [False, True])
+def test_a_block_target_among_multiple_attackers_is_exported(forced: bool) -> None:
     first, second, blocker = "Grizzly Bears", "Wetland Sambar", "Snapcaster Mage"
     blocker_pick: card_facts.Json = {
         "player": 1,
@@ -1516,9 +1525,16 @@ def test_a_block_target_among_multiple_attackers_is_exported() -> None:
         face_down=[],
         creatures=[2, 1],
     )
-    writer.trace = [position, position]
     writer.combat.attackers[1] = [first, second]
-    writer.answer(blocker_pick, position)
+    if forced:
+        blocker_pick.update(turn=1, step="DeclareBlockers")
+        writer.forced(
+            blocker_pick,
+            replace(position, step="EndOfCombat", forced=[blocker_pick, target]),
+        )
+    else:
+        writer.trace = [position, position]
+        writer.answer(blocker_pick, position)
     assert export.body == ['block(1, playerB, "Snapcaster Mage", "Wetland Sambar");']
     assert id(target) in writer.taken
 

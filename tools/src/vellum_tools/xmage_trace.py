@@ -519,9 +519,7 @@ class Combat:
                 cast(str | None, pick.get("first")),
             )
         elif kind == "Blocker" and what == "Card":
-            self.block(
-                export, p, who, cast(str, pick["card"]), cast(int, action["player"])
-            )
+            self.block(export, action, p, who, cast(str, pick["card"]))
         elif kind == "DamageDivision" and what == "Number" and p.damage_choice:
             self.damage(export, p, who, cast(int, pick["n"]))
         elif kind == "AttackTarget" and what in ("DefendingPlayer", "Card", "Player"):
@@ -539,13 +537,12 @@ class Combat:
             raise Unsupported(f"answering {kind} with {what}")
 
     @staticmethod
-    def after_attacker(export: Exporter, action: Json, p: Position) -> Json | None:
-        """The next choice after an attacker, including choices made silently."""
+    def after_declaration(export: Exporter, action: Json, p: Position) -> Json | None:
+        """The next choice after an attacker or blocker, including choices made silently."""
         index = export.index
         for offset, forced in enumerate(p.forced):
             if forced is action:
-                # A forced attacker precedes the other forced choices and the scripted
-                # action at this trace position.
+                # A forced declaration precedes the remaining choices at this position.
                 if offset + 1 < len(p.forced):
                     return p.forced[offset + 1]
                 break
@@ -559,7 +556,7 @@ class Combat:
                 return position.forced[0]
             if (position.turn, position.step) != (p.turn, p.step):
                 break
-            if following["action"] != "Assert":
+            if following.get("action") != "Assert":
                 return following
         return None
 
@@ -579,7 +576,7 @@ class Combat:
             defender = targets[first]
         else:
             defender = None
-            following = self.after_attacker(export, action, p)
+            following = self.after_declaration(export, action, p)
             if following is not None and following.get("kind") == "AttackTarget":
                 export.taken.add(id(following))
                 defender = xmage_commander.attack_target(
@@ -659,28 +656,17 @@ class Combat:
             grouped.update(partners)
 
     def block(
-        self, export: Exporter, p: Position, who: str, card: str, seat: int
+        self, export: Exporter, action: Json, p: Position, who: str, card: str
     ) -> None:
         attackers = self.attackers.get(p.turn, [])
         if len(attackers) == 1:
             attacker = attackers[0]
         elif len(attackers) > 1:
-            i = export.index + 1
-            if i >= len(export.actions):
+            following = self.after_declaration(export, action, p)
+            if following is None or following.get("kind") != "BlockTarget":
                 raise Unsupported("a block target absent from the scenario trace")
-            following = export.actions[i]
-            if following.get("kind") == "BlockTarget":
-                export.taken.add(id(following))
-                selected = cast(Json, following["pick"])
-            else:
-                selected = next(
-                    (
-                        cast(Json, a["pick"])
-                        for a in export.trace[i].forced
-                        if a["kind"] == "BlockTarget"
-                    ),
-                    {},
-                )
+            export.taken.add(id(following))
+            selected = cast(Json, following["pick"])
             attacker = cast(str, selected.get("card"))
             if not attacker:
                 raise Unsupported("a block target absent from the scenario trace")
@@ -688,19 +674,20 @@ class Combat:
             raise Unsupported(f"a block among {len(attackers)} declared attackers")
         blocks = self.blocks.setdefault(p.turn, {})
         blocks[card] = attacker
-        if card in self.required.get(p.turn, {}).values():
-            return  # XMage adds a block a requirement forces before the scripted ones.
-        # A face-down creature, such as a manifested card, has no name in XMage.
-        blocker, blocked = p.object_name(card), p.object_name(attacker)
-        export.emit(
-            f"block({export.turn(p.turn)}, {who}, {java_string(blocker)}, {java_string(blocked)});"
-        )
+        # XMage declares a required block itself and still asks how the trampler assigns damage.
+        if card not in self.required.get(p.turn, {}).values():
+            # A face-down creature, such as a manifested card, has no name in XMage.
+            blocker, blocked = p.object_name(card), p.object_name(attacker)
+            export.emit(
+                f"block({export.turn(p.turn)}, {who}, {java_string(blocker)}, {java_string(blocked)});"
+            )
         later = export.trace[export.index + 1 :]
         amount = queued_amount(self.faces, attacker, card, p, later)
         if amount is not None:
             if p.turn in self.trampled:
                 raise Unsupported("a trampler blocked by more than one creature")
             self.trampled.add(p.turn)
+            seat = cast(int, action["player"])
             export.emit(f"setChoiceAmount({export.opponent(seat)}, {amount});")
 
     def damage(self, export: Exporter, p: Position, who: str, amount: int) -> None:
