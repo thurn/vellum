@@ -278,6 +278,12 @@ fn a_fleet_landing_after_a_cloud_attempt_is_excluded() {
     assert_eq!(part["data"]["median_gate_s"], json!(null));
 }
 
+fn as_cloud(session: &str, mut inner: Record) -> Record {
+    inner.machine = format!("cloud-{session}").parse().unwrap();
+    inner.session = Some(session.parse().unwrap());
+    inner
+}
+
 #[test]
 fn a_cloud_landing_after_an_earlier_cloud_session_scopes_to_the_landing_claim() {
     let mut conn = hub::open_in_memory().unwrap();
@@ -293,77 +299,61 @@ fn a_cloud_landing_after_an_earlier_cloud_session_scopes_to_the_landing_claim() 
         "2026-11-17T19:30:00Z",
     );
     let t6_records = vec![
+        as_cloud("cse_old", command("T6", "build", 5.0, 30.0, 0.0)),
         Record {
-            machine: "cloud-cse_old".parse().unwrap(),
-            session: Some("cse_old".parse().unwrap()),
-            ..command("T6", "build", 5.0, 30.0, 0.0)
-        },
-        Record {
-            machine: "cloud-cse_old".parse().unwrap(),
-            session: Some("cse_old".parse().unwrap()),
             peak_mb: 12 * 1024,
-            ..verb_end(
-                "T6",
-                "land",
-                50.0,
-                60.0,
-                DiskObservation::Progress {
-                    min_free_bytes: Some(10 * GB),
-                    total_bytes: Some(100 * GB),
-                    packs: Some(Vec::new()),
-                },
+            ..as_cloud(
+                "cse_old",
+                verb_end(
+                    "T6",
+                    "land",
+                    50.0,
+                    60.0,
+                    DiskObservation::Progress {
+                        min_free_bytes: Some(10 * GB),
+                        total_bytes: Some(100 * GB),
+                        packs: Some(Vec::new()),
+                    },
+                ),
             )
         },
+        as_cloud("cse_new", command("T6", "build", 65.0, 10.0, 0.0)),
+        as_cloud("cse_new", command("T6", "land", 75.0, 15.0, 0.0)),
         Record {
-            machine: "cloud-cse_new".parse().unwrap(),
-            session: Some("cse_new".parse().unwrap()),
-            ..command("T6", "build", 65.0, 10.0, 0.0)
-        },
-        Record {
-            machine: "cloud-cse_new".parse().unwrap(),
-            session: Some("cse_new".parse().unwrap()),
-            ..command("T6", "land", 75.0, 15.0, 0.0)
-        },
-        Record {
-            machine: "cloud-cse_new".parse().unwrap(),
-            session: Some("cse_new".parse().unwrap()),
             peak_mb: 5 * 1024,
-            ..verb_end(
-                "T6",
-                "land",
-                89.0,
-                25.0,
-                DiskObservation::Progress {
-                    min_free_bytes: Some(60 * GB),
-                    total_bytes: Some(100 * GB),
-                    packs: Some(Vec::new()),
-                },
+            ..as_cloud(
+                "cse_new",
+                verb_end(
+                    "T6",
+                    "land",
+                    89.0,
+                    25.0,
+                    DiskObservation::Progress {
+                        min_free_bytes: Some(60 * GB),
+                        total_bytes: Some(100 * GB),
+                        packs: Some(Vec::new()),
+                    },
+                ),
             )
         },
     ];
     records::insert(&mut conn, &t6_records).unwrap();
-    container_failures::record(
-        &conn,
-        "T6",
-        "cse_old",
-        &container_failures::ContainerFailure {
-            check: "ui:old".to_owned(),
-            commit: "1111111".to_owned(),
-        },
-        base.plus_seconds(20.0 * 60.0),
-    )
-    .unwrap();
-    container_failures::record(
-        &conn,
-        "T6",
-        "cse_new",
-        &container_failures::ContainerFailure {
-            check: "ui:new".to_owned(),
-            commit: "2222222".to_owned(),
-        },
-        base.plus_seconds(80.0 * 60.0),
-    )
-    .unwrap();
+    for (session, check, commit, mins) in [
+        ("cse_old", "ui:old", "1111111", 20.0),
+        ("cse_new", "ui:new", "2222222", 80.0),
+    ] {
+        container_failures::record(
+            &conn,
+            "T6",
+            session,
+            &container_failures::ContainerFailure {
+                check: check.to_owned(),
+                commit: commit.to_owned(),
+            },
+            base.plus_seconds(mins * 60.0),
+        )
+        .unwrap();
+    }
 
     let part = cloud(&conn, 24.0);
     assert_eq!(
