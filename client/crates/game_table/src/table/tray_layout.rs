@@ -163,7 +163,7 @@ pub struct TrayPoses {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct TrayArrangement {
     pub grids: Vec<TrayGrid>,
-    boxes: Vec<Rect>,
+    pub boxes: Vec<Rect>,
     library: Option<Rect>,
     column: Vec<f32>,
     /// For a scry, the middle of each place in its row from left to right, the back's among
