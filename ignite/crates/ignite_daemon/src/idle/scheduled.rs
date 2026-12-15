@@ -28,6 +28,11 @@ const NO_TREE_WAIT_S: f64 = 300.0;
 /// finishes first, and a nightly batch is at most 1800 CPU seconds on four cores.
 const NIGHTLY_WALL_S: f64 = 75.0 * 60.0;
 
+/// How many consecutive nightly exploration batches may end without a result (for example,
+/// when a single slow or crashing check times out before reporting) before the audit stops
+/// rather than burning its allowance on a broken environment.
+const MAX_CONSECUTIVE_NO_RESULT: usize = 3;
+
 /// What one scheduled audit run did.
 pub(crate) struct Ran {
     /// CPU seconds its supervised commands and builds used.
@@ -36,6 +41,8 @@ pub(crate) struct Ran {
     pub outcome: Option<Outcome>,
     /// Why it has no result, when the reason is known.
     pub why: Option<String>,
+    /// Whether the machine asked to stop this run from outside.
+    pub stopped: bool,
 }
 
 pub(crate) fn audit_options() -> RunOptions {
@@ -143,7 +150,7 @@ impl Idle {
             ticket: ticket.clone(),
         };
         let started = self.clock.now();
-        let (mut executed, mut batches, mut failing) = (0., 0, 0);
+        let (mut executed, mut batches, mut failing, mut consecutive_no_result) = (0., 0, 0, 0);
         loop {
             let tally = format!(
                 "{batches} batches with a result ({failing} with failures) used {executed:.0} CPU seconds"
@@ -174,6 +181,18 @@ impl Idle {
             let ran = self.run_assignment(ctx, &job)?;
             executed += ran.cpu_s;
             let Some(outcome) = ran.outcome else {
+                if job.matrix.is_none() && !ran.stopped {
+                    consecutive_no_result += 1;
+                    if consecutive_no_result < MAX_CONSECUTIVE_NO_RESULT {
+                        crate::steps::step(format!(
+                            "batch of {} ended without a result after {:.0} CPU seconds ({}); continuing",
+                            job.family,
+                            ran.cpu_s,
+                            ran.why.as_deref().unwrap_or("no reason recorded")
+                        ));
+                        continue;
+                    }
+                }
                 return Ok((
                     false,
                     format!(
@@ -184,6 +203,7 @@ impl Idle {
                     ),
                 ));
             };
+            consecutive_no_result = 0;
             batches += 1;
             failing += usize::from(outcome == Outcome::Fail);
             crate::steps::step(format!(
@@ -218,7 +238,7 @@ impl Idle {
             stopped: false,
         };
         let (measured, meter) = meter::measure(ctx, job, self.parallel(job));
-        let ran = self.run_pinned(&measured, job, &mut result);
+        let ran = self.run_pinned(&measured, job, &meter, &mut result);
         result.cpu_s = meter.seconds();
         let mut why = match &ran {
             Ok(why) => why.clone(),
@@ -253,6 +273,7 @@ impl Idle {
             cpu_s,
             outcome,
             why: why.filter(|_| outcome.is_none()),
+            stopped,
         })
     }
 
@@ -262,6 +283,7 @@ impl Idle {
         &self,
         ctx: &Context,
         job: &Assignment,
+        meter: &meter::Meter,
         result: &mut Completion,
     ) -> Result<Option<String>> {
         if let Some(ticket) = &job.ticket {
@@ -294,7 +316,7 @@ impl Idle {
                     result.report = Some(report);
                     return Ok(why);
                 }
-                self.play_batch(ctx, job, tree, path, result)
+                self.play_batch(ctx, job, tree, path, meter, result)
             });
         }
         // A funded audit may take the last free landing tree: a landing or a tip round that
@@ -328,7 +350,7 @@ impl Idle {
                 Ok(Some(format!("{} did not run", key.check)))
             }
         } else {
-            self.play_batch(ctx, job, &tree, &path, result)
+            self.play_batch(ctx, job, &tree, &path, meter, result)
         };
         let released = self
             .host
@@ -383,6 +405,7 @@ impl Idle {
         job: &Assignment,
         tree: &TreeId,
         path: &Path,
+        meter: &meter::Meter,
         result: &mut Completion,
     ) -> Result<Option<String>> {
         use super::state::NewCheck;
@@ -405,6 +428,9 @@ impl Idle {
         fs::create_dir_all(&self.settings.outputs)?;
         let parallel = self.parallel(job) as usize;
         let count = batch.len().min(parallel * 128);
+        // Size the per-command wall-clock cap to the actual worker count for this batch, so a
+        // leftover single check gets the full batch allowance instead of a quarter of it.
+        meter.set_parallel(parallel.min(count).max(1) as u32);
         let command = family.run.as_deref().unwrap_or_default();
         let play = |index: usize,
                     batch: &[NewCheck]|
@@ -450,6 +476,22 @@ impl Idle {
             }
         }
         if played.is_empty() {
+            // If a nightly exploration batch ran without outside preemption and no check
+            // reported (for example, a slow or crashing check hit its time limit), drop the
+            // attempted checks from the saved batch so the next batch moves on to fresh work.
+            if job.ticket.is_some()
+                && !crate::steps::stop_requested()
+                && why.as_deref() != Some("the machine stopped the command")
+            {
+                let rest = batch[count..].to_vec();
+                self.update(|state| {
+                    if rest.is_empty() {
+                        state.batches.remove(&key);
+                    } else {
+                        state.batches.insert(key, rest);
+                    }
+                })?;
+            }
             return Ok(why);
         }
         result.outcome = Some(if finds.is_empty() {

@@ -591,3 +591,170 @@ fn a_fleet_nightly_batch_uses_all_four_shared_cores_and_steals_slices_around_a_s
     .unwrap();
     assert!(!state.batches.contains_key(&format!("audit:{tip}:seeds")));
 }
+
+struct FailingAndHangingLauncher {
+    seeds: Arc<super::Seeds>,
+    next_batches: Mutex<std::collections::VecDeque<Vec<String>>>,
+    limits: Mutex<Vec<(String, Option<u64>)>>,
+}
+
+impl Launcher for FailingAndHangingLauncher {
+    fn run(&self, spec: &CommandSpec) -> RunResult {
+        if spec.args.get(1).map(String::as_str) == Some("next") {
+            let batch = self
+                .next_batches
+                .lock()
+                .unwrap()
+                .pop_front()
+                .unwrap_or_default();
+            *self.seeds.next.lock().unwrap() = batch;
+            return self.seeds.run(spec);
+        }
+        if spec.args.get(1).map(String::as_str) != Some("run") {
+            return self.seeds.run(spec);
+        }
+        let check = spec.args[2].clone();
+        self.limits
+            .lock()
+            .unwrap()
+            .push((check.clone(), spec.hang_limit_s));
+        let results = spec
+            .env
+            .iter()
+            .find(|(k, _)| k == crate::checks::adapters::RESULTS_ENV)
+            .map(|(_, v)| std::path::PathBuf::from(v))
+            .unwrap();
+        match check.as_str() {
+            "seeds:s0" => {
+                std::fs::write(
+                    results,
+                    r#"{"check":"seeds:s0","outcome":"fail","output":"boom on s0"}"#,
+                )
+                .unwrap();
+                RunResult {
+                    exit: Some(1),
+                    output: std::path::PathBuf::from("fail.log"),
+                    usage: Usage {
+                        cpu_s: 10.0,
+                        ..Usage::default()
+                    },
+                    hung: false,
+                }
+            }
+            "seeds:s1" => RunResult {
+                exit: None,
+                output: std::path::PathBuf::from("hung.log"),
+                usage: Usage {
+                    cpu_s: 20.0,
+                    ..Usage::default()
+                },
+                hung: true,
+            },
+            "seeds:s2" => {
+                std::fs::write(results, r#"{"check":"seeds:s2","outcome":"pass"}"#).unwrap();
+                RunResult {
+                    exit: Some(0),
+                    output: std::path::PathBuf::from("pass.log"),
+                    usage: Usage {
+                        cpu_s: 5.0,
+                        ..Usage::default()
+                    },
+                    hung: false,
+                }
+            }
+            other => panic!("unexpected check {other}"),
+        }
+    }
+}
+
+#[test]
+fn nightly_exploration_continues_past_a_failing_batch_and_a_timed_out_batch() {
+    use crate::server::Verb;
+    use ignite_core::explore::{Assignment, AuditReply, AuditRequest, Lane};
+    use ignite_core::ids::TicketId;
+    use ignite_core::protocol::Outcome;
+
+    let f = Fixture::new();
+    let trees = TreeFixture::with_landing(1, 0, 1);
+    let lease = trees.lease("T.1", false);
+    let tip = trees.tip();
+    let land = Arc::new(crate::cloud_trees::CloudLandTrees::new(
+        crate::land::env::MachineTrees {
+            trees: trees.trees.clone(),
+        },
+    ));
+
+    let launcher = Arc::new(FailingAndHangingLauncher {
+        seeds: f.seeds.clone(),
+        next_batches: Mutex::new(std::collections::VecDeque::from([
+            super::next_lines(&[
+                r#"{"check": "seeds:s0", "inputs": ["src/**"]}"#,
+                r#"{"check": "seeds:s1", "inputs": ["src/**"]}"#,
+            ]),
+            super::next_lines(&[r#"{"check": "seeds:s2", "inputs": ["src/**"]}"#]),
+        ])),
+        limits: Mutex::default(),
+    });
+    let mut ctx = f.ctx.clone();
+    ctx.tree = Some(lease.tree.clone());
+    ctx.launcher = launcher.clone();
+
+    let mut idle = f.idle();
+    idle.nightly_checkout(land);
+    idle.rerun = Arc::new(NothingToBuild);
+    let expires = ignite_core::traits::Clock::now(f.clock.as_ref()).plus_seconds(7200.0);
+    for id in [11, 12, 13] {
+        f.hub.script_audit_work(AuditReply {
+            assigned: Some(Assignment {
+                id,
+                commit: tip.clone(),
+                lane: Lane::Differential,
+                family: "seeds".to_owned(),
+                omitted: None,
+                ticket: Some(TicketId::new("T.1").unwrap()),
+                max_cpu_s: Some(1800),
+                expires: Some(expires),
+                matrix: None,
+            }),
+            ..AuditReply::default()
+        });
+        // Reply for the batch's `AuditRequest::Finish`.
+        f.hub.script_audit_work(AuditReply::default());
+    }
+
+    let verb = crate::idle::AuditVerb {
+        idle: Arc::new(idle),
+    };
+    let reply = verb.run(&ctx, &super::request("audit", &["--nightly", "T.1"]));
+    assert_eq!(reply.exit, super::Exit::Success, "{}", reply.text);
+
+    let finished: Vec<_> = f
+        .hub
+        .audit_work_requests()
+        .into_iter()
+        .filter_map(|req| match req {
+            AuditRequest::Finish(done) => Some(done),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(finished.len(), 3, "expected all three batches to finish");
+    assert_eq!(finished[0].id, 11);
+    assert_eq!(finished[0].outcome, Some(Outcome::Fail));
+    assert_eq!(finished[0].finds.len(), 1);
+    assert_eq!(finished[0].finds[0].check.as_str(), "seeds:s0");
+    assert_eq!(finished[1].id, 12);
+    assert_eq!(finished[1].outcome, None);
+    assert!(finished[1].finds.is_empty());
+    assert_eq!(finished[2].id, 13);
+    assert_eq!(finished[2].outcome, Some(Outcome::Pass));
+    assert!(finished[2].finds.is_empty());
+
+    // Batch 2 ran the single leftover check alone and received the full 1800s allowance.
+    let limits = launcher.limits.lock().unwrap();
+    let s1_limits: Vec<_> = limits
+        .iter()
+        .filter(|(c, _)| c == "seeds:s1")
+        .map(|(_, l)| *l)
+        .collect();
+    assert_eq!(s1_limits, vec![Some(900), Some(1800)]);
+}

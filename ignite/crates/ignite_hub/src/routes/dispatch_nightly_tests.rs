@@ -260,3 +260,139 @@ fn nightly_audit_is_claimed_ahead_of_a_full_fleet_queue_of_p2_epic_tickets() {
         200
     );
 }
+
+fn claim_fleet_nightly_ticket(
+    db: &mut rusqlite::Connection,
+    family: &str,
+    now: Timestamp,
+) -> String {
+    let mut upkeep = Upkeep::new(None).unwrap().with_local_offset(|| -480);
+    let filed = upkeep.pass(db, now).unwrap().tickets_filed;
+    let ticket_id = filed
+        .into_iter()
+        .find(|id| {
+            tickets::load(db, id)
+                .unwrap()
+                .unwrap()
+                .title
+                .contains(&format!("{family} exploration"))
+        })
+        .expect("nightly exploration ticket should be filed");
+    let mut room = free("m-1", &["local_a"]);
+    room["idle_workers"][0]["app"] = json!("third");
+    room["families"] = json!([family]);
+    let (_, offer) = post(db, "/next", &room, now);
+    assert_eq!(offer["ticket"].as_str(), Some(ticket_id.as_str()));
+    assert_eq!(
+        post(db, "/claims", &claim_reserved(&offer, "local_a"), now).0,
+        200
+    );
+    ticket_id
+}
+
+#[test]
+fn failed_nightly_exploration_batch_on_fleet_records_discovery_and_files_finding_even_when_master_lags()
+ {
+    use crate::upkeep::justiciar::MASTER_LAG_SECONDS;
+    use ignite_core::ids::{CheckName, Commit, MachineId};
+    use ignite_core::protocol::hub::ExplorationFind;
+
+    let now = at(15. * 3600.);
+    let pin = "a".repeat(40);
+    let mut db = night_with_cloud_on_hold(now, &pin);
+    audits::publish(
+        &db,
+        &Audits {
+            persistent_percent: 2.,
+            differential_families: vec!["random".into()],
+            ..Audits::default()
+        },
+    )
+    .unwrap();
+    let ticket_id = claim_fleet_nightly_ticket(&mut db, "random", now);
+
+    let send = |conn: &mut rusqlite::Connection, request: &AuditRequest, at_time: Timestamp| {
+        let writer = Writer {
+            machine: "m-1".parse().unwrap(),
+            actor: "test".into(),
+        };
+        audit_work::handle(
+            conn,
+            &writer,
+            None,
+            &serde_json::to_vec(request).unwrap(),
+            at_time,
+        )
+    };
+
+    let claim = AuditRequest::Nightly {
+        ticket: ticket_id.parse().unwrap(),
+    };
+    let reply = send(&mut db, &claim, now);
+    assert_eq!(reply.status, 200);
+    let job = serde_json::from_slice::<AuditReply>(&reply.body)
+        .unwrap()
+        .assigned
+        .expect("fleet worker should get a nightly batch");
+    assert_eq!(job.family, "random");
+    assert_eq!(job.commit.as_str(), pin);
+
+    // Advance promoted_commits AND make master lag past MASTER_LAG_SECONDS before the batch
+    // finishes; neither may suppress a finding from an assigned nightly audit.
+    let newer = "b".repeat(40);
+    db.execute(
+        "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at) VALUES (?1,?1,?2)",
+        rusqlite::params![newer, now.plus_seconds(60.).to_string()],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO tickets(id, title, type, status, priority, created_at, updated_at,
+                             created_by, landed_at, version)
+         VALUES ('LAND1', 'Fix on staging', 'bug', 'closed', 2, ?1, ?1, 'w-1', ?1, 1)",
+        [now.plus_seconds(60.).to_string()],
+    )
+    .unwrap();
+    let finish_at = now.plus_seconds(60. + MASTER_LAG_SECONDS + 10.);
+
+    let done = AuditRequest::Finish(Completion {
+        id: job.id,
+        cpu_s: 120.,
+        outcome: Some(Outcome::Fail),
+        finds: vec![ExplorationFind {
+            check: CheckName::new("random:seed-42").unwrap(),
+            machine: MachineId::new("m-1").unwrap(),
+            host: "fleet-1".into(),
+            commit: Commit::new(&pin).unwrap(),
+            replay: "random run random:seed-42".into(),
+            output: "assertion failed on seed 42".into(),
+        }],
+        stopped: false,
+        report: None,
+    });
+    assert_eq!(send(&mut db, &done, finish_at).status, 200);
+
+    let outcome: Option<String> = db
+        .query_row(
+            "SELECT outcome FROM audit_runs WHERE id=?1",
+            [job.id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(outcome.as_deref(), Some("fail"));
+
+    let (finding_ticket, family, check_name): (String, String, String) = db
+        .query_row(
+            "SELECT ticket, family, check_name FROM audit_discoveries",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .expect("failed audit batch must record an audit_discoveries row");
+    assert_eq!(family, "random");
+    assert_eq!(check_name, "random:seed-42");
+
+    let row = tickets::load(&db, &finding_ticket).unwrap().unwrap();
+    assert_eq!(row.title, "Investigate random findings");
+    assert!(row.labels.contains(&"found-by:random".to_owned()));
+    assert!(row.body.contains("replay: random run random:seed-42"));
+    assert!(row.body.contains("assertion failed on seed 42"));
+}

@@ -7,6 +7,7 @@ use ignite_core::ids::TreeId;
 use ignite_core::traits::{
     BuildFor, BuildResult, Builds, CommandSpec, Launcher, Reserve, RunResult,
 };
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 #[derive(Default)]
@@ -22,7 +23,7 @@ pub(super) struct Meter {
     limit: Option<u32>,
     expires: Option<ignite_core::time::Timestamp>,
     clock: Arc<dyn ignite_core::traits::Clock>,
-    parallel: u32,
+    parallel: AtomicU32,
 }
 
 pub(super) fn measure(ctx: &Context, job: &Assignment, parallel: u32) -> (Context, Arc<Meter>) {
@@ -33,7 +34,7 @@ pub(super) fn measure(ctx: &Context, job: &Assignment, parallel: u32) -> (Contex
         limit: job.max_cpu_s,
         clock: ctx.clock.clone(),
         expires: job.expires,
-        parallel,
+        parallel: AtomicU32::new(parallel.max(1)),
     });
     let mut measured = ctx.clone();
     measured.launcher = meter.clone();
@@ -63,6 +64,10 @@ impl Meter {
             .run_s
     }
 
+    pub(super) fn set_parallel(&self, workers: u32) {
+        self.parallel.store(workers.max(1), Ordering::Relaxed);
+    }
+
     pub(super) fn seconds(&self) -> f64 {
         let spent = self.spent.lock().unwrap_or_else(PoisonError::into_inner);
         spent.build_s + spent.run_s
@@ -88,7 +93,8 @@ impl Launcher for Meter {
                     hung: false,
                 };
             }
-            let denom = f64::from(self.parallel.max(spec.cores).max(1));
+            let parallel = self.parallel.load(Ordering::Relaxed);
+            let denom = f64::from(parallel.max(spec.cores).max(1));
             let seconds = ((left / denom).floor() as u64)
                 .max(1)
                 .min(until.floor() as u64);
