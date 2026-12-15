@@ -164,7 +164,7 @@ fn console_submit_scrollback_clear_and_history() {
 }
 
 #[test]
-fn open_console_host_event_and_phone_native_text_sync() {
+fn compact_console_completion_updates_native_text() {
     let mut page = completion_test_page();
     page.give_input(Input::Device(DeviceInput::Surface {
         size: Size {
