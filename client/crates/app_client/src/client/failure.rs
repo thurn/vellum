@@ -33,7 +33,11 @@ impl Client {
             (window.size.width - window.safe_area.left - window.safe_area.right).max(0.0);
         self.layer.float(
             floats::FAILURE,
-            Some(failure::notice(failure, failure::max_width(safe_width))),
+            Some(failure::notice(
+                failure,
+                failure::max_width(safe_width),
+                &self.words,
+            )),
         );
     }
 
@@ -74,6 +78,7 @@ impl Client {
                 failure,
                 &self.words.format(&Msg::screen_close_tool()),
                 card.width,
+                &self.words,
             )
         } else if self.features.sheet.is_none()
             && let Some(update) = self.menu_update()

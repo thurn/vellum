@@ -156,7 +156,7 @@ impl VellumClient {
                 .as_ref()
                 .map(|d| d.logs.as_path())
                 .or_else(|| (!log_dir.as_os_str().is_empty()).then_some(log_dir.as_path()));
-            let (banner, suggestion) = crate::recovery::banner(marker, recovery_dir, logs);
+            let (banner, suggestion) = crate::recovery::banner(&client, marker, recovery_dir, logs);
             client.enter_recovery(banner, suggestion);
         }
         let monitor_version = version_dir

@@ -636,6 +636,13 @@ impl Session for Live {
     fn begin(&mut self) {
         let mut moved_aside = false;
         let mut resumed = false;
+        if self.recovery_mode {
+            // Even find_latest replays the save and may move it aside. Leave it untouched
+            // until the player asks the console to inspect or resume it.
+            self.give_cards();
+            self.inbox.send(Input::Agents(vellum_session::agents()));
+            return;
+        }
         if let Some((start, agent)) = &self.played_by {
             if let Err(error) = self.sessions.start_game(start, agent.as_deref()) {
                 eprintln!("vellum: the game did not start: {error:?}");
@@ -644,11 +651,10 @@ impl Session for Live {
             if let Err(error) = self.sessions.resume_replay(path) {
                 eprintln!("vellum: {} does not resume: {error}", path.display());
             }
-        } else if self.recovery_mode
-            || self
-                .quit_marker
-                .as_ref()
-                .is_some_and(|marker| marker.exists())
+        } else if self
+            .quit_marker
+            .as_ref()
+            .is_some_and(|marker| marker.exists())
         {
             let found = self.sessions.find_latest();
             moved_aside = found.moved_aside > 0;
@@ -687,9 +693,6 @@ impl Session for Live {
                 | SessionCommand::PlaygroundStart { .. }
         ) {
             self.forget_quit();
-            if let Some(dir) = &self.data_dir {
-                let _ = vellum_update::RecoveryMarker::delete(dir);
-            }
         }
         let sessions = &self.sessions;
         match command {

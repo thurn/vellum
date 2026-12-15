@@ -6,7 +6,7 @@
 //!
 //! `new` starts a client and `exports` holds every other function. Every function catches a
 //! panic, so that none unwinds into the host: a panic in a call with a client fails that client
-//! (`with_client`), and every later call with it does nothing.
+//! (`with_client`). A failed desktop client can still ask the host for one recovery reload.
 //!
 //! These are the only items in the crate allowed `unsafe`: each trusts a pointer the host
 //! passes, and says which and why.
@@ -119,8 +119,7 @@ pub struct VellumClient {
     request_text: CString,
     /// The interface version the host reports, which says which request kinds it carries out.
     host_interface: u32,
-    /// Whether a call panicked. Every later call does nothing and returns its failure value,
-    /// since the client's state may be half changed.
+    /// Whether a call panicked. No later call through `with_client` may use the damaged state.
     failed: bool,
     /// Whether a single `VELLUM_REQUEST_RELOAD` with reason `"recovery"` is waiting for the
     /// desktop host after `with_client` caught a panic.

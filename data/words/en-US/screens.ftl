@@ -64,6 +64,11 @@ screen-report-bug = Report bug
 # The debug console overlay's name, input placeholder, and reverse-search prompt.
 screen-console = Debug console
 screen-console-placeholder = Command...
+screen-console-open = Console
+screen-console-repeated-panic = The game stopped again. Open the console to recover.
+screen-console-recovery = Recovery mode:
+screen-console-last-error = Last journal error:
+screen-console-suggestions = Suggested commands:
 screen-console-reverse-search = (reverse-i-search)'{ $query }': 
 
 # Composed.

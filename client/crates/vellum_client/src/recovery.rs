@@ -8,6 +8,7 @@
 use std::path::Path;
 
 use vellum_console::{Line, Span, TokenClass};
+use vellum_messages::Msg;
 use vellum_session::journal;
 use vellum_update::{RELOAD_REASON_RECOVERY, RecoveryMarker, RecoveryReason, has_game_in_progress};
 
@@ -25,48 +26,28 @@ pub fn resolve_startup(
     requested: Option<&str>,
     allow_marker: bool,
 ) -> Option<RecoveryMarker> {
-    let version = env!("VELLUM_COMMIT");
-    if let Some(raw) = requested {
-        let trimmed = raw.trim();
-        let existing = RecoveryMarker::read(data_dir);
-        let marker = if trimmed == RELOAD_REASON_RECOVERY {
-            let marker = RecoveryMarker::new(
-                RecoveryReason::ClientFailed,
-                "a call into the client library panicked",
-                version,
-            );
-            if !data_dir.as_os_str().is_empty() {
-                let _ = marker.write(data_dir);
-            }
-            marker
-        } else if let Some(reason) = RecoveryReason::parse(trimmed) {
-            if let Some(existing) = existing
-                && existing.reason == reason
-            {
-                existing
-            } else {
-                let detail = default_detail(reason);
-                let marker = RecoveryMarker::new(reason, detail, version);
-                if !data_dir.as_os_str().is_empty() {
-                    let _ = marker.write(data_dir);
-                }
-                marker
-            }
-        } else if let Some(existing) = existing {
-            existing
+    let disk = !data_dir.as_os_str().is_empty();
+    let Some(raw) = requested.map(str::trim) else {
+        return if allow_marker && disk {
+            RecoveryMarker::read(data_dir)
         } else {
-            let marker = RecoveryMarker::new(RecoveryReason::Asked, trimmed, version);
-            if !data_dir.as_os_str().is_empty() {
-                let _ = marker.write(data_dir);
-            }
-            marker
+            None
         };
+    };
+    let reason = RecoveryReason::parse(raw).unwrap_or(RecoveryReason::Asked);
+    // A watchdog relaunch also passes --recovery. Keep the original cause and call site.
+    if disk
+        && raw != RELOAD_REASON_RECOVERY
+        && let Some(marker) = RecoveryMarker::read(data_dir)
+        && (reason == RecoveryReason::Asked || marker.reason == reason)
+    {
         return Some(marker);
     }
-    if allow_marker && !data_dir.as_os_str().is_empty() {
-        return RecoveryMarker::read(data_dir);
+    let marker = RecoveryMarker::new(reason, default_detail(reason), env!("VELLUM_COMMIT"));
+    if disk {
+        let _ = marker.write(data_dir);
     }
-    None
+    Some(marker)
 }
 
 fn default_detail(reason: RecoveryReason) -> &'static str {
@@ -85,34 +66,34 @@ fn default_detail(reason: RecoveryReason) -> &'static str {
 /// the client starts in recovery mode.
 #[must_use]
 pub fn banner(
+    client: &app_client::Client,
     marker: &RecoveryMarker,
     data_dir: &Path,
     log_dir: Option<&Path>,
 ) -> (Vec<Line>, Option<String>) {
     let mut lines = Vec::new();
-    let header = if marker.detail.is_empty() {
-        vec![
-            Span::new(TokenClass::Error, "Recovery mode: "),
-            Span::new(TokenClass::Keyword, marker.reason.as_str()),
-        ]
-    } else {
-        vec![
-            Span::new(TokenClass::Error, "Recovery mode: "),
-            Span::new(TokenClass::Keyword, marker.reason.as_str()),
-            Span::plain(format!(" — {}", marker.detail)),
-        ]
-    };
+    let label = |msg| format!("{} ", client.words().format(&msg));
+    let mut header = vec![
+        Span::new(TokenClass::Error, label(Msg::screen_console_recovery())),
+        Span::new(TokenClass::Keyword, marker.reason.as_str()),
+    ];
+    if !marker.detail.is_empty() {
+        header.push(Span::plain(format!(" — {}", marker.detail)));
+    }
     lines.push(Line::from_spans(header));
 
     if let Some(error) = last_journal_error(data_dir, log_dir) {
         lines.push(Line::from_spans(vec![
-            Span::new(TokenClass::Keyword, "Last journal error: "),
+            Span::new(TokenClass::Keyword, label(Msg::screen_console_last_error())),
             Span::new(TokenClass::Error, error),
         ]));
     }
 
     let suggestions = suggested_commands(marker.reason, data_dir);
-    let mut spans = vec![Span::new(TokenClass::Keyword, "Suggested commands: ")];
+    let mut spans = vec![Span::new(
+        TokenClass::Keyword,
+        label(Msg::screen_console_suggestions()),
+    )];
     for (idx, cmd) in suggestions.iter().enumerate() {
         if idx > 0 {
             spans.push(Span::plain(", "));

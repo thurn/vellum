@@ -273,6 +273,9 @@ impl AppFeed {
             && matches!(self.source, Some(Source::Live(_)))
         {
             self.ended = false;
+            if let Some(console) = &self.console {
+                console.set_recovery_reason(None);
+            }
         }
         let mut summarize = false;
         if let Input::Update(update) = input {
@@ -462,15 +465,6 @@ impl Feed for AppFeed {
             }
         }
         while let Some(command) = client.next_command() {
-            if matches!(
-                command,
-                app_client::command::SessionCommand::Start(_)
-                    | app_client::command::SessionCommand::Resume
-                    | app_client::command::SessionCommand::PlaygroundStart { .. }
-            ) && let Some(console) = &self.console
-            {
-                console.set_recovery_reason(None);
-            }
             match &mut self.source {
                 Some(Source::Live(commands)) => {
                     self.telemetry.command(&command);

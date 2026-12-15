@@ -22,8 +22,9 @@
  *   and the library reads only that many bytes and takes later fields as zero.
  *
  * Failure. No function lets a panic in the library unwind into the host. After one,
- * the client has failed: every later call with it does nothing and returns
- * VELLUM_STATUS_FAILED, or false, 0 or NULL where a function has no status, and
+ * the client has failed. On desktop, vellum_client_next_request returns one
+ * VELLUM_REQUEST_RELOAD with the reason "recovery". The host must still close
+ * the client. Other calls return VELLUM_STATUS_FAILED, false, 0 or NULL and
  * vellum_client_frame wants no frame.
  */
 #ifndef VELLUM_CLIENT_H

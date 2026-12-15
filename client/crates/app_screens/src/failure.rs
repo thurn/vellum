@@ -2,7 +2,9 @@
 //! reports another failure. The menu reserves a row for the message. During
 //! play it floats at the top of the screen and gets a separate band on phones.
 
+use game_table::words::Words;
 use glam::Vec2;
+use vellum_messages::Msg;
 
 use kit_base::tokens::{color, size, space, type_style};
 use kit_ui::element::{Align, Element, row, text};
@@ -16,9 +18,6 @@ pub const NOTICE: &str = "failure notice";
 
 /// The label of the button that restarts a stopped game from its save.
 pub const RESUME: &str = "Resume";
-
-/// The label of the button that opens the debug console after a repeated panic.
-pub const CONSOLE: &str = "Console";
 
 /// A failure the player is told about with the failure notice.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -51,14 +50,25 @@ impl Failure {
 
     /// The line the notice shows.
     #[must_use]
-    pub fn text(self) -> &'static str {
+    fn text(self, words: &Words) -> String {
         match self {
-            Self::GameStopped => "The game stopped.",
-            Self::SaveNotRestored => "A saved game could not be restored.",
-            Self::SaveFailed => "Could not save. Check disk space.",
-            Self::SettingsReset => "Settings were reset.",
-            Self::GameNotStarted => "The game could not start.",
-            Self::RepeatedPanic => "The game stopped again. Open the console to recover.",
+            Self::GameStopped => "The game stopped.".to_owned(),
+            Self::SaveNotRestored => "A saved game could not be restored.".to_owned(),
+            Self::SaveFailed => "Could not save. Check disk space.".to_owned(),
+            Self::SettingsReset => "Settings were reset.".to_owned(),
+            Self::GameNotStarted => "The game could not start.".to_owned(),
+            Self::RepeatedPanic => words.format(&Msg::screen_console_repeated_panic()),
+        }
+    }
+
+    fn action(self, words: &Words) -> Option<(String, Press)> {
+        match self {
+            Self::GameStopped => Some((RESUME.to_owned(), Press::Resume)),
+            Self::RepeatedPanic => Some((
+                words.format(&Msg::screen_console_open()),
+                Press::OpenConsole,
+            )),
+            _ => None,
         }
     }
 
@@ -97,7 +107,7 @@ pub enum Press {
 /// The notice's panel for `failure`, at most `max_width` points wide so it stays inside the
 /// window's safe area. Only `GameStopped` carries the `Resume` button.
 #[must_use]
-pub fn notice(failure: Failure, max_width: f32) -> Element {
+pub fn notice(failure: Failure, max_width: f32, words: &Words) -> Element {
     let mut notice = row()
         .name(NOTICE)
         .background(color::TIMING_REFUSAL)
@@ -108,25 +118,17 @@ pub fn notice(failure: Failure, max_width: f32) -> Element {
         .min_height(size::ICON_BUTTON)
         .max_width(max_width)
         .on_press(Press::Dismiss)
-        .child(text(failure.text()).style(type_style::TIMING_REFUSAL));
-    if failure == Failure::GameStopped {
+        .child(text(&failure.text(words)).style(type_style::TIMING_REFUSAL));
+    if let Some((label, press)) = failure.action(words) {
         // The button is as tall as a touch target, not a full action button, so the notice ends
         // above the opponent's phase stops in the narrowest desktop windows.
-        let mut resume = button(RESUME)
-            .on_press(Press::Resume)
+        let mut action = button(&label)
+            .on_press(press)
             .height(size::ICON_BUTTON)
             .min_width(0.0)
             .shrink(0.0);
-        resume.style.padding = [0.0, size::BUTTON_PADDING, 0.0, size::BUTTON_PADDING];
-        notice = notice.child(resume);
-    } else if failure == Failure::RepeatedPanic {
-        let mut console = button(CONSOLE)
-            .on_press(Press::OpenConsole)
-            .height(size::ICON_BUTTON)
-            .min_width(0.0)
-            .shrink(0.0);
-        console.style.padding = [0.0, size::BUTTON_PADDING, 0.0, size::BUTTON_PADDING];
-        notice = notice.child(console);
+        action.style.padding = [0.0, size::BUTTON_PADDING, 0.0, size::BUTTON_PADDING];
+        notice = notice.child(action);
     }
     let (across, down) = (
         size::TIMING_REFUSAL_PADDING_X,
@@ -139,10 +141,10 @@ pub fn notice(failure: Failure, max_width: f32) -> Element {
 /// Failures in the menu stay in the card. The player can dismiss the
 /// message without activating Resume, including with a controller.
 #[must_use]
-pub fn in_card(failure: Failure, close: &str, width: f32) -> Element {
+pub fn in_card(failure: Failure, close: &str, width: f32, words: &Words) -> Element {
     use kit_frame::frame::Role;
     use kit_ui::widgets::amethyst::Card;
-    let message = text(failure.text())
+    let message = text(&failure.text(words))
         .style(type_style::AMETHYST_HELP)
         .color(color::AMETHYST_TEXT)
         .min_width(0.0)
@@ -150,8 +152,8 @@ pub fn in_card(failure: Failure, close: &str, width: f32) -> Element {
         .basis(0.0);
     // The long edge of a landscape phone can still leave a narrow
     // card. Keep room for a whole word at the largest text scale.
-    let stacked = matches!(failure, Failure::GameStopped | Failure::RepeatedPanic)
-        && width < 8.0 * size::AMETHYST_TARGET;
+    let action = failure.action(words);
+    let stacked = action.is_some() && width < 8.0 * size::AMETHYST_TARGET;
     let mut dismiss = row()
         .background([0; 4])
         .border(([0; 4], 0.0))
@@ -176,14 +178,9 @@ pub fn in_card(failure: Failure, close: &str, width: f32) -> Element {
         .gap(space::M)
         .padding(space::M)
         .child(dismiss);
-    if matches!(failure, Failure::GameStopped | Failure::RepeatedPanic) {
-        let (label, press) = if failure == Failure::GameStopped {
-            (RESUME, Press::Resume)
-        } else {
-            (CONSOLE, Press::OpenConsole)
-        };
+    if let Some((label, press)) = action {
         line = line.child(
-            button(label)
+            button(&label)
                 .radius(size::AMETHYST_RADIUS)
                 .surface(kit_base::paint::MenuSurface::Button)
                 .background(color::AMETHYST_FIELD)
