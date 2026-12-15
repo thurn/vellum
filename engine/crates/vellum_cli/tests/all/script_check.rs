@@ -5,6 +5,7 @@ use vellum_cli::Catalog;
 use vellum_cli::script_check::moments;
 use vellum_cli::specs::{self, View};
 use vellum_scenario::{Action, P0, Scenario};
+use vellum_session::protocol::ViewDigest;
 
 use crate::common::TEST;
 
@@ -43,6 +44,19 @@ fn a_failing_moment_fails_only_its_own_checks() {
     let broken = "mana-crypt/script-check-with-injected-panic";
     for view in View::ALL {
         let seat = view.name();
+        let played = fresh[0]
+            .played()
+            .iter()
+            .find(|p| p.name == "script-check-with-injected-panic" && p.view == view)
+            .unwrap();
+        let why = played.panic.as_deref().unwrap();
+        assert_eq!(
+            checks[&format!("{broken}/{seat}")].failure.as_deref(),
+            Some(why)
+        );
+        let mut digest = ViewDigest::default();
+        digest.add(format!("panicked: {why}").as_bytes());
+        assert_eq!(played.digest, digest.finish());
         for moment in [
             broken,
             "mana-crypt/script-check-without-a-panic",
@@ -59,5 +73,40 @@ fn a_failing_moment_fails_only_its_own_checks() {
         } else {
             assert!(check.failure.is_none(), "{id} failed: {:?}", check.failure);
         }
+    }
+}
+
+/// Trying to play a land missing from the hand ends the script without a
+/// panic. Neither seat gets a check, and only the failure is hashed.
+#[test]
+fn an_unplayable_action_records_only_the_failure() {
+    const MISSING: &[Scenario] = &[Scenario::new("Missing land").actions(&[Action::PlayLand {
+        player: P0,
+        card: TUNDRA,
+    }])];
+    static MISSING_LAND: Catalog = Catalog {
+        scenarios: || &[(TUNDRA, MISSING)],
+        ..TEST
+    };
+    let fresh = specs::fresh(&MISSING_LAND, &[TUNDRA]);
+    let mut checks = BTreeMap::new();
+    moments(&[&fresh[0]], &[], &mut checks);
+    let generated = fresh[0].generated.get().unwrap();
+    let (_, why) = generated
+        .dropped
+        .iter()
+        .find(|(name, _)| name == "missing-land")
+        .unwrap();
+    let mut digest = ViewDigest::default();
+    digest.add(format!("failed: {why}").as_bytes());
+    for view in View::ALL {
+        let played = generated
+            .played
+            .iter()
+            .find(|p| p.name == "missing-land" && p.view == view)
+            .unwrap();
+        assert!(played.panic.is_none());
+        assert_eq!(played.digest, digest.finish());
+        assert!(!checks.contains_key(&format!("tundra/missing-land/{}", view.name())));
     }
 }

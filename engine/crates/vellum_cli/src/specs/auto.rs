@@ -26,7 +26,8 @@ use vellum_session::prompt::ShapeBody;
 use vellum_session::protocol::{Combat, PlayerView, Status, ViewDigest};
 use vellum_session::script::Subject;
 
-use super::{Moment, Unreached, View, trace};
+use super::describe::{Reached, play_to_decision};
+use super::{Moment, Unreached, View};
 use crate::Catalog;
 use definition::{activated, from_definition};
 use scenarios::from_scenario;
@@ -57,18 +58,18 @@ pub struct Played {
     pub view: View,
     pub seconds: f64,
     pub panic: Option<String>,
-    /// FNV-1a over every view the seat was shown, as JSON, then why the play stopped short, if
-    /// it did. Playing is deterministic, so a script check of this candidate and seat can only
+    /// FNV-1a over the JSON of every view the seat was shown, or just the reason a play
+    /// stopped short. Playing is deterministic, so a script check of this candidate and seat can only
     /// change its verdict when this digest changes: `specs-check --digests` prints it, and
     /// Ignite reruns the check only then (`ignite/checks/script.toml`).
     pub digest: u64,
 }
 
-/// [`Played::digest`]: the views shown, then the reason the play did not reach its decision.
-fn digest(traced: &Result<(PlayerView, Vec<PlayerView>), Unreached>) -> u64 {
+/// [`Played::digest`]: the views shown or the reason the play did not reach its decision.
+fn digest(traced: &Result<Vec<PlayerView>, Unreached>) -> u64 {
     let mut digest = ViewDigest::default();
     match traced {
-        Ok((_, views)) => digest.add_views(views),
+        Ok(views) => digest.add_views(views),
         Err(Unreached::Panicked(why)) => digest.add(format!("panicked: {why}").as_bytes()),
         Err(Unreached::Failed(why)) => digest.add(format!("failed: {why}").as_bytes()),
     }
@@ -278,7 +279,7 @@ fn record(
             let m: &'static Moment = Box::leak(Box::new(moment(c, c.title.clone(), None)));
             let [yours, theirs] = View::ALL.map(|view| {
                 let started = std::time::Instant::now();
-                let traced = trace(catalog, m, view);
+                let traced = play_to_decision(catalog, m, view).map(Reached::into_views);
                 played.push(Played {
                     name: c.name.clone(),
                     view,
@@ -289,7 +290,9 @@ fn record(
                     },
                     digest: digest(&traced),
                 });
-                traced.map(|(reached, _)| reached).map_err(String::from)
+                traced
+                    .map(|mut views| views.pop().expect("a reached moment has a final view"))
+                    .map_err(String::from)
             });
             let yours = yours?;
             let theirs = theirs?;

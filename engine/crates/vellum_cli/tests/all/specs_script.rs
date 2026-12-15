@@ -1,4 +1,6 @@
-use vellum_cli::specs::{View, chosen};
+use vellum_cli::specs::{View, chosen, describe::reach, recording, trace};
+use vellum_session::ipc::FixtureMessage;
+use vellum_session::protocol::ViewDigest;
 
 use crate::common::TEST;
 use vellum_cli::specs::script::*;
@@ -17,6 +19,38 @@ fn a_moment_prints_each_seats_scripts_view_by_view() {
                 .any(|l| l.contains("fly ") && l.contains("(Counterspell) hand>stack")),
             "{text}"
         );
+    }
+}
+
+/// The digest covers every view in order, including the opening script and the
+/// final decision. The recording and the public trace must show the same play.
+#[test]
+fn discovery_hashes_the_whole_trace_for_each_seat() {
+    let spec = chosen(&TEST, &["Counterspell".to_owned()]).unwrap()[0];
+    let moment = &spec.moments()[0];
+    for view in View::ALL {
+        let (last, shown) = trace(&TEST, moment, view).unwrap();
+        assert!(shown.len() > 1);
+        assert_eq!(shown.last(), Some(&last));
+        assert_eq!(reach(&TEST, moment, view).unwrap(), last);
+
+        let messages = recording(&TEST, moment, view).unwrap();
+        assert_eq!(messages.len(), shown.len());
+        for (message, expected) in messages.iter().zip(&shown) {
+            let FixtureMessage::Event { payload, .. } = message else {
+                panic!("expected a game update");
+            };
+            assert_eq!(payload["view"], serde_json::to_value(expected).unwrap());
+        }
+
+        let played = spec
+            .played()
+            .iter()
+            .find(|p| p.name == moment.name && p.view == view)
+            .unwrap();
+        let mut digest = ViewDigest::default();
+        digest.add(&serde_json::to_vec(&shown).unwrap());
+        assert_eq!(played.digest, digest.finish());
     }
 }
 

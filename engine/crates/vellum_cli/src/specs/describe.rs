@@ -16,7 +16,7 @@ pub fn reach(
     moment: &'static Moment,
     view: View,
 ) -> Result<vellum_session::PlayerView, Unreached> {
-    trace(catalog, moment, view).map(|(view, _)| view)
+    Ok(play_to_decision(catalog, moment, view)?.update.view)
 }
 
 /// Why a moment's game did not reach the viewer's live decision.
@@ -52,14 +52,23 @@ pub fn trace(
     view: View,
 ) -> Result<(vellum_session::PlayerView, Vec<vellum_session::PlayerView>), Unreached> {
     let reached = play_to_decision(catalog, moment, view)?;
-    Ok((reached.update.view, reached.views))
+    Ok((reached.update.view.clone(), reached.into_views()))
 }
 
 pub(super) struct Reached {
     pub update: GameUpdate,
-    pub views: Vec<PlayerView>,
+    /// The views shown before the final update.
+    pub earlier: Vec<PlayerView>,
     pub sessions: Sessions,
     pub received: std::sync::mpsc::Receiver<Result<(GameUpdate, Phase), String>>,
+}
+
+impl Reached {
+    /// Include the final update exactly once in the sequence the viewer saw.
+    pub(super) fn into_views(mut self) -> Vec<PlayerView> {
+        self.earlier.push(self.update.view);
+        self.earlier
+    }
 }
 
 /// Keep the live session with its final view so a recording can continue through
@@ -79,7 +88,7 @@ pub(super) fn play_to_decision(
         })
         .map_err(Unreached::Failed)?;
     let mut shown = false;
-    let mut views = Vec::new();
+    let mut earlier = Vec::new();
     let mut follow = Follow::default();
     loop {
         let (update, phase) = received
@@ -98,15 +107,12 @@ pub(super) fn play_to_decision(
                 Unreached::Panicked(format!("a script does not play as the page shows it: {e}"))
             })?;
         }
-        if shown {
-            views.push(update.view.clone());
-        }
         match update.view.status {
             // A game won or lost once shown is a moment too: its end.
             Status::Over { .. } if shown && boards::lock(&progress).done() => {
                 return Ok(Reached {
                     update,
-                    views,
+                    earlier,
                     sessions,
                     received,
                 });
@@ -123,11 +129,12 @@ pub(super) fn play_to_decision(
                 }
                 return Ok(Reached {
                     update,
-                    views,
+                    earlier,
                     sessions,
                     received,
                 });
             }
+            _ if shown => earlier.push(update.view),
             _ => {}
         }
     }

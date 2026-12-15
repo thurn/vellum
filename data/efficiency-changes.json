@@ -1,5 +1,10 @@
 [
   {
+    "label": "Moving each shown view into the trace and taking the final view after hashing reduced mean CPU time for a full `vellum_cli specs-check --digests` listing from 293.36 to 278.99 seconds (4.9%) across two pairs of runs with identical output for all 13,390 seat digests.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Ignite schedules four daily client explorations on the fleet so agents can see which checks passed without investigating each inventory by hand.",
     "metric": "bead.agent-minutes",
     "expect": "down"

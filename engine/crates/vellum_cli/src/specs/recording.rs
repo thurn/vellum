@@ -23,10 +23,11 @@ pub fn recording(
     let reached = play_to_decision(catalog, moment, view)?;
     let session = reached.update.session;
     let mut messages: Vec<_> = reached
-        .views
+        .earlier
         .into_iter()
         .map(|view| FixtureMessage::game_update(&GameUpdate { session, view }))
         .collect();
+    messages.push(FixtureMessage::game_update(&reached.update));
     if view == View::Yours
         && let Status::Deciding { decision } = &reached.update.view.status
     {
