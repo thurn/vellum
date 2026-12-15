@@ -331,35 +331,35 @@ way Start shows a spinner with "Updating" in its corner. The handoff keeps
 Start's form and focus, and the new library shows "Updated to v<serial>" there
 for ten seconds.
 
-From interface 2.12, a worker records the trial as `pending`, verifies and
-loads the download, and draws to a private texture to warm the renderer.
-The running client keeps drawing and accepting input. Once Start is safe
-again, the display thread releases the old presentation surface, attaches
-the replacement to the same native window and passes it the latest handoff.
-It switches wake generations and asks for a presentation immediately. A
-worker closes the retired client. If preparation fails, the old client keeps
-the window. Older libraries still start on the display thread.
+From interface 2.12, a worker records the trial as `pending`, verifies and loads
+the download, and draws to a private texture to warm the renderer. The running
+client keeps drawing and accepting input. Once Start is safe again, the display
+thread releases the old presentation surface, attaches the replacement to the
+same native window and passes it the latest handoff. It switches wake
+generations and asks for a presentation immediately. A worker closes the retired
+client. If preparation fails, the old client keeps the window. Older libraries
+still start on the display thread.
 
-The handoff names a function in the old library that the replacement calls
-to stop the old music just before its own music starts. This works whether
-the old client has finished closing or is still running. If no call comes,
-the music fades out ten seconds after close. The trial's ten
-seconds start at the first frame call that put a frame on screen, which the host
-learns by comparing `vellum_client_frames_shown` before and after each frame
-call, and it times the frame by reading its clock after the call. Calls that
-drew nothing or whose present was skipped neither start nor end the trial, but a
-failed status after any call ends it. With a library older than interface 2.5,
-which lacks that function, every frame call counts as drawn. After ten seconds
-of drawing without failure, it makes the trial version `current`, records the
-old version as `previous` if eligible, and clears `pending`. The host keeps
-every library it has used mapped until the process exits. `RELOAD` after GPU
-loss restarts the running library so the game can resume from its saved replay.
+The handoff names a function in the old library that the replacement calls to
+stop the old music just before its own music starts. This works whether the old
+client has finished closing or is still running. If no call comes, the music
+fades out ten seconds after close. The trial's ten seconds start at the first
+frame call that put a frame on screen, which the host learns by comparing
+`vellum_client_frames_shown` before and after each frame call, and it times the
+frame by reading its clock after the call. Calls that drew nothing or whose
+present was skipped neither start nor end the trial, but a failed status after
+any call ends it. With a library older than interface 2.5, which lacks that
+function, every frame call counts as drawn. After ten seconds of drawing without
+failure, it makes the trial version `current`, records the old version as
+`previous` if eligible, and clears `pending`. The host keeps every library it
+has used mapped until the process exits. `RELOAD` after GPU loss restarts the
+running library so the game can resume from its saved replay.
 
 The handoff is a UTF-8 JSON object from `vellum_client_handoff`. The host passes
 the bytes unchanged to `vellum_client_activate` or, for a serial start, in
-`VellumConfig`. It carries screen and
-Start form state, keyboard focus, graphics tier, and the music track and
-position. Readers ignore unknown fields and use defaults for absent fields.
+`VellumConfig`. It carries screen and Start form state, keyboard focus, graphics
+tier, and the music track and position. Readers ignore unknown fields and use
+defaults for absent fields.
 
 If a trial fails to load, start or draw, the host adds the target to `bad`,
 clears `pending` and tries the prior running version, then the recorded
@@ -800,8 +800,8 @@ a higher priority where supported. Asset, audio and frame-log work use separate
 threads so their I/O and decoding stay off the presentation path.
 `vellum_host::threads` maps the scheduling classes to the platform's APIs.
 
-The installed host owns window and input calls on the main thread. Workers
-can call the wake callback, which schedules main-thread work. During a swap,
+The installed host owns window and input calls on the main thread. Workers can
+call the wake callback, which schedules main-thread work. During a swap,
 `vellum_client_close` disables callbacks, stops and joins the library's workers
 and updater, and releases the old client and rendering resources. The host
 ignores wake events tagged with an earlier generation. `vellum_threads_running`
