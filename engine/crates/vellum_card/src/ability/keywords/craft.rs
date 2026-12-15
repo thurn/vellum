@@ -25,7 +25,7 @@ impl CostPart {
     /// The parts of a craft cost after its mana (CR 702.167a): "Exile this permanent, Exile
     /// [materials] from among permanents you control and/or cards in your graveyard". A card
     /// writes `Cost::of(mana, &CostPart::craft(Chosen::materials(filter, measure)))` for
-    /// [`Ability::craft`].
+    /// [`Ability::craft`], as Tithing Blade and Clay-Fired Bricks do.
     pub const fn craft(materials: Chosen) -> [CostPart; 2] {
         [
             CostPart::This(CostAction::Exile),
@@ -38,8 +38,8 @@ impl Ability {
     /// Craft (CR 702.167a), with `cost` its mana and [`CostPart::craft`]'s parts: "[Cost],
     /// Exile this permanent, Exile [materials]: Return this card to the battlefield transformed
     /// under its owner's control. Activate only as a sorcery." Tithing Blade's "Craft with
-    /// creature {4}{B}", Jade Seedstones' "Craft with three creatures {5}{G}{G}" and Altar of
-    /// the Wretched's "Craft with one or more creatures {2}{B}{B}".
+    /// creature {4}{B}", Clay-Fired Bricks's "Craft with artifact {5}{W}{W}" and Altar of the
+    /// Wretched's "Craft with one or more creatures {2}{B}{B}".
     pub const fn craft(cost: Cost) -> Ability {
         Ability {
             of_kind: OfKind::Craft,

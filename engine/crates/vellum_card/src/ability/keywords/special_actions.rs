@@ -140,7 +140,7 @@ pub(crate) static SUSPEND_CAST_EFFECT: Effect = sequence(&[
 
 /// Suspend's upkeep trigger ([CR 702.62a]): "At the beginning of your upkeep, if this card is
 /// suspended, remove a time counter from it". It follows [`Ability::suspend`] in the face's
-/// list, and [`SUSPEND_CAST`] follows it.
+/// list, and [`SUSPEND_CAST`] follows it. Living End and Rift Bolt have both triggers.
 ///
 /// [CR 702.62a]: https://yawgatog.com/resources/magic-rules/#R70262a
 pub const SUSPEND_UPKEEP: Ability = Ability::triggered(&YOUR_UPKEEP)
@@ -152,7 +152,8 @@ pub const SUSPEND_UPKEEP: Ability = Ability::triggered(&YOUR_UPKEEP)
 /// if it's exiled, you may play it without paying its mana cost if able. If you don't, it
 /// remains exiled. If you cast a creature spell this way, it gains haste until you lose control
 /// of the spell or the permanent it becomes." It works only in exile, and whatever removes the
-/// last counter, an upkeep or another effect, makes it trigger. It follows [`SUSPEND_UPKEEP`].
+/// last counter, an upkeep or another effect, makes it trigger. It follows [`SUSPEND_UPKEEP`],
+/// as on Living End and Rift Bolt.
 ///
 /// [CR 702.62a]: https://yawgatog.com/resources/magic-rules/#R70262a
 pub const SUSPEND_CAST: Ability = Ability::triggered(&LAST_TIME_COUNTER)
@@ -162,7 +163,7 @@ pub const SUSPEND_CAST: Ability = Ability::triggered(&LAST_TIME_COUNTER)
 impl Ability {
     /// "Plot [cost]" ([CR 702.170a]): "Any time you have priority during your main phase while
     /// the stack is empty, you may exile this card from your hand and pay [cost]. It becomes a
-    /// plotted card." Highway Robbery, Stingerback Terror, Fblthp, Lostest Mascot.
+    /// plotted card." Slickshot Show-Off, Highway Robbery and Stingerback Terror.
     ///
     /// [CR 702.170a]: https://yawgatog.com/resources/magic-rules/#R702170a
     pub const fn plot(cost: ManaCost) -> Ability {
@@ -173,7 +174,7 @@ impl Ability {
     /// the card with foretell is in a player's hand. Any time a player has priority during their
     /// turn, that player may pay {2} and exile a card with foretell from their hand face down."
     /// The face also lists [`crate::CastingOption::Foretell`], the cost the foretold card is
-    /// cast for. Saw It Coming, Doomskar, Behold the Multitude.
+    /// cast for. Saw It Coming, Doomskar and Behold the Multiverse.
     ///
     /// [CR 702.143a]: https://yawgatog.com/resources/magic-rules/#R702143a
     pub const fn foretell() -> Ability {

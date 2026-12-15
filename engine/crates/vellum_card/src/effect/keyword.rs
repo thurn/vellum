@@ -120,8 +120,8 @@ pub enum KeywordEffect {
     /// on a creature you control." The player chooses one creature they control as the
     /// instruction resolves, which is no target, and puts every counter on it; it need not
     /// survive them. A player who controls no creature puts none. Blight as a cost is
-    /// [`crate::CostPart::blight`]. Bogslither's Embrace's and Wild Unraveling's blight is a
-    /// cost; "When this creature enters, blight 1." (Blighted Blackthorn's kin) says this.
+    /// [`crate::CostPart::blight`]. Dream Seizer and Boggart Mischief use this effect in
+    /// their enters abilities.
     ///
     /// [CR 701.68a]: https://yawgatog.com/resources/magic-rules/#R70168a
     Blight { player: Players, count: Amount },

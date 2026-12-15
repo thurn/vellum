@@ -379,8 +379,8 @@ pub enum TriggerEvent {
     /// sideways to upright, in its controller's untap step or by an effect, never by entering
     /// the battlefield untapped (CR 603.2e). A stun counter removed instead of untapping
     /// replaced the untap, which then never happened. The object is the permanent and the
-    /// player its controller. Hollowsage's and Pain Seer's inspired abilities
-    /// ([`crate::Ability::inspired`]).
+    /// player its controller. Hollowsage's trigger and Pain Seer's inspired ability
+    /// ([`crate::Ability::inspired`]) listen for it.
     BecomesUntapped,
     /// "Whenever [whose] sacrifice [subject]" ([CR 701.21a]): "To sacrifice a permanent, its
     /// controller moves it from the battlefield directly to its owner's graveyard." Such an
@@ -474,7 +474,7 @@ pub enum TriggerEvent {
     /// card ([`Subject::This`], or [`Subject::Another`] for "another card"), the player the
     /// cycler, the object the card as it now is and the amount the X paid in the cycling cost
     /// ([`crate::Amount::X`]). Shark Typhoon's and Decree of Justice's
-    /// ([`crate::Ability::when_cycled`]), Drake Haven's ([`Trigger::cycles`]).
+    /// ([`crate::Ability::when_cycled`]), and Lightning Rift's ([`Trigger::cycles`]).
     ///
     /// [CR 702.29c]: https://yawgatog.com/resources/magic-rules/#R70229c
     Cycles,

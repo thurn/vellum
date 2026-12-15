@@ -49,7 +49,7 @@ pub const fn row_up(low: u8, effect: &'static [Effect]) -> DieResult {
 
 impl Effect {
     /// "Roll a d[sides]." and its results table, rolled by the ability's controller, as
-    /// Arcane Investigator, Delina, Wild Mage and Feywild Trickster say:
+    /// Arcane Investigator, Delina, Wild Mage and Component Pouch say:
     /// `Effect::roll_d(20, &[row(1, 9, &[...]), row(10, 20, &[...])])`.
     pub const fn roll_d(sides: u8, results: &'static [DieResult]) -> Effect {
         Effect::RollDie(crate::Roll {

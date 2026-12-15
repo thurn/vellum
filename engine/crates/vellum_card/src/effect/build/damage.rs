@@ -110,7 +110,7 @@ pub const fn lose_life(player: Players, amount: u8) -> Effect {
 
 /// [`Effect::Fight`]: "[first] fights [second]"
 /// ([CR 701.14a](https://yawgatog.com/resources/magic-rules/#R70114a)): "Each of those creatures
-/// deals damage equal to its power to the other creature."
+/// deals damage equal to its power to the other creature." Prey Upon and Kraul Harpooner use it.
 pub const fn fight(first: Objects, second: Objects) -> Effect {
     Effect::Fight(first, second)
 }

@@ -61,7 +61,8 @@ pub const fn venture(player: Players) -> Effect {
 }
 
 /// [`Effect::RingTempts`]: "the Ring tempts [players]". A card that says it lists the Ring's
-/// emblems among what it creates ([`crate::designations::RING_LEVELS`]).
+/// emblems among what it creates ([`crate::designations::RING_LEVELS`]), as Boromir, Warden of
+/// the Tower and Call of the Ring do.
 pub const fn ring_tempts(players: Players) -> Effect {
     Effect::RingTempts(players)
 }

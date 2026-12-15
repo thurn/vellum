@@ -15,7 +15,8 @@ use crate::trigger::{Subject, Trigger, TriggerEvent};
 pub enum Limit {
     None,
     /// "Activate only once each turn." (CR 602.5b), or of a triggered ability "This ability
-    /// triggers only once each turn." ([`Ability::triggers_once_each_turn`]).
+    /// triggers only once each turn." ([`Ability::triggers_once_each_turn`]), as on Magda,
+    /// the Hoardmaster and Blood Hustler.
     OnceEachTurn,
     /// Boast ([`Ability::boast`]): once each turn, and only if this creature attacked this turn.
     /// Duskwielder and Axgard Braggart have it.

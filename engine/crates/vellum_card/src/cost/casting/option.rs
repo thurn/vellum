@@ -216,8 +216,8 @@ pub enum CastingOption {
     /// spell, you may choose an opponent.'" It costs no mana and nothing else: choosing to pay
     /// it is the promise ([CR 702.174k]): "If a spell's controller declares the intention to
     /// pay a spell's gift cost, that spell's gift was promised." The face lists the second
-    /// ability too, [`Ability::gift_enters`] on a permanent or [`Ability::gift_spell`] on an
-    /// instant or sorcery, whose effect is the gift.
+    /// ability too, [`Ability::gift_enters`] on a permanent or [`crate::Effect::gift_promised`]
+    /// on an instant or sorcery. Scrapshooter and Crumb and Get It have this additional cost.
     ///
     /// [CR 702.174a]: https://yawgatog.com/resources/magic-rules/#R702174a
     /// [CR 702.174k]: https://yawgatog.com/resources/magic-rules/#R702174k

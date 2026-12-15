@@ -53,7 +53,8 @@ impl Ability {
 
     /// The instructions [`Ability::encore`] follows for each opponent: create a copy of the
     /// card, give it haste, make it attack that opponent this turn if able, and have the
-    /// delayed ability at `sacrifice_index` ([`Ability::encore_sacrifice`]) carry it.
+    /// delayed ability at `sacrifice_index` ([`Ability::encore_sacrifice`]) carry it. Trove
+    /// Tracker and Amphin Mutineer follow these instructions.
     pub const fn encore_steps(sacrifice_index: u8) -> [Effect; 4] {
         [
             create_copy(you(), Objects::This),

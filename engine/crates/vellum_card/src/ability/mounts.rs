@@ -106,6 +106,7 @@ impl LayerSpec {
     /// modifications are the ones it gives:
     /// [`Modification::AddTypes`] of creature and [`Modification::SetBasePt`] of fixed
     /// amounts where it has a P/T, then the keywords it adds and the abilities it grants.
+    /// Warmaker Gunship and Galvanizing Sawship become creatures at their thresholds.
     ///
     /// [CR 722.2a]: https://yawgatog.com/resources/magic-rules/#R7222a
     /// [CR 722.2b]: https://yawgatog.com/resources/magic-rules/#R7222b

@@ -68,7 +68,8 @@ pub enum CostPart {
     /// player pays life, the payment is subtracted from their life total".
     Life(u8),
     /// One of these costs, as its payer chooses: "reveal an Elemental card from your hand or
-    /// pay {3}", or to forage
+    /// pay {3}". Wild Unraveling and Bogslither's Embrace let their caster blight or pay
+    /// mana. Forage also uses a choice of costs
     /// ([CR 701.61a](https://yawgatog.com/resources/magic-rules/#R70161a)): "To forage means
     /// 'Exile three cards from your graveyard or sacrifice a Food.'"
     OneOf(&'static [Cost]),
@@ -99,7 +100,7 @@ pub enum CostPart {
     /// ([`Chosen::materials`]), and each one exiled is linked to the object the cost is on, as
     /// that object is (see [CR 702.167c]): "An ability of a permanent may refer to the exiled
     /// cards used to craft it." Tithing Blade's "Craft with creature", Altar of the Wretched's
-    /// "Craft with one or more creatures" and Jade Seedstones' "Craft with three creatures".
+    /// "Craft with one or more creatures" and Clay-Fired Bricks's "Craft with artifact".
     ///
     /// [CR 702.167a]: https://yawgatog.com/resources/magic-rules/#R702167a
     /// [CR 702.167c]: https://yawgatog.com/resources/magic-rules/#R702167c
@@ -156,9 +157,8 @@ pub enum CostAction {
     RemoveCounters(Option<CounterKind>, u8),
     /// "Put N [kind] counters on" it: every counter on the one object chosen, as blight's
     /// ([CR 701.68a](https://yawgatog.com/resources/magic-rules/#R70168a)): "To “blight N”
-    /// means to put N -1/-1 counters on a creature you control." Also "Put a +1/+1 counter on a
-    /// creature you control" as a cost, as Blighted Blackthorn's and Bogslither's Embrace's
-    /// blight and the +1/+1 cost of Ral's Reinforcements.
+    /// means to put N -1/-1 counters on a creature you control." Wild Unraveling and
+    /// Bogslither's Embrace both offer blight as a cost.
     PutCounters(CounterKind, u8),
 }
 
@@ -303,7 +303,7 @@ impl Cost {
 
     /// Saddle N's cost ([CR 702.171a]): "Tap any number of other untapped creatures you
     /// control with total power N or greater", crew's, whose ability says which it is
-    /// ([`crate::Ability::saddle`]).
+    /// ([`crate::Ability::saddle`]). Caustic Bronco and Guardian Sunmare list saddle costs.
     ///
     /// [CR 702.171a]: https://yawgatog.com/resources/magic-rules/#R702171a
     pub const fn saddle(n: u8) -> Cost {

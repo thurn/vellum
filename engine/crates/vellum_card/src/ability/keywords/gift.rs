@@ -66,7 +66,7 @@ impl Effect {
     /// spells, the effect of a gift ability always happens before any other spell abilities of
     /// the card." `gift` is one of `tokens`' `GIFT_A_CARD` and the rest. Into the Flood Maw's
     /// spell ability is `sequence(&[Effect::gift_promised(&GIFT_A_TAPPED_FISH), ...])`, and
-    /// Crumb and Get It also uses it; the face lists [`crate::CastingOption::Gift`].
+    /// Crumb and Get It uses `GIFT_A_FOOD`. Both faces list [`crate::CastingOption::Gift`].
     ///
     /// [CR 702.174b]: https://yawgatog.com/resources/magic-rules/#R702174b
     /// [CR 702.174j]: https://yawgatog.com/resources/magic-rules/#R702174j

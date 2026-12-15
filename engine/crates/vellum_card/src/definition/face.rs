@@ -25,7 +25,7 @@ pub struct Face {
     /// here ([CR 202.1b]): "Some objects have no mana cost. This normally includes all land
     /// cards, any other cards that have no mana symbols where their mana cost would appear,
     /// tokens (unless the effect that creates them specifies otherwise), and nontraditional
-    /// Magic cards."
+    /// Magic cards." Living End and Ancestral Vision have no mana cost.
     ///
     /// [CR 202.1b]: https://yawgatog.com/resources/magic-rules/#R2021b
     pub has_mana_cost: bool,

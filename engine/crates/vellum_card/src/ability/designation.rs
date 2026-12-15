@@ -29,21 +29,24 @@ pub enum Designation {
     Enrage,
     /// The coven ability word (see CR 207.2c), rendered "Coven — [text]". Its abilities ask
     /// whether their controller controls three or more creatures with different powers
-    /// ([`crate::Amount::Distinct`] of [`crate::Quality::Power`]), as Augur of Autumn and Sigardian Evangel do.
+    /// ([`crate::Amount::Distinct`] of [`crate::Quality::Power`]), as Augur of Autumn and
+    /// Dawnhart Wardens do.
     Coven,
     /// The undergrowth ability word (see CR 207.2c), rendered "Undergrowth — [text]". Its
     /// abilities count creature cards in their controller's graveyard, as Rhizome Lurcher and
     /// Kraul Foragers do.
     Undergrowth,
     /// The inspired ability word (see CR 207.2c), rendered "Inspired — [text]", on "whenever
-    /// this creature becomes untapped" ([`Trigger::BECOMES_UNTAPPED`]): Pain Seer, Hollowsage.
+    /// this creature becomes untapped" ([`Trigger::BECOMES_UNTAPPED`]), as on Pain Seer and
+    /// Servant of Tymaret.
     Inspired,
     /// The magecraft ability word (see CR 207.2c), rendered "Magecraft — [text]", on "whenever
     /// you cast or copy an instant or sorcery spell" ([`Trigger::casts_or_copies`]): Witherbloom
     /// Apprentice, Archmage Emeritus.
     Magecraft,
     /// The max speed ability word ([`Ability::max_speed`]), rendered "Max speed — [text]":
-    /// the object has the ability only while its controller's speed is 4 (see CR 702.178a).
+    /// the object has the ability only while its controller's speed is 4 (see CR 702.178a), as on
+    /// Walking Sarcophagus and Gastal Thrillseeker.
     MaxSpeed,
     /// The valiant ability word (see CR 207.2c), rendered "Valiant — [text]", on "whenever
     /// this creature becomes the target of a spell or ability you control for the first time
@@ -185,7 +188,8 @@ impl Ability {
         }
     }
 
-    /// Marks a triggered ability with the inspired ability word (see CR 207.2c).
+    /// Marks a triggered ability with the inspired ability word (see CR 207.2c), as on Pain
+    /// Seer and Servant of Tymaret.
     ///
     /// # Panics
     ///
@@ -230,7 +234,8 @@ impl Ability {
         }
     }
 
-    /// Marks a triggered ability with the magecraft ability word (see CR 207.2c).
+    /// Marks a triggered ability with the magecraft ability word (see CR 207.2c), as on
+    /// Witherbloom Apprentice and Archmage Emeritus.
     ///
     /// # Panics
     ///
@@ -260,7 +265,7 @@ impl Ability {
         }
     }
 
-    /// Marks this as a coven ability (see CR 207.2c).
+    /// Marks this as a coven ability (see CR 207.2c), as on Augur of Autumn and Dawnhart Wardens.
     ///
     /// # Panics
     ///
@@ -288,7 +293,8 @@ impl Ability {
         }
     }
 
-    /// Marks this as an undergrowth ability (see CR 207.2c).
+    /// Marks this as an undergrowth ability (see CR 207.2c), as on Kraul Harpooner and
+    /// Rhizome Lurcher.
     ///
     /// # Panics
     ///

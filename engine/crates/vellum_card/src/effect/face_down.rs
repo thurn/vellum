@@ -24,9 +24,11 @@ pub struct Manifest {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(u8)]
 pub enum FaceDownWay {
-    /// Manifest (see CR 701.40a): a 2/2 with no text, [`crate::FaceIx::DOWN`].
+    /// Manifest (see CR 701.40a): a 2/2 with no text, [`crate::FaceIx::DOWN`], as on
+    /// Whisperwood Elemental and Soul Summons.
     Manifest,
-    /// Cloak (see CR 701.58a): a 2/2 with ward {2}, [`crate::FaceIx::DOWN_WARD`].
+    /// Cloak (see CR 701.58a): a 2/2 with ward {2}, [`crate::FaceIx::DOWN_WARD`], as on
+    /// Ransom Note and Cryptic Coat.
     Cloak,
 }
 
@@ -59,18 +61,19 @@ impl FaceDownWay {
 }
 
 impl Effect {
-    /// "Manifest the top [count] cards of [players]'s library".
+    /// "Manifest the top [count] cards of [players]'s library", as on Whisperwood Elemental
+    /// and Soul Summons.
     pub const fn manifest_top(players: &'static Players, count: u8) -> Effect {
         Effect::face_down_top(players, count, FaceDownWay::Manifest)
     }
 
-    /// "Cloak the top [count] cards of [players]'s library".
+    /// "Cloak the top [count] cards of [players]'s library", as on Ransom Note and Cryptic Coat.
     pub const fn cloak_top(players: &'static Players, count: u8) -> Effect {
         Effect::face_down_top(players, count, FaceDownWay::Cloak)
     }
 
     /// "Manifest [cards]", cards in a zone other than the library, by the ability's
-    /// controller.
+    /// controller, as on Jeskai Infiltrator and Ghastly Conscription.
     pub const fn manifest(cards: Objects) -> Effect {
         Effect::Manifest(Manifest {
             player: Players::You,
@@ -79,7 +82,8 @@ impl Effect {
         })
     }
 
-    /// "Cloak [cards]", cards in a zone other than the library, by the ability's controller.
+    /// "Cloak [cards]", cards in a zone other than the library, by the ability's controller,
+    /// as on Expose the Culprit and Become Anonymous.
     pub const fn cloak(cards: Objects) -> Effect {
         Effect::Manifest(Manifest {
             player: Players::You,

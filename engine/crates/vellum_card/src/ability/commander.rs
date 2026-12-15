@@ -20,12 +20,12 @@ pub enum CommanderKeyword {
     /// [CR 702.124h]: https://yawgatog.com/resources/magic-rules/#R702124h
     Partner,
     /// "Partner—[text]", a partner ability that pairs only with cards that have the same one
-    /// ([CR 702.124i]): the text after the dash, as "Character select" on Abby, Merciless
+    /// ([CR 702.124i]): the text after the dash, as "Survivors" on Abby, Merciless
     /// Soldier and Ellie, Brick Master.
     ///
     /// [CR 702.124i]: https://yawgatog.com/resources/magic-rules/#R702124i
     PartnerVariant(&'static str),
-    /// "Partner with [name]" ([CR 702.124j]), as Amy Pond has with Rory Williams: it
+    /// "Partner with [name]" ([CR 702.124j]), as Amy Pond and Pir, Imaginative Rascal have: it
     /// "represents two abilities". The second is an enters trigger,
     /// [`crate::phrases::partner_with_trigger`], which the face lists right after this one.
     ///
@@ -52,7 +52,8 @@ impl Ability {
     /// are keyword abilities that modify the rules for deck construction in the Commander
     /// variant". The ability works in no zone: Vellum plays games of two players with 60-card
     /// decks and no commanders, where the rules never read it. A face lists it where Oracle
-    /// prints the keyword.
+    /// prints the keyword. Gut, True Soul Zealot and Abdel Adrian, Gorion's Ward have
+    /// choose a Background.
     ///
     /// [CR 702.124a]: https://yawgatog.com/resources/magic-rules/#R702124a
     pub const fn commander_keyword(keyword: CommanderKeyword) -> Ability {

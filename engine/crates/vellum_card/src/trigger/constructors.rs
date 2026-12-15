@@ -47,7 +47,8 @@ impl Trigger {
         Trigger::of(TriggerEvent::CombatDamageBatch, Subject::A(creatures)).whose(whose)
     }
 
-    /// "Whenever [whose] gain life" ([`TriggerEvent::GainsLife`]).
+    /// "Whenever [whose] gain life" ([`TriggerEvent::GainsLife`]), as on Heliod, Sun-Crowned
+    /// and Ajani's Pridemate.
     pub const fn gains_life(whose: Players) -> Trigger {
         Trigger::of(TriggerEvent::GainsLife, Subject::A(Filter::Any)).whose(whose)
     }
@@ -122,13 +123,14 @@ impl Trigger {
     }
 
     /// "Whenever this creature becomes blocked by a [filter] creature", once for each such
-    /// blocker ([`TriggerEvent::BecomesBlocked`]).
+    /// blocker ([`TriggerEvent::BecomesBlocked`]), as on Acolyte of the Inferno and Gloom Sower.
     pub const fn becomes_blocked_by(by: &'static Filter) -> Trigger {
         Trigger::of(TriggerEvent::BecomesBlocked { by: Some(by) }, Subject::This)
     }
 
     /// "Whenever this creature blocks or becomes blocked by a [filter] creature", once for each
-    /// such opposing creature ([`TriggerEvent::BlocksOrBecomesBlocked`]).
+    /// such opposing creature ([`TriggerEvent::BlocksOrBecomesBlocked`]), as on Abomination
+    /// and Ashmouth Hound.
     pub const fn blocks_or_becomes_blocked_by(by: &'static Filter) -> Trigger {
         Trigger::of(
             TriggerEvent::BlocksOrBecomesBlocked { by: Some(by) },
@@ -136,17 +138,20 @@ impl Trigger {
         )
     }
 
-    /// "When the last [kind] counter is removed from this" ([`TriggerEvent::LastCounterRemoved`]).
+    /// "When the last [kind] counter is removed from this" ([`TriggerEvent::LastCounterRemoved`]),
+    /// as in Living End's suspend and Keldon Marauders's vanishing.
     pub const fn last_counter_removed(kind: CounterKind) -> Trigger {
         Trigger::of(TriggerEvent::LastCounterRemoved(kind), Subject::This)
     }
 
-    /// "Whenever [subject] becomes tapped" ([`TriggerEvent::BecomesTapped`]).
+    /// "Whenever [subject] becomes tapped" ([`TriggerEvent::BecomesTapped`]), as on Magda,
+    /// Brazen Outlaw and Fallowsage.
     pub const fn becomes_tapped(subject: Subject) -> Trigger {
         Trigger::of(TriggerEvent::BecomesTapped, subject)
     }
 
-    /// "Whenever [subject] becomes untapped" ([`TriggerEvent::BecomesUntapped`]).
+    /// "Whenever [subject] becomes untapped" ([`TriggerEvent::BecomesUntapped`]), as on Pain
+    /// Seer and Hollowsage.
     pub const fn becomes_untapped(subject: Subject) -> Trigger {
         Trigger::of(TriggerEvent::BecomesUntapped, subject)
     }

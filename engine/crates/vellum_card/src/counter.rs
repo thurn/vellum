@@ -19,7 +19,11 @@ macro_rules! vocabulary {
         /// A kind of counter
         /// ([CR 122.1](https://yawgatog.com/resources/magic-rules/#R1221)): "Counters with
         /// the same name or description are interchangeable." The kinds are the entries of
-        /// [`counter_kinds`], in its order.
+        /// [`counter_kinds`], in its order. For example, Seasoned Cryomancer and Impede
+        /// Momentum use stun counters, and Wingshield Agent and Sanctuary Warden use shield
+        /// counters. Venerated Rotpriest and Caress of Phyrexia give players poison counters.
+        /// Living End and Rift Bolt use time counters, and Invasion of Zendikar and Invasion
+        /// of Gobakhan use defense counters.
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
         #[repr(u8)]
         pub enum CounterKind {

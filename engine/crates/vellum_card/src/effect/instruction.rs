@@ -430,7 +430,8 @@ pub enum Effect {
     /// "Put [count] [kind] counters on [objects]"
     /// ([CR 122.1](https://yawgatog.com/resources/magic-rules/#R1221)): "A counter is a
     /// marker placed on an object or player that modifies its characteristics and/or
-    /// interacts with a rule, ability, or effect."
+    /// interacts with a rule, ability, or effect." Seasoned Cryomancer and Impede Momentum
+    /// put stun counters on creatures.
     AddCounters {
         objects: Objects,
         kind: CounterKind,
@@ -655,7 +656,8 @@ pub enum Effect {
     DiscardCards(Objects),
     /// "[Player] may discard up to [count] cards", of that player's choice (see CR 701.9b).
     DiscardUpTo { player: Players, count: Amount },
-    /// "[Player] gets [count] [kind] counters", including "you get {E}".
+    /// "[Player] gets [count] [kind] counters", including "you get {E}". Venerated Rotpriest
+    /// and Caress of Phyrexia give players poison counters.
     AddPlayerCounters {
         player: Players,
         kind: CounterKind,
@@ -719,9 +721,11 @@ pub enum Effect {
     /// "Roll a d[sides]." and its results table, one ability (see CR 706): [`super::dice`].
     /// Arcane Investigator and Component Pouch have it.
     RollDie(super::Roll),
-    /// "[Player] creates [count] X/X [token] tokens, where X is [size]" ([`super::SizedTokens`]).
+    /// "[Player] creates [count] X/X [token] tokens, where X is [size]" ([`super::SizedTokens`]),
+    /// as on Shark Typhoon and Quartzwood Crasher.
     CreateSizedTokens(&'static super::SizedTokens),
     /// "Manifest" or "cloak" cards ([`super::face_down::Manifest`]; see CR 701.40, CR 701.58).
+    /// Whisperwood Elemental manifests a card and Cryptic Coat cloaks one.
     Manifest(super::face_down::Manifest),
     /// Firebending's mana, kept until end of combat (see CR 702.189a): Zuko, Exiled Prince
     /// and Firebending Student.

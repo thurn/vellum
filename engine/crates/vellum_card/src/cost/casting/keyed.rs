@@ -300,7 +300,7 @@ impl CastingOption {
     /// "Emerge [cost]" or "Emerge from [quality] [cost]", whose `parts` is the one sacrifice,
     /// of a creature or, for "Emerge from [quality]"
     /// ([CR 702.119b](https://yawgatog.com/resources/magic-rules/#R702119b)), of a permanent of
-    /// that quality.
+    /// that quality. Elder Deep-Fiend and Crabomination sacrifice a creature.
     pub const fn emerge(cost: ManaCost, parts: &'static [CostPart]) -> CastingOption {
         CastingOption::Reduced {
             keyword: ReducingKeyword::Emerge,

@@ -66,7 +66,8 @@ impl Ability {
     }
 
     /// Cycling with a complete activation cost (CR 702.29a). Include
-    /// [`CostPart::DISCARD`] as its final part after any other payments.
+    /// [`CostPart::DISCARD`] as its final part after any other payments. Street Wraith pays
+    /// life and Edge of Autumn sacrifices a land.
     pub const fn cycling_cost(cost: Cost) -> Ability {
         assert!(
             matches!(cost.parts().last(), Some(&CostPart::DISCARD)),
@@ -98,7 +99,8 @@ impl Ability {
     }
 
     /// “[Type]cycling [cost]” ([CR 702.29e]): pay the cost and discard this card to search
-    /// for a card of the type named by [`crate::effect::build::typecycling_search`].
+    /// for a card of the type named by [`crate::effect::build::typecycling_search`], as in
+    /// Generous Ent's forestcycling and Ash Barrens's basic landcycling.
     ///
     /// [CR 702.29e]: https://yawgatog.com/resources/magic-rules/#R70229e
     pub const fn typecycling(mana: ManaCost, search: &'static TypecyclingSearch) -> Ability {
