@@ -856,7 +856,7 @@ public final class VellumForgeHarness {
             }
             boolean mine = head != null && isPriorityStep(head, player);
             boolean stop;
-            if (stopped || (mine && op(head).equals("answer"))) {
+            if (stopped || (mine && op(head).equals("answer")) || (mine && paysForItself(head))) {
                 stop = true;
             } else if (head != null && op(head).equals("resolve")) {
                 stop = active || hasChoice(player);
@@ -955,6 +955,27 @@ public final class VellumForgeHarness {
                 }
                 default -> throw new StepFailed("unknown step " + step);
             };
+        }
+
+        /**
+         * Whether the step activates an ability whose cost the source pays by tapping itself for
+         * mana, such as Mutavault's {1} paid with Mutavault. CR 605.3a: "a player may activate
+         * an activated mana ability whenever they have priority" and CR 602.2b allows paying
+         * with any mana the player can produce, which includes the source's own. Forge's
+         * `ComputerUtilCost.canPayCost` does not count the source's own mana, so `hasChoice` is
+         * false where Vellum offered the activation, and the harness would pass.
+         */
+        boolean paysForItself(JsonObject step) {
+            if (!op(step).equals("activate") || !step.has("taps") || !step.has("card")) {
+                return false;
+            }
+            String name = step.get("card").getAsString();
+            for (var tap : step.getAsJsonArray("taps")) {
+                if (tap.isJsonPrimitive() && tap.getAsString().equals(name)) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         boolean isPriorityStep(JsonObject step, Player player) {

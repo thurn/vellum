@@ -52,6 +52,18 @@ pub mod scenarios {
                 ME.creature(VAULT, false),
                 ME.controls(VAULT, 1),
             ]),
+        // Two activations stack two animations. With one Forest to pay, the second is paid by
+        // Mutavault tapping itself for {C}, which CR 605.3a allows, and both resolve in turn.
+        Scenario::new("Mutavault activated twice pays for the second with itself")
+            .battlefield(P0, &[VAULT, Card::Forest])
+            .actions(&[
+                ME.activates(VAULT, 1),
+                ME.activates(VAULT, 1),
+                Resolve,
+                Resolve,
+                ME.creature(VAULT, true),
+                ME.pt(VAULT, 2, 2),
+            ]),
         // Mutavault has every creature type, so Lord of Atlantis's "other Merfolk" includes it:
         // it is a 3/3 and has islandwalk, so the opponent's Island leaves the flier unable to
         // block it.
