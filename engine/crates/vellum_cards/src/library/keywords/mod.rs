@@ -23,6 +23,7 @@ pub mod evasion;
 pub mod evolve;
 pub mod exalted;
 pub mod exert;
+pub mod extra_costs;
 pub mod fabricate;
 pub mod firebending;
 pub mod flanking;
@@ -157,6 +158,46 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         split_second::SCENARIOS,
     ),
     ("keywords::exert", names::GLORYBRINGER, exert::SCENARIOS),
+    (
+        "keywords::extra_costs",
+        names::THROUGH_THE_BREACH,
+        extra_costs::SPLICE,
+    ),
+    (
+        "keywords::extra_costs",
+        names::THREE_STEPS_AHEAD,
+        extra_costs::SPREE,
+    ),
+    (
+        "keywords::extra_costs",
+        names::BESEECH_THE_MIRROR,
+        extra_costs::BARGAIN,
+    ),
+    (
+        "keywords::extra_costs",
+        names::CRABOMINATION,
+        extra_costs::EMERGE,
+    ),
+    (
+        "keywords::extra_costs",
+        names::CAPSIZE,
+        extra_costs::BUYBACK,
+    ),
+    (
+        "keywords::extra_costs",
+        names::TOOTH_AND_NAIL,
+        extra_costs::ENTWINE,
+    ),
+    (
+        "keywords::extra_costs",
+        names::EVERFLOWING_CHALICE,
+        extra_costs::MULTIKICKER,
+    ),
+    (
+        "keywords::extra_costs",
+        names::A_LITTLE_CHAT,
+        extra_costs::CASUALTY,
+    ),
     (
         "keywords::hideaway",
         hideaway::SHELLDOCK,
