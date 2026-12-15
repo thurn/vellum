@@ -497,6 +497,15 @@
       "covered": "Trigger::casts"
     }
   ],
+  "Alaborn Veteran": [
+    {
+      "published_at": "2013-09-20",
+      "hash": "3e6758acc5a9",
+      "scenario": [
+        "The first declaration of attackers ends the Veteran's window"
+      ]
+    }
+  ],
   "Alley Strangler": [],
   "Allosaurus Shepherd": [
     {
@@ -6834,6 +6843,16 @@
       "scenario": [
         "Hero of Bladehold: battle cry resolving first leaves the Soldiers 1/1",
         "Hero of Bladehold: the tokens arriving first each get battle cry's +1/+0"
+      ]
+    }
+  ],
+  "Hewed Stone Retainers": [
+    {
+      "published_at": "2014-11-24",
+      "hash": "551a239dd47d",
+      "scenario": [
+        "Bloodbraid Elf is still on the stack when cascade casts the Retainers",
+        "Your countered spell still lets you cast the Retainers"
       ]
     }
   ],
