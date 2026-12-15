@@ -8488,6 +8488,43 @@
       "covered": "Effect::Unless"
     }
   ],
+  "Manabarbs": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "f11db3f53eb4",
+      "scenario": [
+        "Manabarbs triggers separately for both lands tapped to cast Counterspell"
+      ]
+    },
+    {
+      "published_at": "2009-10-01",
+      "hash": "01e7ea81cf95",
+      "scenario": [
+        "Manabarbs triggers separately for both lands tapped to cast Counterspell"
+      ]
+    },
+    {
+      "published_at": "2009-10-01",
+      "hash": "78ea9958f218",
+      "scenario": [
+        "Manabarbs triggers separately for both lands tapped to cast Counterspell"
+      ]
+    },
+    {
+      "published_at": "2009-10-01",
+      "hash": "21bbb5395604",
+      "scenario": [
+        "Mana from a Mountain pays for a lethal spell before Manabarbs resolves"
+      ]
+    },
+    {
+      "published_at": "2009-10-01",
+      "hash": "fc00c2586036",
+      "scenario": [
+        "Mana from a Mountain pays for a lethal spell before Manabarbs resolves"
+      ]
+    }
+  ],
   "Manamorphose": [
     {
       "published_at": "2020-08-07",
@@ -12742,6 +12779,20 @@
       ]
     }
   ],
+  "Sunbond": [
+    {
+      "published_at": "2014-02-01",
+      "hash": "b7afaaa7421c",
+      "scenario": [
+        "Sunbond triggers when combat leaves you with less life"
+      ]
+    },
+    {
+      "published_at": "2014-02-01",
+      "hash": "02d69516b72a",
+      "untestable": "Vellum supports two-player games and has no Two-Headed Giant mode or teammates."
+    }
+  ],
   "Sundial of the Infinite": [
     {
       "published_at": "2011-09-22",
@@ -14565,6 +14616,7 @@
       "untestable": "No card with {X} in its mana cost is in a scenario Urza can exile; the X decision is the one every free cast makes."
     }
   ],
+  "Utopia Sprawl": [],
   "Valakut Awakening // Valakut Stoneforge": [
     {
       "published_at": "2020-09-25",

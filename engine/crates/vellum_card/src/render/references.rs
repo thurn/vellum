@@ -459,7 +459,19 @@ impl Ctx {
             return format!("that {noun}");
         }
         match self.attached {
-            Attached::Aura { noun, .. } => format!("enchanted {noun}"),
+            Attached::Aura { noun, .. } => {
+                if let Some(crate::Filter::SubtypeWord(word)) = self
+                    .face
+                    .and_then(crate::Face::enchant_spec)
+                    .map(|spec| spec.filter)
+                {
+                    let subtype = word.read(&self.words);
+                    if crate::BasicLandTypes::of_subtype(subtype).is_some() {
+                        return format!("enchanted {}", subtype.name());
+                    }
+                }
+                format!("enchanted {noun}")
+            }
             Attached::Equipment => "equipped creature".to_owned(),
             Attached::Neither => "the permanent it's attached to".to_owned(),
         }
