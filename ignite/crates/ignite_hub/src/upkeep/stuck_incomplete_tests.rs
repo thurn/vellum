@@ -625,3 +625,165 @@ fn a_clear_seen_after_the_settling_wait_still_keeps_workers_off_until_it_closes(
     let back = ticket(&conn, &filed.ticket);
     assert_eq!((back.status, back.defer_until), (Status::Open, None));
 }
+
+fn register_host(conn: &Connection, id: &str, name: &str, os: Os, clock: &FakeClock) -> MachineId {
+    let machine = MachineId::new(id).unwrap();
+    hub::fleet::register(
+        conn,
+        &MachineRegister {
+            machine: machine.clone(),
+            name: name.to_owned(),
+            os,
+            cores: 16,
+            memory_mb: 32768,
+            families: Vec::new(),
+            version: "abc1234".to_owned(),
+        },
+        clock.now(),
+    )
+    .unwrap();
+    machine
+}
+
+fn auto_clear_at(
+    conn: &mut Connection,
+    clock: &FakeClock,
+    machine: &MachineId,
+    commit: &str,
+    ticket_id: &str,
+) {
+    clock.advance(60.0);
+    tips::seen(conn, commit, clock.now()).unwrap();
+    tips::verified(
+        conn,
+        &TipVerified {
+            commit: Commit::new(commit).unwrap(),
+            machine: machine.clone(),
+            state: TipState::Verified,
+            regression_passes: None,
+            regression_absences: None,
+            regression_listed: None,
+            failed_descendant: None,
+            failure: None,
+        },
+        clock.now(),
+    )
+    .unwrap();
+    let closed = passes(conn, clock, HOLD_SECONDS + 600.0);
+    assert!(closed.contains(&ticket_id.to_owned()), "{closed:?}");
+    assert_eq!(ticket(conn, ticket_id).status, Status::Closed);
+}
+
+#[test]
+fn auto_cleared_legacy_pinned_build_failure_reopens_without_obsolete_pins() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let multivac = register_host(&conn, "m-11111111", "multivac", Os::Macos, &clock);
+    let cygnus = register_host(&conn, "m-22222222", "cygnus", Os::Linux, &clock);
+    let multivac_author = Author {
+        actor: "ignite-daemon",
+        machine: multivac.as_str(),
+    };
+    let cygnus_author = Author {
+        actor: "ignite-daemon",
+        machine: cygnus.as_str(),
+    };
+
+    let mut build = report(
+        "rust:build",
+        IncompleteReason::BuildFailed,
+        "error: failed to compile rust-tests",
+    );
+    build.machine = multivac.clone();
+    build.host = "multivac".to_owned();
+    build.product = Some("rust-tests".to_owned());
+    build.holds_tip = true;
+    build.commit = Commit::new("11111111a").unwrap();
+
+    let first = incomplete(&mut conn, multivac_author, &build, clock.now()).unwrap();
+    assert_eq!(first.change, Change::Created);
+
+    // Simulate a legacy build ticket filed before portable pinning, carrying automatic host and
+    // OS restrictions alongside an unrelated label.
+    let mut legacy_labels = ticket(&conn, &first.ticket).labels;
+    legacy_labels.push("machine:multivac".to_owned());
+    legacy_labels.push("custom-label".to_owned());
+    conn.execute(
+        "UPDATE tickets SET labels = ?2, needs_os = 'macos' WHERE id = ?1",
+        rusqlite::params![first.ticket, serde_json::to_string(&legacy_labels).unwrap()],
+    )
+    .unwrap();
+
+    auto_clear_at(&mut conn, &clock, &multivac, "22222222b", &first.ticket);
+
+    // The same build failure returns on a different host.
+    clock.advance(60.0);
+    let mut returned = build;
+    returned.machine = cygnus.clone();
+    returned.host = "cygnus".to_owned();
+    returned.commit = Commit::new("33333333c").unwrap();
+    let back = incomplete(&mut conn, cygnus_author, &returned, clock.now()).unwrap();
+    assert_eq!(
+        (back.ticket.as_str(), back.change),
+        (first.ticket.as_str(), Change::Reopened)
+    );
+
+    let reopened = ticket(&conn, &first.ticket);
+    assert_eq!(reopened.status, Status::Open);
+    assert!(
+        reopened.labels.iter().all(|l| !l.starts_with("machine:")),
+        "{:?}",
+        reopened.labels
+    );
+    assert_eq!(reopened.needs_os, None);
+    for expected in ["incomplete", "check:rust", "hub", "custom-label"] {
+        assert!(
+            reopened.labels.contains(&expected.to_owned()),
+            "missing {expected} in {:?}",
+            reopened.labels
+        );
+    }
+    assert_eq!(
+        reopened.defer_until,
+        Some(clock.now().plus_seconds(SETTLE_SECONDS))
+    );
+
+    // Host-specific control: an auto-cleared CannotRun fault keeps its machine and OS pins.
+    let mut cannot = report(
+        "client-interface:hand-spec",
+        IncompleteReason::CannotRun,
+        "no display on this machine",
+    );
+    cannot.machine = multivac.clone();
+    cannot.host = "multivac".to_owned();
+    cannot.platform = Some(Os::Macos);
+    cannot.holds_tip = true;
+    cannot.commit = Commit::new("44444444d").unwrap();
+    let host_first = incomplete(&mut conn, multivac_author, &cannot, clock.now()).unwrap();
+    assert_eq!(host_first.change, Change::Created);
+
+    auto_clear_at(
+        &mut conn,
+        &clock,
+        &multivac,
+        "55555555e",
+        &host_first.ticket,
+    );
+
+    clock.advance(60.0);
+    cannot.commit = Commit::new("66666666f").unwrap();
+    let host_back = incomplete(&mut conn, multivac_author, &cannot, clock.now()).unwrap();
+    assert_eq!(
+        (host_back.ticket.as_str(), host_back.change),
+        (host_first.ticket.as_str(), Change::Reopened)
+    );
+    let host_reopened = ticket(&conn, &host_first.ticket);
+    assert!(
+        host_reopened
+            .labels
+            .contains(&"machine:multivac".to_owned()),
+        "{:?}",
+        host_reopened.labels
+    );
+    assert_eq!(host_reopened.needs_os, Some(Os::Macos));
+}

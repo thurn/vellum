@@ -1,19 +1,21 @@
 //! Loading the tickets a report may match: every ticket with its signature, or the open
 //! exploration tickets, and reopening a matching ticket for a returning fault.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rusqlite::{Connection, params};
 use serde_json::Value;
 
+use ignite_core::pins::{from_labels, machine_label};
 use ignite_core::protocol::tickets::{Operation, Status, TicketFields};
 use ignite_core::time::Timestamp;
+use ignite_store::hub::tickets;
 use ignite_store::{Result, StoreError};
 
 use super::{
-    AUTO_CLOSED_KEY, Author, CLEARED_SINCE_KEY, Filing, PENDING_EXPLORATION_LIMIT, RETURNS_KEY,
-    SIGHTINGS_KEY, SIGNATURE_KEY, STATUS_BEFORE_KEY, new_blocked_tips, new_wait_scope,
-    sighting_meta, strings,
+    AUTO_CLOSED_KEY, Author, CLEARED_SINCE_KEY, FILERS_KEY, Filing, PENDING_EXPLORATION_LIMIT,
+    RETURNS_KEY, SIGHTINGS_KEY, SIGNATURE_KEY, STATUS_BEFORE_KEY, UPKEEP, new_blocked_tips,
+    new_wait_scope, sighting_meta, strings,
 };
 use crate::upkeep::clearing_kinds::{BUILD_FAILED_CATEGORY, settle_until};
 
@@ -26,6 +28,7 @@ pub(in crate::upkeep) struct Match {
     pub(super) pending: bool,
     /// Neither claimed (`in_progress`) nor closed: `pending_approval` or `open`.
     pub(super) unclaimed: bool,
+    pub(super) created_by: String,
     pub(super) labels: Vec<String>,
     pub(super) sightings: Vec<String>,
     pub(super) metadata: BTreeMap<String, Value>,
@@ -129,7 +132,7 @@ pub(super) fn unclaimed_exploration<'a>(
 
 pub(super) fn load_matches(conn: &Connection, condition: &str, value: &str) -> Result<Vec<Match>> {
     let mut select = conn.prepare_cached(&format!(
-        "SELECT id, status, labels, metadata, closed_at FROM tickets
+        "SELECT id, status, labels, metadata, closed_at, created_by FROM tickets
          WHERE {condition}
          ORDER BY created_at DESC, id DESC"
     ))?;
@@ -141,12 +144,13 @@ pub(super) fn load_matches(conn: &Connection, condition: &str, value: &str) -> R
                 row.get::<_, String>(2)?,
                 row.get::<_, Option<String>>(3)?,
                 row.get::<_, Option<String>>(4)?,
+                row.get::<_, String>(5)?,
             ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     rows.into_iter()
-        .map(|(id, status, labels, metadata, closed_at)| {
-            parse_match(id, &status, &labels, metadata, closed_at)
+        .map(|(id, status, labels, metadata, closed_at, created_by)| {
+            parse_match(id, &status, &labels, metadata, closed_at, created_by)
         })
         .collect()
 }
@@ -157,7 +161,7 @@ pub(in crate::upkeep) fn open_with_label(
     label: &str,
 ) -> Result<Vec<(Match, String, String)>> {
     let mut select = conn.prepare_cached(
-        "SELECT id, status, labels, metadata, closed_at, title, body FROM tickets
+        "SELECT id, status, labels, metadata, closed_at, created_by, title, body FROM tickets
          WHERE status != 'closed'
            AND EXISTS (SELECT 1 FROM json_each(labels) WHERE value = ?1)
          ORDER BY created_at ASC, id ASC",
@@ -170,19 +174,22 @@ pub(in crate::upkeep) fn open_with_label(
                 row.get::<_, String>(2)?,
                 row.get::<_, Option<String>>(3)?,
                 row.get::<_, Option<String>>(4)?,
-                row.get::<_, Option<String>>(5)?,
+                row.get::<_, String>(5)?,
                 row.get::<_, Option<String>>(6)?,
+                row.get::<_, Option<String>>(7)?,
             ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     rows.into_iter()
-        .map(|(id, status, labels, metadata, closed_at, title, body)| {
-            Ok((
-                parse_match(id, &status, &labels, metadata, closed_at)?,
-                title.unwrap_or_default(),
-                body.unwrap_or_default(),
-            ))
-        })
+        .map(
+            |(id, status, labels, metadata, closed_at, created_by, title, body)| {
+                Ok((
+                    parse_match(id, &status, &labels, metadata, closed_at, created_by)?,
+                    title.unwrap_or_default(),
+                    body.unwrap_or_default(),
+                ))
+            },
+        )
         .collect()
 }
 
@@ -192,6 +199,7 @@ fn parse_match(
     labels: &str,
     metadata: Option<String>,
     closed_at: Option<String>,
+    created_by: String,
 ) -> Result<Match> {
     let labels = serde_json::from_str(labels)
         .map_err(|error| StoreError::Invalid(format!("labels of {id}: {error}")))?;
@@ -213,6 +221,7 @@ fn parse_match(
         closed_at,
         pending: status == "pending_approval",
         unclaimed: matches!(status, "pending_approval" | "open"),
+        created_by,
         id,
         labels,
         sightings: strings(&metadata, SIGHTINGS_KEY),
@@ -222,13 +231,17 @@ fn parse_match(
 
 /// Reopens a recently closed ticket with the new sighting as a comment. A ticket that upkeep
 /// closed when its fault cleared goes back to the status it had. Any other ticket reopens
-/// `open` for a released report and `pending_approval` for one that is not.
+/// `open` for a released report and `pending_approval` for one that is not. Automatic machine
+/// and OS restrictions are reconciled with the returning filing unless a non-automatic actor
+/// changed them in the ticket's history.
 pub(super) fn reopen(
+    conn: &Connection,
     ticket: &Match,
     filing: &Filing,
     author: Author,
+    origin: Option<&str>,
     now: Timestamp,
-) -> Vec<Operation> {
+) -> Result<Vec<Operation>> {
     let body = filing.fields.body.clone().unwrap_or_default();
     let why = if ticket.metadata.contains_key(AUTO_CLOSED_KEY) {
         "The fault came back after Ignite closed this ticket as cleared, so Ignite reopened it."
@@ -259,7 +272,14 @@ pub(super) fn reopen(
     }
     .filter(|status| *status != Status::Open)
     .filter(|status| !(filing.released && *status == Status::PendingApproval));
-    vec![
+    let (manual_machine, manual_os) = manual_routing(conn, ticket, author)?;
+    let (mut add_labels, remove_labels) =
+        reconcile_machine_labels(ticket, filing, origin, manual_machine);
+    if let Some(fleet_need) = ticket.new_fleet_need(filing) {
+        add_labels.push(fleet_need);
+    }
+    let needs_os = (!manual_os).then_some(filing.fields.needs_os).flatten();
+    Ok(vec![
         Operation::Reopen {
             id: ticket.id.clone(),
         },
@@ -270,10 +290,11 @@ pub(super) fn reopen(
                 defer_until,
                 title: filing.fields.title.clone(),
                 body: filing.fields.body.clone(),
+                needs_os,
                 ..TicketFields::default()
             }),
-            add_labels: ticket.new_fleet_need(filing).into_iter().collect(),
-            remove_labels: Vec::new(),
+            add_labels,
+            remove_labels,
             set_meta: meta,
             unset_meta: vec![
                 AUTO_CLOSED_KEY.to_owned(),
@@ -285,5 +306,104 @@ pub(super) fn reopen(
             id: ticket.id.clone(),
             text: format!("{why}\n\n{body}"),
         },
-    ]
+    ])
+}
+
+/// Whether anyone other than the ticket's automatic filers and upkeep changed its machine pin
+/// labels or its `needs_os` requirement.
+fn manual_routing(conn: &Connection, ticket: &Match, author: Author) -> Result<(bool, bool)> {
+    let mut automatic: BTreeSet<String> =
+        strings(&ticket.metadata, FILERS_KEY).into_iter().collect();
+    if automatic.is_empty() {
+        automatic.insert(ticket.created_by.clone());
+    }
+    automatic.insert(UPKEEP.actor.to_owned());
+    automatic.insert(author.actor.to_owned());
+    let mut manual_machine = false;
+    let mut manual_os = false;
+    for row in tickets::history(conn, &ticket.id)? {
+        if automatic.contains(&row.actor) {
+            continue;
+        }
+        let Some(fields) = row.change.as_object() else {
+            continue;
+        };
+        if fields.get("needs_os").is_some() {
+            manual_os = true;
+        }
+        if let Some(pair) = fields.get("labels").and_then(Value::as_array)
+            && pair.len() == 2
+            && machine_labels(&pair[0]) != machine_labels(&pair[1])
+        {
+            manual_machine = true;
+        }
+    }
+    Ok((manual_machine, manual_os))
+}
+
+/// Machine pin labels to add and remove so a reopened ticket matches the returning filing's
+/// host restriction, without overriding a manual routing decision or touching unrelated labels.
+fn reconcile_machine_labels(
+    ticket: &Match,
+    filing: &Filing,
+    origin: Option<&str>,
+    manual_machine: bool,
+) -> (Vec<String>, Vec<String>) {
+    if manual_machine {
+        return (Vec::new(), Vec::new());
+    }
+    let explicit = filing
+        .fields
+        .labels
+        .as_deref()
+        .and_then(|labels| from_labels(labels).machine)
+        .map(|host| machine_label(&host));
+    let desired = explicit.or_else(|| {
+        origin
+            .filter(|_| !filing.person && !filing.any_machine)
+            .map(str::to_owned)
+    });
+    match desired {
+        Some(pin) => {
+            let remove = ticket
+                .labels
+                .iter()
+                .filter(|label| is_machine_label(label) && !label.eq_ignore_ascii_case(&pin))
+                .cloned()
+                .collect();
+            let add = (!ticket
+                .labels
+                .iter()
+                .any(|label| label.eq_ignore_ascii_case(&pin)))
+            .then_some(pin)
+            .into_iter()
+            .collect();
+            (add, remove)
+        }
+        None if filing.any_machine => {
+            let remove = ticket
+                .labels
+                .iter()
+                .filter(|label| is_machine_label(label))
+                .cloned()
+                .collect();
+            (Vec::new(), remove)
+        }
+        None => (Vec::new(), Vec::new()),
+    }
+}
+
+fn machine_labels(value: &Value) -> BTreeSet<String> {
+    value
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .filter(|label| is_machine_label(label))
+        .map(str::to_ascii_lowercase)
+        .collect()
+}
+
+fn is_machine_label(label: &str) -> bool {
+    label.starts_with("machine:")
 }

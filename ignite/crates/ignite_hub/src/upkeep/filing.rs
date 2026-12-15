@@ -426,7 +426,7 @@ pub(super) fn file_with(
             ),
             None => match matches.first().filter(|m| m.closed) {
                 Some(newest) if closed_within(newest, now) => (
-                    matches::reopen(newest, filing, author, now),
+                    matches::reopen(conn, newest, filing, author, origin.as_deref(), now)?,
                     Change::Reopened,
                 ),
                 previous => (

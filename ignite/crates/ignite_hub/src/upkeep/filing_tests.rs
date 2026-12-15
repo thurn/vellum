@@ -1,16 +1,22 @@
 //! A report of a sighting that a ticket with its signature already holds files nothing, even
 //! after a worker closed that ticket; new evidence reopens a recently closed ticket.
 
+use std::collections::BTreeMap;
+
 use rusqlite::Connection;
 
+use ignite_core::config::Os;
+use ignite_core::ids::MachineId;
+use ignite_core::protocol::hub::MachineRegister;
 use ignite_core::protocol::tickets::{Operation, Status, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Clock;
-use ignite_store::hub::{self, tickets};
+use ignite_store::hub::{self, fleet, tickets};
 
+use super::super::clearing_kinds::BUILD_FAILED_CATEGORY;
 use super::super::signature::Signature;
 use super::super::tests::{apply, comment_count, start, ticket};
-use super::{Change, Filed, Filing, REOPEN_SECONDS, UPKEEP, file};
+use super::{Author, Change, Filed, Filing, REOPEN_SECONDS, UPKEEP, file};
 
 fn report(evidence: &str) -> Filing {
     Filing {
@@ -129,4 +135,204 @@ fn the_signature_lookup_uses_an_index() {
         plan.iter().any(|step| step.contains("tickets_signature")),
         "{plan:?}"
     );
+}
+
+fn register_host(conn: &Connection, id: &str, name: &str, os: Os, now: Timestamp) -> MachineId {
+    let machine = MachineId::new(id).unwrap();
+    fleet::register(
+        conn,
+        &MachineRegister {
+            machine: machine.clone(),
+            name: name.to_owned(),
+            os,
+            cores: 16,
+            memory_mb: 32768,
+            families: Vec::new(),
+            version: "abc1234".to_owned(),
+        },
+        now,
+    )
+    .unwrap();
+    machine
+}
+
+#[test]
+fn reopening_refreshes_obsolete_automatic_pins_and_keeps_unrelated_labels() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let multivac = register_host(&conn, "m-11111111", "multivac", Os::Macos, clock.now());
+    let cygnus = register_host(&conn, "m-22222222", "cygnus", Os::Linux, clock.now());
+    let multivac_author = Author {
+        actor: "ignite-daemon",
+        machine: multivac.as_str(),
+    };
+    let cygnus_author = Author {
+        actor: "ignite-daemon",
+        machine: cygnus.as_str(),
+    };
+
+    let mut legacy = Filing {
+        signature: Signature::of_subject("rust-tests", BUILD_FAILED_CATEGORY),
+        evidence: "commit-1@m-11111111".to_owned(),
+        fields: TicketFields {
+            title: Some("Build fails: rust-tests".to_owned()),
+            body: Some("Legacy build failure on multivac.".to_owned()),
+            ticket_type: Some(TicketType::Bug),
+            labels: Some(vec![
+                "incomplete".to_owned(),
+                "check:rust".to_owned(),
+                "machine:multivac".to_owned(),
+            ]),
+            needs_os: Some(Some(Os::Macos)),
+            ..TicketFields::default()
+        },
+        deps: Vec::new(),
+        released: true,
+        person: false,
+        any_machine: false,
+    };
+    let first = file(&mut conn, multivac_author, &legacy, clock.now()).unwrap();
+    assert_eq!(first.change, Change::Created);
+
+    // An unrelated manual label change does not lock automatic machine or OS restrictions.
+    apply(
+        &mut conn,
+        vec![Operation::Update {
+            id: first.ticket.clone(),
+            set: None,
+            add_labels: vec!["triage-note".to_owned()],
+            remove_labels: Vec::new(),
+            set_meta: BTreeMap::new(),
+            unset_meta: Vec::new(),
+        }],
+        clock.now(),
+    );
+    worker_closes(&mut conn, &first.ticket, clock.now());
+
+    clock.advance(3_600.0);
+    legacy.evidence = "commit-2@m-22222222".to_owned();
+    legacy.fields.body = Some("Build failure returned on cygnus.".to_owned());
+    legacy.fields.labels = Some(vec!["incomplete".to_owned(), "check:rust".to_owned()]);
+    legacy.fields.needs_os = Some(None);
+    legacy.any_machine = true;
+    let back = file(&mut conn, cygnus_author, &legacy, clock.now()).unwrap();
+    assert_eq!(
+        back,
+        Filed {
+            ticket: first.ticket.clone(),
+            change: Change::Reopened,
+        }
+    );
+
+    let reopened = ticket(&conn, &first.ticket);
+    assert!(
+        reopened.labels.iter().all(|l| !l.starts_with("machine:")),
+        "{:?}",
+        reopened.labels
+    );
+    assert_eq!(reopened.needs_os, None);
+    for expected in ["incomplete", "check:rust", "hub", "triage-note"] {
+        assert!(
+            reopened.labels.contains(&expected.to_owned()),
+            "missing {expected} in {:?}",
+            reopened.labels
+        );
+    }
+}
+
+#[test]
+fn reopening_preserves_manual_routing_decisions_and_host_specific_pins() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let multivac = register_host(&conn, "m-11111111", "multivac", Os::Macos, clock.now());
+    let cygnus = register_host(&conn, "m-22222222", "cygnus", Os::Linux, clock.now());
+    let multivac_author = Author {
+        actor: "ignite-daemon",
+        machine: multivac.as_str(),
+    };
+    let cygnus_author = Author {
+        actor: "ignite-daemon",
+        machine: cygnus.as_str(),
+    };
+
+    // Manual machine and OS routing decisions survive when a portable fault reopens.
+    let mut portable = Filing {
+        signature: Signature::of_subject("rust-tests", BUILD_FAILED_CATEGORY),
+        evidence: "commit-1@m-11111111".to_owned(),
+        fields: TicketFields {
+            title: Some("Build fails: rust-tests".to_owned()),
+            body: Some("Initial build failure.".to_owned()),
+            ticket_type: Some(TicketType::Bug),
+            labels: Some(vec!["incomplete".to_owned()]),
+            needs_os: Some(None),
+            ..TicketFields::default()
+        },
+        deps: Vec::new(),
+        released: true,
+        person: false,
+        any_machine: true,
+    };
+    let first = file(&mut conn, multivac_author, &portable, clock.now()).unwrap();
+    apply(
+        &mut conn,
+        vec![Operation::Update {
+            id: first.ticket.clone(),
+            set: Some(TicketFields {
+                needs_os: Some(Some(Os::Linux)),
+                ..TicketFields::default()
+            }),
+            add_labels: vec!["machine:multivac".to_owned()],
+            remove_labels: Vec::new(),
+            set_meta: BTreeMap::new(),
+            unset_meta: Vec::new(),
+        }],
+        clock.now(),
+    );
+    worker_closes(&mut conn, &first.ticket, clock.now());
+
+    clock.advance(3_600.0);
+    portable.evidence = "commit-2@m-22222222".to_owned();
+    let back = file(&mut conn, cygnus_author, &portable, clock.now()).unwrap();
+    assert_eq!(back.change, Change::Reopened);
+    let reopened = ticket(&conn, &first.ticket);
+    assert!(
+        reopened.labels.contains(&"machine:multivac".to_owned()),
+        "{:?}",
+        reopened.labels
+    );
+    assert_eq!(reopened.needs_os, Some(Os::Linux));
+
+    // Host-specific control: a non-portable fault keeps its machine and OS pins on reopen.
+    let mut host_fault = Filing {
+        signature: Signature::of_subject("multivac", "cannot-run"),
+        evidence: "commit-1@m-11111111".to_owned(),
+        fields: TicketFields {
+            title: Some("Checks cannot run on multivac".to_owned()),
+            body: Some("no display".to_owned()),
+            ticket_type: Some(TicketType::Bug),
+            labels: Some(vec!["incomplete".to_owned(), "machine:multivac".to_owned()]),
+            needs_os: Some(Some(Os::Macos)),
+            ..TicketFields::default()
+        },
+        deps: Vec::new(),
+        released: true,
+        person: false,
+        any_machine: false,
+    };
+    let host_first = file(&mut conn, multivac_author, &host_fault, clock.now()).unwrap();
+    worker_closes(&mut conn, &host_first.ticket, clock.now());
+
+    clock.advance(3_600.0);
+    host_fault.evidence = "commit-2@m-11111111".to_owned();
+    let host_back = file(&mut conn, multivac_author, &host_fault, clock.now()).unwrap();
+    assert_eq!(host_back.change, Change::Reopened);
+    let host_reopened = ticket(&conn, &host_first.ticket);
+    assert!(
+        host_reopened
+            .labels
+            .contains(&"machine:multivac".to_owned()),
+        "{:?}",
+        host_reopened.labels
+    );
+    assert_eq!(host_reopened.needs_os, Some(Os::Macos));
 }
