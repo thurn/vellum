@@ -39,7 +39,7 @@ fixed in the same session. Newest first.
   bonus and dies before it can strike. The tests in
   `vellum_rules_tests/tests/all/keyword_loss.rs` also check that one spell can
   give different keywords to different creatures.
-  [Fix](https://github.com/thurn/vellum/commit/81b6bf72962774037cea73d2d675becec36479fd).
+  [Fix](https://github.com/thurn/vellum/commit/200b1d35e688c9aca54bdcab8680d71f2ad6587d).
 
 - **A player could not cast Repeal when the only target had mana value two.**
   Priority checked targets only at X = 0. With a zero-mana target as well, the
