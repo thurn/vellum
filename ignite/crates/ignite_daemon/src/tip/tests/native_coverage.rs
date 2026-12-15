@@ -135,7 +135,8 @@ fn a_displaced_witness_defers_an_offline_deferred_platform() {
         .candidate
         .canonical_hosts
         .insert(Os::Windows, "windows".to_owned());
-    let mut verifier = world.verifier();
+    ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
+    let mut verifier = world.verifier().with_host("local");
     let local = check("a", 'a');
     verifier.displaced_catches.insert(local.check.clone());
     let mut peer = local.clone();
@@ -191,7 +192,11 @@ fn an_offline_canonical_host_defers_native_checks_without_defer_platforms() {
         .candidate
         .canonical_hosts
         .insert(Os::Linux, "linux".to_owned());
-    let mut verifier = world.verifier();
+    ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
+    let mut linux = ctx.config.machine["local"].clone();
+    linux.os = Some(Os::Linux);
+    ctx.config.machine.insert("linux".into(), linux);
+    let mut verifier = world.verifier().with_host("local");
     let local = check("a", 'a');
     verifier.displaced_catches.insert(local.check.clone());
     let mut peer = local.clone();
