@@ -135,7 +135,7 @@ def prompt(path: Path, send: Callable[[str], tuple[bool, str]]) -> int:
                 key = read_key()
                 if not key or (key == "\x04" and empty):
                     _write("\r\n")
-                    return 0
+                    break
                 if key == "\x04":
                     key = "Delete"
                 key = KEYS.get(key, key)
@@ -147,7 +147,7 @@ def prompt(path: Path, send: Callable[[str], tuple[bool, str]]) -> int:
                 state = json.loads(body)
                 if state.get("close"):
                     _write("\r\n")
-                    return 0
+                    break
                 if state.get("clear"):
                     _write("\x1b[2J\x1b[H")
                 if "submit" in state:
@@ -174,3 +174,4 @@ def prompt(path: Path, send: Callable[[str], tuple[bool, str]]) -> int:
     finally:
         with suppress(OSError):
             live.request(path, prefix + '"Disconnect"', limit=1)
+    return 0

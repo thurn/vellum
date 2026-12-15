@@ -155,7 +155,12 @@ impl ConsoleSocket {
         bridge: Option<FrameBridge>,
         queue: Arc<Mutex<VecDeque<FrameRequest>>>,
     ) -> Result<Self, String> {
-        let path = socket_path(dir, pid);
+        // Cargo can run a windowless app and a service test in the same process.
+        let path = if bridge.is_some() {
+            socket_path(dir, pid)
+        } else {
+            dir.join(format!("vellum-service-{pid}.sock"))
+        };
         let mut accept = listen(&path)
             .map_err(|error| format!("the console socket {}: {error}", path.display()))?;
         let shutdown = Arc::new(AtomicBool::new(false));
@@ -177,7 +182,7 @@ impl ConsoleSocket {
                 let bridge = bridge.clone();
                 // One thread per connection so a slow request never blocks another.
                 let _ = spawn_named("console connection", move || {
-                    serve(stream, &console, bridge.as_ref());
+                    serve(stream, &console, bridge);
                 });
             }
         });
@@ -242,7 +247,7 @@ impl Drop for ConsoleSocket {
 }
 
 /// Reads one request line from `stream`, dispatches it, and writes the reply.
-fn serve(mut stream: Stream, console: &ConsoleHandle, bridge: Option<&FrameBridge>) {
+fn serve(mut stream: Stream, console: &ConsoleHandle, bridge: Option<FrameBridge>) {
     let mut line = String::new();
     #[cfg(unix)]
     {
@@ -316,15 +321,19 @@ fn serve(mut stream: Stream, console: &ConsoleHandle, bridge: Option<&FrameBridg
             &Err("no client frame thread is attached".to_owned()),
         );
     };
-    if let Ok(mut queue) = bridge.queue.lock() {
+    if let Ok(mut queue) = bridge.queue.lock()
+        && bridge.inbox.send(Input::Nudge)
+    {
         queue.push_back(request);
-    }
-    if !bridge.inbox.send(Input::Nudge) {
+    } else {
         return respond(stream, &Err("the app has ended".to_owned()));
     }
+    // The socket opens before the renderer starts. Wait for the actual frame result.
+    // Release our queue reference so shutdown drops a still-queued reply sender.
+    drop(bridge);
     let answer = answer
-        .recv_timeout(std::time::Duration::from_secs(10))
-        .unwrap_or_else(|_| Err("the frame thread did not answer".to_owned()));
+        .recv()
+        .unwrap_or_else(|_| Err("the app ended before it answered".to_owned()));
     respond(stream, &answer);
 }
 
