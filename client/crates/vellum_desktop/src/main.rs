@@ -132,7 +132,7 @@ struct Options {
     #[cfg(target_os = "macos")]
     uninstall: bool,
     /// Start directly in recovery mode (`--recovery`).
-    recovery: bool,
+    recovery: Option<vellum_update::RecoveryReason>,
     /// Arm `panic_on_next_call` after this many offscreen frames (`test-hooks` builds only).
     #[cfg(feature = "test-hooks")]
     panic_after_frames: Option<u64>,
@@ -160,7 +160,7 @@ fn options(arguments: impl IntoIterator<Item = String>) -> Result<Options, Strin
             continue;
         }
         if flag == "--recovery" {
-            options.recovery = true;
+            options.recovery = Some(vellum_update::RecoveryReason::Asked);
             continue;
         }
         test_flag(&mut options, &flag, &mut arguments)?;
@@ -295,13 +295,10 @@ fn run() -> Result<(), String> {
         guarded,
         recovery,
     } = load(&validator, &options, owns_update)?;
-    let recovery_reason = if options.recovery {
-        Some(vellum_update::RecoveryReason::Asked.as_str().to_owned())
-    } else if let Some(reason) = recovery {
-        Some(reason.as_str().to_owned())
-    } else {
-        vellum_update::RecoveryMarker::read(&data_dir).map(|m| m.reason.as_str().to_owned())
-    };
+    // The library also checks the active profile's marker when the launch guard was skipped.
+    let recovery_reason = recovery
+        .or(options.recovery)
+        .map(|reason| reason.as_str().to_owned());
     let channel = followed_channel(
         validator.layout(),
         &version.source,
@@ -578,6 +575,11 @@ mod tests {
         let options = parse(&["--library", "/l.dylib", "--offscreen", "--for", "2000"]).unwrap();
         assert_eq!(options.library, Some(PathBuf::from("/l.dylib")));
         assert!(options.offscreen);
+        assert_eq!(options.recovery, None);
+        assert_eq!(
+            parse(&["--recovery"]).unwrap().recovery,
+            Some(vellum_update::RecoveryReason::Asked)
+        );
         assert_eq!(options.for_ms, Some(2000));
         assert!(parse(&["--for", "soon"]).is_err());
         assert!(parse(&["--library"]).is_err());
