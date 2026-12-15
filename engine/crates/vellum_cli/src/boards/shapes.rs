@@ -410,9 +410,8 @@ const fn improvise() -> Scenario {
         .library(P1, LANDS)
 }
 
-pub(super) const SHAPES: &[Scenario] = &[
-    Scenario::new("graveyard-delve-convoke")
-        .at(3, P0, TurnStep::PrecombatMain)
+const fn graveyard_cast(name: &'static str) -> Scenario {
+    Scenario::new(name)
         .battlefield(P0, &[BLOOD_ARTIST, GRIZZLY_BEARS, SWAMP, FOREST])
         .hand(P0, &[FOREST])
         .graveyard(
@@ -428,7 +427,16 @@ pub(super) const SHAPES: &[Scenario] = &[
         )
         .library(P0, LANDS)
         .battlefield(P1, &[THUNDERTRAP_TRAINER, ISLAND])
-        .library(P1, LANDS),
+        .library(P1, LANDS)
+}
+
+pub(super) const SHAPES: &[Scenario] = &[
+    graveyard_cast("graveyard-delve-convoke").at(3, P0, TurnStep::PrecombatMain),
+    // Inspecting the opponent's creature during convoke makes the heading fill the gap
+    // between the inspector and the stack at 1728 by 1117 points.
+    graveyard_cast("graveyard-delve-convoke-inspect")
+        .at(10, P0, TurnStep::PostcombatMain)
+        .actions(&[Action::cast(P0, HOGAAK_ARISEN_NECROPOLIS)]),
     // The fixtures' clicks play these.
     yes("shape-yes"),
     number("shape-number"),

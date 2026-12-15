@@ -292,9 +292,13 @@ fn line(
         .into_iter()
         .chain(inspector_right)
         .fold(safe_right, f32::min)
-        .clamp(left + size::BUTTON_WIDTH.min(safe_right - left), safe_right);
+        .clamp((left + size::BUTTON_WIDTH).min(safe_right), safe_right);
     let band_width = (heading.width * width).min((right - left).max(0.0));
-    let centre = (safe_left + width / 2.0).clamp(left + band_width / 2.0, right - band_width / 2.0);
+    // When the band fills the gap between the inspector and the stack, rounding can put
+    // the rightmost centre just left of the leftmost one.
+    let first = left + band_width / 2.0;
+    let last = (right - band_width / 2.0).max(first);
+    let centre = (safe_left + width / 2.0).clamp(first, last);
     let words = text(asks)
         .style(style)
         .color(color::QUESTION_TITLE)

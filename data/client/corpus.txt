@@ -2595,6 +2595,7 @@ grafdiggers-cage/prevents-escape-until-it-leaves-the-battlefield
 grafdiggers-cage/prevents-manifesting-the-only-card-in-the-library
 grafdiggers-cage/puts-both-manifest-dread-cards-into-the-graveyard
 graveyard-delve-convoke
+graveyard-delve-convoke-inspect
 greedy-turn-9
 green-suns-zenith/a-countered-green-suns-zenith-goes-to-the-graveyard
 green-suns-zenith/a-countered-green-suns-zenith-goes-to-the-graveyard-0
