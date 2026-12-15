@@ -197,6 +197,9 @@ impl AppFeed {
             card: card_name.clone(),
             variant: first.name.clone(),
         });
-        vellum_console::Reply::ok_text(format!("started playground '{}' ({})", card_name, first.name))
+        vellum_console::Reply::ok_text(format!(
+            "started playground '{}' ({})",
+            card_name, first.name
+        ))
     }
 }
