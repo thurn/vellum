@@ -656,6 +656,15 @@
     }
   ],
   "Ancient Tomb": [],
+  "Angry Rabble": [
+    {
+      "published_at": "2025-09-19",
+      "hash": "fea5bb601022",
+      "scenario": [
+        "Angry Rabble counts the chosen X of a spell on the stack"
+      ]
+    }
+  ],
   "Animate Dead": [
     {
       "published_at": "2016-06-08",
@@ -3897,6 +3906,22 @@
       "published_at": "2024-01-12",
       "hash": "ddce19dc544b",
       "covered": "TriggerEvent::Acts"
+    }
+  ],
+  "Disdainful Stroke": [
+    {
+      "published_at": "2021-02-05",
+      "hash": "277bd39ed6d1",
+      "scenario": [
+        "Disdainful Stroke counts the chosen X of a spell on the stack"
+      ]
+    },
+    {
+      "published_at": "2021-03-19",
+      "hash": "90a9edc83e24",
+      "scenario": [
+        "Disdainful Stroke cannot target a face-down Exalted Angel"
+      ]
     }
   ],
   "Dismember": [
@@ -11676,6 +11701,30 @@
       "scenario": [
         "an attack trigger fires in both combats",
         "a first striker can be blocked in the second combat"
+      ]
+    }
+  ],
+  "Repeal": [
+    {
+      "published_at": "2021-03-19",
+      "hash": "5b8f8ec8339c",
+      "scenario": [
+        "Repeal for X = 0 returns an Endless One cast for four"
+      ]
+    },
+    {
+      "published_at": "2021-03-19",
+      "hash": "ed91cb127a3b",
+      "scenario": [
+        "Repeal for X = 0 returns an Eldrazi Spawn token",
+        "Repeal uses the mana cost of the creature a token copied"
+      ]
+    },
+    {
+      "published_at": "2021-03-19",
+      "hash": "fd3eb06abbbd",
+      "scenario": [
+        "Repeal draws no card if its target leaves in response"
       ]
     }
   ],
