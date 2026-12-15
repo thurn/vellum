@@ -40,6 +40,7 @@ pub mod reconfigure;
 pub mod shroud;
 pub mod soulbond;
 pub mod split_second;
+pub mod token_choices;
 pub mod trample;
 pub mod undying;
 pub mod vanishing;
@@ -387,5 +388,40 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         "keywords::counter_triggers",
         names::VENERABLE_KUMO,
         counter_triggers::SOULSHIFT_SCENARIOS,
+    ),
+    (
+        "keywords::token_choices",
+        names::SUNFALL,
+        token_choices::INCUBATE_SCENARIOS,
+    ),
+    (
+        "keywords::token_choices",
+        names::GENEROUS_ENT,
+        token_choices::LANDCYCLING_SCENARIOS,
+    ),
+    (
+        "keywords::token_choices",
+        names::GUT_TRUE_SOUL_ZEALOT,
+        token_choices::COMMANDER_INERT_SCENARIOS,
+    ),
+    (
+        "keywords::token_choices",
+        names::KABIRA_OUTRIDER,
+        token_choices::PARTY_SCENARIOS,
+    ),
+    (
+        "keywords::token_choices",
+        names::VITU_GHAZI_GUILDMAGE,
+        token_choices::POPULATE_SCENARIOS,
+    ),
+    (
+        "keywords::token_choices",
+        names::WHIRLPOOL_WHELM,
+        token_choices::CLASH_SCENARIOS,
+    ),
+    (
+        "keywords::token_choices",
+        names::SPARRING_REGIMEN,
+        token_choices::LEARN_SCENARIOS,
     ),
 ];
