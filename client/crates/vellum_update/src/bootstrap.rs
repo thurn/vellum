@@ -23,6 +23,8 @@ use crate::verify::{
 
 /// Chunk size for bootstrap downloads (64 KiB for responsive progress updates and cancellation).
 const CHUNK: usize = 64 << 10;
+/// A read timeout or a dropped connection should not send a player back to the Finder.
+const TRANSFER_ATTEMPTS: usize = 4;
 
 /// Configuration for a first-launch bootstrap download.
 #[derive(Clone, Debug)]
@@ -102,8 +104,8 @@ pub fn bootstrap(
         manifest::channel_path(&config.channel, &config.platform, config.interface_major);
     let manifest_url = format!("{}/{channel_rel}", config.origin);
     let sig_url = format!("{manifest_url}.sig");
-    let manifest_bytes = fetch_small(http, &manifest_url, cancel)?;
-    let sig_bytes = fetch_small(http, &sig_url, cancel)?;
+    let manifest_bytes = retry_transfer(|| fetch_small(http, &manifest_url, cancel))?;
+    let sig_bytes = retry_transfer(|| fetch_small(http, &sig_url, cancel))?;
 
     let parsed = verify_manifest(config, &manifest_bytes, &sig_bytes)?;
 
@@ -208,7 +210,7 @@ fn download_and_install_base(
                 files_total,
             });
         };
-        download_file(config, http, file, cancel, &mut file_progress)?;
+        retry_transfer(|| download_file(config, http, file, cancel, &mut file_progress))?;
         completed_bytes += file.size;
         on_progress(BootstrapStage::Downloading {
             downloaded_bytes: completed_bytes,
@@ -231,7 +233,43 @@ fn check_cancel(cancel: &AtomicBool) -> Result<(), BootstrapError> {
     }
 }
 
-fn fetch_small(http: &dyn Http, url: &str, cancel: &AtomicBool) -> Result<Vec<u8>, BootstrapError> {
+/// A request or body read can resume after a transport failure. Cancellation, HTTP responses,
+/// bad data and local disk errors still end the transfer immediately.
+enum TransferError {
+    Transport(String),
+    Bootstrap(BootstrapError),
+}
+
+impl TransferError {
+    fn transport(url: &str, error: &io::Error) -> Self {
+        Self::Transport(format!("{url}: {error}"))
+    }
+}
+
+impl From<BootstrapError> for TransferError {
+    fn from(error: BootstrapError) -> Self {
+        Self::Bootstrap(error)
+    }
+}
+
+/// Each file attempt reopens its partial download and asks for the remaining bytes.
+fn retry_transfer<T>(
+    mut transfer: impl FnMut() -> Result<T, TransferError>,
+) -> Result<T, BootstrapError> {
+    for _ in 1..TRANSFER_ATTEMPTS {
+        match transfer() {
+            Ok(value) => return Ok(value),
+            Err(TransferError::Bootstrap(error)) => return Err(error),
+            Err(TransferError::Transport(_)) => {}
+        }
+    }
+    transfer().map_err(|error| match error {
+        TransferError::Transport(why) => BootstrapError::Failed(why),
+        TransferError::Bootstrap(error) => error,
+    })
+}
+
+fn fetch_small(http: &dyn Http, url: &str, cancel: &AtomicBool) -> Result<Vec<u8>, TransferError> {
     check_cancel(cancel)?;
     let request = Request {
         url,
@@ -240,23 +278,21 @@ fn fetch_small(http: &dyn Http, url: &str, cancel: &AtomicBool) -> Result<Vec<u8
     };
     let response = http
         .get(&request)
-        .map_err(|error| BootstrapError::Failed(format!("{url}: {error}")))?;
+        .map_err(|error| TransferError::transport(url, &error))?;
     if response.status != 200 {
-        return Err(BootstrapError::Failed(format!(
-            "{url}: HTTP {}",
-            response.status
-        )));
+        return Err(BootstrapError::Failed(format!("{url}: HTTP {}", response.status)).into());
     }
     let mut body = Vec::new();
     response
         .body
         .take(MAX_MANIFEST_BYTES + 1)
         .read_to_end(&mut body)
-        .map_err(|error| BootstrapError::Failed(format!("{url}: {error}")))?;
+        .map_err(|error| TransferError::transport(url, &error))?;
     if body.len() as u64 > MAX_MANIFEST_BYTES {
         return Err(BootstrapError::Failed(format!(
             "{url}: longer than {MAX_MANIFEST_BYTES} bytes"
-        )));
+        ))
+        .into());
     }
     check_cancel(cancel)?;
     Ok(body)
@@ -306,7 +342,8 @@ fn download_file(
     file: &Listed,
     cancel: &AtomicBool,
     on_bytes: &mut dyn FnMut(u64),
-) -> Result<(), BootstrapError> {
+) -> Result<(), TransferError> {
+    check_cancel(cancel)?;
     let layout = &config.layout;
     let part_rel = Layout::partial_rel(&file.sha256);
     let stored_rel = Layout::stored_rel(&file.sha256);
@@ -320,10 +357,11 @@ fn download_file(
             return Err(BootstrapError::Failed(format!(
                 "{} is not a regular file",
                 part_rel.display()
-            )));
+            ))
+            .into());
         }
         Err(error) if error.kind() == io::ErrorKind::NotFound => (0, false),
-        Err(error) => return Err(BootstrapError::Failed(error.to_string())),
+        Err(error) => return Err(BootstrapError::Failed(error.to_string()).into()),
     };
     if have > file.size {
         layout
@@ -354,7 +392,8 @@ fn download_file(
         return Err(BootstrapError::Failed(format!(
             "{} failed size or SHA-256 verification",
             file.path
-        )));
+        ))
+        .into());
     }
 
     layout
@@ -371,7 +410,8 @@ fn download_file(
         return Err(BootstrapError::Failed(format!(
             "{} failed verification after storing",
             file.path
-        )));
+        ))
+        .into());
     }
     Ok(())
 }
@@ -387,7 +427,7 @@ fn fetch_compressed(
     file: &Listed,
     cancel: &AtomicBool,
     on_bytes: &mut dyn FnMut(u64),
-) -> Result<CompressedResult, BootstrapError> {
+) -> Result<CompressedResult, TransferError> {
     let layout = &config.layout;
     let copy_rel = Layout::compressed_partial_rel(&file.sha256, "zst");
     let mut have = match layout.metadata_confined(&copy_rel) {
@@ -396,10 +436,11 @@ fn fetch_compressed(
             return Err(BootstrapError::Failed(format!(
                 "{} is not a regular file",
                 copy_rel.display()
-            )));
+            ))
+            .into());
         }
         Err(error) if error.kind() == io::ErrorKind::NotFound => 0,
-        Err(error) => return Err(BootstrapError::Failed(error.to_string())),
+        Err(error) => return Err(BootstrapError::Failed(error.to_string()).into()),
     };
     if have >= file.size {
         let _ = layout.remove_file_confined(&copy_rel);
@@ -414,7 +455,7 @@ fn fetch_compressed(
     };
     let response = http
         .get(&request)
-        .map_err(|error| BootstrapError::Failed(format!("{url}: {error}")))?;
+        .map_err(|error| TransferError::transport(&url, &error))?;
 
     let mut out = match response.status {
         206 if have > 0 => layout
@@ -427,14 +468,14 @@ fn fetch_compressed(
                 .map_err(|error| BootstrapError::Failed(error.to_string()))?
         }
         416 if have > 0 => {
-            return decode_compressed(layout, file, &copy_rel, cancel);
+            return decode_compressed(layout, file, &copy_rel, cancel).map_err(Into::into);
         }
         403 | 404 => {
             let _ = layout.remove_file_confined(&copy_rel);
             return Ok(CompressedResult::Absent);
         }
         status => {
-            return Err(BootstrapError::Failed(format!("{url}: HTTP {status}")));
+            return Err(BootstrapError::Failed(format!("{url}: HTTP {status}")).into());
         }
     };
 
@@ -444,7 +485,7 @@ fn fetch_compressed(
         check_cancel(cancel)?;
         let n = body
             .read(&mut buf)
-            .map_err(|error| BootstrapError::Failed(format!("{url}: {error}")))?;
+            .map_err(|error| TransferError::transport(&url, &error))?;
         if n == 0 {
             break;
         }
@@ -462,7 +503,7 @@ fn fetch_compressed(
         .map_err(|error| BootstrapError::Failed(error.to_string()))?;
     drop(out);
 
-    decode_compressed(layout, file, &copy_rel, cancel)
+    decode_compressed(layout, file, &copy_rel, cancel).map_err(Into::into)
 }
 
 fn decode_compressed(
@@ -536,7 +577,7 @@ fn fetch_raw(
     mut have: u64,
     cancel: &AtomicBool,
     on_bytes: &mut dyn FnMut(u64),
-) -> Result<(), BootstrapError> {
+) -> Result<(), TransferError> {
     let layout = &config.layout;
     let url = format!("{}/files/{}", config.origin, file.sha256);
     let request = Request {
@@ -546,7 +587,7 @@ fn fetch_raw(
     };
     let response = http
         .get(&request)
-        .map_err(|error| BootstrapError::Failed(format!("{url}: {error}")))?;
+        .map_err(|error| TransferError::transport(&url, &error))?;
     let mut out = match response.status {
         206 if have > 0 => layout
             .open_write_confined(part_rel, true)
@@ -559,7 +600,7 @@ fn fetch_raw(
         }
         416 if have == file.size => return Ok(()),
         status => {
-            return Err(BootstrapError::Failed(format!("{url}: HTTP {status}")));
+            return Err(BootstrapError::Failed(format!("{url}: HTTP {status}")).into());
         }
     };
 
@@ -569,7 +610,7 @@ fn fetch_raw(
         check_cancel(cancel)?;
         let n = body
             .read(&mut buf)
-            .map_err(|error| BootstrapError::Failed(format!("{url}: {error}")))?;
+            .map_err(|error| TransferError::transport(&url, &error))?;
         if n == 0 {
             break;
         }
@@ -579,7 +620,8 @@ fn fetch_raw(
             return Err(BootstrapError::Failed(format!(
                 "{} exceeded manifest size of {} bytes",
                 file.path, file.size
-            )));
+            ))
+            .into());
         }
         out.write_all(&buf[..n])
             .map_err(|error| BootstrapError::Failed(error.to_string()))?;

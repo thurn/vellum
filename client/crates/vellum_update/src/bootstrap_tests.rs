@@ -1,5 +1,6 @@
 //! Unit tests for first-launch bootstrap downloads.
 
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::io::Cursor;
 
@@ -49,6 +50,39 @@ impl Http for StubHttp {
                 body: Box::new(Cursor::new(Vec::new())),
             }),
         }
+    }
+}
+
+struct InterruptedDownload {
+    http: StubHttp,
+    raw_url: String,
+    copy_requested: Cell<bool>,
+    raw_offsets: RefCell<Vec<u64>>,
+}
+
+impl Http for InterruptedDownload {
+    fn get(&self, request: &Request<'_>) -> io::Result<Response> {
+        if request.url.strip_suffix(".zst") == Some(self.raw_url.as_str())
+            && !self.copy_requested.replace(true)
+        {
+            return Err(io::ErrorKind::TimedOut.into());
+        }
+        let mut response = self.http.get(request)?;
+        if request.url == self.raw_url {
+            self.raw_offsets.borrow_mut().push(request.from);
+            if request.from == 0 {
+                response.body = Box::new(response.body.take(8).chain(Timeout));
+            }
+        }
+        Ok(response)
+    }
+}
+
+struct Timeout;
+
+impl Read for Timeout {
+    fn read(&mut self, _buffer: &mut [u8]) -> io::Result<usize> {
+        Err(io::ErrorKind::TimedOut.into())
     }
 }
 
@@ -111,7 +145,7 @@ fn base64_encode(input: &[u8]) -> String {
 }
 
 #[test]
-fn downloads_verifies_assembles_and_writes_current() {
+fn retries_and_resumes_a_first_launch_download() {
     let dir = tempfile::tempdir().unwrap();
     let layout = Layout::new(dir.path());
     let signing = SigningKey::from_bytes(&[7u8; 32]);
@@ -134,7 +168,14 @@ fn downloads_verifies_assembles_and_writes_current() {
         format!("{origin}/channel/public/macos-arm64.json.sig"),
         (200, sig),
     );
-    routes.insert(format!("{origin}/files/{sha256}"), (200, payload.clone()));
+    let raw_url = format!("{origin}/files/{sha256}");
+    routes.insert(raw_url.clone(), (200, payload.clone()));
+    let http = InterruptedDownload {
+        http: StubHttp { routes },
+        raw_url,
+        copy_requested: Cell::new(false),
+        raw_offsets: RefCell::new(Vec::new()),
+    };
 
     let config = BootstrapConfig {
         origin: origin.to_owned(),
@@ -146,12 +187,13 @@ fn downloads_verifies_assembles_and_writes_current() {
     };
     let cancel = AtomicBool::new(false);
     let mut stages = Vec::new();
-    let installed = bootstrap(&config, &StubHttp { routes }, &cancel, &mut |stage| {
+    let installed = bootstrap(&config, &http, &cancel, &mut |stage| {
         stages.push(stage);
     })
     .expect("bootstrap should succeed");
 
     assert_eq!(installed, commit);
+    assert_eq!(*http.raw_offsets.borrow(), [0, 8]);
     assert!(matches!(stages.first(), Some(BootstrapStage::Checking)));
     assert!(matches!(stages.last(), Some(BootstrapStage::Installing)));
     let current = Current::read(&layout.current_file())
