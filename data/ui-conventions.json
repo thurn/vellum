@@ -3023,6 +3023,24 @@
     },
     {
       "kind": "settled",
+      "name": "The Ring and Ring-bearer",
+      "rule": "When the Ring tempts a player, their Ring badge appears in their designation badges' row with the Ring's emblem and its current level (1 to 4). While they control at least one creature, the prompt asks \"Choose a creature to be your Ring-bearer.\" with each creature they control highlighted. The chosen creature wears the \"Ring-Bearer\" tag on its card.",
+      "arena": {
+        "does": "When Boromir, Warden of the Tower's ability resolves, Arena asks \"(Boromir, Warden of the Tower) Choose a creature to be your Ring-bearer.\" with \"Submit 0\" and highlights every creature the player controls. Once chosen, The Ring emblem sits above the player's avatar and the creature shows \"Ring-Bearer\" when inspected.",
+        "evidence": [
+          {
+            "recording": "vh8OpGnYC1U",
+            "time": "35:12.0"
+          },
+          {
+            "recording": "vh8OpGnYC1U",
+            "time": "35:15.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "The table's ambient light",
       "rule": "In the Enhanced tier the table always has slow ambient motion under the cards. Three soft warm light shafts fan in from past the window's top left corner, each swaying and brightening and dimming on its own 11 to 17 s period, with faint dust drifting outward along them. They are faint: where they are brightest they add about a quarter of a warm white to the cloth. Twelve small warm motes drift over the cloth at a third to four fifths of a card width a second. Each lives 5 to 8 s, fades in, twinkles twice, shrinks to half its size and fades out, and the next one appears somewhere else. Cards cover both the shafts and the motes. The Baseline tier draws none of this, so a Baseline table at rest needs no new frames. There is one default layer, not one per battlefield as in Arena.",
       "arena": {
@@ -3919,6 +3937,11 @@
           }
         ]
       }
+    },
+    {
+      "kind": "not-seen",
+      "name": "Day and night",
+      "rule": "Once a card makes it day or night, a single game-wide badge reading \"Day\" or \"Night\" stands at the end of the viewer's designation badges' row. No recording shows day or night in gameplay."
     },
     {
       "kind": "not-seen",

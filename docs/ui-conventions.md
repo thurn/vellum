@@ -1233,6 +1233,16 @@ restore the old behavior.
   20:25.5, I3Te0m1bBFw 22:08.8, I3Te0m1bBFw 29:45.5, tovCPHl-gOM 26:30.0,
   AhTcvQ-lQQQ 29:11.4, krskVfn2v5Q 45:42.0, krskVfn2v5Q 46:21.25, IHPV6yRaFlk
   47:19.0).
+- **The Ring and Ring-bearer.** When the Ring tempts a player, their Ring badge
+  appears in their designation badges' row with the Ring's emblem and its
+  current level (1 to 4). While they control at least one creature, the prompt
+  asks "Choose a creature to be your Ring-bearer." with each creature they
+  control highlighted. The chosen creature wears the "Ring-Bearer" tag on its
+  card. When Boromir, Warden of the Tower's ability resolves, Arena asks
+  "(Boromir, Warden of the Tower) Choose a creature to be your Ring-bearer."
+  with "Submit 0" and highlights every creature the player controls. Once
+  chosen, The Ring emblem sits above the player's avatar and the creature shows
+  "Ring-Bearer" when inspected (vh8OpGnYC1U 35:12.0, vh8OpGnYC1U 35:15.5).
 - **The table's ambient light.** In the Enhanced tier the table always has slow
   ambient motion under the cards. Three soft warm light shafts fan in from past
   the window's top left corner, each swaying and brightening and dimming on its
@@ -1910,6 +1920,9 @@ recordings do not show them.
   stack. Whether the land could still be played is unknown (by-lzl, by-9fb).
   Arena shows no chooser before these cycles (RwKoGGUmw2k 19:23.5, WQiYBv23buw
   45:29.5).
+- **Day and night.** Once a card makes it day or night, a single game-wide badge
+  reading "Day" or "Night" stands at the end of the viewer's designation badges'
+  row. No recording shows day or night in gameplay.
 - **Dealing a fair game.** In Single Player, Advanced shows Seed and Fair deal.
   If the seed is invalid, Advanced stays open and Start stays disabled until the
   player corrects or clears the field. With Fair deal checked, Single Player

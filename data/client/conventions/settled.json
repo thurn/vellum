@@ -615,6 +615,11 @@
       "at": "step:4.0.0",
       "still": false,
       "shows": "card \"Kraul Harpooner\" #3 battlefield.yours.creatures 744,413 110x130 interactive moving"
+    },
+    "The Ring and Ring-bearer": {
+      "recording": "enraged-huorn/a-second-temptation-makes-the-ring-bearer-loot-as-it-attacks-0",
+      "at": "end",
+      "shows": "text \"Choose a creature to be your Ring-bearer.\", card \"Craw Wurm\" note(\"Ring-Bearer\") and region \"Your Ring\"."
     }
   }
 }

@@ -695,6 +695,11 @@
       "recording": "casting-buyback",
       "at": "end",
       "shows": "“Choose One” displays the ordinary Capsize cast next to “Cast Capsize with buyback {3}”, whose caption shows “Buyback {3}”."
+    },
+    "Day and night": {
+      "recording": "brutal-cathar/it-enters-by-day-and-exiles-a-creature",
+      "at": "end",
+      "shows": "region \"Night\" with text \"Night\" in the designation badges' row (and region \"Day\" at start)."
     }
   }
 }
