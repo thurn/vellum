@@ -84,7 +84,8 @@ impl PlayerRules {
     /// life total is 0 or less, that player loses the game the next time a player would
     /// receive priority." nor an effect ([CR 104.3e]): "An effect may state that a player
     /// loses the game." makes the player lose. A concession still works ([CR 104.3a]):
-    /// "A player who concedes leaves the game immediately."
+    /// "A player who concedes leaves the game immediately." As Platinum Angel, Lich's Mastery
+    /// and Angel's Grace say it.
     ///
     /// [CR 104.3a]: https://yawgatog.com/resources/magic-rules/#R1043a
     ///
@@ -95,14 +96,15 @@ impl PlayerRules {
     /// "You can't win the game": an effect that says the player wins ([CR 104.2b]): "An effect
     /// may state that a player wins the game." does nothing, though a player whose opponents
     /// have all left still wins ([CR 104.2a]): "This happens immediately and overrides all
-    /// effects that would preclude that player from winning the game."
+    /// effects that would preclude that player from winning the game." As Platinum Angel,
+    /// Angel's Grace and Abyssal Persecutor say it.
     ///
     /// [CR 104.2a]: https://yawgatog.com/resources/magic-rules/#R1042a
     /// [CR 104.2b]: https://yawgatog.com/resources/magic-rules/#R1042b
     pub const CANT_WIN_GAME: PlayerRules = PlayerRules(1 << 14);
 
     /// "You have shroud" ([CR 702.18a]): "This permanent or player can't be the target of
-    /// spells or abilities."
+    /// spells or abilities." As True Believer and Ivory Mask say it.
     ///
     /// [CR 702.18a]: https://yawgatog.com/resources/magic-rules/#R70218a
     pub const SHROUD: PlayerRules = PlayerRules(1 << 15);

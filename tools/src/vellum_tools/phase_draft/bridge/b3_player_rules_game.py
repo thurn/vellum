@@ -125,7 +125,10 @@ def shroud(node: Node, build: Build) -> Ability:
             if other:
                 objects = f"Objects::Other(&{objects})"
     else:
-        return rule(player(value), "Player(PlayerRules::SHROUD)")
+        who = player(value)
+        if who != "Players::You":
+            raise Unsupported(f"shroud on player {who}", f"affected:{tag(value)}")
+        return rule(who, "Player(PlayerRules::SHROUD)")
     return Ability(
         "Ability::static_ability(&LayerSpec { "
         f"affected: {objects}, condition: None, "

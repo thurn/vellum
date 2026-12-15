@@ -60,9 +60,10 @@ def for_as_long_as(value: object, build: Build) -> str:
     if not isinstance(value, dict):
         raise Unsupported("duration: expected ForAsLongAs with a condition")
     body = Node(value.get("ForAsLongAs"), "duration")
-    condition = body.fields.get("condition")
+    condition = body.take("condition")
+    body.finish()
     kind = condition.get("type") if isinstance(condition, dict) else None
-    if kind == "SourceIsTapped":
+    if condition == {"type": "SourceIsTapped"}:
         return "Duration::WhileSource(SourceBound::TAPPED)"
     if kind == "And" and isinstance(condition, dict):
         parts = items(condition.get("conditions"))

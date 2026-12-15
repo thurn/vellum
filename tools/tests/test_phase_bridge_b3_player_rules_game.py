@@ -82,6 +82,12 @@ def test_extra_field_is_not_discarded() -> None:
         static("True Believer", affected_zone="Hand")
 
 
+def test_shroud_on_opponent_is_rejected() -> None:
+    with pytest.raises(phase_draft.Unsupported) as error:
+        static("True Believer", affected={"type": "Opponent"})
+    assert error.value.node_kind == "affected:Opponent"
+
+
 def test_both_game_restrictions_match_one_oracle_sentence() -> None:
     reading = draft.Reading(Build())
     for name in ("Platinum Angel", "Platinum Angel (opponents)"):

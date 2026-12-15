@@ -44,12 +44,11 @@ impl<L: Layout> Policy<'_, L> {
         }
         self.obs.battlefield().iter().any(|&slot| {
             let o = self.obs.object(slot);
-            let derived = self.obs.derived(slot);
-            let (power, keywords) = (derived.power, derived.keywords);
+            let keywords = self.obs.derived(slot).keywords;
             self.obs.controller(slot) == self.me
                 && self.creature(slot)
                 && !o.is_tapped()
-                && power > <L::Pt as vellum_engine::Number>::ZERO
+                && self.assigns(slot) > 0
                 && (!o.is_summoning_sick() || keywords.intersects(Keywords::HASTE))
                 && !self.defends(slot)
         })
@@ -349,13 +348,13 @@ impl<L: Layout> Policy<'_, L> {
     /// The score of `blocker` blocking `attacker`, if it is a block worth making: killing it
     /// and surviving, trading up, surviving, or chumping when the damage would be lethal.
     pub(crate) fn block(&self, blocker: L::Slot, attacker: L::Slot) -> Option<i32> {
-        use vellum_engine::{Number as _, SignedNumber as _};
+        use vellum_engine::Number as _;
         if !self.attacking(attacker) || self.blocked(attacker) || self.evades(attacker, blocker) {
             return None;
         }
         let (kill, die) = (self.kills(blocker, attacker), self.kills(attacker, blocker));
         let (va, vb) = (self.value(attacker), self.value(blocker));
-        let power = self.obs.derived(attacker).power.to_i32_saturating().max(0);
+        let power = i32::try_from(self.assigns(attacker)).unwrap_or(i32::MAX);
         match (kill, die) {
             (true, false) => Some(300 + va),
             (true, true) if va >= vb => Some(200 + va - vb),

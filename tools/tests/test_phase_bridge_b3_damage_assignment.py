@@ -94,3 +94,12 @@ def test_no_damage_for_other_creatures_is_rejected() -> None:
     with pytest.raises(phase_draft.Unsupported) as error:
         no_damage(affected=copy.deepcopy(doran["affected"]))
     assert error.value.node_kind == "AssignNoCombatDamage:affected"
+
+
+def test_no_damage_with_mismatched_effect_duration_is_rejected() -> None:
+    trigger = copy.deepcopy(CARDS["Ophidian"])
+    body = trigger["execute"]["sub_ability"]["effect"]  # type: ignore[index]
+    body["duration"] = "Permanent"
+    with pytest.raises(phase_draft.Unsupported) as error:
+        phase_draft.effects.effect(Node(body, "effect"), Build(), "UntilEndOfTurn")
+    assert error.value.node_kind == "AssignNoCombatDamage:duration"

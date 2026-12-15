@@ -13,6 +13,18 @@ fixed in the same session. Newest first.
   runs Aven Warhawk's reveal scenarios and checks that a pick's candidates
   belong to its object set when it supplies one.
 
+- **`Effect::ChangeMana` and `Effect::PermitCast` with a bound or end-of-combat
+  duration did not set `Capability::BoundDurations`.** In
+  `vellum_kernel/src/table/capability/body.rs`, `walked_capabilities` matched
+  `Effect::ChangeMana` in its first `if` branch and checked `Duration` only in
+  an `else if` branch that omitted `ChangeMana` and `PermitCast`. Moving the
+  duration check into its own `if` covering every `Effect` variant with a
+  `Duration` field ensures `Capability::BoundDurations` is set whenever any
+  instruction uses `WhileControlled`, `WhileSource`, or `EndOfCombat`.
+  Prevention: `a_game_with_a_bound_duration_has_the_capability` in
+  `vellum_rules_tests/tests/all/source_durations.rs` checks `ChangeMana` with
+  `Duration::EndOfCombat`.
+
 - **A player could not win by an effect if an opponent could not lose.** The
   engine applied the restrictions on losing to the opponents of a winner. It now
   checks only the restrictions on winning when an effect says a player wins. The

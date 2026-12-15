@@ -108,7 +108,12 @@ def generic(node: Node, build: Build) -> str:
     ):
         raise Unsupported("effect: unsupported GenericEffect")
     node.expect("target", None)
-    node.take("duration")
+    effect_duration = node.take("duration")
+    if effect_duration not in (None, duration):
+        raise Unsupported(
+            f"AssignNoCombatDamage: duration {effect_duration!r}",
+            "AssignNoCombatDamage:duration",
+        )
     grant = Node(items(node.take("static_abilities"))[0], "generic static")
     grant.expect("mode", "AssignNoCombatDamage", required=True)
     about = creatures(

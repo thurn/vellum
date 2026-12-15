@@ -122,3 +122,17 @@ def test_murk_dwellers_pump_is_rejected_because_phase_drops_its_duration() -> No
     entry, build = card("murk dwellers")
     with pytest.raises(Unsupported):
         triggers.abilities(node(entry, "triggers"), build)
+
+
+def test_for_as_long_as_with_extra_fields_is_rejected() -> None:
+    with pytest.raises(Unsupported):
+        DURATIONS.reader("ForAsLongAs")(
+            {"ForAsLongAs": {"condition": {"type": "SourceIsTapped"}, "extra": True}},
+            Build(),
+        )
+    with pytest.raises(Unsupported) as raised:
+        DURATIONS.reader("ForAsLongAs")(
+            {"ForAsLongAs": {"condition": {"type": "SourceIsTapped", "extra": True}}},
+            Build(),
+        )
+    assert raised.value.node_kind == "duration:ForAsLongAs:SourceIsTapped"

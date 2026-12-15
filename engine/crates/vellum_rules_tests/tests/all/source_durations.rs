@@ -257,10 +257,37 @@ fn tapped(g: &Game, slot: Slot) -> bool {
 
 #[test]
 fn a_game_with_a_bound_duration_has_the_capability() {
+    static MANA_EOC: CardDef = CardDef {
+        name: "Test Combat Mana",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::INSTANT,
+            abilities: &[Ability::spell().effect(&Effect::ChangeMana {
+                change: &vellum_card::ManaChange::Adds {
+                    tapped: vellum_card::Tapped::A(Filter::Types(Types::LAND)),
+                    added: vellum_card::Added::AnyColor(1),
+                },
+                duration: Duration::EndOfCombat,
+            })],
+            ..Face::EMPTY
+        }],
+        ..LAND
+    };
+    static TABLE: CardTable = CardTable::new(&[&LAND, &MANA_EOC]);
     let g = game();
     assert!(g.t.can(Capability::BoundDurations));
     let g = Game::with(&CARDS, &[(30, LAND.name), (10, PLAIN.name)], Profile::EXACT);
     assert!(!g.t.can(Capability::BoundDurations), "no card has one");
+
+    let g = Game::with(
+        &TABLE,
+        &[(30, LAND.name), (4, MANA_EOC.name)],
+        Profile::EXACT,
+    );
+    assert!(
+        g.t.can(Capability::BoundDurations),
+        "ChangeMana until end of combat sets BoundDurations"
+    );
 }
 
 #[test]

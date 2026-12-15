@@ -223,9 +223,11 @@ pub enum RuleKind {
     ///
     /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
     BlockedBy,
-    /// The creature this is about may attack as though a defending player or planeswalker had
-    /// no ability that restricts attacks, or assigns its damage as though it weren't blocked.
-    /// `RuleKind::of` does not return it yet.
+    /// The creatures this is about can attack as though they didn't have defender (see
+    /// [CR 702.3b]): "A creature with defender can't attack." Asked of the creature, and of
+    /// permanents or emblems whose static ability says it of a filter of creatures.
+    ///
+    /// [CR 702.3b]: https://yawgatog.com/resources/magic-rules/#R7023b
     IgnoresDefender,
     /// The permanent this is about may stay tapped: its controller chooses whether it untaps
     /// during their untap step (see CR 502.3), as "You may choose not to untap this artifact

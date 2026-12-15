@@ -152,32 +152,23 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         } else if let Effect::ItBecomes(_) = instruction {
             // Day and night are kept among the player marks (see CR 732.2).
             walked.set(walked.get() | Capability::DayNight.bit() | Capability::PlayerMarks.bit());
-        } else if let Effect::Modify {
-            duration: vellum_card::Duration::WhileControlled,
-            ..
         }
-        | Effect::ChangeText {
-            duration: vellum_card::Duration::WhileControlled,
-            ..
-        }
-        | Effect::BecomeCopy {
-            duration: vellum_card::Duration::WhileControlled,
-            ..
-        } = instruction
-        {
-            walked.set(walked.get() | Capability::BoundDurations.bit());
-        } else if let Effect::Modify { duration, .. }
+        if let Effect::Modify { duration, .. }
         | Effect::ChangeText { duration, .. }
         | Effect::ChangeRule { duration, .. }
-        | Effect::BecomeCopy { duration, .. } = instruction
+        | Effect::ChangeMana { duration, .. }
+        | Effect::BecomeCopy { duration, .. }
+        | Effect::PermitCast { duration, .. } = instruction
             && matches!(
                 duration,
-                vellum_card::Duration::WhileSource(_) | vellum_card::Duration::EndOfCombat
+                vellum_card::Duration::WhileControlled
+                    | vellum_card::Duration::WhileSource(_)
+                    | vellum_card::Duration::EndOfCombat
             )
         {
-            // "For as long as [this permanent] ..." ends at a state-based check once the
-            // source untaps or changes controller (see CR 611.2b), and "until end of combat"
-            // as the combat phase ends (see CR 500.5a).
+            // "Until you lose control" (see CR 702.62a), "for as long as [this permanent] ..."
+            // (see CR 611.2b), and "until end of combat" (see CR 500.5a) end at state-based
+            // checks or as the combat phase ends.
             walked.set(walked.get() | Capability::BoundDurations.bit());
         }
         false

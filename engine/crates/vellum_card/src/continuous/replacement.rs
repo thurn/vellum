@@ -499,7 +499,8 @@ pub enum Rewrite {
     /// counters placed): "twice that many" or "double that damage" is 2.
     Multiply(u8),
     /// Adds N to the replaced number (cards drawn, tokens created, counters placed or damage
-    /// dealt): "that many plus one" is 1, "that much damage plus 2" is 2.
+    /// dealt): "that many plus one" is 1 (Hardened Scales, Chatterfang), "that much damage
+    /// plus 2" is 2 (Torbran, Thane of Red Fell).
     Plus(u8),
     /// "You may have this enter as a copy of [a permanent the filter accepts] on the
     /// battlefield", with the exception at `except` of the face's list
