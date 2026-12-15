@@ -11,8 +11,9 @@ use vellum_card_names::names::{
     COUNTERSPELL, DRUDGE_SKELETONS, ELVISH_MYSTIC, FATAL_PUSH, FOREST, GIANT_GROWTH,
     GLORIOUS_ANTHEM, GRISELBRAND, ISLAND, KALONIAN_HYDRA, KNIGHT_OF_GRACE, LEONIN_SCIMITAR,
     LLANOWAR_ELVES, LORD_OF_ATLANTIS, MOTHER_OF_RUNES, NARSET_PARTER_OF_VEILS, NATURALIZE,
-    NULL_ROD, OUST, PLAINS, REKI_THE_HISTORY_OF_KAMIGAWA, SMUGGLERS_COPTER, SNAPCASTER_MAGE,
-    SNUFF_OUT, SOUL_WARDEN, SWAMP, SWORDS_TO_PLOWSHARES, TARMOGOYF, URZA_LORD_HIGH_ARTIFICER,
+    NULL_ROD, NYXATHID, OUST, PLAINS, REKI_THE_HISTORY_OF_KAMIGAWA, SMUGGLERS_COPTER,
+    SNAPCASTER_MAGE, SNUFF_OUT, SOUL_WARDEN, SWAMP, SWORDS_TO_PLOWSHARES, TARMOGOYF,
+    URZA_LORD_HIGH_ARTIFICER,
 };
 use vellum_engine::{DecisionKind, Seat, TurnStep};
 use vellum_scenario::{Action, GameFormat, P0, P1, P2, P3, P4, P5, Permanent, Pick, Scenario};
@@ -159,6 +160,17 @@ const fn black(
 
 /// Mid-game Commander boards for the multiplayer table.
 pub(super) const COMMANDER: &[Scenario] = &[
+    // The controller must pick an opponent. On a phone the second opponent is on
+    // another page, so the chooser must stay open across a page change.
+    pod("choose-opponent", 3, 7)
+        .command_zone(P0, &[GRISELBRAND])
+        .command_zone(P1, &[URZA_LORD_HIGH_ARTIFICER])
+        .command_zone(P2, &[REKI_THE_HISTORY_OF_KAMIGAWA])
+        .battlefield(P0, &[SWAMP; 3])
+        .hand(P0, &[NYXATHID, SWAMP])
+        .hand(P1, &[ISLAND])
+        .hand(P2, &[FOREST, FOREST])
+        .actions(&[Action::cast(P0, NYXATHID)]),
     // Three seats, turn 7: the first seat's turn comes round again.
     three("commander-pod-3", 3, 7).commander_damage(P1, P2, 5),
     // Four seats, turn 9: the black seat's Griselbrand is in the command zone.

@@ -1707,6 +1707,28 @@
     },
     {
       "kind": "settled",
+      "name": "Choosing a player",
+      "rule": "Pick an avatar, then confirm with Submit. Picking another avatar changes the choice.",
+      "arena": {
+        "does": "A single instruction names the source across the table. The resolving card stays at the right. Submit 0 becomes Submit 1 after the choice.",
+        "evidence": [
+          {
+            "recording": "jD7VqaT8VC8",
+            "time": "16:32.5"
+          },
+          {
+            "recording": "jD7VqaT8VC8",
+            "time": "49:29.0"
+          },
+          {
+            "recording": "RwKoGGUmw2k",
+            "time": "32:17.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Choosing a range of modes",
       "rule": "When several modes can be chosen, Choose Options appears above Choose options. The player toggles the modes in place and presses Done. Done is disabled until the first pick. When only one mode is legal, Choose One appears with Cancel and picking the available mode goes straight to targets. Only the caster sees the chooser.",
       "arena": {
@@ -3654,7 +3676,7 @@
     {
       "kind": "not-seen",
       "name": "A permanent's chosen value",
-      "rule": "A value chosen as a permanent entered (a color, a creature type, a card name) shows on the permanent on one line. Its inspection panel says \"Chosen:\" and the value."
+      "rule": "A permanent shows the value chosen as it entered on one line. Its inspection panel shows \"Chosen:\" and the value. For a player it shows \"Chosen player:\" and the same name as the avatar, relative to the viewer."
     },
     {
       "kind": "not-seen",
@@ -3729,6 +3751,11 @@
       "kind": "not-seen",
       "name": "A turn-long combat damage prevention",
       "rule": "A creature that Maze of Ith has untapped keeps its place in the combat row, and wears a shield badge in its corner, the corner badge the lock and the monstrous claw marks use, until the turn ends, whichever step the ability was used in, including Combat Damage and End of Combat. Maze of Ith, the source, wears the same badge while the prevention lasts. No recording shows Maze of Ith."
+    },
+    {
+      "kind": "not-seen",
+      "name": "A werewolf transforming at upkeep",
+      "rule": "The upkeep trigger and the transformation use the usual trigger and transform animations. The table omits the previous turn’s spell count."
     },
     {
       "kind": "not-seen",
@@ -3829,6 +3856,11 @@
       "kind": "not-seen",
       "name": "Artifact ability restrictions and spell cost modifiers",
       "rule": "Collector Ouphe and Null Rod use the usual handling of activated abilities a rule forbids. Damping Sphere uses the existing display of the spell’s current cost and the usual mana produced during payment."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Attack triggers that count attackers",
+      "rule": "Battalion and other abilities that count attackers go on the stack after attackers are declared. They use the usual trigger presentation without a separate attacker count."
     },
     {
       "kind": "not-seen",
@@ -4198,6 +4230,11 @@
           }
         ]
       }
+    },
+    {
+      "kind": "not-seen",
+      "name": "Heroic triggers",
+      "rule": "A heroic trigger goes on the stack above the spell that caused it, with the usual trigger presentation."
     },
     {
       "kind": "not-seen",
@@ -4611,6 +4648,21 @@
           }
         ]
       }
+    },
+    {
+      "kind": "not-seen",
+      "name": "Words: choosing a basic land type",
+      "rule": "The color chooser shows a mana symbol beside each basic land type. Under \"Choose Basic Land Type\" it asks \"({source}) Choose a basic land type.\" or \"Choose a basic land type.\" without a source."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Words: choosing a card type",
+      "rule": "The color chooser shows an icon beside each card type. Under \"Choose Card Type\" it asks \"({source}) Choose a card type.\" or \"Choose a card type.\" without a source."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Words: choosing among opponents",
+      "rule": "With several opponents, the avatar chooser offers only opponents. It asks \"({source}) Choose an opponent.\" or \"Choose an opponent.\" without a source. With one opponent the choice is automatic."
     },
     {
       "kind": "not-seen",

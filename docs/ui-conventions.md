@@ -703,6 +703,11 @@ restore the old behavior.
   stack. The two slots above Manamorphose's wheel fill one at a time as the
   player chooses (tovCPHl-gOM 44:03.17, IHPV6yRaFlk 23:04.40, 2VW6ZzmS8U4
   6:17.03).
+- **Choosing a player.** Pick an avatar, then confirm with Submit. Picking
+  another avatar changes the choice. A single instruction names the source
+  across the table. The resolving card stays at the right. Submit 0 becomes
+  Submit 1 after the choice (jD7VqaT8VC8 16:32.5, jD7VqaT8VC8 49:29.0,
+  RwKoGGUmw2k 32:17.5).
 - **Choosing a range of modes.** When several modes can be chosen, Choose
   Options appears above Choose options. The player toggles the modes in place
   and presses Done. Done is disabled until the first pick. When only one mode is
@@ -1604,9 +1609,10 @@ recordings do not show them.
 - **A permanent changing sides.** It flies across the battlefield to its new
   controller's row. Seen only before and after its move (0VsYGs88NXA 27:39.5,
   gIhJjyoJ0_M 53:21.5).
-- **A permanent's chosen value.** A value chosen as a permanent entered (a
-  color, a creature type, a card name) shows on the permanent on one line. Its
-  inspection panel says "Chosen:" and the value.
+- **A permanent's chosen value.** A permanent shows the value chosen as it
+  entered on one line. Its inspection panel shows "Chosen:" and the value. For a
+  player it shows "Chosen player:" and the same name as the avatar, relative to
+  the viewer.
 - **A player leaving a game of more than two.** Arena has no game of more than
   two players. When a player leaves, each object they own fades out where it
   lies, as a token does when it ceases to exist, and their avatar takes the
@@ -1666,6 +1672,9 @@ recordings do not show them.
   turn ends, whichever step the ability was used in, including Combat Damage and
   End of Combat. Maze of Ith, the source, wears the same badge while the
   prevention lasts. No recording shows Maze of Ith.
+- **A werewolf transforming at upkeep.** The upkeep trigger and the
+  transformation use the usual trigger and transform animations. The table omits
+  the previous turn’s spell count.
 - **Abomination's destruction at end of combat.** Abomination's trigger as it
   blocks or becomes blocked by a green or white creature goes on the stack as
   its ability card with its own sentence, and the delayed trigger it sets up
@@ -1746,6 +1755,9 @@ recordings do not show them.
   and Null Rod use the usual handling of activated abilities a rule forbids.
   Damping Sphere uses the existing display of the spell’s current cost and the
   usual mana produced during payment.
+- **Attack triggers that count attackers.** Battalion and other abilities that
+  count attackers go on the stack after attackers are declared. They use the
+  usual trigger presentation without a separate attacker count.
 - **Attacking and blocking with several players.** Arena has no free-for-all
   game, so choosing which of several players a creature attacks uses the flow
   for choosing between a player and a planeswalker: after a creature is picked,
@@ -2071,6 +2083,8 @@ recordings do not show them.
   bottom." The player orders any cards they put on the bottom and can press Done
   with all their cards in hand. The opponent resolves the spell and draws cards.
   Their choice is hidden (kvVLJ_cS_KE 21:54.5).
+- **Heroic triggers.** A heroic trigger goes on the stack above the spell that
+  caused it, with the usual trigger presentation.
 - **Input tab.** The Settings sheet includes an Input tab listing every action
   in two columns, Keyboard and Controller. Choosing a cell waits for the next
   key chord or controller button and stores the override, warns before taking
@@ -2457,6 +2471,17 @@ recordings do not show them.
   unblocked sees "Assign damage as though unblocked?" with "Take Action" and
   "Decline". Arena asks "Untap Xander's Lounge?" with "Take Action" and
   "Decline" (qF4GF-vfc8Y 1:06:28.5).
+- **Words: choosing a basic land type.** The color chooser shows a mana symbol
+  beside each basic land type. Under "Choose Basic Land Type" it asks
+  "({source}) Choose a basic land type." or "Choose a basic land type." without
+  a source.
+- **Words: choosing a card type.** The color chooser shows an icon beside each
+  card type. Under "Choose Card Type" it asks "({source}) Choose a card type."
+  or "Choose a card type." without a source.
+- **Words: choosing among opponents.** With several opponents, the avatar
+  chooser offers only opponents. It asks "({source}) Choose an opponent." or
+  "Choose an opponent." without a source. With one opponent the choice is
+  automatic.
 - **Words: keeping permanents tapped.** The active player picks which
   highlighted permanents to keep tapped on the battlefield under "Keep
   permanents tapped." The button says "Submit" and the number picked. "Submit 0"

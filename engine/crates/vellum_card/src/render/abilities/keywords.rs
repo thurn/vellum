@@ -258,40 +258,7 @@ impl Ctx {
     /// Rebel (CR 702.163a). With another token the ability is
     /// said in full.
     fn attach_to_new_token(&mut self, ability: &Ability, reminder: bool) -> Option<String> {
-        let Behavior::Data(Effect::Sequence(
-            [
-                Effect::CreateTokens {
-                    token,
-                    count: Amount::Fixed(1),
-                    ..
-                },
-                Effect::Attach {
-                    objects: Objects::This,
-                    to: Objects::Those,
-                },
-            ],
-        )) = ability.body()
-        else {
-            return None;
-        };
-        if !ability
-            .trigger()
-            .is_some_and(|trigger| trigger.is_this(TriggerEvent::Enters))
-        {
-            return None;
-        }
-        let face = token.faces.first()?;
-        let subtypes = face.subtypes.read(&self.words);
-        let named = |name: &str| subtypes.iter().any(|s| s.name() == name);
-        let keyword = if named("Germ") {
-            "Living weapon"
-        } else if named("Hero") {
-            "Job select"
-        } else if named("Rebel") {
-            "For Mirrodin!"
-        } else {
-            return None;
-        };
+        let (keyword, token) = attachment_keyword(ability, &self.words)?;
         if !reminder {
             return Some(keyword.to_owned());
         }
@@ -300,6 +267,49 @@ impl Ctx {
             "{keyword} (When this Equipment enters, create {made}, then attach this to it.)"
         ))
     }
+}
+
+/// Both the printed reminder and the trigger on the stack name the keyword by the
+/// subtype of the token the Equipment creates.
+pub(in crate::render) fn attachment_keyword(
+    ability: &Ability,
+    words: &crate::words::Words,
+) -> Option<(&'static str, &'static crate::CardDef)> {
+    let Behavior::Data(Effect::Sequence(
+        [
+            Effect::CreateTokens {
+                token,
+                count: Amount::Fixed(1),
+                ..
+            },
+            Effect::Attach {
+                objects: Objects::This,
+                to: Objects::Those,
+            },
+        ],
+    )) = ability.body()
+    else {
+        return None;
+    };
+    if !ability
+        .trigger()
+        .is_some_and(|trigger| trigger.is_this(TriggerEvent::Enters))
+    {
+        return None;
+    }
+    let face = token.faces.first()?;
+    let subtypes = face.subtypes.read(words);
+    let named = |name: &str| subtypes.iter().any(|s| s.name() == name);
+    let keyword = if named("Germ") {
+        "Living weapon"
+    } else if named("Hero") {
+        "Job select"
+    } else if named("Rebel") {
+        "For Mirrodin!"
+    } else {
+        return None;
+    };
+    Some((keyword, token))
 }
 
 /// Cumulative upkeep's whole ability (CR 702.24a): a mana cost follows the keyword after a

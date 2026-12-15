@@ -59,6 +59,8 @@ fn said_entries(purpose: Purpose) -> impl Iterator<Item = (Said, Said)> {
         Does::Modular,
         Does::PlayCard,
         Does::Siege,
+        Does::ChooseOpponent,
+        Does::ColorAsEnters,
     ];
     PARTS.into_iter().flat_map(move |part| {
         PLACES.into_iter().flat_map(move |place| {
@@ -93,7 +95,7 @@ fn every_purpose_and_button_has_words() {
         for (entry, _) in said_entries(purpose) {
             // The priority uses its turn button. The mana wheel uses symbols alone.
             assert_eq!(
-                entry.title.is_empty(),
+                entry.title.is_empty() && entry.subtitle.is_empty(),
                 matches!(purpose, Purpose::Priority | Purpose::ManaColor),
                 "{purpose:?}"
             );

@@ -41,6 +41,16 @@ pub(super) use waiting::waiting;
 /// another player, a player makes all choices and decisions the controlled player is
 /// allowed to make or is told to make by the rules or by any objects.").
 pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>) -> Element {
+    // The avatar chooser has just an instruction. Use the single line that both the
+    // desktop heading and the phone pill reserve for a question.
+    let mut single;
+    let prompt = if prompt.is(Purpose::ChoosePlayer) && prompt.title.is_empty() {
+        single = prompt.clone();
+        single.title = std::mem::take(&mut single.subtitle);
+        &single
+    } else {
+        prompt
+    };
     // The opening screen writes what an opening hand's actions ask over their cards.
     let opening_writes = prompt.is(Purpose::OpeningHand);
     let chooser_writes = crate::prompts::mode::ways_with_centered_controls(prompt, input);
@@ -71,6 +81,16 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
         }
         return bar;
     }
+    // On desktop the short icon list sits under the same centered heading as a
+    // card browser (UrGalw_f35w 45:18.5). Mana wheels keep their own controls.
+    if matches!(prompt.body, ShapeBody::Catalog { mana: None, .. })
+        && matches!(
+            prompt.purpose,
+            Purpose::Color | Purpose::BasicLandType | Purpose::CardType
+        )
+    {
+        return super::heading::browser(prompt, &asks, input);
+    }
     if held_up
         && matches!(
             prompt.purpose,
@@ -82,13 +102,24 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
     if Piles::of(prompt).is_some_and(Piles::is_reveal_pick) {
         return super::heading::reveal_bar(prompt, &asks, input);
     }
-    let inline = inline_confirm(prompt);
     let centred = (question && !held_up) || super::heading::over_table(prompt, input.view);
     if let Some(heading) = input.profile.data().hud.heading.filter(|_| centred) {
         return super::heading::bar(prompt, &asks, input, controls, heading);
     }
+    desktop_dock(prompt, &asks, input, controls, chooser_writes)
+}
+
+fn desktop_dock(
+    prompt: &PromptView,
+    asks: &str,
+    input: &HudIn,
+    controls: Option<Controls>,
+    chooser_writes: bool,
+) -> Element {
+    let inline = inline_confirm(prompt);
+    let question = matches!(prompt.body, ShapeBody::YesNo { .. });
     let payment_heading = (!asks.is_empty() && matches!(prompt.body, ShapeBody::Pay { .. }))
-        .then(|| super::heading::payment(prompt, &asks, input))
+        .then(|| super::heading::payment(prompt, asks, input))
         .flatten();
     let fitted_dock = question || prompt.is(Purpose::Discard);
     let title = (!asks.is_empty() && payment_heading.is_none()).then(|| {
@@ -96,16 +127,17 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
         // A long question takes the compact type in any dock, so that at a large font scale
         // it does not wrap to a height that covers the permanents above the dock.
         if fitted_dock || title_length > super::question::LONG_QUESTION {
-            question_title(&asks, title_length, input.profile)
+            question_title(asks, title_length, input.profile)
         } else {
-            text(&asks)
+            text(asks)
                 .style(type_style::TITLE)
                 .text_align(TextAlign::Center)
         }
     });
-    let subtitle = (payment_heading.is_none() && !opening_writes && !chooser_writes)
-        .then(|| subtitle(prompt, input.words, type_style::BODY.size))
-        .flatten();
+    let subtitle =
+        (payment_heading.is_none() && !prompt.is(Purpose::OpeningHand) && !chooser_writes)
+            .then(|| subtitle(prompt, input.words, type_style::BODY.size))
+            .flatten();
     if let Some(candidates) = crate::prompts::candidates::bar_buttons(prompt, input) {
         return super::heading::candidate_dock(&candidates, title, subtitle, controls, input);
     }

@@ -1763,6 +1763,12 @@
       "until": "first priority decision for seat 1 from turn 3"
     },
     {
+      "name": "choose-opponent",
+      "board": "choose-opponent",
+      "until": "first chooseObject decision for seat 0",
+      "clicks": ["player 2", "press confirm"]
+    },
+    {
       "name": "commander-pod-3",
       "board": "commander-pod-3",
       "until": "first priority decision for seat 0 from turn 7",

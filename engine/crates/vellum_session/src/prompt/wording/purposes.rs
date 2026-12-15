@@ -215,14 +215,43 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_act_subtitle(),
                 ..Said::default()
             },
+            Purpose::Color if self.does == Does::ColorAsEnters => Said {
+                subtitle: self.source.map_or_else(
+                    Msg::prompt_color_entry_unnamed,
+                    Msg::prompt_color_entry_named,
+                ),
+                ..Said::picks(Msg::prompt_color_entry_title())
+            },
             Purpose::Color => Said::picks(Msg::prompt_color_title()),
             Purpose::CreatureType => Said::picks(Msg::prompt_creature_type_title()),
-            Purpose::ChoosePlayer => Said::picks(self.source.map_or_else(
-                Msg::prompt_choose_player_title,
-                Msg::prompt_choose_player_named,
-            )),
-            Purpose::BasicLandType => Said::picks(Msg::prompt_basic_land_type_title()),
-            Purpose::CardType => Said::picks(Msg::prompt_card_type_title()),
+            // Arena shows just the instruction across the table (jD7VqaT8VC8 16:32.5).
+            Purpose::ChoosePlayer => Said {
+                subtitle: if self.does == Does::ChooseOpponent {
+                    self.source.map_or_else(
+                        Msg::prompt_choose_opponent_unnamed,
+                        Msg::prompt_choose_opponent_named,
+                    )
+                } else {
+                    self.source.map_or_else(
+                        Msg::prompt_choose_player_unnamed,
+                        Msg::prompt_choose_player_named,
+                    )
+                },
+                ..Said::picks(Msg::default())
+            },
+            Purpose::BasicLandType => Said {
+                subtitle: self.source.map_or_else(
+                    Msg::prompt_basic_land_type_unnamed,
+                    Msg::prompt_basic_land_type_named,
+                ),
+                ..Said::picks(Msg::prompt_basic_land_type_title())
+            },
+            Purpose::CardType => Said {
+                subtitle: self
+                    .source
+                    .map_or_else(Msg::prompt_card_type_unnamed, Msg::prompt_card_type_named),
+                ..Said::picks(Msg::prompt_card_type_title())
+            },
             Purpose::CardName | Purpose::CardNameOfKind => Said::arranges(
                 self.source
                     .map_or_else(Msg::prompt_card_name_title, Msg::prompt_card_name_named),

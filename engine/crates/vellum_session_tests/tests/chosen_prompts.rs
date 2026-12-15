@@ -1,0 +1,119 @@
+//! Choices made as a permanent enters, and the value both players see afterward.
+
+use crate::common::{english, views};
+use crate::play::Play;
+use vellum_cards::names::{
+    COLDSTEEL_HEART, CONVINCING_MIRAGE, FERTILE_IMAGINATION, FOREST, GLIMMER_LENS, ISLAND,
+    NYXATHID, PLAINS, STUFFY_DOLL, SWAMP,
+};
+use vellum_scenario::prelude::{ME, P0, P1, Resolve, Scenario};
+use vellum_session::prompt::{ButtonId, Click, Purpose, ShapeBody};
+use vellum_session::protocol::{Candidate, GameEvent, Side, StackItem, ZoneName};
+use vellum_session::script::Subject;
+
+fn cast(scenario: &Scenario) -> Play {
+    let mut play = Play::scenario(scenario);
+    play.choose(|c| matches!(c, Candidate::Cast { .. }));
+    play
+}
+
+#[test]
+fn an_avatar_pick_can_change_until_submit() {
+    let mut play = cast(
+        &Scenario::new("choose a player")
+            .battlefield(P0, &[PLAINS; 5])
+            .hand(P0, &[STUFFY_DOLL, ISLAND]),
+    );
+    let prompt = &play.decision().prompt;
+    assert!(prompt.is(Purpose::ChoosePlayer));
+    assert!(prompt.title.is_empty());
+    assert_eq!(english(&prompt.subtitle), "(Stuffy Doll) Choose a player.");
+    assert!(play.prompt().contains("confirm(Submit 0)"));
+    let avatar = |player| Click::On {
+        on: Subject::Player { player },
+    };
+    for side in [Side::YOU, Side::OPPONENT] {
+        assert!(
+            play.click(avatar(side))
+                .unwrap()
+                .contains("confirm[Submit 1]")
+        );
+    }
+    assert!(play.press(ButtonId::Confirm).is_none());
+    let doll = play.named(STUFFY_DOLL, ZoneName::Battlefield, Side::YOU)[0];
+    assert_eq!(play.object(doll).chosen.as_deref(), Some("Opponent"));
+}
+
+#[test]
+fn each_seat_sees_the_chosen_player_by_name() {
+    const SCENARIO: Scenario = Scenario::new("one opponent is chosen automatically")
+        .battlefield(P0, &[SWAMP; 3])
+        .hand(P0, &[NYXATHID])
+        .hand(P1, &[ISLAND])
+        .actions(&[ME.casts(NYXATHID), Resolve, ME.controls(NYXATHID, 1)]);
+    let frames = views(&SCENARIO, |_, _, _| {});
+    for (view, expected) in frames.last().unwrap().iter().zip(["Opponent", "You"]) {
+        let card = view
+            .objects
+            .iter()
+            .find(|o| o.name.as_deref() == Some(NYXATHID))
+            .unwrap();
+        assert!(card.chosen_player);
+        assert_eq!(card.chosen.as_deref(), Some(expected));
+    }
+}
+
+#[test]
+fn catalog_instructions_name_the_source_and_offer_the_types() {
+    const MIRAGE: Scenario = Scenario::new("land type")
+        .battlefield(P0, &[ISLAND; 2])
+        .hand(P0, &[CONVINCING_MIRAGE]);
+    const TYPE: Scenario = Scenario::new("card type")
+        .battlefield(P0, &[FOREST; 4])
+        .hand(P0, &[FERTILE_IMAGINATION])
+        .hand(P1, &[PLAINS]);
+    const COLOR: Scenario = Scenario::new("color")
+        .battlefield(P0, &[PLAINS; 2])
+        .hand(P0, &[COLDSTEEL_HEART]);
+    for (scenario, title, instruction, count) in [
+        (
+            &MIRAGE,
+            "Choose Basic Land Type",
+            "(Convincing Mirage) Choose a basic land type.",
+            5,
+        ),
+        (
+            &TYPE,
+            "Choose Card Type",
+            "(Fertile Imagination) Choose a card type.",
+            9,
+        ),
+        (&COLOR, "Choose One", "(Coldsteel Heart) Choose a color.", 5),
+    ] {
+        let mut play = cast(scenario);
+        if play.decision().prompt.is(Purpose::Target) {
+            play.choose(|_| true);
+        }
+        let prompt = &play.decision().prompt;
+        assert_eq!(english(&prompt.title), title, "{}", scenario.name);
+        assert_eq!(english(&prompt.subtitle), instruction);
+        assert!(
+            matches!(&prompt.body, ShapeBody::Catalog { entries, .. } if entries.len() == count)
+        );
+    }
+}
+
+#[test]
+fn equipment_entry_trigger_shows_only_its_keyword() {
+    const SCENARIO: Scenario = Scenario::new("create a Rebel and attach")
+        .battlefield(P0, &[PLAINS; 2])
+        .hand(P0, &[GLIMMER_LENS])
+        .actions(&[ME.casts(GLIMMER_LENS), Resolve, Resolve]);
+    let frames = views(&SCENARIO, |_, _, _| {});
+    for seat in [0, 1] {
+        assert!(frames.iter().flat_map(|pair| &pair[seat].events).any(|e| matches!(e,
+            GameEvent::Ability { item: StackItem::Ability { name, triggered: true, text: Some(text), .. }, .. }
+            if name == GLIMMER_LENS && text == "For Mirrodin!"
+        )));
+    }
+}

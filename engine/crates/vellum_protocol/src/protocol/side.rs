@@ -22,6 +22,19 @@ impl Side {
         Side(index)
     }
 
+    /// The display name used for a chosen player and for their table elements.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        [
+            "You",
+            "Opponent",
+            "Opponent 2",
+            "Opponent 3",
+            "Opponent 4",
+            "Opponent 5",
+        ][self.index()]
+    }
+
     /// The position after the viewer: 0 for the viewer.
     pub const fn index(self) -> usize {
         self.0 as usize

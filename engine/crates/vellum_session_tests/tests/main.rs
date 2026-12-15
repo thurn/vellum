@@ -29,6 +29,7 @@ mod card_shapes;
 mod casting_and_combat;
 mod chance;
 mod checkpoints;
+mod chosen_prompts;
 mod chosen_values;
 mod class_levels;
 mod clicks;

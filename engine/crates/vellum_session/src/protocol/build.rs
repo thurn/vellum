@@ -4,6 +4,7 @@ use vellum_card::definition::Shape;
 use vellum_engine::card::{
     Ability, AbilityKind, CastingKind, FaceIx, Keywords, Part, Purpose, Types,
 };
+use vellum_engine::chosen::ChosenValue;
 use vellum_engine::event::{Event, LossCause};
 use vellum_engine::layout::Queue;
 use vellum_engine::state::{
@@ -515,6 +516,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
     let creature = types.contains(Types::CREATURE);
     let (text, type_line) = super::rules_text::object_rules(t, obs, slot);
     let (owner, controller) = owner_and_controller(obs, slot);
+    let chosen = obs.shown().chosen(slot);
     let class_bars = class_bars(t, obs, slot, on_battlefield);
     let designations = designations(obs, slot, on_battlefield, !class_bars.is_empty());
     ObjectView {
@@ -582,7 +584,11 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         really: really(t, obs, slot)
             .filter(|_| obs.shown().pile(slot).next().is_none())
             .map(str::to_owned),
-        chosen: obs.shown().chosen(slot).map(|value| value.name(t)),
+        chosen: chosen.map(|value| match value {
+            ChosenValue::Player(seat) => side(obs, seat).label().to_owned(),
+            _ => value.name(t),
+        }),
+        chosen_player: matches!(chosen, Some(ChosenValue::Player(_))),
         text,
         type_line,
         granted: super::rules_text::granted_text(t, obs, slot),

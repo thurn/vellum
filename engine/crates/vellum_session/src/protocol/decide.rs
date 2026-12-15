@@ -25,15 +25,12 @@ use super::{
 use crate::prompt::wording::Does;
 use crate::prompt::{halt_prompt, prompt_view};
 
-pub(super) fn decision_view<L: Layout>(
+fn decision_candidates<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
-    id: DecisionId,
     d: &Decision<L>,
-    resolving: Option<&StackEntry<L>>,
-    stops: StopsSetting,
-) -> DecisionView {
-    let mut candidates: Vec<_> = match &d.candidates {
+) -> Vec<CandidateView> {
+    match &d.candidates {
         Candidates::Objects(_) => (d.object_candidates())
             .map(|slot| CandidateView {
                 label: card_label(name(t, obs, slot)),
@@ -66,18 +63,34 @@ pub(super) fn decision_view<L: Layout>(
             }
             candidates
         }
-    };
+    }
+}
+
+pub(super) fn decision_view<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    id: DecisionId,
+    d: &Decision<L>,
+    resolving: Option<&StackEntry<L>>,
+    stops: StopsSetting,
+) -> DecisionView {
+    let mut candidates = decision_candidates(t, obs, d);
     let item = resolving.map(|e| stack_item(t, obs, e));
     // What asks, by name: the ability resolving, or the spell.
     let asker = match (&item, resolving) {
         // A question about a card that asks for itself names it: the card a permanent enters as
-        // a copy of, the commander that may go to the command zone.
+        // a copy of, the commander that may go to the command zone, or an entering card
+        // choosing a value even when another spell puts it onto the battlefield.
         _ if matches!(
             d.prompt.purpose,
-            Purpose::EnterAsCopy | Purpose::CommandZone
-        ) =>
+            Purpose::EnterAsCopy
+                | Purpose::CommandZone
+                | Purpose::ChoosePlayer
+                | Purpose::BasicLandType
+                | Purpose::Color
+        ) && let Some(source) = d.about.sole().and_then(|slot| name(t, obs, slot)) =>
         {
-            d.about.sole().and_then(|slot| name(t, obs, slot))
+            Some(source)
         }
         // A fight names the deciding player's creature: "Have Kraul Harpooner fight that
         // creature?"
@@ -95,7 +108,20 @@ pub(super) fn decision_view<L: Layout>(
     // Whether the spell or ability that asks is another player's, as Boseiju's search asks
     // the controller of the land it destroyed.
     let foreign = resolving.is_some_and(|e| e.controller() != d.player);
-    let does = if vellum_engine::choosing_emerge_sacrifice(obs.shown()) {
+    let does = if d.prompt.purpose == Purpose::ChoosePlayer
+        && !d
+            .candidates
+            .options()
+            .any(|opt| opt == Opt::Player(d.player))
+    {
+        Does::ChooseOpponent
+    } else if d.prompt.purpose == Purpose::Color
+        && d.about
+            .sole()
+            .is_some_and(|slot| obs.object(slot).zone() == Zone::Stack)
+    {
+        Does::ColorAsEnters
+    } else if vellum_engine::choosing_emerge_sacrifice(obs.shown()) {
         Does::Emerge
     } else {
         asker_does(t, resolving)

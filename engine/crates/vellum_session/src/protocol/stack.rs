@@ -220,7 +220,9 @@ pub(super) fn stack_item_cast<L: Layout>(
     // Exalted's and battle cry's plates say only their keyword, "Exalted"
     // (`krskVfn2v5Q 32:38.0`, `IACoyoys7w8 21:19.0`) and "Battle cry" (`3sEoP_s4DQE 57:20.5`).
     // Flanking and bushido, not in the recordings, follow them.
-    let text = vellum_card::render::trigger_keyword_label(ability).or(text);
+    // Equipment triggers likewise read "For Mirrodin!" (UrGalw_f35w 39:07.0) or
+    // "Living weapon" (0VsYGs88NXA 18:30.5), without the reminder.
+    let text = vellum_card::render::trigger_keyword_label(ability, &words).or(text);
     let text = trigger_x_text(def, e, ability, &words, text);
     let replicate = replicate_text(def, e.face(), ability);
     let (source, name, text) = earthbend_plate(t, obs, e).map_or_else(

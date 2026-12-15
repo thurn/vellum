@@ -83,11 +83,13 @@ impl Pick {
                 PartName::Count | PartName::Pick,
             ) => Some(Pick::Objects(Box::new(Objects::targets(table, decision)))),
             (Purpose::Target | Purpose::Retarget | Purpose::ChangeTarget, _) => None,
-            // A player a permanent or a resolution chooses is picked on the player's avatar,
-            // as a target player is (Arena's "(Stuffy Doll) Choose a player.",
-            // `jD7VqaT8VC8 16:31.5`).
+            // The same avatars as targets, but the player can change their choice before
+            // Submit 1 (jD7VqaT8VC8 16:33.25, RwKoGGUmw2k 32:17.67). This is not targeting.
             (Purpose::ChoosePlayer, _) => {
-                Some(Pick::Objects(Box::new(Objects::targets(table, decision))))
+                let mut players = Objects::targets(table, decision);
+                players.confirmed = true;
+                players.friendly = None;
+                Some(Pick::Objects(Box::new(players)))
             }
             // A yes or no before a pick of permanents is the pick, picked where they lie, as
             // Arena's "Sacrifice a creature?" over Decline and Submit 0 (`XYkigNjhINU 33:11.0`).

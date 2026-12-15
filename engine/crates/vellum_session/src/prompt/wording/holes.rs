@@ -38,4 +38,8 @@ pub(crate) enum Does {
     Siege,
     /// The choice of the permanent sacrificed for the spell's emerge cost.
     Emerge,
+    /// The chooser can pick only an opponent.
+    ChooseOpponent,
+    /// An entering permanent asks for the color it will remember.
+    ColorAsEnters,
 }

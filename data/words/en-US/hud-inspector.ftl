@@ -11,6 +11,8 @@ hud-inspector-transformed-from = Transformed From
 hud-inspector-level = Level { $level }
 # Composed: as `hud-inspector-level`. `$value` is what a player chose.
 hud-inspector-chosen = Chosen: { $value }
+# Composed: a player chosen as the permanent entered.
+hud-inspector-chosen-player = Chosen player: { $value }
 # Composed: as `hud-inspector-level`. `$card` is the card the permanent really is.
 hud-inspector-copy = Copy. Card: { $card }
 # Composed: as `hud-inspector-level`.

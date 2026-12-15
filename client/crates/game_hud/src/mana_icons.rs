@@ -26,6 +26,15 @@ pub fn icon(name: &str) -> InlineIcon<'_> {
 fn code(symbol: &str) -> Option<char> {
     let point = match symbol {
         "P" | "W/P" | "U/P" | "B/P" | "R/P" | "G/P" => 0xe618,
+        "Artifact" => 0xe61e,
+        "Battle" => 0xe9d1,
+        "Creature" => 0xe61f,
+        "Enchantment" => 0xe620,
+        "Instant" => 0xe621,
+        "Kindred" => 0xe925,
+        "Land" => 0xe622,
+        "Planeswalker" => 0xe623,
+        "Sorcery" => 0xe624,
         "W" => 0xe600,
         "U" => 0xe601,
         "B" => 0xe602,

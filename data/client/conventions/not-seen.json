@@ -751,6 +751,37 @@
       "recording": "brutal-cathar/it-enters-by-day-and-exiles-a-creature",
       "at": "end",
       "shows": "region \"Night\" with text \"Night\" in the designation badges' row (and region \"Day\" at start)."
+    },
+    "Words: choosing among opponents": {
+      "recording": "choose-opponent",
+      "at": "prompt:2",
+      "shows": "(Nyxathid) Choose an opponent."
+    },
+    "Words: choosing a basic land type": {
+      "recording": "convincing-mirage/turns-volcanic-island-into-a-plains-ask-2",
+      "at": "end",
+      "shows": "Choose Basic Land Type"
+    },
+    "Words: choosing a card type": {
+      "recording": "fertile-imagination/naming-creature-makes-two-saprolings-per-creature-card-ask-1",
+      "at": "end",
+      "shows": "Choose Card Type"
+    },
+    "Attack triggers that count attackers": {
+      "recording": "boros-elite/battalion-triggers-when-this-creature-and-two-others-attack",
+      "at": "step:6.1.1",
+      "shows": "The trigger after three creatures attack."
+    },
+    "A werewolf transforming at upkeep": {
+      "recording": "afflicted-deserter/a-spell-free-turn-transforms-the-deserter-and-destroys-a-bauble",
+      "at": "step:6.2.1",
+      "shows": "The transformed creature targets an artifact. Its upkeep trigger appears at step:5.0.1."
+    },
+    "Heroic triggers": {
+      "recording": "akroan-skyguard/giant-growth-on-akroan-skyguard-gives-a-11-counter-before-33",
+      "seat": "opponent",
+      "at": "end",
+      "shows": "The heroic trigger above Giant Growth."
     }
   }
 }

@@ -223,23 +223,38 @@ prompt-color =
     .title = Choose Color
 
 # Composed: the wheel has no words or submit button (tovCPHl-gOM 44:03.17, IHPV6yRaFlk 23:04.40);
-# Creature Type, which no card asks yet, is composed on "Choose Color".
+# The creature type heading follows "Choose Color".
 prompt-creature-type =
     .title = Choose Creature Type
 
-# Arena: jD7VqaT8VC8 16:31.5 ("(Stuffy Doll) Choose a player.", each player's avatar a
-# target). Without a source the heading drops the parenthesis.
+# Arena: woCWwYZ7hcs 45:43.5 (Coldsteel Heart as it enters).
+prompt-color-entry =
+    .title = Choose One
+    .named = ({ $source }) Choose a color.
+    .unnamed = Choose a color.
+
+# Arena: jD7VqaT8VC8 16:32.5, RwKoGGUmw2k 32:17.5 (True-Name Nemesis).
+# The instruction stands alone, with no heading.
 prompt-choose-player =
-    .title = Choose a player.
+    .unnamed = Choose a player.
     .named = ({ $source }) Choose a player.
+
+# Composed: the same avatar choice when only opponents are eligible.
+prompt-choose-opponent =
+    .unnamed = Choose an opponent.
+    .named = ({ $source }) Choose an opponent.
 
 # Composed: on "Choose Color"; no recording shows a basic land type chosen.
 prompt-basic-land-type =
     .title = Choose Basic Land Type
+    .unnamed = Choose a basic land type.
+    .named = ({ $source }) Choose a basic land type.
 
 # Composed: on "Choose Color"; no recording shows a card type chosen.
 prompt-card-type =
     .title = Choose Card Type
+    .unnamed = Choose a card type.
+    .named = ({ $source }) Choose a card type.
 
 # Arena: xc8o0M3H124 8:47.0 (Pithing Needle), 4NAmeM3Eoj4 17:27.0 (Disruptor Flute). A
 # name of a kind ("a nonland card name") has the same heading.

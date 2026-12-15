@@ -7,7 +7,7 @@
 
 use glam::Vec2;
 use vellum_messages::Msg;
-use vellum_protocol::prompt::{Click, PromptView, ShapeBody};
+use vellum_protocol::prompt::{Click, PromptView, Purpose, ShapeBody};
 
 use super::{Catalog, FIELD, Message, State, is_searchable, matching};
 use crate::hud::HudIn;
@@ -43,7 +43,7 @@ pub(super) fn view(state: &State, prompt: &PromptView, input: &HudIn, bar: Eleme
         let catalog = if is_searchable(prompt) {
             searchable_panel(state, &entries, *chosen, input)
         } else {
-            entries_column(&entries, *chosen, input, &bar)
+            entries_column(&entries, prompt.purpose, *chosen, input, &bar)
         };
         bar.children.insert(0, shade(input));
         bar.children.push(catalog);
@@ -202,6 +202,7 @@ fn searchable_panel(
 /// Plain scrolling column for short catalogs (colors, Magical Hack words).
 fn entries_column(
     entries: &[String],
+    purpose: Purpose,
     chosen: Option<u16>,
     input: &HudIn,
     bar: &Element,
@@ -211,7 +212,7 @@ fn entries_column(
     let space = catalog_space(input, if portrait { bar_top(bar) } else { None });
     let rows = (entries.iter().enumerate()).map(|(index, words)| {
         let index = u16::try_from(index).unwrap_or(u16::MAX);
-        entry(words, index, chosen == Some(index)).shrink(0.0)
+        entry(purpose, words, index, chosen == Some(index)).shrink(0.0)
     });
     let mut entries = list("entries", rows)
         .gap(size::ENTRY_GAP)
@@ -267,9 +268,24 @@ fn searchable_entry(
 
 /// One entry in a plain catalog: a pill showing `words` that sends its `index`, lit gold while
 /// it is the one `chosen`.
-fn entry(words: &str, index: u16, chosen: bool) -> Element {
+fn entry(purpose: Purpose, words: &str, index: u16, chosen: bool) -> Element {
     let mut element = Element::new(Role::Button).name(words);
-    element.text = Some(words.to_owned());
+    // The short catalogs use the icon beside the name (UrGalw_f35w 45:18.5). Read the
+    // entry itself, since a restricted choice can omit any of the five colors.
+    let icon = match purpose {
+        Purpose::CardType => Some(words),
+        Purpose::Color | Purpose::BasicLandType => match words {
+            "White" | "Plains" => Some("W"),
+            "Blue" | "Island" => Some("U"),
+            "Black" | "Swamp" => Some("B"),
+            "Red" | "Mountain" => Some("R"),
+            "Green" | "Forest" => Some("G"),
+            _ => None,
+        },
+        _ => None,
+    };
+    element.text =
+        Some(icon.map_or_else(|| words.to_owned(), |icon| format!("{{{icon}}} {words}")));
     element.style.text = type_style::ENTRY;
     element.style.text_align = kit_ui::element::TextAlign::Center;
     element.style.padding = [space::S, size::ENTRY_PADDING, space::S, size::ENTRY_PADDING];

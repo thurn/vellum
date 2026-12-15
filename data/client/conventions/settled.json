@@ -653,6 +653,11 @@
       "recording": "enraged-huorn/a-second-temptation-makes-the-ring-bearer-loot-as-it-attacks-0",
       "at": "end",
       "shows": "text \"Choose a creature to be your Ring-bearer.\", card \"Craw Wurm\" note(\"Ring-Bearer\") and region \"Your Ring\"."
+    },
+    "Choosing a player": {
+      "recording": "stuffy-doll/lightning-bolt-on-stuffy-doll-deals-3-damage-to-the-chosen-player-0",
+      "at": "end",
+      "shows": "(Stuffy Doll) Choose a player."
     }
   }
 }

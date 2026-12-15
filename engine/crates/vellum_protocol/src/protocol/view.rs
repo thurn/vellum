@@ -483,6 +483,10 @@ pub struct ObjectView {
     /// ([CR 614.12a](https://yawgatog.com/resources/magic-rules/#R61412a)).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chosen: Option<String>,
+    /// The chosen value names a player, so the inspector can label it without guessing
+    /// from the spelling of a card name.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub chosen_player: bool,
     /// Rules text and type lines that differ from the printed face. A text change can
     /// alter either (CR 612.1), and a copy exception can add a subtype (CR 707.9b).
     #[serde(default, skip_serializing_if = "Option::is_none")]

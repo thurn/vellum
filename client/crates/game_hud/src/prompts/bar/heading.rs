@@ -163,7 +163,8 @@ pub(super) fn payment(prompt: &PromptView, asks: &str, input: &HudIn) -> Option<
 /// over the table's dark band (`krskVfn2v5Q 27:53.0`), though the permanents it picks lie on the
 /// battlefield; in the dock its lines stood over the hand with nothing behind them.
 pub(super) fn over_table(prompt: &PromptView, view: Option<&PlayerView>) -> bool {
-    prompt.is(Purpose::LegendRule) || view.is_some_and(|view| picks_in_hand(prompt, view))
+    matches!(prompt.purpose, Purpose::LegendRule | Purpose::ChoosePlayer)
+        || view.is_some_and(|view| picks_in_hand(prompt, view))
 }
 
 /// Whether every card `prompt` marks lies in the viewer's own hand, with at least one marked,

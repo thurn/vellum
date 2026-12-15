@@ -31,7 +31,7 @@ mod gift;
 mod graveyard_returns;
 mod growth;
 mod hideaway;
-mod keywords;
+pub(super) mod keywords;
 mod permanent_costs;
 mod soulbond;
 pub(super) use commander::says_the_next;

@@ -580,9 +580,14 @@ fn state(input: &CardInputs<'_>) -> Vec<String> {
             .class_level()
             .map(|level| words.format(&Msg::hud_inspector_level(i64::from(level)))),
     );
-    lines.extend(
-        (object.chosen.as_ref()).map(|c| words.format(&Msg::hud_inspector_chosen(c.as_str()))),
-    );
+    if let Some(value) = object.chosen.as_deref() {
+        let label = if object.chosen_player {
+            Msg::hud_inspector_chosen_player(value)
+        } else {
+            Msg::hud_inspector_chosen(value)
+        };
+        lines.push(words.format(&label));
+    }
     lines.extend(object.type_line.clone());
     if let Some(rules) = &object.text {
         lines.extend(rules.lines().filter(|l| !l.is_empty()).map(str::to_owned));
