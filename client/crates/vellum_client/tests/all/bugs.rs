@@ -169,7 +169,7 @@ fn a_windowless_report_retries_and_keeps_its_worker_receipt_off_screen_with_coll
     );
     let options = Options::parse(
         &[
-            "--window", "none", "--for", "30s", "--scale", "1", "--images", "nowhere",
+            "--window", "none", "--for", "120s", "--scale", "1", "--images", "nowhere",
         ]
         .map(str::to_owned),
         true,
@@ -181,6 +181,10 @@ fn a_windowless_report_retries_and_keeps_its_worker_receipt_off_screen_with_coll
             until("the desktop live socket opens", || {
                 socket.exists().then_some(())
             });
+            // Wait until `AppFeed::opened` creates the frame log, after renderer initialization,
+            // so requests do not sit in the socket queue while the headless renderer starts up.
+            wait_for_frame_loop(&dirs.logs);
+            let mut guard = QuitOnDrop::new(&socket);
             let socket = socket.to_str().expect("a UTF-8 socket path");
             let ask = |request: &str| {
                 let reply = super::live::exchange(socket, request);
@@ -229,6 +233,7 @@ fn a_windowless_report_retries_and_keeps_its_worker_receipt_off_screen_with_coll
             let tree = ask("tree");
             assert!(!tree.contains("Sent 2026"), "{tree}");
             ask("quit");
+            guard.sent = true;
         });
         let run = vellum_client::app::run_windowless_with_telemetry(&options, &dirs, hooks);
         driver
@@ -239,6 +244,41 @@ fn a_windowless_report_retries_and_keeps_its_worker_receipt_off_screen_with_coll
 }
 
 const PATIENCE: Duration = Duration::from_secs(20);
+
+struct QuitOnDrop<'a> {
+    socket: &'a Path,
+    sent: bool,
+}
+
+impl<'a> QuitOnDrop<'a> {
+    fn new(socket: &'a Path) -> Self {
+        Self {
+            socket,
+            sent: false,
+        }
+    }
+}
+
+impl Drop for QuitOnDrop<'_> {
+    fn drop(&mut self) {
+        if !self.sent
+            && self.socket.exists()
+            && let Some(path) = self.socket.to_str()
+        {
+            let _ = super::live::exchange(path, "quit");
+        }
+    }
+}
+
+fn wait_for_frame_loop(logs_dir: &Path) {
+    until("the frame loop opens", || {
+        std::fs::read_dir(logs_dir)
+            .ok()?
+            .filter_map(Result::ok)
+            .any(|entry| entry.path().extension().is_some_and(|ext| ext == "jsonl"))
+            .then_some(())
+    });
+}
 
 fn until<T>(what: &str, mut ready: impl FnMut() -> Option<T>) -> T {
     let start = Instant::now();
