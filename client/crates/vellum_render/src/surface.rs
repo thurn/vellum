@@ -225,7 +225,7 @@ impl Renderer {
     ) -> Result<(Self, Surface), String> {
         let (adapter, device, queue) = window_device(&instance, Some(&surface))?;
         let surface = configure(&device, &adapter, surface, width, height, None)?;
-        let renderer = Self::desktop(
+        let renderer = Self::from_window_device(
             instance,
             adapter,
             device,
@@ -249,12 +249,12 @@ impl Renderer {
         } else {
             wgpu::TextureFormat::Bgra8Unorm
         };
-        Ok(Self::desktop(
+        Ok(Self::from_window_device(
             instance, adapter, device, queue, format, lighting,
         ))
     }
 
-    fn desktop(
+    fn from_window_device(
         instance: wgpu::Instance,
         adapter: wgpu::Adapter,
         device: wgpu::Device,
