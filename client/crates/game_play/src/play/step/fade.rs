@@ -4,7 +4,7 @@
 
 use super::super::record::SegmentRecord;
 use crate::verbs::{self, Interval};
-use kit_base::pose::{Fade, Pose, Segment, Shape};
+use kit_base::pose::{Fade, Follows, Pose, Segment, Shape};
 use kit_space::motion::Track;
 
 /// How long a card fading in where it rests takes to go to its new place, in nanoseconds: one
@@ -15,26 +15,36 @@ use kit_space::motion::Track;
 const MOVE: u64 = 16_666_667;
 
 /// Sends the last segment of the object in `slot` to `to` instead when it is a timed move
-/// (`duration > 0`) that lands at `was` and has not ended by `from`, and says whether it did.
+/// (`duration > 0`) that lands at `was` and has not ended by `room.from`, and says whether it did.
 /// When several cards are drawn in one beat, each later draw makes room in the hand while the
-/// cards before it are still in flight, or have not left yet. A slide from `from` would be cut off
-/// by a flight that begins after it, or would cut short one under way, and the card would end the
-/// script at the place it had before the room was made and jump as the script ends; so the flight
-/// lands at the new place. Only the last segment may be redirected, and never a zero-duration
+/// cards before it are still in flight, or have not left yet. A slide from `room.from` would be
+/// cut off by a flight that begins after it, or would cut short one under way, and the card would
+/// end the script at the place it had before the room was made and jump as the script ends. The
+/// flight lands at the new place. Only the last segment may be redirected, and never a zero-duration
 /// `Change`: redirecting an earlier segment leaves the segment after it starting at `was`, and
 /// redirecting an instant change turns it into a zero-time jump.
+///
+/// A follower slide can only be redirected if it reaches the new place within this step's room.
+/// Otherwise, the new step starts a shorter slide from the pose the card has reached. When a
+/// notice overlapped two discards, the hand was still closing up at the end of the script
+/// because the discards reused a slide that lasted as long as the notice.
 pub(super) fn retarget(
     track: Option<&mut Track>,
     records: &mut [SegmentRecord],
     slot: usize,
-    from: u64,
+    room: Interval,
     was: &Pose,
     to: &Pose,
 ) -> bool {
     let Some(last) = track.and_then(|track| track.segments_mut().last_mut()) else {
         return false;
     };
-    if last.duration == 0 || last.end() <= from || &last.to != was {
+    let follower_slide = last.step.is_some_and(|step| step.follows == Follows::Room);
+    if last.duration == 0
+        || last.end() <= room.from
+        || &last.to != was
+        || (follower_slide && last.end() > room.to)
+    {
         return false;
     }
     let start = last.start;

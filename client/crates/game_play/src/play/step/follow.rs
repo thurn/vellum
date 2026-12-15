@@ -138,7 +138,7 @@ impl Motion<'_> {
             }
         }
         let track = self.tracks.get_mut(slot);
-        if retarget(track, &mut self.segments, slot, room.from, before, after) {
+        if retarget(track, &mut self.segments, slot, room, before, after) {
             let tracks = (&mut self.tracks[..], &mut self.segments[..]);
             verbs::fly::reseparate_retargeted(tracks, (slot, room.from), table);
             self.hide_on_arrival(slot);
