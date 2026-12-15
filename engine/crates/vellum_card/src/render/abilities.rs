@@ -225,6 +225,16 @@ impl Ctx {
             // "Whenever this creature is dealt damage, it deals that much damage to any target."
             || (matches!(trigger.subject, Subject::This)
                 && matches!(trigger.event, TriggerEvent::IsDealtDamage { .. }))
+            // A trigger for damage this creature deals has already named the creature.
+            || (matches!(trigger.subject, Subject::This)
+                && matches!(trigger.event, TriggerEvent::DealsDamage { .. })
+                && matches!(
+                    ability.body(),
+                    Behavior::Data(Effect::RemoveCounters {
+                        objects: Objects::This,
+                        ..
+                    })
+                ))
             // "Whenever this creature becomes the target of a spell or ability you control for
             // the first time each turn, put a +1/+1 counter on it." Damage the object deals
             // names it again: "Whenever Bonecrusher Giant becomes the target of a spell,

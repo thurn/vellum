@@ -139,11 +139,19 @@ impl Ctx {
         on: bool,
     ) -> Vec<String> {
         let name = kind.name();
-        let counters = self.count_of(
-            count,
-            &format!("{name} counter"),
-            &format!("{name} counters"),
-        );
+        let counters = if !on
+            && let Amount::Counters(from, counted_kind) = count
+            && from == objects
+            && counted_kind == kind
+        {
+            format!("all {name} counters")
+        } else {
+            self.count_of(
+                count,
+                &format!("{name} counter"),
+                &format!("{name} counters"),
+            )
+        };
         let (verb, word) = if on {
             (("put", "puts"), "on")
         } else {

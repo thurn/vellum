@@ -1,6 +1,8 @@
-# Triggered combat keyword abilities: ingest, dethrone and melee.
+# Triggered combat keyword abilities: ingest, dethrone, melee, afflict and training.
 cards = [
     "Culling Drone",
     "Grenzo's Cutthroat",
     "Deputized Protester",
+    "Ammit Eternal",
+    "Gryff Rider",
 ]

@@ -589,6 +589,39 @@
       ]
     }
   ],
+  "Ammit Eternal": [
+    {
+      "published_at": "2017-07-14",
+      "hash": "99783ed97980",
+      "covered": "Ability::afflict"
+    },
+    {
+      "published_at": "2017-07-14",
+      "hash": "cc0fff8c451c",
+      "scenario": [
+        "Ammit Eternal shrinks when an opponent casts Lightning Bolt"
+      ]
+    },
+    {
+      "published_at": "2017-07-14",
+      "hash": "a39a749e820f",
+      "scenario": [
+        "Ammit Eternal makes the defending player lose 3 life once before combat damage"
+      ]
+    },
+    {
+      "published_at": "2017-07-14",
+      "hash": "cfd97a89db31",
+      "scenario": [
+        "Ammit Eternal makes the defending player lose 3 life once before combat damage"
+      ]
+    },
+    {
+      "published_at": "2023-07-28",
+      "hash": "394f68ac9cfb",
+      "covered": "Players::DefendingPlayer"
+    }
+  ],
   "Ancient Cornucopia": [
     {
       "published_at": "2024-04-12",
@@ -6097,6 +6130,23 @@
       "published_at": "2019-10-04",
       "hash": "4ee6af19a97c",
       "covered": "Replacement::others_enter_with_counters"
+    }
+  ],
+  "Gryff Rider": [
+    {
+      "published_at": "2021-11-19",
+      "hash": "9b9479fdb66c",
+      "scenario": [
+        "Gryff Rider trains when it attacks with a 3/3",
+        "Gryff Rider does not train when an equal-power attacker is pumped after declaration"
+      ]
+    },
+    {
+      "published_at": "2021-11-19",
+      "hash": "1f16d3940237",
+      "scenario": [
+        "Gryff Rider trains even when its fellow attacker shrinks in response"
+      ]
     }
   ],
   "Guardian Scalelord": [
