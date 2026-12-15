@@ -280,10 +280,32 @@ pub(super) fn file_resource_stall(
     body: String,
     now: Timestamp,
 ) -> Result<Filed> {
+    file_resource_stall_on(conn, subject, evidence, title, body, None, now)
+}
+
+/// Like [`file_resource_stall`], and pins a new or reopened ticket to the machine `host` when
+/// one is given. A ticket that is already open keeps the labels it has, so a claim or a manual
+/// pin stays as it is.
+pub(super) fn file_resource_stall_on(
+    conn: &mut Connection,
+    subject: &str,
+    evidence: String,
+    title: String,
+    body: String,
+    host: Option<&str>,
+    now: Timestamp,
+) -> Result<Filed> {
+    let mut fields = fields(title, body);
+    if let Some(host) = host {
+        fields
+            .labels
+            .get_or_insert_with(Vec::new)
+            .push(machine_label(host));
+    }
     let filing = Filing {
         signature: Signature::of_subject(subject, LABEL),
         evidence,
-        fields: fields(title, body),
+        fields,
         deps: Vec::new(),
         released: true,
         person: false,

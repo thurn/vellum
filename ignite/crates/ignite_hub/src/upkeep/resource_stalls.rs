@@ -12,7 +12,9 @@ use ignite_core::protocol::tickets::{BatchRequest, Operation, Status};
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::{DeferredPlatform, OWED_LIMIT_S, format_age};
 use ignite_store::Result;
-use ignite_store::hub::{batch, fleet, machine_snapshots, rows, shed, tickets};
+use ignite_store::hub::{
+    batch, candidate_round, fleet, fleet_settings, machine_snapshots, rows, shed, tickets,
+};
 use rusqlite::Connection;
 
 use super::clearing::HOLD_SECONDS;
@@ -152,6 +154,43 @@ pub(super) fn owed_coverage_cleared(
         .is_none_or(|gap| stuck(gap, now).is_empty()))
 }
 
+/// The platform's canonical verifier when it alone can take a repair for `families` now: it is
+/// registered for `platform`, runs every one of the families (an empty list means every family)
+/// and is online and not switched off or stuck. `None` leaves the repair open to any machine,
+/// such as when no canonical host is set or the host is unavailable. A Mac cannot produce Linux
+/// passes, and on 2026-12-15 at 12:55 PM Pacific the hub sent such repairs to Macs.
+fn eligible_verifier(
+    conn: &Connection,
+    platform: Os,
+    families: &[&str],
+    now: Timestamp,
+) -> Result<Option<String>> {
+    let Some(host) = candidate_round::policy(conn)?
+        .and_then(|policy| policy.candidate.canonical_hosts.get(&platform).cloned())
+    else {
+        return Ok(None);
+    };
+    let settings = fleet_settings::settings(conn)?;
+    let stuck = fleet_settings::storage_stuck_map(conn)?;
+    for machine in fleet::machines(conn)? {
+        if !machine.name.eq_ignore_ascii_case(&host)
+            || machine.os != platform.as_str()
+            || !fleet_settings::machine_online_and_active(&machine, &settings, &stuck, now)
+        {
+            continue;
+        }
+        let (_, runs) = fleet::parse_dispatch_capabilities(&machine.os, &machine.families)?;
+        if runs.is_empty()
+            || families
+                .iter()
+                .all(|family| runs.iter().any(|r| r == family))
+        {
+            return Ok(Some(machine.name));
+        }
+    }
+    Ok(None)
+}
+
 /// Files one ticket per platform whose tip coverage still owes a family after
 /// [`OWED_ESCALATE_S`], listing every such family. The ticket asks why the catch-up is not
 /// finishing, since running the checks is what tip rounds already do for an overdue family.
@@ -173,7 +212,8 @@ fn file_owed_coverage(conn: &mut Connection, now: Timestamp, filed: &mut Vec<Fil
             .map(|family| format!("`{family}` ({})", gap.owed_age(family, now)))
             .collect::<Vec<_>>()
             .join(", ");
-        filed.push(justiciar::file_resource_stall(
+        let host = eligible_verifier(conn, *platform, &families, now)?;
+        filed.push(justiciar::file_resource_stall_on(
             conn,
             &format!("{OWED_COVERAGE_PREFIX}{platform}"),
             gap.since.to_string(),
@@ -190,6 +230,7 @@ fn file_owed_coverage(conn: &mut Connection, now: Timestamp, filed: &mut Vec<Fil
                 gap.last_good,
                 format_age(OWED_LIMIT_S),
             ),
+            host.as_deref(),
             now,
         )?);
     }
@@ -755,4 +796,87 @@ fn owed_coverage_waits_for_the_catch_up_and_files_one_ticket_per_platform() {
         parse_owed_coverage("owed-coverage/linux/pyre"),
         Some(Os::Linux)
     );
+    owed_linux_coverage_goes_to_the_eligible_verifier();
+}
+
+/// With a Mac active, the owed Linux ticket is pinned to the canonical Linux verifier. An
+/// unsupported family, an offline verifier or no canonical host leaves it dispatchable, and a
+/// repeated sighting keeps the same ticket and pin.
+#[cfg(test)]
+fn owed_linux_coverage_goes_to_the_eligible_verifier() {
+    use ignite_core::ids::Commit;
+    use ignite_core::tipround::{PlatformVerification, TipCoverageUpdate};
+    use ignite_store::hub::{open_in_memory, tip_coverage};
+    use rusqlite::params;
+
+    let now = Timestamp::EPOCH;
+    let at = now.plus_seconds(OWED_ESCALATE_S);
+    let pin = |conn: &Connection, id: &str| -> Vec<String> {
+        let ticket = tickets::get(conn, id, false, false, at)
+            .unwrap()
+            .unwrap()
+            .ticket;
+        ticket
+            .labels
+            .into_iter()
+            .filter(|l| l.starts_with("machine:"))
+            .collect()
+    };
+    let scenario = |canonical: bool, runs: &str, linux_seen: Timestamp| {
+        let mut conn = open_in_memory().unwrap();
+        for (id, name, os, families, seen) in [
+            ("m-mac", "jarvis", "macos", "[]", at),
+            ("m-linux", "cygnus", "linux", runs, linux_seen),
+        ] {
+            conn.execute(
+                "INSERT INTO machines (id, name, os, cores, memory_mb, families, version, last_seen)
+                 VALUES (?1, ?2, ?3, 16, 65536, ?4, 'v1', ?5)",
+                params![id, name, os, families, seen.to_string()],
+            )
+            .unwrap();
+        }
+        if canonical {
+            candidate_round::publish(
+                &conn,
+                &ignite_core::tipround::shared::Policy {
+                    candidate: ignite_core::config::Candidate {
+                        enabled: true,
+                        canonical_hosts: [(Os::Linux, "cygnus".into())].into(),
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        }
+        let since = Commit::new("aaaa000").unwrap();
+        let update = TipCoverageUpdate {
+            platform: Os::Linux,
+            checks_deferred: true,
+            expected: None,
+            replacement: PlatformVerification {
+                through: since.clone(),
+                deferred: Some(DeferredPlatform {
+                    since,
+                    last_good: Commit::new("9999000").unwrap(),
+                    families: ["pyre".to_owned()].into(),
+                    owed_since: [("pyre".to_owned(), now)].into(),
+                    swept: std::collections::BTreeMap::new(),
+                }),
+            },
+        };
+        assert!(tip_coverage::update(&mut conn, &update, now).unwrap());
+        let filed = file(&mut conn, at).unwrap();
+        assert_eq!(filed.len(), 1);
+        let labels = pin(&conn, &filed[0].ticket);
+        let again = file(&mut conn, at).unwrap();
+        assert_eq!(again[0].ticket, filed[0].ticket);
+        assert_eq!(pin(&conn, &again[0].ticket), labels);
+        labels
+    };
+    assert_eq!(scenario(true, "[]", at), ["machine:cygnus"]);
+    assert_eq!(scenario(true, "[\"pyre\"]", at), ["machine:cygnus"]);
+    assert!(scenario(true, "[\"counts\"]", at).is_empty());
+    assert!(scenario(true, "[]", now).is_empty());
+    assert!(scenario(false, "[]", at).is_empty());
 }
