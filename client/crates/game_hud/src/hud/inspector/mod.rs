@@ -15,7 +15,9 @@ use vellum_protocol::protocol::{
     CastDuration, ObjectId, PlayerView, RefusalView, Refused, Side, ZoneName,
 };
 
+mod place;
 mod view;
+use place::place_inspector_corner;
 pub use view::*;
 
 /// The inspector’s last layout and any card the player pinned.
@@ -202,19 +204,8 @@ impl StateUpdate<Inspector> for Draw<'_> {
                         .float(floats::INSPECTOR, Some(view::inspector(&inputs)));
                 }
             }
-            let corner = clamp_to_area(
+            let corner = place_inspector_corner(
                 inputs.corner(),
-                self.layer.float_size(floats::INSPECTOR),
-                area,
-            );
-            let corner = avoid_controls(
-                corner,
-                self.layer.float_size(floats::INSPECTOR),
-                area,
-                &state.controls,
-            );
-            let corner = clear_of_toggle(
-                corner,
                 self.layer.float_size(floats::INSPECTOR),
                 area,
                 inputs.log_toggle(),
@@ -237,112 +228,6 @@ impl StateUpdate<Inspector> for Draw<'_> {
             self.layer.float(floats::INSPECTOR, None);
             (true, [None, None])
         }
-    }
-}
-
-/// Clamps a float's top-left `corner` so that a box of `size` stays inside `area` where it fits.
-fn clamp_to_area(corner: glam::Vec2, size: Option<glam::Vec2>, area: Rect) -> glam::Vec2 {
-    let Some(size) = size else {
-        return corner;
-    };
-    let max_x = (area.x + area.width - size.x).max(area.x);
-    let max_y = (area.y + area.height - size.y).max(area.y);
-    glam::Vec2::new(corner.x.clamp(area.x, max_x), corner.y.clamp(area.y, max_y))
-}
-
-/// Moves a float's `corner` down below the log toggle (and any controls immediately beneath
-/// it) when the float covers the toggle and still fits in `area`, or right of the toggle when
-/// the box is too tall to fit below it.
-fn clear_of_toggle(
-    corner: glam::Vec2,
-    size: Option<glam::Vec2>,
-    area: Rect,
-    toggle: Option<Rect>,
-    controls: &[Rect],
-) -> glam::Vec2 {
-    let Some(size) = size else {
-        return corner;
-    };
-    let overlaps = |c: &Rect, top: f32| {
-        c.x < corner.x + size.x
-            && c.x + c.width > corner.x
-            && c.y < top + size.y
-            && c.y + c.height > top
-    };
-    let toggle_hit = toggle.filter(|toggle| overlaps(toggle, corner.y));
-    let control_bottom = controls
-        .iter()
-        .filter(|c| overlaps(c, corner.y) && c.y < corner.y)
-        .map(|c| c.y + c.height)
-        .reduce(f32::max);
-    let Some(first_bottom) = toggle_hit
-        .map(|t| t.y + t.height)
-        .into_iter()
-        .chain(control_bottom)
-        .reduce(f32::max)
-    else {
-        return corner;
-    };
-    let margin = kit_base::tokens::space::S;
-    let below = first_bottom + margin;
-    let mut y = below;
-    while y + size.y <= area.y + area.height {
-        let Some(bottom) = controls
-            .iter()
-            .filter(|c| overlaps(c, y))
-            .map(|c| c.y + c.height)
-            .reduce(f32::max)
-        else {
-            return glam::Vec2::new(corner.x, y);
-        };
-        y = bottom + margin;
-    }
-    if below + size.y <= area.y + area.height {
-        return glam::Vec2::new(corner.x, below);
-    }
-    if let Some(toggle) = toggle_hit {
-        let right = toggle.x + toggle.width + margin;
-        if right + size.x <= area.x + area.width {
-            return glam::Vec2::new(right, corner.y);
-        }
-    }
-    corner
-}
-
-/// Nudges a laid-out float's `corner` upward inside `area` when its full box (`size`) reaches
-/// down into a control in `controls`, such as the Next button at the bottom right.
-fn avoid_controls(
-    corner: glam::Vec2,
-    size: Option<glam::Vec2>,
-    area: Rect,
-    controls: &[Rect],
-) -> glam::Vec2 {
-    let corner = clamp_to_area(corner, size, area);
-    let Some(size) = size else {
-        return corner;
-    };
-    let overlaps = |c: &Rect, top: f32| {
-        c.x < corner.x + size.x
-            && c.x + c.width > corner.x
-            && c.y < top + size.y
-            && c.y + c.height > top
-    };
-    let margin = kit_base::tokens::space::S;
-    let mut y = corner.y;
-    loop {
-        let hit = controls
-            .iter()
-            .filter(|c| overlaps(c, y) && c.y > y)
-            .map(|c| c.y)
-            .reduce(f32::min);
-        let Some(top) = hit else {
-            return glam::Vec2::new(corner.x, y);
-        };
-        let next_y = top - margin - size.y;
-        if next_y < area.y || controls.iter().any(|c| overlaps(c, next_y)) {
-            return glam::Vec2::new(corner.x, y);
-        }
-        y = next_y;
     }
 }
 
@@ -649,64 +534,4 @@ struct Refusal {
     notice_until: Option<u64>,
     /// Whether the word has gone.
     notice_done: bool,
-}
-
-#[cfg(test)]
-mod tests {
-    use super::clear_of_toggle;
-    use kit_ui::input::Rect;
-
-    #[test]
-    fn clear_of_toggle_moves_right_when_too_tall_to_fit_below() {
-        let area = Rect {
-            x: 0.0,
-            y: 0.0,
-            width: 1440.0,
-            height: 900.0,
-        };
-        let toggle = Rect {
-            x: 18.0,
-            y: 18.0,
-            width: 44.0,
-            height: 44.0,
-        };
-        let corner = clear_of_toggle(
-            glam::Vec2::new(24.0, 27.0),
-            Some(glam::Vec2::new(230.0, 869.0)),
-            area,
-            Some(toggle),
-            &[],
-        );
-        assert_eq!(corner, glam::Vec2::new(66.0, 27.0));
-    }
-
-    #[test]
-    fn clear_of_toggle_moves_below_overlapping_top_controls() {
-        let area = Rect {
-            x: 24.0,
-            y: 24.0,
-            width: 1392.0,
-            height: 852.0,
-        };
-        let revealed = Rect {
-            x: 53.0,
-            y: 107.0,
-            width: 136.0,
-            height: 28.0,
-        };
-        let dismiss = Rect {
-            x: 195.0,
-            y: 109.0,
-            width: 24.0,
-            height: 24.0,
-        };
-        let corner = clear_of_toggle(
-            glam::Vec2::new(24.0, 118.0),
-            Some(glam::Vec2::new(330.0, 455.0)),
-            area,
-            None,
-            &[revealed, dismiss],
-        );
-        assert_eq!(corner, glam::Vec2::new(24.0, 139.0));
-    }
 }
