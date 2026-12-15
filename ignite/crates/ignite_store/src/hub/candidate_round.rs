@@ -161,11 +161,22 @@ pub fn publish_dispatch(
     Ok(true)
 }
 
+/// The part of [`State`] that [`status`] reads.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct StatusOnly {
+    status: Status,
+}
+
 pub fn status(conn: &Connection) -> Result<Option<Status>> {
     let Some(policy) = policy(conn)? else {
         return Ok(None);
     };
-    let mut status = meta::get::<State>(conn, KEY)?.unwrap_or_default().status;
+    // The stored state also holds every reserved check, megabytes on a busy hub. The dashboard
+    // reads this on every render, so only the status is decoded.
+    let mut status = meta::get::<StatusOnly>(conn, KEY)?
+        .unwrap_or_default()
+        .status;
     if policy.train.is_some() {
         status.train = Some(Box::new(super::train::status(conn)?));
     } else if incidents::enabled(&policy) {

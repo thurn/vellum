@@ -7,7 +7,8 @@
 //   [data-card] a data card built from JSON, on hover, keyboard focus or a tap;
 // - [data-include] fragments load after the page, replacing a skeleton;
 // - <time> shows a relative time in the viewer's clock;
-// - a service worker (sw.js) answers from its cache at once and revalidates.
+// - pages follow the hub's change feed and show a progress bar while they
+//   load or catch up.
 // Without script every page is still complete and every link still works.
 (() => {
     "use strict";
@@ -17,6 +18,10 @@
     const HOVER_INTENT_MS = 60;
     const TIP_DELAY_MS = 350;
     const PROGRESS_DELAY_MS = 120;
+    // A page hidden this long, or restored from the back-forward cache, reloads
+    // its content when shown again, with the progress bar, so it never sits on
+    // old content while the change feed catches up.
+    const STALE_AFTER_MS = 30_000;
     const RECONNECT_MIN_MS = 250;
     const RECONNECT_MAX_MS = 30_000;
     const FEED_WAIT_S = 25;
@@ -29,24 +34,15 @@
 
     // ---- Service worker -----------------------------------------------------
 
-    if ("serviceWorker" in navigator && location.protocol !== "file:") {
-        navigator.serviceWorker
-            .register(new URL("/sw.js", location.origin), {
-                scope: rootUrl().pathname,
-            })
-            .catch(() => {});
-        navigator.serviceWorker.addEventListener("message", (event) => {
-            const data = event.data || {};
-            if (data.type !== "cirrus-updated") return;
-            pages.delete(key(data.url));
-            if (sameDocument(data.url)) freshFromCache(data.url);
-        });
-    }
-
-    function sameDocument(url) {
-        const a = new URL(url, location.href);
-        return a.pathname === location.pathname && a.search === location.search;
-    }
+    // An earlier version registered a service worker that answered pages from
+    // its cache, so a page opened after a while showed old content. Remove it
+    // and its caches from browsers that still have it.
+    navigator.serviceWorker?.getRegistrations?.().then((registrations) => {
+        for (const registration of registrations) registration.unregister();
+    }).catch(() => {});
+    window.caches?.keys().then((names) => {
+        for (const name of names) if (name.startsWith("cirrus-")) caches.delete(name);
+    }).catch(() => {});
 
     // ---- Fetching and the prefetch cache ----------------------------------
 
@@ -154,6 +150,23 @@
     // ---- Navigation ----------------------------------------------------------
 
     const bar = () => document.querySelector(".c-progress-bar");
+
+    // The bar at the top of the page shows that content is loading. It appears
+    // only when the load takes longer than PROGRESS_DELAY_MS, so a fast load
+    // does not flash it. `startProgress` returns the handle `endProgress` takes.
+    function startProgress() {
+        return setTimeout(() => {
+            bar()?.classList.remove("c-done");
+            bar()?.classList.add("c-loading");
+        }, PROGRESS_DELAY_MS);
+    }
+
+    function endProgress(timer) {
+        clearTimeout(timer);
+        if (bar()?.classList.contains("c-loading")) {
+            bar().classList.replace("c-loading", "c-done");
+        }
+    }
     let navigation = 0;
     let navigating = false;
 
@@ -188,10 +201,7 @@
             scroll = homeScroll();
         const ticket = ++navigation;
         navigating = true;
-        const progress = setTimeout(() => {
-            bar()?.classList.remove("c-done");
-            bar()?.classList.add("c-loading");
-        }, PROGRESS_DELAY_MS);
+        const progress = startProgress();
         let doc;
         const parse = (html) => new DOMParser().parseFromString(html, "text/html");
         try {
@@ -209,12 +219,10 @@
             if (ticket === navigation) location.href = url;
             return;
         } finally {
-            clearTimeout(progress);
+            if (ticket === navigation) endProgress(progress);
+            else clearTimeout(progress);
         }
         if (ticket !== navigation) return;
-        if (bar()?.classList.contains("c-loading")) {
-            bar().classList.replace("c-loading", "c-done");
-        }
         if (push) {
             history.replaceState({ ...history.state, scroll: scrollY }, "");
             history.pushState({ scroll: 0 }, "", url);
@@ -230,7 +238,7 @@
                     ?.scrollIntoView();
             else scrollTo(0, 0);
             navigating = false;
-            if (Number(main()?.dataset.feedSeq) < since) freshFromCache(location.href);
+            if (Number(main()?.dataset.feedSeq) < since) resync = true;
             flushChanges();
         };
         if (document.startViewTransition && !reducedMotion()) {
@@ -326,30 +334,6 @@
         scrollTo({ top, behavior: "instant" });
     }
 
-    async function freshFromCache(url) {
-        // Navigation's background revalidation has already fetched this page.
-        // Read its result without making a second request.
-        if (!sameDocument(url) || navigating || editing()) return;
-        try {
-            const response = await caches.match(key(url));
-            if (!response) return;
-            const doc = new DOMParser().parseFromString(await response.text(), "text/html");
-            if (!sameDocument(url) || navigating) return;
-            if (stamp(doc) < stamp(document)) return;
-            const assets = (page) => [...page.querySelectorAll("link[rel=stylesheet], script[src]")]
-                .map((el) => el.getAttribute("href") ?? el.getAttribute("src")).join(" ");
-            if (assets(doc) !== assets(document)) {
-                history.replaceState({ ...history.state, scroll: scrollY }, "");
-                location.reload();
-                return;
-            }
-            if (stamp(doc) > stamp(document)) {
-                pages.delete(key(url));
-                swapInPlace(doc);
-            }
-        } catch {}
-    }
-
     function watching(id) {
         const dependencies = main()?.dataset.feedTickets?.split(" ") ?? [];
         return dependencies.some((ticket) => id === ticket || id.startsWith(ticket + "."));
@@ -371,6 +355,9 @@
         resync = false;
         refreshing = true;
         const at = navigation;
+        // Catching up after a gap replaces content the reader may be looking
+        // at, so it shows the bar; a single live change does not.
+        const progress = catchingUp ? startProgress() : 0;
         const url = new URL(location.href);
         url.searchParams.set("fragment", tickets ? "all" : "status");
         try {
@@ -402,6 +389,8 @@
             return;
         } finally {
             refreshing = false;
+            if (at === navigation) endProgress(progress);
+            else clearTimeout(progress);
             if (at !== navigation && !navigating) flushChanges();
         }
         flushChanges();
@@ -472,15 +461,33 @@
         pollFeed().finally(() => { following = false; });
     }
 
+    let hiddenAt = 0;
+    const markHidden = () => { hiddenAt ||= performance.now(); };
+    // When a page that was hidden long enough, or restored from the
+    // back-forward cache, is shown again, reload its content at once.
+    function catchUpIfStale(restored) {
+        const stale = restored || (hiddenAt && performance.now() - hiddenAt > STALE_AFTER_MS);
+        hiddenAt = 0;
+        if (!stale || !main()?.hasAttribute("data-feed-seq")) return;
+        resync = true;
+        flushChanges();
+    }
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") markHidden();
+        else catchUpIfStale(false);
+    });
+
     addEventListener("pagehide", () => {
+        markHidden();
         suspended = true;
         clearTimeout(retryTimer);
         retryTimer = undefined;
         polling?.abort();
         polling = undefined;
     });
-    addEventListener("pageshow", () => {
+    addEventListener("pageshow", (e) => {
         suspended = false;
+        catchUpIfStale(e.persisted);
         connectFeed();
     });
 

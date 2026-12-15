@@ -588,7 +588,7 @@ fn respond(shared: &Shared, http: &mut tiny_http::Request, now: Timestamp) -> Re
     if shared.listener.read_only() && !matches!(http.method().as_str(), "GET" | "HEAD") {
         return failure(405, "this listener is read-only");
     }
-    // The stylesheet, script, service worker and icons live at the hub's root.
+    // The stylesheet, script, retired service worker and icons live at the hub's root.
     if let Some(file) = dashboard::serve::static_file(http.method().as_str(), &path) {
         return file;
     }

@@ -602,7 +602,17 @@ pub fn status(conn: &Connection, now: Timestamp) -> Result<Option<CloudStatus>> 
         sessions: open_sessions(conn, now)?,
         waiting: cloud_launches::waiting_queue(conn, CLOUD_MACHINE, now)?,
         refusal,
-        misroutes: misroutes(conn, now)?,
+        // Counts over a week change slowly and take two scans of a week of history.
+        misroutes: crate::dashboard::memo::kept(
+            conn,
+            "cloud misroutes",
+            now,
+            crate::dashboard::memo::Lifetime {
+                fresh_s: 300.0,
+                stale_s: 3600.0,
+            },
+            misroutes,
+        )?,
     }))
 }
 
@@ -624,17 +634,24 @@ fn misroutes(conn: &Connection, now: Timestamp) -> Result<Misroutes> {
         )?,
         releases: count(
             // A release writes the labels it adds and the machine it clears as two history
-            // entries at the same moment.
-            "SELECT count(*) FROM history h
-             WHERE h.at >= ?1
-               AND EXISTS (SELECT 1 FROM json_each(json_extract(h.change, '$.labels[1]')) l
-                           WHERE l.value LIKE 'needs:%'
-                             AND NOT EXISTS (
-                               SELECT 1 FROM json_each(json_extract(h.change, '$.labels[0]')) o
-                               WHERE o.value = l.value))
-               AND EXISTS (SELECT 1 FROM history m
-                           WHERE m.ticket = h.ticket AND m.at = h.at
-                             AND json_extract(m.change, '$.machine[0]') LIKE ?2 || '%')",
+            // entries at the same moment. Each side is found in one scan of the window and the
+            // two are then matched; a subquery per entry instead read every history entry of
+            // the ticket, which took a second on a hub with a week of large entries.
+            "WITH added AS MATERIALIZED (
+                 SELECT h.ticket, h.at FROM history h
+                 WHERE h.at >= ?1
+                   AND EXISTS (SELECT 1 FROM json_each(json_extract(h.change, '$.labels[1]')) l
+                               WHERE l.value LIKE 'needs:%'
+                                 AND NOT EXISTS (
+                                   SELECT 1 FROM json_each(json_extract(h.change, '$.labels[0]')) o
+                                   WHERE o.value = l.value))
+             ),
+             cleared AS MATERIALIZED (
+                 SELECT DISTINCT ticket, at FROM history
+                 WHERE at >= ?1 AND json_extract(change, '$.machine[0]') LIKE ?2 || '%'
+             )
+             SELECT count(*) FROM added a
+             WHERE EXISTS (SELECT 1 FROM cleared c WHERE c.ticket = a.ticket AND c.at = a.at)",
         )?,
     })
 }

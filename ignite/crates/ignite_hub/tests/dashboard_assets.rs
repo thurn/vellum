@@ -28,14 +28,14 @@ fn the_stylesheet_and_script_are_served_under_an_immutable_content_hash() {
 }
 
 #[test]
-fn the_service_worker_keeps_a_stable_url_and_revalidates() {
+fn the_old_service_worker_address_serves_one_that_removes_itself() {
+    // Browsers that installed the earlier caching worker check this address for an update.
+    // What they get must answer no fetches and unregister itself.
     let file = serve("sw.js").unwrap();
     assert_eq!(file.cache_control, "no-cache");
-    assert!(
-        String::from_utf8(file.body)
-            .unwrap()
-            .contains("addEventListener(\"fetch\"")
-    );
+    let body = String::from_utf8(file.body).unwrap();
+    assert!(!body.contains("addEventListener(\"fetch\""), "{body}");
+    assert!(body.contains("registration.unregister()"), "{body}");
 }
 
 #[test]

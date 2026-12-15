@@ -3,8 +3,6 @@
 // the allocation-free forms these lints suggest.
 #![allow(clippy::format_collect, clippy::format_push_string)]
 
-use std::collections::HashMap;
-
 use rusqlite::Connection;
 
 use ignite_core::fleet::{FleetSettings, MachineState};
@@ -22,6 +20,16 @@ pub const STUCK_SECONDS: f64 = 600.0;
 
 /// How long a machine may go without a heartbeat before it counts as gone.
 pub const MACHINE_SILENT_SECONDS: f64 = 600.0;
+
+/// How long the home page reuses its list of idle machines. Finding them reruns the dispatcher
+/// for every machine, which takes about a second on a large hub, and the home page renders again
+/// whenever a ticket changes. The warning about idle machines may appear or clear up to half a
+/// minute late, and after a page shows a list older than that it is read again in the
+/// background.
+const IDLE_MACHINES_KEPT: super::memo::Lifetime = super::memo::Lifetime {
+    fresh_s: 30.0,
+    stale_s: 600.0,
+};
 
 /// The fleet pages, as `(path after the project home, label)`.
 pub const PAGES: [(&str, &str); 11] = [
@@ -119,41 +127,48 @@ fn person_cards(conn: &Connection, root: &str, now: Timestamp) -> Result<Vec<Str
             ))
         })?
         .collect::<Result<Vec<_>, _>>()?;
-    let mut parents = conn.prepare("SELECT id, parent, status FROM tickets")?;
-    let parents: HashMap<String, (Option<String>, String)> = parents
-        .query_map([], |row| Ok((row.get(0)?, (row.get(1)?, row.get(2)?))))?
-        .collect::<Result<_, _>>()?;
-    let parked = |id: &str| {
-        let mut next = parents.get(id).and_then(|(parent, _)| parent.as_deref());
-        let mut steps = 0;
-        while let Some(ancestor) = next {
-            let Some((parent, status)) = parents.get(ancestor) else {
-                return false;
-            };
-            if status == "pending_approval" {
-                return true;
-            }
-            steps += 1;
-            if steps > parents.len() {
-                return false;
-            }
-            next = parent.as_deref();
-        }
-        false
-    };
-    let mut ready = Vec::new();
+    // A ticket under an epic still waiting for approval is parked, not waiting on a person.
+    // Only the waiting tickets' own ancestors are read; the depth limit stops a parent cycle.
+    let mut parked = conn.prepare(
+        "WITH RECURSIVE up(id, depth) AS (
+             SELECT parent, 1 FROM tickets WHERE id = ?1
+             UNION ALL
+             SELECT t.parent, up.depth + 1 FROM tickets t JOIN up ON t.id = up.id
+             WHERE up.depth < 10000
+         )
+         SELECT EXISTS (SELECT 1 FROM up JOIN tickets t ON t.id = up.id
+                        WHERE t.status = 'pending_approval')",
+    )?;
+    let mut candidates = Vec::new();
     for (id, title, notes) in waiting {
-        if parked(&id) {
+        if parked.query_row([&id], |row| row.get::<_, bool>(0))? {
             continue;
         }
-        let blocked = match tickets::load(conn, &id)? {
-            Some(ticket) if silent::recovery_recorded(&ticket) => continue,
-            Some(ticket) => tickets::readiness(conn, &[ticket], now)?
-                .remove(0)
+        match tickets::load(conn, &id)? {
+            Some(ticket) if silent::recovery_recorded(&ticket) => {}
+            Some(ticket) => candidates.push((Some(ticket), id, title, notes)),
+            None => candidates.push((None, id, title, notes)),
+        }
+    }
+    // One readiness pass for every candidate: each pass reads every live ticket.
+    let loaded: Vec<_> = candidates
+        .iter()
+        .filter_map(|(ticket, ..)| ticket.clone())
+        .collect();
+    let mut blockers = if loaded.is_empty() {
+        Vec::new()
+    } else {
+        tickets::readiness(conn, &loaded, now)?
+    }
+    .into_iter();
+    let mut ready = Vec::new();
+    for (ticket, id, title, notes) in candidates {
+        let blocked = ticket.is_some()
+            && blockers
+                .next()
+                .unwrap_or_default()
                 .iter()
-                .any(|blocker| blocker.rule == 2 || blocker.rule == 3),
-            None => false,
-        };
+                .any(|blocker| blocker.rule == 2 || blocker.rule == 3);
         if !blocked {
             ready.push((id, title, notes));
         }
@@ -427,7 +442,13 @@ fn idle_machine_items(
     root: &str,
     now: Timestamp,
 ) -> Result<Vec<(Tone, String)>, ReadError> {
-    let idle = crate::routes::dispatch::view::idle_machines(conn, now, MACHINE_SILENT_SECONDS)?;
+    let idle = super::memo::kept(
+        conn,
+        "idle machines",
+        now,
+        IDLE_MACHINES_KEPT,
+        |conn, now| crate::routes::dispatch::view::idle_machines(conn, now, MACHINE_SILENT_SECONDS),
+    )?;
     if idle.is_empty() {
         return Ok(Vec::new());
     }

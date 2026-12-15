@@ -19,6 +19,7 @@ pub mod home;
 pub mod landings;
 pub mod machines;
 pub mod markdown;
+pub(crate) mod memo;
 pub mod milestones;
 mod pins;
 pub mod pool;

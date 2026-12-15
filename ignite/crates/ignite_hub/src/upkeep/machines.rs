@@ -101,13 +101,17 @@ pub fn unassignable(conn: &Connection) -> Result<Vec<(String, String)>> {
         .map(|provider| provider.to_ascii_lowercase())
         .collect();
     let mut select = conn.prepare(
-        r#"WITH RECURSIVE pinned(id) AS (
-            SELECT id FROM tickets WHERE labels LIKE '%"machine:%' OR labels LIKE '%"provider:%'
-            UNION
-            SELECT t.id FROM tickets t JOIN pinned p ON t.parent = p.id
+        // Walks up from each live ticket, a hundred or so, rather than down from every pinned
+        // ticket, closed ones included, since the dashboard runs this on every render.
+        r#"WITH RECURSIVE chain(start, id, depth) AS (
+            SELECT id, id, 0 FROM tickets WHERE status != 'closed'
+            UNION ALL
+            SELECT c.start, t.parent, c.depth + 1 FROM chain c JOIN tickets t ON t.id = c.id
+            WHERE t.parent IS NOT NULL AND c.depth < 10000
          )
-         SELECT p.id FROM pinned p JOIN tickets t ON t.id = p.id
-         WHERE t.status != 'closed' ORDER BY p.id"#,
+         SELECT DISTINCT c.start FROM chain c JOIN tickets t ON t.id = c.id
+         WHERE t.labels LIKE '%"machine:%' OR t.labels LIKE '%"provider:%'
+         ORDER BY c.start"#,
     )?;
     let ids = select.query_map([], |row| row.get::<_, String>(0))?;
     let mut stranded = Vec::new();

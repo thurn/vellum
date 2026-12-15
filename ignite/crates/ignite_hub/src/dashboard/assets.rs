@@ -1,5 +1,6 @@
 //! The dashboard's static files: the stylesheet and script, fingerprinted by content so a
-//! browser can keep them for a year, the service worker at a fixed URL, and the icons.
+//! browser can keep them for a year, the retired service worker at a fixed URL (which removes
+//! itself from browsers that installed it), and the icons.
 //!
 //! The files live in `static/` and are compiled in. [`serve`] answers a path relative to the
 //! hub's root, so the server only has to try it before the pages.
