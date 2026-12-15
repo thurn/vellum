@@ -4,6 +4,7 @@
 //! either is set so automated tests and `just smoke` never open a window.
 
 use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(any(target_os = "macos", windows))]
 use std::sync::{Arc, Mutex};
 
 use vellum_update::fetch::Ureq;
@@ -54,6 +55,7 @@ pub(crate) fn format_stage(stage: &BootstrapStage) -> (String, Option<u8>) {
     }
 }
 
+#[cfg(any(target_os = "macos", windows))]
 struct Shared {
     stage: BootstrapStage,
     done: Option<Result<String, BootstrapError>>,
