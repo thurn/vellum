@@ -336,6 +336,47 @@ fn drawing_two_reveals_the_second_card_while_a_creature_counts_the_hand() {
 }
 
 #[test]
+fn the_first_draw_can_end_the_reveal_before_the_second_draw() {
+    use vellum_card::effect::build::hand_of;
+    use vellum_card::{Amount, Comparison, Condition};
+
+    // Play with the top card revealed only while your hand is empty.
+    static EMPTY_HAND: CardDef = card(
+        "Test Empty Hand",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .abilities(&[Ability::rule_change(&RuleChange {
+                players: Players::You,
+                what: Governed::Player(PlayerRules::TOP_CARD_REVEALED),
+                when: When::AsUsual,
+            })
+            .only_if(&Condition::Compare(
+                Amount::Count(&hand_of(&Players::You)),
+                Comparison::Equal,
+                Amount::Fixed(0),
+            ))])],
+    );
+    static TABLE: CardTable = CardTable::new(&[&LAND, &EMPTY_HAND, &DRAW_TWO]);
+    let mut g = Game::with(
+        &TABLE,
+        &[(20, LAND.name), (1, EMPTY_HAND.name), (1, DRAW_TWO.name)],
+        Profile::EXACT,
+    );
+    let (me, them) = (g.me, g.them);
+    g.give(me, EMPTY_HAND.name, Zone::Battlefield);
+    let spell = g.give(me, DRAW_TWO.name, Zone::Hand);
+    let second = unknown_on_top(&mut g, me, LAND.name);
+    let first = unknown_on_top(&mut g, me, LAND.name);
+    g.pick(cast(spell));
+    g.pass_both();
+    g.decide();
+    assert_eq!(g.s.object(first).zone(), Zone::Hand);
+    assert_eq!(g.s.object(second).zone(), Zone::Hand);
+    assert!(g.s.knows(them, first));
+    assert!(!g.s.knows(them, second));
+}
+
+#[test]
 fn new_top_card_waits_until_spell_cast_from_top_is_cast() {
     let mut g = game();
     let (me, them) = (g.me, g.them);

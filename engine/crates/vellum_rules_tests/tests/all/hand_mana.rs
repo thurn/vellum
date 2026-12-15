@@ -140,14 +140,19 @@ static SIGNET: CardDef = vellum_card::definition::card(
 
 #[test]
 fn hand_mana_can_pay_the_price_of_a_mana_ability() {
-    static CARDS: CardTable = CardTable::new(&[&LAND, &GUIDE, &SIGNET]);
+    static CARDS: CardTable = CardTable::new(&[&LAND, &GUIDE, &SIGNET, &WHITE]);
     let mut g = Game::with(
         &CARDS,
-        &[(38, LAND.name), (1, GUIDE.name), (1, SIGNET.name)],
+        &[
+            (37, LAND.name),
+            (1, GUIDE.name),
+            (1, SIGNET.name),
+            (1, WHITE.name),
+        ],
         Profile::EXACT,
     );
-    g.give(g.me, GUIDE.name, Zone::Hand);
-    g.give(g.me, SIGNET.name, Zone::Battlefield);
+    let guide = g.give(g.me, GUIDE.name, Zone::Hand);
+    let signet = g.give(g.me, SIGNET.name, Zone::Battlefield);
     crate::facade::continuous::layers::refresh(
         &mut g.s,
         &g.t,
@@ -163,6 +168,17 @@ fn hand_mana_can_pay_the_price_of_a_mana_ability() {
         ),
         Some(true)
     );
+
+    // The guide pays the signet's activation cost. The spell spends only its white mana.
+    let spell = g.give(g.me, WHITE.name, Zone::Hand);
+    g.pick(cast(spell));
+    settle(&mut g);
+    assert_eq!(zone(&g, spell), Zone::Stack);
+    assert_eq!(zone(&g, guide), Zone::Exile);
+    assert!(g.s.object(signet).is_tapped());
+    assert_eq!(g.s.player(g.me).mana()[ManaColor::Blue], 1);
+    assert_eq!(g.s.player(g.me).mana()[ManaColor::White], 0);
+    assert_eq!(g.s.player(g.me).mana()[ManaColor::Red], 0);
 }
 
 /// The land can pay the Signet's price, but the Signet cannot also tap for

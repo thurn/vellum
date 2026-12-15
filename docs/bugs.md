@@ -186,7 +186,8 @@ fixed in the same session. Newest first.
   first draw.** A creature that counted cards in hand made the layer results
   stale. The draw loop now refreshes them before checking whether to reveal the
   next card. A test in `revealed_top` checks both the opponent's knowledge of
-  the second card and the creature's power after the draws.
+  the second card and the creature's power after the draws. Another checks that
+  the opponent sees only the first card when the reveal requires an empty hand.
 
 - **Casting a spell with Pentad Prism could panic while Simian Spirit Guide was
   in hand.** The payment sequence ordered every mana source as a permanent, even
@@ -196,7 +197,8 @@ fixed in the same session. Newest first.
   how many charge counters manual and automatic payments spend and verifies that
   the Guide stays in hand or moves to exile exactly once. The Azorius Signet
   scenario checks that the player exiles the Guide to pay for the Signet's mana
-  ability and uses that mana to cast Wetland Sambar.
+  ability and uses that mana to cast Wetland Sambar. A second payment test
+  spends only the white mana and checks that the blue mana remains in the pool.
   [Fixing commit](https://github.com/thurn/vellum/commit/4d896b7c0748c6643ed4a6704e87a75ad0430526).
 
 - **`Amount::Power(Objects::This)` and `Amount::Toughness(Objects::This)`
