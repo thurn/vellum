@@ -1,0 +1,4448 @@
+{
+  "aeon chronicler": {
+    "name": "Aeon Chronicler",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue",
+        "Blue"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Avatar"
+      ]
+    },
+    "power": {
+      "type": "Variable",
+      "value": "*"
+    },
+    "toughness": {
+      "type": "Variable",
+      "value": "*"
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Aeon Chronicler's power and toughness are each equal to the number of cards in your hand.\nSuspend X—{X}{3}{U}. X can't be 0.\nWhenever a time counter is removed from this card while it's exiled, draw a card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      {
+        "Suspend": {
+          "count": 0,
+          "cost": {
+            "type": "Cost",
+            "shards": [],
+            "generic": 0
+          }
+        }
+      }
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "CounterRemoved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Draw",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Exile"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever a time counter is removed from this card while it's exiled, draw a card.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "SetDynamicPower",
+            "value": {
+              "type": "Ref",
+              "qty": {
+                "type": "HandSize"
+              }
+            }
+          },
+          {
+            "type": "SetDynamicToughness",
+            "value": {
+              "type": "Ref",
+              "qty": {
+                "type": "HandSize"
+              }
+            }
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": true,
+        "description": "~'s power and toughness are each equal to the number of cards in your hand."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "a1399cb8-f22a-487e-b539-2db47b09a790",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "C16",
+      "DDM",
+      "PLC",
+      "TSR"
+    ],
+    "rulings": [
+      {
+        "date": "2021-03-19",
+        "text": "Because damage remains marked on a creature until the damage is removed as the turn ends, nonlethal damage dealt to Aeon Chronicler may become lethal if cards leave your hand during that turn."
+      },
+      {
+        "date": "2021-03-19",
+        "text": "The ability that defines Aeon Chronicler's power and toughness applies in all zones, not just the battlefield."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "A creature cast using suspend will enter the battlefield with haste. It will have haste until another player gains control of it. (In some rare cases, another player may gain control of the creature spell itself. If this happens, the creature won't enter the battlefield with haste.)"
+      },
+      {
+        "date": "2024-02-02",
+        "text": "Cards exiled with suspend are exiled face up."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "Due to a recent rules change to suspend, you are no longer required to cast the suspended card as the second triggered ability of suspend resolves. Instead, as the second triggered ability resolves, you may cast the card. Timing permissions based on the card's type are ignored. If you don't cast the card, it remains exiled with no time counters on it, and it's no longer suspended."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "Exiling a card with suspend isn't casting that card. This action doesn't use the stack and can't be responded to."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "If an effect refers to a \"suspended card,\" that means a card that (1) has suspend, (2) is in exile, and (3) has one or more time counters on it."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "If the card has {X} in its mana cost, you must choose 0 as the value of X when casting it without paying its mana cost."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "If the first triggered ability of suspend (the one that removes time counters) is countered, no time counter is removed. The ability will trigger again at the beginning of the card's owner's next upkeep."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "If the second triggered ability is countered, the card can't be cast. It remains exiled with no time counters on it, and it's no longer suspended."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "If the spell requires any targets, those targets are chosen when the spell is finally cast, not when it's exiled."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "If this is suspended, then when the last time counter is removed from it, both its triggered ability and the \"you may cast this spell\" part of the suspend ability will trigger. They can be put on the stack in either order."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "If you cast a card \"without paying its mana cost,\" such as with suspend, you can't choose to cast it for any alternative costs. You can, however, pay additional costs. If the card has any mandatory additional costs, you must pay those if you want to cast the card."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "Suspend is a keyword that represents three abilities. The first is a static ability that allows you to exile the card from your hand with the specified number of time counters (the number before the dash) on it by paying its suspend cost (listed after the dash). The second is a triggered ability that removes a time counter from the suspended card at the beginning of each of your upkeeps. The third is a triggered ability that gives you the option to cast the card when the last time counter is removed."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "The mana value of a spell cast without paying its mana cost is determined by its mana cost, even though that cost wasn't paid."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "When the last time counter is removed, the second triggered ability of suspend (the one that lets you cast the card) triggers. It doesn't matter why the last time counter was removed or what effect removed it."
+      },
+      {
+        "date": "2024-02-02",
+        "text": "You can exile a card in your hand using suspend any time you could cast that card. Consider its card type, any effects that modify when you could cast it (such as flash) and any other effects that stop you from casting it (such as from Meddling Mage's ability) to determine if and when you can do this. Whether you could actually complete all steps in casting the card is irrelevant. For example, you can exile a card with suspend that has no mana cost or that requires a target even if no legal targets are available at that time."
+      }
+    ]
+  },
+  "an unearthly child": {
+    "name": "An Unearthly Child",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue",
+        "Blue"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": [
+        "Saga"
+      ]
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II, III — Reveal cards from the top of your library until you reveal a Doctor card, a card with doctor's companion, or a Vehicle card. Put that card into your hand and the rest on the bottom of your library in a random order.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RevealUntil",
+            "player": {
+              "type": "Controller"
+            },
+            "filter": {
+              "type": "Typed",
+              "type_filters": [
+                {
+                  "Subtype": "Doctor"
+                }
+              ],
+              "controller": null,
+              "properties": []
+            },
+            "kept_destination": "Hand",
+            "rest_destination": "Library"
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Chapter 1",
+        "constraint": null,
+        "condition": null,
+        "counter_filter": {
+          "counter_type": "lore",
+          "threshold": 1
+        },
+        "batched": false
+      },
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RevealUntil",
+            "player": {
+              "type": "Controller"
+            },
+            "filter": {
+              "type": "Typed",
+              "type_filters": [
+                {
+                  "Subtype": "Doctor"
+                }
+              ],
+              "controller": null,
+              "properties": []
+            },
+            "kept_destination": "Hand",
+            "rest_destination": "Library"
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Chapter 2",
+        "constraint": null,
+        "condition": null,
+        "counter_filter": {
+          "counter_type": "lore",
+          "threshold": 2
+        },
+        "batched": false
+      },
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RevealUntil",
+            "player": {
+              "type": "Controller"
+            },
+            "filter": {
+              "type": "Typed",
+              "type_filters": [
+                {
+                  "Subtype": "Doctor"
+                }
+              ],
+              "controller": null,
+              "properties": []
+            },
+            "kept_destination": "Hand",
+            "rest_destination": "Library"
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Chapter 3",
+        "constraint": null,
+        "condition": null,
+        "counter_filter": {
+          "counter_type": "lore",
+          "threshold": 3
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "lore",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "Saga ETB lore counter",
+        "condition": null,
+        "destination_zone": "Battlefield"
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "9527d2dc-d2e2-4259-aefe-2342ea07bc63",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "WHO"
+    ]
+  },
+  "ancient cornucopia": {
+    "name": "Ancient Cornucopia",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Whenever you cast a spell that's one or more colors, you may gain 1 life for each of that spell's colors. Do this only once each turn.\n{T}: Add one mana of any color.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Mana",
+          "produced": {
+            "type": "AnyOneColor",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "color_options": [
+              "White",
+              "Blue",
+              "Black",
+              "Red",
+              "Green"
+            ]
+          }
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{T}: Add one mana of any color.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [
+      {
+        "mode": "SpellCast",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GainLife",
+            "amount": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "player": "controller"
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": true,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": true,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": {
+          "type": "Controller"
+        },
+        "valid_source": null,
+        "description": "Whenever you cast a spell that's one or more colors, you may gain 1 life for each of that spell's colors. Do this only once each turn.",
+        "constraint": {
+          "type": "OncePerTurn"
+        },
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "f0950c95-a297-489d-b166-74bba6af5376",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "BIG"
+    ],
+    "rulings": [
+      {
+        "date": "2024-04-12",
+        "text": "Ancient Cornucopia’s triggered ability counts the number of colors the spell has (from one to five), not how many colored mana symbols there are in its mana cost or how many colors of mana you spent."
+      },
+      {
+        "date": "2024-04-12",
+        "text": "Ancient Cornucopia’s triggered ability resolves before the spell that caused it to trigger. The ability will resolve even if that spell is countered. If that spell is countered, use its last known information to determine what colors it was."
+      },
+      {
+        "date": "2024-04-12",
+        "text": "Once you choose to gain life using Ancient Cornucopia’s triggered ability, that ability won’t trigger again that turn."
+      }
+    ]
+  },
+  "athreos, shroud-veiled": {
+    "name": "Athreos, Shroud-Veiled",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White",
+        "Black"
+      ],
+      "generic": 4
+    },
+    "card_type": {
+      "supertypes": [
+        "Legendary"
+      ],
+      "core_types": [
+        "Enchantment",
+        "Creature"
+      ],
+      "subtypes": [
+        "God"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 7
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Indestructible\nAs long as your devotion to white and black is less than seven, Athreos isn't a creature.\nAt the beginning of your end step, put a coin counter on another target creature.\nWhenever a creature with a coin counter on it dies or is put into exile, return that card to the battlefield under your control.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Indestructible"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "coin",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": null,
+              "properties": [
+                {
+                  "type": "Another"
+                }
+              ]
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "End",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of your end step, put a coin counter on another target creature.",
+        "constraint": {
+          "type": "OnlyDuringYourTurn"
+        },
+        "condition": null,
+        "batched": false
+      },
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "ChangeZone",
+            "origin": null,
+            "destination": "Battlefield",
+            "target": {
+              "type": "ParentTarget"
+            },
+            "owner_library": false,
+            "enter_transformed": false,
+            "under_your_control": true,
+            "enter_tapped": false,
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": null,
+          "properties": [
+            {
+              "type": "CountersGE",
+              "counter_type": "coin",
+              "count": {
+                "type": "Fixed",
+                "value": 1
+              }
+            }
+          ]
+        },
+        "origin": "Battlefield",
+        "destination": "Graveyard",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever a creature with a coin counter on it dies, return that card to the battlefield under your control.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      },
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "ChangeZone",
+            "origin": null,
+            "destination": "Battlefield",
+            "target": {
+              "type": "ParentTarget"
+            },
+            "owner_library": false,
+            "enter_transformed": false,
+            "under_your_control": true,
+            "enter_tapped": false,
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "Any"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever a creature with a coin counter on it is put into exile, return that card to the battlefield under your control.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "RemoveType",
+            "core_type": "Creature"
+          }
+        ],
+        "condition": {
+          "type": "Not",
+          "condition": {
+            "type": "DevotionGE",
+            "colors": [
+              "White",
+              "Black"
+            ],
+            "threshold": 7
+          }
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "As long as your devotion to white and black is less than seven, ~ isn't a creature."
+      }
+    ],
+    "replacements": [],
+    "color_override": [
+      "Black",
+      "White"
+    ],
+    "scryfall_oracle_id": "9aacc1ce-8d0d-4a24-9a15-74635f2f127d",
+    "brawl_commander": true,
+    "parse_warnings": [
+      "target-fallback: trigger subject parse fell back to Any for 'it is put into exile'"
+    ],
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DSC",
+      "PRM",
+      "THB"
+    ],
+    "rulings": [
+      {
+        "date": "2020-01-24",
+        "text": "As a God enters the battlefield, your devotion to its color will determine whether any replacement effects that affect creatures entering the battlefield apply to that God. Because replacement effects are considered before the God is on the battlefield, the mana symbols in its mana cost won't be counted when determining this."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "Colorless and generic mana symbols ({C}, {0}, {1}, {2}, {X}, and so on) in mana costs of permanents you control don't count toward your devotion to any color."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "Counters put on a God remain on it while it's not a creature, even if they have no effect."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "Hybrid mana symbols, monocolored hybrid mana symbols, and Phyrexian mana symbols do count toward your devotion to their color(s)."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If Athreos and a creature with a coin counter on it are both put into graveyards and/or exiled at the same time, the other creature will be returned to the battlefield."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If Athreos leaves the battlefield, creatures with coin counters on them keep them. The counters won't have any meaning or effect unless another Athreos is on the battlefield later."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If Athreos somehow gets a coin counter on itself, its last ability will return it when it dies or is exiled."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If a God is attacking or blocking and it stops being a creature, it will be removed from combat. It won't rejoin combat if it resumes being a creature later during that combat."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If a God stops being a creature, it loses the type creature and the creature type God. It continues to be a legendary enchantment."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If a creature with a coin counter on it is put into a graveyard or exile but leaves that zone before Athreos's last ability resolves, that card stays in its new zone, even if that zone is also a graveyard or exile. You don't return it to the battlefield."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If a creature with a coin counter on it stops being a creature, it keeps its coin counter, but Athreos's last ability won't trigger when that permanent dies or is exiled unless it's a creature again by that time."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If a creature you don't own has a coin counter on it, that permanent will return to the battlefield under your control when it dies or is exiled while you control Athreos. In a multiplayer game, if a player leaves the game, all cards that player owns leave as well. If you leave the game, any creatures you control from Athreos's ability are exiled."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If a token with a coin counter on it dies or is exiled, Athreos's last ability triggers, but won't return it to the battlefield."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If an activated ability or triggered ability has an effect that depends on your devotion to a color, you count the number of mana symbols of that color among the mana costs of permanents you control as the ability resolves. The permanent with that ability will be counted if it's still on the battlefield at that time."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If an effect causes a God to lose all abilities, its ability that causes it to stop being a creature still applies if appropriate."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If an effect exiles a creature with a coin counter on it and immediately returns it to the battlefield, Athreos's last ability triggers but will have no effect. If an effect exiles a creature with a coin counter on it and would return it to the battlefield at a later time, Athreos's last ability will return that card to the battlefield and it won't be returned later."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If you put an Aura on an opponent's permanent, you still control the Aura, and mana symbols in its mana cost count towards your devotion."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "In a two-player game, if both players control an Athreos when a creature with a coin counter on it dies, the nonactive player (the one whose turn it isn't) will return the creature under their control. If that happens in a multiplayer game, the nonactive player closest to the right of the player whose turn it is will return the creature under their control."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "Mana symbols in the text boxes of permanents you control don't count toward your devotion to any color."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "The abilities of Gods function as long as they're on the battlefield, regardless of whether they're creatures."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "The creature returns to the battlefield without a coin counter on it."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "The type-changing ability that can make a God not be a creature functions only on the battlefield. It's always a creature card in other zones, regardless of your devotion to its color. It's always a creature spell while it's on the stack."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "When a God enters the battlefield, your devotion to its color (including the mana symbols in the mana cost of the God itself) will determine if a creature entered the battlefield or not for abilities that trigger whenever a creature enters the battlefield."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "Your devotion to two colors is the number of mana symbols among mana costs of permanents you control that are the first color, the second, or both. If an effect counts your devotion to two colors, a hybrid symbol that is both of those colors is counted just once."
+      }
+    ]
+  },
+  "awaken the honored dead": {
+    "name": "Awaken the Honored Dead",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black",
+        "Green",
+        "Blue"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": [
+        "Saga"
+      ]
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Destroy target nonland permanent.\nII — Mill three cards.\nIII — You may discard a card. When you do, return target creature or land card from your graveyard to your hand.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Destroy",
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Permanent",
+                {
+                  "Non": "Land"
+                }
+              ],
+              "controller": null,
+              "properties": []
+            },
+            "cant_regenerate": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Chapter 1",
+        "constraint": null,
+        "condition": null,
+        "counter_filter": {
+          "counter_type": "lore",
+          "threshold": 1
+        },
+        "batched": false
+      },
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Mill",
+            "count": {
+              "type": "Fixed",
+              "value": 3
+            },
+            "target": {
+              "type": "Controller"
+            },
+            "destination": "Graveyard"
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Chapter 2",
+        "constraint": null,
+        "condition": null,
+        "counter_filter": {
+          "counter_type": "lore",
+          "threshold": 2
+        },
+        "batched": false
+      },
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Discard",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Controller"
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "Bounce",
+              "target": {
+                "type": "Or",
+                "filters": [
+                  {
+                    "type": "Typed",
+                    "type_filters": [
+                      "Creature"
+                    ],
+                    "controller": "You",
+                    "properties": [
+                      {
+                        "type": "InZone",
+                        "zone": "Graveyard"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Typed",
+                    "type_filters": [
+                      "Land"
+                    ],
+                    "controller": "You",
+                    "properties": [
+                      {
+                        "type": "InZone",
+                        "zone": "Graveyard"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "destination": null
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": {
+              "type": "WhenYouDo"
+            },
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": true,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Chapter 3",
+        "constraint": null,
+        "condition": null,
+        "counter_filter": {
+          "counter_type": "lore",
+          "threshold": 3
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "lore",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "Saga ETB lore counter",
+        "condition": null,
+        "destination_zone": "Battlefield"
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "5f694917-f434-4459-bc86-caf9ac1c80e7",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "PTDM",
+      "TDM"
+    ],
+    "rulings": [
+      {
+        "date": "2025-04-04",
+        "text": "You don’t choose a target for Awaken the Honored Dead’s final chapter ability at the time it triggers. Rather, a second “reflexive” ability triggers when you discard a card this way. You choose a target for that ability as it goes on the stack. You may choose the card you just discarded as the target or a card that was already in your graveyard. Each player may respond to this triggered ability as normal."
+      }
+    ]
+  },
+  "axgard artisan": {
+    "name": "Axgard Artisan",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Dwarf",
+        "Artificer"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Whenever one or more +1/+1 counters are put on this creature for the first time each turn, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Token",
+            "name": "Treasure",
+            "power": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "types": [
+              "Artifact",
+              "Treasure"
+            ],
+            "colors": [],
+            "keywords": [],
+            "tapped": false,
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "owner": {
+              "type": "Controller"
+            },
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever one or more +1/+1 counters are put on this creature for the first time each turn, create a Treasure token.",
+        "constraint": {
+          "type": "OncePerTurn"
+        },
+        "condition": null,
+        "batched": true
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "ce8ec966-ecff-425e-944c-36dc8d4aef23",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "MOM"
+    ]
+  },
+  "baron von count": {
+    "name": "Baron Von Count",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black",
+        "Red"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [
+        "Legendary"
+      ],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Villain"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Baron Von Count enters with a doom counter on \"5.\"\nWhenever you cast a spell with the indicated numeral in its mana cost, text box, power, or toughness, move the doom counter one numeral to the left.\nWhen the doom counter moves from \"1,\" destroy target player and put that doom counter on \"5.\"",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "SpellCast",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Unimplemented",
+            "name": "text",
+            "description": "text box, power, or toughness, move the doom counter one numeral to the left"
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": {
+          "type": "Controller"
+        },
+        "valid_source": null,
+        "description": "Whenever you cast a spell with the indicated numeral in its mana cost, text box, power, or toughness, move the doom counter one numeral to the left.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      },
+      {
+        "mode": "CounterAdded",
+        "execute": null,
+        "valid_card": {
+          "type": "Any"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When the doom counter moves from \"1,\" destroy target player and put that doom counter on \"5.\"",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "DOOM",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "Baron Von Count enters with a doom counter on \"5.\"",
+        "condition": null
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "9e6ea8d0-616c-4b29-adf6-0a78625c0476",
+    "brawl_commander": true,
+    "parse_warnings": [
+      "target-fallback: trigger subject parse fell back to Any for '\"5.\"'",
+      "target-fallback: trigger subject parse fell back to Any for 'the doom counter moves from \"1,\" destroy target player and put that doom counter on \"5.\"'"
+    ],
+    "legalities": {},
+    "printings": [
+      "ULST",
+      "UST"
+    ],
+    "rulings": [
+      {
+        "date": "2018-01-19",
+        "text": "A numeral is any digit, such as 2, 7, or 0. Written number words such as “five” don’t count."
+      },
+      {
+        "date": "2018-01-19",
+        "text": "If a player is destroyed, that player loses the game. There aren’t any ways for a player to regenerate… yet."
+      },
+      {
+        "date": "2018-01-19",
+        "text": "Some numbers are made up of multiple numerals. For example, if you cast a spell with the number 12 in its text box, the middle ability will trigger if the doom counter is on 1 or 2."
+      },
+      {
+        "date": "2018-01-19",
+        "text": "To move the doom counter one numeral to the left, move it from 5 to 4, from 4 to 3, from 3 to 2, from 2 to 1, or from 1 to 5, as appropriate."
+      }
+    ]
+  },
+  "blink": {
+    "name": "Blink",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue",
+        "Black"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": [
+        "Saga"
+      ]
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)\nI, III — Choose target creature. Its owner shuffles it into their library, then investigates. (They create a Clue token.)\nII, IV — Create a 2/2 black Alien Angel artifact creature token with first strike, vigilance, and \"Whenever an opponent casts a creature spell, this token isn't a creature until end of turn.\"",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Vigilance"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "TargetOnly",
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": null,
+              "properties": []
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "ChangeZone",
+              "origin": null,
+              "destination": "Library",
+              "target": {
+                "type": "Any"
+              },
+              "owner_library": false,
+              "enter_transformed": false,
+              "under_your_control": false,
+              "enter_tapped": false,
+              "enters_attacking": false
+            },
+            "cost": null,
+            "sub_ability": {
+              "kind": "Spell",
+              "effect": {
+                "type": "Shuffle",
+                "target": {
+                  "type": "Controller"
+                }
+              },
+              "cost": null,
+              "sub_ability": {
+                "kind": "Spell",
+                "effect": {
+                  "type": "Unimplemented",
+                  "name": "investigates",
+                  "description": "investigates"
+                },
+                "cost": null,
+                "sub_ability": null,
+                "duration": null,
+                "description": null,
+                "target_prompt": null,
+                "sorcery_speed": false,
+                "condition": null,
+                "optional_targeting": false,
+                "optional": false,
+                "forward_result": false
+              },
+              "duration": null,
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": null,
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            },
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Chapter 1",
+        "constraint": null,
+        "condition": null,
+        "counter_filter": {
+          "counter_type": "lore",
+          "threshold": 1
+        },
+        "batched": false
+      },
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "TargetOnly",
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": null,
+              "properties": []
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "ChangeZone",
+              "origin": null,
+              "destination": "Library",
+              "target": {
+                "type": "Any"
+              },
+              "owner_library": false,
+              "enter_transformed": false,
+              "under_your_control": false,
+              "enter_tapped": false,
+              "enters_attacking": false
+            },
+            "cost": null,
+            "sub_ability": {
+              "kind": "Spell",
+              "effect": {
+                "type": "Shuffle",
+                "target": {
+                  "type": "Controller"
+                }
+              },
+              "cost": null,
+              "sub_ability": {
+                "kind": "Spell",
+                "effect": {
+                  "type": "Unimplemented",
+                  "name": "investigates",
+                  "description": "investigates"
+                },
+                "cost": null,
+                "sub_ability": null,
+                "duration": null,
+                "description": null,
+                "target_prompt": null,
+                "sorcery_speed": false,
+                "condition": null,
+                "optional_targeting": false,
+                "optional": false,
+                "forward_result": false
+              },
+              "duration": null,
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": null,
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            },
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Chapter 3",
+        "constraint": null,
+        "condition": null,
+        "counter_filter": {
+          "counter_type": "lore",
+          "threshold": 3
+        },
+        "batched": false
+      },
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Token",
+            "name": "Alien Angel",
+            "power": {
+              "type": "Fixed",
+              "value": 2
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 2
+            },
+            "types": [
+              "Artifact",
+              "Creature",
+              "Alien",
+              "Angel"
+            ],
+            "colors": [
+              "Black"
+            ],
+            "keywords": [
+              "FirstStrike"
+            ],
+            "tapped": false,
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "owner": {
+              "type": "Controller"
+            },
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Chapter 2",
+        "constraint": null,
+        "condition": null,
+        "counter_filter": {
+          "counter_type": "lore",
+          "threshold": 2
+        },
+        "batched": false
+      },
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Token",
+            "name": "Alien Angel",
+            "power": {
+              "type": "Fixed",
+              "value": 2
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 2
+            },
+            "types": [
+              "Artifact",
+              "Creature",
+              "Alien",
+              "Angel"
+            ],
+            "colors": [
+              "Black"
+            ],
+            "keywords": [
+              "FirstStrike"
+            ],
+            "tapped": false,
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "owner": {
+              "type": "Controller"
+            },
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Chapter 4",
+        "constraint": null,
+        "condition": null,
+        "counter_filter": {
+          "counter_type": "lore",
+          "threshold": 4
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "lore",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "Saga ETB lore counter",
+        "condition": null,
+        "destination_zone": "Battlefield"
+      }
+    ],
+    "color_override": [
+      "Black",
+      "Blue"
+    ],
+    "scryfall_oracle_id": "f5fba11b-7669-40a0-97c7-6cb7c13acedd",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "WHO"
+    ],
+    "rulings": [
+      {
+        "date": "2023-10-13",
+        "text": "As the triggered ability of the Alien Angel token resolves, it continues to be an artifact but will stop being both an Alien and an Angel until it becomes a creature again."
+      },
+      {
+        "date": "2023-10-13",
+        "text": "If an opponent casts a creature spell with flash while the token is attacking or blocking, the token is removed from combat because it stops being a creature. However, any creatures that it was blocking are still considered blocked."
+      },
+      {
+        "date": "2023-10-13",
+        "text": "People often assume that Sagas are a strict progression from top to bottom, but actually, from a non-linear, non-subjective viewpoint, it's more like a big ball of wibbly wobbly, timey-wimey . . . stuff. That is, the rules support chapter abilities that appear to be out of order, like those on Blink. The first ability triggers when the first and third lore counters are added. The last ability triggers when the second and fourth lore counters are placed on it."
+      }
+    ]
+  },
+  "botanical brawler": {
+    "name": "Botanical Brawler",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green",
+        "White"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Elemental",
+        "Warrior"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 0
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 0
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Trample\nThis creature enters with two +1/+1 counters on it.\nWhenever one or more +1/+1 counters are put on another permanent you control, if it's the first time +1/+1 counters have been put on that permanent this turn, put a +1/+1 counter on this creature.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Trample"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "P1P1",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "Typed",
+          "type_filters": [
+            "Permanent"
+          ],
+          "controller": "You",
+          "properties": [
+            {
+              "type": "Another"
+            }
+          ]
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever one or more +1/+1 counters are put on another permanent you control, if it's the first time +1/+1 counters have been put on that permanent this turn, put a +1/+1 counter on this creature.",
+        "constraint": null,
+        "condition": null,
+        "batched": true
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "P1P1",
+            "count": {
+              "type": "Fixed",
+              "value": 2
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "This creature enters with two +1/+1 counters on it.",
+        "condition": null
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "d8d5d0a4-9a56-404c-b459-a37dc5ae6bc1",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "MOM"
+    ],
+    "rulings": [
+      {
+        "date": "2023-04-14",
+        "text": "For each other permanent you control, Botanical Brawler will count +1/+1 counters having been put on that permanent at any time during that turn, even if Botanical Brawler wasn't on the battlefield at that time. For example, if a +1/+1 counter is put on a creature you control, then you cast Botanical Brawler, then another +1/+1 counter is put on that first creature, Botanical Brawler's last ability won't trigger."
+      },
+      {
+        "date": "2023-04-14",
+        "text": "Whenever another permanent enters the battlefield under your control with one or more +1/+1 counters on it, Botanical Brawler's last ability will trigger."
+      }
+    ]
+  },
+  "casey jones, back alley brute": {
+    "name": "Casey Jones, Back Alley Brute",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [
+        "Legendary"
+      ],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Berserker"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Menace\nWhenever Casey Jones attacks, put a +1/+1 counter on target attacking creature.\nWhenever you put one or more +1/+1 counters on a creature you control, Casey Jones deals that much damage to target opponent.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Menace"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "Attacks",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "P1P1",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": null,
+              "properties": [
+                {
+                  "type": "Attacking"
+                }
+              ]
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever Casey Jones attacks, put a +1/+1 counter on target attacking creature.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      },
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "DealDamage",
+            "amount": {
+              "type": "Ref",
+              "qty": {
+                "type": "EventContextAmount"
+              }
+            },
+            "target": {
+              "type": "Typed",
+              "type_filters": [],
+              "controller": "Opponent",
+              "properties": []
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": "You",
+          "properties": []
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever you put one or more +1/+1 counters on a creature you control, Casey Jones deals that much damage to target opponent.",
+        "constraint": null,
+        "condition": null,
+        "batched": true
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "ab9ff8e9-0ffa-4ccf-a4bf-8505079616f6",
+    "brawl_commander": true,
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "TMC"
+    ]
+  },
+  "chance-met elves": {
+    "name": "Chance-Met Elves",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Elf",
+        "Warrior"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Whenever you scry, put a +1/+1 counter on this creature. This ability triggers only once each turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "Scry",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "P1P1",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": {
+          "type": "Controller"
+        },
+        "valid_source": null,
+        "description": "Whenever you scry, put a +1/+1 counter on this creature. This ability triggers only once each turn.",
+        "constraint": {
+          "type": "OncePerTurn"
+        },
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "8958a6fe-76ef-45e3-8522-6bc13486b447",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "LTR"
+    ]
+  },
+  "doom reigns supreme": {
+    "name": "Doom Reigns Supreme",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": [
+        "Plan"
+      ]
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Whenever a Villain you control enters, each opponent loses 1 life and you gain 1 life. Put a plan counter on this enchantment.\nWhen the fifth plan counter is put on this enchantment, sacrifice it. When you do, target opponent exiles the top five cards of their library. You may cast up to two spells from among the exiled cards without paying their mana costs.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": {
+          "Unknown": "Whenever a Villain you control enters"
+        },
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "LoseLife",
+            "amount": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "GainLife",
+              "amount": {
+                "type": "Fixed",
+                "value": 1
+              },
+              "player": "controller"
+            },
+            "cost": null,
+            "sub_ability": {
+              "kind": "Spell",
+              "effect": {
+                "type": "PutCounter",
+                "counter_type": "plan",
+                "count": {
+                  "type": "Fixed",
+                  "value": 1
+                },
+                "target": {
+                  "type": "SelfRef"
+                }
+              },
+              "cost": null,
+              "sub_ability": null,
+              "duration": null,
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": null,
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            },
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false,
+          "player_scope": {
+            "type": "Opponent"
+          }
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever a Villain you control enters, each opponent loses 1 life and you gain 1 life. Put a plan counter on this enchantment.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      },
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Sacrifice",
+            "target": {
+              "type": "ParentTarget"
+            },
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "ExileTop",
+              "player": {
+                "type": "Typed",
+                "type_filters": [],
+                "controller": "Opponent",
+                "properties": []
+              },
+              "count": {
+                "type": "Fixed",
+                "value": 5
+              }
+            },
+            "cost": null,
+            "sub_ability": {
+              "kind": "Spell",
+              "effect": {
+                "type": "CastFromZone",
+                "target": {
+                  "type": "Any"
+                },
+                "without_paying_mana_cost": true,
+                "mode": "Cast"
+              },
+              "cost": null,
+              "sub_ability": null,
+              "duration": null,
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": null,
+              "optional_targeting": false,
+              "optional": true,
+              "forward_result": false
+            },
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": {
+              "type": "WhenYouDo"
+            },
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When the fifth plan counter is put on this enchantment, sacrifice it. When you do, target opponent exiles the top five cards of their library. You may cast up to two spells from among the exiled cards without paying their mana costs.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "f398a742-22c1-4da9-9d49-fdce2eb93d01",
+    "parse_warnings": [
+      "target-fallback: trigger subject parse fell back to Any for 'the fifth plan counter is put on ~'"
+    ],
+    "legalities": {},
+    "printings": [
+      "MSH"
+    ]
+  },
+  "dusk legion duelist": {
+    "name": "Dusk Legion Duelist",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Vampire",
+        "Soldier"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Vigilance\nWhenever one or more +1/+1 counters are put on this creature, draw a card. This ability triggers only once each turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Vigilance"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Draw",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever one or more +1/+1 counters are put on this creature, draw a card. This ability triggers only once each turn.",
+        "constraint": {
+          "type": "OncePerTurn"
+        },
+        "condition": null,
+        "batched": true
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "30367a59-a812-41d4-a451-80d9071dd4a4",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "MOM",
+      "PMOM"
+    ]
+  },
+  "enduring scalelord": {
+    "name": "Enduring Scalelord",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green",
+        "White"
+      ],
+      "generic": 4
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Dragon"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Flying\nWhenever one or more +1/+1 counters are put on another creature you control, you may put a +1/+1 counter on this creature.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flying"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "P1P1",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": true,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": "You",
+          "properties": [
+            {
+              "type": "Another"
+            }
+          ]
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": true,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever one or more +1/+1 counters are put on another creature you control, you may put a +1/+1 counter on this creature.",
+        "constraint": null,
+        "condition": null,
+        "batched": true
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "270a21c1-4c44-46ef-8c4f-e08484f360e1",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "BBD",
+      "C16",
+      "CM2",
+      "DTK",
+      "MIC",
+      "MOC"
+    ],
+    "rulings": [
+      {
+        "date": "2015-02-25",
+        "text": "A creature entering the battlefield with one or more +1/+1 counters on it will cause Enduring Scalelord's ability to trigger."
+      },
+      {
+        "date": "2015-02-25",
+        "text": "If +1/+1 counters are put on multiple creatures you control (other than Enduring Scalelord) at the same time, Enduring Scalelord's ability will trigger once for each of those creatures."
+      },
+      {
+        "date": "2015-02-25",
+        "text": "If you control two Enduring Scalelords, putting a +1/+1 counter on one of them will cause the ability of the other one to trigger. When this ability resolves, you'll put a +1/+1 counter on the other Scalelord. This will cause the ability of the first one to trigger. This loop will repeat until you choose not to put a +1/+1 counter on one of the Enduring Scalelords."
+      }
+    ]
+  },
+  "fathom mage": {
+    "name": "Fathom Mage",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green",
+        "Blue"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Wizard"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Evolve (Whenever a creature you control enters, if that creature has greater power or toughness than this creature, put a +1/+1 counter on this creature.)\nWhenever a +1/+1 counter is put on this creature, you may draw a card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Evolve"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Draw",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": true,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": true,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever a +1/+1 counter is put on this creature, you may draw a card.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "93d0e129-e3b5-4aff-9e50-f34771ed00ff",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "C16",
+      "CM2",
+      "CMR",
+      "FIC",
+      "GK2",
+      "GTC",
+      "NCC",
+      "PGTC",
+      "PLST",
+      "PRM"
+    ],
+    "rulings": [
+      {
+        "date": "2013-01-24",
+        "text": "Fathom Mage's last ability will trigger whenever any +1/+1 counter is placed on it, not just ones due to the evolve ability."
+      },
+      {
+        "date": "2013-01-24",
+        "text": "If Fathom Mage enters with a +1/+1 counter on it (perhaps due to Master Biomancer), its last ability will trigger once for each +1/+1 counter it entered with."
+      },
+      {
+        "date": "2013-01-24",
+        "text": "If multiple +1/+1 counters are placed on Fathom Mage simultaneously, its last ability will trigger once for each of those counters."
+      }
+    ]
+  },
+  "forging the tyrite sword": {
+    "name": "Forging the Tyrite Sword",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red",
+        "White"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": [
+        "Saga"
+      ]
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — Create a Treasure token.\nIII — Search your library for a card named Halvar, God of Battle or an Equipment card, reveal it, put it into your hand, then shuffle.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Token",
+            "name": "Treasure",
+            "power": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "types": [
+              "Artifact",
+              "Treasure"
+            ],
+            "colors": [],
+            "keywords": [],
+            "tapped": false,
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "owner": {
+              "type": "Controller"
+            },
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Chapter 1",
+        "constraint": null,
+        "condition": null,
+        "counter_filter": {
+          "counter_type": "lore",
+          "threshold": 1
+        },
+        "batched": false
+      },
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Token",
+            "name": "Treasure",
+            "power": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "types": [
+              "Artifact",
+              "Treasure"
+            ],
+            "colors": [],
+            "keywords": [],
+            "tapped": false,
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "owner": {
+              "type": "Controller"
+            },
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Chapter 2",
+        "constraint": null,
+        "condition": null,
+        "counter_filter": {
+          "counter_type": "lore",
+          "threshold": 2
+        },
+        "batched": false
+      },
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "SearchLibrary",
+            "filter": {
+              "type": "Typed",
+              "type_filters": [
+                "Card"
+              ],
+              "controller": null,
+              "properties": [
+                {
+                  "type": "Named",
+                  "name": "halvar"
+                }
+              ]
+            },
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "reveal": true
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "ChangeZone",
+              "origin": "Library",
+              "destination": "Hand",
+              "target": {
+                "type": "Any"
+              },
+              "owner_library": false,
+              "enter_transformed": false,
+              "under_your_control": false,
+              "enter_tapped": false,
+              "enters_attacking": false
+            },
+            "cost": null,
+            "sub_ability": {
+              "kind": "Spell",
+              "effect": {
+                "type": "Shuffle",
+                "target": {
+                  "type": "Controller"
+                }
+              },
+              "cost": null,
+              "sub_ability": null,
+              "duration": null,
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": null,
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            },
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Chapter 3",
+        "constraint": null,
+        "condition": null,
+        "counter_filter": {
+          "counter_type": "lore",
+          "threshold": 3
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "lore",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "Saga ETB lore counter",
+        "condition": null,
+        "destination_zone": "Battlefield"
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "47a8f3a8-253b-4df9-9cfc-ff7df65d850c",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "KHM",
+      "PLST"
+    ],
+    "rulings": [
+      {
+        "date": "2021-02-05",
+        "text": "A chapter ability doesn’t trigger if a lore counter is put on a Saga that already had a number of lore counters greater than or equal to that chapter’s number. For example, the third lore counter put on a Saga causes the chapter III ability to trigger, but chapters I and II won’t trigger again."
+      },
+      {
+        "date": "2021-02-05",
+        "text": "As a Saga enters the battlefield, its controller puts a lore counter on it. As your precombat main phase begins (immediately after your draw step), you put another lore counter on each Saga you control. Putting a lore counter on a Saga in either of these ways doesn’t use the stack."
+      },
+      {
+        "date": "2021-02-05",
+        "text": "Each symbol on the left of a Saga’s text box represents a chapter ability. A chapter ability is a triggered ability that triggers when a lore counter that is put on the Saga causes the number of lore counters on the Saga to become equal to or greater than the ability’s chapter number. Chapter abilities are put onto the stack and may be responded to."
+      },
+      {
+        "date": "2021-02-05",
+        "text": "If multiple chapter abilities trigger at the same time, their controller puts them on the stack in any order. If any of them require targets, those targets are chosen as you put the abilities on the stack, before any of those abilities resolve."
+      },
+      {
+        "date": "2021-02-05",
+        "text": "Once a chapter ability has triggered, the ability on the stack won’t be affected if the Saga gains or loses counters, or if it leaves the battlefield."
+      },
+      {
+        "date": "2021-02-05",
+        "text": "Once the number of lore counters on a Saga is greater than or equal to the greatest number among its chapter abilities, the Saga’s controller sacrifices it as soon as its chapter ability has left the stack, most likely by resolving or being countered. This state-based action doesn’t use the stack."
+      },
+      {
+        "date": "2021-02-05",
+        "text": "Removing lore counters won’t cause a previous chapter ability to trigger. If lore counters are removed from a Saga, the appropriate chapter abilities will trigger again when the Saga receives more lore counters."
+      }
+    ]
+  },
+  "invasion of ixalan": {
+    "name": "Invasion of Ixalan",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Battle"
+      ],
+      "subtypes": [
+        "Siege"
+      ]
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": "4",
+    "oracle_text": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, look at the top five cards of your library. You may reveal a permanent card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Dig",
+            "count": {
+              "type": "Fixed",
+              "value": 5
+            },
+            "destination": "Hand",
+            "keep_count": 1,
+            "up_to": true,
+            "filter": {
+              "type": "Typed",
+              "type_filters": [
+                "Permanent"
+              ],
+              "controller": null,
+              "properties": []
+            },
+            "rest_destination": "Library",
+            "reveal": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this Siege enters, look at the top five cards of your library. You may reveal a permanent card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      },
+      {
+        "mode": "CounterRemoved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "ChangeZone",
+            "origin": "Battlefield",
+            "destination": "Exile",
+            "target": {
+              "type": "SelfRef"
+            },
+            "owner_library": false,
+            "enter_transformed": false,
+            "under_your_control": false,
+            "enter_tapped": false,
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "CastFromZone",
+              "target": {
+                "type": "SelfRef"
+              },
+              "without_paying_mana_cost": true,
+              "mode": "Cast",
+              "cast_transformed": true
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": true,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "CR 310.11b: When the last defense counter is removed from this Siege, exile it, then you may cast it transformed without paying its mana cost.",
+        "constraint": null,
+        "condition": null,
+        "counter_filter": {
+          "counter_type": "defense",
+          "threshold": 0
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Choose",
+            "choice_type": "Opponent",
+            "persist": true
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "CR 310.11a: As a Siege enters, its controller chooses an opponent as its protector.",
+        "condition": null,
+        "destination_zone": "Battlefield"
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "1e5a5a7d-2c34-4e56-96e9-ebcf7745a03c",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "layout": "transform",
+    "printings": [
+      "MOM",
+      "PMOM"
+    ],
+    "rulings": [
+      {
+        "date": "2023-04-14",
+        "text": "A Siege’s controller can’t be its protector. If a Siege’s protector ever gains control of it, they choose a new player to be its protector. This is a state-based action."
+      },
+      {
+        "date": "2023-04-14",
+        "text": "A battle can be attacked by all players other than its protector. Notably, this means a Siege’s controller can attack it."
+      },
+      {
+        "date": "2023-04-14",
+        "text": "A battle can be dealt damage and be target of spells and/or abilities that target “any target.”"
+      },
+      {
+        "date": "2023-04-14",
+        "text": "A battle’s “defense” is displayed in the bottom right corner of the card. A battle enters the battlefield with that number of defense counters. If another permanent enters the battlefield as a copy of a battle, it also enters with that number of defense counters."
+      },
+      {
+        "date": "2023-04-14",
+        "text": "As a Siege enters the battlefield, its controller chooses an opponent to be its protector."
+      },
+      {
+        "date": "2023-04-14",
+        "text": "Battles can’t attack or block, even if one also becomes a creature. If an attacking or blocking creature somehow becomes a battle in addition to being a creature, it is removed from combat."
+      },
+      {
+        "date": "2023-04-14",
+        "text": "Damage dealt to a battle causes that many defense counters to be removed from it."
+      },
+      {
+        "date": "2023-04-14",
+        "text": "If a Siege never had defense counters on it (perhaps because a permanent became a copy of one), it can’t have its last defense counter removed. It will be put into its owner’s graveyard. You won’t exile it or cast the other face."
+      },
+      {
+        "date": "2023-04-14",
+        "text": "If a battle has no defense counters, and it isn’t the source of a triggered ability that has triggered but not yet left the stack, that battle is put into its owner’s graveyard. This is a state-based action. This doesn’t cause a Siege’s intrinsic triggered ability to trigger."
+      },
+      {
+        "date": "2023-04-14",
+        "text": "If a battle that’s being attacked somehow stops being a battle, it is removed from combat. Similarly, if its controller changes in the middle of combat, it is removed from combat."
+      },
+      {
+        "date": "2023-04-14",
+        "text": "If a non-battle permanent that is already on the battlefield become a copy of a Siege, its controller chooses one of their opponents to be that battle’s protector. However, it will most likely be put into its owner’s graveyard because it has no defense counters (see below)."
+      },
+      {
+        "date": "2023-04-14",
+        "text": "If a permanent that is represented by a transforming double-faced card becomes a copy of a Siege, it will be exiled as that Siege’s triggered ability resolves, then it will be cast transformed. Note that this applies only to transforming double-faced cards, not to modal double-faced cards that can normally be played using either face."
+      },
+      {
+        "date": "2023-04-14",
+        "text": "If a token or a card that isn’t represented by a transforming double-faced card becomes a copy of a Siege, it can’t be cast as its triggered ability resolves. It will remain in exile. If it’s a token, it will cease to exist the next time state-based actions are performed."
+      },
+      {
+        "date": "2023-04-14",
+        "text": "In a multiplayer game, if the protector of a battle leaves the game and that battle is not currently being attacked, its controller chooses a new protector for it as a state-based action. If it is being attacked, its controller chooses a new protector for it once no creatures are attacking it. This means that it continues to be attacked and can be dealt combat damage as normal."
+      },
+      {
+        "date": "2023-04-14",
+        "text": "Only creatures controlled by a battle’s protector can block creatures that are attacking that battle. This means a Siege’s controller can never assign creatures to block for it."
+      },
+      {
+        "date": "2023-04-14",
+        "text": "Sieges each have an intrinsic triggered ability. That ability is “When the last defense counter is removed from this permanent, exile it, then you may cast it transformed without paying its mana cost.”"
+      }
+    ]
+  },
+  "midnight clock": {
+    "name": "Midnight Clock",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "{T}: Add {U}.\n{2}{U}: Put an hour counter on this artifact.\nAt the beginning of each upkeep, put an hour counter on this artifact.\nWhen the twelfth hour counter is put on this artifact, shuffle your hand and graveyard into your library, then draw seven cards. Exile this artifact.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Mana",
+          "produced": {
+            "type": "Fixed",
+            "colors": [
+              "Blue"
+            ]
+          }
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{T}: Add {U}.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "PutCounter",
+          "counter_type": "hour",
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "target": {
+            "type": "SelfRef"
+          }
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [
+              "Blue"
+            ],
+            "generic": 2
+          }
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{2}{U}: Put an hour counter on this artifact.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "hour",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "Upkeep",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of each upkeep, put an hour counter on this artifact.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      },
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "ChangeZone",
+            "origin": null,
+            "destination": "Library",
+            "target": {
+              "type": "Typed",
+              "type_filters": [],
+              "controller": "You",
+              "properties": [
+                {
+                  "type": "InZone",
+                  "zone": "Hand"
+                }
+              ]
+            },
+            "owner_library": false,
+            "enter_transformed": false,
+            "under_your_control": false,
+            "enter_tapped": false,
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "ChangeZone",
+              "origin": null,
+              "destination": "Library",
+              "target": {
+                "type": "Typed",
+                "type_filters": [
+                  "Card"
+                ],
+                "controller": null,
+                "properties": [
+                  {
+                    "type": "InZone",
+                    "zone": "Graveyard"
+                  }
+                ]
+              },
+              "owner_library": false,
+              "enter_transformed": false,
+              "under_your_control": false,
+              "enter_tapped": false,
+              "enters_attacking": false
+            },
+            "cost": null,
+            "sub_ability": {
+              "kind": "Spell",
+              "effect": {
+                "type": "Shuffle",
+                "target": {
+                  "type": "Controller"
+                }
+              },
+              "cost": null,
+              "sub_ability": {
+                "kind": "Spell",
+                "effect": {
+                  "type": "Draw",
+                  "count": {
+                    "type": "Fixed",
+                    "value": 7
+                  }
+                },
+                "cost": null,
+                "sub_ability": {
+                  "kind": "Spell",
+                  "effect": {
+                    "type": "ChangeZone",
+                    "origin": null,
+                    "destination": "Exile",
+                    "target": {
+                      "type": "SelfRef"
+                    },
+                    "owner_library": false,
+                    "enter_transformed": false,
+                    "under_your_control": false,
+                    "enter_tapped": false,
+                    "enters_attacking": false
+                  },
+                  "cost": null,
+                  "sub_ability": null,
+                  "duration": null,
+                  "description": null,
+                  "target_prompt": null,
+                  "sorcery_speed": false,
+                  "condition": null,
+                  "optional_targeting": false,
+                  "optional": false,
+                  "forward_result": false
+                },
+                "duration": null,
+                "description": null,
+                "target_prompt": null,
+                "sorcery_speed": false,
+                "condition": null,
+                "optional_targeting": false,
+                "optional": false,
+                "forward_result": false
+              },
+              "duration": null,
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": null,
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            },
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When the twelfth hour counter is put on this artifact, shuffle your hand and graveyard into your library, then draw seven cards. Exile this artifact.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "c68faebc-b2cd-461b-b93e-e1fcd4816810",
+    "parse_warnings": [
+      "target-fallback: trigger subject parse fell back to Any for 'the twelfth hour counter is put on ~'"
+    ],
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "CLB",
+      "DRC",
+      "ELD",
+      "M3C",
+      "NCC",
+      "OTC",
+      "PELD",
+      "PLST",
+      "SLD",
+      "VOC",
+      "WOC"
+    ],
+    "rulings": [
+      {
+        "date": "2019-10-04",
+        "text": "If Midnight Clock leaves the battlefield while its last ability is on the stack, it won't be exiled."
+      },
+      {
+        "date": "2019-10-04",
+        "text": "Midnight Clock's first triggered ability triggers at the beginning of each upkeep, not just your upkeep. In a Two-Headed Giant game, an ability that triggers at the beginning of each upkeep rather than each player's upkeep triggers only once during each team's upkeep."
+      },
+      {
+        "date": "2019-10-04",
+        "text": "Midnight Clock's last ability triggers after one or more counters are put onto it if it had fewer than twelve counters on it before those counters were put on it and it has twelve or more counters on it after."
+      },
+      {
+        "date": "2019-10-04",
+        "text": "You can activate Midnight Clock's mana ability to pay the cost of its second ability."
+      }
+    ]
+  },
+  "shalai and hallar": {
+    "name": "Shalai and Hallar",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red",
+        "Green",
+        "White"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [
+        "Legendary"
+      ],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Angel",
+        "Elf"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Flying, vigilance\nWhenever one or more +1/+1 counters are put on a creature you control, Shalai and Hallar deals that much damage to target opponent.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flying",
+      "Vigilance"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "CounterAdded",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "DealDamage",
+            "amount": {
+              "type": "Ref",
+              "qty": {
+                "type": "EventContextAmount"
+              }
+            },
+            "target": {
+              "type": "Typed",
+              "type_filters": [],
+              "controller": "Opponent",
+              "properties": []
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": "You",
+          "properties": []
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever one or more +1/+1 counters are put on a creature you control, Shalai and Hallar deals that much damage to target opponent.",
+        "constraint": null,
+        "condition": null,
+        "batched": true
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": [
+      "Green",
+      "Red",
+      "White"
+    ],
+    "scryfall_oracle_id": "e7604cd9-d00d-4957-82c9-46a7cdb88209",
+    "brawl_commander": true,
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "MOC"
+    ]
+  },
+  "vadmir, new blood": {
+    "name": "Vadmir, New Blood",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [
+        "Legendary"
+      ],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Vampire",
+        "Rogue"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Whenever you commit a crime, put a +1/+1 counter on Vadmir. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)\nAs long as Vadmir has four or more +1/+1 counters on it, it has menace and lifelink.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "CommitCrime",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "P1P1",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever you commit a crime, put a +1/+1 counter on Vadmir. This ability triggers only once each turn.",
+        "constraint": {
+          "type": "OncePerTurn"
+        },
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "AddKeyword",
+            "keyword": "Menace"
+          },
+          {
+            "type": "AddKeyword",
+            "keyword": "Lifelink"
+          }
+        ],
+        "condition": {
+          "type": "HasCounters",
+          "counters": {
+            "type": "OfType",
+            "data": "P1P1"
+          },
+          "minimum": 4
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "As long as ~ has four or more +1/+1 counters on it, it has menace and lifelink."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "b000bcf5-529a-447a-bc2e-ae6f42d6073b",
+    "brawl_commander": true,
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "OTJ",
+      "POTJ"
+    ],
+    "rulings": [
+      {
+        "date": "2024-04-12",
+        "text": "A player can commit only one crime per spell or ability they control. Targeting multiple opponents, permanents, spells, abilities, and/or cards with the same spell or ability doesn't constitute committing multiple crimes."
+      },
+      {
+        "date": "2024-04-12",
+        "text": "A player commits a crime as they cast a spell, activate an ability, or put a triggered ability on the stack that targets at least one opponent, at least one permanent, spell, or ability an opponent controls, and/or at least one card in an opponent's graveyard."
+      },
+      {
+        "date": "2024-04-12",
+        "text": "Changing the target or targets of a spell or ability won't affect whether or not the controller of that spell or ability has committed a crime. Only the initial targets chosen for that spell or ability are used to determine whether or not its controller committed a crime."
+      },
+      {
+        "date": "2024-04-12",
+        "text": "For example, an ability that triggers when you cast a spell that targets an opponent will trigger at the same time as an ability that triggers whenever you commit a crime. Those abilities can be put on the stack in either order (if you control them both), and they'll both resolve before the spell that caused them to trigger."
+      },
+      {
+        "date": "2024-04-12",
+        "text": "The spell or ability that constituted a crime doesn't have to have resolved yet or at all. As soon as you're finished casting the spell, activating the ability, or putting the triggered ability on the stack, you've committed a crime."
+      }
+    ]
+  },
+  "wizard class": {
+    "name": "Wizard Class",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": [
+        "Class"
+      ]
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "(Gain the next level as a sorcery to add its ability.)\nYou have no maximum hand size.\n{2}{U}: Level 2\nWhen this Class becomes level 2, draw two cards.\n{4}{U}: Level 3\nWhenever you draw a card, put a +1/+1 counter on target creature you control.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "SetClassLevel",
+          "level": 2
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [
+              "Blue"
+            ],
+            "generic": 2
+          }
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{2}{U}: Level 2",
+        "target_prompt": null,
+        "sorcery_speed": true,
+        "activation_restrictions": [
+          {
+            "type": "AsSorcery"
+          },
+          {
+            "type": "ClassLevelIs",
+            "data": {
+              "level": 1
+            }
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "SetClassLevel",
+          "level": 3
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [
+              "Blue"
+            ],
+            "generic": 4
+          }
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{4}{U}: Level 3",
+        "target_prompt": null,
+        "sorcery_speed": true,
+        "activation_restrictions": [
+          {
+            "type": "AsSorcery"
+          },
+          {
+            "type": "ClassLevelIs",
+            "data": {
+              "level": 2
+            }
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [
+      {
+        "mode": "ClassLevelGained",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Draw",
+            "count": {
+              "type": "Fixed",
+              "value": 2
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this Class becomes level 2",
+        "constraint": {
+          "type": "AtClassLevel",
+          "level": 2
+        },
+        "condition": null,
+        "batched": false
+      },
+      {
+        "mode": "Drawn",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "P1P1",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": "You",
+              "properties": []
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever you draw a card, put a +1/+1 counter on target creature you control.",
+        "constraint": null,
+        "condition": {
+          "type": "ClassLevelGE",
+          "level": 3
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": "NoMaximumHandSize",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": "You",
+          "properties": []
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "You have no maximum hand size."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "36f68aa3-9955-46f1-bc87-497f16ef5222",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "AFR",
+      "BLC",
+      "PLST"
+    ],
+    "rulings": [
+      {
+        "date": "2021-07-23",
+        "text": "Each Class has five abilities. The three in the major sections of its text box are class abilities. Class abilities can be static, activated, or triggered abilities. The other two are level abilities, one activated ability to advance the Class to level 2 and another to advance the Class to level 3."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Each Class starts with only the first of three class abilities. As the first level ability resolves, the Class becomes level 2 and gains the second class ability. As the second level ability resolves, the Class becomes level 3 and gains the third class ability."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Gaining a level is a normal activated ability. It uses the stack and can be responded to."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Gaining a level won't remove abilities that a Class had at a previous level."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Some Class cards have an effect that increases when more are under your control. For example, if you have multiple Barbarian Class cards, you roll that many additional dice and ignore that many of the lowest rolls."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "You can multiclass or even control multiple Class enchantments of the same class. Each Class permanent tracks its own level separately."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "You can't activate the first level ability of a Class unless that Class is level 1. Similarly, you can't activate the second level ability of a Class unless that Class is level 2."
+      }
+    ]
+  }
+}
