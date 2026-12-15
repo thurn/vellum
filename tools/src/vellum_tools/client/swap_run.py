@@ -135,7 +135,9 @@ def host_stacks(pid: int, target: Target) -> str:
             continue
         if done.returncode == 0 and done.stdout.strip():
             return done.stdout
-        notes.append(f"{command[0]} exited {done.returncode}: {done.stdout.strip()[:500]}")
+        notes.append(
+            f"{command[0]} exited {done.returncode}: {done.stdout.strip()[:500]}"
+        )
     return "not taken: " + "; ".join(notes)
 
 
