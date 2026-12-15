@@ -4,7 +4,8 @@
 //! called on the platform's main thread, which owns the view and the display's ticks. Only the
 //! wake callback the host gives `vellum_client_new` is called from other threads.
 //!
-//! `new` starts a client and `exports` holds every other function. Every function catches a
+//! `new` starts a client. `text_input` handles text entry and opening the debug console.
+//! Other client calls live in `exports`. Every function catches a
 //! panic, so that none unwinds into the host: a panic in a call with a client fails that client
 //! (`with_client`). A failed desktop client can still ask the host for one recovery reload.
 //!
@@ -17,6 +18,7 @@ mod exports;
 mod new;
 mod request_kinds;
 mod services;
+mod text_input;
 mod types;
 
 use std::ffi::{CStr, CString, c_char};
@@ -34,6 +36,7 @@ use new::{Start, start_client};
 pub use new::{vellum_client_new, vellum_client_new_with_language};
 pub use request_kinds::*;
 pub use services::*;
+pub use text_input::*;
 pub use types::*;
 
 /// The app's error log, `vellum.log` in its data folder: an Android app's standard error goes
