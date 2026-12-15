@@ -36,7 +36,7 @@ static SAC_ARTIFACT: CardDef = CardDef {
 };
 
 /// "Sacrifice a creature: Add one mana of any color."
-static SAC_CREATURE: CardDef = CardDef {
+pub(super) static SAC_CREATURE: CardDef = CardDef {
     name: "Outlet Altar",
     shape: vellum_card::definition::Shape::Single,
     faces: &[Face {

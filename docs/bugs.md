@@ -69,6 +69,14 @@ fixed in the same session. Newest first.
   reference, the payability prefilter and the cached funds with the artifact
   tapped and untapped.
 
+- **Sacrificing a creature for mana could make its power-up ability impossible
+  to pay for.** The engine recalculated the cost after the sacrifice, when it
+  could no longer see that the creature had entered this turn.
+  [Commit `ca7836badb`](https://github.com/thurn/vellum/commit/ca7836badb5081bd6a4a842d8dd34ef66df90b52)
+  keeps the cost determined before activating mana abilities.
+  `sacrificing_the_source_for_mana_keeps_the_power_up_discount` checks that two
+  lands and the sacrifice pay for the ability and that it resolves.
+
 - **A player could choose an untap cost on an untapped mana source.** A second
   mana ability could put that permanent on the list of sources available at
   priority. The engine then offered any ability with a mana price when the

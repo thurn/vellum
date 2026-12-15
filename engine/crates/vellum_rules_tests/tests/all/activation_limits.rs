@@ -424,6 +424,31 @@ fn power_up_costs_less_the_turn_its_permanent_entered_and_works_once() {
 }
 
 #[test]
+fn sacrificing_the_source_for_mana_keeps_the_power_up_discount() {
+    use super::outlet_payment::SAC_CREATURE;
+
+    static TABLE: CardTable = CardTable::new(&[&LAND, &POWER_UP, &SAC_CREATURE]);
+    let mut g = Game::with(
+        &TABLE,
+        &[(20, LAND.name), (1, POWER_UP.name), (1, SAC_CREATURE.name)],
+        Profile::EXACT,
+    );
+    lands(&mut g, 2, 0);
+    g.give(g.me, SAC_CREATURE.name, Zone::Battlefield);
+    let creature = g.give(g.me, POWER_UP.name, Zone::Battlefield);
+    let permanent = g.s.permanent_at(creature).unwrap();
+    g.s.track(&g.t, Tracker::EnteredThisTurn, permanent);
+
+    // The cost is locked at {3} before the creature pays for the last mana (CR 601.2f).
+    g.pick(activate(creature));
+    g.choose(Choice(0));
+    assert_eq!(g.s.object(creature).zone(), Zone::Graveyard);
+    assert_eq!(untapped_lands(&g), 0);
+    g.pass_both();
+    assert_eq!(life(&g), 22);
+}
+
+#[test]
 fn power_up_costs_its_full_cost_on_a_later_turn() {
     let mut g = game();
     lands(&mut g, 4, 1);

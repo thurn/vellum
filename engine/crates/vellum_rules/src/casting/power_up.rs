@@ -11,11 +11,11 @@
 //! Colored and colorless mana in the permanent's mana cost reduces mana of the same type, and
 //! any excess reduces that much generic mana." [`ManaCost::reduced_by`] does that.
 //!
-//! The reduction is found again each time the cost is read, rather than locked in as the
-//! activation begins (see CR 601.2f): the permanent is on the battlefield throughout, as
-//! nothing a power-up ability costs moves it, and neither whether it entered this turn nor its
-//! mana cost changes while the cost is paid.
+//! A mana ability can sacrifice the permanent to help pay for its own power-up ability.
+//! The payment keeps the reduced cost determined before that sacrifice (see [CR 601.2f]):
+//! "Then the resulting total cost becomes 'locked in.'"
 //!
+//! [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 //! [CR 702.193a]: https://yawgatog.com/resources/magic-rules/#R702193a
 //! [CR 702.193b]: https://yawgatog.com/resources/magic-rules/#R702193b
 
