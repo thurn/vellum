@@ -28,7 +28,7 @@ pub enum CostKeyword {
     /// Web-slinging ([CR 702.188a](https://yawgatog.com/resources/magic-rules/#R702188a)):
     /// "“Web-slinging [cost]” means “You may cast this spell by paying [cost] and returning a
     /// tapped creature you control to its owner’s hand rather than paying its mana cost.”"
-    /// Spider-Man, Web-Slinger has it.
+    /// Spider-Man, Web-Slinger and Silk, Web Weaver have it.
     WebSlinging,
     /// Sneak ([CR 702.190a](https://yawgatog.com/resources/magic-rules/#R702190a)): "“Sneak [cost]”
     /// means “Any time you could cast an instant during your declare blockers step, you may cast

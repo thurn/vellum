@@ -456,6 +456,8 @@ pub enum Effect {
     /// many of those counters as that player or permanent already has."
     DoubleCounters { objects: Objects, kind: CounterKind },
     /// "Move a [kind] counter from [from] onto [to]" ([`super::build::move_counter`]).
+    /// Graft (Aquastrand Spider, Cytoplast Manipulator), Nesting Grounds and Daghatar the
+    /// Adamant use it.
     MoveCounter {
         kind: CounterKind,
         from: Objects,
