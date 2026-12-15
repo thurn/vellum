@@ -79,6 +79,8 @@ class Build:
     # matches, and rejects the card with `keyword:<Name>.expansion` when one matches
     # nothing.
     drops: list[Drop] = field(default_factory=list)
+    # An expansion that Phase only includes for some cards with the keyword.
+    optional_drops: list[Drop] = field(default_factory=list)
     # A keyword reader that makes one Phase node into several abilities adds a `Split`.
     # `draft.phase_candidates` drafts each node it returns, the first as the candidate and
     # the rest placed right after it, and rejects the card with `keyword:<Name>.split`
@@ -94,6 +96,8 @@ class Build:
     placed: int = 0
     # Whether the face's mana cost has {X}, which a keyword that reads X (ravenous) needs.
     has_x: bool = False
+    is_spell: bool = False
+    additional_cost: object = None
     # Set by `effects.effect` for the reader of the effect being read.
     scope: Scope = field(default_factory=Scope)
 
@@ -131,6 +135,7 @@ class Build:
                 self.flags,
                 self.statics,
                 self.drops,
+                self.optional_drops,
                 self.splits,
                 self.following,
             )
@@ -147,6 +152,7 @@ class Build:
                 self.flags,
                 self.statics,
                 self.drops,
+                self.optional_drops,
                 self.splits,
                 self.following,
             ),
@@ -164,6 +170,12 @@ class Ability:
     builder: str
     effects: tuple[str, ...] = ()
     targets: tuple[str, ...] = ()
+    relative_index: tuple[int, int] | None = None
+
+    @classmethod
+    def with_relative_index(cls, builder: str, index: int, offset: int) -> Ability:
+        """A builder that refers to itself or a neighboring ability in the face."""
+        return cls(builder, relative_index=(index, offset))
 
     def effect_expression(self) -> str:
         """The effect body alone, for an inline effect or a static shared by abilities."""
@@ -171,8 +183,13 @@ class Ability:
             return f"sequence(&[{', '.join(self.effects)}])"
         return self.effects[0] if self.effects else ""
 
-    def expression(self) -> str:
+    def expression(self, index: int | None = None) -> str:
         builder = self.builder
+        if self.relative_index is not None:
+            original_index, offset = self.relative_index
+            builder = builder.replace(
+                "$INDEX", str((original_index if index is None else index) + offset)
+            )
         if len(self.targets) == 1:
             builder += f".target(&{self.targets[0]})"
         elif self.targets:

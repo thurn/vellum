@@ -470,6 +470,11 @@
     "tools/tests/test_phase_bridge_b5_turn_points_spells.py": [
       "tools/tests/fixtures/phase-bridge-b5-turn-points-spells.json"
     ],
+    "tools/tests/test_phase_bridge_b7_keywords_costs.py": [
+      "engine/cards/cards_2022_h1/snc/a_little_chat.rs",
+      "engine/cards/cards_2024_h2/blb/thundertrap_trainer.rs",
+      "tools/tests/fixtures/phase-bridge-b7-keywords-costs.json"
+    ],
     "tools/tests/test_phase_bridge_b6_combat_requirements.py": [
       "tools/tests/fixtures/phase-bridge-b6_combat_requirements.json"
     ],

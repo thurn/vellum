@@ -76,6 +76,7 @@ class Candidate:
     # Abilities placed right after this one: the rest of a keyword or trigger that is
     # several abilities.
     following: tuple[Ability, ...] = ()
+    keyword: bool = False
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,7 @@ class PhaseCandidates:
     rejected: tuple[Clause, ...] = ()
     note: str = ""
     build: Build = field(default_factory=Build)
+    keyword_clauses: frozenset[str] = frozenset()
 
 
 def phase_candidates(
@@ -105,6 +107,8 @@ def phase_candidates(
     build = Build(
         oracle_lines=render_diff.strip_reminder_text(oracle.text, context).splitlines(),
         has_x="X" in shards,
+        is_spell=context.spell,
+        additional_cost=entry.get("additional_cost"),
     )
     reading = Reading(build)
     known = store_cards.keywords()
@@ -186,6 +190,7 @@ def phase_candidates(
         frozenset(keywords),
         tuple(reading.rejected),
         build=build,
+        keyword_clauses=frozenset(reading.keyword_clauses),
     )
 
 
@@ -212,6 +217,7 @@ class Reading:
         self.build = build
         self.abilities: list[Candidate] = []
         self.rejected: list[Clause] = []
+        self.keyword_clauses: set[str] = set()
         # The keyword whose reader added each of `build.drops`, and whether a node
         # matched it.
         self.drop_names: list[str] = []
@@ -225,6 +231,8 @@ class Reading:
         text: str,
         convert: Callable[[], list[Ability]],
         missing_description: str | None = None,
+        *,
+        keyword: bool = False,
     ) -> None:
         """Adds the abilities `convert` returns as one candidate, or its rejection,
         leaving nothing of a rejected ability in `build`."""
@@ -252,7 +260,9 @@ class Reading:
                 text = f"{first.text.removesuffix('.')} and {text}"
                 following = tuple([*first.following, drafted[0], *following])
                 drafted = [first.ability]
-            self.abilities.append(Candidate(text, drafted[0], following=following))
+            self.abilities.append(
+                Candidate(text, drafted[0], following=following, keyword=keyword)
+            )
         except Unsupported as error:
             build.rollback(mark, uses)
             self.rejected.append(Clause(text, str(error), error.node_kind))
@@ -277,9 +287,12 @@ class Reading:
         if result is None:
             return
         if isinstance(result, str):
-            build.flags.append(result)
+            if build.description:
+                self.keyword_clauses.add(build.description)
+            if result:
+                build.flags.append(result)
             return
-        self.attempt(build.description, lambda: [result])
+        self.attempt(build.description, lambda: [result], keyword=True)
 
     def card_field(self, name: str, value: object) -> None:
         if not all(
@@ -342,10 +355,14 @@ class Reading:
         """Whether a keyword reader marked this node as its own rule."""
         hit = False
         if isinstance(raw, dict):
+            entry = cast(Json, raw)
             for index, drop in enumerate(self.build.drops):
-                if drop(field_name, cast(Json, raw)):
+                if drop(field_name, entry):
                     self.drop_matched[index] = True
                     hit = True
+            hit = hit or any(
+                drop(field_name, entry) for drop in self.build.optional_drops
+            )
         return hit
 
     def split(self, field_name: str, raw: object) -> list[Json] | None:
@@ -487,7 +504,9 @@ def definition(
         expression += "".join(f".union({flag})" for flag in flags[1:]) + ")"
     if build.cast_condition:
         expression += f".cast_only_if(&{build.cast_condition[1]})"
-    listed = [ability.expression() for ability in abilities] + build.delayed
+    listed = [
+        ability.expression(index) for index, ability in enumerate(abilities)
+    ] + build.delayed
     if listed:
         lines = "\n".join(f"    {ability}," for ability in listed)
         expression += f".abilities(&[\n{lines}\n])"
@@ -547,12 +566,19 @@ def compose(
     restriction = (
         clauses(build.cast_condition[0], context) if build.cast_condition else ()
     )
+    keyword_clauses = {
+        part for line in phase.keyword_clauses for part in clauses(line, context)
+    }
+    keyword_abilities: list[Ability] = []
     while index < len(text):
         if restriction and text[index : index + len(restriction)] == restriction:
             index += len(restriction)
             restriction = ()
             continue
         sentence = text[index]
+        if sentence in keyword_clauses:
+            index += 1
+            continue
         if sentence in phase.keywords:
             keywords.append(known[sentence])
             index += 1
@@ -579,20 +605,23 @@ def compose(
             index += 1
         else:
             size, candidate = match
-            covered.extend((candidate.ability, *candidate.following))
+            abilities = (candidate.ability, *candidate.following)
+            covered.extend(abilities)
+            if candidate.keyword:
+                keyword_abilities.extend(abilities)
             index += size
     for rejection in phase.rejected:
         if not rejection.text:
             unresolved.append(
                 Clause("Unmapped Phase data", rejection.reason, rejection.node_kind)
             )
-    # A modal spell ability is the spell's whole text, so it stands alone.
-    modal_spell = len(covered) == 1 and covered[0].builder.startswith(MODAL)
+    body = [ability for ability in covered if ability not in keyword_abilities]
+    # A modal ability supplies the whole spell body.
+    modal_spell = len(body) == 1 and body[0].builder.startswith(MODAL)
     if oracle.spell and not modal_spell:
-        spell_abilities = [ability for ability in covered if ability.builder == SPELL]
         if (
-            len(spell_abilities) != len(covered)
-            or sum(bool(a.targets) for a in covered) > 1
+            any(ability.builder != SPELL for ability in body)
+            or sum(bool(a.targets) for a in body) > 1
         ):
             unresolved.append(
                 Clause(
@@ -600,15 +629,27 @@ def compose(
                 )
             )
             covered = []
-        elif spell_abilities:
-            effects = tuple(
-                effect for ability in spell_abilities for effect in ability.effects
-            )
-            targets = next((a.targets for a in spell_abilities if a.targets), ())
-            covered = [Ability(SPELL, effects, targets)]
+        elif body:
+            effects = tuple(effect for ability in body for effect in ability.effects)
+            targets = next((a.targets for a in body if a.targets), ())
+            first = covered.index(body[0])
+            covered = [
+                *covered[:first],
+                Ability(SPELL, effects, targets),
+                *(
+                    ability
+                    for ability in covered[first + 1 :]
+                    if ability in keyword_abilities
+                ),
+            ]
     code = (
         definition(record, covered, keywords, build)
-        if covered or keywords or build.flags or build.cast_condition or not text
+        if covered
+        or keywords
+        or build.flags
+        or build.cast_condition
+        or build.casting
+        or not text
         else ""
     )
     return Draft(
@@ -638,7 +679,10 @@ def match_clause(
         parts = clauses(candidate.text, source_context)
         if parts and remaining[: len(parts)] == parts:
             builder = candidate.ability.builder
-            if (builder == SPELL or builder.startswith(MODAL)) == context.spell:
+            if (
+                candidate.keyword
+                or (builder == SPELL or builder.startswith(MODAL)) == context.spell
+            ):
                 return len(parts), candidate
     return None
 

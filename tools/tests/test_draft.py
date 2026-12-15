@@ -141,3 +141,54 @@ def test_unread_casting_cost_leaves_a_draft_for_manual_review() -> None:
     assert proposal.expression
     assert not proposal.complete
     assert any("card.additional_cost" in issue.reason for issue in proposal.unresolved)
+
+
+def test_definition_emits_face_and_card_parts() -> None:
+    build = draft.Build(
+        casting=['CastingOption::Offspring(mana("{4}"))'],
+        excepts=["CopyException::ONE_ONE"],
+        creating=["&FOOD"],
+        flags=["Keywords::REACH"],
+        uses={"use crate::tokens::FOOD;"},
+        statics=["static LOCAL: Filter = Filter::Any;"],
+        grants=["Ability::saddle(1)"],
+    )
+    assert draft.preamble(build) == (
+        "use crate::tokens::FOOD;\nstatic LOCAL: Filter = Filter::Any;\n"
+    )
+    assert draft.definition(
+        record("Example", "", type_line="Creature"),
+        [draft.Ability("Ability::offspring()")],
+        ["FLYING"],
+        build,
+    ) == (
+        "Printed::Example.keywords(Keywords::FLYING.union(Keywords::REACH))"
+        '.abilities(&[\n    Ability::offspring(),\n]).casting(&[CastingOption::Offspring(mana("{4}"))])'
+        ".excepts(&[CopyException::ONE_ONE]).grants(&[Ability::saddle(1)]).card().creating(&[&FOOD])"
+    )
+
+
+def test_keyword_expansion_must_match_a_phase_node() -> None:
+    phase = opt()
+    oracle = "Casualty 1\nScry 1.\nDraw a card."
+    phase["oracle_text"] = oracle
+    phase["keywords"] = [{"Casualty": 1}]
+    proposal = draft.compose(record("Opt", oracle), phase, tuple)
+    assert not proposal.complete
+    assert tuple(issue.node_kind for issue in proposal.unresolved) == (
+        "keyword:Casualty.expansion",
+    )
+
+
+def test_spell_ability_can_be_drafted_alongside_miracle() -> None:
+    phase = opt()
+    oracle = "Scry 1.\nDraw a card.\nMiracle {0}"
+    phase["oracle_text"] = oracle
+    phase["keywords"] = [{"Miracle": {"type": "Cost", "shards": [], "generic": 0}}]
+    proposal = draft.compose(record("Opt", oracle), phase, tuple)
+    assert proposal.complete
+    assert "Ability::spell().effect(&sequence(&[scry(you(), 1), draw(you(), 1)]))" in (
+        proposal.expression
+    )
+    assert "Ability::miracle()" in proposal.expression
+    assert ".casting(&[CastingOption::Miracle(ManaCost::NONE)])" in proposal.expression
