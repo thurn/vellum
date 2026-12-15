@@ -17,7 +17,7 @@
 //! It requires a `Content-Length` for a body (411 without one) and answers `100 Continue` itself
 //! to a client that asks for it.
 
-use std::io::{self, Read, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -151,10 +151,10 @@ fn relay(mut client: TcpStream, inner: SocketAddr) -> io::Result<()> {
     let mut upstream = TcpStream::connect_timeout(&inner, CONNECT_TIMEOUT)?;
     upstream.write_all(&request.head)?;
     let answer = {
-        let mut from = upstream.try_clone()?;
+        let from = upstream.try_clone()?;
         let mut to = client.try_clone()?;
         thread::spawn(move || {
-            let copied = io::copy(&mut from, &mut to).unwrap_or(0);
+            let copied = forward_answer(from, &mut to).unwrap_or(0);
             // Closing both directions also ends a read of the body still waiting on the client.
             // A server that closed without answering leaves the client open for the 408.
             if copied > 0 {
@@ -181,6 +181,20 @@ fn relay(mut client: TcpStream, inner: SocketAddr) -> io::Result<()> {
         answer_408(&client);
     }
     Ok(())
+}
+
+/// A client could send its next request on the closing socket as soon as it read the
+/// response body. The relay handles only one request and `tiny_http` omits the connection
+/// header, so insert it after the status line before streaming the rest of the response.
+fn forward_answer(upstream: TcpStream, client: &mut TcpStream) -> io::Result<u64> {
+    let mut response = BufReader::new(upstream);
+    let mut start = Vec::new();
+    if response.read_until(b'\n', &mut start)? == 0 {
+        return Ok(0);
+    }
+    start.extend_from_slice(b"Connection: close\r\n");
+    client.write_all(&start)?;
+    Ok(start.len() as u64 + io::copy(&mut response, client)?)
 }
 
 /// Passes the `length` bytes of a body on from `client` to `upstream`, starting with the part

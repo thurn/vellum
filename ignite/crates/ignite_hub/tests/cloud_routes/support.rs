@@ -265,3 +265,25 @@ impl Hubs {
         }
     }
 }
+
+#[test]
+fn the_cloud_listener_tells_clients_to_open_a_new_connection_for_the_next_request() {
+    let hubs = Hubs::start("connection");
+    let mut stream = TcpStream::connect(hubs.cloud.as_ref().unwrap().address()).unwrap();
+    stream
+        .set_read_timeout(Some(std::time::Duration::from_secs(60)))
+        .unwrap();
+    // HTTP/1.1 clients can reuse the socket as soon as they read the advertised body length,
+    // before they see the listener close it.
+    stream
+        .write_all(b"POST /cloud/v1/exchange HTTP/1.1\r\nHost: hub\r\nContent-Length: 2\r\n\r\n{}")
+        .unwrap();
+    let mut reply = String::new();
+    stream.read_to_string(&mut reply).unwrap();
+    let (head, _) = reply.split_once("\r\n\r\n").expect("a reply head");
+    assert!(
+        head.lines()
+            .any(|line| line.eq_ignore_ascii_case("Connection: close")),
+        "{head}"
+    );
+}
