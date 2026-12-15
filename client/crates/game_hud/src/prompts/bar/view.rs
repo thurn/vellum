@@ -106,10 +106,10 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
     if let Some(heading) = input.profile.data().hud.heading.filter(|_| centred) {
         return super::heading::bar(prompt, &asks, input, controls, heading);
     }
-    desktop_dock(prompt, &asks, input, controls, chooser_writes)
+    action_dock(prompt, &asks, input, controls, chooser_writes)
 }
 
-fn desktop_dock(
+fn action_dock(
     prompt: &PromptView,
     asks: &str,
     input: &HudIn,

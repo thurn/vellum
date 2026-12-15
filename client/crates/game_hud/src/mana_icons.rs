@@ -6,7 +6,7 @@ use kit_base::tokens::symbol;
 use kit_base::typography::fonts::Font;
 use kit_text::text::InlineIcon;
 
-/// Looks up a mana symbol by name. Unknown symbols show their own letters.
+/// Looks up a mana symbol or a card type icon by name. Unknown symbols show their own letters.
 #[must_use]
 pub fn icon(name: &str) -> InlineIcon<'_> {
     let (background, ink) = colors(name);
@@ -26,15 +26,15 @@ pub fn icon(name: &str) -> InlineIcon<'_> {
 fn code(symbol: &str) -> Option<char> {
     let point = match symbol {
         "P" | "W/P" | "U/P" | "B/P" | "R/P" | "G/P" => 0xe618,
-        "Artifact" => 0xe61e,
-        "Battle" => 0xe9d1,
-        "Creature" => 0xe61f,
-        "Enchantment" => 0xe620,
-        "Instant" => 0xe621,
-        "Kindred" => 0xe925,
-        "Land" => 0xe622,
-        "Planeswalker" => 0xe623,
-        "Sorcery" => 0xe624,
+        "type:Artifact" => 0xe61e,
+        "type:Battle" => 0xe9d1,
+        "type:Creature" => 0xe61f,
+        "type:Enchantment" => 0xe620,
+        "type:Instant" => 0xe621,
+        "type:Kindred" => 0xe925,
+        "type:Land" => 0xe622,
+        "type:Planeswalker" => 0xe623,
+        "type:Sorcery" => 0xe624,
         "W" => 0xe600,
         "U" => 0xe601,
         "B" => 0xe602,
@@ -70,6 +70,13 @@ fn colors(symbol: &str) -> ([u8; 4], [u8; 4]) {
 #[cfg(test)]
 mod tests {
     use super::code;
+
+    #[test]
+    fn card_type_icons_have_their_own_names() {
+        assert_eq!(code("type:Instant"), Some('\u{e621}'));
+        assert_eq!(code("type:Kindred"), Some('\u{e925}'));
+        assert_eq!(code("type:W"), None);
+    }
 
     #[test]
     fn numbers_up_to_fifteen_have_glyphs() {

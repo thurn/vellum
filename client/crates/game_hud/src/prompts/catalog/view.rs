@@ -272,20 +272,18 @@ fn entry(purpose: Purpose, words: &str, index: u16, chosen: bool) -> Element {
     let mut element = Element::new(Role::Button).name(words);
     // The short catalogs use the icon beside the name (UrGalw_f35w 45:18.5). Read the
     // entry itself, since a restricted choice can omit any of the five colors.
-    let icon = match purpose {
-        Purpose::CardType => Some(words),
+    element.text = Some(match purpose {
+        Purpose::CardType => format!("{{type:{words}}} {words}"),
         Purpose::Color | Purpose::BasicLandType => match words {
-            "White" | "Plains" => Some("W"),
-            "Blue" | "Island" => Some("U"),
-            "Black" | "Swamp" => Some("B"),
-            "Red" | "Mountain" => Some("R"),
-            "Green" | "Forest" => Some("G"),
-            _ => None,
+            "White" | "Plains" => format!("{{W}} {words}"),
+            "Blue" | "Island" => format!("{{U}} {words}"),
+            "Black" | "Swamp" => format!("{{B}} {words}"),
+            "Red" | "Mountain" => format!("{{R}} {words}"),
+            "Green" | "Forest" => format!("{{G}} {words}"),
+            _ => words.to_owned(),
         },
-        _ => None,
-    };
-    element.text =
-        Some(icon.map_or_else(|| words.to_owned(), |icon| format!("{{{icon}}} {words}")));
+        _ => words.to_owned(),
+    });
     element.style.text = type_style::ENTRY;
     element.style.text_align = kit_ui::element::TextAlign::Center;
     element.style.padding = [space::S, size::ENTRY_PADDING, space::S, size::ENTRY_PADDING];
