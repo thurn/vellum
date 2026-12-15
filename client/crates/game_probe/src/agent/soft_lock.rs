@@ -2,7 +2,7 @@
 
 use kit_frame::frame::{Frame, Role, StateBits};
 use kit_probe::agent::{press_point, pressable};
-use vellum_protocol::protocol::{DecisionId, Status};
+use vellum_protocol::protocol::DecisionId;
 
 /// How long the live client waits before showing the console hint, in nanoseconds.
 const SOFT_LOCK_HINT_AFTER: u64 = 5_000_000_000;
@@ -58,13 +58,13 @@ pub struct RuntimeProbe {
 impl RuntimeProbe {
     /// Checks the frame at `now` (in nanoseconds) and returns `true` the first time the open
     /// human decision has had nothing clickable for [`SOFT_LOCK_HINT_AFTER`].
-    pub fn check(&mut self, now: u64, status: Option<&Status>, frame: &Frame) -> bool {
-        let Some(Status::Deciding { decision }) = status else {
+    pub fn check(&mut self, now: u64, open: Option<DecisionId>, frame: &Frame) -> bool {
+        let Some(decision) = open else {
             self.since = None;
             self.reported = None;
             return false;
         };
-        if self.reported == Some(decision.id) {
+        if self.reported == Some(decision) {
             return false;
         }
         if has_clickable_answer(frame) {
@@ -72,15 +72,15 @@ impl RuntimeProbe {
             return false;
         }
         match self.since {
-            Some((id, start)) if id == decision.id => {
+            Some((id, start)) if id == decision => {
                 if now.saturating_sub(start) >= SOFT_LOCK_HINT_AFTER {
-                    self.reported = Some(decision.id);
+                    self.reported = Some(decision);
                     self.since = None;
                     return true;
                 }
             }
             _ => {
-                self.since = Some((decision.id, now));
+                self.since = Some((decision, now));
             }
         }
         false

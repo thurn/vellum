@@ -143,12 +143,13 @@ impl Client {
             self.features.console_mut().soft_lock.pause();
             return false;
         }
-        let status = self.show.latest().map(|update| &update.view.status);
+        // An answered click closes the prompt before the next game view arrives.
+        let open = self.features.prompts.decision();
         if self
             .features
             .console_mut()
             .soft_lock
-            .check(now, status, &self.frame)
+            .check(now, open, &self.frame)
         {
             self.show_failure(super::Failure::SoftLocked);
             return true;
