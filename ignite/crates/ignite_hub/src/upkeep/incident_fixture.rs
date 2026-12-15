@@ -20,10 +20,16 @@ pub(in crate::upkeep) fn replacement(now: Timestamp, fix: &str) -> (Connection, 
     request["hold"] = json!({"until": now.plus_seconds(STALE)});
     assert_eq!(post(&mut conn, "/release", &request, now).0, 200);
     let reg = open_regression(&mut conn, "unit:socket", now);
+    land_regression(&conn, &reg, fix, now.plus_seconds(30.));
+    pin(&mut conn, &["bbbb", "cccc", "dddd"], now.plus_seconds(60.));
+    (conn, id)
+}
+
+pub(super) fn land_regression(conn: &Connection, reg: &str, fix: &str, now: Timestamp) {
     conn.execute(
         "UPDATE tickets SET status='closed', closed_at=?1, landed_at=?1, landed=?2 WHERE id=?3",
         params![
-            now.plus_seconds(30.).to_string(),
+            now.to_string(),
             json!({"commits":[fix],"files":[],"note":"repair"}).to_string(),
             reg
         ],
@@ -34,8 +40,6 @@ pub(in crate::upkeep) fn replacement(now: Timestamp, fix: &str) -> (Connection, 
         [reg],
     )
     .unwrap();
-    pin(&mut conn, &["bbbb", "cccc", "dddd"], now.plus_seconds(60.));
-    (conn, id)
 }
 
 pub(in crate::upkeep) fn pass_check(

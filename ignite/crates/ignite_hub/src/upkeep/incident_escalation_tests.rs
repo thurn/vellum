@@ -256,16 +256,7 @@ fn repaired_regression_waits_until_next_candidate_or_stale() {
 
     // The regression lands a fix after `dddd` was pinned, so `dddd` predates the fix.
     clock.advance(30.0);
-    conn.execute(
-        "UPDATE tickets SET status = 'closed', closed_at = ?1, landed_at = ?1 WHERE id = ?2",
-        params![clock.now().to_string(), reg],
-    )
-    .unwrap();
-    conn.execute(
-        "UPDATE regressions SET state = 'fixed' WHERE ticket = ?1",
-        [&reg],
-    )
-    .unwrap();
+    fixture::land_regression(&conn, &reg, "eeee", clock.now());
 
     let waiting = upkeep.pass(&mut conn, clock.now()).unwrap();
     assert!(
@@ -277,6 +268,21 @@ fn repaired_regression_waits_until_next_candidate_or_stale() {
     clock.advance(30.0);
     history.push("eeee");
     pin(&mut conn, &history, clock.now());
+
+    // The fix is the pin itself. No verifier has reported on this check yet.
+    for other in [None, Some("startup:other")] {
+        clock.advance(10.);
+        if let Some(other) = other {
+            pass_check(&conn, "eeee", other, "linux", clock.now());
+        }
+        let report = upkeep.pass(&mut conn, clock.now()).unwrap();
+        assert!(report.tickets_filed.is_empty());
+        let live = incidents::current(&conn).unwrap().unwrap();
+        assert_eq!(live.view.obstacles, [failed_check(check)]);
+        assert!(live.view.ticket.is_none());
+        assert!(!incidents::promoted(&conn, &sha("bbbb")).unwrap());
+    }
+
     block_with(&mut conn, "eeee", failed_check(check), clock.now());
 
     let escalated = upkeep.pass(&mut conn, clock.now()).unwrap();

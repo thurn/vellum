@@ -65,21 +65,13 @@ impl Upkeep {
                 continue;
             }
             issue.refresh_repairs(&tx)?;
-            incidents::observe_results(&tx, &mut issue, now)?;
-            let verifying = wait::progressing(&tx, &mut issue, now)?;
-            if verifying {
-                issue.view.resource = wait::VERIFYING.into();
-                issue.view.next_action = "Verify the remaining candidate checks.".into();
-            } else if issue.view.resource == wait::VERIFYING && now >= issue.view.deadline {
-                issue.view.resource = "a stalled candidate verifier".into();
-                issue.view.next_action = "Inspect the verifier and retry abandoned work.".into();
-            }
+            let progress = wait::refresh(&tx, &mut issue, now)?;
             let mut unowned = issue
                 .view
                 .obstacles
                 .iter()
                 .any(|o| o.infrastructure && o.repair.is_none());
-            let orphaned = orphaned(&tx, &issue, now)?;
+            let orphaned = orphaned(&tx, &issue, &progress, now)?;
             if !orphaned.is_empty() {
                 unowned = true;
                 let names = orphaned.join(", ");
@@ -207,7 +199,12 @@ fn contains(
 /// close a regression as not reproducible while the candidate still fails. In either
 /// case, name the checks the incident must own until master moves. Give a landed fix
 /// time to reach the next candidate.
-fn orphaned(conn: &Connection, issue: &Incident, now: Timestamp) -> Result<Vec<String>> {
+fn orphaned(
+    conn: &Connection,
+    issue: &Incident,
+    progress: &wait::Progress,
+    now: Timestamp,
+) -> Result<Vec<String>> {
     let failed_at = candidate_seen(conn, issue.view.candidate.as_str())?
         .map_or_else(|| issue.pinned_at(), |seen| seen.min(issue.pinned_at()));
     let mut query = conn.prepare_cached(
@@ -219,6 +216,7 @@ fn orphaned(conn: &Connection, issue: &Incident, now: Timestamp) -> Result<Vec<S
     for obstacle in &issue.view.obstacles {
         if obstacle.repair.is_some()
             || obstacle.infrastructure
+            || progress.waiting.contains(&obstacle.check)
             || ignite_core::tipround::shared::missing_result(&obstacle.cause)
         {
             continue;
