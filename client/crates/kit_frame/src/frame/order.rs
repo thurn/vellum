@@ -740,7 +740,7 @@ fn place_runs(
     additive.clear();
     placed.clear();
     out.clear();
-    for &key in keys.iter() {
+    for &key in keys {
         let draw = &draws[record_index(key)];
         rects.push(screen_rect(draw, view_projection, card));
         additive.push(adds(draw));
