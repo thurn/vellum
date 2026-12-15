@@ -185,9 +185,8 @@ def run_host(
             f"host timed out after {timeout_s}s:\n{partial}{rest or ''}\n"
             f"host stacks at the deadline:\n{stacks}"
         ) from error
-    process.stdout = stdout  # type: ignore[assignment]
 
-    output = process.stdout.removesuffix("\n")
+    output = (stdout or "").removesuffix("\n")
 
     build_info: dict[str, Any] | None = None
     handoff: dict[str, Any] | None = None
