@@ -163,8 +163,10 @@ fn a_windowless_report_retries_and_keeps_its_worker_receipt_off_screen_with_coll
         .and_then(|telemetry| telemetry.upgrade())
         .expect("the report uploader is enabled");
     assert_eq!(uploader.consent(), Consent::NO);
-    let socket =
-        vellum_client::live::socket_path(&vellum_client::live::socket_dir(), std::process::id());
+    let socket = vellum_client::console::socket::socket_path(
+        &vellum_client::console::socket::socket_dir(),
+        std::process::id(),
+    );
     let options = Options::parse(
         &[
             "--window", "none", "--for", "30s", "--scale", "1", "--images", "nowhere",

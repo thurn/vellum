@@ -374,8 +374,8 @@ def test_windows_smoke_runs_under_wine_and_converts_socket_path(
     (prefix / "system.reg").write_text("")
     profile_dir: Path = tmp_path / "profiles" / f"client-smoke-{os.getpid()}"
     profile_dir.mkdir(parents=True)
-    unix_socket: Path = tmp_path / "vellum-client-32.sock"
-    win_socket: str = r"C:\users\test\AppData\Local\Temp\vellum-client-32.sock"
+    unix_socket: Path = tmp_path / "vellum-console-32.sock"
+    win_socket: str = r"C:\users\test\AppData\Local\Temp\vellum-console-32.sock"
     win_data: str = (
         rf"C:\users\test\AppData\Roaming\com.playvellum\profiles\{profile_dir.name}"
     )

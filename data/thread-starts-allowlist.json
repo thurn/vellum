@@ -1,8 +1,8 @@
 {
   "files": {
     "client/crates/vellum_client/src/live.rs": {
-      "count": 3,
-      "reason": "tools builds only: the live socket's listener, a thread per connection, and the picture encoder"
+      "count": 1,
+      "reason": "the picture encoder thread for PNG screenshots"
     },
     "client/crates/vellum_client/src/load.rs": {
       "count": 1,

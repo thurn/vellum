@@ -42,7 +42,6 @@ tools = [
     "developer-filing",
     "dep:vellum_inspect",
     "vellum_host/headless",
-    "dep:socket2",
     "dep:vellum_cli",
     "dep:base64",
     "dep:flate2",
@@ -143,8 +142,8 @@ ndk-sys = "0.6.0"
 libc = "0.2.191"
 
 [target.'cfg(windows)'.dependencies]
-# The debug app's local Unix socket, which the Windows Rust standard library does not expose.
-socket2 = { version = "0.6.5", optional = true }
+# The desktop app's console socket on Windows, which the Rust standard library does not expose.
+socket2 = "0.6.5"
 # Samples CPU utilization for frame logs and the peak working set (src/field.rs) in place of hand-written Win32 declarations.
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_ProcessStatus", "Win32_System_SystemInformation", "Win32_System_Threading"] }
 

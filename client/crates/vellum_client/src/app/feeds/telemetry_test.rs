@@ -130,6 +130,11 @@ impl PlayedMatch {
                 swap: None,
                 quit_marker: None,
                 console: None,
+                #[cfg(all(
+                    any(unix, windows),
+                    not(any(target_os = "ios", target_os = "android"))
+                ))]
+                console_socket: None,
                 console_history_path: None,
             },
         );

@@ -462,3 +462,124 @@ fn report_command_writes_console_txt() {
 
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// Epic acceptance item 3 over the console socket: a fault makes the game thread spin; over the
+/// socket `status` answers within 1 second, and `abandon` followed by `resume` gives a playable
+/// game within 5 seconds. Also verifies mode 0600 on Unix.
+#[cfg(any(unix, windows))]
+#[test]
+fn hung_game_thread_recovers_over_console_socket() {
+    use vellum_client::console::socket::ConsoleSocket;
+
+    let (root, dirs) = temp_dirs("hung-socket");
+    let replays_dir = dirs.data.join("replays");
+    std::fs::create_dir_all(&replays_dir).expect("create replays dir");
+    let (views_tx, views_rx) = channel();
+    let sessions = Arc::new(
+        Sessions::new(&vellum_cards::CARDS, Some(replays_dir.clone()), move |u| {
+            let _ = views_tx.send(u);
+        })
+        .with_budget(Budget {
+            iterations: 32,
+            trees: 1,
+            parallel: false,
+        }),
+    );
+
+    let spin_guard = fault::spin_after_first_decision();
+    let start = start_game("legacy-jeskai-control", "random", 17).expect("start game");
+    let first_session = sessions
+        .start_game(&start, None)
+        .expect("launch threaded game");
+
+    let first_update = wait_for_decision(&views_rx, Duration::from_secs(10));
+    assert_eq!(first_update.session, first_session);
+    let Status::Deciding { decision } = &first_update.view.status else {
+        unreachable!("wait_for_decision only returns Deciding");
+    };
+    sessions
+        .choose(decision.id, CandidateIndex(0))
+        .expect("send first answer");
+    std::thread::sleep(Duration::from_millis(50));
+
+    let service =
+        ConsoleService::for_sessions(Arc::clone(&sessions), dummy_inbox(), Some(replays_dir));
+    // Short path so Unix sockaddr_un stays well under 104 bytes.
+    let sock_dir = if cfg!(windows) {
+        std::env::temp_dir()
+    } else {
+        PathBuf::from("/tmp")
+    }
+    .join(format!("vellum-sock-acc3-{}", std::process::id()));
+    std::fs::create_dir_all(&sock_dir).expect("create socket dir");
+    let socket = ConsoleSocket::start_service_only(
+        &sock_dir,
+        std::process::id(),
+        service.handle().expect("console handle"),
+    )
+    .expect("start console socket");
+    let sock_path = socket.path().display().to_string();
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(socket.path())
+            .expect("socket metadata")
+            .permissions()
+            .mode()
+            & 0o777;
+        assert_eq!(mode, 0o600, "socket mode must be 0600, got {mode:o}");
+    }
+
+    // 1. `status` over the socket answers within 1 second while the game thread spins.
+    let status_start = Instant::now();
+    let status_raw = crate::live::exchange(&sock_path, "run status");
+    let status_elapsed = status_start.elapsed();
+    let (status_head, status_body) = status_raw.split_once('\n').unwrap_or((&status_raw, ""));
+    assert_eq!(status_head, "ok", "{status_body}");
+    assert!(
+        status_elapsed < Duration::from_secs(1),
+        "status over socket took {status_elapsed:?}, expected < 1s"
+    );
+    assert!(status_body.contains("thread: playing"), "{status_body}");
+
+    // 2. `abandon` followed by `resume` over the socket gives a playable game within 5 seconds.
+    let recover_start = Instant::now();
+    let abandon_raw = crate::live::exchange(&sock_path, "run abandon");
+    let (abandon_head, abandon_body) = abandon_raw.split_once('\n').unwrap_or((&abandon_raw, ""));
+    assert_eq!(abandon_head, "ok", "{abandon_body}");
+    assert!(
+        abandon_body.contains("restart") && abandon_body.contains("leaked"),
+        "expected leaked + restart recommendation, got: {abandon_body}"
+    );
+
+    let resume_raw = crate::live::exchange(&sock_path, "run resume");
+    let (resume_head, resume_body) = resume_raw.split_once('\n').unwrap_or((&resume_raw, ""));
+    assert_eq!(resume_head, "ok", "{resume_body}");
+
+    let resumed_update = wait_for_decision(&views_rx, Duration::from_secs(3));
+    let recover_elapsed = recover_start.elapsed();
+    assert!(
+        recover_elapsed < Duration::from_secs(5),
+        "abandon + resume over socket took {recover_elapsed:?}, expected < 5s"
+    );
+    assert_ne!(resumed_update.session, first_session);
+    let Status::Deciding { decision } = &resumed_update.view.status else {
+        unreachable!("wait_for_decision only returns Deciding");
+    };
+    sessions
+        .choose(decision.id, CandidateIndex(0))
+        .expect("answer resumed decision");
+    let next = views_rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("resumed game should emit a view after answering");
+    assert_eq!(next.session, resumed_update.session);
+
+    drop(socket);
+    assert!(!std::path::Path::new(&sock_path).exists());
+    service.close();
+    sessions.close();
+    drop(spin_guard);
+    let _ = std::fs::remove_dir_all(&sock_dir);
+    let _ = std::fs::remove_dir_all(&root);
+}

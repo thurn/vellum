@@ -140,9 +140,10 @@ struct AppFeed {
         std::sync::mpsc::Receiver<crate::live::Answer>,
         std::sync::mpsc::Sender<vellum_console::Reply>,
     )>,
-    /// The socket `just client live` speaks to, in a build that has one.
-    #[cfg(all(feature = "tools", any(unix, windows)))]
-    live: Option<crate::live::Live>,
+    /// The desktop console socket (`$TMPDIR/vellum-console-<pid>.sock`), available in both debug
+    /// and release desktop builds.
+    #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+    console_socket: Option<crate::console::socket::ConsoleSocket>,
 }
 
 /// How the run ends.
@@ -192,11 +193,9 @@ impl AppFeed {
         dirs: Option<&vellum_shell::Dirs>,
     ) -> Result<(), String> {
         self.bugs.attach(inbox.clone());
-        #[cfg(all(feature = "tools", any(unix, windows)))]
-        {
-            self.live = run::start_live(inbox.clone());
-        }
         let console_inbox = inbox.clone();
+        #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+        let socket_inbox = inbox.clone();
         self.source = Some(run::source(
             options,
             inbox,
@@ -205,12 +204,25 @@ impl AppFeed {
             settings,
             dirs,
         )?);
-        if let Some(Source::Live(commands)) = &self.source {
-            let replays_dir = dirs.map(|d| d.data.join("replays"));
-            let console = ConsoleService::new(commands.sessions(), console_inbox, replays_dir);
-            console.attach_frame_thread();
-            self.console = Some(console);
+        let (sessions, replays_dir) = match &self.source {
+            Some(Source::Live(commands)) => {
+                (commands.sessions(), dirs.map(|d| d.data.join("replays")))
+            }
+            _ => (crate::session::SharedSessions::default(), None),
+        };
+        self.console_history_path = dirs.map(|d| d.data.join(vellum_console::HISTORY_FILE_NAME));
+        if let Some(path) = &self.console_history_path
+            && let Ok(text) = std::fs::read_to_string(path)
+        {
+            console_inbox.send(Input::ConsoleHistory(text));
         }
+        let console = ConsoleService::new(sessions, console_inbox, replays_dir);
+        console.attach_frame_thread();
+        #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+        {
+            self.console_socket = run::start_console_socket(&console, socket_inbox);
+        }
+        self.console = Some(console);
         Ok(())
     }
 
@@ -443,10 +455,11 @@ impl Feed for AppFeed {
                 log.sound(sound.id);
             }
         }
-        #[cfg(all(feature = "tools", any(unix, windows)))]
-        if let Some(live) = &mut self.live {
-            live.trees(client, ticked.clock);
+        #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+        if let Some(socket) = &mut self.console_socket {
+            socket.drain_into(&mut self.console_ops);
         }
+        self.console_ops.trees(client, ticked.clock);
         let client_commands: Vec<_> = self
             .console
             .as_ref()
@@ -576,8 +589,12 @@ impl Feed for AppFeed {
     }
 
     fn wake(&self) -> Wake {
-        #[cfg(all(feature = "tools", any(unix, windows)))]
-        if self.live.as_ref().is_some_and(crate::live::Live::has_work) {
+        #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+        if self
+            .console_socket
+            .as_ref()
+            .is_some_and(crate::console::socket::ConsoleSocket::has_work)
+        {
             return Wake::Now;
         }
         let fixture = match &self.source {
@@ -592,12 +609,12 @@ impl Feed for AppFeed {
     }
 
     fn capture_wanted(&mut self) -> bool {
-        #[cfg(all(feature = "tools", any(unix, windows)))]
-        let live = (self.live.as_mut()).is_some_and(crate::live::Live::picture_wanted);
-        #[cfg(not(all(feature = "tools", any(unix, windows))))]
-        let live = false;
+        #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+        if let Some(socket) = &mut self.console_socket {
+            socket.drain_into(&mut self.console_ops);
+        }
         let console_png = self.console_ops.picture_wanted();
-        self.bugs.capture_wanted(live || console_png)
+        self.bugs.capture_wanted(console_png)
     }
 
     fn gpu_fault(&mut self, fault: &vellum_render::GpuFault) {
@@ -607,53 +624,20 @@ impl Feed for AppFeed {
     fn captured(&mut self, picture: Result<vellum_render::Picture, String>) {
         let picture = self.bugs.captured(picture);
         if let Some(picture) = picture {
-            #[cfg(all(feature = "tools", any(unix, windows)))]
-            let live_wants = self.live.is_some();
-            #[cfg(not(all(feature = "tools", any(unix, windows))))]
-            let live_wants = false;
-            if live_wants {
-                let copy = vellum_render::Picture {
-                    pixels: picture.pixels.clone(),
-                    width: picture.width,
-                    height: picture.height,
-                };
-                self.console_ops.picture(copy);
-                #[cfg(all(feature = "tools", any(unix, windows)))]
-                if let Some(live) = &mut self.live {
-                    live.picture(picture);
-                }
-            } else {
-                self.console_ops.picture(picture);
-            }
+            self.console_ops.picture(picture);
         }
     }
 
     fn scripts(&mut self) -> Vec<(u64, vellum_host::Drive)> {
-        const CONSOLE_BIT: u64 = 1 << 63;
-        #[cfg_attr(not(all(feature = "tools", any(unix, windows))), allow(unused_mut))]
-        let mut out: Vec<(u64, vellum_host::Drive)> = self
-            .console_ops
-            .scripts()
-            .into_iter()
-            .map(|(id, drive)| (id | CONSOLE_BIT, drive))
-            .collect();
-        #[cfg(all(feature = "tools", any(unix, windows)))]
-        if let Some(live) = &mut self.live {
-            out.extend(live.scripts());
+        #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+        if let Some(socket) = &mut self.console_socket {
+            socket.drain_into(&mut self.console_ops);
         }
-        out
+        self.console_ops.scripts()
     }
 
     fn script_done(&mut self, id: u64, result: Result<(), String>) {
-        const CONSOLE_BIT: u64 = 1 << 63;
-        if id & CONSOLE_BIT != 0 {
-            self.console_ops.script_done(id & !CONSOLE_BIT, result);
-        } else {
-            #[cfg(all(feature = "tools", any(unix, windows)))]
-            if let Some(live) = &mut self.live {
-                live.script_done(id, result);
-            }
-        }
+        self.console_ops.script_done(id, result);
     }
 
     /// Besides the exit work, a desktop app the player closed (Quit Game, closing the window,
@@ -671,6 +655,8 @@ impl Feed for AppFeed {
     }
 
     fn shutdown_workers(&mut self) {
+        #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+        drop(self.console_socket.take());
         if let Some(console) = self.console.take() {
             console.close();
         }
@@ -681,8 +667,12 @@ impl Feed for AppFeed {
     }
 
     fn ended(&self) -> bool {
-        #[cfg(all(feature = "tools", any(unix, windows)))]
-        if self.live.as_ref().is_some_and(crate::live::Live::quit) {
+        #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+        if self
+            .console_socket
+            .as_ref()
+            .is_some_and(crate::console::socket::ConsoleSocket::quit)
+        {
             return true;
         }
         self.exit.quit

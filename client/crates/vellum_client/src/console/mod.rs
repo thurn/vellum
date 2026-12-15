@@ -9,8 +9,14 @@
 mod commands;
 mod complete;
 mod game_host;
+mod handle;
 mod inspect;
 mod offline;
+#[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+pub mod socket;
+
+pub use handle::ConsoleHandle;
+use handle::clamp_char_boundary;
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -388,10 +394,11 @@ impl ConsoleContext {
     }
 }
 
-enum ServiceWork {
+pub(super) enum ServiceWork {
     Line(String, Sender<Reply>),
     Complete(String, usize, Sender<Completions>),
     WithGame(Box<dyn FnOnce(&mut ConsoleContext) + Send>),
+    Shutdown,
 }
 
 /// Owns the console service thread and lets callers submit commands without blocking the frame
@@ -531,6 +538,7 @@ impl ConsoleService {
                     ServiceWork::WithGame(f) => {
                         f(&mut ctx);
                     }
+                    ServiceWork::Shutdown => break,
                 }
             }
         });
@@ -560,6 +568,15 @@ impl ConsoleService {
             .last_view
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = Some(view);
+    }
+
+    /// Returns a cloneable [`ConsoleHandle`] for submitting commands from other threads.
+    #[must_use]
+    pub fn handle(&self) -> Option<ConsoleHandle> {
+        self.sender.as_ref().map(|sender| ConsoleHandle {
+            sessions: self.sessions.clone(),
+            sender: sender.clone(),
+        })
     }
 
     /// Submits `line` to the service thread without blocking and returns a channel for the reply.
@@ -692,7 +709,9 @@ impl ConsoleService {
 impl Drop for ConsoleService {
     fn drop(&mut self) {
         self.frame_attached.store(false, Ordering::Relaxed);
-        drop(self.sender.take());
+        if let Some(sender) = self.sender.take() {
+            let _ = sender.send(ServiceWork::Shutdown);
+        }
         // Wake any client command waiting on the frame thread before joining.
         self.client_queue
             .lock()
@@ -770,5 +789,6 @@ fn complete_line(
             ..Default::default()
         })
     };
+    let cursor = clamp_char_boundary(line, cursor);
     Completer::new(registry).complete(line, cursor, &completion_ctx)
 }

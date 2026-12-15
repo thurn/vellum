@@ -1,10 +1,10 @@
-"""`just client live`: drive a running debug build (docs/vellum-3d.md, "Driving the running app").
+"""`just client live`: drive a running desktop app (docs/vellum-3d.md, "Driving the running app").
 
-The app listens on a Unix socket, `$TMPDIR/vellum-client-<process id>.sock`, when it is a build with
-the `tools` feature. A request is one line (`tree`, `png`, `do <action>` or `quit`) and the answer is
-read to the end of the connection: `ok` or `error` on its first line, then the tree, the
-picture's path or what went wrong. `release_socket_paths` is the check that a release build
-contains no such path.
+The app listens on a local socket, `$TMPDIR/vellum-console-<process id>.sock`, in both debug and
+release desktop builds. A request is one line (`run <command>`, `complete <line> <cursor>`, `tree`,
+`png`, `do <action>` or `quit`) and the answer is read to the end of the connection: `ok` or
+`error` on its first line, then the reply body. `release_socket_paths` checks that a release build
+contains no legacy `vellum-client-*.sock` path.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from .. import deps, system
 
 # How long a request may take before it gives up, in seconds.
 LIMIT_S = 10.0
-SOCKET: re.Pattern[str] = re.compile(r"vellum-client-(\d+)\.sock")
+SOCKET: re.Pattern[str] = re.compile(r"vellum-console-(\d+)\.sock")
 # What a release binary must not contain: the format string of the socket's file name,
 # `vellum-client-{pid}.sock` (live.rs). The compiler stores it as the text `vellum-client-`, a few bytes
 # that describe the argument, and the text `.sock`, so `.sock` must follow within 16 bytes.
@@ -53,7 +53,7 @@ def sockets(
     has ended is left by an app that was killed before it could remove it (`just client smoke`
     ends the app with a signal): it is deleted and not listed."""
     found: dict[int, Path] = {}
-    for path in sorted(folder.glob("vellum-client-*.sock")):
+    for path in sorted(folder.glob("vellum-console-*.sock")):
         match = SOCKET.fullmatch(path.name)
         if not match:
             continue
@@ -166,31 +166,9 @@ def live_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def run_live(args: argparse.Namespace) -> int:
-    if (args.what == "do") != (args.action is not None):
-        print(
-            "live: `do` takes an action, and `tree`, `png` and `quit` take none",
-            file=sys.stderr,
-        )
-        return 2
-    try:
-        path = choose(socket_dir(), args.app)
-    except ValueError as error:
-        print(f"live: {error}", file=sys.stderr)
-        return 2
-    line = f"do {args.action}" if args.what == "do" else args.what
-    try:
-        accepted, body = request(path, line)
-    except OSError as error:
-        print(
-            f"live: the app at {path} did not answer within {LIMIT_S:.0f} s: {error}",
-            file=sys.stderr,
-        )
-        return 1
-    if not accepted:
-        print(f"live: {body}", file=sys.stderr)
-        return 1
-    print(body if args.what in ("tree", "png") else "done")
-    return 0
+    from .. import console
+
+    return console.run_live_compat(args.what, args.action, args.app)
 
 
 def release_socket_paths(binary: Path) -> list[int]:

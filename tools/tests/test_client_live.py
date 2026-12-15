@@ -20,7 +20,7 @@ def running(_pid: int) -> bool:
 
 
 def make(folder: Path, pid: int) -> Path:
-    path = folder / f"vellum-client-{pid}.sock"
+    path = folder / f"vellum-console-{pid}.sock"
     path.touch()
     return path
 

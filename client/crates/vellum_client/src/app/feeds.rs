@@ -46,6 +46,8 @@ pub(crate) fn surface_fixture_feed(
             swap: None,
             quit_marker: None,
             console: None,
+            #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+            console_socket: None,
             console_history_path: None,
         },
     )
@@ -184,12 +186,7 @@ pub(crate) fn surface_live_feed(
         audio
     });
     let replays_dir = dirs.data.join("replays");
-    let console_history_path = Some(dirs.data.join(vellum_console::HISTORY_FILE_NAME));
-    if let Some(path) = &console_history_path
-        && let Ok(text) = std::fs::read_to_string(path)
-    {
-        inbox.send(app_client::Input::ConsoleHistory(text));
-    }
+    let console_history_path = Some(load_console_history(&dirs.data, &inbox));
     let console_inbox = inbox.clone();
     let in_recovery = recovery.is_some();
     let recovery_reason = recovery.map(|marker| marker.reason.as_str().to_owned());
@@ -216,9 +213,12 @@ pub(crate) fn surface_live_feed(
         },
         inbox,
     );
-    let console = ConsoleService::new(commands.sessions(), console_inbox, Some(replays_dir));
-    console.set_recovery_reason(recovery_reason);
-    console.attach_frame_thread();
+    let live_console = start_live_console(
+        commands.sessions(),
+        console_inbox,
+        replays_dir,
+        recovery_reason,
+    );
     let parts = Parts {
         finish: Finish::AtSuspend,
         bugs,
@@ -228,7 +228,9 @@ pub(crate) fn surface_live_feed(
         tier,
         swap,
         quit_marker,
-        console: Some(console),
+        console: Some(live_console.service),
+        #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+        console_socket: live_console.socket,
         console_history_path,
     };
     surface_app_feed(
@@ -239,6 +241,40 @@ pub(crate) fn surface_live_feed(
         display_hz,
         parts,
     )
+}
+
+struct LiveConsole {
+    service: ConsoleService,
+    #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+    socket: Option<crate::console::socket::ConsoleSocket>,
+}
+
+fn load_console_history(data_dir: &std::path::Path, inbox: &Inbox) -> PathBuf {
+    let path = data_dir.join(vellum_console::HISTORY_FILE_NAME);
+    if let Ok(text) = std::fs::read_to_string(&path) {
+        inbox.send(app_client::Input::ConsoleHistory(text));
+    }
+    path
+}
+
+fn start_live_console(
+    sessions: crate::session::SharedSessions,
+    inbox: Inbox,
+    replays_dir: PathBuf,
+    recovery_reason: Option<String>,
+) -> LiveConsole {
+    #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+    let socket_inbox = inbox.clone();
+    let service = ConsoleService::new(sessions, inbox, Some(replays_dir));
+    service.set_recovery_reason(recovery_reason);
+    service.attach_frame_thread();
+    #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+    let socket = super::run::start_console_socket(&service, socket_inbox);
+    LiveConsole {
+        service,
+        #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+        socket,
+    }
 }
 
 /// What differs between the feeds `surface_app_feed` makes.
@@ -260,6 +296,9 @@ struct Parts {
     quit_marker: Option<PathBuf>,
     /// The debug console service thread for live feeds.
     console: Option<ConsoleService>,
+    /// The desktop console socket listener for live feeds.
+    #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+    console_socket: Option<crate::console::socket::ConsoleSocket>,
     /// Path to `console_history.txt` in the app's data folder, when running live.
     console_history_path: Option<PathBuf>,
 }
@@ -284,6 +323,8 @@ fn surface_app_feed(
         swap,
         quit_marker,
         console,
+        #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+        console_socket,
         console_history_path,
     } = parts;
     Box::new(AppFeed {
@@ -327,8 +368,8 @@ fn surface_app_feed(
         last_screen: None,
         console_ops: crate::live::FrameOps::new(crate::places::out_dir()),
         pending_console_ops: Vec::new(),
-        #[cfg(all(feature = "tools", any(unix, windows)))]
-        live: None,
+        #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+        console_socket,
     })
 }
 

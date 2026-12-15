@@ -17,7 +17,7 @@ use vellum_host::{WindowMode, WinitHost};
 use vellum_session::protocol::Side;
 use vellum_shell::Dirs;
 
-#[cfg(all(feature = "tools", any(unix, windows)))]
+#[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
 use super::LIVE_SOCKET;
 use super::installed::Installed;
 use super::{
@@ -28,8 +28,6 @@ use super::{
 use crate::fixture::Fixture;
 use crate::options::{Options, Window};
 use crate::places::frames_dir;
-#[cfg(all(feature = "tools", any(unix, windows)))]
-use crate::places::out_dir;
 use crate::session::{self, Live};
 
 /// Runs the app as `options` say, until its window closes or `--for` has passed.
@@ -123,8 +121,8 @@ fn run_in(
         last_screen: None,
         console_ops: crate::live::FrameOps::new(crate::places::out_dir()),
         pending_console_ops: Vec::new(),
-        #[cfg(all(feature = "tools", any(unix, windows)))]
-        live: None,
+        #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+        console_socket: None,
     };
     // Tools that start the app read this line to check that a smoke asked for no image host.
     println!("{IMAGES_STARTED}{}", options.images.name());
@@ -393,19 +391,20 @@ fn pause_at(options: &Options) -> Result<Option<u64>, String> {
     Err(format!("--pause-at {text}: this build cannot pause"))
 }
 
-/// Opens the live socket for this process, and says where it is. A socket that cannot be made
+/// Opens the console socket for this process and prints its path. A socket that cannot be made
 /// leaves the app running without one.
-#[cfg(all(feature = "tools", any(unix, windows)))]
-pub(super) fn start_live(inbox: Inbox) -> Option<crate::live::Live> {
+#[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+pub(super) fn start_console_socket(
+    console: &crate::console::ConsoleService,
+    inbox: Inbox,
+) -> Option<crate::console::socket::ConsoleSocket> {
+    let handle = console.handle()?;
     let pid = std::process::id();
-    let dir = crate::live::socket_dir();
-    match crate::live::Live::start(&dir, pid, out_dir(), inbox) {
-        Ok(live) => {
-            println!(
-                "{LIVE_SOCKET} {}",
-                crate::live::socket_path(&dir, pid).display()
-            );
-            Some(live)
+    let dir = crate::console::socket::socket_dir();
+    match crate::console::socket::ConsoleSocket::start(&dir, pid, handle, inbox) {
+        Ok(socket) => {
+            println!("{LIVE_SOCKET} {}", socket.path().display());
+            Some(socket)
         }
         Err(error) => {
             eprintln!("vellum: {error}");
