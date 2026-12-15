@@ -7,7 +7,6 @@
 mod support;
 
 use std::fs::{self, File};
-use std::path::Path;
 use std::process::Command;
 
 #[test]
@@ -19,7 +18,7 @@ fn cli_uninstall_removes_bundle_and_all_local_state() {
     let macos_dir = bundle.join("Contents/MacOS");
     fs::create_dir_all(&macos_dir).unwrap();
 
-    let built = Path::new(env!("CARGO_BIN_EXE_vellum_desktop"));
+    let built = support::desktop_host(env!("CARGO_BIN_EXE_vellum_desktop"));
     let executable = macos_dir.join("Vellum");
     fs::copy(built, &executable).unwrap();
 

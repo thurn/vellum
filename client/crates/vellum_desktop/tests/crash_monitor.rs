@@ -20,7 +20,7 @@ fn the_packaged_host_serves_the_monitor_from_its_library() {
     for dir in [&bin, &library, &version] {
         std::fs::create_dir_all(dir).unwrap();
     }
-    let built = std::path::Path::new(env!("CARGO_BIN_EXE_vellum_desktop"));
+    let built = support::desktop_host(env!("CARGO_BIN_EXE_vellum_desktop"));
     let executable = bin.join(built.file_name().unwrap());
     std::fs::copy(built, &executable).unwrap();
     std::fs::copy(support::stub_ok(), library.join(support::LIBRARY)).unwrap();
