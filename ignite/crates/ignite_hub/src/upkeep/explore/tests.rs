@@ -181,11 +181,15 @@ fn stale_commit_and_lagging_master_findings_are_filed_and_deduplicated() {
     assert!(created.body.contains("replay: ignite test fuzz:1"));
     assert!(created.body.contains("panic on old commit"));
     assert!(created.body.contains(newer));
-    assert!(created.body.contains("reproduce this check on the current commit"));
     assert!(
         created
-            .acceptance
-            .contains("Reproduce each finding on the current commit before changing product behavior")
+            .body
+            .contains("reproduce this check on the current commit")
+    );
+    assert!(
+        created.acceptance.contains(
+            "Reproduce each finding on the current commit before changing product behavior"
+        )
     );
     assert_eq!(created.metadata["exploration"]["commit"], current);
 
