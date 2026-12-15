@@ -279,20 +279,6 @@ impl Ctx {
                         Effect::DealDamage { .. }
                             | Effect::Sequence([Effect::DealDamage { .. }, ..])
                     )
-                ))
-            // A self enters trigger has already named the permanent receiving X counters.
-            || (matches!(trigger.subject, Subject::This)
-                && trigger.event == TriggerEvent::Enters
-                && matches!(
-                    ability.body(),
-                    Behavior::Data(Effect::Sequence([
-                        Effect::AddCounters {
-                            objects: Objects::This,
-                            count: Amount::X,
-                            ..
-                        },
-                        ..
-                    ]))
                 ));
         let mut clauses = self.body(ability.body());
         self.this_is_it = false;

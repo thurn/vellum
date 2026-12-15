@@ -1118,28 +1118,6 @@
       ]
     }
   ],
-  "Bark-Knuckle Boxer": [
-    {
-      "published_at": "2024-07-26",
-      "hash": "474b011bc4d5",
-      "covered": "Trigger::expends"
-    },
-    {
-      "published_at": "2024-07-26",
-      "hash": "bf13260423f2",
-      "scenario": [
-        "Bark-Knuckle Boxer gains indestructible until end of turn on expend 4",
-        "Casting Junkblade Bruiser for 5 mana crosses 4 before it enters"
-      ]
-    },
-    {
-      "published_at": "2024-07-26",
-      "hash": "de7d18efd274",
-      "scenario": [
-        "Bark-Knuckle Boxer gains indestructible until end of turn on expend 4"
-      ]
-    }
-  ],
   "Basilica Screecher": [
     {
       "published_at": "2024-01-12",
@@ -15094,22 +15072,6 @@
     }
   ],
   "Verdant Catacombs": [],
-  "Veteran Motorist": [
-    {
-      "published_at": "2016-09-20",
-      "hash": "90d21915ffcb",
-      "scenario": [
-        "Smuggler's Copter gets +1/+1 until end of turn when Veteran Motorist crews it"
-      ]
-    },
-    {
-      "published_at": "2016-09-20",
-      "hash": "8dc0d36469b6",
-      "scenario": [
-        "Smuggler's Copter gets +1/+1 after Veteran Motorist dies"
-      ]
-    }
-  ],
   "Vibrance": [
     {
       "published_at": "2025-11-17",
@@ -15289,20 +15251,6 @@
       "published_at": "2025-02-07",
       "hash": "e0562f50f010",
       "covered": "Ability::max_speed"
-    }
-  ],
-  "Wan Shi Tong, Librarian": [
-    {
-      "published_at": "2025-10-02",
-      "hash": "3b1d6b7c120b",
-      "scenario": [
-        "Wan Shi Tong triggers after an opponent's Polluted Delta finds a land"
-      ]
-    },
-    {
-      "published_at": "2025-10-02",
-      "hash": "d6e79232d938",
-      "covered": "Act::SearchOwnLibrary"
     }
   ],
   "Warrior's Sword": [
