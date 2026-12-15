@@ -433,6 +433,7 @@ class Exporter:
 
     def permanent(self, who: str, permanent: Json, start: str, index: int) -> None:
         xmage_guards.refuse_untapped_vault(self, who, permanent)
+        xmage_guards.refuse_setup_player_choice(self, permanent)
         self.lines.extend(
             battlefield_card(self.faces, self.cards, who, permanent, start, index)
         )

@@ -2168,3 +2168,30 @@ def test_a_grant_of_a_card_only_in_the_graveyard_is_not_active() -> None:
         facts = card_facts.Cards(cards)
         xmage_guards.drop_inert_grants(facts, seats(graveyard, hand), actions)
         assert bool(facts.grants) == kept
+
+
+def test_a_setup_permanent_choosing_a_player_is_unsupported() -> None:
+    # XMage asks Stuffy Doll's "choose a player" during setup ("Missing CHOICE def"),
+    # whereas Vellum's setup puts it onto the battlefield without a chosen player.
+    entry: card_facts.Json = {
+        "setup": {
+            "turn": 3,
+            "active": 0,
+            "step": "PrecombatMain",
+            "players": [
+                {"battlefield": [{"card": "Stuffy Doll"}]},
+                {"battlefield": []},
+            ],
+        },
+        "actions": [],
+        "cards": {"Stuffy Doll": {"faces": [{"name": "Stuffy Doll"}]}},
+    }
+    export = xmage_java.Export(card="Stuffy Doll", scenario="doll", method="doll")
+    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer.cards.oracle["Stuffy Doll"] = "As Stuffy Doll enters, choose a player."
+    with pytest.raises(card_facts.Unsupported, match="Stuffy Doll"):
+        xmage_guards.refuse_setup_player_choice(writer, {"card": "Stuffy Doll"})
+    writer.cards.oracle["Invasion"] = (
+        "As a Siege enters, choose an opponent to protect it."
+    )
+    xmage_guards.refuse_setup_player_choice(writer, {"card": "Invasion"})

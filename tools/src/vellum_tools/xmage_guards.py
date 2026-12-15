@@ -41,6 +41,22 @@ def refuse_untapped_vault(exporter: Exporter, who: str, permanent: Json) -> None
         )
 
 
+def refuse_setup_player_choice(exporter: Exporter, permanent: Json) -> None:
+    """Refuses a permanent on the battlefield at setup that chooses a player as it enters
+    (such as Stuffy Doll). XMage's setup applies the replacement effect and asks its
+    controller to choose a player before turn 1 starts ("Missing CHOICE def"), whereas
+    Vellum's setup puts the permanent there with no chosen player and XMage's test player
+    cannot decline a choice of a player."""
+    card = cast(str, permanent["card"])
+    oracle = exporter.cards.oracle.get(card, "")
+    if "enters, choose a player" in oracle or (
+        "enters, choose an opponent" in oracle and "to protect it" not in oracle
+    ):
+        raise Unsupported(
+            f"{card} on the battlefield at setup, where XMage requires choosing a player"
+        )
+
+
 def refuse_tapped_by_xmage(exporter: Exporter, who: str, card: str) -> None:
     """Refuses a {T} ability of `card` after XMage chose the sources of an earlier payment of
     `who`. A source that can make mana (a fetch land under Yavimaya, Cradle of Growth, which
