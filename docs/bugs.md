@@ -30,6 +30,16 @@ fixed in the same session. Newest first.
   check excluded the battlefield but allowed other zones alongside the stack. It
   now requires the stack alone. A test in `strive` checks battlefield,
   mixed-zone and stack-only definitions.
+- **A creature gained first strike when Archetype of Courage left even though
+  Coordinated Assault had resolved while the creature could not gain it.**
+  The layers removed first strike each time they ran, but the engine had stored
+  the grant for the rest of the turn. The engine now checks which keywords each
+  permanent can gain as the spell resolves and stores only those grants.
+  The Archetype of Courage combat scenario checks that the blocker keeps its
+  power bonus and dies before it can strike. The tests in
+  `vellum_rules_tests/tests/all/keyword_loss.rs` also check that one spell can
+  give different keywords to different creatures.
+  [Fix](https://github.com/thurn/vellum/commit/81b6bf72962774037cea73d2d675becec36479fd).
 
 - **A player could not cast Repeal when the only target had mana value two.**
   Priority checked targets only at X = 0. With a zero-mana target as well, the
