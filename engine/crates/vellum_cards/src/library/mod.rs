@@ -531,6 +531,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         names::DARKSTEEL_COLOSSUS,
         replacement::SELF_SHUFFLE,
     ),
+    ("life", names::PLATINUM_ANGEL, life::GAME_LOCKS),
     ("life", names::RAMPAGING_FEROCIDON, life::CANT_GAIN_LIFE),
     ("life", names::AJANIS_PRIDEMATE, life::GAINS_LIFE),
     ("life", names::LIGHT_OF_PROMISE, life::GRANTED_GAINS_LIFE),

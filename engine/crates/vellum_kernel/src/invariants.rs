@@ -4,15 +4,15 @@
 //! Implements: none. The checks validate the engine's internal state.
 
 use crate::bitboard::Bitboard;
-use crate::format::Format;
 use crate::ids::{CardId, Seat, SlotId, SlotPlace};
 use crate::layout::{Layout, Piles, Queue, Table};
 use crate::players::seated_entries;
 use crate::stacks::{StackedSet, TokenMultiplicity};
+use crate::state::RuleKind;
 use crate::state::{AbilityMask, AbilityTarget, Flag, Object, Pending, State, Zone, is_shared};
 use crate::store::Store as _;
 use crate::table::GameTable;
-use vellum_card::FaceIx;
+use vellum_card::{FaceIx, Governed, PlayerRules};
 
 /// Which invariant failed, and the slot or player it failed for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -62,7 +62,7 @@ impl<L: Layout> State<L> {
         self.check_objects(t)?;
         self.check_stacks()?;
         self.check_zones()?;
-        self.check_players(t.format())?;
+        self.check_players(t)?;
         self.check_stores(t)?;
         self.check_last_known()?;
         check(
@@ -543,7 +543,7 @@ impl<L: Layout> State<L> {
         )
     }
 
-    fn check_players(&self, format: Format) -> Result<(), Violation> {
+    fn check_players(&self, table: &GameTable) -> Result<(), Violation> {
         let t = self.turn;
         let (passes, players) = (u32::from(t.passes), self.players().count());
         // Every player has passed in succession while the top of the stack resolves, and a
@@ -561,12 +561,23 @@ impl<L: Layout> State<L> {
         // "If a player attempted to draw a card from a library with no cards in it since the
         // last time state-based actions were checked, that player loses the game."
         if self.outcome.is_none() && self.pending == Pending::None {
-            let losses = format.losses();
+            let losses = table.format().losses();
             for p in self.players().in_seat_order() {
                 let player = self.player(p);
+                // A protected player may stay at zero life. A failed draw, however, must
+                // already have been cleared at the last check (see CR 704.5b).
+                let life_ok = player.life > L::Life::from(losses.life)
+                    || (!self.is_derived_stale()
+                        && self
+                            .rules_for(p)
+                            .common(table.rules_of(RuleKind::Player))
+                            .iter()
+                            .any(|id| {
+                                matches!(table.rule(id).what, Governed::Player(bits)
+                                if bits.contains(PlayerRules::CANT_LOSE_GAME))
+                            }));
                 check(
-                    player.life > L::Life::from(losses.life)
-                        && !(losses.empty_library && player.drew_from_empty),
+                    life_ok && !(losses.empty_library && player.drew_from_empty),
                     "a player who has lost has priority",
                     Some(At::Player(p)),
                 )?;

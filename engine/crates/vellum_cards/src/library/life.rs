@@ -192,3 +192,87 @@ pub const GRANTED_GAINS_LIFE: &[Scenario] =
             ME.counters(names::VAMPIRE_NIGHTHAWK, CounterKind::PlusOne, 2),
         ]),
     ];
+
+const ANGEL: &str = names::PLATINUM_ANGEL;
+
+/// The controller keeps playing through a loss condition. Life and poison still
+/// matter on the next check, but an empty draw only matters once (see CR 704.5b).
+pub const GAME_LOCKS: &[Scenario] = &[
+    Scenario::new("Platinum Angel keeps its controller alive at zero until Shatter destroys it")
+        .interaction(&[names::LIGHTNING_BOLT, names::SHATTER])
+        .life(P1, 3)
+        .battlefield(P1, &[ANGEL])
+        .battlefield(P0, &[names::MOUNTAIN; 3])
+        .hand(P0, &[names::LIGHTNING_BOLT, names::SHATTER])
+        .actions(&[
+            ME.casts(names::LIGHTNING_BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(0),
+            ME.casts(names::SHATTER),
+            Resolve,
+            wins(ME),
+        ]),
+    Scenario::new("Platinum Angel prevents a loss on the second draw from a one-card library")
+        .interaction(&[names::CEREBRAL_VORTEX])
+        .battlefield(P1, &[ANGEL])
+        .library(P1, &[names::PLAINS])
+        .battlefield(P0, &[names::ISLAND, names::MOUNTAIN, names::ISLAND])
+        .hand(P0, &[names::CEREBRAL_VORTEX])
+        .actions(&[
+            ME.casts(names::CEREBRAL_VORTEX),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.has(Zone::Hand, names::PLAINS, 1),
+            THEM.life(19),
+        ]),
+    Scenario::new("Platinum Angel keeps its controller alive at ten poison counters")
+        .battlefield(P0, &[names::GLISTENER_ELF])
+        .permanents(P1, &[Permanent::new(ANGEL).tapped()])
+        .player_counters(
+            P1,
+            &[vellum_scenario_types::Counters {
+                kind: CounterKind::Poison,
+                count: 9,
+            }],
+        )
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(names::GLISTENER_ELF),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.player_counters(CounterKind::Poison, 10),
+        ]),
+    Scenario::new("Platinum Angel stops an opponent from winning with Thassa's Oracle")
+        .interaction(&[names::THASSAS_ORACLE])
+        .battlefield(P1, &[ANGEL])
+        .battlefield(P0, &[names::ISLAND; 2])
+        .hand(P0, &[names::THASSAS_ORACLE, names::FOREST])
+        .library(P0, &[])
+        .actions(&[
+            ME.casts(names::THASSAS_ORACLE),
+            Resolve,
+            Resolve,
+            ME.plays(names::FOREST),
+            ME.controls(names::FOREST, 1),
+        ]),
+    Scenario::new(
+        "Platinum Angel does not prevent its controller from winning with Thassa's Oracle",
+    )
+    .interaction(&[names::THASSAS_ORACLE])
+    .battlefield(P0, &[ANGEL, names::ISLAND, names::ISLAND])
+    .hand(P0, &[names::THASSAS_ORACLE])
+    .library(P0, &[])
+    .actions(&[ME.casts(names::THASSAS_ORACLE), Resolve, Resolve, wins(ME)]),
+    Scenario::new("Platinum Angel does not stop an opponent from losing at zero life")
+        .interaction(&[names::LIGHTNING_BOLT])
+        .life(P1, 3)
+        .battlefield(P0, &[ANGEL, names::MOUNTAIN])
+        .hand(P0, &[names::LIGHTNING_BOLT])
+        .actions(&[
+            ME.casts(names::LIGHTNING_BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            wins(ME),
+        ]),
+];

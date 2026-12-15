@@ -240,6 +240,15 @@ impl<L: Layout> State<L> {
         &mut self.players[player.index()]
     }
 
+    /// An attempt to draw from an empty library counts only until this check, even if
+    /// the player cannot lose (see [CR 704.5b]): "since the last time state-based actions
+    /// were checked".
+    ///
+    /// [CR 704.5b]: https://yawgatog.com/resources/magic-rules/#R7045b
+    pub fn clear_empty_draw(&mut self, player: Seat) {
+        self.player_mut(player).drew_from_empty = false;
+    }
+
     /// A player gains life (see [CR 119.3](https://yawgatog.com/resources/magic-rules/#R1193)):
     /// "If an effect causes a player to gain life or lose life, that player's life total is
     /// adjusted accordingly." [`Full`] if the life total would overflow [`Layout::Life`].

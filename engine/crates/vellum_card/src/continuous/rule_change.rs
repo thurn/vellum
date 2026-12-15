@@ -46,6 +46,18 @@ pub static GOADED: RuleChange = RuleChange {
     when: When::AsUsual,
 };
 
+/// How a continuous effect changes the hand limit (see [CR 402.2]): "Each player has a
+/// maximum hand size, which is normally seven cards."
+///
+/// [CR 402.2]: https://yawgatog.com/resources/magic-rules/#R4022
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HandSize {
+    /// An increase or reduction, as on Trusted Advisor and Thought Devourer.
+    Plus(i8),
+    /// A new limit, as on Recycle and Null Profusion.
+    Set(u8),
+}
+
 /// What a [`RuleChange`] governs the timing of.
 #[derive(Clone, Copy, Debug)]
 pub enum Governed {
@@ -157,6 +169,11 @@ pub enum Governed {
     /// you gain protection from everything" says. Made with [`When::AsUsual`]: the change is to
     /// the players, not to when they do something.
     Player(PlayerRules),
+    /// A numerical hand limit or adjustment, as on Recycle or Thought Devourer.
+    /// Use with [`When::AsUsual`]. Each copy applies separately.
+    /// See [CR 613.11](https://yawgatog.com/resources/magic-rules/#R61311):
+    /// "All other such effects are applied in timestamp order."
+    MaximumHandSize(HandSize),
     /// Spending mana as though it were mana of any color to activate abilities of the
     /// permanents a filter accepts, as "You may spend mana as though it were mana of any color
     /// to activate abilities of creatures you control." says. Made with [`When::AsUsual`]:
@@ -391,6 +408,7 @@ impl Governed {
             | Governed::Goaded
             | Governed::CombatLimit { .. }
             | Governed::AttackCost(_)
+            | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)
             | Governed::PlayLandsFrom(_)
             | Governed::CastFromLibraryTop(_)
@@ -674,6 +692,12 @@ impl RuleChange {
             }
             (Governed::PreventDamage, _) => "unable to prevent damage".to_owned(),
             (Governed::Player(changes), _) => player_words(changes),
+            (Governed::MaximumHandSize(HandSize::Set(n)), _) => {
+                format!("with a maximum hand size of {n}")
+            }
+            (Governed::MaximumHandSize(HandSize::Plus(n)), _) => {
+                format!("with a maximum hand size adjusted by {n:+}")
+            }
             (
                 what @ (Governed::MustBlock(_)
                 | Governed::MustBeBlocked(_)

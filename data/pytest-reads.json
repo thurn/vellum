@@ -428,6 +428,9 @@
     "tools/tests/test_phase_bridge_b3_durations_copy.py": [
       "tools/tests/fixtures/phase-bridge-b3_durations_copy.json"
     ],
+    "tools/tests/test_phase_bridge_b3_player_rules_game.py": [
+      "tools/tests/fixtures/phase-bridge-b3_player_rules_game.json"
+    ],
     "tools/tests/test_phase_bridge_b3_player_rules.py": [
       "tools/tests/fixtures/phase-bridge-b3-player-rules.json"
     ],

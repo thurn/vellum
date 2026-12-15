@@ -226,11 +226,11 @@ fn instead<L: Layout>(
     match card_replacement::instead_of_drawing(replacement.ability) {
         Ok(Instead::Win(players)) => {
             let cause = replacement.cause(s, game.table);
-            ending::win_for(game, named(players), cause);
+            ending::win_for(game, named(players), cause)?;
         }
         Ok(Instead::Lose(players)) => {
             let cause = replacement.cause(s, game.table);
-            ending::lose_for(game, named(players), cause);
+            ending::lose_for(game, named(players), cause)?;
         }
         Ok(Instead::Instructions) => {
             game.sink.applied.push(replacement.applied())?;

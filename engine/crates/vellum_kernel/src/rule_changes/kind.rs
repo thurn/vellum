@@ -232,7 +232,7 @@ pub enum RuleKind {
     /// during your untap step." says.
     MayStayTapped,
     /// Some players' maximum hand size is a number other than seven, or changes by a number
-    /// (see CR 402.2). `RuleKind::of` does not return it yet.
+    /// (see CR 402.2).
     MaximumHandSize,
     /// The creatures this is about assign combat damage equal to their toughness, assign none,
     /// or may assign it as though they weren't blocked, rather than as usual (see [CR 510.1a]): "Each
@@ -446,6 +446,7 @@ impl RuleKind {
             (Governed::SpendAsAnyColor(_), When::AsUsual) => {
                 for_controller(RuleKind::SpendAsAnyColor)
             }
+            (Governed::MaximumHandSize(_), When::AsUsual) => for_players(RuleKind::MaximumHandSize),
             (Governed::ExtraLandPlays(n), When::AsUsual) if n > 0 => {
                 for_players(RuleKind::ExtraLandPlays)
             }
@@ -480,6 +481,7 @@ impl RuleKind {
                 | Governed::Player(_)
                 | Governed::PreventDamage
                 | Governed::TakeStep(_)
+                | Governed::MaximumHandSize(_)
                 | Governed::ExtraLandPlays(_)
                 | Governed::PlayLandsFrom(_)
                 | Governed::CastFromLibraryTop(_)

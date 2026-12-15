@@ -83,7 +83,10 @@ impl PlayerRules {
     /// "You can't lose the game": neither a state-based action ([CR 104.3b]): "If a player's
     /// life total is 0 or less, that player loses the game the next time a player would
     /// receive priority." nor an effect ([CR 104.3e]): "An effect may state that a player
-    /// loses the game." makes the player lose. No rule reads it yet.
+    /// loses the game." makes the player lose. A concession still works ([CR 104.3a]):
+    /// "A player who concedes leaves the game immediately."
+    ///
+    /// [CR 104.3a]: https://yawgatog.com/resources/magic-rules/#R1043a
     ///
     /// [CR 104.3b]: https://yawgatog.com/resources/magic-rules/#R1043b
     /// [CR 104.3e]: https://yawgatog.com/resources/magic-rules/#R1043e
@@ -92,14 +95,14 @@ impl PlayerRules {
     /// "You can't win the game": an effect that says the player wins ([CR 104.2b]): "An effect
     /// may state that a player wins the game." does nothing, though a player whose opponents
     /// have all left still wins ([CR 104.2a]): "This happens immediately and overrides all
-    /// effects that would preclude that player from winning the game." No rule reads it yet.
+    /// effects that would preclude that player from winning the game."
     ///
     /// [CR 104.2a]: https://yawgatog.com/resources/magic-rules/#R1042a
     /// [CR 104.2b]: https://yawgatog.com/resources/magic-rules/#R1042b
     pub const CANT_WIN_GAME: PlayerRules = PlayerRules(1 << 14);
 
     /// "You have shroud" ([CR 702.18a]): "This permanent or player can't be the target of
-    /// spells or abilities." No rule reads it yet.
+    /// spells or abilities."
     ///
     /// [CR 702.18a]: https://yawgatog.com/resources/magic-rules/#R70218a
     pub const SHROUD: PlayerRules = PlayerRules(1 << 15);

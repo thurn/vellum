@@ -66,9 +66,9 @@ pub use combo::{ComboAnswer, ComboDef, ComboOutcome, ComboPick, ComboStep};
 pub use continuous::SourceBound;
 pub use continuous::{
     AFFINITY_FOR_ARTIFACTS, AbilityCost, AbilitySources, Added, Assigns, BlockedBy, ChosenKind,
-    DamageMatch, Draws, Duration, EntryAction, GOADED, Governed, Layer, LayerSpec, Lends, Lent,
-    LentFrom, MODIFY_PARTS, ManaChange, Modification, Named, PlayerRules, Protection, PtSigns,
-    Replaced, Replacement, Rewrite, RuleChange, SourceClass, SpellCost, Tapped, When,
+    DamageMatch, Draws, Duration, EntryAction, GOADED, Governed, HandSize, Layer, LayerSpec, Lends,
+    Lent, LentFrom, MODIFY_PARTS, ManaChange, Modification, Named, PlayerRules, Protection,
+    PtSigns, Replaced, Replacement, Rewrite, RuleChange, SourceClass, SpellCost, Tapped, When,
 };
 pub use cost::{
     CastWindow, CastingKind, CastingKinds, CastingOption, Castings, Chosen, Cost, CostAction,
@@ -143,15 +143,15 @@ pub mod prelude {
         Comparison, Condition, CopyChange, CopyException, Cost, CostAction, CostPart, CounterKind,
         DamageMatch, DeckCondition, Declared, DieResult, Duration, EMBALMED, ETERNALIZED, Effect,
         ExceptIx, ExileMatch, ExtraModes, Face, FaceIx, Filter, FlavorWord, Found, Governed,
-        GrantIx, KeywordEffect, Keywords, Kinds, LayerSpec, Lends, Lent, LentFrom, LibraryOrder,
-        LibraryPosition, LibraryRest, ManaChange, ManaColor, ManaCost, ManaRestriction, ManaSet,
-        Measure, Modal, Mode, ModeCount, Modification, Named, Objects, OpeningHand, OptionKind,
-        Place, PlayerDesignation, PlayerRules, Players, PreventSide, Prevention, Prompt,
-        Protection, PtSigns, Purpose, PutOnto, PutTo, Quality, Recipients, Replacement, Revealed,
-        Rewrite, Room, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP, SizedTokens, SourceClass, Span,
-        SpellCost, StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes, Taken, Tally,
-        Tapped, TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay,
-        Trigger, TriggerEvent, TurnPhase, TurnPoint, TurnStep, Types, When, Zone, ZoneSet, card,
-        card_with_shape, mana,
+        GrantIx, HandSize, KeywordEffect, Keywords, Kinds, LayerSpec, Lends, Lent, LentFrom,
+        LibraryOrder, LibraryPosition, LibraryRest, ManaChange, ManaColor, ManaCost,
+        ManaRestriction, ManaSet, Measure, Modal, Mode, ModeCount, Modification, Named, Objects,
+        OpeningHand, OptionKind, Place, PlayerDesignation, PlayerRules, Players, PreventSide,
+        Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo, Quality, Recipients,
+        Replacement, Revealed, Rewrite, Room, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP,
+        SizedTokens, SourceClass, Span, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype,
+        Subtypes, Supertypes, Taken, Tally, Tapped, TargetChange, TargetKind, TargetSpec, Term,
+        TextWord, TextWords, TimeOfDay, Trigger, TriggerEvent, TurnPhase, TurnPoint, TurnStep,
+        Types, When, Zone, ZoneSet, card, card_with_shape, mana,
     };
 }

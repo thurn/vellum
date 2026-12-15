@@ -74,7 +74,9 @@ fn blocks<L: Layout>(
         };
         all.union(changes)
     });
-    changes.contains(PlayerRules::PROTECTION_FROM_EVERYTHING)
+    // See [CR 702.18a](https://yawgatog.com/resources/magic-rules/#R70218a):
+    // "This permanent or player can't be the target of spells or abilities."
+    changes.intersects(PlayerRules::PROTECTION_FROM_EVERYTHING.union(PlayerRules::SHROUD))
         || (s.opponents_of(player).contains(you)
             && (changes.contains(PlayerRules::HEXPROOF)
                 || (!changes.hexproof_colors().is_empty()

@@ -367,6 +367,7 @@ impl crate::RuleChange {
             | Governed::Goaded
             | Governed::CombatLimit { .. }
             | Governed::AttackCost(_)
+            | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)
             | Governed::PlayLandsFrom(_) => {}
         }

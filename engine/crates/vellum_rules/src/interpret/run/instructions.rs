@@ -453,8 +453,8 @@ impl<L: Layout> Run<'_, '_, L> {
                 carrying,
             } => reflexive(self, condition, ability, carrying)?,
             Effect::GetEmblem { player, emblem } => emblems::instruction(self, player, emblem)?,
-            Effect::WinGame(players) => ending::win_instruction(self, players),
-            Effect::LoseGame(players) => ending::lose_instruction(self, players),
+            Effect::WinGame(players) => ending::win_instruction(self, players)?,
+            Effect::LoseGame(players) => ending::lose_instruction(self, players)?,
             Effect::TakeDesignation {
                 player,
                 designation,

@@ -556,6 +556,22 @@ fn governed(what: Governed) -> Neighbours<Governed> {
             .map(|(name, f)| (name, G::CastFromLibraryTop(f)))
             .collect(),
         G::Player(changes) => player_rule_neighbours(changes),
+        G::MaximumHandSize(vellum_card::HandSize::Plus(n)) => costs::signed(n)
+            .map(|n| {
+                (
+                    format!("adjust hand size by {n}"),
+                    G::MaximumHandSize(vellum_card::HandSize::Plus(n)),
+                )
+            })
+            .collect(),
+        G::MaximumHandSize(vellum_card::HandSize::Set(n)) => costs::unsigned(n)
+            .map(|n| {
+                (
+                    format!("set hand size to {n}"),
+                    G::MaximumHandSize(vellum_card::HandSize::Set(n)),
+                )
+            })
+            .collect(),
         G::SpendAsAnyColor(filter) => filters(filter)
             .into_iter()
             .map(|(name, f)| (name, G::SpendAsAnyColor(f)))
@@ -676,6 +692,7 @@ fn combat_neighbours(what: Governed) -> Neighbours<Governed> {
         | G::Player(_)
         | G::Goaded
         | G::AttacksPlayerIfAble(_)
+        | G::MaximumHandSize(_)
         | G::ExtraLandPlays(_)
         | G::PlayLandsFrom(_)
         | G::CastFromLibraryTop(_)

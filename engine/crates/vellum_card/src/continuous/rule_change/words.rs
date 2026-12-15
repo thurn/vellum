@@ -36,6 +36,15 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
             "protection from everything",
         ),
         (PlayerRules::HEXPROOF, "hexproof"),
+        (PlayerRules::SHROUD, "shroud"),
+        (
+            PlayerRules::CANT_LOSE_GAME,
+            "a prohibition on losing the game",
+        ),
+        (
+            PlayerRules::CANT_WIN_GAME,
+            "a prohibition on winning the game",
+        ),
     ] {
         if changes.contains(rule) {
             rules.push(words.to_owned());
@@ -132,6 +141,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::AbilityCosts(_)
         | Governed::AlternativeCost { .. }
         | Governed::Player(_)
+        | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
         | Governed::PlayLandsFrom(_)
         | Governed::CastFromLibraryTop(_)

@@ -102,3 +102,51 @@ fn a_rule_change_on_a_player_dealt_damage_renders_as_its_oracle_sentence() {
         "This spell deals 3 damage to any target. If a player is dealt damage this way, they can't gain life for the rest of the game."
     );
 }
+
+#[test]
+fn game_restrictions_in_one_paragraph_share_a_sentence() {
+    use crate::prelude::{Face, Governed, PlayerRules, RuleChange, When};
+    static CARD: crate::CardDef = super::one_face(
+        "Test restrictions",
+        &[Face::EMPTY.abilities(&[
+            Ability::rule_change(&RuleChange {
+                players: Players::You,
+                what: Governed::Player(PlayerRules::CANT_LOSE_GAME),
+                when: When::AsUsual,
+            }),
+            Ability::rule_change(&RuleChange {
+                players: Players::EachOpponent,
+                what: Governed::Player(PlayerRules::CANT_WIN_GAME),
+                when: When::AsUsual,
+            })
+            .in_paragraph_before(),
+        ])],
+    );
+    assert_eq!(
+        super::render(&CARD),
+        "You can't lose the game and your opponents can't win the game."
+    );
+}
+
+#[test]
+fn hand_size_uses_the_affected_players_possessive() {
+    use crate::prelude::{Governed, HandSize, RuleChange, When};
+    static MORE: RuleChange = RuleChange {
+        players: Players::You,
+        what: Governed::MaximumHandSize(HandSize::Plus(1)),
+        when: When::AsUsual,
+    };
+    static FOUR: RuleChange = RuleChange {
+        players: Players::EachOpponent,
+        what: Governed::MaximumHandSize(HandSize::Set(4)),
+        when: When::AsUsual,
+    };
+    assert_eq!(
+        render_ability(&Ability::rule_change(&MORE)),
+        "Your maximum hand size is increased by one."
+    );
+    assert_eq!(
+        render_ability(&Ability::rule_change(&FOUR)),
+        "Each opponent's maximum hand size is four."
+    );
+}

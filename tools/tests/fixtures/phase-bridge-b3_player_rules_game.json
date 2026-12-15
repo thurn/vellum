@@ -1,0 +1,218 @@
+{
+  "Platinum Angel": {
+    "mode": "CantLoseTheGame",
+    "affected": {
+      "type": "Typed",
+      "type_filters": [],
+      "controller": "You",
+      "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "You can't lose the game."
+  },
+  "Platinum Angel (opponents)": {
+    "mode": "CantWinTheGame",
+    "affected": {
+      "type": "Typed",
+      "type_filters": [],
+      "controller": "Opponent",
+      "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "your opponents can't win the game."
+  },
+  "True Believer": {
+    "mode": "Shroud",
+    "affected": {
+      "type": "Typed",
+      "type_filters": [],
+      "controller": "You",
+      "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "You have shroud."
+  },
+  "Thought Devourer": {
+    "mode": {
+      "MaximumHandSize": {
+        "modification": {
+          "AdjustedBy": -4
+        }
+      }
+    },
+    "affected": {
+      "type": "Typed",
+      "type_filters": [],
+      "controller": "You",
+      "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Your maximum hand size is reduced by four."
+  },
+  "Midnight Oil": {
+    "mode": {
+      "MaximumHandSize": {
+        "modification": {
+          "EqualTo": {
+            "type": "Ref",
+            "qty": {
+              "type": "CountersOnSelf",
+              "counter_type": "hour"
+            }
+          }
+        }
+      }
+    },
+    "affected": {
+      "type": "Typed",
+      "type_filters": [],
+      "controller": "You",
+      "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Your maximum hand size is equal to the number of hour counters on ~."
+  },
+  "Null Profusion": {
+    "mode": {
+      "MaximumHandSize": {
+        "modification": {
+          "SetTo": 2
+        }
+      }
+    },
+    "affected": {
+      "type": "Typed",
+      "type_filters": [],
+      "controller": "You",
+      "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Your maximum hand size is two."
+  },
+  "Fountain Watch": {
+    "mode": "Shroud",
+    "affected": {
+      "type": "Or",
+      "filters": [
+        {
+          "type": "Typed",
+          "type_filters": [
+            "Artifact"
+          ],
+          "controller": "You",
+          "properties": []
+        },
+        {
+          "type": "Typed",
+          "type_filters": [
+            "Enchantment"
+          ],
+          "controller": "You",
+          "properties": []
+        }
+      ]
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Artifacts and enchantments you control have shroud."
+  },
+  "Eladamri, Lord of Leaves": {
+    "mode": "Shroud",
+    "affected": {
+      "type": "Typed",
+      "type_filters": [
+        {
+          "Subtype": "Elf"
+        }
+      ],
+      "controller": null,
+      "properties": [
+        {
+          "type": "Another"
+        }
+      ]
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Other Elves have shroud."
+  },
+  "Relic Ward": {
+    "mode": "Shroud",
+    "affected": {
+      "type": "Typed",
+      "type_filters": [
+        "Artifact"
+      ],
+      "controller": null,
+      "properties": [
+        {
+          "type": "EnchantedBy"
+        }
+      ]
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Enchanted artifact has shroud."
+  },
+  "Cursed Rack": {
+    "mode": {
+      "MaximumHandSize": {
+        "modification": {
+          "SetTo": 4
+        }
+      }
+    },
+    "affected": {
+      "type": "Player"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "The chosen player's maximum hand size is four."
+  }
+}

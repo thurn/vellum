@@ -40,6 +40,24 @@ impl Ctx {
         } else {
             ("have", "has")
         };
+        if changes.contains(PlayerRules::SHROUD) {
+            clauses.push(self.stated(players, verb, |_| "shroud".to_owned()));
+        }
+        for (bit, action) in [
+            (PlayerRules::CANT_LOSE_GAME, "lose"),
+            (PlayerRules::CANT_WIN_GAME, "win"),
+        ] {
+            if changes.contains(bit) {
+                let who = if players == Players::EachOpponent {
+                    "your opponents".to_owned()
+                } else if players == Players::EachPlayer {
+                    "players".to_owned()
+                } else {
+                    self.player(players)
+                };
+                clauses.push(format!("{who} can't {action} the game"));
+            }
+        }
         if changes.contains(PlayerRules::HEXPROOF) {
             clauses.push(self.stated(players, verb, |_| "hexproof".to_owned()));
         }

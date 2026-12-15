@@ -6,7 +6,7 @@ mod clauses;
 use super::Ctx;
 use super::filters::Kind;
 use super::words::number;
-use crate::continuous::{AbilitySources, Governed, Named, RuleChange, SpellCost, When};
+use crate::continuous::{AbilitySources, Governed, HandSize, Named, RuleChange, SpellCost, When};
 use crate::effect::{Amount, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -210,6 +210,17 @@ impl Ctx {
                 return self.spell_cost_change(spells, change, rule.players, &who);
             }
             Governed::AbilityCosts(cost) => return self.ability_cost_change(cost, &who),
+            Governed::MaximumHandSize(size) => {
+                let whose = self.possessive(rule.players);
+                let change = match size {
+                    HandSize::Set(n) => number(n),
+                    HandSize::Plus(n) => {
+                        let verb = if n < 0 { "reduced" } else { "increased" };
+                        format!("{verb} by {}", number(n.unsigned_abs()))
+                    }
+                };
+                return format!("{whose} maximum hand size is {change}");
+            }
             // "You may play an additional land on each of your turns."
             Governed::ExtraLandPlays(n) => {
                 let lands = if n == 1 {
@@ -399,6 +410,7 @@ impl Ctx {
             | Governed::AbilityCosts(_)
             | Governed::AlternativeCost { .. }
             | Governed::Player(_)
+            | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)
             | Governed::PlayLandsFrom(_)
             | Governed::CastFromLibraryTop(_)

@@ -6,6 +6,11 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A player could not win by an effect if an opponent could not lose.**
+  The engine applied the restrictions on losing to the opponents of a winner.
+  It now checks only the restrictions on winning when an effect says a player
+  wins. The tests in `game_locks` exercise each restriction on its own.
+
 - **A "becomes blocked" trigger recorded the attacker's controller instead of
   the defending player.** In `vellum_rules/src/stack/trigger/blocked.rs`,
   `BlockedTrigger::BecomesBlocked { by: None }` built `TriggerInfo` with

@@ -29,6 +29,7 @@ impl RuleKind {
                 | RuleKind::SpendAsAnyColor
                 | RuleKind::CombatLimit
                 | RuleKind::AttackCost
+                | RuleKind::MaximumHandSize
                 | RuleKind::ExtraLandPlays
                 | RuleKind::PlayLandsFrom
                 | RuleKind::CastFromLibraryTop

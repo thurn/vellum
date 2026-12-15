@@ -545,6 +545,15 @@ fn printed(ability: &Ability) -> bool {
 /// "enters with counters", "This creature enters tapped with a stun counter on it."
 /// ([CR 603.2](https://yawgatog.com/resources/magic-rules/#R6032)).
 fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
+    if before.rule().is_some() && ability.rule().is_some() {
+        let first = ctx.paragraph(before);
+        let second = ctx.paragraph(ability);
+        return Some(format!(
+            "{} and {}",
+            first.trim_end_matches('.'),
+            super::words::uncapitalized(&second)
+        ));
+    }
     if let Some(text) = ctx.enters_tapped_with_counters(before, ability) {
         return Some(text);
     }

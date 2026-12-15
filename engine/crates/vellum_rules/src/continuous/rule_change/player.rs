@@ -4,7 +4,10 @@
 //!
 //! Implements: none. Reads rule changes after continuous effects have applied.
 
-use vellum_card::{Governed, PlayerRules};
+use vellum_card::{Governed, HandSize, PlayerRules};
+use vellum_kernel::effects::{Affects, Payload};
+
+use super::{maker_of, object_rules, own_condition_holds};
 
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -73,8 +76,61 @@ pub fn maximum_hand<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u32
     if player_rule(s, t, player, PlayerRules::NO_MAXIMUM_HAND_SIZE) {
         u32::MAX
     } else {
-        t.format().maximum_hand()
+        let changes = t.rules_of(RuleKind::MaximumHandSize);
+        if changes.is_empty() {
+            return t.format().maximum_hand();
+        }
+        adjusted_hand(s, t, player, changes)
     }
+}
+
+/// See [CR 613.11]: "For example, effects may modify a player's maximum hand size ...
+/// All other such effects are applied in timestamp order." The index has one bit per
+/// rule, so count each permanent that makes the rule, including copies, separately.
+/// Keep negative intermediate values (see [CR 107.1b]): "If a calculation or comparison
+/// needs to use a negative value, it does so."
+///
+/// [CR 613.11]: https://yawgatog.com/resources/magic-rules/#R61311
+/// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+#[cold]
+#[inline(never)]
+fn adjusted_hand<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, changes: Rules) -> u32 {
+    let active = s.rules_for(player).common(changes);
+    let normal = t.format().maximum_hand();
+    if active.is_empty() {
+        return normal;
+    }
+    let mut ordered = Vec::new();
+    for (slot, derived) in s.permanents_with_derived() {
+        for id in object_rules(s, t, slot).common(active).iter() {
+            if crate::filter::is_for(&t.rule(id).players, player, derived.controller)
+                && (!s.any_abilities_lost() || maker_of(s, t, slot, id).is_some())
+                && own_condition_holds(s, t, slot, id)
+            {
+                ordered.push((s.object(slot).timestamp(), id, s.multiplicity(slot)));
+            }
+        }
+    }
+    for effect in s.effects() {
+        if let (Affects::Player(who), Payload::Rule(id)) = (effect.affected, effect.payload)
+            && who == player
+            && active.contains(id)
+        {
+            ordered.push((effect.timestamp, id, 1));
+        }
+    }
+    ordered.sort_by_key(|&(timestamp, _, _)| timestamp);
+    let mut size = i128::from(normal);
+    for (_, id, copies) in ordered {
+        let Governed::MaximumHandSize(change) = t.rule(id).what else {
+            unreachable!("a numerical hand size rule");
+        };
+        match change {
+            HandSize::Set(n) => size = i128::from(n),
+            HandSize::Plus(n) => size += i128::from(n) * i128::from(copies),
+        }
+    }
+    u32::try_from(size.max(0)).unwrap_or(u32::MAX)
 }
 
 /// How many of `cards` draws `player` may make now. A rule change in force for them that says
@@ -156,7 +212,7 @@ fn player_rule<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, which: Play
 /// Whether a rule change in force for `player` makes any of the changes in `mask` to them, in
 /// one pass over their changes: [`player_rule`] for several changes that a rule treats alike.
 #[inline]
-fn player_rule_any<L: Layout>(
+pub(crate) fn player_rule_any<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,

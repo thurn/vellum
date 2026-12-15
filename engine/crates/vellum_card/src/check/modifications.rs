@@ -51,6 +51,10 @@ impl Scope<'_> {
         {
             return Err(Malformed::Rules);
         }
+        if matches!(rule.what, Governed::MaximumHandSize(_)) && !matches!(rule.when, When::AsUsual)
+        {
+            return Err(Malformed::Rules);
+        }
         if let Governed::SpellCap { spells, limit } = rule.what {
             return if spell_cap_counted(&spells, limit) {
                 self.filter(&spells)

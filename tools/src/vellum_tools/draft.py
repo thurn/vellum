@@ -238,8 +238,21 @@ class Reading:
                 raise Unsupported("Phase node: no ability")
             following = tuple(drafted[1:]) + tuple(Ability(e) for e in build.following)
             build.following.clear()
-            self.abilities.append(Candidate(text, drafted[0], following=following))
             build.placed += 1 + len(following)
+            # Phase gives the two rules of one sentence separate descriptions. Match
+            # their joined text against Oracle before emitting either half as a pair.
+            if (
+                drafted[0].builder.endswith(".in_paragraph_before()")
+                and self.abilities
+                and self.abilities[-1].ability.builder.startswith(
+                    "Ability::rule_change("
+                )
+            ):
+                first = self.abilities.pop()
+                text = f"{first.text.removesuffix('.')} and {text}"
+                following = tuple([*first.following, drafted[0], *following])
+                drafted = [first.ability]
+            self.abilities.append(Candidate(text, drafted[0], following=following))
         except Unsupported as error:
             build.rollback(mark, uses)
             self.rejected.append(Clause(text, str(error), error.node_kind))
