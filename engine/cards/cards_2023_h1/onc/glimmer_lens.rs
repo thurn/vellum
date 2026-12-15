@@ -134,5 +134,32 @@ pub mod scenarios {
                 Resolve,
                 ME.has(Zone::Hand, Card::Island, 1),
             ]),
+        Scenario::new(
+            "Glimmer Lens draws a card when the equipped creature attacks with two other creatures",
+        )
+        .hand(P0, &[LENS])
+        .battlefield(
+            P0,
+            &[Prop::Vanilla, Prop::Flier, Card::Plains, Card::Plains],
+        )
+        .library(P0, &[Card::Plains, Card::Island, Card::Mountain])
+        .library(P1, &[Prop::UntargetedSpell])
+        .actions(&[
+            ME.casts(LENS),
+            Resolve,
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(REBEL),
+            ME.attacks_with(Prop::Vanilla),
+            ME.attacks_with(Prop::Flier),
+            advance_to(3, TurnStep::DeclareAttackers),
+            stack(1),
+            Resolve,
+            ME.has(Zone::Hand, Card::Island, 1),
+        ]),
     ];
 }

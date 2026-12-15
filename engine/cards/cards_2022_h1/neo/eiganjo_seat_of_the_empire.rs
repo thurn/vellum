@@ -115,5 +115,26 @@ pub mod scenarios {
                 advance_to(1, TurnStep::DeclareAttackers),
                 ME.can_activate(EIGANJO, false),
             ]),
+        Scenario::new("Channel deals 4 damage, leaving a 5-toughness blocker alive")
+            .interaction(&[Card::GurmagAngler])
+            .hand(P0, &[EIGANJO])
+            .battlefield(
+                P0,
+                &[Prop::Vanilla, Card::Plains, Card::Plains, Card::Plains],
+            )
+            .battlefield(P1, &[Card::GurmagAngler])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Prop::Vanilla),
+                ME.passes(),
+                THEM.chooses(DecisionKind::Blocker, Card::GurmagAngler),
+                advance_to(1, TurnStep::DeclareBlockers),
+                ME.activates(EIGANJO, 1),
+                ME.targets(Card::GurmagAngler),
+                Resolve,
+                THEM.controls(Card::GurmagAngler, 1),
+                THEM.has(Zone::Graveyard, Card::GurmagAngler, 0),
+            ]),
     ];
 }

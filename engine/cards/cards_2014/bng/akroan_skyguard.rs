@@ -68,5 +68,19 @@ pub mod scenarios {
                 ME.counters(SKYGUARD, CounterKind::PlusOne, 0),
                 ME.pt(SKYGUARD, 4, 4),
             ]),
+        Scenario::new("Spell targeting Akroan Skyguard and another creature triggers heroic")
+            .interaction(&[Card::PreyUpon])
+            .battlefield(P0, &[SKYGUARD, Card::Forest])
+            .hand(P0, &[Card::PreyUpon])
+            .battlefield(P1, &[Prop::Vanilla])
+            .actions(&[
+                ME.casts(Card::PreyUpon),
+                Resolve,
+                ME.counters(SKYGUARD, CounterKind::PlusOne, 1),
+                ME.pt(SKYGUARD, 2, 2),
+                Resolve,
+                ME.has(Zone::Graveyard, SKYGUARD, 1),
+                THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
+            ]),
     ];
 }
