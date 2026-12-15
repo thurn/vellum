@@ -106,6 +106,12 @@ pub struct Listing {
     shared: Vec<Option<u64>>,
     /// Optional cache of the last frame's focus listing, enabled by [`Self::with_cache`].
     cache: Option<FocusCache>,
+    /// Whether `scratch.overlaps` matches the most recent frame passed to `focus_targets_into`.
+    overlaps_valid: bool,
+    /// Whether `scratch.overlaps` was built with `Frame::lifted` swapped to resting poses.
+    overlaps_swapped: bool,
+    /// Largest upright free rectangles already found during `focus_targets_into`, sorted by index.
+    free_rects: Vec<(u32, Rect)>,
 }
 
 #[derive(Default)]
@@ -141,6 +147,25 @@ impl Listing {
     #[must_use]
     pub fn overlaps(&self) -> &crate::hit::Overlaps {
         &self.scratch.overlaps
+    }
+
+    /// The spatial overlap index for `frame` with any lifted hand cards swapped to their resting
+    /// poses, when the most recent `focus_targets_into` call built or reused that exact index.
+    #[must_use]
+    pub fn resting_overlaps(&self, frame: &Frame) -> Option<&crate::hit::Overlaps> {
+        (self.overlaps_valid && (frame.lifted.is_empty() || self.overlaps_swapped))
+            .then_some(&self.scratch.overlaps)
+    }
+
+    /// Largest upright free rectangles already computed for `frame` in its resting pose, sorted
+    /// by element index, or empty if the listing did not build for that resting pose.
+    #[must_use]
+    pub fn resting_free_rects(&self, frame: &Frame) -> &[(u32, Rect)] {
+        if self.overlaps_valid && (frame.lifted.is_empty() || self.overlaps_swapped) {
+            &self.free_rects
+        } else {
+            &[]
+        }
     }
 
     /// The points tested for a press while listing since the last call (`Scratch::take_probes`).
@@ -204,14 +229,16 @@ pub fn focus_targets_into(
             let Some(root) = (frame.resolved.iter())
                 .position(|element| element.id == id && element.place == Place::Layer)
             else {
+                listing.overlaps_valid = false;
                 return;
             };
             Some(root as u32)
         }
     };
     let original_frame = frame;
+    let swapped = root.is_none() && !frame.lifted.is_empty();
     let resting;
-    let frame = if root.is_none() && !frame.lifted.is_empty() {
+    let frame = if swapped {
         let mut copy = frame.clone();
         copy.swap_lifted();
         resting = copy;
@@ -220,6 +247,9 @@ pub fn focus_targets_into(
         frame
     };
     listing.scratch.overlaps.rebuild(frame);
+    listing.overlaps_valid = true;
+    listing.overlaps_swapped = swapped;
+    listing.free_rects.clear();
     let group = if root.is_some() {
         Group::Sheet
     } else {
@@ -306,6 +336,9 @@ fn add_table_object(
         return;
     }
     let press = uncovered_point(frame, index, &mut listing.scratch);
+    if let Some(free) = listing.scratch.last_free_rect {
+        listing.free_rects.push((index, free));
+    }
     if press.is_none() && element.interactive {
         return;
     }

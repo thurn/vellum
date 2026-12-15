@@ -1,9 +1,54 @@
 //! Playing a recording through on its own clock to find where each of its moments falls.
 
 use vellum_protocol::protocol::Status;
+use vellum_protocol::script::{Edge, Verb};
 
-use super::{Page, StepMoment, TimelineStep};
+use super::Page;
 use kit_probe::driver::Name;
+
+/// One step of a script, as `Page::steps` lists it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StepMoment {
+    /// `step:V.B.S`: the view its script leads to, counted from 1, then its beat and its index
+    /// in the beat, counted from 0.
+    pub name: Name,
+    pub verb: Verb,
+    /// The slot of the scene object it moves, if it moves one, which is its card's id in a
+    /// frame (`game_probe::agent::steps::card_of`).
+    pub subject: Option<usize>,
+    /// When it begins, ends, and is halfway through, in nanoseconds since the recording's start.
+    pub from: u64,
+    pub to: u64,
+    pub middle: u64,
+}
+
+/// One step of one script, as `just client timeline` prints it: when it begins and ends on its
+/// script's own clock, and how its `StepTiming` plays it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TimelineStep {
+    /// The view its script leads to, counted from 1.
+    pub view: usize,
+    pub beat: usize,
+    pub index: usize,
+    pub verb: Verb,
+    /// The step's `StepTiming::case`.
+    pub case: Option<String>,
+    /// When it begins and ends, in nanoseconds on its script's own clock.
+    pub from: u64,
+    pub to: u64,
+    /// Each of the step's `StepTiming::effects`, as its name, the edge it begins at and how far
+    /// through the step it begins when that is not an edge.
+    pub effects: Vec<(String, Edge, Option<f64>)>,
+    /// The sounds it asks for (`sound::cues`). A step the client made itself asks for none:
+    /// its verbs (`mark`, `point`, `lift`) have no sound in either client.
+    pub sounds: Vec<game_play::sound::Cue>,
+    /// Whether the client made the step itself while a prompt was open (`prompts::own`),
+    /// rather than the session sending it in a script. Its `view` is then the number of views
+    /// given when it played, its `beat` 0, and its times are on the clock of that one beat,
+    /// except for a closed prompt's tray letting go, which is placed in the answer's script
+    /// (`prompts::OwnRecord`).
+    pub own: bool,
+}
 
 impl Page {
     /// Plays the recording to its end on its own clock, and returns each moment's time. The

@@ -9,9 +9,7 @@
 
 use std::collections::BTreeSet;
 
-use vellum_protocol::script::{Edge, Verb};
-
-use super::{DriverError, Name, Page};
+use super::{DriverError, Page, StepMoment};
 use game_play::play::record::{Plant, Planted, ScriptRecord};
 use game_probe::agent::schedule;
 use game_probe::agent::steps::{self, Found, Sample, card_of, sample, step_nanoseconds};
@@ -24,50 +22,6 @@ use kit_probe::agent::tree::locator_of;
 use kit_probe::agent::{self, Checked, Context, Fault, Rule, Subject};
 use kit_scene::hit::bounds;
 use kit_ui::input::Rect;
-
-/// One step of a script, as `Page::steps` lists it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct StepMoment {
-    /// `step:V.B.S`: the view its script leads to, counted from 1, then its beat and its index
-    /// in the beat, counted from 0.
-    pub name: Name,
-    pub verb: Verb,
-    /// The slot of the scene object it moves, if it moves one, which is its card's id in a
-    /// frame (`game_probe::agent::steps::card_of`).
-    pub subject: Option<usize>,
-    /// When it begins, ends, and is halfway through, in nanoseconds since the recording's start.
-    pub from: u64,
-    pub to: u64,
-    pub middle: u64,
-}
-
-/// One step of one script, as `just client timeline` prints it: when it begins and ends on its
-/// script's own clock, and how its `StepTiming` plays it.
-#[derive(Clone, Debug, PartialEq)]
-pub struct TimelineStep {
-    /// The view its script leads to, counted from 1.
-    pub view: usize,
-    pub beat: usize,
-    pub index: usize,
-    pub verb: Verb,
-    /// The step's `StepTiming::case`.
-    pub case: Option<String>,
-    /// When it begins and ends, in nanoseconds on its script's own clock.
-    pub from: u64,
-    pub to: u64,
-    /// Each of the step's `StepTiming::effects`, as its name, the edge it begins at and how far
-    /// through the step it begins when that is not an edge.
-    pub effects: Vec<(String, Edge, Option<f64>)>,
-    /// The sounds it asks for (`sound::cues`). A step the client made itself asks for none:
-    /// its verbs (`mark`, `point`, `lift`) have no sound in either client.
-    pub sounds: Vec<game_play::sound::Cue>,
-    /// Whether the client made the step itself while a prompt was open (`prompts::own`),
-    /// rather than the session sending it in a script. Its `view` is then the number of views
-    /// given when it played, its `beat` 0, and its times are on the clock of that one beat,
-    /// except for a closed prompt's tray letting go, which is placed in the answer's script
-    /// (`prompts::OwnRecord`).
-    pub own: bool,
-}
 
 /// The rules whose faults [`Page::check_over_time`] finds as [`Page::check_all`] does. The
 /// segment checks find `Jump`, `RestPlacement`, `StepTime` and `Crowded` from the record of the
@@ -389,7 +343,9 @@ impl Page {
         let mut named: Vec<Vec<Subject>> = vec![Vec::new(); found.len()];
         let mut nav_targets = Vec::new();
         let mut nav_listing = kit_scene::targets::Listing::with_cache();
+        let mut reach_scratch = kit_scene::hit::Scratch::default();
         let mut prev_nav = None;
+        let mut prev_reachable: Option<(f32, bool)> = None;
         for &t in &all {
             page.advance_to(t);
             let mut context = page.context();
@@ -402,12 +358,29 @@ impl Page {
                 game_probe::agent::face_check::check_frame(&face_checks, frame, t, &mut faults);
                 life_anchors.check(frame, &context, &mut tally, &mut faults);
                 if scope == Scope::Every {
-                    faults.extend(game_probe::agent::check(frame, &context));
-                    let judged_nav = page.check_navigation_into(
+                    page.client
+                        .focus_targets_into(&mut nav_targets, &mut nav_listing);
+                    let skip_reachable = nav_listing.cache_hit()
+                        && prev_reachable == Some((context.checks.target_points, false));
+                    let before_len = faults.len();
+                    let mut reuse = kit_probe::agent::checks::ReachableReuse {
+                        skip_reachable,
+                        overlaps: nav_listing.resting_overlaps(frame),
+                        free_rects: nav_listing.resting_free_rects(frame),
+                        scratch: &mut reach_scratch,
+                    };
+                    faults.extend(game_probe::agent::check_with(frame, &context, &mut reuse));
+                    if !skip_reachable {
+                        let had = faults[before_len..]
+                            .iter()
+                            .any(|f| f.rule == Rule::Reachable);
+                        prev_reachable = Some((context.checks.target_points, had));
+                    }
+                    let judged_nav = page.check_navigation_listed(
                         &context,
                         &mut faults,
-                        &mut nav_targets,
-                        &mut nav_listing,
+                        &nav_targets,
+                        &nav_listing,
                         &mut prev_nav,
                     );
                     tally.add(Rule::Navigable, judged_nav);
@@ -464,23 +437,20 @@ impl Page {
         }
     }
 
-    /// Checks the last drawn frame using the layer's modal scope, reusing `targets` and
-    /// `listing`, and returns the number of interactive focus targets it judged.
-    fn check_navigation_into(
+    /// Checks the last drawn frame using already-listed focus targets and `listing`, and returns
+    /// the number of interactive focus targets it judged.
+    fn check_navigation_listed(
         &self,
         context: &Context,
         faults: &mut Vec<Fault>,
-        targets: &mut Vec<kit_scene::targets::Target>,
-        listing: &mut kit_scene::targets::Listing,
+        targets: &[kit_scene::targets::Target],
+        listing: &kit_scene::targets::Listing,
         prev_nav: &mut Option<(Option<usize>, usize, bool)>,
     ) -> usize {
         let frame = self.client.last_frame();
         self.check_highlight(context, faults);
-        self.client.focus_targets_into(targets, listing);
         let initial = self.client.initial_focus_target(targets);
-        // When `focus_targets_into` hit its cache, the frame's picking geometry, `lifted`,
-        // `resolved`, and `targets` are identical to the previous frame; if `initial` also
-        // matches and the previous frame had no navigable faults, this frame has none either.
+        // Reuse the previous fault-free result when picking inputs and `initial` match.
         if listing.cache_hit()
             && let Some((prev_initial, prev_judged, false)) = *prev_nav
             && prev_initial == initial

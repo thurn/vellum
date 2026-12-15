@@ -165,6 +165,7 @@ fn uncovered_in_near(
         free,
         open,
         probes: scratch_probes,
+        ..
     } = scratch;
     let area = grid_area(frame, index);
     if use_overlaps {
@@ -185,6 +186,7 @@ fn uncovered_in_near(
 /// crossing card can cover the centre of the sampled rectangle, and a narrow exposed edge
 /// may hold a press even when it holds no full cell. Try the cell centres in both cases.
 pub(crate) fn uncovered_point(frame: &Frame, index: u32, scratch: &mut Scratch) -> Option<Vec2> {
+    scratch.last_free_rect = None;
     let element = &frame.resolved[index as usize];
     if let Some(area) = visible_bounds(element)
         && area.width > 0.0
@@ -216,17 +218,27 @@ pub(crate) fn uncovered_point(frame: &Frame, index: u32, scratch: &mut Scratch) 
             return Some(centre);
         }
     }
+    scratch.grid.prepare_pick(frame, index);
+    if scratch.grid.pick_table.can_fast_path()
+        && scratch
+            .grid
+            .pick_table
+            .single_blocker_covers(frame.resolved[index as usize].corners)
+    {
+        return None;
+    }
     scratch
         .grid
-        .build_cells(frame, index, area, scratch.near.len(), Shear::NONE);
+        .build_cells_from_pick_table(frame, index, area, Shear::NONE);
     scratch.probes += scratch
         .grid
-        .free_cells(frame, index, true, &mut scratch.free);
+        .free_cells_prepared(frame, index, true, &mut scratch.free);
     if let Some(rect) =
         scratch
             .grid
             .search(&scratch.free, Size::default(), false, &mut scratch.open)
     {
+        scratch.last_free_rect = Some(rect);
         let centre = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
         if hit_with_overlaps(frame, &scratch.overlaps, centre)
             .is_some_and(|at| is_within(frame, at, index))
@@ -260,6 +272,8 @@ pub struct Scratch {
     overlapping: Vec<(u32, bool)>,
     free: Vec<bool>,
     open: Vec<bool>,
+    cells: Vec<(Vec2, f32)>,
+    pub(crate) last_free_rect: Option<Rect>,
 }
 
 impl Scratch {
@@ -300,34 +314,94 @@ pub fn free_rect(frame: &Frame, index: u32, min: Size) -> Option<Rect> {
 /// line across it and `min.height` tall.
 #[must_use]
 pub fn has_free_rect(frame: &Frame, overlaps: &Overlaps, index: u32, min: Size) -> bool {
+    has_free_rect_in(frame, overlaps, index, min, &mut Scratch::default())
+}
+
+/// [`has_free_rect`], measured in `scratch`'s buffers so repeated checks across a frame reuse
+/// allocations.
+#[must_use]
+pub fn has_free_rect_in(
+    frame: &Frame,
+    overlaps: &Overlaps,
+    index: u32,
+    min: Size,
+    scratch: &mut Scratch,
+) -> bool {
     let area = grid_area(frame, index);
-    let mut near = Vec::new();
-    overlaps.near_into(area, &mut near);
-    let mut grid = Grid::default();
-    let mut overlapping = Vec::new();
-    grid.build_candidates(frame, index, &near, area, Shear::NONE, &mut overlapping);
-    if area.width >= min.width && area.height >= min.height && grid.clear_whole(frame, index, area)
+    overlaps.near_into(area, &mut scratch.near);
+    scratch.grid.build_candidates(
+        frame,
+        index,
+        &scratch.near,
+        area,
+        Shear::NONE,
+        &mut scratch.overlapping,
+    );
+    if area.width >= min.width
+        && area.height >= min.height
+        && scratch.grid.clear_whole(frame, index, area)
     {
         return true;
     }
-    grid.build_cells(frame, index, area, near.len(), Shear::NONE);
-    if grid.clear_square(frame, index, min) {
+    scratch.grid.prepare_pick(frame, index);
+    if scratch.grid.pick_table.can_fast_path() {
+        if scratch
+            .grid
+            .pick_table
+            .single_blocker_covers(frame.resolved[index as usize].corners)
+        {
+            return false;
+        }
+        if scratch.grid.pick_table.target_unblocked()
+            && area.width >= min.width
+            && area.height >= min.height
+            && Grid::clear_corners(frame, index, area)
+        {
+            return true;
+        }
+    }
+    scratch
+        .grid
+        .build_cells_from_pick_table(frame, index, area, Shear::NONE);
+    if scratch.grid.clear_square(frame, index, min) {
         return true;
     }
-    let (free, open) = (&mut Vec::new(), &mut Vec::new());
-    grid.free_cells(frame, index, true, free);
-    if grid.search(free, min, true, open).is_some() {
+    scratch
+        .grid
+        .free_cells_prepared(frame, index, true, &mut scratch.free);
+    if scratch
+        .grid
+        .search(&scratch.free, min, true, &mut scratch.open)
+        .is_some()
+    {
         return true;
     }
     let shear = Shear::of(frame.resolved[index as usize].corners);
     if shear == Shear::NONE {
         return false;
     }
-    let area = shear.screen_bounds(shear.bounds(&frame.resolved[index as usize]));
-    overlaps.near_into(area, &mut near);
-    grid.build(frame, index, &near, shear, &mut overlapping);
-    grid.free_cells(frame, index, true, free);
-    grid.search(free, min, true, open).is_some()
+    let shear_area = shear.bounds(&frame.resolved[index as usize]);
+    let screen_area = shear.screen_bounds(shear_area);
+    overlaps.near_into(screen_area, &mut scratch.near);
+    scratch.grid.build_candidates(
+        frame,
+        index,
+        &scratch.near,
+        shear_area,
+        shear,
+        &mut scratch.overlapping,
+    );
+    scratch.grid.prepare_pick(frame, index);
+    scratch
+        .grid
+        .build_cells_from_pick_table(frame, index, shear_area, shear);
+    scratch
+        .grid
+        .free_cells_prepared(frame, index, true, &mut scratch.free);
+    scratch
+        .grid
+        .search(&scratch.free, min, true, &mut scratch.open)
+        .is_some()
 }
 
 /// The elements of a frame filed by the squares of the screen their boxes touch, so that finding

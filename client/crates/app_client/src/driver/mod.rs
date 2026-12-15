@@ -37,13 +37,14 @@ use vellum_protocol::card_records::CardRecords;
 use vellum_protocol::protocol::Side;
 use vellum_protocol::script::Verb;
 
-pub use check::{Mode, OVER_TIME, StepMoment, TimelineStep};
+pub use check::{Mode, OVER_TIME};
 pub use game_probe::driver::{
     Action, Duration, Element, KeyChord, Moment, Name, OPEN, Offset, ParseError, RECORDINGS,
     REPLY_DELAY, TICK, key_code, plays_on, point,
 };
 pub use glyphs::stub_client_icons;
 pub use kit_probe::agent::Checked;
+pub use playthrough::{StepMoment, TimelineStep};
 pub use recording::{Answer, Recording, Responses};
 pub use story::{settings_element, settings_element_with_words, settings_story_font_scale};
 
@@ -273,25 +274,25 @@ impl Page {
         &self.inputs
     }
 
-    /// The frame already built by the most recent render at the present time, rendering once if
-    /// needed without triggering an extra settle pass.
+    /// The frame already built at `self.now`, rendering once if dirty without a settle pass.
     pub fn last_frame(&mut self) -> &Frame {
         self.render();
         self.client.last_frame()
     }
 
-    /// The frame at the present time. With a stub atlas, every glyph its text asked for is
-    /// delivered first.
+    /// The frame at `self.now`, delivering stub glyphs first when a stub atlas is active.
     pub fn frame(&mut self) -> &Frame {
         self.render();
         if self.stub_atlas {
             self.deliver_stub_glyphs();
         }
-        self.render_state = RenderState::Clean;
-        let _ = self.client.frame(self.now);
-        if self.stub_atlas && self.deliver_stub_glyphs() {
+        if self.render_state == RenderState::NeedsSettle || self.client.wake() == Wake::Now {
             self.render_state = RenderState::Clean;
-            return self.client.frame(self.now);
+            let _ = self.client.frame(self.now);
+            if self.stub_atlas && self.deliver_stub_glyphs() {
+                self.render_state = RenderState::Clean;
+                let _ = self.client.frame(self.now);
+            }
         }
         self.client.last_frame()
     }

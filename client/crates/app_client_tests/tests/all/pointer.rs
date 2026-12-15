@@ -530,3 +530,71 @@ fn a_hovered_hand_card_falls_back_when_choose_one_opens() {
         page.find(card).rect()
     );
 }
+
+#[test]
+fn shared_listing_overlaps_and_free_rects_match_standalone_reachable_with_lifted_card() {
+    let card = "card \"Memory Lapse\"";
+    let mut page = page(&[sample()]);
+    page.hover(card);
+    page.step(ms(100));
+    let frame = page.frame().clone();
+    assert!(!frame.lifted.is_empty(), "hovered hand card is lifted");
+
+    let mut targets = Vec::new();
+    let mut listing = kit_scene::targets::Listing::with_cache();
+    page.client().focus_targets_into(&mut targets, &mut listing);
+    assert!(!listing.cache_hit());
+    assert!(listing.resting_overlaps(&frame).is_some());
+
+    let mut context = Context {
+        size_class: crate::REGULAR,
+        audit: crate::test_data::data().audit,
+        checks: crate::test_data::data()
+            .profiles
+            .for_size_class(crate::REGULAR)
+            .checks,
+        size: WINDOW,
+        safe_area: Insets::default(),
+        at: 100,
+    };
+    let mut scratch = kit_scene::hit::Scratch::default();
+    let expected = reachable(&frame, &context);
+    let reused = kit_probe::agent::checks::reachable_with(
+        &frame,
+        &context,
+        listing.resting_overlaps(&frame),
+        listing.resting_free_rects(&frame),
+        &mut scratch,
+    );
+    assert_eq!(reused, expected);
+
+    // Repeating on the same frame hits the listing cache and still preserves resting overlaps.
+    page.client().focus_targets_into(&mut targets, &mut listing);
+    assert!(listing.cache_hit());
+    assert!(listing.resting_overlaps(&frame).is_some());
+    let reused_cached = kit_probe::agent::checks::reachable_with(
+        &frame,
+        &context,
+        listing.resting_overlaps(&frame),
+        listing.resting_free_rects(&frame),
+        &mut scratch,
+    );
+    assert_eq!(reused_cached, expected);
+
+    // When target_points is large enough to produce Reachable faults, the shared path reports the
+    // exact same faults and ordering as standalone reachable.
+    context.checks.target_points = 500.0;
+    let expected_faults = reachable(&frame, &context);
+    assert!(
+        !expected_faults.is_empty(),
+        "oversized target triggers fault"
+    );
+    let reused_faults = kit_probe::agent::checks::reachable_with(
+        &frame,
+        &context,
+        listing.resting_overlaps(&frame),
+        listing.resting_free_rects(&frame),
+        &mut scratch,
+    );
+    assert_eq!(reused_faults, expected_faults);
+}

@@ -126,7 +126,7 @@ impl Grid {
     /// testing individual cells.
     pub(super) fn clear_whole(&self, frame: &Frame, index: u32, area: Rect) -> bool {
         let element = &frame.resolved[index as usize];
-        if !self.alone || !catches_anywhere(element) || area.width <= 0.0 || area.height <= 0.0 {
+        if !self.alone || !catches_anywhere(element) {
             return false;
         }
         if self
@@ -136,6 +136,16 @@ impl Grid {
         {
             return false;
         }
+        Self::clear_corners(frame, index, area)
+    }
+
+    /// Whether the four inset corners of `area` lie inside `index` and its clip. Combined with
+    /// an unblocked `PickTable`, this proves the entire `area` is free.
+    pub(super) fn clear_corners(frame: &Frame, index: u32, area: Rect) -> bool {
+        if area.width <= 0.0 || area.height <= 0.0 {
+            return false;
+        }
+        let element = &frame.resolved[index as usize];
         let inset = 0.01_f32.min(area.width / 4.0).min(area.height / 4.0);
         let (left, right) = (area.x + inset, area.x + area.width - inset);
         let (top, bottom) = (area.y + inset, area.y + area.height - inset);
@@ -288,12 +298,20 @@ impl Grid {
         ];
         // The quadrilateral and the clip are convex, so they hold the square when they hold
         // its corners.
-        corners.iter().all(|&corner| within(element, corner))
-            && self.candidates.iter().all(|&other| {
+        if !corners.iter().all(|&corner| within(element, corner)) {
+            return false;
+        }
+        if self.pick_table.can_fast_path() {
+            return self.pick_table.indices().all(|other| {
                 other == index
-                    || is_within(frame, other, index)
                     || intersection(square, bounds(&frame.resolved[other as usize])).is_none()
-            })
+            });
+        }
+        self.candidates.iter().all(|&other| {
+            other == index
+                || is_within(frame, other, index)
+                || intersection(square, bounds(&frame.resolved[other as usize])).is_none()
+        })
     }
 
     /// The largest rectangle of free cells at least `min` large, by area, or with `first` the
@@ -413,6 +431,17 @@ impl Grid {
         free: &mut Vec<bool>,
     ) -> u64 {
         self.prepare_pick(frame, index);
+        self.free_cells_prepared(frame, index, whole, free)
+    }
+
+    /// [`Self::free_cells`] when `prepare_pick` has already been called for this grid.
+    pub(super) fn free_cells_prepared(
+        &self,
+        frame: &Frame,
+        index: u32,
+        whole: bool,
+        free: &mut Vec<bool>,
+    ) -> u64 {
         let mut probes = 0;
         free.clear();
         free.reserve((self.xs.len() - 1) * (self.ys.len() - 1));

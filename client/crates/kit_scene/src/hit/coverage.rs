@@ -34,38 +34,58 @@ pub(crate) fn covered_at_least(
     scratch
         .grid
         .build_cells_from_pick_table(frame, index, area, Shear::NONE);
-    let grid = &scratch.grid;
-    let cells = || {
-        grid.ys.windows(2).flat_map(|ys| {
-            grid.xs.windows(2).filter_map(move |xs| {
-                let point = Vec2::new(f32::midpoint(xs[0], xs[1]), f32::midpoint(ys[0], ys[1]));
-                within(element, point).then_some((point, (xs[1] - xs[0]) * (ys[1] - ys[0])))
-            })
-        })
-    };
-    let inside: f32 = cells().map(|(_, area)| area).sum();
+    scratch.cells.clear();
+    let mut inside = 0.0_f32;
+    for ys in scratch.grid.ys.windows(2) {
+        let dy = ys[1] - ys[0];
+        let cy = f32::midpoint(ys[0], ys[1]);
+        for xs in scratch.grid.xs.windows(2) {
+            let point = Vec2::new(f32::midpoint(xs[0], xs[1]), cy);
+            if within(element, point) {
+                let cell_area = (xs[1] - xs[0]) * dy;
+                inside += cell_area;
+                scratch.cells.push((point, cell_area));
+            }
+        }
+    }
     if inside <= 0.0 {
         return 0.0 >= threshold;
     }
-    let mut open = 0.0;
-    if grid.pick_table.can_fast_path() {
+    let blocked_limit = (threshold + 1e-6) * inside;
+    let mut open = 0.0_f32;
+    let mut blocked = 0.0_f32;
+    if scratch.grid.pick_table.can_fast_path() {
         let mut last_blocker = None;
-        for (point, area) in cells() {
-            if grid.pick_table.target_reached_at(point, &mut last_blocker) {
+        for &(point, area) in &scratch.cells {
+            if scratch
+                .grid
+                .pick_table
+                .target_reached_at(point, &mut last_blocker)
+            {
                 open += area;
                 if 1.0 - open / inside < threshold {
                     return false;
+                }
+            } else {
+                blocked += area;
+                if blocked >= blocked_limit {
+                    return true;
                 }
             }
         }
         return true;
     }
-    for (point, area) in cells() {
-        let picked = grid.pick_table.pick(point);
+    for &(point, area) in &scratch.cells {
+        let picked = scratch.grid.pick_table.pick(point);
         if picked.is_some_and(|at| is_within(frame, redirect(frame, point, at), index)) {
             open += area;
             if 1.0 - open / inside < threshold {
                 return false;
+            }
+        } else {
+            blocked += area;
+            if blocked >= blocked_limit {
+                return true;
             }
         }
     }

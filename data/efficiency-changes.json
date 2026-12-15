@@ -2290,5 +2290,10 @@
     "label": "`vellum_cli positions build` now saves each finished game (including games with zero kept positions) atomically in a sibling `<out>.resume` checkpoint directory outside the final position set and supports an explicit `--resume` flag validated against build inputs, deck, settings, binary digest and format, so an interrupted multi-hour ladder position build continues from completed games instead of discarding hours of search work (such as an eight-hour run that hit its limit after 212 of 250 games).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "In `client-interface` checks, skipping the redundant second `Client::frame` settle pass in `Page::frame` when the frame is already clean with no `Wake::Now`, sharing `Listing`'s resting `Overlaps`, largest upright free rectangles, `Scratch` buffers, and `PickingSnapshot` cache with `reachable`, specializing `PickTable` before grid cell cuts in `has_free_rect` and `uncovered_point`, and using a single-pass `within` loop with symmetric early exit in `covered_at_least` cut CPU on a 156-test fixed mixed sample (48,000 frames across desktop and phone windows, variants, lifted cards, overlapping controls, and known faults) from 31.02 to 27.87 CPU-seconds (-10.1%) with identical frames, judged counts, and fault output.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

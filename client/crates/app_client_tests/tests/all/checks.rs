@@ -481,3 +481,25 @@ fn a_flight_back_to_where_it_started_rests_in_place() {
         crate::test_data::data().audit
     ));
 }
+
+#[test]
+fn shared_frame_check_reuse_matches_standalone_checks() {
+    let mut page = page();
+    let context = page.context();
+    let mut standalone_faults = Vec::new();
+    let mut observed = 0;
+    let checked = page.check_observing(Mode::EveryTick, |frame| {
+        observed += 1;
+        standalone_faults.extend(game_probe::agent::check(frame, &context));
+    });
+    assert!(observed > 0);
+    assert!(standalone_faults.is_empty(), "{standalone_faults:#?}");
+    assert!(checked.faults.is_empty(), "{:#?}", checked.faults);
+
+    // Consecutive `Page::frame` calls at a settled timestamp keep the exact same resolved tree.
+    let mut settled = self::page();
+    settled.still();
+    let first = settled.frame().resolved.clone();
+    let second = settled.frame().resolved.clone();
+    assert_eq!(first, second);
+}

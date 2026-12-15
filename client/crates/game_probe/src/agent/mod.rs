@@ -22,7 +22,27 @@ use vellum_protocol::protocol::Side;
 /// Runs the generic frame checks and the checks that need a game frame.
 #[must_use]
 pub fn check(frame: &Frame, context: &Context) -> Vec<Fault> {
-    let mut faults = checks::check(frame, context);
+    let mut scratch = kit_scene::hit::Scratch::default();
+    check_with(
+        frame,
+        context,
+        &mut checks::ReachableReuse {
+            skip_reachable: false,
+            overlaps: None,
+            free_rects: &[],
+            scratch: &mut scratch,
+        },
+    )
+}
+
+/// [`check`], reusing prebuilt resting geometry and cache state for `reachable`.
+#[must_use]
+pub fn check_with(
+    frame: &Frame,
+    context: &Context,
+    reuse: &mut checks::ReachableReuse<'_>,
+) -> Vec<Fault> {
+    let mut faults = checks::check_with(frame, context, reuse);
     faults.extend(blank_cards(frame, context));
     faults.extend(cards::opening_cards_on_screen(frame, context));
     faults.extend(row_overlaps(frame, context));
