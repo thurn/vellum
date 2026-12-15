@@ -5,7 +5,7 @@
 use vellum_engine::state::Zone;
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{P0, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, stack};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::names;
 
@@ -23,7 +23,7 @@ pub const SCENARIOS: &[Scenario] = &[
         "Demonic Tutor, Giant Growth and Lightning Bolt cross expend 4 on Junkblade Bruiser",
     )
     .interaction(&[TUTOR, GROWTH, BOLT])
-    .at(2, P0, TurnStep::PrecombatMain)
+    .at(2, P0, TurnStep::PostcombatMain)
     .battlefield(
         P0,
         &[
@@ -58,6 +58,8 @@ pub const SCENARIOS: &[Scenario] = &[
         stack(1),
         Resolve,
         ME.pt(BRUISER, 9, 9),
+        advance_to(3, TurnStep::Upkeep),
+        ME.pt(BRUISER, 4, 5),
     ]),
     Scenario::new("Casting Junkblade Bruiser for 5 mana crosses 4 before it enters")
         .interaction(&[BOLT])

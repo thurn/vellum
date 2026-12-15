@@ -36,6 +36,21 @@ pub mod scenarios {
                 Resolve,
                 THEM.life(16),
             ]),
+        // With life gain prohibited, an incorrect loss by the caster cannot be offset.
+        Scenario::new("Basilica Screecher drains only the opponent when nobody can gain life")
+            .interaction(&[Card::LightningBolt, Card::RampagingFerocidon])
+            .battlefield(P0, &[SCREECHER, Card::Mountain, Card::Swamp])
+            .battlefield(P1, &[Card::RampagingFerocidon])
+            .hand(P0, &[Card::LightningBolt])
+            .actions(&[
+                ME.casts(Card::LightningBolt),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.yes(),
+                Resolve,
+                THEM.life(16),
+                ME.life(20),
+            ]),
         // Two Screechers each trigger extort, and each trigger is paid separately.
         Scenario::new("Two Basilica Screechers trigger extort separately")
             .interaction(&[Card::LightningBolt])

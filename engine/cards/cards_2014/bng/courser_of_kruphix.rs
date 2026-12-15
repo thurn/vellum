@@ -50,6 +50,17 @@ pub mod scenarios {
                 ME.library_top(&[Card::Forest, Card::Island]),
                 ME.deciding(DecisionKind::Priority, 1),
             ]),
+        // Only passing and playing the Plains in hand are legal.
+        Scenario::new("An opposing Courser of Kruphix gives no access to the top land")
+            .battlefield(P1, &[COURSER])
+            .hand(P0, &[Card::Plains])
+            .library(P0, &[Card::Forest])
+            .actions(&[
+                ME.deciding(DecisionKind::Priority, 2),
+                ME.plays(Card::Plains),
+                ME.library_top(&[Card::Forest]),
+                THEM.life(20),
+            ]),
         Scenario::new("Drawing two cards under Courser of Kruphix reveals each drawn card")
             .interaction(&[Card::NightsWhisper])
             .battlefield(P0, &[COURSER, Card::Swamp, Card::Swamp])
