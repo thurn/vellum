@@ -6,6 +6,6 @@ cards = [
     "Diminish",
 ]
 
-# `vellum_session`'s fuzz decks (`tests/fuzz.rs`) play this family's cards, so `vellum_search` has no
+# `vellum_session_tests`'s fuzz decks (`tests/fuzz.rs`) play this family's cards, so `vellum_search` has no
 # fuzz test of it alone.
 fuzz-alone = false

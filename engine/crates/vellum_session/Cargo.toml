@@ -5,8 +5,10 @@ description = "Game sessions: a game on its own thread, the PlayerView protocol 
 edition.workspace = true
 license.workspace = true
 publish = false
-# The integration tests are one binary, tests/main.rs, which says why.
-autotests = false
+
+[lib]
+# `vellum_session_tests` builds `src/lib.rs` as its unit test target at opt-level 0.
+test = false
 
 [lints]
 workspace = true
@@ -48,23 +50,12 @@ uuid = { version = "1", features = ["v4"] }
 zip = { version = "8.6", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [dev-dependencies]
-# Enables the embedded card store for tests; the library itself leaves the feature off so
-# desktop library builds can load `card-store.tsv` from their version folder.
-vellum_card_store = { path = "../vellum_card_store" }
-# Opens repository files and records each read, so Ignite reruns the tests when one changes.
+# Clippy's --all-targets still checks the library's unit tests, which read the wording files.
 vellum_test_files = { path = "../vellum_test_files" }
 # Every shared dependency with the whole workspace's features, so that a build of this
 # package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
 vellum_workspace_hack = { path = "../vellum_workspace_hack" }
-# The tests play cards' scenarios.
-vellum_cards = { path = "../vellum_cards", features = ["scenarios"] }
-vellum_scenario = { path = "../vellum_scenario" }
-proptest = { version = "1.11.0", default-features = false, features = ["std", "handle-panics"] }
-
-# With the features the client's build turns on, so that a build of this package's tests
-# alone builds what the shared build does (tools/tests/test_shared_units.py).
+# Keep package-only builds on the workspace's feature set (tools/tests/test_workspace_hack.py).
+vellum_card_store = { path = "../vellum_card_store" }
 vellum_protocol = { path = "../vellum_protocol", features = ["testing"] }
 vellum_words = { path = "../vellum_words", features = ["pseudo"] }
-[[test]]
-name = "session"
-path = "tests/main.rs"

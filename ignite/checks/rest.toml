@@ -123,7 +123,7 @@ next = "uv run --quiet --project tools python -m vellum_tools.ignite.rest next f
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rest run fuzz {checks}"
 inputs = [
   "crate:vellum_search",
-  "crate:vellum_session",
+  "crate:vellum_session_tests",
   "Cargo.toml",
   "data/card-store.tsv",
   "data/catalogs.json",
@@ -426,12 +426,12 @@ inputs = [
 # The integration test binaries the fuzz runner selects, optimized with debug assertions and
 # overflow checks on. The `rust` and `allocations` families build their own test binaries.
 [product.fuzz-tests]
-build = "cargo test --release --config profile.release.debug-assertions=true --config profile.release.overflow-checks=true --locked --no-run -p vellum_search -p vellum_session --test all --test session"
+build = "cargo test --release --config profile.release.debug-assertions=true --config profile.release.overflow-checks=true --locked --no-run -p vellum_search -p vellum_session_tests --test all --test session"
 dir = "engine"
 inputs = [
   "engine/.cargo/config.toml",
   "crate:vellum_search",
-  "crate:vellum_session",
+  "crate:vellum_session_tests",
   "Cargo.toml",
   "data/card-store.tsv",
   "data/catalogs.json",

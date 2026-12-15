@@ -50,11 +50,12 @@ fn a_cast_and_its_resolution_are_timed_step_for_step() {
 /// is played.
 #[test]
 fn a_game_resumed_from_a_save_sends_timed_scripts() {
-    let mut saves: Vec<_> = vellum_test_files::read_dir("engine/crates/vellum_session/tests/saves")
-        .unwrap()
-        .map(|e| e.unwrap().path())
-        .filter(|p| p.to_string_lossy().ends_with(".json.gz"))
-        .collect();
+    let mut saves: Vec<_> =
+        vellum_test_files::read_dir("engine/crates/vellum_session_tests/tests/saves")
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.to_string_lossy().ends_with(".json.gz"))
+            .collect();
     saves.sort();
     for save in &saves {
         let (file, _) = corpus::load(&CARDS, save).unwrap();

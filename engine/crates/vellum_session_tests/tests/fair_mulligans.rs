@@ -100,7 +100,7 @@ fn measure(title: &str, seats: [&str; 2], mut start: StartGame, seeds: u64) {
 /// decision, up to the first turn.
 ///
 /// Run the full measurement with
-/// `ignite run -- env FAIR_MULLIGAN_SEEDS=500 cargo test --release -p vellum_session --test session fair_mulligans -- --ignored --nocapture` (500 is the default; the
+/// `ignite run -- env FAIR_MULLIGAN_SEEDS=500 cargo test --release -p vellum_session_tests --test session fair_mulligans -- --ignored --nocapture` (500 is the default; the
 /// whole run takes several minutes of machine time, so use a small count such as 10 to check
 /// the test itself). The start seeds are `0x12345678 + k * 7919`, the fairness is 20 deals
 /// of 200 playouts with no time limit, and the decks are Eldrazi Aggro against Jeskai Control

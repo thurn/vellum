@@ -85,6 +85,7 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
         "vellum_rules",
         "vellum_search",
         "vellum_search_frozen",
+        "vellum_session",
     ):
         assert packages.get(name, {}).get("opt-level", profile["opt-level"]) == 1, name
     for name in (
@@ -93,6 +94,7 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
         "vellum_cli_main",
         "vellum_rules_tests",
         "vellum_scenario",
+        "vellum_session_tests",
         "vellum_workspace_hack",
     ):
         assert packages[name]["opt-level"] == 0, name

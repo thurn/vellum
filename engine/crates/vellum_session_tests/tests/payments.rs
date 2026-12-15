@@ -797,7 +797,8 @@ fn smart_stops_pay_by_tapping_rather_than_sacrificing() {
 /// replay plays the payment the record holds instead of answering it for the player.
 #[test]
 fn the_reported_dandan_is_paid_without_asking() {
-    let relative = "engine/crates/vellum_session/tests/replays/temple_pays_without_sacrifice.json";
+    let relative =
+        "engine/crates/vellum_session_tests/tests/replays/temple_pays_without_sacrifice.json";
     let _ = vellum_test_files::read_to_string(relative).expect("the replay fixture");
     let path = vellum_test_files::root()
         .expect("a checkout")

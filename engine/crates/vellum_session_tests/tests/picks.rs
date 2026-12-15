@@ -574,7 +574,8 @@ fn a_graveyard_pick_uses_a_tray_while_a_battlefield_pick_stays_on_the_table() {
 /// Decline button, with no "Take Action" yes/no prompt before or after it.
 #[test]
 fn triggered_may_target_opens_target_choice_with_decline() {
-    let relative = "engine/crates/vellum_session/tests/replays/mystic_sanctuary_may_target.json";
+    let relative =
+        "engine/crates/vellum_session_tests/tests/replays/mystic_sanctuary_may_target.json";
     let _ = vellum_test_files::read_to_string(relative).expect("the replay fixture");
     let path = vellum_test_files::root()
         .expect("a checkout")

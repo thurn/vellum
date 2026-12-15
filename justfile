@@ -267,7 +267,7 @@ fuzz games="10000":
     }; \
     cd engine && export VELLUM_FUZZ_GAMES="$1" CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS=true && \
     run_with_progress cargo test --release -p vellum_search --test all -- games:: shrink:: families:: --nocapture --include-ignored && \
-    run_with_progress cargo test --release -p vellum_session --test session fuzz:: -- --nocapture --include-ignored
+    run_with_progress cargo test --release -p vellum_session_tests --test session fuzz:: -- --nocapture --include-ignored
 
 # Every decision sequence from the scenarios' end positions, deeper than the fast check: one card's or all (--depth N, --nodes N per scenario), or from positions of keystone pool games (--pool [FIRST+GAMES], 16 games from seed 0 by default)
 [group('test')]
@@ -286,7 +286,7 @@ exhaust *args:
 [group('test')]
 [no-cd]
 freeze-saves *args:
-    cargo run --quiet --release --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- freeze-saves {{ quote(justfile_directory() / "engine" / "crates" / "vellum_session" / "tests" / "saves") }} "$@"
+    cargo run --quiet --release --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- freeze-saves {{ quote(justfile_directory() / "engine" / "crates" / "vellum_session_tests" / "tests" / "saves") }} "$@"
 
 # Freeze a whole data folder from this build: settings, decks, games, and ledger (client/crates/vellum_client/tests/folders)
 [group('test')]

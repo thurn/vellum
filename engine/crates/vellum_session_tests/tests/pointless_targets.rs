@@ -153,7 +153,8 @@ fn snare_squad_asks_its_target_with_white_mana() {
 fn the_reported_obligator_asks_no_target() {
     use vellum_session::protocol::{Side, StackItem};
 
-    let relative = "engine/crates/vellum_session/tests/replays/obligator_unpayable_trigger.json";
+    let relative =
+        "engine/crates/vellum_session_tests/tests/replays/obligator_unpayable_trigger.json";
     let _ = vellum_test_files::read_to_string(relative).expect("the replay fixture");
     let path = vellum_test_files::root()
         .expect("a checkout")

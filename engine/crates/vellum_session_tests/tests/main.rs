@@ -8,7 +8,7 @@ mod common;
 /// The folder of the frozen saves, opened through the helper so that the saves are inputs of
 /// the tests that replay them.
 pub(crate) fn saves_dir() -> std::path::PathBuf {
-    let relative = "engine/crates/vellum_session/tests/saves";
+    let relative = "engine/crates/vellum_session_tests/tests/saves";
     vellum_test_files::read_dir(relative).expect("the saves folder");
     vellum_test_files::root()
         .expect("a checkout")
@@ -112,7 +112,7 @@ mod zone_picks;
 fn every_test_file_is_a_module_here() {
     let declared = include_str!("main.rs");
     let mut missing = Vec::new();
-    for entry in vellum_test_files::read_dir("engine/crates/vellum_session/tests")
+    for entry in vellum_test_files::read_dir("engine/crates/vellum_session_tests/tests")
         .expect("the tests directory")
     {
         let path = entry.expect("a directory entry").path();

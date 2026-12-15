@@ -2270,5 +2270,10 @@
     "label": "Compiling `vellum_scenario` at opt-level 0 in both the `dev` and `test` profiles (while `vellum_rules` and `vellum_engine` stay at opt-level 1) cut a cold rebuild of the `vellum_scenario` library on arm64 macOS from 9.49 to 2.35 CPU-seconds with incremental compilation off (75% less) and from 9.38 to 3.34 CPU-seconds with a fresh incremental cache (64% less). `vellum_cli specs-check --digests` stayed nearly unchanged (158.63 to 160.41 CPU-seconds), `vellum_scenario` unit tests ran in 0.187 s against 0.220 s, and the binary-cached `vellum_scenario dump --generated 100` rose from 52.11 to 61.89 CPU-seconds.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Compiling both session test binaries at opt-level 0 on arm64 macOS cut a rebuild with warm dependencies and no session incremental cache from 131.99 to 28.56 CPU-seconds, while an incremental rebuild after touching both test suites fell from 6.03 to 5.64 and running the 606 tests rose from 56.56 to 60.19 CPU-seconds.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

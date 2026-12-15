@@ -66,6 +66,12 @@ def test_the_manifest_declares_the_families_and_products() -> None:
         assert family["kind"] == "exploration"
         assert f"rest next {name}" in str(family["next"])
     fuzz_build = str(declared["product"]["fuzz-tests"]["build"]).split()
+    built_packages = {
+        name for flag, name in zip(fuzz_build, fuzz_build[1:]) if flag == "-p"
+    }
+    assert built_packages == {
+        args[args.index("-p") + 1] for args, _ in adapter.FUZZ_TARGETS.values()
+    }
     built_tests = {
         name for flag, name in zip(fuzz_build, fuzz_build[1:]) if flag == "--test"
     }

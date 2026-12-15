@@ -25,7 +25,7 @@ The families:
   `count-lower` tickets through `ignite ticket`. It also closes untouched tickets when the
   count clears them. Ticket operations never change the check's outcome.
 - `fuzz`: batches of random games, `fuzz:<target>/<first seed>+<games>`, played by the tests of
-  `vellum_search` and `vellum_session` that `just fuzz` runs.
+  `vellum_search` and `vellum_session_tests` that `just fuzz` runs.
 - `exhaust`: `exhaust:<card>/depth<d>-nodes<n>`, every decision sequence from the end positions of
   one card's scenarios (`vellum_cards`' `exhaust` test), and `exhaust:pool/<first seed>+<games>`,
   the same search from positions of random games between decks of every keystone family
@@ -89,7 +89,7 @@ FUZZ_TARGETS: dict[str, tuple[list[str], int]] = {
     "games": (["-p", "vellum_search", "--test", "all", "games::"], 200),
     "families": (["-p", "vellum_search", "--test", "all", "families::"], 24),
     "shrink": (["-p", "vellum_search", "--test", "all", "shrink::"], 100),
-    "session": (["-p", "vellum_session", "--test", "session", "fuzz::"], 64),
+    "session": (["-p", "vellum_session_tests", "--test", "session", "fuzz::"], 64),
 }
 # Seeds reserved per batch. A multiple of 4, since the engine fuzzer plays every fourth game in
 # the large layout and a batch must start on the same phase as any other.

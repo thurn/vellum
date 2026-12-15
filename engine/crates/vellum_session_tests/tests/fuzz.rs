@@ -375,7 +375,7 @@ fn report(game: &Fuzz, why: &str) -> String {
         .name()
         .unwrap_or("fuzz::session_games_keep_the_script_checks");
     format!(
-        "seed {} (human P{}, {stops} stops), choices {:?}: {why}\nrepeat generator: VELLUM_FUZZ_FIRST_SEED={generator} VELLUM_FUZZ_GAMES={cases} cargo test -p vellum_session --test session {test} -- --exact --include-ignored",
+        "seed {} (human P{}, {stops} stops), choices {:?}: {why}\nrepeat generator: VELLUM_FUZZ_FIRST_SEED={generator} VELLUM_FUZZ_GAMES={cases} cargo test -p vellum_session_tests --test session {test} -- --exact --include-ignored",
         game.seed,
         game.human().get(),
         game.choices

@@ -21,7 +21,7 @@ use vellum_session::script::{Act, Script, Step, Subject, Table, failure, replay}
 use vellum_session::{CandidateIndex, Game, SessionId, StartGame, Status, StopsSetting};
 
 /// Prints every script of a scenario chosen at runtime:
-/// `SCRIPT_DUMP="card|scenario" cargo test -p vellum_session --test session script_build::dump --
+/// `SCRIPT_DUMP="card|scenario" cargo test -p vellum_session_tests --test session script_build::dump --
 /// --ignored --nocapture`.
 #[test]
 #[ignore = "prints the scripts of the scenario SCRIPT_DUMP names"]

@@ -448,6 +448,11 @@ codegen-units = 16
 debug = "line-tables-only"
 [profile.test.package.vellum_session]
 debug = "line-tables-only"
+# Both session test binaries skip optimization. The integration tests and the CLI
+# share the session library at the profile's default opt-level 1.
+[profile.test.package.vellum_session_tests]
+opt-level = 0
+debug = "line-tables-only"
 [profile.test.package.vellum_shell]
 debug = "line-tables-only"
 [profile.test.package.vellum_test_files]

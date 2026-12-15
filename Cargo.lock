@@ -6384,6 +6384,31 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "getrandom 0.4.3",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "uuid",
+ "vellum_card",
+ "vellum_card_names",
+ "vellum_card_records",
+ "vellum_card_store",
+ "vellum_console",
+ "vellum_engine",
+ "vellum_messages",
+ "vellum_protocol",
+ "vellum_search",
+ "vellum_test_files",
+ "vellum_threads",
+ "vellum_words",
+ "vellum_workspace_hack",
+ "zip",
+]
+
+[[package]]
+name = "vellum_session_tests"
+version = "0.1.0"
+dependencies = [
+ "flate2",
  "proptest",
  "serde",
  "serde_json",
@@ -6400,6 +6425,7 @@ dependencies = [
  "vellum_protocol",
  "vellum_scenario",
  "vellum_search",
+ "vellum_session",
  "vellum_test_files",
  "vellum_threads",
  "vellum_words",

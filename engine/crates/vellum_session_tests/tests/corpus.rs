@@ -21,7 +21,7 @@ fn dir() -> PathBuf {
 /// The names of the saves in the corpus.
 fn saves() -> Vec<String> {
     let mut names: Vec<String> =
-        vellum_test_files::read_dir("engine/crates/vellum_session/tests/saves")
+        vellum_test_files::read_dir("engine/crates/vellum_session_tests/tests/saves")
             .unwrap()
             .map(|e| e.unwrap().file_name().into_string().unwrap())
             .filter(|name| name != ENDINGS)

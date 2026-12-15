@@ -1,7 +1,7 @@
 //! Props: a prompt shape no card asks yet, stood on a board so that the UI has it to draw
 //!. The session holds the state of an entry chosen from a catalog and of an amount
 //! divided among recipients, and tests both from a decision built by hand
-//! (`vellum_session`'s `tests/divisions.rs`); a prop builds the same decision in a board's
+//! (`vellum_session_tests`'s `tests/divisions.rs`); a prop builds the same decision in a board's
 //! opening position and records it as the seat's first view would ask it: the prompt as
 //! [`Held`] opens it, and each click with the state it leaves. No game takes the answer. The
 //! click that answers is followed by the view the board really stopped at, which asks what the

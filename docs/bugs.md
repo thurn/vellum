@@ -172,7 +172,7 @@ fixed in the same session. Newest first.
   step does not replay), and `resume_latest` treats a saved game the human has
   left as finished. Prevention: the test
   `a_game_of_four_the_human_left_is_saved_and_never_resumed` in
-  `vellum_session/tests/resume_folder.rs` leaves a four-player game by
+  `vellum_session_tests/tests/resume_folder.rs` leaves a four-player game by
   concession and by drawing from an empty library through `Sessions`, reads the
   save and resumes from it. No check stops this class: each way a game can stop
   for the human needs its own save and resume test, and the app smokes never
@@ -946,9 +946,9 @@ fixed in the same session. Newest first.
   array in `mana/` counts extras (`Sources::extras`), which stay at 16 in every
   layout. Commit `b738a0ac25` exposed it by dealing 61-card decks in `Large`.
   The guard is `every_deck_on_the_start_screen_gets_a_fair_deal` in
-  `vellum_session/tests/fair.rs`, which runs the fair deal's playouts for every
-  deck the start screen offers. No type yet separates a per-class table from a
-  per-extra one.
+  `vellum_session_tests/tests/fair.rs`, which runs the fair deal's playouts for
+  every deck the start screen offers. No type yet separates a per-class table
+  from a per-extra one.
 
 - **A devour creature entered without asking what to sacrifice.** In a game
   whose only card that asks as it enters was the devour creature, casting it put
@@ -1021,8 +1021,8 @@ fixed in the same session. Newest first.
   in `vellum_session` now deals in `Large` when `Small` does not fit and returns
   the state in its layout (`Dealt`). The guard is
   `every_deck_on_the_start_screen_deals_and_reaches_a_view` in
-  `vellum_session/tests/sessions.rs`, which deals each deck the start screen
-  offers.
+  `vellum_session_tests/tests/sessions.rs`, which deals each deck the start
+  screen offers.
 
 - **A stack of more than 255 lands under Mana Reflection stalled the game.**
   `real_big_mana_production_multicolor_payment_and_x_one_million_endless_one` in
@@ -1826,7 +1826,7 @@ fixed in the same session. Newest first.
   payment plans. A regression in `vellum_rules_tests/tests/all/payment.rs`
   checks overflow from multiplication and from a triggered addition, then pays
   the cost after widening. The session regression in
-  `vellum_session/tests/promotion.rs` activates Cabal Coffers at priority,
+  `vellum_session_tests/tests/promotion.rs` activates Cabal Coffers at priority,
   checks that promotion preserves all 256 black mana and reports the activation
   once, then casts a spell from that pool.
   [Fix](https://github.com/thurn/vellum/commit/bdf0961d75f377ccf0546453665294a64d577fee).
@@ -1903,7 +1903,7 @@ fixed in the same session. Newest first.
   so the second plan forced the prompt. Fixed: the session pays with the first
   plan that keeps every permanent and the player's life, and asks only when
   every such plan costs life and another sacrifices a permanent. Guard:
-  `vellum_session`'s `tests/payments.rs` replays the report's game to just
+  `vellum_session_tests`'s `tests/payments.rs` replays the report's game to just
   before the cast and casts Dandân, and a scenario checks that exact stops still
   offer both plans.
 
@@ -2204,9 +2204,9 @@ fixed in the same session. Newest first.
   recorded pick, took the first candidate by slot with the recorded owner and
   card, though the candidate it had just drawn from the same randomness matched
   too. Fixed: a replay keeps the drawn candidate where it matches the record.
-  Guard: `vellum_session/tests/shared_deck.rs` replays whole shared-deck games
-  and compares their last views; nothing stops another replay path from binding
-  a record to a different but equal object.
+  Guard: `vellum_session_tests/tests/shared_deck.rs` replays whole shared-deck
+  games and compares their last views; nothing stops another replay path from
+  binding a record to a different but equal object.
 
 - **The mana solver split the extra mana of several multi-mana sources without
   looking at their colors.** With Svyelunite Temple and Mana Crypt untapped, the
@@ -2253,10 +2253,10 @@ fixed in the same session. Newest first.
   scenario "A Forked Time Stop exiles an ability on the stack" in
   `engine/cards/cards_2004/chk/time_stop.rs`, whose spec moment fails
   `vellum_cli script-check` from both seats without the fix, and
-  `the_game_that_forked_a_time_stop_replays` in `vellum_session/tests/fuzz.rs`.
-  No type orders the events of one resolution, so an effect that removes the
-  resolving object before other things it causes still relies on the script
-  check to catch it.
+  `the_game_that_forked_a_time_stop_replays` in
+  `vellum_session_tests/tests/fuzz.rs`. No type orders the events of one
+  resolution, so an effect that removes the resolving object before other things
+  it causes still relies on the script check to catch it.
 
 - **Readers took one face's characteristics where the rules give an object
   another face or both.** The commonest class in this file: Tarmogoyf counted
@@ -2358,8 +2358,8 @@ fixed in the same session. Newest first.
   Relentless Assault to reveal". No save had hit it, because session games had
   no sideboards until the same change. The lookup now searches the owner's
   sideboard after their main deck. Guard: the Burning Wish and Lurrus of the
-  Dream-Den games in `vellum_session/tests/card_shapes.rs` cut a save after the
-  card is brought in and replay it under each perturbation.
+  Dream-Den games in `vellum_session_tests/tests/card_shapes.rs` cut a save
+  after the card is brought in and replay it under each perturbation.
 
 - **Lurrus's graveyard permission worked on the opponent's turn.** "During each
   of your turns, you may cast one permanent spell with mana value 2 or less from
@@ -3394,8 +3394,8 @@ fixed in the same session. Newest first.
   effect keeps its source's card, not its slot (CR 113.7a); order by battlefield
   order, never by slot; a candidate signature and a save's description must
   cover everything that can make two choices lead to different games (owner, who
-  knows it); the ignored sweep in `vellum_session/tests/chance.rs` replays 68
-  games under another seed.
+  knows it); the ignored sweep in `vellum_session_tests/tests/chance.rs` replays
+  68 games under another seed.
 
 - Choices the engine and session make for a player depended on slot numbers,
   which the deck deal and every shuffle choose at random: mana sources of one
@@ -3742,10 +3742,10 @@ fixed in the same session. Newest first.
   Fixed: `observation.rs` reads what the way a card was cast face down shows of
   it (`FaceDownEvidence`): a card that remembers it turns face up as it is used
   is dealt from the creature cards, and a morph from the cards with morph.
-  Prevention: `vellum_session/tests/face_down.rs` deals the opponent's view of a
-  Mask-cast creature on the stack and on the battlefield and holds every deal to
-  a creature card. No type ties a face-down cast to its evidence, so a new way
-  of casting face down must add its own case.
+  Prevention: `vellum_session_tests/tests/face_down.rs` deals the opponent's
+  view of a Mask-cast creature on the stack and on the battlefield and holds
+  every deal to a creature card. No type ties a face-down cast to its evidence,
+  so a new way of casting face down must add its own case.
 
 - **The greedy agent activated Illusionary Mask for X = 0 until the turn ran
   out.** With its lands tapped, the rollout policy scored the Mask's activation
