@@ -56,6 +56,29 @@ impl Ctx {
         Some((list(&parts, "and"), 1 + rest.len()))
     }
 
+    /// Joins "put a counter on this creature and draw a card" as a complete instruction.
+    /// In a longer sequence, the draw may begin its own sentence, as in "Draw a card, then
+    /// discard a card."
+    pub(super) fn self_counter_and_draw(&mut self, effects: &[Effect]) -> Option<String> {
+        let [
+            counter @ Effect::AddCounters {
+                objects: Objects::This,
+                count: Amount::Fixed(1),
+                ..
+            },
+            draw @ Effect::Draw {
+                player: Players::You,
+                count: Amount::Fixed(1),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let counter = self.effect(counter).join(" ");
+        let draw = self.effect(draw).join(" ");
+        Some(format!("{counter} and {draw}"))
+    }
+
     /// Joins a control change, untap and haste grant for one target creature.
     pub(super) fn control_and_haste(&mut self, effects: &[Effect]) -> Option<String> {
         let [
@@ -301,6 +324,25 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                 ..
             }
         )
+    )
+}
+
+/// Whether Oracle starts a new sentence with "Then", as with a draw for half the X counters
+/// the preceding instruction put on a permanent.
+pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool {
+    matches!(
+        (before, after),
+        (_, Effect::Amass { .. } | Effect::Shuffle { .. })
+            | (
+                Effect::AddCounters {
+                    count: Amount::X,
+                    ..
+                },
+                Effect::Draw {
+                    count: Amount::Half { of: Amount::X, .. },
+                    ..
+                }
+            )
     )
 }
 
