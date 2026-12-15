@@ -30,6 +30,7 @@ fixed in the same session. Newest first.
   check excluded the battlefield but allowed other zones alongside the stack. It
   now requires the stack alone. A test in `strive` checks battlefield,
   mixed-zone and stack-only definitions.
+
 - **A creature gained first strike when Archetype of Courage left even though
   Coordinated Assault had resolved while the creature could not gain it.** The
   layers removed first strike each time they ran, but the engine had stored the
