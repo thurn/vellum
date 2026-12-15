@@ -304,7 +304,13 @@ fn step_and_stop_files() -> Vec<String> {
             handle: handle(),
             reason: "pushing to staging".to_owned(),
         },
-        &[("", RefuseStopReply { refused: true })],
+        &[(
+            "",
+            RefuseStopReply {
+                refused: true,
+                cloud_gate: None,
+            },
+        )],
     ));
     files.extend(call(&AllowStop { handle: handle() }, &[("", Ack {})]));
     files.extend(call(

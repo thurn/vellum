@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
 use std::thread::JoinHandle;
 
-use ignite_core::protocol::host::StepUpdate;
+use ignite_core::protocol::host::{RefuseStopReply, StepUpdate};
 
 use super::Timing;
 use super::link::Link;
@@ -22,13 +22,16 @@ use crate::steps::{Activity, StopKeeper};
 pub struct HostStop(pub Arc<Link>);
 
 impl StopKeeper for HostStop {
-    fn refuse_stop(&self, reason: &str) -> bool {
+    fn refuse_stop(&self, reason: &str) -> RefuseStopReply {
         match self.0.refuse_stop(reason) {
-            Ok(reply) => reply.refused,
+            Ok(reply) => reply,
             // Nobody can ask for a stop while no daemon answers; the verb goes on.
             Err(error) => {
                 eprintln!("ignite: cannot tell the daemon that stopping is refused: {error}");
-                true
+                RefuseStopReply {
+                    refused: true,
+                    cloud_gate: None,
+                }
             }
         }
     }

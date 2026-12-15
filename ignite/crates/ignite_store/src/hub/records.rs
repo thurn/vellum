@@ -27,7 +27,8 @@ pub fn insert(conn: &mut Connection, records: &[Record]) -> Result<Vec<RecordId>
     Ok(ids)
 }
 
-fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
+/// Stores a record inside the caller's transaction, so a landing and its sample commit together.
+pub fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
     let at = record.at.to_string();
     let class = text(&record.class)?;
     let outcome = record.outcome.as_ref().map(text).transpose()?;

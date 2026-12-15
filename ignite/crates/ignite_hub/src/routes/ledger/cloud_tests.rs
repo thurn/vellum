@@ -588,3 +588,93 @@ fn a_reopened_ticket_reclaimed_by_the_same_session_excludes_old_attempts() {
     release(&mut conn, "T7", RECLAIMED_CLOUD, "2026-11-17T19:56:00Z");
     assert_eq!(cloud(&conn, 24.0), part);
 }
+
+fn complete_gate(conn: &mut Connection, (machine, session): (&str, &str), sample: &Value) -> u16 {
+    let worker = dispatch::CloudWorker {
+        ticket: "T8".parse().unwrap(),
+        machine: machine.parse().unwrap(),
+        session: session.parse().unwrap(),
+    };
+    let landed = serde_json::from_value(json!({
+        "ticket": "T8", "machine": machine, "session": session,
+        "work": {"commits": ["3a9e4c1"], "files": ["src/a.rs"], "note": "done"},
+        "cloud_gate": sample,
+    }))
+    .unwrap();
+    dispatch::land_for_cloud(
+        conn,
+        &worker,
+        landed,
+        "2026-11-17T18:40:00Z".parse().unwrap(),
+        &[],
+    )
+    .status
+}
+
+/// Two requests can both pass authorization before either closes the ticket. Only the
+/// first completion can supply a sample, even if the second one has different readings.
+#[test]
+fn the_first_completion_records_the_gate_of_the_landing_session_once() {
+    let mut conn = hub::open_in_memory().unwrap();
+    ticket(&conn, "T8", None);
+    claim(&mut conn, "T8", CLOUD, "2026-11-17T18:00:00Z");
+    records::insert(
+        &mut conn,
+        &[
+            command("T8", "build", 5.0, 20.0, 1.0),
+            verb_end("T8", "check", 10.0, 10.0, old_disk()),
+            verb_end("T8", "land", 20.0, 10.0, old_disk()),
+            command("T8", "build", 32.0, 5.0, 0.5),
+            command("T8", "land", 38.0, 4.0, 0.25),
+        ],
+    )
+    .unwrap();
+    let pack = json!({"commit": "8c1f2ab9", "behind": 3, "bytes": 4 * GB});
+    let sample = json!({
+        "started": "2026-11-17T18:30:00Z", "at": "2026-11-17T18:40:00Z",
+        "peak_memory_bytes": 9 * GB, "total_bytes": 100 * GB, "min_free_bytes": 20 * GB,
+        "packs": [pack],
+    });
+    assert_eq!(complete_gate(&mut conn, CLOUD, &sample), 200);
+    let retry = json!({"started": "2026-11-17T18:20:00Z", "at": "2026-11-17T18:40:00Z"});
+    assert_eq!(complete_gate(&mut conn, CLOUD, &retry), 200);
+    assert_eq!(complete_gate(&mut conn, LANDING_CLOUD, &retry), 409);
+    assert_eq!(records::of_ticket(&conn, "T8").unwrap().len(), 6);
+    let part = cloud(&conn, 24.0);
+    assert_eq!(
+        part["data"]["landings"],
+        json!([{
+            "ticket": "T8", "landed_at": "2026-11-17T18:40:00.000Z", "gate_s": 600.0,
+            "building_s": 300.0, "testing_s": 240.0, "queued_s": 45.0,
+            "peak_disk_bytes": 80 * GB, "peak_memory_bytes": 9 * GB, "packs": [pack],
+            "container_only": [],
+        }])
+    );
+
+    reopen(&mut conn, "T8", "2026-11-17T19:00:00Z");
+    claim(&mut conn, "T8", LANDING_CLOUD, "2026-11-17T19:01:00Z");
+    records::insert(
+        &mut conn,
+        &[as_cloud(
+            LANDING_CLOUD.1,
+            verb_end("T8", "land", 41.0, 40.0, old_disk()),
+        )],
+    )
+    .unwrap();
+    assert_eq!(cloud(&conn, 24.0), part);
+}
+
+#[test]
+fn a_gate_without_container_readings_keeps_its_duration_and_unknown_peaks() {
+    let mut conn = hub::open_in_memory().unwrap();
+    ticket(&conn, "T8", None);
+    claim(&mut conn, "T8", CLOUD, "2026-11-17T18:00:00Z");
+    let sample = json!({"started": "2026-11-17T18:30:00Z", "at": "2026-11-17T18:40:00Z"});
+    assert_eq!(complete_gate(&mut conn, CLOUD, &sample), 200);
+    let part = cloud(&conn, 24.0);
+    let row = &part["data"]["landings"][0];
+    assert_eq!(row["gate_s"], 600.0);
+    for key in ["peak_disk_bytes", "peak_memory_bytes", "packs"] {
+        assert_eq!(row.get(key), Some(&Value::Null));
+    }
+}

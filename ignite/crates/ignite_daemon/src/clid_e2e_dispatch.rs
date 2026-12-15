@@ -89,6 +89,7 @@ fn cli_e2e_four_workers_on_two_providers_start_with_room_and_leave_at_landing() 
                 retire: Vec::new(),
                 still_failing: Vec::new(),
                 gate_failures: Vec::new(),
+                cloud_gate: None,
                 release: None,
             })
             .unwrap();

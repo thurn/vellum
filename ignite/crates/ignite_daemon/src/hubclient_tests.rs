@@ -358,6 +358,7 @@ fn statuses_become_the_shared_errors() {
         retire: Vec::new(),
         still_failing: Vec::new(),
         gate_failures: Vec::new(),
+        cloud_gate: None,
         release: None,
     };
     assert!(matches!(client.landed(&landed), Err(Error::NotFound(_))));

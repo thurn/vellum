@@ -161,6 +161,7 @@ impl World {
                 retire: Vec::new(),
                 still_failing: Vec::new(),
                 gate_failures: Vec::new(),
+                cloud_gate: None,
                 release: None,
             })
             .unwrap();

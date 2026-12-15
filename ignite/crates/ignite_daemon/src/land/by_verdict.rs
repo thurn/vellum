@@ -598,7 +598,7 @@ impl Landing {
             };
             // From here the order is `land_checked`'s: refuse `ignite stop`, write the record,
             // push, and record the push either way before the daemon may restart.
-            if !steps::refuse_stop(&format!("its push to {staging} has begun")) {
+            if !record.begin_push(&staging) {
                 return Err(stopped());
             }
             let critical = steps::critical();
@@ -606,7 +606,7 @@ impl Landing {
             steps::step(format!("pushing {} to {staging}", short(&replayed)));
             match ctx.git.push(&held.path, &replayed, &staging) {
                 Ok(Push::Pushed { .. }) => {
-                    record.state = RecordState::Pushed;
+                    record.pushed(ctx.clock.now());
                     self.records.write(&record).map_err(io)?;
                     drop(critical);
                 }
@@ -794,6 +794,7 @@ pub(super) fn landed_message(
         retire,
         still_failing,
         gate_failures,
+        cloud_gate: None,
         release: None,
     }
 }

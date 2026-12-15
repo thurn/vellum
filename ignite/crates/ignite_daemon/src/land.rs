@@ -552,7 +552,7 @@ impl Landing {
             };
             // A push cut short may or may not have reached the remote, so from here on the
             // landing refuses `ignite stop`, `ignite close` and `ignite release`.
-            if !steps::refuse_stop(&format!("its push to {staging} has begun")) {
+            if !record.begin_push(&staging) {
                 return Err(stopped());
             }
             // The daemon does not restart into a new build from the record's write until the
@@ -563,7 +563,7 @@ impl Landing {
             let pushed = ctx.git.push(&gate_tree.path, &rebased.head, &staging);
             match pushed {
                 Ok(Push::Pushed { .. }) => {
-                    record.state = RecordState::Pushed;
+                    record.pushed(ctx.clock.now());
                     self.records.write(&record).map_err(io)?;
                     drop(critical);
                     Self::publish_green(ctx, &rebased.head, lease.as_ref(), green);

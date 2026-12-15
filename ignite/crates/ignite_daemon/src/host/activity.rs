@@ -153,11 +153,18 @@ impl Host {
         call: &RefuseStop,
     ) -> Result<RefuseStopReply> {
         let activity = self.running(ctx, &call.handle)?;
-        let refused = activity.refuse_stop(&call.reason);
-        if refused {
+        let mut reply = activity.refuse_with_sample(&call.reason);
+        if reply.refused {
             self.save_stop(&call.handle, false, Some(&call.reason))?;
         }
-        Ok(RefuseStopReply { refused })
+        if let Some(sample) = &mut reply.cloud_gate
+            && let Some(hello) = self.hello_of(&call.handle)
+            && hello.executable.len()
+                <= ignite_core::protocol::cloud::CloudGateSample::MAX_VERSION_BYTES
+        {
+            sample.ignite = hello.executable;
+        }
+        Ok(reply)
     }
 
     pub(super) fn allow_stop(self: &Arc<Self>, ctx: &Context, handle: &Handle) -> Result<()> {

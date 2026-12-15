@@ -238,3 +238,49 @@ fn a_failing_check_is_compared_with_the_tip_in_the_lent_checkout() {
     let pushed = container.ctx.git.tip("main").unwrap();
     container.assert_back_on_branch(&pushed);
 }
+
+/// The cloud parent owns the readings while its child pushes. A second delivery must still
+/// describe the original gate even after both activities are gone.
+#[test]
+fn a_cloud_push_keeps_the_host_sample_for_a_delivery_retry() {
+    use crate::steps::{Activity, Kind, Steps, StopKeeper, Work};
+    use ignite_core::protocol::host::RefuseStopReply;
+
+    struct Parent(Arc<Activity>);
+    impl StopKeeper for Parent {
+        fn refuse_stop(&self, reason: &str) -> RefuseStopReply {
+            self.0.refuse_with_sample(reason)
+        }
+
+        fn allow_stop(&self) {
+            self.0.allow_stop();
+        }
+    }
+
+    let world = super::world();
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    world.hub.landed_down.store(true, Ordering::SeqCst);
+    let parent = Steps::new(world.clock.clone());
+    parent.measure_disk(|| Some(123));
+    let land = Kind::Verb("land".to_owned());
+    let activity = parent.begin(land.clone(), Work::default());
+    activity.set_step("building");
+    world.clock.advance(298.0);
+    let child = Steps::new(world.clock.clone()).begin(land, Work::default());
+    child.keep_stop_with(Arc::new(Parent(activity)));
+    let entered = child.enter();
+    world.clock.advance(216.0);
+    let reply = world.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    drop(entered);
+    drop(child);
+    world.clock.advance(900.0);
+    world.hub.landed_down.store(false, Ordering::SeqCst);
+    world
+        .landing
+        .deliver_pending(&world.ctx, |_, _| unreachable!(), || Ok(None));
+    let landed = world.landings();
+    let sample = landed[0].cloud_gate.as_ref().unwrap();
+    assert_eq!(sample.min_free_bytes, Some(123));
+    assert_eq!(sample.at.millis() - sample.started.millis(), 514_000);
+}

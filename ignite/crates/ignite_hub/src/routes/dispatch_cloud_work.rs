@@ -17,8 +17,11 @@ use rusqlite::{Connection, TransactionBehavior};
 use serde_json::{Value, json};
 
 use ignite_core::ids::{CloudSessionId, MachineId, SessionId, TicketId, TreeId};
+use ignite_core::protocol::Class;
 use ignite_core::protocol::cloud::CloudRelease;
-use ignite_core::protocol::hub::{Claim, Close, Landed, Release, ReleaseCause};
+use ignite_core::protocol::hub::{
+    Claim, Close, DiskObservation, Landed, Record, Release, ReleaseCause,
+};
 use ignite_core::protocol::tickets::{Operation, Status};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::fleet;
@@ -110,6 +113,41 @@ pub fn land_for_cloud(
         landed(conn, &body, now, test_paths)
     })();
     answer.unwrap_or_else(|response| response)
+}
+
+/// Only a new landing reaches this point, after the grant and the current holder have
+/// been checked. The sample supplies measurements only. All identities come from the claim.
+pub(super) fn record_gate(
+    tx: &rusqlite::Transaction<'_>,
+    landed: &Landed,
+    ticket: &ignite_core::protocol::tickets::Ticket,
+) -> Result<(), Response> {
+    let Some(sample) = &landed.cloud_gate else {
+        return Ok(());
+    };
+    let record = Record {
+        ticket: Some(landed.ticket.clone()),
+        session: Some(landed.session.clone()),
+        tree: ticket.tree.clone(),
+        ..Record::timing(
+            landed.machine.clone(),
+            Class::Land,
+            sample.at,
+            sample.ignite.clone(),
+        )
+    }
+    .disk_sample(
+        "land",
+        sample.started,
+        sample.peak_memory_bytes,
+        DiskObservation::Progress {
+            min_free_bytes: sample.min_free_bytes,
+            total_bytes: sample.total_bytes,
+            packs: sample.packs.clone(),
+        },
+    );
+    ignite_store::hub::records::insert_one(tx, &record).map_err(|e| store_failure(&e))?;
+    Ok(())
 }
 
 /// Gives the worker's ticket back as the worker's own release, with `saved` as the branch its

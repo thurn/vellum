@@ -542,6 +542,11 @@ pub(super) fn landed(
         Ok(landed) => landed,
         Err(error) => return failure(400, &format!("invalid landing: {error}")),
     };
+    if let Some(sample) = &landed.cloud_gate
+        && !sample.is_valid()
+    {
+        return failure(400, "invalid cloud gate sample");
+    }
     land_for_cloud(conn, &worker(grant), landed, now, files.test_paths)
 }
 

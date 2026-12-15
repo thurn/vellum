@@ -521,6 +521,7 @@ fn land_on_tip(world: &World, changes: &[(&str, &str)]) -> (Commit, TicketId) {
             retire: Vec::new(),
             still_failing: Vec::new(),
             gate_failures: Vec::new(),
+            cloud_gate: None,
             release: None,
         })
         .unwrap();
@@ -565,7 +566,6 @@ fn a_reported_regression_gets_its_culprit_after_the_search() {
     let (first_bad, culprit) = land_on_tip(&world, &[("b.txt", "broken")]);
     let (tip, _) = land_on_tip(&world, &[("c.txt", "later")]);
     world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
-
     let reply = world.land_as("tree-01", "local_a");
 
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);

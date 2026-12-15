@@ -248,9 +248,9 @@ fn route(
             let mut parsed: Landed = body(request)?;
             same_machine(request, &parsed.machine)?;
             parsed.ticket = canonical(conn, &parsed.ticket)?;
-            // A fleet machine's identity may push the release ref, so its landing moved the
-            // release itself (see `release_queue`).
+            // Only cloud workers need the hub to publish releases or save a gate at close.
             parsed.release = None;
+            parsed.cloud_gate = None;
             landed(conn, &parsed, now, test_paths)
         }
         "/release" | "/release/recover" => releasing::route(conn, request, now),
@@ -454,10 +454,8 @@ fn take(
 
 use slices::brief;
 
-/// Records what landed, closes the ticket, frees the worker and reserves the next ticket of
-/// its chain for the same session, all in one `IMMEDIATE` transaction, so an interruption
-/// leaves nothing half done. A repeat returns the same reservation while it can still be used.
-/// It leaves the worker alone because the worker may already be working on another ticket.
+/// The landing, its gate sample, ticket closure and successor reservation commit together.
+/// A retry returns any live reservation without disturbing the worker's next assignment.
 pub(crate) fn landed(
     conn: &mut Connection,
     landed: &Landed,
@@ -474,6 +472,7 @@ pub(crate) fn landed(
         return Ok(reply);
     }
     holds(&ticket, &landed.session)?;
+    cloud_work::record_gate(&tx, landed, &ticket)?;
     let provider: Option<String> = tx
         .query_row("SELECT provider FROM tickets WHERE id = ?1", [id], |row| {
             row.get(0)

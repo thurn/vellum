@@ -669,6 +669,7 @@ fn a_lost_landing_reply_delivers_the_lane_successor_once_the_cli_turn_ends() {
             retire: Vec::new(),
             still_failing: Vec::new(),
             gate_failures: Vec::new(),
+            cloud_gate: None,
             release: None,
         },
         commit,

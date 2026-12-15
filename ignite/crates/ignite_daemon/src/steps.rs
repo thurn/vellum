@@ -66,6 +66,7 @@ use std::time::{Duration, Instant};
 
 use ignite_core::ids::{Handle, SessionId, TicketId, TreeId};
 use ignite_core::protocol::Class;
+use ignite_core::protocol::host::RefuseStopReply;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Clock;
 
@@ -152,8 +153,8 @@ struct State {
 /// Where the stop state of work is decided when it is not this process: for a verb running in a
 /// process of its own, the daemon, which `ignite stop` asks (see `crate::verbproc`).
 pub trait StopKeeper: Send + Sync {
-    /// Refuses every later stop with `reason`. False when a stop was already asked.
-    fn refuse_stop(&self, reason: &str) -> bool;
+    /// Refuses every later stop with `reason` unless a stop was already asked.
+    fn refuse_stop(&self, reason: &str) -> RefuseStopReply;
     /// Lifts the refusal.
     fn allow_stop(&self);
 }
@@ -320,21 +321,7 @@ impl Activity {
     /// See [`refuse_stop`]. With a [`StopKeeper`], the keeper is asked first, and a stop it
     /// says was asked is recorded here as well.
     pub fn refuse_stop(&self, reason: &str) -> bool {
-        if self.stop_requested() {
-            return false;
-        }
-        if let Some(keeper) = self.keeper.get()
-            && !keeper.refuse_stop(reason)
-        {
-            let _ = self.request_stop();
-            return false;
-        }
-        let mut state = lock(&self.state);
-        if state.stop.asked() {
-            return false;
-        }
-        state.stop = Stop::Refused(reason.to_owned());
-        true
+        self.refuse_with_sample(reason).refused
     }
 
     /// Whether the work is in a part that may not be cut short (see [`critical`]).

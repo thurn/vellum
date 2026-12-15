@@ -363,10 +363,16 @@ impl HostClient for FakeHost {
     fn refuse_stop(&self, call: &RefuseStop) -> Result<RefuseStopReply> {
         let mut state = self.attempt(call)?;
         if state.stop {
-            return Ok(RefuseStopReply { refused: false });
+            return Ok(RefuseStopReply {
+                refused: false,
+                cloud_gate: None,
+            });
         }
         state.refusing = Some(call.reason.clone());
-        Ok(RefuseStopReply { refused: true })
+        Ok(RefuseStopReply {
+            refused: true,
+            cloud_gate: None,
+        })
     }
 
     fn allow_stop(&self, call: &AllowStop) -> Result<Ack> {

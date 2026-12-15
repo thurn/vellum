@@ -231,6 +231,9 @@ pub struct Landed {
     /// Checks that failed during an earlier gate of this ticket's current claim.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gate_failures: Vec<CheckName>,
+    /// The last measurements of a cloud gate, saved with the landing for delivery retries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cloud_gate: Option<Box<super::cloud::CloudGateSample>>,
     /// The landed commit, when it changed Ignite's source and every check of the release family
     /// passed on it, so it may move the release ref. The hub queues it until a fleet machine
     /// publishes it (see [`release_queue`]). `None` when the landing judged no release or the

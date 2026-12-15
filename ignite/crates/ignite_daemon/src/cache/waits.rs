@@ -11,32 +11,20 @@ impl ResultCache {
         use ignite_core::protocol::hub::DiskObservation;
 
         let record = Record {
-            machine: self.machine.clone(),
             ticket: waited.work.ticket.clone(),
             session: waited.work.session.clone(),
             tree: waited.work.tree.clone(),
-            verb: "wait".to_owned(),
-            class: waited
-                .work
-                .class
-                .unwrap_or(ignite_core::protocol::Class::Agent),
-            family: None,
-            queued_s: 0.0,
-            wall_s: 0.0,
-            cpu_s: 0.0,
-            instructions: None,
-            peak_mb: 0,
-            outcome: None,
-            commit: None,
-            ignite: ignite.to_owned(),
-            at: waited.at,
-            bytes_freed: None,
             operation_id: self
                 .operation_id(waited.work.ticket.as_ref(), waited.work.session.as_ref()),
-            build_reason: None,
-            build_for: None,
-            disk: None,
-            compile_units: Vec::new(),
+            ..Record::timing(
+                self.machine.clone(),
+                waited
+                    .work
+                    .class
+                    .unwrap_or(ignite_core::protocol::Class::Agent),
+                waited.at,
+                ignite.to_owned(),
+            )
         };
         for (cause, seconds) in &waited.by {
             let disk = (*cause == "disk-space" && !waited.disk_admissions.is_empty()).then(|| {
@@ -63,20 +51,16 @@ impl ResultCache {
         // hub can tell which commands of the session's records belong to the verb.
         if let Some(min_free_bytes) = waited.disk_minimum {
             let container = &waited.container;
-            self.record(&Record {
-                verb: "disk-sample".to_owned(),
-                family: Some(waited.verb.clone()),
-                wall_s: waited.at.seconds_since(waited.started).max(0.0),
-                peak_mb: container
-                    .peak_memory_bytes
-                    .map_or(0, |bytes| bytes.div_ceil(1024 * 1024)),
-                disk: Some(DiskObservation::Progress {
+            self.record(&record.disk_sample(
+                &waited.verb,
+                waited.started,
+                container.peak_memory_bytes,
+                DiskObservation::Progress {
                     min_free_bytes,
                     total_bytes: container.disk_total_bytes,
                     packs: container.measured.then(|| container.packs.clone()),
-                }),
-                ..record
-            });
+                },
+            ));
         }
     }
 }

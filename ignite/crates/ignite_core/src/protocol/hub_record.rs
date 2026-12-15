@@ -45,6 +45,53 @@ pub struct Record {
     pub compile_units: Vec<CompileUnit>,
 }
 
+impl Record {
+    /// Wait and disk measurements share the verb's attribution but carry no command cost.
+    pub fn timing(machine: MachineId, class: Class, at: Timestamp, ignite: String) -> Self {
+        Self {
+            machine,
+            class,
+            at,
+            ignite,
+            ticket: None,
+            session: None,
+            tree: None,
+            verb: "wait".to_owned(),
+            family: None,
+            queued_s: 0.0,
+            wall_s: 0.0,
+            cpu_s: 0.0,
+            instructions: None,
+            peak_mb: 0,
+            outcome: None,
+            commit: None,
+            bytes_freed: None,
+            operation_id: None,
+            build_reason: None,
+            build_for: None,
+            disk: None,
+            compile_units: Vec::new(),
+        }
+    }
+
+    /// The ledger uses the sample's interval to select the verb's build and test commands.
+    #[must_use]
+    pub fn disk_sample(
+        mut self,
+        verb: &str,
+        started: Timestamp,
+        peak_memory_bytes: Option<u64>,
+        disk: DiskObservation,
+    ) -> Self {
+        "disk-sample".clone_into(&mut self.verb);
+        self.family = Some(verb.to_owned());
+        self.wall_s = self.at.seconds_since(started).max(0.0);
+        self.peak_mb = peak_memory_bytes.map_or(0, |bytes| bytes.div_ceil(1024 * 1024));
+        self.disk = Some(disk);
+        self
+    }
+}
+
 /// Disk admission inputs or the lowest free space observed during a verb.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]

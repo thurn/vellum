@@ -338,6 +338,43 @@ impl CloudProgress {
     }
 }
 
+/// The cloud daemon measures a landing, but its child closes the ticket before the daemon
+/// can send its final records. The child saves this sample with the push and sends it in
+/// `Landed`. The two timestamps use the same clock as the individual command records.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CloudGateSample {
+    pub started: Timestamp,
+    pub at: Timestamp,
+    pub min_free_bytes: Option<u64>,
+    pub total_bytes: Option<u64>,
+    pub peak_memory_bytes: Option<u64>,
+    /// None means the pack history was unavailable or too large to report.
+    pub packs: Option<Vec<super::hub::PackTaken>>,
+    #[serde(default)]
+    pub ignite: String,
+}
+
+impl CloudGateSample {
+    /// Keep the completion small even when a landing repeatedly refreshes build packs.
+    pub const MAX_PACKS: usize = 32;
+
+    pub const MAX_VERSION_BYTES: usize = 128;
+
+    pub fn is_valid(&self) -> bool {
+        self.at >= self.started
+            && self.ignite.len() <= Self::MAX_VERSION_BYTES
+            && self
+                .peak_memory_bytes
+                .is_none_or(|bytes| i64::try_from(bytes).is_ok())
+            && self.packs.as_ref().is_none_or(|packs| {
+                packs.len() <= Self::MAX_PACKS
+                    && packs
+                        .iter()
+                        .all(|pack| pack.commit.parse::<Commit>().is_ok())
+            })
+    }
+}
+
 /// The process exit that the daemon observed before a cloud gate wrote its verdict.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

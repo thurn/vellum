@@ -472,11 +472,15 @@ pub struct RefuseStop {
     pub reason: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RefuseStopReply {
     /// False when a stop was already asked: the verb gives up instead of starting what may not
     /// be interrupted. A repeated call gives the same answer.
     pub refused: bool,
+    /// A cloud landing already asks the daemon to refuse stops before pushing. Return the
+    /// measurements collected so far on that call, without another request or probe.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cloud_gate: Option<Box<super::cloud::CloudGateSample>>,
 }
 
 impl HostCall for RefuseStop {

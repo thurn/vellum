@@ -48,6 +48,27 @@ pub struct LandingRecord {
     pub tree: Option<TreeId>,
 }
 
+impl LandingRecord {
+    /// The work token expires when the ticket closes. Save the gate with the push so the
+    /// first delivery and any recovery send the same measurements before that happens.
+    pub(super) fn begin_push(&mut self, staging: &str) -> bool {
+        let Some(activity) = crate::steps::current() else {
+            return true;
+        };
+        let reason = format!("its push to {staging} has begun");
+        let reply = activity.refuse_with_sample(&reason);
+        self.landed.cloud_gate = reply.cloud_gate.filter(|sample| sample.is_valid());
+        reply.refused
+    }
+
+    pub(super) fn pushed(&mut self, at: Timestamp) {
+        self.state = RecordState::Pushed;
+        if let Some(sample) = &mut self.landed.cloud_gate {
+            sample.at = at.max(sample.at);
+        }
+    }
+}
+
 /// The records of one daemon, one JSON file per ticket in one directory.
 #[derive(Clone, Debug)]
 pub struct Records {

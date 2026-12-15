@@ -12,6 +12,8 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
 use ignite_core::ids::Handle;
+use ignite_core::protocol::cloud::CloudGateSample;
+use ignite_core::protocol::host::RefuseStopReply;
 use ignite_core::protocol::hub::{DiskAdmission, DiskObservation, PackTaken};
 use ignite_core::time::Timestamp;
 
@@ -230,7 +232,9 @@ pub(crate) fn observe_free_bytes(free: Option<u64>) {
 
 /// Notes that the calling thread's verb unpacked a build pack from the mirror.
 pub(crate) fn observe_pack(pack: PackTaken) {
-    if let Some(activity) = current().filter(|activity| activity.disk_probe.is_some()) {
+    // The host unpacks build products. The cloud child can also unpack deferred folders
+    // for a check family, even though only the host probes the volume.
+    if let Some(activity) = current() {
         lock(&activity.state).waited.container.packs.push(pack);
     }
 }
@@ -275,6 +279,61 @@ impl Tally {
 }
 
 impl Activity {
+    /// A rejected push can run the gate again, so leave all the observations in the tally.
+    fn cloud_gate_sample(&self) -> Option<Box<CloudGateSample>> {
+        self.disk_probe.as_ref()?;
+        if !matches!(&self.kind, Kind::Verb(verb) if verb == "land") {
+            return None;
+        }
+        let state = lock(&self.state);
+        let container = &state.waited.container;
+        Some(Box::new(CloudGateSample {
+            started: self.started,
+            at: self.clock.now(),
+            min_free_bytes: state.waited.min_free_bytes,
+            total_bytes: container.disk_total_bytes,
+            peak_memory_bytes: container.peak_memory_bytes,
+            packs: (container.measured && container.packs.len() <= CloudGateSample::MAX_PACKS)
+                .then(|| container.packs.clone()),
+            ignite: String::new(),
+        }))
+    }
+
+    /// A landing saves the host's measurements at the point that stopping becomes unsafe.
+    pub(crate) fn refuse_with_sample(&self, reason: &str) -> RefuseStopReply {
+        if self.stop_requested() {
+            return RefuseStopReply::default();
+        }
+        let mut reply = self.keeper.get().map_or_else(
+            || RefuseStopReply {
+                refused: true,
+                cloud_gate: self.cloud_gate_sample(),
+            },
+            |keeper| keeper.refuse_stop(reason),
+        );
+        if !reply.refused {
+            let _ = self.request_stop();
+            return RefuseStopReply::default();
+        }
+        let mut state = lock(&self.state);
+        if state.stop.asked() {
+            return RefuseStopReply::default();
+        }
+        state.stop = Stop::Refused(reason.to_owned());
+        if self.keeper.get().is_some()
+            && let Some(sample) = &mut reply.cloud_gate
+            && let Some(packs) = &mut sample.packs
+        {
+            let local = &state.waited.container.packs;
+            if packs.len() + local.len() <= CloudGateSample::MAX_PACKS {
+                packs.extend_from_slice(local);
+            } else {
+                sample.packs = None;
+            }
+        }
+        reply
+    }
+
     pub(super) fn sample_disk(&self, state: &mut State) {
         if let Some(probe) = &self.disk_probe {
             state.waited.observe_free_bytes(probe());
@@ -486,6 +545,15 @@ mod tests {
         free.store(50 * GB, Ordering::Relaxed);
         clock.advance(300.0);
         drop(entered);
+
+        // The host returns the readings before the verb finishes. A rejected push can
+        // still use the ordinary exit path with the same observations.
+        let gate = land.refuse_with_sample("pushing").cloud_gate.unwrap();
+        assert_eq!(gate.at.millis() - gate.started.millis(), 900_000);
+        assert_eq!(gate.peak_memory_bytes, Some(9 * GB));
+        assert_eq!(gate.min_free_bytes, Some(20 * GB));
+        assert_eq!(gate.packs, Some(vec![pack.clone()]));
+        land.allow_stop();
 
         let hub = Arc::new(FakeHub::default());
         let cache = crate::cache::ResultCache::new(
