@@ -235,9 +235,18 @@ fn payment_words_say_the_cost_and_the_life() {
             ..holes
         },
     );
-    assert_eq!(english(&may.title), "Pay {1}{C}?");
-    assert_eq!(english(&may.yes), "Pay {1}{C}");
+    assert_eq!(english(&may.title), "Pay {1}{C}.");
+    assert_eq!(english(&may.yes), "Auto Pay");
     assert_eq!(english(&may.no), "Decline");
+    let counters = said(
+        Purpose::PayCounters,
+        Holes {
+            cost: Some("{E}"),
+            ..holes
+        },
+    );
+    assert_eq!(english(&counters.title), "Pay {E}.");
+    assert_eq!(english(&counters.yes), "Pay {E}");
     let free = said(Purpose::UnlessPays, Holes::default());
     assert_eq!(english(&free.title), "Pay {0}.");
     assert_eq!(english(&free.yes), "Auto Pay");

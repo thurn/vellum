@@ -35,6 +35,7 @@ pub(crate) struct Divide {
     /// The recipients the viewer controls.
     friendly: Vec<Subject>,
     confirm: Msg,
+    cancel: Option<Msg>,
 }
 
 impl Divide {
@@ -86,6 +87,7 @@ impl Divide {
             shares,
             friendly,
             confirm: prompt.words.confirm.clone(),
+            cancel: decision.cancellable.then(|| prompt.words.cancel.clone()),
         })
     }
 
@@ -149,12 +151,17 @@ impl Divide {
                 },
             })
             .collect();
-        view.buttons = vec![labelled(
-            ButtonId::Confirm,
-            self.confirm.clone(),
-            given,
-            given,
-        )];
+        view.buttons = self
+            .cancel
+            .iter()
+            .map(|cancel| labelled(ButtonId::Cancel, cancel.clone(), true, false))
+            .chain(std::iter::once(labelled(
+                ButtonId::Confirm,
+                self.confirm.clone(),
+                given,
+                given,
+            )))
+            .collect();
         view.body = ShapeBody::Divide {
             total: self.total,
             left: self.left(),

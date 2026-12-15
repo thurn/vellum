@@ -7,6 +7,7 @@
 //! takes. A division of combat damage is a pick of the blockers that die ([`Damage`]).
 
 mod damage;
+mod evidence;
 mod offered;
 mod priority;
 mod tabs;
@@ -24,6 +25,7 @@ use self::damage::Damage;
 use self::offered::{offered_targets, with_stand_ins};
 use self::priority::Priority;
 use self::tabs::Tabs;
+use self::zone::target_tray;
 use super::held::{Clicked, Run, Step, Table, Want, labelled, offered};
 use super::wording::counted;
 use super::{ButtonId, Click, Lies, Marked, PartName, PromptButton, PromptView, ShapeBody};
@@ -153,10 +155,9 @@ pub(crate) struct Objects {
     tabs: Option<Tabs>,
     /// The card types of each pick in a choice that takes one card of each type.
     type_picks: Vec<(ObjectId, Types)>,
-    /// For a graveyard cost that asks for this many card types among the cards exiled, which
-    /// may be any number: the picks' card types are `type_picks`, and the prompt answers once
-    /// the cards picked have that many.
+    /// The number of card types a graveyard cost requires, if it counts types.
     types_need: Option<u8>,
+    evidence: Option<evidence::Evidence>,
     least: u16,
     most: u16,
     picked: Vec<Subject>,
@@ -164,8 +165,7 @@ pub(crate) struct Objects {
     opens: Opens,
     /// The decision offers an end to the picks, which the run ends with.
     ends: bool,
-    /// The prompt answers by its button alone, never by a click on a card: the cards are not
-    /// on the table for every player to see, and a card clicked is looked over first.
+    /// The prompt accepts its button rather than a single click on a card.
     confirmed: bool,
     /// The cards lie in a pile the engine takes them from in order (`zone.rs`).
     pile: Option<zone::Pile>,
@@ -217,24 +217,6 @@ fn card(slot: ObjectId) -> Subject {
 
 fn object(view: &[ObjectView], slot: ObjectId) -> Option<&ObjectView> {
     view.iter().find(|o| o.slot == slot)
-}
-
-/// Lay out targets in piles, where the table shows only the top card or no cards.
-fn target_tray(eligible: &[Subject], objects: &[ObjectView]) -> Vec<ObjectId> {
-    eligible
-        .iter()
-        .filter_map(|&on| {
-            let Subject::Object { slot } = on else {
-                return None;
-            };
-            let zone = object(objects, slot)?.zone;
-            (!matches!(
-                zone,
-                ZoneName::Battlefield | ZoneName::Stack | ZoneName::Hand
-            ))
-            .then_some(slot)
-        })
-        .collect()
 }
 
 impl Objects {
@@ -313,7 +295,6 @@ impl Objects {
             .flatten();
         // A target chosen while casting or activating offers Cancel, as Arena's target prompt
         // does beside Submit 0 ("Target a creature.", `0VsYGs88NXA 25:33.5`).
-        let cancel = decision.cancellable.then(|| prompt.words.cancel.clone());
         let may_target = !counted
             && !retarget
             && least == 1
@@ -329,6 +310,7 @@ impl Objects {
             tabs,
             type_picks: Vec::new(),
             types_need: None,
+            evidence: None,
             least,
             most,
             picked: Vec::new(),
@@ -342,7 +324,7 @@ impl Objects {
             aimed,
             confirm: prompt.words.confirm.clone(),
             several: prompt.words.counted.clone(),
-            cancel,
+            cancel: decision.cancellable.then(|| prompt.words.cancel.clone()),
             decline: if may_target {
                 Msg::prompt_decline()
             } else {
@@ -403,6 +385,7 @@ impl Objects {
             tabs: None,
             type_picks: Vec::new(),
             types_need: None,
+            evidence: None,
             least: if ends || whether { 0 } else { most },
             most,
             picked,
@@ -508,10 +491,8 @@ impl Objects {
         self.decline.clone()
     }
 
-    /// Whether the button that answers with what is picked is the one that answers with
-    /// nothing too: the prompt may, and the words for it are that button's with none picked.
-    /// Arena has the one button, "Submit 0", enabled with nothing picked ("Untap up to two
-    /// lands.", `gIhJjyoJ0_M 20:07.0`), so two that read alike are never shown.
+    /// Arena uses one button when Submit also answers with nothing ("Untap up to two
+    /// lands.", `gIhJjyoJ0_M 20:07.0`).
     fn submits_none(&self) -> bool {
         !self.may_target
             && self.declines()
@@ -521,6 +502,9 @@ impl Objects {
 
     /// Whether what is picked answers the prompt.
     fn ready(&self) -> bool {
+        if let Some(evidence) = &self.evidence {
+            return (self.picked.is_empty() && self.ends) || evidence.ready(&self.picked);
+        }
         if let Some(need) = self.types_need {
             return self.types_among(None).0.count_ones() >= u32::from(need);
         }
@@ -567,7 +551,12 @@ impl Objects {
             self.picked.remove(at);
             return Clicked::Changed;
         }
-        if self.blocked_by_types().any(|slot| card(slot) == on) {
+        if self.blocked_by_types().any(|slot| card(slot) == on)
+            || self
+                .evidence
+                .as_ref()
+                .is_some_and(|evidence| !evidence.can_add(&self.picked, on))
+        {
             return Clicked::Same;
         }
         if self.purpose == Purpose::TakeByType
@@ -658,8 +647,9 @@ impl Objects {
             opens,
             (!self.picked.is_empty()).then_some(picks),
             // The engine asks for no end once it has as many as the prompt takes.
-            ((self.ends || self.types_need.is_some())
-                && self.picked.len() < usize::from(self.most))
+            (self.evidence.is_some()
+                || ((self.ends || self.types_need.is_some())
+                    && self.picked.len() < usize::from(self.most)))
             .then_some(Step::One(Part::Pick, Want::Done)),
         ];
         let run = Run::new(self.purpose, steps.into_iter().flatten());
@@ -697,12 +687,16 @@ impl Objects {
             .collect();
         let mut blocked: Vec<_> = (self.blocked_by_picks(self.matched_types()))
             .chain(self.blocked_by_types())
+            .chain(self.blocked_by_evidence())
             .collect();
         if let Some(need) = self.types_need {
             view.subtitle = Msg::prompt_exile_card_types_progress(
                 i64::from(self.types_among(None).0.count_ones()),
                 i64::from(need),
             );
+        }
+        if let Some(evidence) = &self.evidence {
+            view.subtitle = evidence.progress(&self.picked);
         }
         view.marks = (self.eligible.iter())
             .filter_map(|&on| {
@@ -715,7 +709,8 @@ impl Objects {
                         mark: Mark::Blocked,
                     });
                 }
-                let mark = match (self.picked.contains(&on), &self.friendly) {
+                let selected = self.picked.contains(&on) || self.evidence_has(on);
+                let mark = match (selected, &self.friendly) {
                     (true, None) => Mark::Selected,
                     (true, Some(friendly)) if friendly.contains(&on) => Mark::FriendlyTarget,
                     (true, Some(_)) => Mark::HostileTarget,

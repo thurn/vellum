@@ -314,7 +314,9 @@ pub use combat::{assigned as assigned_combat_damage, attack_refusal, preferred_d
 pub use continuous::combat_rules::defender_stops;
 pub use continuous::land_plays::land_plays_left;
 pub use continuous::layers::rederive;
-pub use continuous::rule_change::{cant_gain_life, protected_from_everything};
+pub use continuous::rule_change::{
+    cant_gain_life, protected_from_everything, stays_tapped_in_untap,
+};
 pub use engine::{
     AdvanceUntil, Counts, Scratch, apply, apply_decided, concede, decision, interchangeable, next,
     next_in_step, next_within, observe, paused_events, refusal, view,

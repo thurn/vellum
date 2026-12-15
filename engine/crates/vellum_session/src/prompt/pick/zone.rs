@@ -12,11 +12,29 @@ use vellum_engine::card::{Measure, Place, Purpose};
 use vellum_engine::{Layout, SlotId as _};
 use vellum_messages::Msg;
 
-use super::{Objects, Opens, Tabs, card};
+use super::{Objects, Opens, Tabs, card, evidence::Evidence, object};
 use crate::prompt::held::{Table, offered};
 use crate::prompt::{Lies, ObjectId, PartName};
-use crate::protocol::{Candidate, DecisionView, Side, ZoneName};
+use crate::protocol::{Candidate, DecisionView, ObjectView, Side, ZoneName};
 use crate::script::Subject;
+
+/// Lay out targets in piles, where the table shows only the top card or no cards.
+pub(super) fn target_tray(eligible: &[Subject], objects: &[ObjectView]) -> Vec<ObjectId> {
+    eligible
+        .iter()
+        .filter_map(|&on| {
+            let Subject::Object { slot } = on else {
+                return None;
+            };
+            let zone = object(objects, slot)?.zone;
+            (!matches!(
+                zone,
+                ZoneName::Battlefield | ZoneName::Stack | ZoneName::Hand
+            ))
+            .then_some(slot)
+        })
+        .collect()
+}
 
 impl Objects {
     /// A choice of cards from the zone `decision`'s prompt says they lie in, the open decision
@@ -50,41 +68,29 @@ impl Objects {
         let lies = prompt.from?;
         let cards = table.laid_out(lies, table.record.count);
         let offered = offered(decision);
-        let about = |&slot: &ObjectId| prompt.about.contains(&slot);
         let in_graveyard = lies.zone == ZoneName::Graveyard;
         let exile_cost = matches!(
             purpose,
             Purpose::ExileCost | Purpose::ExileOtherCost | Purpose::Delve
         );
-        let (opens, takes) = match prompt.part {
-            // A yes picks among the cards the question is about.
-            PartName::Whether => (
-                Opens::Whether,
-                cards.iter().copied().filter(about).collect(),
-            ),
-            // Any card of the hand: one of those asked about alone, or the cards a no asks for.
-            PartName::Instead => (
-                Opens::Instead(cards.iter().copied().filter(about).map(card).collect()),
-                cards.clone(),
-            ),
-            // A cost takes any of a graveyard's cards, whichever the engine offers first.
-            PartName::Pick if exile_cost && in_graveyard => (Opens::Picks, cards.clone()),
-            PartName::Pick => (Opens::Picks, table.takes(&cards, &offered)),
-            _ => return None,
-        };
-        // A card offered that the cards laid out do not show is still one to pick.
-        let missing = offered.iter().copied().filter(|slot| !takes.contains(slot));
-        let takes: Vec<ObjectId> = match opens {
-            Opens::Picks => takes.iter().copied().chain(missing).collect(),
-            _ => takes,
-        };
+        let (opens, takes) =
+            zone_picks(table, prompt, &cards, &offered, exile_cost && in_graveyard)?;
         let ends = (decision.candidates.iter()).any(|c| c.option == Candidate::Done);
         let all = u16::try_from(takes.len()).unwrap_or(u16::MAX);
         // A cost that asks for card types among the cards takes any number of them.
         let types_need = types_asked(table).filter(|_| exile_cost && in_graveyard);
+        let resolving = matches!(
+            table.s.pending(),
+            vellum_engine::state::Pending::Resolving(_)
+        );
+        let evidence =
+            super::super::open::evidence_needed(table.record, table.shown, table.t, resolving)
+                .filter(|_| in_graveyard)
+                .map(|need| Evidence::open(table, &cards, need));
         let most = match opens {
             Opens::Instead(_) => table.record.most.min(all),
             _ if types_need.is_some() => all,
+            _ if evidence.is_some() => all.min(u16::from(u8::MAX)),
             _ => table.record.most.max(1).min(all),
         };
         let searched = searches(table, purpose, lies, &offered);
@@ -93,19 +99,7 @@ impl Objects {
                 player: Side::YOU,
                 zone: ZoneName::Hand,
             };
-        let tray = if own_hand {
-            Vec::new()
-        } else if searched {
-            // What a search can find, by name: the library's order is not the viewer's to
-            // learn ([CR 701.24a](https://yawgatog.com/resources/magic-rules/#R70124a): the
-            // shuffle that follows leaves it so "that no player knows their order").
-            let name = |&slot: &ObjectId| table.object(slot).and_then(|o| o.name.clone());
-            let mut found = takes.clone();
-            found.sort_by_key(|slot| (name(slot), *slot));
-            found
-        } else {
-            cards.clone()
-        };
+        let tray = zone_tray(table, &cards, &takes, own_hand, searched);
         // A search whose cards lie in two zones shows one at a time, behind a tab for each,
         // except one that exiles what it finds: Arena's "Exile" fans the cards of all the zones
         // searched together (`tovCPHl-gOM 40:24.0`).
@@ -123,6 +117,11 @@ impl Objects {
         let pile = (opens == Opens::Picks && exile_cost && in_graveyard && types_need.is_none())
             .then(|| Pile::of(table, &cards));
         let type_picks = type_picks(table, purpose, types_need, &takes);
+        let submit = if evidence.is_some() {
+            Msg::prompt_submit_alone()
+        } else {
+            prompt.words.confirm.clone()
+        };
         Some(Objects {
             purpose,
             title: if types_need.is_some() {
@@ -150,13 +149,79 @@ impl Objects {
             warned: Vec::new(),
             ward_targets: Vec::new(),
             aimed: Vec::new(),
-            confirm: prompt.words.confirm.clone(),
-            several: prompt.words.counted.clone(),
-            decline: prompt.words.decline.clone(),
+            confirm: submit.clone(),
+            several: if evidence.is_some() {
+                Msg::default()
+            } else {
+                prompt.words.counted.clone()
+            },
+            decline: if evidence.is_some() {
+                submit
+            } else {
+                prompt.words.decline.clone()
+            },
             cancel: (decision.cancellable && (purpose == Purpose::Discard || exile_cost))
                 .then(|| prompt.words.cancel.clone()),
             may_target: false,
+            evidence,
         })
+    }
+}
+
+/// Opens a choice from one zone and includes every card the engine offers.
+fn zone_picks<L: Layout>(
+    table: &Table<'_, L>,
+    prompt: &crate::prompt::PromptView,
+    cards: &[ObjectId],
+    offered: &[ObjectId],
+    graveyard_cost: bool,
+) -> Option<(Opens, Vec<ObjectId>)> {
+    let about = |&slot: &ObjectId| prompt.about.contains(&slot);
+    let (opens, takes) = match prompt.part {
+        // A yes picks among the cards the question is about.
+        PartName::Whether => (
+            Opens::Whether,
+            cards.iter().copied().filter(about).collect(),
+        ),
+        // Any card of the hand: one of those asked about alone, or the cards a no asks for.
+        PartName::Instead => (
+            Opens::Instead(cards.iter().copied().filter(about).map(card).collect()),
+            cards.to_vec(),
+        ),
+        // A cost takes any of a graveyard's cards, whichever the engine offers first.
+        PartName::Pick if graveyard_cost => (Opens::Picks, cards.to_vec()),
+        PartName::Pick => (Opens::Picks, table.takes(cards, offered)),
+        _ => return None,
+    };
+    // A card offered that the cards laid out do not show is still one to pick.
+    let missing = offered.iter().copied().filter(|slot| !takes.contains(slot));
+    let takes = match opens {
+        Opens::Picks => takes.iter().copied().chain(missing).collect(),
+        _ => takes,
+    };
+    Some((opens, takes))
+}
+
+/// The cards shown in the chooser. The player's own hand stays on the table.
+fn zone_tray<L: Layout>(
+    table: &Table<'_, L>,
+    cards: &[ObjectId],
+    takes: &[ObjectId],
+    own_hand: bool,
+    searched: bool,
+) -> Vec<ObjectId> {
+    if own_hand {
+        Vec::new()
+    } else if searched {
+        // What a search can find, by name: the library's order is not the viewer's to
+        // learn ([CR 701.24a](https://yawgatog.com/resources/magic-rules/#R70124a): the
+        // shuffle that follows leaves it so "that no player knows their order").
+        let name = |&slot: &ObjectId| table.object(slot).and_then(|o| o.name.clone());
+        let mut found = takes.to_vec();
+        found.sort_by_key(|slot| (name(slot), *slot));
+        found
+    } else {
+        cards.to_vec()
     }
 }
 

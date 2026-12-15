@@ -21,6 +21,24 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Pili-Pala untaps to pay for its mana ability")
+            .at(1, P0, TurnStep::PrecombatMain)
+            .hand(P0, &[Prop::GreenCreature])
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(Card::PiliPala).tapped(),
+                    Permanent::new(Card::Plains),
+                    Permanent::new(Card::Plains),
+                    Permanent::new(Card::Plains),
+                ],
+            )
+            .actions(&[
+                ME.casts(Prop::GreenCreature),
+                ME.tapped(Card::PiliPala, 0),
+                Resolve,
+                ME.controls(Prop::GreenCreature, 1),
+            ]),
         Scenario::new("Pili-Pala untaps after attacking to add green mana")
             .battlefield(P0, &[Card::PiliPala, Card::Plains, Card::Plains])
             .hand(P0, &[Card::Plains, Prop::GreenCreature])

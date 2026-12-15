@@ -547,6 +547,20 @@ pub(crate) fn own_rule_holds<L: Layout>(
     own.iter().any(|id| own_condition_holds(s, t, slot, id))
 }
 
+/// Whether a static rule or an ongoing effect keeps a permanent tapped during its controller's
+/// untap step. The client uses this to mark a tapped permanent
+/// (see [CR 502.3](https://yawgatog.com/resources/magic-rules/#R5023)): "effects can keep one or
+/// more of a player's permanents from untapping."
+pub fn stays_tapped_in_untap<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    let kind = t.rules_of(RuleKind::StaysTapped);
+    !kind.is_empty()
+        && (own_rule_holds(s, t, slot, RuleKind::StaysTapped)
+            || !s
+                .effect_rules_on(s.object_ref(slot))
+                .common(kind)
+                .is_empty())
+}
+
 /// The rule changes the static abilities of the permanent in `slot` make: those of the face
 /// that is up and, of a merged permanent, those of the cards under it (see [CR 702.140e]): "A
 /// mutated permanent has all abilities of each card and token that represents it." The faces

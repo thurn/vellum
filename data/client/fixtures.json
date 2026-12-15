@@ -21,6 +21,26 @@
   },
   "fixtures": [
     {
+      "name": "divide-damage-player",
+      "board": "divide-damage-player",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt divide-damage"]
+    },
+    {
+      "name": "evidence-payment",
+      "board": "evidence-payment",
+      "until": "first chooseUpTo decision for seat 0",
+      "where": ["prompt exile-cost"],
+      "clicks": ["Brainstorm", "Counterspell"]
+    },
+    {
+      "name": "strive-payment",
+      "board": "strive-payment",
+      "stops": { "autoTap": false },
+      "until": "first paymentPlan decision for seat 0",
+      "where": ["prompt mana"]
+    },
+    {
       "name": "choice-costed-mode",
       "board": "choice-costed-mode",
       "until": "first mode decision for seat 0",

@@ -444,6 +444,11 @@ prompt-exile-card-types =
     .title = Choose Cards
     .progress = Card types { $have }/{ $need }
 
+# Composed: collect evidence uses the graveyard exile pick from 9-iWvWANENU 34:27.7.
+prompt-collect-evidence =
+    .title = Collect evidence { $need }.
+    .progress = Mana value { $have }/{ $need }
+
 # Arena: SN9QFe2kM4Y 29:52.0, yvNZVakbnrQ 22:50.5 ("Order Cards" over "Drag cards to order them
 # on the bottom of your library."); XQi0k3X_Zu0 5:48.0, AhTcvQ-lQQQ 1:12.5 (`.top`).
 prompt-arrange =
@@ -456,6 +461,10 @@ prompt-arrange =
 prompt-may =
     .title = { $source }
     .unnamed = Take Action?
+
+# Arena: I3Te0m1bBFw 17:50.8 ("Create a Treasure token?", over Decline and Take Action).
+prompt-may-create-tokens =
+    .title = Create { $what }?
 
 # Arena: fCpA9w_6hI0 3:40.5 ("(Arcbound Ravager) Put +1/+1 counters on target creature?", over
 # Decline and Take Action): the "may" of modular's dies trigger.

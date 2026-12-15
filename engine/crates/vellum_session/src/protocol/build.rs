@@ -481,14 +481,18 @@ fn is_transformed<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Sl
             .is_some_and(|card| t.def(card).shape == Shape::Transforming)
 }
 
-/// Whether a permanent has a stun counter, so that the next time it would untap, a counter
-/// comes off instead ([CR 122.1d]: "If a permanent with a stun counter on it would become
-/// untapped, instead remove a stun counter from it."). The table marks a tapped one as staying
-/// tapped, as MTG Arena chains it.
+/// Whether the table marks a permanent as staying tapped, as MTG Arena chains it.
+/// A rule or effect can keep it tapped in its controller's untap step. A stun counter also
+/// replaces untapping ([CR 122.1d]: "If a permanent with a stun counter on it would become
+/// untapped, instead remove a stun counter from it.").
 ///
 /// [CR 122.1d]: https://yawgatog.com/resources/magic-rules/#R1221d
-fn stunned<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -> bool {
-    vellum_engine::UnsignedNumber::to_u64(obs.counters(slot).get(CounterKind::Stun)) > 0
+fn doesnt_untap<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> bool {
+    let object = obs.object(slot);
+    object.zone() == Zone::Battlefield
+        && object.is_tapped()
+        && (vellum_engine::UnsignedNumber::to_u64(obs.counters(slot).get(CounterKind::Stun)) > 0
+            || vellum_engine::stays_tapped_in_untap(obs.shown(), t, slot))
 }
 
 /// Whether the permanent in `slot` carries a mark that keeps it tapped through its
@@ -596,7 +600,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         token_printing: crate::card_records::shown_token_printing(t, obs, slot, &o),
         combat: combat_view(obs, &o),
         named_counters: Vec::new(),
-        doesnt_untap: on_battlefield && o.is_tapped() && stunned(obs, slot),
+        doesnt_untap: doesnt_untap(t, obs, slot),
         skips_next_untap: on_battlefield && skips_next_untap(t, obs, slot),
         renowned: on_battlefield && obs.shown().marks(slot).contains(ObjectMarks::RENOWNED),
         paired_with: on_battlefield

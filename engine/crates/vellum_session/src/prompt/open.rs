@@ -1,9 +1,9 @@
 //! A decision's prompt as its seat is sent it ([`PromptView`]): the record the decision
 //! carries ([`Prompt`]) by public slot and relative to the viewer, worded by the table.
 
-use vellum_engine::card::{ManaCost, ModeIx, ModePicks, Part, Place, Prompt, Purpose};
+use vellum_engine::card::{ManaCost, Measure, ModeIx, ModePicks, Part, Place, Prompt, Purpose};
 use vellum_engine::{
-    Choice, Decision, DecisionKind, GameTable, Layout, Observation, Opt, Seat, Zone,
+    Choice, Decision, DecisionKind, GameTable, Layout, Observation, Opt, Seat, State, Zone,
 };
 use vellum_messages::Msg;
 use vellum_protocol::prompt::{ModeOption, ModeSelection};
@@ -98,6 +98,12 @@ pub(crate) fn prompt_view<L: Layout>(
     let mut words = worded(&d.prompt, zone, &holes);
     if takes_none {
         words.title = holes.said(&worded_as, zone).title;
+    }
+    if let Some(need) =
+        evidence_needed(d.prompt, obs.shown(), t, obs.resolving_ability(t).is_some())
+    {
+        words.title = Msg::prompt_collect_evidence_title(i64::from(need));
+        words.subtitle = Msg::prompt_collect_evidence_progress(0, i64::from(need));
     }
     let mut view = PromptView {
         about: slots(crate::protocol::slots_by_id(d.about)),
@@ -399,5 +405,26 @@ fn worded(prompt: &Prompt, zone: Option<Zone>, holes: &Holes) -> PromptView {
         previews: Vec::new(),
         buttons: Vec::new(),
         body: ShapeBody::Candidates,
+    }
+}
+
+/// A graveyard exile payment is collect evidence when it asks for total mana value. The
+/// optional resolution asks for that total directly, with no casting cost in progress.
+pub(super) fn evidence_needed<L: Layout>(
+    record: Prompt,
+    shown: &State<L>,
+    t: &GameTable,
+    resolving: bool,
+) -> Option<u16> {
+    if record.purpose != Purpose::ExileCost || record.count == 0 {
+        return None;
+    }
+    match vellum_engine::chosen_cost_being_paid(shown, t) {
+        Some((_, chosen, _)) => match chosen.measure {
+            Measure::TotalManaValue(need) => Some(u16::from(need)),
+            _ => None,
+        },
+        None if resolving => Some(record.count),
+        None => None,
     }
 }

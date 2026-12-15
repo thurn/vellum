@@ -646,6 +646,13 @@ restore the old behavior.
   over 0.5 to 1 s; it does not fly or flip toward their hand (by-e0l). Seen for
   Remand on the opponent's spells (3sEoP_s4DQE 45:32.0, 3sEoP_s4DQE 56:19.5,
   TbrYIs2juCw 36:04.5).
+- **An optional mana payment during resolution.** A resolving ability that
+  offers an affordable mana payment asks "Pay {cost}." with Decline and Auto
+  Pay. When the player cannot pay, the ability resolves without a question.
+  Leaf-Crowned Visionary asks "Pay {G}." with Decline and Auto Pay. Mana Vault
+  has no question when its controller cannot pay {4}. The opponent sees the
+  ability and Resolve when they have a response (r7GGmxMFc50 8:02.5, r7GGmxMFc50
+  8:23.0, IHPV6yRaFlk 29:01.5, bJQDi6NIrZA 30:31.5).
 - **An optional sacrifice or discard.** An effect that says the player may
   sacrifice a permanent or discard a card asks once, as a pick that can be
   declined: "Sacrifice a creature?" over the battlefield with the creatures that
@@ -1742,10 +1749,6 @@ recordings do not show them.
   fill the strip, below that opponent's library. Hovering or pressing an
   opponent's commander shows it whole in the inspector, as a permanent is shown.
   The recordings show the opponent's commander only by name on their nameplate.
-- **An optional mana payment during resolution.** A resolving ability that
-  offers a mana payment asks "Pay {cost}?" with "Pay {cost}" and "Decline" in
-  the existing yes-or-no prompt. Accepting continues to mana payment when the
-  player needs to activate mana abilities.
 - **Arranging a melded or merged permanent's cards.** When a melded or merged
   permanent is put into its owner's graveyard or library, the owner picks its
   cards one at a time, the bottom one first, in the ordinary pick prompt:
@@ -1890,6 +1893,10 @@ recordings do not show them.
 - **Clash.** Both revealed top cards use the existing reveal motion, and each
   player's choice to keep theirs on top or put it on the bottom is the existing
   top-or-bottom prompt. No recording shows clash.
+- **Collect evidence.** Collect evidence uses the graveyard pick of an exile
+  cost with a running mana value total. The title reads “Collect evidence N.”
+  and Submit becomes enabled once the total reaches N. When an effect offers the
+  choice, submitting nothing declines.
 - **Colourblind indicators.** Colourblind indicators are off by default so the
   default look matches Arena. When on, the table switches to a colourblind-safe
   palette that uses blue where the default uses green for a friendly target and
@@ -2029,6 +2036,9 @@ recordings do not show them.
   route's cost (the morph, megamorph or disguise cost) on its button. A
   megamorph counter is put on with the +1/+1 counter motion as the card turns
   face up. No recording has a disguised, cloaked or megamorph permanent.
+- **Distributing counters.** Distributing counters uses the distribute-damage
+  prompt. A number badge appears on each target, and the title reads “Distribute
+  counters among …” over a Submit button.
 - **Encore.** Encore is offered from the graveyard as any graveyard ability is.
   The copies arrive as tokens, attack with the token and attack motion, and are
   sacrificed at the end step. No recording shows encore.
@@ -2172,6 +2182,9 @@ recordings do not show them.
 - **Paying from a large counter balance.** Above 128 counters, the counter
   payment stepper also offers five-counter steps. The single steps can reach
   every amount up to the balance.
+- **Paying untap and mill costs.** Paying {Q} untaps the permanent with the
+  existing untap motion as the cost is paid. A mill cost moves the card with the
+  existing mill motion after the other costs are paid.
 - **Paying with permanents.** For crew, the question is "Tap any number of other
   creatures you control with total power {count} or more." Cancel takes back the
   activation. Submit counts the selected creatures' power. Waterbend, convoke
@@ -2297,6 +2310,9 @@ recordings do not show them.
 - **Station and the station threshold.** A Spacecraft's station threshold and
   the charge counters stationed onto it show on the card itself. Stationing is
   not seen in the recordings.
+- **Strive.** A strive spell’s payment prompt shows the total cost including
+  each target beyond the first. The target prompt offers only as many targets as
+  the player can pay for.
 - **Suspended cards and time counters.** A suspended card waits in its owner's
   exile face up with its time counters on the card's counter badge, as any
   counters on an exiled card are shown. Suspend is seen only when a cascade

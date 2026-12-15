@@ -5,6 +5,30 @@
       "at": "end",
       "shows": "button \"stun counter\""
     },
+    "Collect evidence": {
+      "recording": "evidence-payment",
+      "at": "end",
+      "do": [
+        "press card \"Brainstorm\"",
+        "press card \"Counterspell\""
+      ],
+      "shows": "The graveyard picker shows Collect evidence 3 and Mana value 3/3 after Brainstorm and Counterspell are selected."
+    },
+    "Distributing counters": {
+      "recording": "abzan-charm/puts-one-counter-on-each-of-two-creatures",
+      "at": "end",
+      "shows": "Each of the two creatures has one +1/+1 counter from the same spell."
+    },
+    "Paying untap and mill costs": {
+      "recording": "pili-pala/untaps-to-pay-for-its-mana-ability",
+      "at": "end",
+      "shows": "Pili-Pala has untapped to pay for its mana ability."
+    },
+    "Strive": {
+      "recording": "strive-payment",
+      "at": "end",
+      "shows": "The payment for two targets shows the total cost of {2}{U}{U}."
+    },
     "Attacking and blocking with several players": {
       "recording": "commander-pod-4-blocked",
       "at": "end",
@@ -297,11 +321,6 @@
       "at": "step:4.0.1",
       "still": false,
       "shows": "card \"Plains\" battlefield.yours.lands interactive tapped moving"
-    },
-    "An optional mana payment during resolution": {
-      "recording": "choice-may-pay",
-      "at": "end",
-      "shows": "button \"Decline\""
     },
     "Paying both distinct kicker costs": {
       "recording": "ways-dual-kicker",

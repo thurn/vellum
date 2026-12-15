@@ -512,11 +512,15 @@ impl Holes<'_> {
                     Msg::prompt_may_unnamed(),
                 ))
             }
-            Purpose::May => Said::may(named(
-                self.source,
-                |what| Msg::prompt_may_title(what),
-                Msg::prompt_may_unnamed(),
-            )),
+            Purpose::May => Said::may(if let Some(what) = what {
+                Msg::prompt_may_create_tokens_title(what)
+            } else {
+                named(
+                    self.source,
+                    |source| Msg::prompt_may_title(source),
+                    Msg::prompt_may_unnamed(),
+                )
+            }),
             Purpose::MayShuffle => Said::may(Msg::prompt_may_shuffle_title()),
             Purpose::MayDraw => Said::may(Msg::prompt_may_draw_title()),
             Purpose::Fight => Said::may(named(

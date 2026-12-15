@@ -1664,6 +1664,7 @@ disruptor-flute/naming-force-of-will-adds-three-mana-to-its-alternative-cost
 disruptor-flute/naming-strip-mine-leaves-only-its-mana-ability
 disruptor-flute/the-chosen-spell-costs-three-more-and-its-abilities-are-stopped-for-both-players
 disruptor-flute/the-named-spells-tax-combines-with-helms-reduction-for-each-player
+divide-damage-player
 dnedain-blade/ability-2
 dnedain-blade/equip-3-can-attach-dnedain-blade-to-a-non-human-creature
 dnedain-blade/equip-3-can-attach-dnedain-blade-to-a-non-human-creature-bounced-0
@@ -1939,6 +1940,7 @@ everflowing-chalice/cast-without-kicking-has-no-counters-and-taps-for-no-mana
 everflowing-chalice/kicked-once-has-one-charge-counter-and-taps-for-c
 everflowing-chalice/kicked-twice-has-two-charge-counters-and-taps-for-cc
 everflowing-chalice/kicked-twice-has-two-charge-counters-and-taps-for-cc-0
+evidence-payment
 exalted-angel/a-countered-morph-goes-to-the-graveyard-revealed
 exalted-angel/a-face-down-creature-attacks-before-it-turns-face-up-1
 exalted-angel/a-morph-can-turn-face-up-in-response-to-removal
@@ -4387,6 +4389,7 @@ phyrexian-altar/the-altar-sacrifices-dryad-arbor-after-it-taps-for-mana
 piles-crowded
 pili-pala/cannot-activate-its-untap-ability-the-turn-it-enters
 pili-pala/cannot-activate-its-untap-ability-while-untapped
+pili-pala/untaps-to-pay-for-its-mana-ability
 pitch-force-of-negation
 pithing-needle/can-name-a-card-with-only-a-triggered-ability
 pithing-needle/can-name-either-face-of-a-double-faced-card
@@ -4703,6 +4706,7 @@ rolling-thunder/keeps-the-legal-targets-share
 rolling-thunder/splits-four-damage-among-three-targets
 rolling-thunder/splits-four-damage-among-three-targets-0
 rolling-thunder/splits-four-damage-among-three-targets-ask-4
+rolling-thunder/splits-four-damage-among-three-targets-ask-6
 rubinia-soulsinger/ability-1
 rubinia-soulsinger/bounced
 rubinia-soulsinger/kept-tapped-holds-the-creature-until-it-untaps
@@ -5356,6 +5360,7 @@ strip-mine/generated-5-activate-ability-1-on-the-battlefield
 strip-mine/generated-6-activate-ability-1-on-the-battlefield
 strip-mine/generated-7-activate-ability-1-on-the-battlefield
 strip-mine/generated-8-activate-ability-1-on-the-battlefield
+strive-payment
 student-of-warfare/a-11-counter-and-an-anthem-apply-on-top-of-a-levels-33
 student-of-warfare/a-copy-of-a-leveled-student-of-warfare-is-a-11
 student-of-warfare/a-copy-of-a-leveled-student-of-warfare-is-a-11-pass

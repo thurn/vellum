@@ -112,12 +112,14 @@ impl Holes<'_> {
                 no: Msg::prompt_decline(),
                 ..Said::default()
             },
-            Purpose::PayCounters | Purpose::MayPay => Said {
-                title: if purpose == Purpose::MayPay {
-                    Msg::prompt_pay_cost_optional(self.cost.unwrap_or("{0}"))
-                } else {
-                    pay_title()
-                },
+            Purpose::MayPay => Said {
+                title: Msg::prompt_pay_cost_optional(self.cost.unwrap_or("{0}")),
+                yes: Msg::prompt_auto_pay(),
+                no: Msg::prompt_decline(),
+                ..Said::default()
+            },
+            Purpose::PayCounters => Said {
+                title: pay_title(),
                 yes: self.cost.map(Msg::prompt_pay_cost_yes).unwrap_or_default(),
                 no: Msg::prompt_decline(),
                 ..Said::default()
@@ -277,7 +279,10 @@ impl Holes<'_> {
                 ..Said::default()
             },
             Purpose::DistributeCounters => Said {
-                title: Msg::prompt_distribute_counters_title(),
+                title: self.what.map_or_else(
+                    Msg::prompt_distribute_counters_unnamed,
+                    Msg::prompt_distribute_counters_title,
+                ),
                 confirm: Msg::prompt_submit_alone(),
                 ..Said::default()
             },

@@ -1544,6 +1544,32 @@
     },
     {
       "kind": "settled",
+      "name": "An optional mana payment during resolution",
+      "rule": "A resolving ability that offers an affordable mana payment asks \"Pay {cost}.\" with Decline and Auto Pay. When the player cannot pay, the ability resolves without a question.",
+      "arena": {
+        "does": "Leaf-Crowned Visionary asks \"Pay {G}.\" with Decline and Auto Pay. Mana Vault has no question when its controller cannot pay {4}. The opponent sees the ability and Resolve when they have a response.",
+        "evidence": [
+          {
+            "recording": "r7GGmxMFc50",
+            "time": "8:02.5"
+          },
+          {
+            "recording": "r7GGmxMFc50",
+            "time": "8:23.0"
+          },
+          {
+            "recording": "IHPV6yRaFlk",
+            "time": "29:01.5"
+          },
+          {
+            "recording": "bJQDi6NIrZA",
+            "time": "30:31.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "An optional sacrifice or discard",
       "rule": "An effect that says the player may sacrifice a permanent or discard a card asks once, as a pick that can be declined: \"Sacrifice a creature?\" over the battlefield with the creatures that qualify outlined, or \"Discard a card?\" over the hand, with Decline over Submit 0. A picked card turns the button to Submit 1. With nothing that qualifies, the question is not asked.",
       "arena": {
@@ -3844,11 +3870,6 @@
     },
     {
       "kind": "not-seen",
-      "name": "An optional mana payment during resolution",
-      "rule": "A resolving ability that offers a mana payment asks \"Pay {cost}?\" with \"Pay {cost}\" and \"Decline\" in the existing yes-or-no prompt. Accepting continues to mana payment when the player needs to activate mana abilities."
-    },
-    {
-      "kind": "not-seen",
       "name": "Arranging a melded or merged permanent's cards",
       "rule": "When a melded or merged permanent is put into its owner's graveyard or library, the owner picks its cards one at a time, the bottom one first, in the ordinary pick prompt: \"Choose the bottom card.\" The last card left goes on top. The recordings show no such move."
     },
@@ -4012,6 +4033,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Collect evidence",
+      "rule": "Collect evidence uses the graveyard pick of an exile cost with a running mana value total. The title reads “Collect evidence N.” and Submit becomes enabled once the total reaches N. When an effect offers the choice, submitting nothing declines."
+    },
+    {
+      "kind": "not-seen",
       "name": "Colourblind indicators",
       "rule": "Colourblind indicators are off by default so the default look matches Arena. When on, the table switches to a colourblind-safe palette that uses blue where the default uses green for a friendly target and orange where it uses red for an opposing target. A target arrow from you is a solid line and one from the opponent is dashed with a double-chevron head; a targeted card's outline matches its arrow, solid for your target and dashed for the opponent's. A selected card or life orb has two concentric outlines, while a creature that can attack and a card that can be played each have one outline. The number on a +1/+1 counter's disc has a plus sign and the number on a -1/-1 counter's disc a minus sign. On a creature's power/toughness plaque, a raised number has a bar above it and a lowered or damaged number has a bar below it."
     },
@@ -4153,6 +4179,11 @@
       "kind": "not-seen",
       "name": "Disguised and cloaked permanents",
       "rule": "Disguised and cloaked permanents are face-down cards with a ward {2} badge: the existing face-down card, with the line \"Ward {2}\" near its top for both players, and no name or text. The inspector, where a face-down permanent has one, shows the same ward and nothing else about the card. A turn-face-up action that can pay its mana cost or its morph cost offers two buttons, \"Pay mana cost\" and \"Pay morph cost\", each followed by the cost it pays; one that has a single route shows that route's cost (the morph, megamorph or disguise cost) on its button. A megamorph counter is put on with the +1/+1 counter motion as the card turns face up. No recording has a disguised, cloaked or megamorph permanent."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Distributing counters",
+      "rule": "Distributing counters uses the distribute-damage prompt. A number badge appears on each target, and the title reads “Distribute counters among …” over a Submit button."
     },
     {
       "kind": "not-seen",
@@ -4365,6 +4396,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Paying untap and mill costs",
+      "rule": "Paying {Q} untaps the permanent with the existing untap motion as the cost is paid. A mill cost moves the card with the existing mill motion after the other costs are paid."
+    },
+    {
+      "kind": "not-seen",
       "name": "Paying with permanents",
       "rule": "For crew, the question is \"Tap any number of other creatures you control with total power {count} or more.\" Cancel takes back the activation. Submit counts the selected creatures' power. Waterbend, convoke and crew share the rest of the payment controls. Start with no payment highlights. Hover over Auto Pay on desktop or long-press it on mobile to see which permanents Vellum would use. Click or tap the button to accept. To pay manually, click or tap each permanent you want to contribute. For a three-creature Convoke, pick A, B and D directly even if Auto Pay would use A, B and C. After each manual pick, recalculate the proposal for the remaining cost and keep the player's picks. Let the player finish manually or accept Auto Pay for the remainder, and stop taking picks once the cost is covered. A question whose yes pays a cost at once (pay {1}, or the spell is countered) shows what that button would tap the same way, on hover or a long press, and nothing before. Arena documents the preview and acceptance gestures in its [May 23, 2019 patch notes](https://devtrackers.gg/magic-arena/p/3e5941f1-may-23-0-15-00-00-patch-notes). A selected permanent turns and carries a tap mark, and an outline means one thing at a time: at rest every permanent that can pay wears the outline of what may be picked, and while Auto Pay shows its proposal those it would tap alone show, in their ring. Once a pick has paid part of the cost, the prompt says after what it asks how much is still to pay.",
       "arena": {
@@ -4522,6 +4558,11 @@
       "kind": "not-seen",
       "name": "Station and the station threshold",
       "rule": "A Spacecraft's station threshold and the charge counters stationed onto it show on the card itself. Stationing is not seen in the recordings."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Strive",
+      "rule": "A strive spell’s payment prompt shows the total cost including each target beyond the first. The target prompt offers only as many targets as the player can pay for."
     },
     {
       "kind": "not-seen",

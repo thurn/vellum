@@ -18,6 +18,11 @@
       ],
       "shows": "button \"Submit 2\""
     },
+    "An optional mana payment during resolution": {
+      "recording": "choice-may-pay",
+      "at": "end",
+      "shows": "Auto Pay and Decline are offered for the optional mana cost."
+    },
     "A battle on the table": {
       "recording": "invasion-of-zendikar/it-enters-with-three-defense-counters-and-fetches-two-basic-lands-tapped",
       "at": "end",

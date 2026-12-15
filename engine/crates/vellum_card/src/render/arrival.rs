@@ -7,6 +7,20 @@ use super::words::counted;
 use crate::definition::CardDef;
 use crate::effect::{Amount, Arrival, Attacking, Defenders, Players};
 
+/// The objects an optional creation prompt names, such as "a Treasure token".
+pub fn render_created_tokens(
+    token: &'static CardDef,
+    count: Amount,
+    arrival: Arrival,
+    words: &crate::Words,
+) -> String {
+    let mut ctx = Ctx {
+        words: *words,
+        ..Ctx::bare(crate::AbilityKind::Spell)
+    };
+    ctx.created_tokens(token, count, arrival)
+}
+
 impl Ctx {
     /// "Create a tapped Treasure token", "create a 1/1 white Soldier creature token that's
     /// tapped and attacking that player or a planeswalker they control".
@@ -18,18 +32,27 @@ impl Ctx {
         arrival: Arrival,
     ) -> String {
         self.clause(player, ("create", "creates"), |c| {
-            // "Tapped" alone is an adjective before the token: "a tapped Treasure token".
-            let adjective = if arrival.tapped && arrival.attacking.is_none() {
-                "tapped "
-            } else {
-                ""
-            };
-            let tokens = c.tokens_with_adjectives(token, count, adjective);
-            match c.arrival_words(arrival, count) {
-                Some(words) => format!("{tokens} {words}"),
-                None => tokens,
-            }
+            c.created_tokens(token, count, arrival)
         })
+    }
+
+    fn created_tokens(
+        &mut self,
+        token: &'static CardDef,
+        count: Amount,
+        arrival: Arrival,
+    ) -> String {
+        // "Tapped" alone is an adjective before the token: "a tapped Treasure token".
+        let adjective = if arrival.tapped && arrival.attacking.is_none() {
+            "tapped "
+        } else {
+            ""
+        };
+        let tokens = self.tokens_with_adjectives(token, count, adjective);
+        match self.arrival_words(arrival, count) {
+            Some(words) => format!("{tokens} {words}"),
+            None => tokens,
+        }
     }
 
     /// The words after the tokens that say how they arrive, beyond a "tapped" before them:

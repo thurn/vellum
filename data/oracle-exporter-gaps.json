@@ -1471,6 +1471,18 @@
   },
   {
     "oracle": "xmage",
+    "card": "Pili-Pala",
+    "scenario": "Pili-Pala untaps to pay for its mana ability",
+    "gap": "XMage asks which color Pili-Pala makes while paying for Grizzly Bears. Vellum chooses green in the payment plan, so the exporter has no separate color choice to replay."
+  },
+  {
+    "oracle": "forge",
+    "card": "Pili-Pala",
+    "scenario": "Pili-Pala untaps to pay for its mana ability",
+    "gap": "The harness replays payment from untapped mana sources. Pili-Pala starts tapped and must untap to make the green mana, so the harness stops before it plays Grizzly Bears."
+  },
+  {
+    "oracle": "xmage",
     "card": "Power Artifact",
     "scenario": "Power Artifact makes the enchanted artifact's mana ability cost less",
     "gap": "XMage asks which color Celestial Prism's \"one mana of any color\" makes when Vellum's solver activates it to pay for a spell, and the exporter scripts no color choice for a priced mana ability that the payment activates. XMage reaches the same board, with every Island and the Prism tapped."

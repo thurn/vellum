@@ -48,6 +48,15 @@ pub(super) fn view(prompt: &PromptView, input: &HudIn, bar: Element) -> Element 
         .slots([SlotName::DivideEdge, SlotName::DivideSide]);
     let mut steppers = Vec::new();
     let controls = shares.iter().filter_map(|&share| {
+        if let Subject::Player { player } = share.on {
+            return Some(vec![player_share(
+                share,
+                player,
+                left,
+                input,
+                &mut steppers,
+            )]);
+        }
         if let Some(edge) = edge {
             edge_share(share, left, input, (edge, side), &mut steppers)
         } else {
@@ -55,6 +64,137 @@ pub(super) fn view(prompt: &PromptView, input: &HudIn, bar: Element) -> Element 
         }
     });
     bar.children(controls.flatten())
+}
+
+/// A player receives a share beside their life total, using the same controls as a card.
+fn player_share(
+    share: Share,
+    player: Side,
+    left: u64,
+    input: &HudIn,
+    steppers: &mut Vec<Rect>,
+) -> Element {
+    let body = type_style::BODY;
+    let target = input
+        .profile
+        .data()
+        .checks
+        .target_points
+        .max(size::SHARE_STEP)
+        .max((body.size * body.line_height * input.font_scale).ceil());
+    let (more, less) = steps(share, left, target, input.words);
+    let digits = share.amount.checked_ilog10().unwrap_or(0) + 1;
+    let label_width = target.max(digits as f32 * body.size * input.font_scale);
+    let label = amount(share.amount)
+        .style(body)
+        .padding(0.0)
+        .height(target)
+        .min_width(target)
+        .width(label_width);
+    let mut control = row()
+        .name("player share")
+        .gap(space::S)
+        .align_items(Align::Center)
+        .child(more)
+        .child(label)
+        .child(less);
+    let width = label_width + 2.0 * (target + space::S);
+    let bounds = player_share_bounds(player, width, target, input, steppers);
+    steppers.push(bounds);
+    control.anchor = Some(Anchor::Point(Vec2::new(bounds.x, bounds.y), Vec2::ZERO));
+    control
+}
+
+/// Keep a player's share by their orb. On the phone the prompt, cards and other shares
+/// may take that space, so also try their edges toward the centre of the table.
+fn player_share_bounds(
+    player: Side,
+    width: f32,
+    height: f32,
+    input: &HudIn,
+    steppers: &[Rect],
+) -> Rect {
+    let art = game_art::art::orb::ART;
+    let scale = input.profile.data().play.life.orb_scale;
+    let orb_size = Vec2::new(art[2], art[3]) * scale;
+    let centre = input.profile.player_centre(player);
+    let orb = input
+        .pager
+        .and_then(|pager| {
+            pager
+                .badges
+                .iter()
+                .find(|(side, _)| *side == player)
+                .map(|(_, bounds)| *bounds)
+        })
+        .or_else(|| {
+            input
+                .placement_scene
+                .and_then(|layout| layout.bounds(game_table::table::HudAnchor::Life(player).id()))
+        })
+        .unwrap_or_else(|| {
+            rect(
+                centre.x - orb_size.x / 2.0,
+                centre.y - orb_size.y / 2.0,
+                orb_size.x,
+                orb_size.y,
+            )
+        });
+    let x = orb.x + (orb.width - width) / 2.0;
+    let y = orb.y + (orb.height - height) / 2.0;
+    let above = rect(x, orb.y - height - space::S, width, height);
+    let below = rect(x, orb.y + orb.height + space::S, width, height);
+    let inward = if player == Side::YOU { above } else { below };
+    let outward = if player == Side::YOU { below } else { above };
+    let candidates = [
+        inward,
+        outward,
+        rect(orb.x - width - space::S, y, width, height),
+        rect(orb.x + orb.width + space::S, y, width, height),
+    ];
+    let stage = crate::prompts::stage_rect(input);
+    let Some(layout) = input.placement_scene else {
+        return inward;
+    };
+    let rows = [Group::YourRows, Group::TheirRows]
+        .into_iter()
+        .flat_map(|group| layout.group(group));
+    let past_controls = layout
+        .prompt_pill()
+        .into_iter()
+        .chain(steppers.iter().copied())
+        .chain(rows)
+        .flat_map(|control| {
+            let y = if player == Side::YOU {
+                control.y - height - space::S
+            } else {
+                control.y + control.height + space::S
+            };
+            let row = rect(stage.x, y, stage.width, height);
+            let before_stack = layout.stack_left_in(row).map_or(x, |left| left - width);
+            [
+                x,
+                before_stack,
+                stage.x + space::S,
+                stage.x + stage.width - width - space::S,
+            ]
+            .map(|x| rect(x, y, width, height))
+        });
+    // Finding the stack edge reads the scene. Finish those reads before place mutates it.
+    let boxes: Vec<_> = candidates
+        .into_iter()
+        .chain(past_controls)
+        .filter(|&bounds| {
+            contains(stage, bounds)
+                && steppers
+                    .iter()
+                    .all(|&stepper| intersection(stepper, bounds).is_none())
+        })
+        .map(Into::into)
+        .collect();
+    layout
+        .place("player share", occupied(true), boxes)
+        .map_or(inward, |(_, bounds)| bounds)
 }
 
 /// The control over a recipient that is an object: a column of the button that gives it one
@@ -298,7 +438,7 @@ fn occupied(pill: bool) -> Vec<kit_scene::NodeQuery> {
 
 /// The buttons `side` points across that give the share one more and take one away, each
 /// sending the session `Click::Number` with the share it asks for. One more cannot be given
-/// when nothing is left, nor one taken from nothing, as the web's `Shares` disables them.
+/// when nothing is left. A target must keep at least one (CR 601.2d).
 fn steps(Share { on, amount }: Share, left: u64, side: f32, words: &Words) -> (Element, Element) {
     let step = |icon, name: &str, to: Option<u64>| {
         let button = icon_button(icon, name)
@@ -320,7 +460,7 @@ fn steps(Share { on, amount }: Share, left: u64, side: f32, words: &Words) -> (E
         step(
             icons::MINUS,
             &words.format(&Msg::hud_control_less()),
-            amount.checked_sub(1),
+            amount.checked_sub(1).filter(|&remaining| remaining > 0),
         ),
     )
 }

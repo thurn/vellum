@@ -1,14 +1,15 @@
 //! Boards for conditional alternative costs, Channel, named spell costs and Revolt.
 
 use vellum_card_names::names::{
-    ADELINE_RESPLENDENT_CATHAR, BRAINSTORM, CAPSIZE, COUNTERSPELL, CUT_RIBBONS, DISRUPTOR_FLUTE,
-    ELDRAZI_OBLIGATOR, ELITE_SPELLBINDER, FATAL_PUSH, FORCE_OF_NEGATION, FOREST, GLACIAL_RAY,
-    ISLAND, JACE_VRYNS_PRODIGY, MALCOLM_ALLURING_SCOUNDREL, MOUNTAIN, ONCE_UPON_A_TIME,
-    OTAWARA_SOARING_CITY, PLAINS, SLICKSHOT_SHOW_OFF, SNUFF_OUT, STOCK_UP, STRIP_MINE, SWAMP,
+    ADELINE_RESPLENDENT_CATHAR, AERIAL_FORMATION, BRAINSTORM, CAPSIZE, COUNTERSPELL, CUT_RIBBONS,
+    DISRUPTOR_FLUTE, ELDRAZI_OBLIGATOR, ELITE_SPELLBINDER, FATAL_PUSH, FORCE_OF_NEGATION,
+    FORENSIC_RESEARCHER, FOREST, GLACIAL_RAY, ISLAND, JACE_VRYNS_PRODIGY,
+    MALCOLM_ALLURING_SCOUNDREL, MOUNTAIN, ONCE_UPON_A_TIME, OTAWARA_SOARING_CITY, PLAINS,
+    ROLLING_THUNDER, SLICKSHOT_SHOW_OFF, SNUFF_OUT, STOCK_UP, STRIP_MINE, SWAMP,
     THROUGH_THE_BREACH, UNDERWORLD_BREACH, WASTESCAPE_BATTLEMAGE,
 };
 use vellum_engine::{DecisionKind, Seat, TurnStep};
-use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
+use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 
 use super::shorthand::{LANDS, choose};
 
@@ -58,6 +59,38 @@ const fn flute(name: &'static str) -> Scenario {
 }
 
 pub(super) const COSTS: &[Scenario] = &[
+    Scenario::new("divide-damage-player")
+        .hand(P0, &[ROLLING_THUNDER])
+        .battlefield(P0, &[MOUNTAIN; 5])
+        .battlefield(P1, &[ADELINE_RESPLENDENT_CATHAR])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, ROLLING_THUNDER),
+            Action::answer(P0, DecisionKind::X, Pick::Number { n: 3 }),
+            Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 2 }),
+            choose(P0, DecisionKind::Target, ADELINE_RESPLENDENT_CATHAR),
+            Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+        ]),
+    Scenario::new("evidence-payment")
+        .battlefield(P0, &[FORENSIC_RESEARCHER, ISLAND])
+        .battlefield(P1, &[ADELINE_RESPLENDENT_CATHAR, ISLAND])
+        .graveyard(P0, &[BRAINSTORM, COUNTERSPELL, STOCK_UP])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[Action::activate(P0, FORENSIC_RESEARCHER, 1)]),
+    Scenario::new("strive-payment")
+        .hand(P0, &[AERIAL_FORMATION])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND, FORENSIC_RESEARCHER])
+        .battlefield(P1, &[ADELINE_RESPLENDENT_CATHAR])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, AERIAL_FORMATION),
+            Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 2 }),
+            choose(P0, DecisionKind::Target, FORENSIC_RESEARCHER),
+            choose(P0, DecisionKind::Target, ADELINE_RESPLENDENT_CATHAR),
+        ]),
     force("ways-force-of-negation", P1),
     force("ways-force-of-negation-own-turn", P0),
     force("pitch-force-of-negation", P1).hand(P0, &[FORCE_OF_NEGATION, COUNTERSPELL, STOCK_UP]),

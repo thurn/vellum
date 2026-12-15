@@ -110,14 +110,14 @@ prompt-explore =
 # SswBO8aOOgc 23:48.5 ("Pay {2}{U}."). Decline and Auto Pay are shown in both cases.
 # Composed: `.yes`, and `.unnamed`, the title of a cost with no mana.
 # Counter payment is composed: 3SEgIYXJgdQ 10:57.0 shows the opponent's ability.
-# The optional mana payment is composed from the same buttons and the life payment's question.
+# Arena: r7GGmxMFc50 8:02.5 (Leaf-Crowned Visionary, "Pay {G}.", with Decline and Auto Pay).
 # Composed: `.and-life`, mana and life paid together so that an effect does not happen, as
 # "Ward—{2}, Pay 2 life." asks.
 prompt-pay-cost =
     .title = Pay { $cost }.
     .and-life = Pay { $cost } and { $count } life?
     .unnamed = Pay { "{0}" }.
-    .optional = Pay { $cost }?
+    .optional = Pay { $cost }.
     .yes = Pay { $cost }
 
 # Arena: WCknTZNbraE 27:25.5, XYkigNjhINU 1:02:46.0 ("Pay 2 life?", over "Select whether to pay 2
@@ -293,7 +293,8 @@ prompt-divide-damage =
 
 # Composed: as `prompt-divide-damage`.
 prompt-distribute-counters =
-    .title = Distribute counters.
+    .title = Distribute counters among { $what }.
+    .unnamed = Distribute counters.
 
 # Arena: 3sEoP_s4DQE 28:32.5, bJQDi6NIrZA 21:42.5 ("Submit", with no count): the button that
 # confirms a division.

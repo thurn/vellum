@@ -80,6 +80,7 @@ mod zones;
 #[cfg(test)]
 mod tests;
 
+pub use arrival::render_created_tokens;
 pub use attack_keywords::trigger_keyword_label;
 pub use card::{
     render, render_ability, render_ability_of, render_ability_of_read, render_ability_read,

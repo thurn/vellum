@@ -66,6 +66,12 @@ pub fn snapshot(view: &PlayerView, def: &'static CardDef) -> Vec<String> {
                     .then(|| format!("asking about {}", def.name)),
             ),
         }
+        if matches!(decision.prompt.body, ShapeBody::Divide { .. }) {
+            let casting = Condition::Casting(def.name.to_owned());
+            if casting.holds(view) {
+                out.push(format!("casting {}", def.name));
+            }
+        }
         let offered: Vec<u8> = decision
             .candidates
             .iter()
