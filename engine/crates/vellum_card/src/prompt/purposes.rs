@@ -463,8 +463,8 @@ purposes! {
     /// Cards in the hand to reveal for a permanent's amplify as it enters ([CR 702.38a]): "As
     /// this object enters, reveal any number of cards from your hand that share a creature type
     /// with it." One pick at a time, each card picked leaving the list, the end offered first.
-    /// The question is about the entering permanent, and [`Prompt::count`] is its N, the
-    /// counters each card adds.
+    /// The candidates identify the hand to show, and [`Prompt::count`] is N, the counters
+    /// each card adds.
     ///
     /// [CR 702.38a]: https://yawgatog.com/resources/magic-rules/#R70238a
     Amplify = "amplify" => Pick,

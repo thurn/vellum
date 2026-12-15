@@ -131,21 +131,25 @@ impl DecisionVisitor for CheckPrompt<'_> {
         // UI Conventions, exception 3 ("No question before a choice"): a standalone yes/no
         // ("may") must not be followed directly by a choice that the same ability makes
         // (`Search` is excluded here because declining to search skips the shuffle).
-        // A trigger's targets are announced after the ability that asked for payment
-        // finishes resolving, and a spell that a resolving ability casts because its owner said yes
-        // (madness) has its targets chosen as it is cast. The target belongs to the new stack entry.
-        let announces_trigger = (*prev_resolving
-            && d.prompt.purpose == Purpose::Target
-            && matches!(state.pending(), Pending::Casting(c) if c.triggered()))
-            || (d.prompt.purpose == Purpose::Target
-                && matches!(state.pending(), Pending::Resolving(_)));
+        // A trigger announces its targets after the resolving ability asked for payment.
+        // A spell cast during resolution (madness) also asks for its own targets. A copy can
+        // keep the original's target or take a new one once the player has agreed to make it.
+        let asks_for_targets = match state.pending() {
+            Pending::Casting(c) => {
+                *prev_resolving && c.triggered() && d.prompt.purpose == Purpose::Target
+            }
+            Pending::Resolving(_) => {
+                matches!(d.prompt.purpose, Purpose::Target | Purpose::Retarget)
+            }
+            _ => false,
+        };
         // The question and the choice must be put to the same player: provoke's "may" is
         // answered by its controller, and the provoked creature's controller then declares
         // blockers, which is a different decision of a different step.
         let same_player = previous_hand.is_none_or(|(player, _)| player == d.player);
         if *prev_yes_no
             && same_player
-            && !announces_trigger
+            && !asks_for_targets
             && d.prompt.purpose != Purpose::Mulligan
             && d.prompt.purpose != Purpose::Search
             && !drew_before_choice

@@ -163,17 +163,25 @@ pub(crate) fn for_each<L: Layout>(
     };
     let player = super::entering_player(s, m.slot, m.entry.controller);
     let able = candidates(s, t, m.slot, player, action, filter, batch);
-    let prompt = match action {
+    let (prompt, about) = match action {
         // The card type the question names, "Sacrifice any number of creatures", where the
         // filter is one.
         EntryAction::Sacrifice => {
-            Prompt::new(Purpose::Sacrifice).count(if let Filter::Types(types) = *filter {
+            let types = if let Filter::Types(types) = *filter {
                 types.0
             } else {
                 0
-            })
+            };
+            (
+                Prompt::new(Purpose::Sacrifice).count(types),
+                Bitboard::single(m.slot),
+            )
         }
-        EntryAction::RevealFromHand => Prompt::new(Purpose::Amplify).count(u16::from(per)),
+        // The offered cards identify the hand to show for an amplify pick.
+        EntryAction::RevealFromHand => (
+            Prompt::new(Purpose::Amplify).count(u16::from(per)),
+            Bitboard::EMPTY,
+        ),
     };
     let mut picked = Bitboard::EMPTY;
     // The cards to reveal in the order they were picked.
@@ -190,7 +198,7 @@ pub(crate) fn for_each<L: Layout>(
         })?;
         let most = u16::try_from(left.count()).unwrap_or(u16::MAX);
         let d = Decision::options(player, DecisionKind::ChooseUpTo, options, prompt.most(most))
-            .about(Bitboard::single(m.slot));
+            .about(about);
         match d.candidates.option(answer(s, sink, &d)?) {
             Some(Opt::Object(p)) => {
                 picked.insert(p);

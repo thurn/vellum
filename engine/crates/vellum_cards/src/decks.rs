@@ -15,16 +15,15 @@ pub use vellum_card_names::decks::{
 use crate::CARDS;
 
 /// The cards of the keystone family called `name` ([`KEYSTONE_FAMILIES`]), with every basic
-/// land, as [`fuzz_deck_from`] takes them. A family's card may be one complete from the card
+/// land once, as [`fuzz_deck_from`] takes them. A family's card may be one complete from the card
 /// store with no file, which [`CardTable::cards`](vellum_engine::CardTable::cards) does not walk.
 #[must_use]
 pub fn keystone_family(name: &str) -> Option<Vec<&'static CardDef>> {
     let &(_, cards) = KEYSTONE_FAMILIES.iter().find(|(n, _)| *n == name)?;
-    let basics = CARDS
-        .cards()
-        .iter()
-        .copied()
-        .filter(|c| c.front().supertypes.contains(Supertypes::BASIC));
+    let basics =
+        CARDS.cards().iter().copied().filter(|c| {
+            c.front().supertypes.contains(Supertypes::BASIC) && !cards.contains(&c.name)
+        });
     let family = cards.iter().map(|&card| {
         CARDS
             .get(card)
@@ -273,15 +272,20 @@ mod tests {
         assert_eq!(names.len(), 23);
     }
 
-    /// Each keystone family's cards are dealt from: every card it names, which a fuzz deck holds
-    /// whole, since no family names more than a deck's nonbasic cards.
+    /// Each family's pool lists a card once. The deck includes every card the family names,
+    /// with basic lands appearing in whatever quantity fills the deck.
     #[test]
     fn keystone_family_decks_hold_every_card_of_the_family() {
         for &(name, cards) in KEYSTONE_FAMILIES {
             let pool = keystone_family(name).unwrap();
+            let names: std::collections::BTreeSet<_> = pool.iter().map(|card| card.name).collect();
+            assert_eq!(names.len(), pool.len(), "{name} repeats a card in its pool");
             let deck = fuzz_deck_from(0, &pool);
             for card in cards {
-                assert!(deck.contains(&(1, card)), "{name}: {card}");
+                assert!(
+                    deck.iter().any(|&(count, name)| count > 0 && name == *card),
+                    "{name}: {card}"
+                );
             }
         }
         assert!(keystone_family("no such family").is_none());
