@@ -136,7 +136,11 @@ fn stuck(gap: &DeferredPlatform, now: Timestamp) -> Vec<&str> {
 }
 
 /// Whether `platform` no longer has a family owed for [`OWED_ESCALATE_S`].
-pub(super) fn owed_coverage_cleared(conn: &Connection, platform: Os, now: Timestamp) -> Result<bool> {
+pub(super) fn owed_coverage_cleared(
+    conn: &Connection,
+    platform: Os,
+    now: Timestamp,
+) -> Result<bool> {
     let coverage = ignite_store::hub::tip_coverage::get(conn, now)?;
     if coverage.unregistered.contains(&platform) {
         return Ok(true);
@@ -697,7 +701,10 @@ fn owed_coverage_waits_for_the_catch_up_and_files_one_ticket_per_platform() {
             since: since.clone(),
             last_good: last_good.clone(),
             families: families.iter().map(|(f, _)| (*f).to_owned()).collect(),
-            owed_since: families.iter().map(|(f, t)| ((*f).to_owned(), *t)).collect(),
+            owed_since: families
+                .iter()
+                .map(|(f, t)| ((*f).to_owned(), *t))
+                .collect(),
             swept: std::collections::BTreeMap::new(),
         }),
     };
@@ -715,7 +722,11 @@ fn owed_coverage_waits_for_the_catch_up_and_files_one_ticket_per_platform() {
 
     // Past the daemon's own 24-hour catch-up, but not past the escalation: no ticket.
     let before = now.plus_seconds(OWED_ESCALATE_S - 1.0);
-    assert!(file(&mut conn, now.plus_seconds(25.0 * 3_600.0)).unwrap().is_empty());
+    assert!(
+        file(&mut conn, now.plus_seconds(25.0 * 3_600.0))
+            .unwrap()
+            .is_empty()
+    );
     assert!(file(&mut conn, before).unwrap().is_empty());
 
     // Two families cross the escalation together: one ticket for the platform names both.
@@ -740,5 +751,8 @@ fn owed_coverage_waits_for_the_catch_up_and_files_one_ticket_per_platform() {
     // Once only a recently owed family remains, the platform counts as caught up.
     set(&mut conn, Some(initial), owed(&[("counts", later)]), later);
     assert!(owed_coverage_cleared(&conn, Os::Linux, later).unwrap());
-    assert_eq!(parse_owed_coverage("owed-coverage/linux/pyre"), Some(Os::Linux));
+    assert_eq!(
+        parse_owed_coverage("owed-coverage/linux/pyre"),
+        Some(Os::Linux)
+    );
 }
