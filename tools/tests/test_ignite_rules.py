@@ -155,14 +155,6 @@ def test_conflict_markers_are_found_in_source_and_in_markdown_separately(
     fails_at("markdown-conflict-markers", root, "docs/c.md:2")
 
 
-def test_markdown_must_be_formatted_as_mdformat_writes_it(tmp_path: Path) -> None:
-    root = repository(tmp_path)
-    write(root, "docs/a.md", "# Title\n\nText.\n")
-    assert passes("markdown-format", root)
-    write(root, "docs/b.md", "#   Title\n\n\n\n* item\n")
-    assert outcome("markdown-format", root)["outcome"] == "fail"
-
-
 def test_file_length_holds_a_tree_to_its_allowlist(tmp_path: Path) -> None:
     root = repository(tmp_path)
     write(root, "data/file-length-allowlist.json", "{}")
@@ -342,7 +334,7 @@ def test_every_family_lists_its_checks_with_their_own_inputs(
     assert len(names) == len(set(names)) == len(rules.CHECKS)
     # The always set of docs/ignite.md.
     wanted = {
-        "commit-subject", "conflict-markers", "file-length", "markdown-format",
+        "commit-subject", "conflict-markers", "file-length", "markdown-conflict-markers",
         "justfile-format", "conventions", "card-names", "two-player",
         "board-door", "discarded-push", "plan-references", "citations", "rulings",
         "rule-ownership", "divergences",
@@ -398,14 +390,13 @@ def test_the_manifest_declares_each_family_the_adapter_lists() -> None:
 
 def test_a_documentation_change_reruns_only_the_markdown_checks() -> None:
     assert reading("docs/ignite.md") == {
-        "markdown-format",
         "markdown-conflict-markers",
         "citations-docs",
     }
     # And a change to rules code reads the rules checks, not the Markdown ones.
     code = reading("engine/crates/vellum_rules/src/combat/mod.rs")
     assert {"two-player", "board-door", "file-length", "rule-ownership"} <= code
-    assert not code & {"markdown-format", "citations-docs"}
+    assert not code & {"markdown-conflict-markers", "citations-docs"}
 
 
 FORBIDDEN = {

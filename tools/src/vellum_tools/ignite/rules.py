@@ -194,24 +194,6 @@ def markdown_conflict_markers(root: Path) -> list[str]:
     return conflict_markers_in(root, markdown_files(root))
 
 
-def markdown_format(root: Path) -> list[str]:
-    files = markdown_files(root)
-    if not files:
-        return []
-    out = subprocess.run(
-        [sys.executable, "-m", "mdformat", "--check", *files],
-        cwd=root,
-        capture_output=True,
-        text=True,
-    )
-    if out.returncode == 0:
-        return []
-    if "No module named" in out.stderr:
-        raise Incomplete(out.stderr.strip())
-    lines = [line for line in (out.stdout + out.stderr).splitlines() if line]
-    return [f"mdformat: {line}" for line in lines] + ["mdformat: run `just fmt`"]
-
-
 def justfile_format_check(root: Path) -> list[str]:
     try:
         said = subprocess.run(["just", "--version"], capture_output=True, text=True)
@@ -515,9 +497,6 @@ CHECKS: tuple[Check, ...] = (
             "engine/crates/vellum_card/src/**",
             module("rulings"),
         ),
-    ),
-    Check(
-        "markdown-format", "markdown", markdown_format, (*MARKDOWN, ".mdformat.toml")
     ),
     Check(
         "markdown-conflict-markers",

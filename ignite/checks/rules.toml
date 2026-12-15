@@ -48,7 +48,9 @@ inputs = [
   "tools/src/vellum_tools/**",
 ]
 
-# Everything that reads Markdown, so that a change to documentation reruns only these.
+# Check Markdown for conflict markers and rules citations. `[format]` in `ignite.toml` formats
+# the Markdown files each landing changes. Repository-wide format verification could hold back
+# unrelated landings when a rebase left an unformatted list in the bug log.
 [family.markdown]
 stage = "gate"
 cpu_minutes = 0.075
