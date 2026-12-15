@@ -22,6 +22,8 @@ pub mod nightly;
 mod progress;
 pub(super) use progress::graduates;
 #[cfg(test)]
+mod nightly_tests;
+#[cfg(test)]
 mod tests;
 
 const POLICY: &str = "audit_policy";

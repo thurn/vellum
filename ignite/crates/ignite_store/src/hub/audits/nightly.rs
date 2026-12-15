@@ -362,33 +362,69 @@ fn matrix_idle(conn: &Connection, family: &str, now: Timestamp) -> Result<Claim>
     Ok(Claim::Declined(why))
 }
 
-/// A family that a finished night left unverified.
+/// One expired allocation and what its runs did, whether or not the family ended verified.
 #[derive(Debug, PartialEq)]
-pub struct Shortfall {
+pub struct Night {
     pub night: String,
     pub family: String,
+    /// The pinned `master` commit the allocation audits.
     pub commit: String,
     pub matrix: bool,
     /// The nightly ticket that held the allocation, if one was filed.
     pub ticket: Option<String>,
     pub limit_s: f64,
+    /// CPU seconds the allocation was charged, including runs that ended without a result.
+    pub spent_s: f64,
     /// CPU seconds of runs that ended with a result.
     pub executed_s: f64,
+    /// Runs that ended with a result.
     pub batches: i64,
+    /// Runs whose result was a failure.
+    pub failed: i64,
     /// Runs that ended without a result, and the CPU seconds they used.
     pub empty: i64,
     pub empty_s: f64,
 }
 
-/// Families whose night expired in the 24 hours before `now` with the work undone. A matrix
-/// is short without a result. An exploration is short when it left more than one batch's
-/// allowance (1800 CPU seconds) unexecuted. On 2026-12-13 three of the five families ran
-/// almost nothing, and their tickets closed as ordinary work.
-pub fn shortfalls(conn: &Connection, now: Timestamp) -> Result<Vec<Shortfall>> {
+/// The CPU seconds an exploration may leave unexecuted before the night counts as short: the
+/// allowance of one batch.
+const BATCH_S: f64 = 1800.;
+
+impl Night {
+    /// A matrix is short without a result. An exploration is short when it left more than one
+    /// batch's allowance unexecuted.
+    pub fn is_short(&self) -> bool {
+        if self.matrix {
+            self.batches == 0
+        } else {
+            self.executed_s + BATCH_S < self.limit_s
+        }
+    }
+
+    /// The exact verdict, in words a later night's worker can compare.
+    pub fn verdict(&self) -> String {
+        match (self.matrix, self.is_short()) {
+            (true, false) => "matrix passed".to_owned(),
+            (true, true) => "matrix shortfall: no run ended with a result".to_owned(),
+            (false, false) => "exploration complete".to_owned(),
+            (false, true) => format!(
+                "exploration shortfall: {:.0} CPU seconds left unexecuted, more than one \
+                 batch's {BATCH_S:.0}",
+                self.limit_s - self.executed_s
+            ),
+        }
+    }
+}
+
+/// Every allocation whose night expired in the 24 hours before `now`, with its figures, whether
+/// it passed or fell short. A cloud worker cannot query the hub, so upkeep publishes these on
+/// the nightly ticket.
+pub fn expired(conn: &Connection, now: Timestamp) -> Result<Vec<Night>> {
     let mut query = conn.prepare(
-        "SELECT n.night,n.family,n.commit_sha,n.matrix,n.ticket,n.limit_s,
+        "SELECT n.night,n.family,n.commit_sha,n.matrix,n.ticket,n.limit_s,n.spent_s,
             total(CASE WHEN r.outcome IS NOT NULL THEN r.cpu_s END),
             count(r.outcome),
+            count(CASE WHEN r.outcome='fail' THEN 1 END),
             count(r.id)-count(r.outcome),
             total(CASE WHEN r.outcome IS NULL THEN r.cpu_s END)
          FROM audit_nights n LEFT JOIN audit_runs r ON r.ticket=n.ticket
@@ -398,32 +434,33 @@ pub fn shortfalls(conn: &Connection, now: Timestamp) -> Result<Vec<Shortfall>> {
     let rows = query.query_map(
         params![now.to_string(), now.plus_seconds(-86_400.).to_string()],
         |r| {
-            Ok(Shortfall {
+            Ok(Night {
                 night: r.get(0)?,
                 family: r.get(1)?,
                 commit: r.get(2)?,
                 matrix: r.get(3)?,
                 ticket: r.get(4)?,
                 limit_s: r.get(5)?,
-                executed_s: r.get(6)?,
-                batches: r.get(7)?,
-                empty: r.get(8)?,
-                empty_s: r.get(9)?,
+                spent_s: r.get(6)?,
+                executed_s: r.get(7)?,
+                batches: r.get(8)?,
+                failed: r.get(9)?,
+                empty: r.get(10)?,
+                empty_s: r.get(11)?,
             })
         },
     )?;
-    let mut short = Vec::new();
-    for row in rows {
-        let row = row?;
-        if if row.matrix {
-            row.batches == 0
-        } else {
-            row.executed_s + 1800. < row.limit_s
-        } {
-            short.push(row);
-        }
-    }
-    Ok(short)
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+/// Families whose night expired in the 24 hours before `now` with the work undone. On
+/// 2026-12-13 three of the five families ran almost nothing, and their tickets closed as
+/// ordinary work.
+pub fn shortfalls(conn: &Connection, now: Timestamp) -> Result<Vec<Night>> {
+    Ok(expired(conn, now)?
+        .into_iter()
+        .filter(Night::is_short)
+        .collect())
 }
 
 const MATRIX_MINUTES: &str = "nightly_matrix_minutes";

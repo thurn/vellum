@@ -14,6 +14,7 @@ use ignite_core::protocol::hub::ExplorationFind;
 use ignite_core::protocol::tickets::{Dependency, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
+use ignite_store::hub::audits::nightly;
 
 use crate::routes::dispatch::{Routing, finding_route};
 
@@ -168,7 +169,6 @@ mod tests;
 pub(super) fn schedule(conn: &mut Connection, now: Timestamp, offset: i32) -> Result<Vec<String>> {
     use super::schedules::SCHEDULE;
     use ignite_core::protocol::tickets::{BatchRequest, Operation, Status};
-    use ignite_store::hub::audits::nightly;
     use ignite_store::hub::batch::{self, BatchOutcome};
 
     let mut filed = Vec::new();
@@ -222,39 +222,103 @@ pub(super) fn schedule(conn: &mut Connection, now: Timestamp, offset: i32) -> Re
     Ok(filed)
 }
 
+/// The comment that carries one night's figures. Its first line names the night and family, so
+/// a later pass can tell it was already posted, and every later line is `name: value` so a
+/// worker can compare successive nights.
+fn result_text(night: &nightly::Night) -> String {
+    format!(
+        "Nightly audit result for {family} on {date}\n\
+         pin: {commit}\n\
+         kind: {kind}\n\
+         allowance: {limit:.0} CPU seconds\n\
+         charged: {spent:.0} CPU seconds\n\
+         with outcomes: {executed:.0} CPU seconds in {batches} batches\n\
+         failed results: {failed}\n\
+         missing results: {empty} runs, {empty_s:.0} CPU seconds\n\
+         verdict: {verdict}",
+        family = night.family,
+        date = night.night,
+        commit = night.commit,
+        kind = if night.matrix {
+            "matrix"
+        } else {
+            "exploration"
+        },
+        limit = night.limit_s,
+        spent = night.spent_s,
+        executed = night.executed_s,
+        batches = night.batches,
+        failed = night.failed,
+        empty = night.empty,
+        empty_s = night.empty_s,
+        verdict = night.verdict(),
+    )
+}
+
+/// Posts each expired night's figures once, as a comment on its nightly ticket, so a cloud
+/// worker (which cannot query the hub) reads them from the ticket's history. A night with no
+/// ticket has its figures carried by its repair instead. Raw rows are never posted.
+fn results(conn: &mut Connection, now: Timestamp) -> Result<()> {
+    use ignite_core::protocol::tickets::{BatchRequest, Operation};
+    use ignite_store::hub::batch;
+
+    for night in nightly::expired(conn, now)? {
+        let Some(ticket) = night.ticket.as_deref() else {
+            continue;
+        };
+        let text = result_text(&night);
+        let first = text.lines().next().unwrap_or_default();
+        let posted = ignite_store::hub::tickets::comments(conn, ticket)?
+            .iter()
+            .any(|c| c.text.lines().next() == Some(first));
+        if posted {
+            continue;
+        }
+        let request = BatchRequest {
+            preconditions: Vec::new(),
+            ops: vec![Operation::Comment {
+                id: ticket.to_owned(),
+                text,
+            }],
+        };
+        batch::apply(
+            conn,
+            &request,
+            filing::UPKEEP.actor,
+            filing::UPKEEP.machine,
+            now,
+        )?;
+    }
+    Ok(())
+}
+
 /// Files one ticket per family that a finished night left unverified, so that a family going
 /// without its audit is repaired rather than closed away with its nightly ticket. A family
-/// short again while its ticket is open adds the night to that ticket.
+/// short again while its ticket is open adds the night to that ticket. Every expired night's
+/// result is attached to its nightly ticket first, passing nights included.
 pub(super) fn shortfalls(conn: &mut Connection, now: Timestamp) -> Result<Vec<String>> {
-    use ignite_store::hub::audits::nightly;
-
+    results(conn, now)?;
     let mut filed = Vec::new();
     for short in nightly::shortfalls(conn, now)? {
         let family = &short.family;
         let held = short.ticket.as_deref().map_or_else(
-            || "No nightly ticket was filed.".to_owned(),
-            |id| format!("See nightly ticket {id} for the result of the command."),
+            || format!("No nightly ticket was filed.\n\n{}", result_text(&short)),
+            |id| {
+                format!(
+                    "The figures are in the comment \"Nightly audit result for {family} on {}\" \
+                     of nightly ticket {id} (`ignite ticket show {id}`).",
+                    short.night
+                )
+            },
         );
         let body = format!(
-            "The nightly {family} audit for {night} at commit {commit} left the family unverified. \
-             It executed {executed:.0} of the {limit:.0} CPU seconds allowed in {batches} batches \
-             with a result{matrix}. {empty} runs ended without a result after {empty_s:.0} CPU \
-             seconds. {held}\n\n\
+            "The nightly {family} audit for {night} at commit {commit} left the family unverified: \
+             {verdict}. {held}\n\n\
              Find why the work did not run, fix it, and check that the next night's audit of \
-             {family} runs in full (`ignite audit --status`, and the `audit_nights` and \
-             `audit_runs` tables of the hub).",
+             {family} runs in full by comparing its result comment with this one.",
             night = short.night,
             commit = short.commit,
-            executed = short.executed_s,
-            limit = short.limit_s,
-            batches = short.batches,
-            matrix = if short.matrix {
-                " (a matrix needs one)"
-            } else {
-                ""
-            },
-            empty = short.empty,
-            empty_s = short.empty_s,
+            verdict = short.verdict(),
         );
         let filing = Filing {
             signature: Signature::of_subject(&format!("nightly {family}"), "audit-shortfall"),

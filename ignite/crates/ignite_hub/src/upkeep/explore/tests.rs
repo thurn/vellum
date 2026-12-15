@@ -329,6 +329,105 @@ fn a_family_that_a_night_left_unverified_gets_one_open_ticket() {
 }
 
 #[test]
+fn each_expired_night_gets_one_result_comment_and_only_a_short_one_gets_a_repair() {
+    use ignite_core::explore::Audits;
+    use ignite_core::fleet::{CloudPolicy, FleetSettings};
+    use ignite_core::time::Timestamp;
+    let mut db = hub::open_in_memory().unwrap();
+    let now = Timestamp::parse("2026-12-13T05:00:00.000Z").unwrap();
+    db.execute(
+        "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at) VALUES (?1,?1,?2)",
+        rusqlite::params!["a".repeat(40), now.to_string()],
+    )
+    .unwrap();
+    let config = Audits {
+        persistent_percent: 2.,
+        differential_families: vec!["random".into()],
+        ui_families: vec!["seeds".into()],
+        ..Audits::default()
+    };
+    hub::audits::publish(&db, &config).unwrap();
+    let fleet = FleetSettings {
+        cloud: Some(CloudPolicy {
+            enabled: true,
+            max_sessions: 2,
+            codex_sessions: 0,
+        }),
+        ..FleetSettings::default()
+    };
+    db.execute(
+        "INSERT OR REPLACE INTO meta(key,value) VALUES ('fleet',?1)",
+        [serde_json::to_string(&fleet).unwrap()],
+    )
+    .unwrap();
+    let nightly = super::schedule(&mut db, now, -480).unwrap();
+    assert_eq!(nightly.len(), 2);
+    // The first family runs its whole allowance with one failure; the second has a run that
+    // ended without a result.
+    let limits: Vec<f64> = nightly
+        .iter()
+        .map(|id| {
+            db.query_row(
+                "SELECT limit_s FROM audit_nights WHERE ticket=?1",
+                [id],
+                |r| r.get(0),
+            )
+            .unwrap()
+        })
+        .collect();
+    for (i, id) in nightly.iter().enumerate() {
+        let (cpu, outcome) = if i == 0 {
+            (limits[0], Some("fail"))
+        } else {
+            (400., None)
+        };
+        db.execute(
+            "INSERT INTO audit_runs(machine,assigned_at,commit_sha,lane,family,ticket,finished_at,cpu_s,outcome)
+             VALUES ('m','x','a',0,'f',?1,'y',?2,?3)",
+            rusqlite::params![id, cpu, outcome],
+        )
+        .unwrap();
+        db.execute(
+            "UPDATE audit_nights SET spent_s=?1 WHERE ticket=?2",
+            rusqlite::params![cpu, id],
+        )
+        .unwrap();
+    }
+    assert!(super::shortfalls(&mut db, now).unwrap().is_empty());
+    assert_eq!(crate::upkeep::tests::comment_count(&db, &nightly[0]), 0);
+    let after = now.plus_seconds(9. * 3600.);
+    let repairs = super::shortfalls(&mut db, after).unwrap();
+    assert_eq!(repairs.len(), 1);
+    // A second pass changes nothing.
+    assert!(
+        super::shortfalls(&mut db, after.plus_seconds(60.))
+            .unwrap()
+            .is_empty()
+    );
+    let text = |id: &str| tickets::comments(&db, id).unwrap();
+    let passing = text(&nightly[0]);
+    assert_eq!(passing.len(), 1);
+    assert!(passing[0].text.contains("failed results: 1"));
+    assert!(passing[0].text.contains("verdict: exploration complete"));
+    assert!(
+        passing[0]
+            .text
+            .contains(&format!("pin: {}", "a".repeat(40)))
+    );
+    let short = text(&nightly[1]);
+    assert_eq!(short.len(), 1);
+    assert!(
+        short[0]
+            .text
+            .contains("missing results: 1 runs, 400 CPU seconds")
+    );
+    assert!(short[0].text.contains("verdict: exploration shortfall"));
+    let repair = ticket(&db, &repairs[0]);
+    assert!(repair.body.contains(&nightly[1]));
+    assert!(repair.body.contains("Nightly audit result for"));
+}
+
+#[test]
 fn a_finding_from_a_fleet_mac_goes_wherever_its_family_can_run() {
     use std::path::PathBuf;
 
