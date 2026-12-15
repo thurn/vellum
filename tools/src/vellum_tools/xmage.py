@@ -132,6 +132,8 @@ class Exporter:
         self.payments = Payments(self.cards, player_cards)
         # Targets of an "up to N" spec still to come when fewer than N were announced.
         self.targets_short: int | None = None
+        # Conspire's taps use XMage's choice queue after the optional cost answer.
+        self.conspire_taps_pending = 0
         # After retargeting a copy, queue asserts and Resolves for the player who retargeted it.
         # The other player may have held priority before the copy was made.
         self.retargeted: str | None = None
@@ -447,8 +449,16 @@ class Exporter:
         elif kind == "Resolve":
             if p.decider is None:
                 raise Unsupported("resolves after the game is over")
-            who = self.retargeted or self.player(p.decider)
+            deciding = self.player(p.decider)
+            who = self.retargeted or deciding
             self.prepare(who, p)
+            if who != deciding:
+                # This player's queue may run before the other player's resolve has made the
+                # copies. Wait until the stack holds the objects this action expects.
+                spells = sum(1 for item in p.stack if item["spell"])
+                self.emit(
+                    f"waitStack({self.at(p)}, {who}, {spells}, {len(p.stack) - spells});"
+                )
             self.payments.resolve_at = (p.turn, p.step, len(self.lines))
             self.emit(f"resolveTop({self.at(p)}, {who});")
             meld_partner(self, p)
@@ -490,6 +500,7 @@ class Exporter:
         self.emit(activate_on_stack(self.at(p), who, text, p.topmost_spell()))
 
     def cast(self, action: Json, p: Position) -> None:
+        self.conspire_taps_pending = 0
         who = self.player(action["player"])
         card = cast(str, action["card"])
         face = cast(int, action["face"])
@@ -577,6 +588,10 @@ class Exporter:
                 f"{java_string(spell)});"
             )
         cost_face = face if chosen.face is None else chosen.face
+        conspire = self.cards.casting_bit(card, "Conspire", cost_face)
+        self.conspire_taps_pending = (
+            2 if conspire is not None and chosen.costs >> conspire & 1 else 0
+        )
         xmage_division.queue(self, card, cost_face, who, p)
         following = self.trace[self.index + 1 : self.index + 2]
         self.lines.extend(

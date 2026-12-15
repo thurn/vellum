@@ -43,12 +43,17 @@ def harmonize(ex: Exporter, action: Json, p: Position) -> None:
 
 
 def tap_cost(ex: Exporter, who: str, p: Position, card: str | None) -> None:
-    """Answers harmonize's choice of a creature to tap (`Purpose::TapCost`): XMage asks
-    whether to tap one, then chooses it and pays its tap cost with it."""
+    """Answers a creature tap as part of casting a spell. Conspire already queued whether
+    to pay the cost. Harmonize asks whether to tap a creature, then chooses it and taps it.
+    """
     if card is None:
         ex.emit(f"setChoice({who}, false);")
         return
     name = java_string(p.object_name(card))
+    if ex.conspire_taps_pending:
+        ex.conspire_taps_pending -= 1
+        ex.emit(f"setChoice({who}, {name});")
+        return
     ex.emit(f"setChoice({who}, true);")
     ex.emit(f"setChoice({who}, {name});")
     ex.emit(f"setChoice({who}, {name});")

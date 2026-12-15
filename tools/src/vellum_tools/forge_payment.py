@@ -163,6 +163,7 @@ def record_payment_pick(
         "sacrifice",
         "blight",
         "cost-choice",
+        "tap-cost",
     ):
         return False
     if paying is None or paying.get("mana") or answer["player"] != paying["player"]:
@@ -171,6 +172,10 @@ def record_payment_pick(
                 "a return-to-hand cost outside a scripted cast or non-mana activation"
             )
         return False
+    if purpose == "tap-cost":
+        options = str(paying.get("cost", "")).split(",")
+        if "Conspire" not in options:
+            return False
     if (
         purpose == "delve"
         and paying.get("cost") != "Escape"

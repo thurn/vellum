@@ -44,6 +44,7 @@ import forge.game.cost.CostPartWithList;
 import forge.game.cost.CostReturn;
 import forge.game.cost.CostSacrifice;
 import forge.game.cost.CostTap;
+import forge.game.cost.CostTapType;
 import forge.game.cost.ICostVisitor;
 import forge.game.cost.PaymentDecision;
 import forge.game.keyword.Keyword;
@@ -324,6 +325,7 @@ public final class VellumForgeHarness {
         ExilePayment exilePayment;
         ArrayDeque<JsonObject> returnPayment;
         ArrayDeque<JsonObject> sacrificePayment;
+        ArrayDeque<JsonObject> conspirePayment;
         TypeSelection typeSelection;
 
         record ExilePayment(JsonArray delve, ArrayDeque<JsonObject> exile) {}
@@ -1229,6 +1231,7 @@ public final class VellumForgeHarness {
                 exilePayment = new ExilePayment(step.getAsJsonArray("delve"),
                         exilePayment == null ? new ArrayDeque<>() : exilePayment.exile());
             }
+            conspirePayment = step.has("tap-cost") ? costPicks(step, "tap-cost") : null;
             return chosen;
         }
 
@@ -1424,6 +1427,21 @@ public final class VellumForgeHarness {
                         getType().split(";"), payer, ability.getHostCard(), ability);
                 candidates = CardLists.filter(candidates, CardPredicates.canBeSacrificedBy(ability, effect));
                 return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
+            }
+        }
+
+        /** Replays the creatures Vellum chose when the AI pays conspire's tap cost. */
+        private final class ScriptedConspire extends CostTapType {
+            ScriptedConspire(CostTapType cost) {
+                super(cost.getAmount(), cost.getType(), cost.getTypeDescription(), cost.canTapSource);
+            }
+
+            @Override
+            public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
+                CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(ZoneType.Battlefield),
+                        getType().split(";"), payer, ability.getHostCard(), ability);
+                candidates = CardLists.filter(candidates, CardPredicates.UNTAPPED);
+                return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, conspirePayment), ability, effect);
             }
         }
 
@@ -2281,11 +2299,15 @@ public final class VellumForgeHarness {
                 if (played && run.sacrificePayment != null && !run.sacrificePayment.isEmpty()) {
                     throw new StepFailed("unused sacrifice picks for " + sa);
                 }
+                if (played && run.conspirePayment != null && !run.conspirePayment.isEmpty()) {
+                    throw new StepFailed("unused conspire picks for " + sa);
+                }
             } finally {
                 run.splicedCast = false;
                 run.exilePayment = null;
                 run.returnPayment = null;
                 run.sacrificePayment = null;
+                run.conspirePayment = null;
             }
             if (!played) {
                 throw new StepFailed("Forge did not play " + sa + " (stack " + before + ")");
@@ -3958,7 +3980,11 @@ public final class VellumForgeHarness {
                             getGame().getStackZone().add(sa.getHostCard());
                         }
                     }
-                    run.chooseTargets(player, sa);
+                    if (run.isAnswerFor(run.peekPastAsserts(), player, "retarget")) {
+                        chooseNewTargetsFor(sa, null, true);
+                    } else {
+                        run.chooseTargets(player, sa);
+                    }
                     getGame().getStack().add(sa);
                 } else {
                     super.orderAndPlaySimultaneousSa(List.of(sa));
@@ -4030,6 +4056,10 @@ public final class VellumForgeHarness {
             boolean wanted = run.keywordCost != null && keyword.getOriginal().startsWith(run.keywordCost);
             if (wanted) {
                 run.keywordCost = null;
+                if (run.conspirePayment != null && keyword.getOriginal().startsWith("Conspire")) {
+                    cost.getCostParts().replaceAll(part -> part instanceof CostTapType tap
+                            ? run.new ScriptedConspire(tap) : part);
+                }
                 if (run.sacrificePayment != null) {
                     // Casualty's sacrifice is added to a copy of the spell, after the script's
                     // picks were attached to the original, so attach them to this cost too.

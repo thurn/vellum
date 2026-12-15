@@ -58,6 +58,9 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         )
         return
     asked = kind in FORCED_ASKED or answer.get("purpose") in FORCED_COSTS
+    if answer.get("purpose") == "tap-cost" and exporter.conspire_taps_pending:
+        exporter.answer(answer, p)
+        return
     # Each player's hidden pick, which XMage asks of every player as Vellum does. A forced
     # answer belongs to the position after it, where the spell may have resolved and what
     # it put onto the battlefield triggered: then it answers the spell the last answer did.
