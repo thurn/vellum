@@ -22,6 +22,7 @@ mod progress;
 pub mod repairs;
 mod reporting;
 pub mod restoration;
+pub mod safety;
 pub use journal::{Completion, Intent, effect, intent, observe, unfinished};
 pub use progress::{dispositions, evidence, exclusions, save_disposition, save_evidence};
 pub use reporting::{DeliveryHistory, Shipment, delivery_history, report};
@@ -188,6 +189,7 @@ pub fn start(
             json(group)?
         ])?;
     }
+    safety::track(tx, members.iter().map(|group| &group.receipt))?;
     Ok(train)
 }
 

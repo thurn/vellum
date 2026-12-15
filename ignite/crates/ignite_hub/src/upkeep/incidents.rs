@@ -7,12 +7,14 @@ use super::signature::Signature;
 use super::{Upkeep, clearing};
 use crate::staging_landings::StagingRepo;
 use ignite_core::protocol::hub::CheckState;
-use ignite_core::protocol::tickets::{Operation, Status, TicketFields, TicketType};
+use ignite_core::protocol::tickets::{
+    JUSTICIAR_LABEL, Operation, Status, TicketFields, TicketType,
+};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::{
     candidate_round, check_state, fleet, fleet_settings,
     incidents::{self, ACTIVE, Incident, RESOLVED, STALE},
-    tickets,
+    tickets, train,
 };
 use ignite_store::{Result, StoreError};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -36,6 +38,7 @@ impl Upkeep {
         now: Timestamp,
     ) -> Result<Vec<Filed>> {
         let mut filed = super::train_repairs::pass(conn, now)?;
+        filed.extend(escalate_train(conn, now)?);
         let enabled = incidents::active(conn)?;
         for issue in incidents::outstanding(conn)? {
             let reference = self.staging.as_ref().zip(self.master.as_deref());
@@ -139,6 +142,45 @@ impl Upkeep {
         }
         Ok(filed)
     }
+}
+
+fn escalate_train(conn: &mut Connection, now: Timestamp) -> Result<Option<Filed>> {
+    let Some(record) = train::status(conn)?
+        .active
+        .filter(|record| now >= record.escalate_at)
+    else {
+        return Ok(None);
+    };
+    let id = record.pin.train.0;
+    let blocker = record
+        .blocked
+        .as_deref()
+        .map_or_else(String::new, |reason| {
+            format!("\n\nThe hub reported this blocker. {reason}")
+        });
+    let filing = Filing {
+        signature: Signature::of_subject(&id.to_string(), "release-train-stall"),
+        evidence: record.started_at.to_string(),
+        fields: TicketFields {
+            title: Some(format!("Release train {id} has been active for six hours")),
+            body: Some(format!(
+                "Release train {id} has been active for six hours without finishing. The head \
+                 was {} when upkeep filed this ticket. Inspect the current phase and its \
+                 verifier and repair owners. Resolve an unowned blocker, or restore an abandoned \
+                 operation using its saved intent and remote observation.{blocker}",
+                record.pin.head,
+            )),
+            priority: Some(0),
+            ticket_type: Some(TicketType::Bug),
+            labels: Some(vec![JUSTICIAR_LABEL.into(), "tier:high".into()]),
+            ..TicketFields::default()
+        },
+        deps: Vec::new(),
+        released: true,
+        person: false,
+        any_machine: false,
+    };
+    Ok(Some(filing::file(conn, UPKEEP, &filing, now)?))
 }
 
 fn contains(

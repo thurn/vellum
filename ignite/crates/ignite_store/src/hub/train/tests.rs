@@ -103,7 +103,12 @@ fn upgrading_and_reopening_preserves_receipts_promotions_and_an_uncertain_push()
     let old = &hub::MIGRATIONS[..106];
     let mut conn = Connection::open(&uri).unwrap();
     migrate::apply(&mut conn, old).unwrap();
-    hub::candidate_round::accept(&conn, &sha("bbbb"), NOW, false).unwrap();
+    // Seed a receipt written by the old hub before the train eligibility column existed.
+    conn.execute(
+        "INSERT INTO candidate_receipts(commit_sha,accepted_at) VALUES('bbbb',?1)",
+        [NOW.to_string()],
+    )
+    .unwrap();
     conn.execute(
         "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at,product)
                   VALUES('aaaa','aaab',?1,1)",
@@ -145,6 +150,10 @@ fn upgrading_and_reopening_preserves_receipts_promotions_and_an_uncertain_push()
     assert_eq!(members[0].tickets.len(), 2);
     assert_eq!(members[0].dependents, [sha("bbbb")]);
     assert_eq!(members[1], group("bbbb"));
+    assert_eq!(
+        safety::oldest(&conn, false).unwrap().unwrap().accepted_at,
+        NOW
+    );
     hub::candidate_round::accept(&conn, &sha("dddd"), NOW.plus_seconds(1.0), true).unwrap();
     assert_eq!(groups(&conn, pin.train).unwrap(), members);
     write(&mut conn, |tx| {

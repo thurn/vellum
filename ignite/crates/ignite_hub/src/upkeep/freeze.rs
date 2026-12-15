@@ -1,41 +1,23 @@
 //! The landings freeze: when `master` has fallen [`FREEZE_SECONDS`] behind `staging`, upkeep
 //! stops new landings across the fleet until `master` catches up.
 //!
-//! The two-hour justiciar tickets of [`super::justiciar::master_lag`] did not end long stalls by
-//! themselves. In November 2026 `master` fell more than six hours behind five times in eight
-//! days, and three of those stalls lasted 15 to 27 hours. While landings continue, every new
-//! landing moves the tip, so tip rounds are overtaken before they reach a verdict, culprit
-//! searches do not finish, reverts have to be rebuilt on newer tips, and new breakages pile onto
-//! the ones already failing. Holding the tip still lets the rounds finish and the fixes settle.
+//! The two-hour justiciar alerts did not end long stalls by themselves. In November 2026 three
+//! stalls lasted 15 to 27 hours. New landings overtook verification and forced reverts to be
+//! rebuilt. Holding the tip still lets the rounds finish and the fixes settle.
 //!
 //! The freeze is an ordinary landings-only emergency (`ignite_core::protocol::emergency`), so
 //! every daemon already knows how to enforce it. Upkeep writes it directly, as
 //! [`FREEZE_SESSION`], because no session declares it:
 //!
-//! - It files a justiciar ticket, the freeze's recovery ticket, whose worker gets `master`
-//!   moving again. The emergency is declared on that ticket, so its worker can land and can end
-//!   the freeze. Each declaration files a new recovery ticket under a [`FREEZE_SUBJECT`]
-//!   signature of its own ([`recovery_signature`]). On 2026-12-08 the freeze reopened the
-//!   recovery ticket of a freeze three days earlier, because automatic filings reopen a ticket
-//!   with the same signature closed within a week. The current recovery then carried the old
-//!   freeze's evidence, dependency edges and saved work, and its worker began by syncing a
-//!   repair that had already landed.
-//! - It files a postmortem ticket under the [`POSTMORTEM_SUBJECT`] signature, which waits on the
-//!   freeze's ticket. The postmortem of a declared freeze also has a signature of its own, keyed
-//!   to the recovery ticket, so it is created with its edge to that ticket rather than reopening
-//!   an earlier postmortem whose edge names an earlier recovery ticket. Its worker finds out how `master` fell six hours behind without the earlier
-//!   escalations ending the stall, and fixes the workflow or infrastructure that let it happen.
-//!   The freeze's own ticket used to carry this work as a second task, so it depended on that
-//!   worker choosing to do it after `master` moved.
+//! - Each freeze has its own justiciar recovery ticket under [`FREEZE_SUBJECT`], so its worker
+//!   can land and end the freeze without inheriting saved work from an earlier incident.
+//! - It files a postmortem under [`POSTMORTEM_SUBJECT`] with a signature and dependency tied to
+//!   the recovery ticket. Its worker finds why the earlier escalations did not end the stall.
 //! - Every pass renews the emergency, so it never lapses while the stall lasts, and lists every
 //!   open regression, justiciar and incident ticket as allowed to land, so the fixes get in.
 //!   A tip round's own reverts do not go through `ignite land` and are never refused.
-//! - It ends once `master` holds every landing made before the freeze. The emergency carries that
-//!   end condition (`Emergency::until_master_holds`), so it still ends this way after an
-//!   incident commander adopts it onto their own ticket with `ignite emergency adopt`, and
-//!   upkeep goes on renewing it. In November 2026 the only way to resume hand-offs during a
-//!   freeze also ended the freeze, and the commander's replacement lapsed after two hours
-//!   instead of ending when `master` caught up.
+//! - The emergency carries its end condition (`Emergency::until_master_holds`), even after an
+//!   incident commander adopts it onto their own ticket with `ignite emergency adopt`.
 //! - Landing a fix under the freeze's ticket does not close it while the freeze's stall lasts
 //!   ([`holds_open`]): the hub releases it instead, so the pool sends it to another worker
 //!   if `master` still does not move. Its body says to close it once `master` moves, and
@@ -68,11 +50,13 @@
 //! - With candidate verification on, `[rules] auto_freeze = false` lets the candidate incident
 //!   (`super::incidents`) stand in for the freeze, but only while candidates still promote
 //!   ([`candidate_waives_freeze`]).
+//! - Release trains keep the receipt backstop even when candidate incidents would waive it.
+//!   A promotion accounts for a receipt, and reconciliation lets it leave the frozen cohort.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -84,8 +68,7 @@ use ignite_core::protocol::tickets::{
     TicketFields, TicketType,
 };
 use ignite_core::time::Timestamp;
-use ignite_store::hub::batch;
-use ignite_store::hub::emergency;
+use ignite_store::hub::{batch, candidate_round, emergency, train};
 use ignite_store::{Result, StoreError};
 
 use super::filing::{self, Filed, Filing, UPKEEP};
@@ -97,6 +80,9 @@ use super::stuck::TIP_WAIT_SECONDS;
 mod wait;
 pub(super) use wait::{candidate_active_rounds, candidate_has_active_round};
 pub(crate) use wait::{note_reproduction, parked_recovery, release_recovery};
+
+#[path = "freeze_train.rs"]
+mod train_safety;
 
 /// Default delay before landings freeze: six hours. Of the five stalls past six hours in
 /// November 2026, two cleared by themselves within 20 minutes and three lasted 15 hours or more,
@@ -159,9 +145,10 @@ pub const STALLED_CANDIDATE_ROUNDS: u32 = 3;
 /// candidates off, 10.6 hours into the stall. A failing candidate now gets the freeze at the
 /// usual delay, as continuous verification does.
 pub fn candidate_waives_freeze(conn: &Connection) -> Result<bool> {
-    use ignite_store::hub::{candidate_round, incidents};
-    let waived = incidents::active(conn)?
-        && candidate_round::policy(conn)?.is_some_and(|policy| !policy.auto_freeze);
+    use ignite_store::hub::incidents;
+    let waived = candidate_round::policy(conn)?.is_some_and(|policy| {
+        policy.train.is_none() && incidents::enabled(&policy) && !policy.auto_freeze
+    });
     if !waived {
         return Ok(false);
     }
@@ -173,39 +160,24 @@ pub fn candidate_waives_freeze(conn: &Connection) -> Result<bool> {
 pub fn pass(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Result<FreezeReport> {
     let mut report = FreezeReport::default();
     let session = session();
+    let train = candidate_round::train_enabled(conn)?;
     let automatic = !candidate_waives_freeze(conn)?;
     let freeze_enabled =
         automatic && ignite_store::hub::fleet_settings::settings(conn)?.freeze_landings();
     let in_force = emergency::in_force(conn, now)?;
     if let Some(freeze) = state(conn)? {
-        // The freeze, whether upkeep still holds it or a session adopted it. A record written
-        // before emergencies carried their end condition is recognized by its declarer.
-        let ours = in_force.as_ref().filter(|e| belongs_to(e, &freeze));
-        if caught_up(conn, freeze.since, now)? {
-            if ours.is_some() {
-                emergency::lift(conn, "master caught up", now)?;
-                report.lifted = true;
-            }
-            caught_up_comment(conn, &freeze, ours.is_some(), now)?;
-            set_state(conn, None)?;
-        } else if !freeze_enabled {
-            if ours.is_some() {
-                emergency::lift(conn, "the landings freeze was switched off", now)?;
-                report.lifted = true;
-            }
-            // A freeze a session ended earlier still had its recovery ticket held open, so it
-            // is told and closed the same way.
-            switched_off_comment(conn, &freeze, ours.is_some(), now)?;
-            set_state(conn, None)?;
-        } else if let Some(current) = ours {
-            emergency::impose(conn, &renewed(conn, current.clone(), now)?)?;
-        }
+        report.lifted = maintain(conn, &freeze, freeze_enabled, train, now)?;
         return Ok(report);
     }
     if !automatic {
         return Ok(report);
     }
-    let Some((landed_at, landing)) = oldest_unverified_landing(conn, now)? else {
+    let oldest = if train {
+        train::safety::oldest(conn, false)?.map(|r| (r.accepted_at, r.commit.to_string()))
+    } else {
+        oldest_unverified_landing(conn, now)?
+    };
+    let Some((landed_at, landing)) = oldest else {
         return Ok(report);
     };
     let waited = now.seconds_since(landed_at);
@@ -216,12 +188,13 @@ pub fn pass(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Result<Free
         landing: &landing,
         landed_at,
         waited,
+        train,
     };
     let skipped = if !freeze_enabled {
         Some("the landings freeze is switched off in fleet settings (`ignite fleet freeze`)")
     } else if in_force.is_some() {
         Some("another emergency was already in force")
-    } else if waiting_on_silent_machine(conn, now)? {
+    } else if !train && waiting_on_silent_machine(conn, now)? {
         Some("a tip was waiting on a machine that had stopped reporting")
     } else {
         None
@@ -252,9 +225,22 @@ pub fn pass(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Result<Free
     // The postmortem is filed before the emergency, so that it is among the justiciar tickets
     // the emergency lets land from the start.
     let postmortem = file_postmortem(conn, &stall, Ok(&filed.ticket), now)?;
-    emergency::impose(conn, &renewed(conn, declared, now)?)?;
+    report.filed = vec![filed, postmortem];
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    if emergency::in_force(&tx, now)?.is_some() {
+        return Ok(report);
+    }
+    if train {
+        if train::safety::oldest(&tx, false)?
+            .is_none_or(|r| now.seconds_since(r.accepted_at) < rules.freeze_after_seconds())
+        {
+            return Ok(report);
+        }
+        train::safety::freeze(&tx, now)?;
+    }
+    emergency::impose(&tx, &renewed(&tx, declared, now, train)?)?;
     set_state(
-        conn,
+        &tx,
         Some(&Freeze {
             ticket,
             since: now,
@@ -262,9 +248,47 @@ pub fn pass(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Result<Free
             reproduced: None,
         }),
     )?;
-    report.filed = vec![filed, postmortem];
+    tx.commit()?;
     report.frozen = true;
     Ok(report)
+}
+
+fn maintain(
+    conn: &mut Connection,
+    freeze: &Freeze,
+    enabled: bool,
+    train: bool,
+    now: Timestamp,
+) -> Result<bool> {
+    // A manual stop can replace the freeze, so read and change the emergency under one write lock.
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let caught_up = caught_up(&tx, freeze.since, now)?;
+    let reason = if caught_up {
+        Some("the frozen landings were accounted for")
+    } else if !enabled {
+        Some("the landings freeze was switched off")
+    } else {
+        None
+    };
+    let mut lifted = false;
+    if let Some(current) = emergency::stored(&tx)?.filter(|e| belongs_to(e, freeze)) {
+        if let Some(reason) = reason {
+            emergency::lift(&tx, reason, now)?;
+            lifted = true;
+        } else {
+            emergency::impose(&tx, &renewed(&tx, current, now, train)?)?;
+        }
+    }
+    tx.commit()?;
+    if caught_up {
+        caught_up_comment(conn, freeze, lifted, now, train)?;
+    } else if !enabled {
+        switched_off_comment(conn, freeze, lifted, now)?;
+    }
+    if reason.is_some() {
+        set_state(conn, None)?;
+    }
+    Ok(lifted)
 }
 
 fn session() -> SessionId {
@@ -272,8 +296,9 @@ fn session() -> SessionId {
 }
 
 fn belongs_to(emergency: &Emergency, freeze: &Freeze) -> bool {
-    emergency.until_master_holds == Some(freeze.since)
-        || (emergency.session == session() && emergency.ticket == freeze.ticket)
+    emergency.scope == EmergencyScope::Landings
+        && (emergency.until_master_holds == Some(freeze.since)
+            || (emergency.session == session() && emergency.ticket == freeze.ticket))
 }
 
 /// The freeze's justiciar already owns recovery while this emergency is in force.
@@ -291,9 +316,20 @@ fn machine() -> MachineId {
 /// `emergency` renewed at `now`, allowing every open regression, justiciar and incident ticket.
 /// Upkeep's own freeze allows exactly those. A freeze a session adopted also keeps the
 /// allowances that session granted.
-fn renewed(conn: &Connection, mut emergency: Emergency, now: Timestamp) -> Result<Emergency> {
+fn renewed(
+    conn: &Connection,
+    mut emergency: Emergency,
+    now: Timestamp,
+    train: bool,
+) -> Result<Emergency> {
     emergency.renewed_at = now;
-    let fixes = fix_tickets(conn)?
+    let mut fixes = fix_tickets(conn)?;
+    if train {
+        fixes.extend(train_safety::fix_tickets(conn)?);
+        fixes.sort();
+        fixes.dedup();
+    }
+    let fixes = fixes
         .into_iter()
         .map(|ticket| Allowance { ticket, verb: None });
     if emergency.session == session() {
@@ -330,8 +366,11 @@ fn fix_tickets(conn: &Connection) -> Result<Vec<TicketId>> {
         .collect()
 }
 
-/// Whether `master` holds every landing made before `since`.
+/// Whether the frozen landings have been accounted for.
 fn caught_up(conn: &Connection, since: Timestamp, now: Timestamp) -> Result<bool> {
+    if candidate_round::train_enabled(conn)? {
+        return train::safety::caught_up(conn, since);
+    }
     Ok(oldest_unverified_landing(conn, now)?.is_none_or(|(landed_at, _)| landed_at >= since))
 }
 
@@ -371,6 +410,7 @@ struct Stall<'a> {
     landed_at: Timestamp,
     /// Seconds since `landing` reached `staging`.
     waited: f64,
+    train: bool,
 }
 
 /// The signature of the recovery ticket of the freeze declared at `since`. The declaration time
@@ -388,11 +428,15 @@ fn file(conn: &mut Connection, stall: &Stall<'_>, now: Timestamp) -> Result<File
         landing,
         landed_at,
         waited,
+        train,
     } = *stall;
     let hours = waited / 3600.0;
-    let ends = super::tip_round_ends::note(conn)?;
-    let body = format!(
-        "Landings are frozen across the fleet. `master` has not moved for {hours:.1} hours: \
+    let body = if train {
+        train_safety::recovery(landing, hours)
+    } else {
+        let ends = super::tip_round_ends::note(conn)?;
+        format!(
+            "Landings are frozen across the fleet. `master` has not moved for {hours:.1} hours: \
          ticket {landing} landed on `staging` at {landed_at} and no tip since has been \
          verified.\n\n{ends}\
          While the freeze lasts, `ignite land` refuses every ticket except open regression, \
@@ -409,14 +453,17 @@ fn file(conn: &mut Connection, stall: &Stall<'_>, now: Timestamp) -> Result<File
          \"<repair or round evidence>\"`. Upkeep keeps the freeze in force and offers recovery \
          again if verification or a repair needs attention. Finding out why the stall happened is the \
          postmortem's work. Read `ignite guide justiciar` before anything else."
-    );
+        )
+    };
     let filing = Filing {
         signature: recovery_signature(now),
         evidence: format!("{landing}\n{now}"),
         fields: TicketFields {
-            title: Some(format!(
-                "Landings frozen: master has not moved for {hours:.0} hours"
-            )),
+            title: Some(if train {
+                format!("Landings frozen: a release receipt waited {hours:.0} hours")
+            } else {
+                format!("Landings frozen: master has not moved for {hours:.0} hours")
+            }),
             body: Some(body),
             ticket_type: Some(TicketType::Task),
             priority: Some(0),
@@ -443,6 +490,7 @@ fn file_postmortem(
         landing,
         landed_at,
         waited,
+        train,
     } = *stall;
     let hours = waited / 3600.0;
     // A postmortem closed while `master` still lacked this landing was about another stall, or
@@ -488,8 +536,11 @@ fn file_postmortem(
             signature.diagnostic = format!("after {closed}");
         }
     }
-    let body = format!(
-        "`master` fell {hours:.1} hours behind `staging`: ticket {landing} landed on `staging` at \
+    let body = if train {
+        train_safety::postmortem(landing, hours, &context)
+    } else {
+        format!(
+            "`master` fell {hours:.1} hours behind `staging`: ticket {landing} landed on `staging` at \
          {landed_at} and no tip had been verified since. {context}\n\n\
          This is a postmortem. Getting `master` moving is not your job; finding out why it \
          stopped and why nothing ended the stall sooner is. Before landings freeze, upkeep \
@@ -512,14 +563,17 @@ fn file_postmortem(
          Close this ticket with the root causes and the guard now in place for each, or one \
          sentence per cause saying why nothing can guard it. Read `ignite guide justiciar` \
          before anything else."
-    );
+        )
+    };
     let filing = Filing {
         signature,
         evidence: landing.to_owned(),
         fields: TicketFields {
-            title: Some(format!(
-                "Postmortem: master fell {hours:.0} hours behind staging"
-            )),
+            title: Some(if train {
+                format!("Postmortem: a release receipt waited {hours:.0} hours")
+            } else {
+                format!("Postmortem: master fell {hours:.0} hours behind staging")
+            }),
             body: Some(body),
             ticket_type: Some(TicketType::Task),
             priority: Some(1),
@@ -590,8 +644,8 @@ pub fn close_refusal(conn: &Connection, ticket: &str) -> Result<Option<String>> 
     };
     Ok(Some(format!(
         "{ticket} is the recovery ticket of the landings freeze declared at {}, so it stays open \
-         until `master` holds every landing made before then, even after the freeze is adopted \
-         or ended. Upkeep closes it once `master` catches up. Record your mitigations on the \
+         until upkeep accounts for the frozen landings or the fleet switches the freeze off. Adoption \
+         and `ignite emergency end` leave the recovery ticket open. Record your mitigations on the \
          ticket and give it back with `ignite release -m <note>`, which releases your claim and \
          leaves the ticket open.",
         freeze.since
@@ -605,6 +659,7 @@ fn caught_up_comment(
     freeze: &Freeze,
     lifted: bool,
     now: Timestamp,
+    train: bool,
 ) -> Result<()> {
     let Some(ticket) = ignite_store::hub::tickets::load(conn, freeze.ticket.as_str())? else {
         return Ok(());
@@ -614,10 +669,14 @@ fn caught_up_comment(
     if !lifted && !close {
         return Ok(());
     }
-    let mut text = format!(
-        "`master` now holds every landing made before landings froze at {}",
-        freeze.since
-    );
+    let mut text = if train {
+        "The train has reconciled the frozen receipts. Each landing shipped or has a verified exclusion and a repair owner".to_owned()
+    } else {
+        format!(
+            "`master` now holds every landing made before landings froze at {}",
+            freeze.since
+        )
+    };
     text.push_str(if lifted {
         ", so landings resumed."
     } else {

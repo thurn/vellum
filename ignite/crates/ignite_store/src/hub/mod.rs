@@ -634,6 +634,13 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: "ALTER TABLE train_dispositions ADD COLUMN replacement TEXT;",
         code: None,
     },
+    Migration {
+        version: 110,
+        sql: "ALTER TABLE candidate_receipts ADD COLUMN train_pending INTEGER;
+              CREATE INDEX candidate_train_pending ON candidate_receipts(train_pending)
+                  WHERE train_pending > 0;",
+        code: None,
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a

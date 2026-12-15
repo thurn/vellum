@@ -69,6 +69,12 @@ pub(super) fn publish(tx: &Transaction<'_>, policy: &Policy) -> Result<bool> {
         if status.rollback.is_some() {
             tx.execute("UPDATE train_records SET rollback_json=NULL WHERE id=(SELECT max(id) FROM train_records)", [])?;
         }
+        if policy.train.is_none() {
+            tx.execute(
+                "UPDATE candidate_receipts SET train_pending=NULL WHERE train_pending > 0",
+                [],
+            )?;
+        }
         tx.execute(
             "DELETE FROM meta WHERE key IN (?1,?2,?3)",
             params![KEY, CANDIDATE_KEY, selection::CURSOR],

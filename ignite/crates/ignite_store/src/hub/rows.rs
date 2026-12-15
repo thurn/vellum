@@ -398,6 +398,7 @@ crate::tables! {
         accepted_at: Option<String>,
         urgent: Option<String>,
         displaced_catches: Option<String>,
+        train_pending: Option<i64>,
     }
 
     Tip = "tips" {

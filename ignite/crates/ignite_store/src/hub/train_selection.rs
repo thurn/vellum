@@ -4,6 +4,7 @@
 
 use ignite_core::config::Train;
 use ignite_core::ids::{Commit, TicketId};
+use ignite_core::protocol::emergency::EmergencyScope;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{LandingGroup, Phase, Record, Settings};
 use ignite_core::tipround::{AcceptedLanding, TrainDecision, TrainWindow, should_cut_train};
@@ -112,10 +113,18 @@ pub(super) fn poll(
         return Ok(());
     }
     let (pending, _) = receipts(tx, waiting)?;
+    train::safety::track(tx, pending.iter().map(|receipt| &receipt.commit))?;
     state.status.waiting = pending.len();
     state.status.oldest_pending = pending.iter().map(|r| r.accepted_at).min();
     state.status.latest_pending = pending.last().map(|r| r.commit.clone());
-    let decision = decide(settings, &cursor, active.as_ref(), &pending, now);
+    let freeze = crate::hub::emergency::in_force(tx, now)?
+        .filter(|emergency| emergency.scope == EmergencyScope::Landings)
+        .and_then(|emergency| emergency.until_master_holds);
+    let urgent = match freeze {
+        Some(since) => train::safety::urgent(tx, since, &pending)?,
+        None => false,
+    };
+    let decision = decide(settings, &cursor, active.as_ref(), &pending, now, urgent);
     match decision {
         TrainDecision::Busy { pending_boundary } => {
             if let (Some(record), Some(boundary)) = (active, pending_boundary) {
@@ -170,6 +179,7 @@ fn decide(
     active: Option<&Record>,
     pending: &[AcceptedLanding],
     now: Timestamp,
+    authorized_urgent: bool,
 ) -> TrainDecision {
     should_cut_train(
         &Train {
@@ -184,7 +194,7 @@ fn decide(
             reconciled_at: cursor.reconciled.as_ref().map(|(at, _, _)| *at),
             busy: active.is_some(),
             activate: cursor.boundary.is_none(),
-            authorized_urgent: false,
+            authorized_urgent,
         },
     )
 }

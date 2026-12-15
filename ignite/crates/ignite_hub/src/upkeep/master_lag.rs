@@ -25,7 +25,7 @@ use ignite_core::protocol::tickets::{BatchRequest, Operation, Precondition, Stat
 use ignite_core::time::Timestamp;
 use ignite_store::hub::batch::{self, BatchOutcome};
 use ignite_store::hub::feed;
-use ignite_store::hub::{tickets, tips};
+use ignite_store::hub::{candidate_round, tickets, tips};
 use ignite_store::{Result, StoreError};
 
 use super::filing::{self, Change, Filed, Filing, SIGHTINGS_KEY, UPKEEP};
@@ -140,6 +140,9 @@ pub(super) fn oldest_unverified_landing(
 
 /// Whether a landing has waited [`MASTER_LAG_SECONDS`] or more for `master` at `now`.
 pub(super) fn master_lagging(conn: &Connection, now: Timestamp) -> Result<bool> {
+    if candidate_round::train_enabled(conn)? {
+        return Ok(false);
+    }
     Ok(oldest_unverified_landing(conn, now)?
         .is_some_and(|(landed_at, _)| now.seconds_since(landed_at) >= MASTER_LAG_SECONDS))
 }
@@ -458,7 +461,7 @@ fn failed_tip_chain_note(conn: &Connection, landed_at: Timestamp) -> Result<Stri
 /// it files or reopens the master-lag ticket even when regression tickets are open or a fix is
 /// awaiting verification.
 pub fn master_lag(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
-    if ignite_store::hub::incidents::active(conn)? {
+    if candidate_round::train_enabled(conn)? || ignite_store::hub::incidents::active(conn)? {
         return Ok(Vec::new());
     }
     let Some((landed_at, ticket)) = oldest_unverified_landing(conn, now)? else {

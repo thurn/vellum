@@ -15,6 +15,9 @@ use super::filing::Change;
 use super::freeze::{self, FREEZE_SECONDS, FREEZE_SESSION};
 use super::tests::{all_tickets, apply, comment_count, create, start, ticket};
 
+#[path = "freeze_train_tests.rs"]
+mod trains;
+
 /// Records a landing of a new ticket at `clock`'s time and returns the ticket.
 fn landing(conn: &mut Connection, clock: &FakeClock) -> String {
     let id = apply(

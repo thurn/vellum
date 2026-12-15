@@ -110,12 +110,17 @@ impl Landing {
             return Ok(false);
         }
         let io = |e| Box::new(crate::server::error_reply(&e));
-        let issue = ctx
-            .hub
-            .candidate_round(&Command::Recovery)
-            .map_err(io)?
-            .recovery;
         let mut can_publish = !super::publish::is_cloud(ctx);
+        // Train blockers have their own leases and repair owners. A stale
+        // candidate incident cannot constrain staging paths in train mode.
+        let issue = if ctx.config.effective_train().is_some() {
+            None
+        } else {
+            ctx.hub
+                .candidate_round(&Command::Recovery)
+                .map_err(io)?
+                .recovery
+        };
         if let Some(issue) = issue {
             let now = ctx.clock.now();
             let master = ctx.git.tip(&ctx.config.repository.master).map_err(io)?;

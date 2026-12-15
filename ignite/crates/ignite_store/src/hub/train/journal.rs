@@ -186,6 +186,7 @@ pub fn observe(
                 .filter(|d| d.excluded || d.disposition.pin.train == id.train)
                 .collect(),
         };
+        super::safety::promoted(tx, &shipment)?;
         json(&PromotedEffect {
             effect: &entry,
             shipment,
@@ -225,7 +226,10 @@ pub fn observe(
             transition(tx, &mut train, Phase::Verifying)?;
         }
         Operation::Promote => transition(tx, &mut train, Phase::Reconciling)?,
-        Operation::Reconcile => transition(tx, &mut train, Phase::Complete)?,
+        Operation::Reconcile => {
+            super::safety::reconciled(tx)?;
+            transition(tx, &mut train, Phase::Complete)?;
+        }
         Operation::Propagate(_) | Operation::RevertStaging(_) => {}
         Operation::Verify(_) | Operation::Attribute(_) => {
             return Err(reject("verification and attribution have no Git intent"));

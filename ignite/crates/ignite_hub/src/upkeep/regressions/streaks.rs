@@ -44,6 +44,9 @@ pub fn file_streaks(
 /// or reverting it), but files failures for platforms that already finished even while waiting
 /// on an offline or slower peer. Skips checks that have been switched off.
 pub fn file_latest_failed_tip(conn: &mut Connection, now: Timestamp) -> Result<Vec<String>> {
+    if candidate_round::train_enabled(conn)? {
+        return Ok(Vec::new());
+    }
     let Some(commit) = tips::latest_failed_tip(conn)? else {
         return Ok(Vec::new());
     };

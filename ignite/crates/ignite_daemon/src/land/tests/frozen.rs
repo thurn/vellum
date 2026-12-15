@@ -153,6 +153,43 @@ fn a_landing_by_verdict_is_refused_at_the_push_and_at_the_start() {
     assert!(world.git.pushes().is_empty());
 }
 
+#[test]
+fn a_train_recovery_landing_needs_the_current_emergencys_allowance() {
+    let mut world = world();
+    world.ctx.config.land.mode = LandMode::Verdict;
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.candidate.revert_first = true;
+    world.ctx.config.train.enabled = true;
+    world.ctx.config.repository.train = Some("refs/builds/cut".into());
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "a by t.1")]);
+    world
+        .hub
+        .hub
+        .insert_ticket(super::ticket_titled("t.1", "Restore the verifier"));
+    declare(world.hub.as_ref(), Some("t.1"));
+
+    let hub = world.hub.clone();
+    world.queue_hook(move || {
+        hub.emergency(&EmergencyChange::Declare {
+            ticket: "i.2".parse().unwrap(),
+            session: "local_manual".parse().unwrap(),
+            machine: "m-2".parse().unwrap(),
+            scope: EmergencyScope::All,
+        })
+        .unwrap();
+    });
+    let refused = world.land_as("tree-01", "local_a");
+    assert_eq!(refused.exit, Exit::Paused, "{}", refused.text);
+    assert!(refused.text.contains("i.2"));
+    assert!(world.git.pushes().is_empty());
+
+    declare(world.hub.as_ref(), Some("t.1"));
+    let landed = world.land_as("tree-01", "local_a");
+    assert_eq!(landed.exit, Exit::Success, "{}", landed.text);
+    let heard = world.landings()[0].work.emergency_heard.clone().unwrap();
+    assert_eq!(heard.emergency.unwrap().ticket.as_str(), "i.1");
+}
+
 /// During the landings freeze of 2026-12-10, two cloud sessions whose work was finished took
 /// the first choice of the refusal's `next` line, `ignite wait emergency`, and each kept one of
 /// the cloud's two session slots for an hour or more. A cloud session's refusal now names only

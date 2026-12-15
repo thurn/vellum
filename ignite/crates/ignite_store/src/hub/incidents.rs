@@ -61,7 +61,7 @@ pub struct Event {
 }
 
 pub fn enabled(policy: &Policy) -> bool {
-    policy.candidate.enabled && policy.candidate.revert_first
+    policy.train.is_none() && policy.candidate.enabled && policy.candidate.revert_first
 }
 
 pub fn active(conn: &Connection) -> Result<bool> {

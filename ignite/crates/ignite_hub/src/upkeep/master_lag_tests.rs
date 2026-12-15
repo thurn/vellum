@@ -1,7 +1,7 @@
 //! Tests for six-hour master-lag escalation during regression chains and keeping master-lag
 //! tickets open until `master` catches up.
 
-use rusqlite::params;
+use rusqlite::{TransactionBehavior, params};
 
 use ignite_core::config::Os;
 use ignite_core::fakes::FakeClock;
@@ -408,4 +408,99 @@ fn candidate_mode_suppresses_master_lag_and_regression_stalls_past_four_hours() 
         2,
         "only the landing and regression tickets should exist"
     );
+}
+
+#[test]
+fn train_collection_has_no_legacy_alert_and_escalates_at_six_hours_of_active_age() {
+    use ignite_core::config::{Candidate, Rules};
+    use ignite_core::tipround::shared::{
+        Policy,
+        train::{LandingGroup, Settings, VERSION},
+    };
+    use ignite_store::hub::{candidate_round, emergency, train};
+
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let policy = Policy {
+        candidate: Candidate {
+            enabled: true,
+            canonical_hosts: [(Os::Linux, "verifier".into())].into(),
+            ..Candidate::default()
+        },
+        train: Some(Settings {
+            reference: "refs/builds/cut".into(),
+            interval_hours: 6,
+            defer_after_minutes: 120,
+        }),
+        train_version: Some(VERSION),
+        ..Policy::default()
+    };
+    candidate_round::publish(&conn, &policy).unwrap();
+    let ticket = landing(&mut conn, &clock);
+    let receipt: Commit = "bbbb".parse().unwrap();
+    let accepted_at = clock.now();
+    candidate_round::accept(&conn, &receipt, accepted_at, false).unwrap();
+    let rules = Rules {
+        freeze_after_hours: 12.0,
+        ..Rules::default()
+    };
+    let upkeep = super::Upkeep::new(None).unwrap();
+    clock.advance(4.0 * 3600.0);
+    assert!(
+        justiciar::master_lag(&mut conn, clock.now())
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        upkeep
+            .incident_pass(&mut conn, clock.now())
+            .unwrap()
+            .is_empty()
+    );
+
+    let tx = conn
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .unwrap();
+    train::start(
+        &tx,
+        &"aaaa".parse().unwrap(),
+        clock.now(),
+        &receipt,
+        &[LandingGroup {
+            receipt: receipt.clone(),
+            accepted_at,
+            commits: vec![receipt.clone()],
+            tickets: vec![(ticket.parse().unwrap(), None)],
+            dependents: Vec::new(),
+        }],
+        clock.now(),
+    )
+    .unwrap();
+    tx.commit().unwrap();
+    clock.advance(6.0 * 3600.0 - 1.0);
+    assert!(
+        upkeep
+            .incident_pass(&mut conn, clock.now())
+            .unwrap()
+            .is_empty()
+    );
+    clock.advance(1.0);
+    let filed = upkeep.incident_pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(filed.len(), 1);
+    let escalation = tickets::load(&conn, &filed[0].ticket).unwrap().unwrap();
+    assert_eq!(
+        escalation.title,
+        "Release train 1 has been active for six hours"
+    );
+    assert_eq!(escalation.priority, 0);
+    assert_eq!(
+        upkeep.incident_pass(&mut conn, clock.now()).unwrap()[0].change,
+        Change::Unchanged
+    );
+    assert!(
+        !super::freeze::pass(&mut conn, &rules, clock.now())
+            .unwrap()
+            .frozen
+    );
+    assert!(emergency::in_force(&conn, clock.now()).unwrap().is_none());
 }

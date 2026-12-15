@@ -115,6 +115,10 @@ pub fn enabled(conn: &Connection) -> Result<bool> {
     Ok(policy(conn)?.is_some_and(|policy| policy.candidate.enabled))
 }
 
+pub fn train_enabled(conn: &Connection) -> Result<bool> {
+    Ok(policy(conn)?.is_some_and(|policy| policy.train.is_some()))
+}
+
 pub fn publish(conn: &Connection, policy: &Policy) -> Result<()> {
     publish_schedules(conn, policy, &[], Timestamp::EPOCH)
 }
@@ -171,14 +175,17 @@ pub fn status(conn: &Connection) -> Result<Option<Status>> {
 /// Called in the same transaction that accepts a landed report and frees its worker.
 pub fn accept(conn: &Connection, commit: &Commit, accepted: Timestamp, repair: bool) -> Result<()> {
     conn.execute(
-        "INSERT INTO candidate_receipts(commit_sha,accepted_at,urgent) VALUES (?1,?2,?3)
+        "INSERT INTO candidate_receipts(commit_sha,accepted_at,urgent,train_pending)
+         VALUES (?1,?2,?3,?4)
          ON CONFLICT(commit_sha) DO UPDATE SET
            accepted_at = coalesce(candidate_receipts.accepted_at,excluded.accepted_at),
-           urgent = coalesce(candidate_receipts.urgent,excluded.urgent)",
+           urgent = coalesce(candidate_receipts.urgent,excluded.urgent),
+           train_pending = coalesce(candidate_receipts.train_pending,excluded.train_pending)",
         params![
             commit.as_str(),
             accepted.to_string(),
-            repair.then_some("repair")
+            repair.then_some("repair"),
+            train_enabled(conn)?.then_some(1),
         ],
     )?;
     Ok(())
@@ -480,6 +487,9 @@ fn execute(
     handoff: Option<Handoff>,
 ) -> Result<Reply> {
     if matches!(command, Command::Recovery) {
+        if train_enabled(conn)? {
+            return Ok(Reply::default());
+        }
         let failed_tip = super::tips::latest_failed_tip(conn)?;
         let unowned_failures = match &failed_tip {
             Some(commit) => super::tips::unowned_failure_count(conn, commit)?,
