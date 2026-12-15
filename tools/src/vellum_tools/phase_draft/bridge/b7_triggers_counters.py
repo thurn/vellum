@@ -24,8 +24,10 @@ PLACEMENT: re.Pattern[str] = re.compile(
 PLACEMENT_QUALIFIER: re.Pattern[str] = re.compile(
     r"\b(?:and|or|if|while|during|for the first time|one or more)\b"
 )
+# The pinned Phase release labels the intrinsic Siege trigger with an older rule number.
+PHASE_SIEGE_RULE_NUMBER = "310.11b"
 SIEGE_DESCRIPTION = (
-    "CR 310.11b: When the last defense counter is removed from this Siege, "
+    f"CR {PHASE_SIEGE_RULE_NUMBER}: When the last defense counter is removed from this Siege, "
     "exile it, then you may cast it transformed without paying its mana cost."
 )
 SPELL_DEFAULTS: dict[str, object] = {
