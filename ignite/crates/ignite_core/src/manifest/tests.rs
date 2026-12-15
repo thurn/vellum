@@ -773,5 +773,22 @@ fn only_portable_nightly_regressions_can_use_a_scheduled_cloud_assignment() {
     assert!(read("scheduled", 24, "[\"macos\"]").is_err());
 }
 
+#[test]
+fn only_a_scheduled_suite_on_a_canonical_host_can_draw_on_the_reserve_when_due() {
+    let read = |keys: &str| {
+        let text = RUST.replace(
+            "kind =",
+            &format!("schedule_reserved = true\n{keys}\nkind ="),
+        );
+        Manifest::from_files(&files(&[("checks/rust.toml", &text)]))
+    };
+    let manifest = read("native_tier = \"scheduled\"\nschedule_hours = 24").unwrap();
+    assert!(manifest.families["rust"].family.schedule_reserved);
+    assert!(read("native_tier = \"candidate\"").is_err());
+    assert!(
+        read("native_tier = \"scheduled\"\nschedule_hours = 24\nschedule_cloud = true").is_err()
+    );
+}
+
 #[path = "shares_tests.rs"]
 mod shares_tests;

@@ -46,10 +46,7 @@ pub(super) fn lines(
     let mut passed = 0_u64;
     let mut total = 0_u64;
     let mut missing = 0;
-    for row in rows
-        .iter()
-        .filter(|r| !r.rotation && r.schedule.hours >= 24)
-    {
+    for row in rows.iter().filter(|r| !r.rotation && !is_smoke(r)) {
         if row.total == 0 {
             missing += 1;
         }
@@ -92,7 +89,7 @@ pub(super) fn lines(
         ));
         lines.extend(
             rows.iter()
-                .filter(|r| !r.rotation && r.schedule.hours >= 24)
+                .filter(|r| !r.rotation && !is_smoke(r))
                 .map(|row| badge(row, now)),
         );
     }
@@ -228,10 +225,16 @@ fn commit_label(sha: &str) -> String {
     )
 }
 
+/// A platform smoke runs more often than daily or draws on the tip reserve when due.
+/// Everything else daily is a matrix measured by its rolling coverage.
+fn is_smoke(row: &Coverage) -> bool {
+    row.schedule.hours < 24 || row.schedule.reserved
+}
+
 /// Keep failures and overdue hosts visible when several platforms run the same schedule.
 fn smoke(lines: &mut Vec<String>, rows: &[Coverage], now: Timestamp) {
     let mut by_hours = std::collections::BTreeMap::<u16, Vec<&Coverage>>::new();
-    for row in rows.iter().filter(|r| r.schedule.hours < 24) {
+    for row in rows.iter().filter(|r| is_smoke(r)) {
         by_hours.entry(row.schedule.hours).or_default().push(row);
     }
     for (hours, group) in by_hours {

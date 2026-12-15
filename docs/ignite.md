@@ -2072,6 +2072,17 @@ The fields:
   the landing, since the change may be what broke the measurement. Before this,
   every landing on a machine without a calibration was refused until someone
   recorded one.
+- A family with `native_tier = "scheduled"` is left out of the gate and the
+  candidate, and its canonical host verifies a pinned `master` every
+  `schedule_hours` hours instead. Such a sweep normally runs as idle work, which
+  never starts while the machine is over 70% busy. Only after six hours overdue
+  does it borrow one core from the tip reserve and a tree that a landing can
+  reclaim. With `schedule_reserved = true` it borrows them as soon as it is due.
+  The Windows and Android sweeps use this because, as idle work on a fully
+  loaded fleet, most of them had never verified a `master`. When one host gains
+  several daily sweeps at once, the hub spreads their first deadlines evenly
+  over the next 24 hours, and each keeps its time of day after it passes, so
+  they do not all queue at the same moment.
 - `list_needs` names the products `list` reads, when that is fewer than `needs`.
   A family whose `list` reads no build output says `list_needs = []` or names
   only its Python environment, so listing it never waits for a build: Vellum's

@@ -31,6 +31,14 @@ pub(super) fn ordinary(hours: &NonZeroU16) -> bool {
 }
 
 impl Family {
+    /// A train automatically verifies deterministic gate and candidate families.
+    /// A scheduled family contributes only explicitly required witnesses.
+    pub fn train_required(&self) -> bool {
+        self.kind == Kind::Regression
+            && matches!(self.stage, Stage::Gate | Stage::Candidate | Stage::Tip)
+            && self.native_tier != NativeTier::Scheduled
+    }
+
     pub fn scheduled(&self, config: &Config) -> bool {
         config.gate.zero_extra_builds
             && config.effective_candidate().is_some()
@@ -68,6 +76,14 @@ pub(super) fn validate(family: &Family) -> Result<(), (String, String)> {
         return Err((
             "schedule_cloud".into(),
             "requires a scheduled portable 24-hour regression suite".into(),
+        ));
+    }
+    if family.schedule_reserved
+        && (family.native_tier != NativeTier::Scheduled || family.schedule_cloud)
+    {
+        return Err((
+            "schedule_reserved".into(),
+            "requires a scheduled suite that runs on a canonical host".into(),
         ));
     }
     Ok(())

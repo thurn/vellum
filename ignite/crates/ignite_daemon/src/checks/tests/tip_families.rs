@@ -362,6 +362,7 @@ inputs=["src"]
             host: Some("local".into()),
             hours: 6,
             cloud: false,
+            reserved: false,
         }],
         due,
     )
@@ -574,9 +575,17 @@ fn a_busy_day_sweeps_the_four_local_inventories_without_idle_or_cloud_work() {
     )
     .unwrap();
     candidate_round::publish_schedules(&hub, &Policy::from_config(config), &jobs, due).unwrap();
-    // No unreserved worker ran. Once overdue, all four borrow the existing
-    // preemptible core. The trend discovery has no new sample to offer.
-    let now = due.plus_seconds(native::RESERVE_AFTER_S);
+    // The four daily sweeps are spread over the day, six hours apart.
+    let first: std::collections::BTreeMap<_, _> = tip_coverage::native::active(&hub)
+        .unwrap()
+        .into_iter()
+        .map(|row| (row.schedule.family, row.due))
+        .collect();
+    let offsets = first.values().map(|at| at.seconds_since(due));
+    assert!(offsets.eq([0.0, 21_600.0, 43_200.0, 64_800.0]));
+    // No unreserved worker ran. Once the last is overdue, all four borrow the
+    // existing preemptible core. The trend discovery has no new sample to offer.
+    let now = due.plus_seconds(64_800.0 + native::RESERVE_AFTER_S);
     let master = Commit::new("abc1234").unwrap();
     let claim = Sweep::Claim {
         master: master.clone(),
@@ -601,7 +610,9 @@ fn a_busy_day_sweeps_the_four_local_inventories_without_idle_or_cloud_work() {
     for row in tip_coverage::native::active(&hub).unwrap() {
         assert_eq!(row.verified.as_ref(), Some(&master), "{row:?}");
         assert_eq!(row.passed_at, Some(now));
-        assert_eq!(row.due, due.plus_seconds(86_400.));
+        // The next deadline is within a day and keeps the sweep's time of day.
+        let next = row.due.seconds_since(first[&row.schedule.family]) % 86_400.0;
+        assert!(next == 0.0 && row.due > now && row.due <= now.plus_seconds(86_400.));
     }
     let stored = w.hub.stored_results();
     assert_eq!(stored.len(), 5, "{stored:?}");

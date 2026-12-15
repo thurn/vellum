@@ -262,6 +262,7 @@ fn native_sweep_alert_skips_cloud_during_quota_hold_and_auto_closes_when_recover
         host: Some("cloud".into()),
         hours: 24,
         cloud: true,
+        reserved: false,
     };
     let coverage = Coverage::new(schedule, start);
     conn.execute(
@@ -465,6 +466,7 @@ mod native {
             host: Some("m-1".into()),
             hours: 6,
             cloud: false,
+            reserved: false,
         };
         conn.execute(
             "INSERT INTO native_coverage VALUES('frames','macos',1,?1)",

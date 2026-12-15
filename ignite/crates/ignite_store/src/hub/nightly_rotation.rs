@@ -145,6 +145,7 @@ pub(crate) fn promoted(conn: &Connection, pin: &Commit, now: Timestamp) -> Resul
                 host: Some(host.clone()),
                 hours: 24,
                 cloud: false,
+                reserved: false,
             },
             now,
         );
@@ -207,6 +208,7 @@ fn weekly_evidence_requires_real_contiguous_runs_and_resets_on_failure() {
             host: Some("host".into()),
             hours: 24,
             cloud: false,
+            reserved: false,
         },
         start,
     );

@@ -478,6 +478,7 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
     policy.candidate.enabled = true;
     let schedule = |family: &str, hours| Schedule {
         cloud: false,
+        reserved: false,
         family: family.to_owned(),
         hours,
         host: Some("jarvis".into()),
@@ -576,6 +577,7 @@ fn overdue_native_coverage_is_a_card_that_needs_a_person() {
         policy.candidate.enabled = true;
         let schedule = Schedule {
             cloud: false,
+            reserved: false,
             family: "a-smoke".to_owned(),
             hours: 6,
             host: Some("jarvis".into()),
@@ -624,6 +626,7 @@ fn coverage_reports_the_release_train_instead_of_the_idle_candidate() {
     policy.candidate.canonical_hosts = [(Os::Macos, "jarvis".into())].into();
     let schedule = Schedule {
         cloud: false,
+        reserved: false,
         family: "a-smoke".to_owned(),
         hours: 6,
         host: Some("jarvis".into()),
@@ -642,6 +645,30 @@ fn coverage_reports_the_release_train_instead_of_the_idle_candidate() {
     assert!(tips.contains("Next scheduled boundary"), "{tips}");
     assert!(tips.contains("No recorded master promotion"), "{tips}");
     assert!(!tips.contains("no pending candidate"), "{tips}");
+}
+
+#[test]
+fn a_daily_sweep_that_draws_on_the_reserve_is_a_platform_smoke_not_a_matrix() {
+    use ignite_core::tipround::{native::Schedule, shared::Policy};
+    use ignite_store::hub::candidate_round;
+    let conn = seeded();
+    let mut policy = Policy::default();
+    policy.candidate.enabled = true;
+    let schedule = |family: &str, reserved| Schedule {
+        cloud: false,
+        reserved,
+        family: family.to_owned(),
+        hours: 24,
+        host: Some("jarvis".into()),
+        platform: Os::Macos,
+    };
+    let at = Timestamp::parse(NOW).unwrap();
+    let schedules = [schedule("matrix", false), schedule("windows", true)];
+    candidate_round::publish_schedules(&conn, &policy, &schedules, at).unwrap();
+    let body = page(&conn, "/tips");
+    assert!(body.contains("24h Platform Smoke</strong> · windows · macos · jarvis"));
+    assert!(body.contains("24h Rolling Matrix Coverage</strong> · unmeasured · 1 unmeasured"));
+    assert!(!body.contains("Platform Smoke</strong> · matrix"));
 }
 
 fn assert_harness_advisory(conn: &Connection, now: Timestamp) {

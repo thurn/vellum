@@ -45,15 +45,37 @@ pub(crate) fn publish(conn: &Connection, schedules: &[Schedule], now: Timestamp)
         return Ok(());
     }
     conn.execute("UPDATE native_coverage SET active=0 WHERE active=1", [])?;
+    let added: Vec<&Schedule> = schedules
+        .iter()
+        .filter(|s| !prior.iter().any(|r| r.schedule == **s))
+        .collect();
     for schedule in schedules {
         let row = prior
             .iter()
             .find(|r| r.schedule == *schedule)
             .cloned()
-            .unwrap_or_else(|| Coverage::new(schedule.clone(), now));
+            .unwrap_or_else(|| {
+                let mut row = Coverage::new(schedule.clone(), now);
+                row.due = staggered(&added, schedule, now);
+                row.next_try = row.due;
+                row
+            });
         save(conn, &row)?;
     }
     Ok(())
+}
+
+/// Daily sweeps that one host gains together would otherwise all fall due at
+/// once and queue behind each other. Spread them evenly over the next day, in
+/// the order of the schedules. Each keeps its time of day after it passes.
+fn staggered(added: &[&Schedule], schedule: &Schedule, now: Timestamp) -> Timestamp {
+    let daily = |s: &Schedule| s.hours == 24 && !s.cloud && s.host == schedule.host;
+    if !daily(schedule) {
+        return now;
+    }
+    let peers: Vec<_> = added.iter().filter(|s| daily(s)).collect();
+    let index = peers.iter().position(|s| **s == schedule).unwrap_or(0);
+    now.plus_seconds(86_400.0 * index as f64 / peers.len().max(1) as f64)
 }
 
 pub fn apply(
@@ -315,6 +337,7 @@ mod tests {
     fn schedule() -> Schedule {
         Schedule {
             cloud: false,
+            reserved: false,
             family: "ios".into(),
             host: Some("primary".into()),
             platform: Os::Macos,
@@ -481,7 +504,9 @@ mod tests {
                 .job
                 .is_none()
         );
+        // Published one at a time, so both are due now rather than spread over the day.
         let all = [schedule(), daily("nightly-a"), daily("nightly-b")];
+        publish(&conn, &all[..2], now(3000.)).unwrap();
         publish(&conn, &all, now(3000.)).unwrap();
         let interrupt = |conn: &mut Connection, job: &Coverage, seconds: f64| {
             let mut stopped = report(job, 1);
@@ -754,5 +779,61 @@ mod tests {
             .unwrap();
         assert_eq!(job.target, Some(advanced));
         assert_eq!(job.due, next);
+    }
+
+    #[test]
+    fn new_daily_sweeps_spread_over_the_day_and_a_reserved_one_claims_the_reserve_when_due() {
+        let (mut conn, host, _) = setup();
+        let daily = |family: &str, reserved, host: &str| Schedule {
+            family: family.into(),
+            hours: 24,
+            reserved,
+            host: Some(host.into()),
+            ..schedule()
+        };
+        let schedules = [
+            schedule(),
+            daily("a", true, "primary"),
+            daily("b", false, "primary"),
+            daily("c", true, "primary"),
+            daily("d", true, "other"),
+        ];
+        let start = now(100.0);
+        publish(&conn, &schedules, start).unwrap();
+        let due = |conn: &Connection, family: &str| {
+            let row = active(conn)
+                .unwrap()
+                .into_iter()
+                .find(|r| r.schedule.family == family)
+                .unwrap();
+            (row.due, row.next_try)
+        };
+        // The six-hour sweep was published earlier and keeps its deadline.
+        assert_eq!(due(&conn, "ios").0, now(0.0));
+        for (family, hours) in [("a", 0.0), ("b", 8.0), ("c", 16.0), ("d", 0.0)] {
+            let at = start.plus_seconds(hours * 3600.0);
+            assert_eq!(due(&conn, family), (at, at), "{family}");
+        }
+        // Another publication with one more sweep moves none of the others.
+        let mut more = schedules.to_vec();
+        more.push(daily("e", false, "primary"));
+        publish(&conn, &more, now(200.0)).unwrap();
+        assert_eq!(due(&conn, "c").0, start.plus_seconds(16.0 * 3600.0));
+        assert_eq!(due(&conn, "e").0, now(200.0));
+
+        // Before it is due the reserved sweep is not offered; once due it takes the reserve
+        // at once, while an ordinary daily sweep waits six hours overdue for it.
+        let rows = active(&conn).unwrap();
+        let row = |family: &str| rows.iter().find(|r| r.schedule.family == family).unwrap();
+        let c_due = row("c").due;
+        assert!(!row("c").reserve(c_due.plus_seconds(-1.0)));
+        assert!(row("c").reserve(c_due));
+        assert!(!row("b").reserve(row("b").due.plus_seconds(3600.0)));
+        let ios = apply(&mut conn, &host, &claim("aaaa"), start).unwrap();
+        assert_eq!(ios.job.unwrap().schedule.family, "ios");
+        assert!(!ios.reserve);
+        let a = apply(&mut conn, &host, &claim("aaaa"), start).unwrap();
+        assert_eq!(a.job.unwrap().schedule.family, "a");
+        assert!(a.reserve);
     }
 }

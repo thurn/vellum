@@ -171,6 +171,9 @@ pub struct Family {
     /// Only a nightly portable suite may run in a leased cloud checkout.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub schedule_cloud: bool,
+    /// A due sweep draws one core from the tip reserve at once, not after six hours overdue.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub schedule_reserved: bool,
     /// Platforms that verify this family after master moves.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub defer_platforms: Vec<Os>,
@@ -412,14 +415,6 @@ impl Family {
             return vec!["**"];
         }
         Vec::new()
-    }
-
-    /// A train automatically verifies deterministic gate and candidate families.
-    /// A scheduled family contributes only explicitly required witnesses.
-    pub fn train_required(&self) -> bool {
-        self.kind == Kind::Regression
-            && matches!(self.stage, Stage::Gate | Stage::Candidate | Stage::Tip)
-            && self.native_tier != NativeTier::Scheduled
     }
 
     /// The platforms on which this family's checks must pass: its named `platforms` minus

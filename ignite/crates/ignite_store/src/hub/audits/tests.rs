@@ -456,6 +456,7 @@ fn setup_matrix() -> Connection {
             host: None,
             hours: 24,
             cloud: true,
+            reserved: false,
         }],
         start(),
     )
@@ -705,6 +706,7 @@ fn native_and_cloud_reports_survive_a_returning_hosts_debt_and_repayment() {
             host: Some("jarvis".into()),
             hours: 6,
             cloud: false,
+            reserved: false,
         },
         Schedule {
             family: "full".into(),
@@ -712,6 +714,7 @@ fn native_and_cloud_reports_survive_a_returning_hosts_debt_and_repayment() {
             host: Some("cloud".into()),
             hours: 24,
             cloud: true,
+            reserved: false,
         },
     ];
     candidate_round::publish_schedules(&db, &policy, &schedules, start()).unwrap();

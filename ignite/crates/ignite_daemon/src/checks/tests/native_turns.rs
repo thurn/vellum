@@ -23,6 +23,7 @@ fn schedule(family: &str) -> Schedule {
         host: Some("local".into()),
         hours: 24,
         cloud: false,
+        reserved: false,
     }
 }
 

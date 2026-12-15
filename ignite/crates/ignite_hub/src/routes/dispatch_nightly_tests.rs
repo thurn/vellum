@@ -54,6 +54,7 @@ fn night_with_cloud_on_hold(now: Timestamp, pin: &str) -> rusqlite::Connection {
             host: None,
             hours: 24,
             cloud: true,
+            reserved: false,
         }
     });
     candidate_round::publish_schedules(&db, &policy, &schedules, now).unwrap();

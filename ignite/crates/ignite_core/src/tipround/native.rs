@@ -21,6 +21,9 @@ pub struct Schedule {
     pub hours: u16,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub cloud: bool,
+    /// The family's `schedule_reserved`: a due sweep claims its reserved core at once.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reserved: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -71,8 +74,14 @@ impl Coverage {
     pub fn overdue(&self, now: Timestamp) -> f64 {
         now.seconds_since(self.due).max(0.0)
     }
+    /// Whether the next attempt runs from the tip reserve on a tree a landing can reclaim,
+    /// rather than as idle work, which never starts while the machine is busy.
     pub fn reserve(&self, now: Timestamp) -> bool {
-        self.overdue(now) >= RESERVE_AFTER_S
+        if self.schedule.reserved {
+            now >= self.due
+        } else {
+            self.overdue(now) >= RESERVE_AFTER_S
+        }
     }
     pub fn repair(&self, now: Timestamp) -> bool {
         self.overdue(now) >= REPAIR_AFTER_S
@@ -150,6 +159,7 @@ pub fn schedules(
                 host: Some("cloud".into()),
                 hours: 24,
                 cloud: true,
+                reserved: false,
             });
             continue;
         }
@@ -179,6 +189,7 @@ pub fn schedules(
                 host: eligible(platform),
                 cloud: false,
                 hours: family.schedule_hours.get(),
+                reserved: family.schedule_reserved,
             });
             continue;
         }
@@ -195,6 +206,7 @@ pub fn schedules(
                 host,
                 cloud: false,
                 hours: family.schedule_hours.get(),
+                reserved: family.schedule_reserved,
             });
         }
     }
