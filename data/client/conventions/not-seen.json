@@ -612,6 +612,27 @@
       "at": "end",
       "layout": "phone",
       "shows": "The focused opponent's commander, Griselbrand, stands face up in the badge strip right of the opponents' badges, and that opponent's hand cards are not drawn."
+    },
+    "A flanking or bushido trigger": {
+      "recording": "zhalfirin-knight/blocked-by-balduvian-bears-shrinks-and-kills-the-bears",
+      "at": "step:6.1.1",
+      "still": false,
+      "shows": "ability \"Zhalfirin Knight\" #1048577 stack 1343,281 204x285"
+    },
+    "Abomination's destruction at end of combat": {
+      "recording": "abomination/blocked-by-a-green-creature-destroys-it-at-end-of-combat",
+      "at": "step:8.0.1",
+      "still": false,
+      "shows": "ability \"Abomination\" #1048578 stack 1343,281 204x285"
+    },
+    "Evasion and flanking keyword lines": {
+      "recording": "vela-the-night-clad/vela-gives-other-creatures-intimidate",
+      "at": "end",
+      "do": [
+        "hover card \"Vela the Night-Clad\"",
+        "step 350ms"
+      ],
+      "shows": "text \"This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.\""
     }
   }
 }

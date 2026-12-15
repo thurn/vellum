@@ -575,6 +575,38 @@
       "recording": "commander-pod-4-command",
       "at": "prompt:4",
       "shows": "text \"Move your commander to the command zone?\""
+    },
+    "A battle cry trigger": {
+      "recording": "hero-of-bladehold/battle-cry-resolving-first-leaves-the-soldiers-11",
+      "at": "step:4.2.0",
+      "still": false,
+      "shows": "ability \"Hero of Bladehold\" #1048578 stack 840,432 77x107 moving"
+    },
+    "A may-fight question": {
+      "recording": "kraul-harpooner/counts-its-graveyard-and-fights-a-flier-ask-2",
+      "at": "prompt:1",
+      "shows": "text \"Have Kraul Harpooner fight that creature?\""
+    },
+    "An exalted trigger": {
+      "recording": "noble-hierarch/s-exalted-pumps-balduvian-bears-attacking-alone",
+      "at": "step:5.1.1",
+      "still": false,
+      "shows": "ability \"Noble Hierarch\" #1048577 stack 1343,281 204x285"
+    },
+    "Defender line": {
+      "recording": "sylvan-caryatid/is-not-offered-as-an-attacker-but-blocks",
+      "at": "start",
+      "do": [
+        "hover card \"Sylvan Caryatid\"",
+        "step 350ms"
+      ],
+      "shows": "text \"A creature with defender can't attack.\""
+    },
+    "Two creatures fighting": {
+      "recording": "kraul-harpooner/counts-its-graveyard-and-fights-a-flier",
+      "at": "step:4.0.0",
+      "still": false,
+      "shows": "card \"Kraul Harpooner\" #3 battlefield.yours.creatures 744,413 110x130 interactive moving"
     }
   }
 }
