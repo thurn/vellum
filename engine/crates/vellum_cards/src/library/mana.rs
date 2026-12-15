@@ -2,7 +2,7 @@
 
 use vellum_engine::card::{Colors, ManaColor};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
+use vellum_scenario::{P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -40,27 +40,13 @@ pub const SCENARIOS: &[Scenario] = &[
         .permanents(P1, &[Permanent::new(names::ISLAND); 3])
         .hand(P1, &[props::UNTARGETED_SPELL.card])
         .actions(&[
-            Action::cast(P1, props::UNTARGETED_SPELL.card),
-            Action::cast(P0, names::MANA_DRAIN),
-            Action::AdvanceTo {
-                turn: 3,
-                step: TurnStep::PrecombatMain,
-            },
-            Action::pass(P0),
-            Action::assert(Assertion::Mana {
-                player: P0,
-                color: ManaColor::Colorless,
-                amount: 3,
-            }),
-            Action::AdvanceTo {
-                turn: 3,
-                step: TurnStep::BeginningOfCombat,
-            },
-            Action::assert(Assertion::Mana {
-                player: P0,
-                color: ManaColor::Colorless,
-                amount: 0,
-            }),
+            THEM.casts(props::UNTARGETED_SPELL.card),
+            ME.casts(names::MANA_DRAIN),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.passes(),
+            ME.mana(ManaColor::Colorless, 3),
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.mana(ManaColor::Colorless, 0),
         ]),
     // The delayed ability leaves the mana pool empty in the opponent's postcombat main phase.
     Scenario::new("Mana Drain: the countered spell's mana value at the caster's next main phase")
@@ -143,6 +129,18 @@ pub const PRICED_MANA: &[Scenario] = &[
             ME.tapped(names::AZORIUS_SIGNET, 1),
             ME.tapped(names::ISLAND, 1),
             ME.mana(ManaColor::Blue, 0),
+        ]),
+    Scenario::new("Simian Spirit Guide pays for Azorius Signet's mana ability")
+        .interaction(&[names::SIMIAN_SPIRIT_GUIDE])
+        .battlefield(P0, &[names::AZORIUS_SIGNET])
+        .hand(P0, &[names::SIMIAN_SPIRIT_GUIDE, props::VANILLA.card])
+        .actions(&[
+            ME.casts(props::VANILLA.card),
+            ME.has(Zone::Exile, names::SIMIAN_SPIRIT_GUIDE, 1),
+            ME.tapped(names::AZORIUS_SIGNET, 1),
+            ME.mana(ManaColor::Red, 0),
+            Resolve,
+            ME.controls(props::VANILLA.card, 1),
         ]),
     Scenario::new("Two Signets and one land pay {1}{W}{W} only by spending {U} into the second")
         .battlefield(
