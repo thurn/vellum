@@ -145,13 +145,18 @@ def test_only_the_recorder_file_names_the_recorder(tmp_path: Path) -> None:
     assert "vellum_inspect depends on vellum_cli" in found
 
 
-def test_the_app_names_the_recorder_only_in_its_optional_playground(
+def test_the_app_uses_the_cli_only_in_the_playground_and_offline_console_test(
     tmp_path: Path,
 ) -> None:
     manifest = f"{CRATES}/vellum_client/Cargo.toml"
     playground = f"{CRATES}/vellum_client/src/playground.rs"
     write(tmp_path, manifest, "[dependencies]\nvellum_cli = { optional = true }\n")
     write(tmp_path, playground, "use vellum_cli::specs;\n")
+    write(
+        tmp_path,
+        f"{CRATES}/vellum_client/tests/all/console_game.rs",
+        "use vellum_cli::console;\n",
+    )
     assert purity.scene_purity(tmp_path) == []
     session = f"{CRATES}/vellum_client/src/session.rs"
     write(tmp_path, session, "use vellum_cli::specs;\n")

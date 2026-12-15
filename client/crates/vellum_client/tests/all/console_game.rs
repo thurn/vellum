@@ -2,8 +2,10 @@
 //! `undo`, `checkpoints`, `rewind`, surgery, `spawn`), object completion including hidden zones,
 //! and console recovery driven through `ConsoleService` with `SyncSession`.
 
+use std::ffi::OsString;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use app_client::command::SessionCommand;
@@ -12,7 +14,7 @@ use vellum_client::session::Session;
 use vellum_client::sync::SyncSession;
 use vellum_engine::CardId;
 use vellum_protocol::ipc::ChooseRequest;
-use vellum_session::protocol::Status;
+use vellum_session::protocol::{PlayerView, Status, ZoneName};
 use vellum_session::{Game, ReplayFile, SessionId, fault};
 use vellum_shell::{Dirs, Profile};
 
@@ -26,14 +28,6 @@ fn temp_dirs(label: &str) -> (PathBuf, Dirs) {
     let _ = std::fs::remove_dir_all(&root);
     let dirs = Dirs::new(&root, root.join("logs"), &Profile::default());
     (root, dirs)
-}
-
-struct DisarmFaults;
-impl Drop for DisarmFaults {
-    fn drop(&mut self) {
-        fault::disarm_panic_on_answer();
-        fault::disarm_panic_on_battlefield_step();
-    }
 }
 
 fn advance_to_multi_candidate_decision(service: &ConsoleService) -> usize {
@@ -57,7 +51,6 @@ fn advance_to_multi_candidate_decision(service: &ConsoleService) -> usize {
 
 #[test]
 fn acceptance_1_deterministic_panic_by_choice() {
-    let _disarm = DisarmFaults;
     let (root, dirs) = temp_dirs("acc1");
     let replays_dir = dirs.data.join("replays");
     let sync = SyncSession::in_dirs("legacy-jeskai-control", "random", 7, dirs)
@@ -84,23 +77,28 @@ fn acceptance_1_deterministic_panic_by_choice() {
     let save_path = saves[0].path.clone();
     let original_bytes = std::fs::read(&save_path).expect("read original save");
 
-    fault::panic_on_answer(bad_answer);
-
-    // Resuming the save panics again as it replays `bad_answer`.
+    // Verify the original save panics on the same thread that will replay the rewind.
     let file = ReplayFile::load(&save_path, &vellum_cards::CARDS).expect("load save");
-    let failed_resume = catch_unwind(AssertUnwindSafe(|| {
-        Game::from_replay_with_combos(
-            &vellum_cards::CARDS,
-            &file,
-            SessionId(98),
-            vellum_client::sync::BUDGET,
-            vellum_cards::COMBOS,
-        )
-    }));
-    assert!(
-        failed_resume.is_err(),
-        "expected resume to fail on replayed panic"
-    );
+    service.on_service_thread(move || {
+        fault::panic_on_answer(bad_answer);
+        let failed_resume = catch_unwind(AssertUnwindSafe(|| {
+            Game::from_replay_with_combos(
+                &vellum_cards::CARDS,
+                &file,
+                SessionId(98),
+                vellum_client::sync::BUDGET,
+                vellum_cards::COMBOS,
+            )
+        }))
+        .err()
+        .expect("expected resume to fail on replayed panic");
+        assert!(
+            failed_resume.downcast_ref::<String>().is_some_and(
+                |message| message.contains("a test fault: a panic applying the answer")
+            ),
+            "expected the armed answer fault"
+        );
+    });
 
     // Recover through console commands only: `rewind decision 1`, then choose candidate 0.
     let rewound = service.run("rewind decision 1");
@@ -154,39 +152,17 @@ fn acceptance_1_deterministic_panic_by_choice() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-#[test]
-fn acceptance_2_forced_panic_on_battlefield_step_and_exile_recovery() {
-    let _disarm = DisarmFaults;
-    let (root, dirs) = temp_dirs("acc2");
-    let replays_dir = dirs.data.join("replays");
-    let mut sync = SyncSession::in_dirs("legacy-jeskai-control", "random", 13, dirs)
-        .expect("start sync session");
-    let sessions = sync.sessions();
-    let service =
-        ConsoleService::for_sessions(sessions.clone(), sync.inbox(), Some(replays_dir.clone()));
+const CHILD_SAVE: &str = "VELLUM_TEST_OFFLINE_CONSOLE_SAVE";
 
-    // Keep opening hand (`choose 0` if mulligan) until we are in a priority decision on turn 1+.
-    advance_to_multi_candidate_decision(&service);
-
-    // Spawn a permanent from this game's card table onto the battlefield.
-    let card_name = service
-        .with_game_or_save(|game| {
-            game.table()
-                .def(vellum_engine::ids::LargeCardIx::from_index(0))
-                .name
-        })
-        .expect("read card name");
-    let spawned = service.run(&format!("spawn \"{card_name}\" battlefield"));
-    assert!(spawned.ok, "spawn failed: {}", spawned.to_plain_text());
-
-    // Arm the fault: panic whenever `card_name` is on the battlefield at the start of a step.
+fn panic_during_battlefield_step(
+    sync: &mut SyncSession,
+    service: &ConsoleService,
+    card_name: &'static str,
+) {
+    // The initial choice runs on this thread. Recovery and later choices run on the service thread.
     fault::panic_on_battlefield_step(card_name);
-
-    // Trigger a step transition through `SyncSession`, which panics on the armed fault.
-    let current_id = match sessions.current().expect("current view").view.status {
-        Status::Deciding { decision } => decision.id,
-        other => panic!("expected Deciding, got {other:?}"),
-    };
+    service.on_service_thread(move || fault::panic_on_battlefield_step(card_name));
+    let sessions = sync.sessions();
     let panicked = catch_unwind(AssertUnwindSafe(|| {
         for _ in 0..20 {
             let Status::Deciding { decision } = sessions.current().expect("view").view.status
@@ -199,28 +175,72 @@ fn acceptance_2_forced_panic_on_battlefield_step_and_exile_recovery() {
                 continuation: None,
             }));
         }
-    }));
-    let _ = current_id;
+    }))
+    .err();
+    fault::disarm_panic_on_battlefield_step();
     assert!(
-        panicked.is_err(),
+        panicked
+            .and_then(|panic| panic.downcast::<String>().ok())
+            .is_some_and(|message| {
+                message.contains(&format!("a test fault: {card_name} is on the battlefield"))
+            }),
         "expected step transition with {card_name} on battlefield to panic"
     );
+}
 
-    // Recover: `abandon` (if needed), `resume`, `exile <object>`, then play on.
-    let _ = service.run("abandon");
+#[test]
+fn acceptance_2_forced_panic_on_battlefield_step_and_exile_recovery() {
+    if let Some(save) = std::env::var_os(CHILD_SAVE) {
+        run_offline_status(save);
+        return;
+    }
+
+    let (root, dirs) = temp_dirs("acc2");
+    let replays_dir = dirs.data.join("replays");
+    let mut sync = SyncSession::in_dirs("legacy-jeskai-control", "random", 13, dirs)
+        .expect("start sync session");
+    let sessions = sync.sessions();
+    let service = ConsoleService::for_sessions(sessions.clone(), sync.inbox(), Some(replays_dir));
+    advance_to_multi_candidate_decision(&service);
+
+    // Spawn a permanent from this game's card table onto the battlefield.
+    let card_name = service
+        .with_game_or_save(|game| {
+            game.table()
+                .def(vellum_engine::ids::LargeCardIx::from_index(0))
+                .name
+        })
+        .expect("read card name");
+    let spawned = service.run(&format!("spawn \"{card_name}\" battlefield"));
+    assert!(spawned.ok, "spawn failed: {}", spawned.to_plain_text());
+    panic_during_battlefield_step(&mut sync, &service, card_name);
+
+    let abandon = service.run("abandon");
+    assert!(abandon.ok, "abandon failed: {}", abandon.to_plain_text());
     let resumed = service.run("resume");
     assert!(resumed.ok, "resume failed: {}", resumed.to_plain_text());
 
-    let exiled = service.run(&format!("exile \"{card_name}\""));
+    let before = sessions.current().expect("resumed game").view;
+    let offender = before
+        .objects
+        .iter()
+        .find(|object| {
+            object.zone == ZoneName::Battlefield && object.name.as_deref() == Some(card_name)
+        })
+        .expect("the offending permanent was restored")
+        .slot;
+    let exiled = service.run(&format!("exile @{}", offender.0));
     assert!(exiled.ok, "exile failed: {}", exiled.to_plain_text());
+    let after_exile = sessions.current().expect("game after exile").view;
+    assert!(!after_exile.battlefield.contains(&offender));
+    assert!(after_exile.objects.iter().any(|object| {
+        object.slot == offender
+            && object.zone == ZoneName::Exile
+            && object.name.as_deref() == Some(card_name)
+    }));
 
-    // Play on for several decisions without panicking!
+    // Cross a step boundary with the fault still armed.
     for _ in 0..10 {
-        let dec = service.run("decision");
-        assert!(dec.ok);
-        if dec.to_plain_text().contains("no open decision") {
-            break;
-        }
         let step = service.run("choose 0");
         assert!(
             step.ok,
@@ -229,32 +249,84 @@ fn acceptance_2_forced_panic_on_battlefield_step_and_exile_recovery() {
         );
     }
 
-    // Flush the save and verify it replays to its end in a fresh `Game::from_replay_with_combos`.
+    let recovered = sessions.current().expect("recovered game").view;
+    assert_ne!(
+        (recovered.turn.number, recovered.turn.step),
+        (before.turn.number, before.turn.step),
+        "expected play to advance beyond the step where recovery started"
+    );
+    let replay = sessions.current_replay().expect("recovered replay");
+    assert!(replay.edited, "expected edited flag on recovered replay");
+    let answers = replay.human_answer_count();
+    let save_path = sessions.status().replay.expect("recovered save path");
+
+    // Flush the save before opening that file in the child.
     let abandon = service.run("abandon");
-    assert!(abandon.ok);
-    let saves = sessions.saves();
-    assert!(!saves.is_empty());
-    let save_path = saves[0].path.clone();
+    assert!(abandon.ok, "abandon failed: {}", abandon.to_plain_text());
     service.close();
     sessions.close();
 
-    fault::disarm_panic_on_battlefield_step();
-    let file = ReplayFile::load(&save_path, &vellum_cards::CARDS).expect("load edited replay");
-    assert!(file.edited, "expected edited flag on saved replay");
-    let (mut replayed_game, _view) = Game::from_replay_with_combos(
-        &vellum_cards::CARDS,
-        &file,
-        SessionId(99),
-        vellum_client::sync::BUDGET,
-        vellum_cards::COMBOS,
-    )
-    .expect("edited save must replay cleanly");
-    assert!(matches!(
-        replayed_game.view().status,
-        Status::Deciding { .. }
-    ));
-
+    assert_offline_status(&save_path, &recovered, answers);
     let _ = std::fs::remove_dir_all(&root);
+}
+
+fn run_offline_status(save: OsString) {
+    static CATALOG: vellum_cli::Catalog = vellum_cli::Catalog {
+        cards: &vellum_cards::CARDS,
+        scenarios: vellum_cards::scenarios,
+        library_scenarios: || vellum_cards::library::by_card().collect(),
+        derived_scenarios: |def| vellum_cards::derive::for_card(def).scenarios,
+        fuzz_deck_from: vellum_cards::decks::fuzz_deck_from,
+        keystone_family: vellum_cards::decks::keystone_family,
+        combos: vellum_cards::COMBOS,
+    };
+    vellum_cli::console::main(
+        &CATALOG,
+        &[
+            "--save".to_owned(),
+            save.into_string().expect("UTF-8 save path"),
+            "status".to_owned(),
+        ],
+    )
+    .expect("offline console status");
+}
+
+fn assert_offline_status(save_path: &Path, recovered: &PlayerView, answers: usize) {
+    let Status::Deciding { decision } = &recovered.status else {
+        panic!("expected the recovered game to reach another decision");
+    };
+    // Quiet mode keeps the test harness from prefixing the console's first line with the test name.
+    let output = Command::new(std::env::current_exe().expect("the test binary"))
+        .args([
+            "--exact",
+            "console_game::acceptance_2_forced_panic_on_battlefield_step_and_exile_recovery",
+            "--nocapture",
+            "--quiet",
+        ])
+        .env(CHILD_SAVE, save_path)
+        .output()
+        .expect("start the offline console in a child process");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success() && stdout.contains("1 passed"),
+        "the offline console child failed:\n{stdout}\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    for expected in [
+        format!("save: {}", save_path.display()),
+        format!("game: turn {}, {answers} decisions", recovered.turn.number),
+        format!(
+            "decision: #{} {:?} ({} candidates)",
+            decision.id.seq,
+            decision.prompt.purpose,
+            decision.candidates.len()
+        ),
+    ] {
+        assert!(
+            stdout.lines().any(|line| line == expected),
+            "expected {expected:?} in:\n{stdout}"
+        );
+    }
 }
 
 #[test]
@@ -363,9 +435,8 @@ fn game_commands_decisions_rewind_surgery_and_completion() {
 
 #[test]
 fn acceptance_6_soft_lock_hint_and_choose() {
-    use app_client::{Client, Config, Input};
+    use app_client::Input;
     use kit_frame::frame::{Role, Wake};
-    use kit_ui::input::{Insets, Size};
 
     let (root, dirs) = temp_dirs("acc6");
     let replays_dir = dirs.data.join("replays");
@@ -374,51 +445,7 @@ fn acceptance_6_soft_lock_hint_and_choose() {
     let sessions = sync.sessions();
     let service = ConsoleService::for_sessions(sessions.clone(), sync.inbox(), Some(replays_dir));
 
-    let mut client = Client::new(crate::test_data::data(), Config::LARGEST);
-    client.handle(Input::Device(kit_ui::input::Input::Surface {
-        size: Size {
-            width: 1280.0,
-            height: 800.0,
-        },
-        scale: 2.0,
-        safe_area: Insets::default(),
-    }));
-
-    // Deliver the session's initial inputs to the client, then strip clickable answers from the
-    // open human decision to simulate a UI soft-lock while keeping the session's real decision id.
-    let mut initial_update = None;
-    for input in sync.take() {
-        if let Input::Update(update) = &input {
-            initial_update = Some(update.clone());
-        }
-        client.handle(input);
-    }
-    let mut stuck_update = initial_update.expect("initial update");
-    let original_id = match &mut stuck_update.view.status {
-        Status::Deciding { decision } => {
-            decision.candidates.clear();
-            decision.pass_to = None;
-            decision.pass_on = None;
-            decision.prompt.buttons.clear();
-            decision.prompt.marks.clear();
-            decision.id
-        }
-        other => panic!("expected Deciding status, got {other:?}"),
-    };
-    client.handle(Input::Update(stuck_update));
-
-    // Settle the opening scripts, then advance past 5 seconds without clicking anything.
-    let mut now = 0_u64;
-    for _ in 0..180 {
-        now += 16_666_667;
-        let _ = client.frame(now);
-    }
-    let Wake::At(deadline) = client.wake() else {
-        panic!("the stalled decision should schedule a wake without further input");
-    };
-    assert!((now + 1..=now + 5_000_000_000).contains(&deadline));
-    assert_eq!(client.screen(), app_screens::screens::Screen::Game);
-    assert!(client.settled(), "opening scripts should be settled");
+    let (mut client, original_id, deadline) = show_recorded_stall(&mut sync);
     let before = client.frame(deadline - 1);
     assert!(
         !game_probe::agent::soft_lock::has_clickable_answer(before),
@@ -434,13 +461,13 @@ fn acceptance_6_soft_lock_hint_and_choose() {
 
     let _ = client.frame(deadline);
     assert_eq!(client.wake(), Wake::Now, "the notice needs a new frame");
-    let after = client.frame(deadline + 1);
+    let after = client.frame(deadline);
     assert!(
         after
             .resolved
             .iter()
             .any(|el| after.name(el.name) == "Something went wrong. Press ` for the debug console."),
-        "soft-lock hint notice should appear within 5 seconds"
+        "the immediate redraw at the deadline should show the hint"
     );
     assert!(
         after
@@ -458,20 +485,91 @@ fn acceptance_6_soft_lock_hint_and_choose() {
             modifiers: kit_ui::input::Modifiers::default(),
         },
     )));
-    let _ = client.frame(deadline + 2);
+    let _ = client.frame(deadline + 1);
     assert!(client.console_open());
     assert_eq!(client.console_ghost().as_deref(), Some("decision"));
 
     // Run `choose 0` through the console service and verify the decision completes.
     let chose = service.run("choose 0");
     assert!(chose.ok, "choose 0 failed: {}", chose.to_plain_text());
-    assert_ne!(
-        sessions.status().open_decision.as_ref().map(|d| d.id),
-        Some(original_id),
-        "choose 0 should complete the pending decision"
+    let next_id = sessions.status().open_decision.expect("next decision").id;
+    assert_eq!(next_id.session, original_id.session);
+    assert!(
+        next_id.seq > original_id.seq,
+        "choose 0 should advance play"
     );
 
     service.close();
     sessions.close();
     let _ = std::fs::remove_dir_all(&root);
+}
+
+fn show_recorded_stall(
+    sync: &mut SyncSession,
+) -> (
+    app_client::Client,
+    vellum_session::protocol::DecisionId,
+    u64,
+) {
+    use app_client::driver::Recording;
+    use app_client::{Client, Config, Input};
+    use kit_frame::frame::Wake;
+    use kit_ui::input::{Insets, Size};
+    use vellum_protocol::ipc::FixtureMessage;
+
+    const FRAME_NS: u64 = 16_666_667;
+
+    let mut client = Client::new(crate::test_data::data(), Config::LARGEST);
+    client.handle(Input::Device(kit_ui::input::Input::Surface {
+        size: Size {
+            width: 1280.0,
+            height: 800.0,
+        },
+        scale: 2.0,
+        safe_area: Insets::default(),
+    }));
+    for input in sync.take() {
+        client.handle(input);
+    }
+    for tick in 1..=180 {
+        client.frame(tick * FRAME_NS);
+    }
+    assert_eq!(client.screen(), app_screens::screens::Screen::Game);
+    assert!(client.settled(), "opening scripts should be settled");
+    assert!(game_probe::agent::soft_lock::has_clickable_answer(
+        client.last_frame()
+    ));
+
+    // Replace the settled prompt with a recorded view that offers no answers. The live session
+    // still has the real decision. The replacement prompt has no new events or animation.
+    let mut update = sync.sessions().current().expect("the open decision's view");
+    update.view.events.clear();
+    update.view.script = None;
+    let Status::Deciding { decision } = &mut update.view.status else {
+        panic!("expected an open decision");
+    };
+    decision.candidates.clear();
+    decision.pass_to = None;
+    decision.pass_on = None;
+    decision.prompt.buttons.clear();
+    decision.prompt.marks.clear();
+    let original_id = decision.id;
+    let recording = Recording(vec![FixtureMessage::game_update(&update)]);
+    for view in recording.views().expect("recorded stalled view") {
+        client.handle(Input::Update(Box::new(view)));
+    }
+
+    let start = 181 * FRAME_NS;
+    let deadline = start + 5_000_000_000;
+    // Give the prompt a chance to redraw without moving the clock.
+    for _ in 0..4 {
+        client.frame(start);
+        if client.wake() == Wake::At(deadline) {
+            return (client, original_id, deadline);
+        }
+    }
+    panic!(
+        "expected a wake five seconds after the stall, got {:?}",
+        client.wake()
+    );
 }

@@ -96,15 +96,15 @@ INSPECT_BANNED: tuple[str, ...] = (
     "winit",
 )
 GPU_CALL: re.Pattern[str] = re.compile(r"\bwgpu::")
-# The engine's recorders run in one place among The client's tools: the `record` program of
-# `vellum_record`, which builds the recordings pack that `vellum_inspect::recordings` reads. Only its
-# manifest and recorder file may name their crate, so that `client` links no recorder, besides
-# the tools build's card playground: an optional dependency of `vellum_client`, named in one file.
+# The `record` program of `vellum_record` builds the pack that `vellum_inspect::recordings` reads.
+# The client's tools build also uses the CLI crate for the card playground. Its recovery test
+# uses the same optional dependency to run the offline console in a child process.
 RECORDER_CRATE = "vellum_cli"
 RECORD = "vellum_record"
 RECORDER_FILE = f"client/crates/{RECORD}/src/recorder.rs"
 PLAYGROUND_CRATE = "vellum_client"
 PLAYGROUND_FILE = f"client/crates/{PLAYGROUND_CRATE}/src/playground.rs"
+OFFLINE_CONSOLE_TEST = f"client/crates/{PLAYGROUND_CRATE}/tests/all/console_game.rs"
 # The main workspace's crates that bring the engine, the rules or the cards. Only the app and
 # the recorder may depend on them: every other crate, and each of its test binaries, then builds
 # without them, so an edit to the engine rebuilds only those two (docs/vellum-3d.md,
@@ -253,8 +253,7 @@ def engine_use(root: Path, crate: Path) -> list[str]:
 
 
 def recorder_use(root: Path, crate: Path) -> list[str]:
-    """Each place in `crate` (its manifest, sources, tests and build script) that names the
-    recorder's crate, but vellum_record's manifest and its recorder file."""
+    """Uses of the CLI crate outside the recorder, tools playground and offline console test."""
     found: list[str] = []
     # The crate as code names it, not a path that has it as a directory.
     pattern = re.compile(rf"(?<![\w/]){RECORDER_CRATE}(?![\w/])")
@@ -273,7 +272,7 @@ def recorder_use(root: Path, crate: Path) -> list[str]:
             )
     for path in sorted(crate.rglob("*.rs")):
         rel = path.relative_to(root).as_posix()
-        if rel in (RECORDER_FILE, PLAYGROUND_FILE):
+        if rel in (RECORDER_FILE, PLAYGROUND_FILE, OFFLINE_CONSOLE_TEST):
             continue
         for number, line in code_lines(path):
             if pattern.search(line):
