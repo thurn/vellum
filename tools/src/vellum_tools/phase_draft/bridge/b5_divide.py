@@ -207,7 +207,7 @@ def wrap_deal_damage(fallback: Reader) -> Reader:
         raw_amount = code.take("amount")
         raw_target = code.take("target")
         if is_x(raw_amount):
-            if multi is None or multi[0] not in (0, 1) or multi[1] is not None:
+            if multi != (1, None):
                 raise Unsupported(
                     "DealDamage: X-divided damage requires multi_target {min: 1, max: null}",
                     "ability.multi_target",

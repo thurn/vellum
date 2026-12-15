@@ -165,6 +165,8 @@ fn a_token_created_attacking_for_a_player_not_attacking_is_not_attacking() {
 fn a_copy_of_a_noncreature_permanent_created_attacking_is_not_attacking() {
     let (t, mut s, mut x, active, land) = game_at(TurnStep::DeclareAttackers);
     let source = s.object_ref(land);
+    // A creature would have to choose between the player and the planeswalker.
+    put(&t, &mut s, &mut x, Seat::P1, "Test Walker");
     let targets = [Target::object(SpecIx::new(0), source)];
     assert!(resolve(&t, &mut s, &mut x, source, &ATTACKING_COPY, &targets, &[]).is_none());
     let copies: Vec<Slot> = s

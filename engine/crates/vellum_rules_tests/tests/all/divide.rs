@@ -329,6 +329,23 @@ fn rolling_thunder_x_0_has_no_targets_and_does_nothing() {
 }
 
 #[test]
+fn a_divided_x_above_255_is_offered_after_widening() {
+    let mut g = game();
+    let thunder = g.give(g.me, THUNDER.name, Zone::Hand);
+    for color in [vellum_card::ManaColor::Red, vellum_card::ManaColor::Green] {
+        g.s.add_mana(g.me, None, color, 128).unwrap();
+    }
+    let choice = super::cast::index_of(&g.decide(), cast(thunder)).unwrap();
+    apply(&mut g.s, &g.t, &mut g.x, &mut Replay, choice);
+    assert!(crate::facade::engine::decision(&g.s, &g.t, &mut g.x.events).is_err());
+    let wide = g.s.widen();
+    let mut scratch = Scratch::<Large>::new();
+    let d = crate::facade::engine::decision(&wide, &g.t, &mut scratch.events).unwrap();
+    assert_eq!(d.kind, DecisionKind::X);
+    assert!(d.candidates.options().any(|opt| opt == Opt::Number(256)));
+}
+
+#[test]
 fn rolling_thunder_x_10_among_10_targets_continues_in_large() {
     let mut g = game();
     for _ in 0..10 {

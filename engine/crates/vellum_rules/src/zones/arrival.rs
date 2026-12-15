@@ -6,7 +6,7 @@
 //!
 //! Implements: CR 506.3b, CR 506.3c, CR 508.4
 
-use vellum_card::{Arrival, Attacking};
+use vellum_card::{Arrival, Attacking, Defenders};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -74,7 +74,7 @@ pub(crate) fn plan<L: Layout>(
     defending: PlayerSet,
 ) -> Result<Arriving<L>, Full> {
     let mut entry = entry(arrival);
-    let Some(Attacking::Players(_)) = arrival.attacking else {
+    let Some(Attacking::Players(whom)) = arrival.attacking else {
         return Ok(Arriving {
             entry,
             choices: None,
@@ -99,8 +99,13 @@ pub(crate) fn plan<L: Layout>(
                     return defending.contains(*p);
                 }
                 if let Opt::Defender(Some(slot)) = opt {
-                    let walker = s.types(game.table, *slot).contains(Types::PLANESWALKER);
-                    return !walker || defending.contains(s.controller(*slot));
+                    // "That player or a planeswalker they control" specifies what may be
+                    // attacked (CR 508.4). Only an unrestricted arrival can attack a battle.
+                    if s.derived(*slot).types.contains(Types::BATTLE) {
+                        return whom == Defenders::EachOpponent
+                            && s.protector(*slot).is_some_and(|p| defending.contains(p));
+                    }
+                    return defending.contains(s.controller(*slot));
                 }
                 true
             });
@@ -134,11 +139,13 @@ pub(crate) fn aim<L: Layout>(
     if arriving.entry.attacking.is_none() {
         return Ok(());
     }
+    super::attacking::leave_noncreatures(game, arrived)?;
     if let Some(opts) = &arriving.choices {
         // Show the permanents while their controller chooses. As with other choices during
         // resolution, the engine replays the instruction with each answer as it arrives.
         let prompt = Prompt::new(Purpose::Attack).part(Part::Aim);
-        for &slot in game.state.in_game_order(game.table, arrived)?.iter() {
+        let attackers = arrived.filter(|slot| game.state.object(slot).is_attacking());
+        for &slot in game.state.in_game_order(game.table, attackers)?.iter() {
             let aimed = Bitboard::single(slot);
             let chosen =
                 choices::aim(game, resolution, controller, aimed, opts.as_slice(), prompt)?;
@@ -159,7 +166,6 @@ pub(crate) fn aim<L: Layout>(
             }
         }
     }
-    super::attacking::leave_noncreatures(game, arrived)?;
     Ok(())
 }
 

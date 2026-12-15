@@ -523,10 +523,9 @@ impl Arrival {
         ..Arrival::NONE
     };
 
-    /// "Tapped and attacking [players]": `players` is whom, or a planeswalker or battle of
-    /// theirs, as the controller chooses (see CR 508.4). Hero of Bladehold's Soldiers attack
-    /// any opponent, and Adeline, Resplendent Cathar's Human attacks "that player". `players`
-    /// is one [`Defenders::of`] accepts.
+    /// Hero of Bladehold's Soldiers enter "tapped and attacking" and can attack a player,
+    /// planeswalker or battle (see CR 508.4). Adeline, Resplendent Cathar's Human attacks
+    /// "that player or a planeswalker they control". See [`Defenders::of`].
     pub const fn attacking(players: Players) -> Arrival {
         Arrival {
             tapped: true,
@@ -553,8 +552,8 @@ pub enum Attacking {
     ///
     /// [CR 702.49c]: https://yawgatog.com/resources/magic-rules/#R70249c
     WhatCostAttacked,
-    /// One of these players, or a planeswalker one of them controls or a battle one of them
-    /// protects, as its controller chooses ([CR 508.4]): "its controller chooses which
+    /// The named player or a planeswalker they control. With no player specified, battles
+    /// are also legal ([CR 508.4]): "its controller chooses which
     /// defending player, planeswalker a defending player controls, or battle a defending
     /// player protects it's attacking". "Tapped and attacking" is [`Defenders::EachOpponent`]
     /// (Hero of Bladehold); "attacking that player" is [`Defenders::ThatPlayer`] (Adeline,

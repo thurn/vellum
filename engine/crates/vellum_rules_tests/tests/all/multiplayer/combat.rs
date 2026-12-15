@@ -123,8 +123,14 @@ static WALKER: CardDef = CardDef {
     tokens: &[],
 };
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &BEAR, &RAIDER, &GOADER, &BANNER, &WALKER, &HUMAN]);
+static BATTLE: CardDef = vellum_card::card(
+    "Test Battle",
+    &[Face::EMPTY.types(Types::BATTLE).defense(4)],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &BEAR, &RAIDER, &GOADER, &BANNER, &WALKER, &BATTLE, &HUMAN,
+]);
 
 const DECK: &Decklist = &[
     (20, "Test Land"),
@@ -133,6 +139,7 @@ const DECK: &Decklist = &[
     (1, "Test Goader"),
     (1, "Test Banner"),
     (1, "Test Walker"),
+    (1, "Test Battle"),
 ];
 
 struct Pod {
@@ -425,14 +432,14 @@ fn a_goaded_creature_attacks_a_player_other_than_its_goaders() {
 }
 
 /// CR 508.4 and CR 506.2: a token created attacking "that player or a planeswalker they
-/// control" is offered only that player and their planeswalkers. In a game of four where only
-/// P2 controls a planeswalker, P1's and P3's tokens are not offered it and need no choice, and
-/// P2's token is offered P2 and the planeswalker.
+/// control" cannot attack a battle, even one that player protects. Only the token
+/// attacking P2 has a choice between that player and their planeswalker.
 #[test]
-fn a_token_created_attacking_one_opponent_is_not_offered_another_opponents_planeswalker() {
+fn a_token_created_attacking_one_opponent_can_attack_only_them_or_their_planeswalker() {
     let mut g = pod(4);
     let banner = g.put(Seat::P0, "Test Banner");
     let walker = g.enter(Seat::P2, "Test Walker");
+    g.enter(Seat::P2, "Test Battle");
     // The players being attacked are the defending players a token may attack.
     let bear_at_p2 = g.put(Seat::P0, "Test Bear");
     let bear_at_p3 = g.put(Seat::P0, "Test Bear");
@@ -465,8 +472,7 @@ fn a_token_created_attacking_one_opponent_is_not_offered_another_opponents_plane
     let offered: Vec<_> = aim.candidates.options().collect();
     assert_eq!(
         offered,
-        [Opt::AttackPlayer(Seat::P2), Opt::Defender(Some(walker))],
-        "P2's token: P2 and P2's planeswalker"
+        [Opt::AttackPlayer(Seat::P2), Opt::Defender(Some(walker))]
     );
     g.pick(&aim, Opt::AttackPlayer(Seat::P2));
     // P3's token is offered only P3, so nothing more is asked about the tokens.

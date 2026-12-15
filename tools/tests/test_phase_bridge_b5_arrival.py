@@ -121,3 +121,25 @@ def test_flamerush_riders_lone_attacking_target_is_still_rejected() -> None:
     assert isinstance(description, str)
     with pytest.raises(Unsupported):
         read(execute("Flamerush Rider")["effect"], description)
+
+
+@pytest.mark.parametrize("permanent", ["planeswalker", "battle"])
+def test_attacking_a_specific_permanent_cannot_be_drafted_as_any_opponent(
+    permanent: str,
+) -> None:
+    description = f"Create a token that's tapped and attacking that {permanent}."
+    token = execute("Magda, the Hoardmaster")["effect"]
+    assert isinstance(token, dict)
+    with pytest.raises(Unsupported, match="attacking a specified permanent"):
+        read({**token, "enters_attacking": True}, description)
+    with pytest.raises(Unsupported, match="attacking a specified permanent"):
+        b5_arrival.copy_arrival(False, False, description)
+
+
+def test_a_named_player_and_their_planeswalkers_are_supported() -> None:
+    text = (
+        "Create a copy tapped and attacking that player or a planeswalker they control."
+    )
+    assert (
+        b5_arrival.copy_arrival(True, True, text) == "Arrival::attacking(that_player())"
+    )

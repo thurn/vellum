@@ -10,10 +10,10 @@ use crate::{TurnPhase, TurnStep};
 /// [CR 500.1]: https://yawgatog.com/resources/magic-rules/#R5001
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TurnPoint {
-    /// "During your upkeep", "during the declare attackers step": the current step is this one.
+    /// Augur il-Vec requires your upkeep. Defiant Stand requires the declare attackers step.
     Step(TurnStep),
     /// "During combat", "during your main phase": the current step is one of this phase's.
-    /// [`TurnPhase::Main`] is either main phase.
+    /// [`TurnPhase::Main`] is either main phase. Savage Beating requires combat on your turn.
     Phase(TurnPhase),
     /// "Before attackers are declared", "before blockers are declared": the first such step of
     /// the turn has not begun. With several combat phases, Alaborn Veteran's ability can be

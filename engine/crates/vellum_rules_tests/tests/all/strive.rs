@@ -47,6 +47,31 @@ static PURGE: CardDef = vellum_card::card(
     }],
 );
 
+#[test]
+fn strive_must_work_only_on_the_stack() {
+    use vellum_card::{Malformed, ZoneSet};
+    static INCREASE: Ability = Ability::rule_change(&RuleChange::spell_costs(
+        Players::You,
+        Filter::Any,
+        SpellCost::PerExtraTarget(&PER_TARGET),
+    ));
+    static MIXED: Ability = INCREASE.in_zones(ZoneSet::STACK.union(ZoneSet::HAND));
+    static INVALID: [Face; 2] = [
+        Face::EMPTY.abilities(&[INCREASE]),
+        Face::EMPTY.abilities(&[MIXED]),
+    ];
+    for face in &INVALID {
+        let card = CardDef {
+            name: "Test Invalid Strive",
+            shape: vellum_card::definition::Shape::Single,
+            faces: std::slice::from_ref(face),
+            tokens: &[],
+        };
+        assert_eq!(card.check(), Err(Malformed::Strive));
+    }
+    assert_eq!(PURGE.check(), Ok(()));
+}
+
 /// "You may cast spells from your hand without paying their mana costs."
 static OMNI: CardDef = vellum_card::card(
     "Test Strive Omni",

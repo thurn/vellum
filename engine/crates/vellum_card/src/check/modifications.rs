@@ -89,7 +89,7 @@ impl Scope<'_> {
             let zones = self.ability.zones();
             return if matches!(self.ability.kind(), crate::AbilityKind::Static)
                 && zones.contains(Zone::Stack)
-                && !zones.contains(Zone::Battlefield)
+                && crate::ZoneSet::STACK.includes(zones)
                 && matches!(spells, Filter::Any)
                 && matches!(rule.players, crate::Players::You)
             {

@@ -125,8 +125,13 @@ fn affordable_x_options<L: Layout>(
             L::Count::try_from_u64(x).expect("bounded by layout"),
         ))?;
     }
-    if std::mem::size_of::<L::Count>() == 1 || !can_pay(limit)? {
+    if !can_pay(limit)? {
         return Ok(out);
+    }
+    // If the next X is payable, the fixed list would hide legal values (see CR 601.2b).
+    // Widen before choosing X, including when a spell divides that X among its targets.
+    if std::mem::size_of::<L::Count>() == 1 {
+        return Err(Full::here());
     }
 
     let max_x = find_max_x(limit, can_pay)?;
@@ -178,6 +183,9 @@ fn x_options_with_cost_drops<L: Layout>(
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
     if let Some(max_x) = max_x {
         let first = payable[0];
+        if small && payable.len() > OPTIONS {
+            return Err(Full::here());
+        }
         if payable.len() > OPTIONS || payable.last().copied() != Some(max_x) {
             payable = canonical_x_values(first, max_x);
             let mut legal = Vec::with_capacity(payable.len());

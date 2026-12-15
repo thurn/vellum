@@ -671,6 +671,7 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
                         || super::changes::dynamic_kinds(s, t, slot, a, &words) == 0);
                 if tap_product
                     || (priced
+                        && is_tap_with_mana_price(a)
                         && !super::limits::used_up(s, slot, ability, a)
                         && is_mana_priced_now(s, t, player, slot, a, &words, &funds))
                 {

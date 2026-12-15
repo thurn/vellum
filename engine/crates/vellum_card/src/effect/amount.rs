@@ -12,10 +12,9 @@ pub use aggregate::Quality;
 /// The total divided among a spell's or ability's targets ([`Amount::Divided`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DividedTotal {
-    /// A fixed printed total: "deals 4 damage divided as you choose", "Distribute two +1/+1
-    /// counters".
+    /// Fury divides a fixed 4 damage. Elven Rite distributes two +1/+1 counters.
     Fixed(u8),
-    /// The X announced for the spell or ability: "deals X damage divided as you choose".
+    /// Rolling Thunder and Aurelia's Fury divide the X announced for the spell.
     X,
 }
 

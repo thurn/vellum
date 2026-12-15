@@ -81,6 +81,34 @@ static SCARECROW: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// Both ways of making mana are on the same permanent.
+#[test]
+fn untap_costs_at_priority_require_a_tapped_source_even_with_another_mana_ability() {
+    static SOURCE: CardDef = vellum_card::card(
+        "Test Mana Artifact",
+        &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[
+            Ability::mana(
+                Cost::of(vellum_card::mana("{2}"), &[CostPart::UNTAP]),
+                ManaSet::any_color(1),
+            ),
+            Ability::mana(Cost::TAP, ManaSet::one(vellum_card::ManaColor::White)),
+        ])],
+    );
+    static TABLE: CardTable = CardTable::new(&[&LAND, &SOURCE]);
+    let mut g = Game::with(&TABLE, &[(20, LAND.name), (1, SOURCE.name)], Profile::EXACT);
+    let source = g.give(g.me, SOURCE.name, Zone::Battlefield);
+    for _ in 0..2 {
+        g.give(g.me, LAND.name, Zone::Battlefield);
+    }
+    for tapped in [false, true] {
+        g.s.board().set_tapped(source, tapped);
+        g.current();
+        let mut options = vellum_kernel::fixed::Fixed::new();
+        mana::standalone_options(&g.s, &g.t, g.me, &mut options);
+        assert_eq!(options.as_slice().contains(&activate(source)), tapped);
+    }
+}
+
 /// "{1}{W}, {Q}: Tap target creature.", as Silkbind Faerie.
 static BINDER: CardDef = vellum_card::definition::card(
     "Test Binder",

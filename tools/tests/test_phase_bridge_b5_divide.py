@@ -63,3 +63,11 @@ def test_distribute_without_target_is_rejected() -> None:
     with pytest.raises(phase_draft.Unsupported) as raised:
         compose.ability(raw, phase_draft.Build())
     assert raised.value.node_kind == "distribute.target"
+
+
+def test_positive_x_cannot_be_divided_among_zero_targets() -> None:
+    raw = dict(CARDS["Rolling Thunder"]["abilities"][0])  # type: ignore[index,arg-type]
+    raw["multi_target"] = {"min": 0, "max": None}
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        compose.ability(raw, phase_draft.Build())
+    assert raised.value.node_kind == "ability.multi_target"

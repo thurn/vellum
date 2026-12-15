@@ -19,6 +19,8 @@ rejected rather than guessed at.
 
 from __future__ import annotations
 
+import re
+
 from ..build import Build
 from ..node import Node, Unsupported, fixed
 from ..registry import EFFECTS
@@ -47,13 +49,24 @@ def flag(code: Node, key: str) -> bool:
     return value
 
 
+def attacking_players(description: str) -> str:
+    """A named planeswalker or battle cannot be represented by a set of players."""
+    # The named player form already includes the choice of their planeswalker.
+    description = description.replace(
+        "attacking that player or a planeswalker they control", "attacking that player"
+    )
+    if re.search(r"\battacking\b[^.;]*\b(?:planeswalker|battle)\b", description, re.I):
+        raise Unsupported(
+            "arrival: attacking a specified permanent", "arrival:enters_attacking"
+        )
+    return (
+        "that_player()" if "attacking that player" in description else "each_opponent()"
+    )
+
+
 def defenders(build: Build) -> str:
     """Whom tokens that arrive attacking attack: "that player" or any opponent."""
-    return (
-        "that_player()"
-        if "attacking that player" in build.description
-        else "each_opponent()"
-    )
+    return attacking_players(build.description)
 
 
 def owner(value: object, build: Build) -> str:
@@ -122,12 +135,7 @@ def copy_arrival(tapped: bool, attacking: bool, description: str) -> str:
     """The `Arrival` of a token copy, from Phase's flags or the whitelisted wording."""
     said = any(phrase in description for phrase in ATTACKING_PHRASES)
     if attacking or said:
-        whom = (
-            "that_player()"
-            if "attacking that player" in description
-            else "each_opponent()"
-        )
-        return f"Arrival::attacking({whom})"
+        return f"Arrival::attacking({attacking_players(description)})"
     if tapped:
         return "Arrival::TAPPED"
     if "tapped" in description:

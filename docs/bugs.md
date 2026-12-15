@@ -6,6 +6,30 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A player could choose an untap cost on an untapped mana source.**
+  A second mana ability could put that permanent on the list of sources
+  available at priority. The engine then offered any ability with a mana
+  price when the permanent could tap. The tap and untap paths now check
+  their respective cost symbols. A test in `untap_costs` checks the choices
+  on a permanent with both abilities before and after it taps.
+- **A player could be asked what a noncreature token attacked or offered a
+  battle when the effect specified a player or their planeswalker.**
+  The engine asked before removing noncreatures from combat and filtered
+  planeswalkers alone by defender.
+  It now asks only for attackers and offers battles only for unrestricted
+  attacks against their protectors.
+  `token_arrival` covers a land copy with a planeswalker in play, and
+  `multiplayer::combat` checks the choices for tokens attacking different
+  opponents.
+- **A spell could omit payable values of X above 62.** When the fixed list
+  of choices filled, the engine returned it without checking the next value.
+  It now returns `Full` when the choices outgrow the list. A test in `divide`
+  checks that the same casting decision offers 256 after widening to `Large`.
+- **A card could declare a strive increase that also worked in hand.**
+  The load check excluded the battlefield but allowed other zones alongside
+  the stack. It now requires the stack alone. A test in `strive` checks
+  battlefield, mixed-zone and stack-only definitions.
+
 - **Starting a combat band from a stacked token panicked with "a band has an
   attack target".** In `vellum_rules/src/combat/mod.rs`, the
   `Opt::Attack { slot, band: Some(first) }` arm called
