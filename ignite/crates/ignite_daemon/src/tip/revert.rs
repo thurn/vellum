@@ -313,26 +313,22 @@ impl TipVerifier {
         suspects: &[TipLanding],
     ) -> Result<(), String> {
         self.check_pin(ctx, tip).map_err(|e| e.to_string())?;
-        if let Some(release) = &ctx.config.repository.release {
-            let rel = ctx.git.tip(release).map_err(|e| e.to_string())?;
-            if suspects.iter().any(|l| l.commits.contains(&rel)) {
-                return Err("the landing contains the current Ignite release".into());
-            }
-        }
-        // The shared search probes both sides uncached, even for one suspect or a bounded range.
+        self.confirm_boundary(ctx, tip, culprit, suspects)
+    }
+
+    pub(super) fn confirm_boundary(
+        &self,
+        ctx: &Context,
+        tip: &Commit,
+        culprit: &Culprit,
+        suspects: &[TipLanding],
+    ) -> Result<(), String> {
+        Self::safe_history(ctx, suspects)?;
+        let first_bad = &culprit.first_bad;
+        let preceding = &culprit.last_good;
         if matches!(culprit.search, CulpritSearch::OneCandidate) || culprit.unconfirmed.is_some() {
             return Err("the shared search did not confirm this boundary".into());
         }
-        for landing in suspects {
-            if subjects(ctx, landing)?
-                .iter()
-                .any(|s| s.starts_with(REVERT_PREFIX) || s.starts_with("Revert "))
-            {
-                return Err("the landing includes an earlier revert".into());
-            }
-        }
-        let first_bad = &culprit.first_bad;
-        let preceding = &culprit.last_good;
         let commits = suspects.iter().flat_map(|l| &l.commits);
         if suspects.last().and_then(TipLanding::last) != Some(first_bad)
             || !ctx
@@ -575,7 +571,7 @@ impl TipVerifier {
     }
 
     /// The `staging` lease, waiting while another holder has it, [`LEASE_WAITS`] times at most.
-    fn take_lease(
+    pub(super) fn take_lease(
         &self,
         ctx: &Context,
         holder: &str,
@@ -637,7 +633,7 @@ fn landing_name(landing: &TipLanding) -> String {
 }
 
 /// The subject of each of `landing`'s commits.
-fn subjects(ctx: &Context, landing: &TipLanding) -> Result<Vec<String>, String> {
+pub(super) fn subjects(ctx: &Context, landing: &TipLanding) -> Result<Vec<String>, String> {
     landing
         .commits
         .iter()
@@ -662,7 +658,7 @@ fn commit_lines(ctx: &Context, landing: &TipLanding) -> Result<Vec<String>, Stri
 }
 
 /// List the full suspect range separately from any dependent landings.
-fn message(
+pub(super) fn message(
     ctx: &Context,
     tip: &Commit,
     check: &TipCheck,

@@ -480,6 +480,12 @@ impl Hub for HubClient {
         Ok(())
     }
 
+    fn train_regression(
+        &self,
+        report: &ignite_core::protocol::hub::TrainRegression,
+    ) -> Result<RegressionFiled> {
+        self.post("/regressions/train", report)
+    }
     fn regression(&self, report: &RegressionReport) -> Result<RegressionFiled> {
         self.post("/regressions", report)
     }

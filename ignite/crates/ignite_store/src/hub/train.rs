@@ -16,6 +16,7 @@ use serde::{Serialize, de::DeserializeOwned};
 use super::results::parse;
 use crate::{Result, StoreError};
 
+pub(super) mod deferral;
 mod journal;
 mod progress;
 pub mod repairs;
@@ -166,6 +167,7 @@ pub fn start(
         started_at: now,
         phase: Phase::Preparing,
         blocked: None,
+        broken_build: None,
         first_failure_at: None,
         defer_at: None,
         escalate_at: now.plus_seconds(6.0 * 3600.0),
@@ -333,6 +335,9 @@ fn save(tx: &Connection, train: &Record) -> Result<()> {
 /// No verifier or repair writer may carry a claim across a phase transition,
 /// even if the head did not move.
 fn transition(tx: &Transaction<'_>, train: &mut Record, phase: Phase) -> Result<()> {
+    if phase == Phase::Verifying {
+        train.broken_build = None;
+    }
     train.phase = phase;
     train.blocked = None;
     tx.execute(

@@ -184,6 +184,11 @@ impl TipRoundVerb {
             request
                 .args
                 .extend([pin.train.0.to_string(), pin.generation.to_string()]);
+            if let Some(operation) = &selected.recovery {
+                request
+                    .args
+                    .push(serde_json::to_string(operation).expect("train operation"));
+            }
         } else if let Some(descendant) = &selected.descendant {
             request.args.push(descendant.to_string());
         }
@@ -201,6 +206,13 @@ impl TipRoundVerb {
         };
         let tip = Commit::new(tip).map_err(|_| invalid())?;
         let since = since.parse::<u64>().map_err(|_| invalid())?;
+        let (tail, recovery) = match tail {
+            [_, _, op] => (
+                &tail[..2],
+                Some(serde_json::from_str(op).map_err(|_| invalid())?),
+            ),
+            _ => (tail, None),
+        };
         let (descendant, pin) = match tail {
             [] => (None, None),
             [descendant] => (Some(Commit::new(descendant).map_err(|_| invalid())?), None),
@@ -219,6 +231,7 @@ impl TipRoundVerb {
                 commit: tip,
                 descendant,
                 pin,
+                recovery,
             },
             Seq(since),
         ))
@@ -687,6 +700,9 @@ impl TipVerifier {
         let failed_descendant = selected.descendant.as_ref();
         self.search = None;
         self.require_machine_on()?;
+        if let Some(operation) = &selected.recovery {
+            return self.recover_train(ctx, selected, operation);
+        }
         self.train = self.claim_train(ctx, selected)?;
         self.begin_attempt(ctx, tip)?;
         let last = ctx.git.tip(&ctx.config.repository.master)?;

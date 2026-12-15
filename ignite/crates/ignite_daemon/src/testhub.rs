@@ -26,6 +26,7 @@ pub struct SpyHub {
     inner: Arc<FakeHub>,
     candidate_store: Option<std::sync::Arc<std::sync::Mutex<rusqlite::Connection>>>,
     candidate_log: Option<Commands>,
+    clock: Option<Arc<dyn ignite_core::traits::Clock>>,
     candidate_writer: Option<ignite_core::ids::MachineId>,
     spy: Spy,
     refuse: Refuse,
@@ -37,10 +38,22 @@ impl SpyHub {
             inner,
             candidate_store: None,
             candidate_log: None,
+            clock: None,
             candidate_writer: None,
             spy: Box::new(|_| {}),
             refuse: Box::new(|_| None),
         }
+    }
+
+    pub fn with_clock(mut self, clock: Arc<dyn ignite_core::traits::Clock>) -> Self {
+        self.clock = Some(clock);
+        self
+    }
+
+    fn now(&self) -> ignite_core::time::Timestamp {
+        self.clock
+            .as_ref()
+            .map_or(ignite_core::time::Timestamp::EPOCH, |c| c.now())
     }
 
     pub fn with_verifier(mut self, machine: ignite_core::ids::MachineId) -> Self {
@@ -164,7 +177,7 @@ impl Hub for SpyHub {
                 &mut store.lock().unwrap(),
                 writer,
                 command,
-                ignite_core::time::Timestamp::EPOCH,
+                self.now(),
             )
             .map_err(|e| Error::Conflict(e.to_string()));
         }
@@ -226,6 +239,26 @@ impl Hub for SpyHub {
     ) -> Result<Vec<ignite_core::protocol::hub::RegressionRepair>> {
         self.gate("regression_repairs")?;
         self.inner.regression_repairs(failures)
+    }
+    fn train_regression(
+        &self,
+        report: &ignite_core::protocol::hub::TrainRegression,
+    ) -> Result<RegressionFiled> {
+        let machine = self.candidate_writer.as_ref().unwrap().as_str();
+        let author = ignite_hub::upkeep::filing::Author {
+            machine,
+            actor: "verifier",
+        };
+        let id = ignite_hub::upkeep::regressions::file_train(
+            &mut self.candidate_store.as_ref().unwrap().lock().unwrap(),
+            author,
+            report,
+            self.now(),
+        )
+        .map_err(|e| Error::Conflict(e.to_string()))?;
+        Ok(RegressionFiled {
+            ticket: TicketId::new(id).unwrap(),
+        })
     }
     fn regression(&self, report: &RegressionReport) -> Result<RegressionFiled> {
         self.gate("regression")?;

@@ -81,27 +81,7 @@ pub(super) fn report(
     evidence: &Evidence,
     now: Timestamp,
 ) -> Result<()> {
-    let policy = &state.status.policy;
-    if evidence.platform != os
-        || evidence.policy_hash != policy.train_hash()
-        || evidence
-            .required
-            .iter()
-            .any(|k| k.platform.is_some_and(|p| p != os))
-        || evidence
-            .required
-            .iter()
-            .map(|k| (&k.check, k.platform))
-            .collect::<HashSet<_>>()
-            .len()
-            != evidence.required.len()
-        || evidence.passed.iter().collect::<HashSet<_>>().len() != evidence.passed.len()
-        || evidence.failed.iter().collect::<HashSet<_>>().len() != evidence.failed.len()
-    {
-        return Err(reject(
-            "train evidence does not match the current policy or verifier",
-        ));
-    }
+    validate(state, os, evidence)?;
     train::save_evidence(tx, lease, evidence, now)?;
     if !evidence.listing_complete
         || evidence.passed.len() + evidence.failed.len() != evidence.required.len()
@@ -162,4 +142,29 @@ pub(super) fn report(
         Phase::Promoting
     };
     train::set_phase(tx, lease, phase, now)
+}
+
+pub(super) fn validate(state: &State, os: Os, evidence: &Evidence) -> Result<()> {
+    let policy = &state.status.policy;
+    if evidence.platform != os
+        || evidence.policy_hash != policy.train_hash()
+        || evidence
+            .required
+            .iter()
+            .any(|k| k.platform.is_some_and(|p| p != os))
+        || evidence
+            .required
+            .iter()
+            .map(|k| (&k.check, k.platform))
+            .collect::<HashSet<_>>()
+            .len()
+            != evidence.required.len()
+        || evidence.passed.iter().collect::<HashSet<_>>().len() != evidence.passed.len()
+        || evidence.failed.iter().collect::<HashSet<_>>().len() != evidence.failed.len()
+    {
+        return Err(reject(
+            "train evidence does not match the current policy or verifier",
+        ));
+    }
+    Ok(())
 }

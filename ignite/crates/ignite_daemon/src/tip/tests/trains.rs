@@ -48,6 +48,7 @@ impl Fleet {
             ctx.hub = Arc::new(
                 SpyHub::new(world.hub.clone())
                     .with_candidates(db.clone())
+                    .with_clock(world.clock.clone())
                     .with_verifier(ctx.machine.clone()),
             );
         }
@@ -404,3 +405,6 @@ fn a_running_daemon_refreshes_the_train_ref_and_fences_the_previous_policy() {
 
 #[path = "train_slices.rs"]
 mod slices;
+
+#[path = "train_undo.rs"]
+mod undo;

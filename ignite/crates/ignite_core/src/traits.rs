@@ -307,6 +307,12 @@ pub trait Hub: Send + Sync {
     }
     /// Reports a regression; the hub files or reopens its ticket (`POST /regressions`).
     fn regression(&self, report: &RegressionReport) -> Result<RegressionFiled>;
+    fn train_regression(
+        &self,
+        _report: &crate::protocol::hub::TrainRegression,
+    ) -> Result<RegressionFiled> {
+        Err(not_supported("report a train failure"))
+    }
     /// Records a failure confirmed by a landing and makes its attribution available separately.
     fn landing_regression(&self, failure: &LandingRegression) -> Result<RegressionFiled> {
         self.regression(&failure.report)

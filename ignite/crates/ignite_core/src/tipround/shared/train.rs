@@ -54,6 +54,9 @@ pub struct Record {
     pub started_at: Timestamp,
     pub phase: Phase,
     pub blocked: Option<String>,
+    /// A source build can prevent the rest of the inventory from running.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub broken_build: Option<ResultKey>,
     pub first_failure_at: Option<Timestamp>,
     pub defer_at: Option<Timestamp>,
     pub escalate_at: Timestamp,
@@ -239,6 +242,24 @@ pub enum Action {
         lease: Lease,
         evidence: Evidence,
     },
+    BrokenBuild {
+        lease: Lease,
+        evidence: Evidence,
+        build: ResultKey,
+    },
+    /// Commit the exact recovery set and proof together with the push intent.
+    Defer {
+        mutation: Mutation,
+        sources: Vec<Commit>,
+        result: ResultKey,
+        owner: TicketId,
+    },
+    Retain {
+        lease: Lease,
+        /// A definite rejection, or a different staging tip that fences the push.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        rejected_at: Option<Commit>,
+    },
     Intent(Mutation),
     Observed {
         lease: Lease,
@@ -268,6 +289,8 @@ pub struct Response {
     /// inspecting the remote, even if the writer still holds the lease.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub push_authorized: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recovery: Option<Operation>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub batch: Option<crate::protocol::hub::TipClaimReply>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -33,6 +33,17 @@ impl TipVerifier {
         checks: &[&TipCheck],
     ) -> Result<Found> {
         let landings = self.work.landings(ctx, good, tip)?;
+        self.bisect_landings(ctx, good, tip, checks, &landings)
+    }
+
+    pub(super) fn bisect_landings(
+        &self,
+        ctx: &Context,
+        good: &Commit,
+        tip: &Commit,
+        checks: &[&TipCheck],
+        landings: &[TipLanding],
+    ) -> Result<Found> {
         if landings.last().and_then(TipLanding::last) != Some(tip) {
             return Ok(Found::new());
         }
@@ -54,7 +65,7 @@ impl TipVerifier {
             ctx,
             good,
             tip,
-            landings: &landings,
+            landings,
             candidates,
         };
         let mut pending = BTreeMap::new();

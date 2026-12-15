@@ -23,6 +23,7 @@ pub(super) struct Selected {
     pub commit: Commit,
     pub descendant: Option<Commit>,
     pub pin: Option<Pin>,
+    pub recovery: Option<ignite_core::tipround::shared::train::Operation>,
 }
 
 impl From<TipCandidate> for Selected {
@@ -31,6 +32,7 @@ impl From<TipCandidate> for Selected {
             descendant: candidate.failed_descendant().cloned(),
             commit: candidate.commit,
             pin: None,
+            recovery: None,
         }
     }
 }

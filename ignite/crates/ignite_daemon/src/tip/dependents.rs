@@ -24,6 +24,7 @@ use ignite_core::traits::LineChanges;
 
 use super::{TipLanding, TipVerifier, touches};
 use crate::server::Context;
+use crate::update::scope::{Source, checks_dir, ignite_change};
 
 /// The shortest word that counts as something a landing introduced. Shorter words are mostly
 /// loop variables and abbreviations that many unrelated lines share.
@@ -106,7 +107,7 @@ impl TipVerifier {
         paths: &[String],
         failing: &CheckName,
     ) -> Result<(), PreflightFailure> {
-        if ctx.config.revert_first() {
+        if ctx.config.revert_first() || ctx.config.effective_train().is_some() {
             self.foreign_builds(ctx, revert, paths)?;
         }
         let builds: Vec<CheckName> = self
@@ -202,8 +203,9 @@ impl TipVerifier {
         if names.is_empty() {
             return Ok(());
         }
+        let fresh = ctx.config.revert_first() || ctx.config.effective_train().is_some();
         let runs = self
-            .try_probe(ctx, revert, names, ctx.config.revert_first())
+            .try_probe(ctx, revert, names, fresh)
             .map_err(|error| PreflightFailure::Refused(names.to_vec(), error.to_string()))?;
         let outcome = |name: &CheckName| runs.iter().find(|r| r.check == *name).map(|r| r.outcome);
         let mut fails = Vec::new();
@@ -211,7 +213,7 @@ impl TipVerifier {
         for name in names {
             match outcome(name) {
                 Some(Outcome::Pass) => {}
-                Some(Outcome::Flaky) if !ctx.config.revert_first() => {}
+                Some(Outcome::Flaky) if !fresh => {}
                 Some(Outcome::Fail) => fails.push(name.clone()),
                 Some(Outcome::Incomplete | Outcome::Flaky) | None => unknown.push(name.clone()),
             }
@@ -277,6 +279,34 @@ impl TipVerifier {
             }
         }
         Ok(dependents)
+    }
+}
+
+impl TipVerifier {
+    pub(super) fn safe_history(ctx: &Context, suspects: &[TipLanding]) -> Result<(), String> {
+        let checks = checks_dir(&ctx.config);
+        if suspects
+            .iter()
+            .flat_map(|l| &l.paths)
+            .any(|path| ignite_change(Source::ignite(&checks), path))
+        {
+            return Err("the group changed Ignite's own source".into());
+        }
+        if let Some(release) = &ctx.config.repository.release {
+            let rel = ctx.git.tip(release).map_err(|e| e.to_string())?;
+            if suspects.iter().any(|l| l.commits.contains(&rel)) {
+                return Err("the landing contains the current Ignite release".into());
+            }
+        }
+        for landing in suspects {
+            if super::revert::subjects(ctx, landing)?
+                .iter()
+                .any(|s| s.starts_with(super::revert::REVERT_PREFIX) || s.starts_with("Revert "))
+            {
+                return Err("the landing includes an earlier revert".into());
+            }
+        }
+        Ok(())
     }
 }
 

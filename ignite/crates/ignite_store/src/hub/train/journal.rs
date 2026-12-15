@@ -186,6 +186,12 @@ pub fn observe(
     if !matched {
         return Ok(Completion::Mismatch);
     }
+    if matches!(
+        operation,
+        Operation::RevertTrain(_) | Operation::RevertStaging(_)
+    ) {
+        super::deferral::finish(tx, &train, &entry.intent)?;
+    }
     match operation {
         Operation::Cut => transition(tx, &mut train, Phase::Verifying)?,
         Operation::Repair(_) | Operation::RevertTrain(_) | Operation::Exclude(_) => {

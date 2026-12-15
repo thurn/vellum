@@ -26,6 +26,8 @@ pub(super) type Run = (MachineId, Commit, Vec<CheckName>, bool);
 
 #[derive(Default)]
 pub(super) struct FakeWork {
+    pub(super) gated: Mutex<Vec<Commit>>,
+    pub(super) gate_fails: Mutex<bool>,
     pub(super) checks: Mutex<HashMap<Commit, Vec<TipCheck>>>,
     pub(super) outcomes: Mutex<HashMap<(Commit, CheckName), Outcome>>,
     /// Outcomes a run that may reuse the cache returns in place of `outcomes`, as when a result
@@ -257,6 +259,11 @@ impl FakeWork {
 }
 
 impl TipWork for FakeWork {
+    fn staging_gate(&self, _ctx: &Context, commit: &Commit) -> Result<bool> {
+        self.gated.lock().unwrap().push(commit.clone());
+        Ok(!*self.gate_fails.lock().unwrap())
+    }
+
     fn checks(&self, ctx: &Context, at: &Commit, phase: ListingPhase) -> Result<TipSet> {
         if let Some(before) = self.before_listing.lock().unwrap().as_ref() {
             before(phase);

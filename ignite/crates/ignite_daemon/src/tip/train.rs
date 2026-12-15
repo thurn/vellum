@@ -22,6 +22,8 @@ use super::verify::count;
 use super::{ListingPhase, TipCheck, TipOutcome, TipVerifier, meter};
 use crate::server::Context;
 
+mod undo;
+
 fn reference(ctx: &Context) -> Result<&str> {
     ctx.config
         .repository
@@ -80,6 +82,7 @@ impl TipVerifier {
                 commit: tip.clone(),
                 descendant: None,
                 pin: None,
+                recovery: None,
             });
         }
         self.next_candidate(ctx)?
@@ -145,6 +148,14 @@ impl TipVerifier {
         let Some(record) = &response.status.active else {
             return Ok(None);
         };
+        if let Some(operation) = response.recovery {
+            return Ok(Some(Selected {
+                commit: record.pin.head.clone(),
+                descendant: None,
+                pin: Some(record.pin.clone()),
+                recovery: Some(operation),
+            }));
+        }
         if record.phase != Phase::Verifying {
             return Ok(None);
         }
@@ -163,6 +174,7 @@ impl TipVerifier {
                 commit,
                 descendant: None,
                 pin: Some(pin.clone()),
+                recovery: None,
             }))
     }
 
@@ -325,6 +337,29 @@ impl Attempt {
 struct Claim(Mutex<Lease>);
 
 impl Claim {
+    fn renewing<T>(
+        &self,
+        ctx: &Context,
+        every: std::time::Duration,
+        run: impl FnOnce() -> Result<T>,
+    ) -> Result<T> {
+        std::thread::scope(|threads| {
+            let (done, wait) = mpsc::channel::<()>();
+            let renewer = self;
+            threads.spawn(move || {
+                while let Err(mpsc::RecvTimeoutError::Timeout) = wait.recv_timeout(every) {
+                    if let Err(error) = renewer.with_lease(ctx, |_| Ok(())) {
+                        eprintln!("ignite: train verification lease renewal failed: {error}");
+                        break;
+                    }
+                }
+            });
+            let result = run();
+            drop(done);
+            result
+        })
+    }
+
     /// A renewal revokes the previous serial. Keep a batch request and
     /// concurrent renewals in order, including those from the claim timer.
     pub(super) fn with_lease<T>(
@@ -364,21 +399,8 @@ impl TipVerifier {
         self.own_outputs.clear();
         // Listing and fresh rechecks can take longer than the lease, before
         // any family worker has a batch to renew.
-        let every = self.renew_every;
-        let waiting = std::thread::scope(|threads| {
-            let (done, wait) = mpsc::channel::<()>();
-            let renewer = &claim;
-            threads.spawn(move || {
-                while let Err(mpsc::RecvTimeoutError::Timeout) = wait.recv_timeout(every) {
-                    if let Err(error) = renewer.with_lease(ctx, |_| Ok(())) {
-                        eprintln!("ignite: train verification lease renewal failed: {error}");
-                        break;
-                    }
-                }
-            });
-            let result = self.collect_train(ctx, base, scope, &mut evidence, tally);
-            drop(done);
-            result
+        let waiting = claim.renewing(ctx, self.renew_every, || {
+            self.collect_train(ctx, base, scope, &mut evidence, tally)
         })?;
         require_running()?;
         self.require_machine_on()?;
@@ -389,6 +411,27 @@ impl TipVerifier {
             .iter()
             .map(|key| key.check.clone())
             .collect();
+        let build = evidence
+            .failed
+            .iter()
+            .find(|key| self.round_builds.iter().any(|c| c.key == **key))
+            .cloned();
+        if let Some(build) = build {
+            claim.with_lease(ctx, |lease| {
+                send(
+                    ctx,
+                    Action::BrokenBuild {
+                        lease,
+                        evidence,
+                        build,
+                    },
+                )
+            })?;
+            return Ok(TipOutcome::Failed {
+                checks: failed,
+                promoted: None,
+            });
+        }
         claim.with_lease(ctx, |lease| send(ctx, Action::Evidence { lease, evidence }))?;
         if !waiting.is_empty() {
             self.request(
@@ -427,6 +470,7 @@ impl TipVerifier {
         require_running()?;
         listing.train_platform(ctx, evidence.platform);
         let repairs = listing.require_repairs(ctx, tip, self)?;
+        self.record_preflight(ctx, &listing);
         self.record_listing(&listing);
         let Required {
             checks,

@@ -599,3 +599,46 @@ fn a_build_and_probes_spend_only_the_current_verifiers_slice() {
             .is_some()
     );
 }
+
+#[test]
+fn an_ordinary_failure_cannot_claim_the_build_exception_or_skip_attribution() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let pin = start(&mut conn);
+    let lease = claim(&mut conn, &linux(), &pin, Operation::Verify(Os::Linux), NOW);
+    let failure = report(&conn, &lease, Os::Linux, false);
+    let Action::Evidence { evidence, .. } = failure.clone() else {
+        unreachable!()
+    };
+    let result = evidence.failed[0].clone();
+    let premature = Action::BrokenBuild {
+        lease,
+        evidence,
+        build: result.clone(),
+    };
+    assert!(send(&mut conn, &linux(), premature, NOW).is_err());
+    assert!(train::evidence(&conn, &pin).unwrap().is_empty());
+    send(&mut conn, &linux(), failure, NOW).unwrap();
+    let peer = claim(&mut conn, &mac(), &pin, Operation::Verify(Os::Macos), NOW);
+    let passed = report(&conn, &peer, Os::Macos, true);
+    send(&mut conn, &mac(), passed, NOW).unwrap();
+    for at in [NOW, NOW.plus_seconds(7200.)] {
+        let operation = Operation::RevertTrain(pin.head.clone());
+        let lease = claim(&mut conn, &linux(), &pin, operation.clone(), at);
+        let mutation = Mutation {
+            lease,
+            operation,
+            expected_ref: Some(pin.head.clone()),
+            target: sha("cccc"),
+        };
+        assert!(send(&mut conn, &linux(), Action::Intent(mutation.clone()), at).is_err());
+        let unowned = Action::Defer {
+            mutation,
+            sources: vec![pin.head.clone()],
+            result: result.clone(),
+            owner: "T1".parse().unwrap(),
+        };
+        assert!(send(&mut conn, &linux(), unowned, at).is_err());
+        assert!(train::unfinished(&conn, pin.train).unwrap().is_none());
+        assert!(train::dispositions(&conn, pin.train).unwrap().is_empty());
+    }
+}

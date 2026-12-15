@@ -90,8 +90,10 @@ fn writer(conn: &Connection, machine: &MachineId, policy: &Policy, action: &Acti
             None
         }
         Action::Claim { .. } | Action::Diverged { .. } => None,
-        Action::Intent(mutation) => Some(&mutation.lease),
-        Action::Renew(lease)
+        Action::Intent(mutation) | Action::Defer { mutation, .. } => Some(&mutation.lease),
+        Action::BrokenBuild { lease, .. }
+        | Action::Retain { lease, .. }
+        | Action::Renew(lease)
         | Action::Batch { lease, .. }
         | Action::Observed { lease, .. }
         | Action::Verify { lease, .. }
@@ -160,6 +162,7 @@ fn response_for(policy: &Policy) -> Response {
         joined: None,
         policy_hash: None,
         push_authorized: false,
+        recovery: None,
         batch: None,
         lease: None,
         effect: None,
@@ -248,8 +251,12 @@ pub(super) fn apply(
         if matches!(action, Action::Claim { .. } | Action::Evidence { .. }) {
             response.evidence = train::evidence(tx, &record.pin)?;
         }
+        if matches!(action, Action::Poll { .. }) {
+            response.recovery = train::deferral::next(tx, record, platform, now)?;
+        }
         if let Action::Poll { remote, .. } = action
             && !draining
+            && response.recovery.is_none()
             && record.phase == Phase::Verifying
             && remote.as_ref() == Some(&record.pin.head)
             && !state.status.completed.contains(&platform)
@@ -352,7 +359,56 @@ fn execute(
         Action::Evidence { lease, evidence } => {
             verifier::report(tx, state, platform, lease, evidence, now)?;
         }
+        Action::BrokenBuild {
+            lease,
+            evidence,
+            build,
+        } => {
+            if !state.status.policy.builds.contains(build.check.family())
+                || !evidence.failed.contains(build)
+            {
+                return Err(reject("the build has no failed result"));
+            }
+            verifier::validate(state, platform, evidence)?;
+            train::save_evidence(tx, lease, evidence, now)?;
+            train::deferral::broken(tx, lease, build, now)?;
+        }
+        _ => journal(tx, record, platform, action, now, response)?,
+    }
+    Ok(())
+}
+
+fn journal(
+    tx: &Transaction<'_>,
+    record: &Record,
+    platform: Os,
+    action: &Action,
+    now: Timestamp,
+    response: &mut Response,
+) -> Result<()> {
+    match action {
+        Action::Defer {
+            mutation,
+            sources,
+            result,
+            owner,
+        } => {
+            response.push_authorized =
+                train::deferral::begin(tx, mutation, sources, result, owner, platform, now)?;
+            response.effect = train::effect(tx, &mutation.id())?;
+        }
+        Action::Retain { lease, rejected_at } => {
+            train::deferral::retain(tx, lease, rejected_at.as_ref(), now)?;
+        }
         Action::Intent(mutation) => {
+            if matches!(mutation.operation, Operation::RevertTrain(_)) {
+                return Err(reject(
+                    "a train revert requires its landing groups and proof",
+                ));
+            }
+            if let Operation::RevertStaging(source) = &mutation.operation {
+                train::deferral::pending(tx, record, source)?;
+            }
             if !claimable(record, &mutation.operation) {
                 return Err(reject("the operation does not match the train phase"));
             }
@@ -369,16 +425,20 @@ fn execute(
             }
             let completion = train::observe(tx, lease, effect, remote.as_ref(), now)?;
             response.effect = train::effect(tx, effect)?;
-            if completion == train::Completion::Finalized
-                && effect.operation == Operation::Reconcile
-            {
+            if completion == train::Completion::Finalized {
                 let intent = &response.effect.as_ref().expect("observed effect").intent;
-                let joined = if intent.expected_ref.as_ref() == Some(&intent.target) {
-                    &record.pin.head
-                } else {
-                    &intent.target
-                };
-                selection::reconciled(tx, &record.pin.head, joined, now)?;
+                match effect.operation {
+                    Operation::RevertStaging(_) => super::accept(tx, &intent.target, now, true)?,
+                    Operation::Reconcile => {
+                        let joined = if intent.expected_ref.as_ref() == Some(&intent.target) {
+                            &record.pin.head
+                        } else {
+                            &intent.target
+                        };
+                        selection::reconciled(tx, &record.pin.head, joined, now)?;
+                    }
+                    _ => {}
+                }
             }
         }
         Action::Disposition { lease, disposition } => {
@@ -391,6 +451,7 @@ fn execute(
                 now,
             )?;
         }
+        _ => return Err(reject("expected a train journal action")),
     }
     Ok(())
 }

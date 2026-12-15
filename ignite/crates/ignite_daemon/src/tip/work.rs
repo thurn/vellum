@@ -318,6 +318,14 @@ impl TipWork for CheckTipWork {
         listing.map(Some)
     }
 
+    fn staging_gate(&self, ctx: &Context, commit: &Commit) -> Result<bool> {
+        let mut options = options(false, true);
+        options.stage = RunStage::Gate;
+        self.at(ctx, commit, &[], |tree| {
+            self.checks.gate(ctx, tree, &options).run.passed()
+        })
+    }
+
     fn begin_round(&self, commit: &Commit) {
         self.round_tree.begin(self.trees.as_ref(), commit);
     }

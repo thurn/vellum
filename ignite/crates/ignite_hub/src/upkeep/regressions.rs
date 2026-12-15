@@ -116,7 +116,7 @@ pub fn file(
 }
 
 /// Files a regression under the verifier's current train lease.
-pub(crate) fn file_train(
+pub fn file_train(
     conn: &mut Connection,
     author: Author,
     report: &ignite_core::protocol::hub::TrainRegression,
