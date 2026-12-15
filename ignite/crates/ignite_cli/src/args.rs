@@ -344,7 +344,7 @@ pub enum Command {
         /// Show confirmed sample results, backlog, and cloud usage.
         #[arg(long, conflicts_with_all = ["now", "nightly"])]
         status: bool,
-        /// Run only the nightly allowance assigned to this cloud ticket.
+        /// Run only the nightly allowance assigned to this ticket.
         #[arg(long, conflicts_with = "now")]
         nightly: Option<String>,
     },

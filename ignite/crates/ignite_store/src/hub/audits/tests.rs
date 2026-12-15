@@ -268,7 +268,9 @@ fn capacity(db: &Connection, enabled: bool) {
 fn one_nightly_budget_survives_restarts_stops_and_duplicate_completions() {
     let mut db = setup();
     let t = start();
-    assert!(nightly::offers(&db, t, -480).unwrap().is_empty());
+    let local = nightly::offers(&db, t, -480).unwrap();
+    assert_eq!(local.len(), 4);
+    assert!(local.iter().all(|o| !o.cloud));
     let (_, shortfall) = nightly::status(&db).unwrap();
     assert!((shortfall - 216_000.).abs() < 1e-8);
     capacity(&db, true);
@@ -306,6 +308,15 @@ fn one_nightly_budget_survives_restarts_stops_and_duplicate_completions() {
     };
     capacity(&db, false);
     assert!(declined(&mut db, t).unwrap().contains("cloud pool is off"));
+    let local = work(&mut db, "host", &req, t).unwrap().assigned.unwrap();
+    assert_eq!(local.commit, pin());
+    work(
+        &mut db,
+        "host",
+        &finish_run(local.id, 12., Some(Outcome::Pass)),
+        t,
+    )
+    .unwrap();
     capacity(&db, true);
     assert!(
         declined(&mut db, t.plus_seconds(9. * 3600.))
@@ -480,38 +491,17 @@ fn a_funded_matrix_uses_the_same_night_and_cannot_report_a_different_master() {
 }
 
 #[test]
-fn nightly_offers_and_shortfalls_skip_when_cloud_is_on_usage_hold() {
-    use crate::hub::provider_usage;
-    use ignite_core::fleet::ProviderSample;
-    use ignite_core::ids::MachineId;
-
+fn a_paused_fleet_gets_no_offers_but_an_unfiled_night_still_counts_as_short() {
+    use crate::hub::fleet;
     let db = setup();
     capacity(&db, true);
     let t = start();
-    // Put claude on a 48h usage hold (codex_sessions is 0 in capacity()).
-    let sample = ProviderSample {
-        provider: "claude".into(),
-        at: t,
-        machine: MachineId::new("m-1").unwrap(),
-        status: "limit".into(),
-        label: Some("Weekly · all models".into()),
-        percent_used: Some(100.0),
-        resets_at: Some(t.plus_seconds(48. * 3600.).to_string()),
-        note: Some("quota exhausted".into()),
-    };
-    provider_usage::record(&db, &sample).unwrap();
-    assert!(!nightly::cloud_available(&db, t).unwrap());
+    fleet::set_paused_everywhere(&db, true, t).unwrap();
     assert!(nightly::offers(&db, t, -480).unwrap().is_empty());
-
-    // After the night expires while still held, no shortfalls are reported.
     let after = t.plus_seconds(9. * 3600.);
-    assert!(nightly::shortfalls(&db, after).unwrap().is_empty());
-
-    // Even once quota returns later that day, nights that never got a ticket do not file
-    // retroactive shortfall alerts.
-    let recovered = t.plus_seconds(50. * 3600.);
-    assert!(nightly::cloud_available(&db, recovered).unwrap());
-    assert!(nightly::shortfalls(&db, recovered).unwrap().is_empty());
+    let short = nightly::shortfalls(&db, after).unwrap();
+    assert_eq!(short.len(), 4);
+    assert!(short.iter().all(|s| s.ticket.is_none() && s.batches == 0));
 }
 
 #[test]

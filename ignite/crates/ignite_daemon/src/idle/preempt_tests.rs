@@ -170,7 +170,7 @@ fn a_landing_stops_a_scheduled_audit_on_the_last_free_tree_and_takes_it() {
     );
     let job = processes.started.lock().unwrap()[0].1.clone();
     let mut idle = f.idle();
-    idle.host = Box::new(JobTrees {
+    idle.host = Arc::new(JobTrees {
         trees: trees.trees.clone(),
         owner: owner.clone(),
     });
@@ -268,7 +268,7 @@ fn a_batch_cut_short_keeps_the_checks_it_finished_and_plays_the_rest_later() {
         seeds: f.seeds.clone(),
     });
     let mut idle = f.idle();
-    idle.host = Box::new(JobTrees {
+    idle.host = Arc::new(JobTrees {
         trees: trees.trees.clone(),
         owner,
     });
@@ -393,7 +393,7 @@ fn a_cold_build_past_the_batch_cap_still_builds_and_runs_checks() {
     let mut ctx = f.ctx.clone();
     ctx.builds = Arc::new(HeavyColdBuild);
     let mut idle = f.idle();
-    idle.host = Box::new(JobTrees {
+    idle.host = Arc::new(JobTrees {
         trees: trees.trees.clone(),
         owner,
     });
@@ -506,8 +506,10 @@ impl Launcher for FourWayQueue {
 }
 
 #[test]
-fn nightly_batch_uses_all_four_shared_cores_and_steals_slices_around_a_slow_check() {
+fn a_fleet_nightly_batch_uses_all_four_shared_cores_and_steals_slices_around_a_slow_check() {
+    use crate::server::Verb;
     use ignite_core::explore::{Assignment, Lane};
+    use ignite_core::explore::{AuditReply, AuditRequest};
     use ignite_core::ids::TicketId;
     use ignite_core::protocol::Outcome;
 
@@ -539,7 +541,7 @@ fn nightly_batch_uses_all_four_shared_cores_and_steals_slices_around_a_slow_chec
         drained: (Mutex::new(false), std::sync::Condvar::new()),
     });
     let mut idle = f.idle();
-    idle.cloud_checkout(land);
+    idle.nightly_checkout(land);
     idle.rerun = Arc::new(NothingToBuild);
     let job = Assignment {
         id: 8,
@@ -553,13 +555,39 @@ fn nightly_batch_uses_all_four_shared_cores_and_steals_slices_around_a_slow_chec
         matrix: None,
     };
 
-    let ran = idle.run_assignment(&ctx, &job).unwrap();
-
-    assert_eq!(ran.outcome, Some(Outcome::Pass), "{:?}", ran.why);
-    assert!(
-        !idle
-            .state()
-            .batches
-            .contains_key(&format!("audit:{tip}:seeds"))
-    );
+    f.hub.script_audit_work(AuditReply {
+        assigned: Some(job),
+        ..AuditReply::default()
+    });
+    let verb = crate::idle::AuditVerb {
+        idle: Arc::new(idle),
+    };
+    let run = |ticket| verb.run(&ctx, &super::request("audit", &["--nightly", ticket]));
+    assert_ne!(run("T.2").exit, super::Exit::Success);
+    assert!(f.hub.audit_work_requests().is_empty());
+    let reply = run("T.1");
+    assert_eq!(reply.exit, super::Exit::Success, "{}", reply.text);
+    let requests = f.hub.audit_work_requests();
+    let [
+        AuditRequest::Nightly { ticket },
+        AuditRequest::Finish(done),
+        again,
+    ] = requests.as_slice()
+    else {
+        panic!("unexpected nightly requests: {requests:?}");
+    };
+    assert_eq!(ticket.as_str(), "T.1");
+    assert_eq!(again, &requests[0]);
+    assert_eq!(done.id, 8);
+    assert_eq!(done.outcome, Some(Outcome::Pass));
+    assert!((done.cpu_s - 12.).abs() < 1e-8);
+    let state = super::State::load(
+        &verb
+            .idle
+            .settings
+            .state
+            .with_file_name(format!("nightly-{}.json", lease.tree)),
+    )
+    .unwrap();
+    assert!(!state.batches.contains_key(&format!("audit:{tip}:seeds")));
 }

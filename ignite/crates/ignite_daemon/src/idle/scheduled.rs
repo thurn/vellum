@@ -87,7 +87,7 @@ impl Idle {
         Ok(true)
     }
 
-    /// The work token names the same ticket. Each new batch needs a fresh allocation
+    /// The checkout must belong to this ticket. Each new batch needs a fresh allocation
     /// from the shared nightly balance. The reply's exit status is a failure when the hub
     /// gave no work without the allocation being finished, or a batch ended without a
     /// result, and the text says why.
@@ -95,23 +95,43 @@ impl Idle {
         let Some(id) = req.args.get(1) else {
             return Err(Error::Invalid("missing nightly ticket".into()));
         };
-        if !ctx
-            .machine
-            .as_str()
-            .starts_with(ignite_core::config::CLOUD_MACHINE_PREFIX)
-        {
-            return Err(Error::Invalid(
-                "nightly exploration needs a cloud session".into(),
-            ));
-        }
         let ticket = ignite_core::ids::TicketId::new(id.clone())
             .map_err(|e| Error::Invalid(e.to_string()))?;
-        let Some((cloud, tree)) = self.cloud.get().zip(ctx.tree.as_ref()) else {
+        let Some((checkout, tree)) = self.checkout.get().zip(ctx.tree.as_ref()) else {
             return Err(Error::Invalid(
                 "nightly work requires its leased checkout".into(),
             ));
         };
-        cloud.nightly_tree(tree, &ticket)?;
+        checkout.nightly_tree(tree, &ticket)?;
+        if ctx
+            .machine
+            .as_str()
+            .starts_with(ignite_core::config::CLOUD_MACHINE_PREFIX)
+        {
+            return self.run_nightly(ctx, &ticket);
+        }
+
+        // A fleet machine can run several nightly tickets alongside its persistent
+        // audits. Give each leased tree its own job lock, saved batch and pending
+        // completion so the jobs neither serialize nor overwrite one another.
+        let mut settings = self.settings.clone();
+        settings.state.set_file_name(format!("nightly-{tree}.json"));
+        let worker = Self::new(
+            settings,
+            self.clock.clone(),
+            self.host.clone(),
+            self.rerun.clone(),
+        )?;
+        worker.nightly_checkout(checkout.clone());
+        worker.run_nightly(ctx, &ticket)
+    }
+
+    fn run_nightly(
+        &self,
+        ctx: &Context,
+        ticket: &ignite_core::ids::TicketId,
+    ) -> Result<(bool, String)> {
+        let _work = self.work()?;
         // A matrix report is refused when the policy the daemon started with differs from
         // the one on the staging tip (`candidate_policy_changed`). On 2026-12-13 the
         // `oracle-nightly` matrix failed that way in 17 seconds, with "the checkout does not
@@ -121,8 +141,9 @@ impl Idle {
         crate::manifests::refresh_tip_policy(&mut current);
         let ctx = &current;
         self.flush_audit(ctx)?;
-        let request = AuditRequest::Nightly { ticket };
-        let _work = self.work()?;
+        let request = AuditRequest::Nightly {
+            ticket: ticket.clone(),
+        };
         let started = self.clock.now();
         let (mut executed, mut batches, mut failing) = (0., 0, 0);
         loop {
@@ -135,7 +156,7 @@ impl Idle {
                     format!(
                         "Unfinished: {tally}. The command stops asking for batches after {} minutes so that it ends before the 2-hour limit on a cloud command. Run `ignite audit --nightly {}` again to continue.",
                         NIGHTLY_WALL_S / 60.,
-                        req.args[1]
+                        ticket
                     ),
                 ));
             }
@@ -246,10 +267,10 @@ impl Idle {
         result: &mut Completion,
     ) -> Result<Option<String>> {
         if let Some(ticket) = &job.ticket {
-            let Some((cloud, tree)) = self.cloud.get().zip(ctx.tree.as_ref()) else {
-                return Err(Error::Invalid("missing cloud checkout".into()));
+            let Some((checkout, tree)) = self.checkout.get().zip(ctx.tree.as_ref()) else {
+                return Err(Error::Invalid("missing nightly checkout".into()));
             };
-            return cloud.on_master(tree, ticket, &job.commit, |path| {
+            return checkout.on_master(tree, ticket, &job.commit, |path| {
                 if let Some(matrix) = &job.matrix {
                     let report = self.rerun.matrix(ctx, tree, matrix)?;
                     let mut why = None;

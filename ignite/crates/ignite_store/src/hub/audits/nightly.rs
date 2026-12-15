@@ -35,6 +35,7 @@ pub fn cloud_available(conn: &Connection, now: Timestamp) -> Result<bool> {
 }
 
 pub struct Offer {
+    pub cloud: bool,
     pub night: String,
     pub family: String,
     pub commit: String,
@@ -109,13 +110,15 @@ pub fn offers(conn: &Connection, now: Timestamp, offset_minutes: i32) -> Result<
         }
         tx.commit()?;
     }
-    if !cloud_available(conn, now)? {
+    if fleet::fleet_pause(conn, now)? != fleet::FleetPause::None {
         return Ok(Vec::new());
     }
+    let cloud = cloud_available(conn, now)?;
     let mut rows = conn.prepare("SELECT family,commit_sha,limit_s,matrix FROM audit_nights WHERE night=?1 AND ticket IS NULL AND limit_s>=1 ORDER BY family")?;
     let mut offers = Vec::new();
     for row in rows.query_map([&night], |r| {
         Ok(Offer {
+            cloud,
             night: night.clone(),
             family: r.get(0)?,
             commit: r.get(1)?,
@@ -143,7 +146,7 @@ pub fn mark(conn: &Connection, offer: &Offer, ticket: &TicketId) -> Result<()> {
     Ok(())
 }
 
-/// The aggregate shortfall includes offers still waiting for a container and failed work.
+/// The aggregate shortfall includes offers still waiting for a worker and failed work.
 pub fn status(conn: &Connection) -> Result<(f64, f64)> {
     Ok(conn.query_row(
         "SELECT total(spent_s), max(0,total(limit_s-spent_s))
@@ -171,8 +174,8 @@ pub(super) fn claim(
     now: Timestamp,
 ) -> Result<Claim> {
     let declined = |why: String| Ok(Claim::Declined(why));
-    if !capacity(conn)? {
-        return declined("the fleet's cloud pool is off, so no nightly work is given out".into());
+    if machine.starts_with(ignite_core::config::CLOUD_MACHINE_PREFIX) && !capacity(conn)? {
+        return declined("the cloud pool is off".into());
     }
     let row: Option<(String, String, f64, f64, String, bool)> = conn
         .query_row(
@@ -337,7 +340,7 @@ pub struct Shortfall {
     pub family: String,
     pub commit: String,
     pub matrix: bool,
-    /// The nightly ticket that held the allocation, if a cloud session ever claimed it.
+    /// The nightly ticket that held the allocation, if one was filed.
     pub ticket: Option<String>,
     pub limit_s: f64,
     /// CPU seconds of runs that ended with a result.
@@ -353,9 +356,6 @@ pub struct Shortfall {
 /// allowance (1800 CPU seconds) unexecuted. On 2026-12-13 three of the five families ran
 /// almost nothing, and their tickets closed as ordinary work.
 pub fn shortfalls(conn: &Connection, now: Timestamp) -> Result<Vec<Shortfall>> {
-    if !cloud_available(conn, now)? {
-        return Ok(Vec::new());
-    }
     let mut query = conn.prepare(
         "SELECT n.night,n.family,n.commit_sha,n.matrix,n.ticket,n.limit_s,
             total(CASE WHEN r.outcome IS NOT NULL THEN r.cpu_s END),
@@ -363,7 +363,7 @@ pub fn shortfalls(conn: &Connection, now: Timestamp) -> Result<Vec<Shortfall>> {
             count(r.id)-count(r.outcome),
             total(CASE WHEN r.outcome IS NULL THEN r.cpu_s END)
          FROM audit_nights n LEFT JOIN audit_runs r ON r.ticket=n.ticket
-         WHERE n.expires<=?1 AND n.expires>?2 AND n.limit_s>=1 AND n.ticket IS NOT NULL
+         WHERE n.expires<=?1 AND n.expires>?2 AND n.limit_s>=1
          GROUP BY n.night,n.family ORDER BY n.night,n.family",
     )?;
     let rows = query.query_map(

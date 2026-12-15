@@ -378,7 +378,7 @@ impl Fixture {
         Idle::new(
             settings,
             self.clock.clone(),
-            Box::new(self.host.clone()),
+            Arc::new(self.host.clone()),
             self.reruns.clone(),
         )
         .unwrap()

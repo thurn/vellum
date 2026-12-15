@@ -12,6 +12,9 @@ use super::tests::{at, claim_reserved, file, free, landed, open, post, release, 
 use crate::auth::Writer;
 use crate::routes::fleet;
 
+#[path = "dispatch_nightly_tests.rs"]
+mod nightly;
+
 fn set_mix(conn: &mut Connection, shares: [u32; 3], third_enabled: bool) {
     let version = fleet_settings::settings(conn).unwrap().version;
     let [claude, codex, third] = shares;

@@ -340,9 +340,9 @@ pub struct IdleSettings {
 pub struct Idle {
     settings: IdleSettings,
     clock: Arc<dyn Clock>,
-    host: Box<dyn IdleHost>,
+    host: Arc<dyn IdleHost>,
     rerun: Arc<dyn Rerun>,
-    cloud: std::sync::OnceLock<Arc<crate::cloud_trees::CloudLandTrees>>,
+    checkout: std::sync::OnceLock<Arc<crate::cloud_trees::CloudLandTrees>>,
     state: Mutex<State>,
     /// Each family's share of exploration time, as the hub gives them; equal shares until then.
     shares: Mutex<Vec<(String, f64)>>,
@@ -356,7 +356,7 @@ impl Idle {
     pub fn new(
         settings: IdleSettings,
         clock: Arc<dyn Clock>,
-        host: Box<dyn IdleHost>,
+        host: Arc<dyn IdleHost>,
         rerun: Arc<dyn Rerun>,
     ) -> Result<Idle> {
         let state = State::load(&settings.state).unwrap_or_else(|error| {
@@ -374,14 +374,14 @@ impl Idle {
             clock,
             host,
             rerun,
-            cloud: std::sync::OnceLock::new(),
+            checkout: std::sync::OnceLock::new(),
             state: Mutex::new(state),
             shares: Mutex::new(Vec::new()),
         })
     }
 
-    pub(crate) fn cloud_checkout(&self, trees: Arc<crate::cloud_trees::CloudLandTrees>) {
-        let _ = self.cloud.set(trees);
+    pub(crate) fn nightly_checkout(&self, trees: Arc<crate::cloud_trees::CloudLandTrees>) {
+        let _ = self.checkout.set(trees);
     }
 
     /// Sets each exploration family's share of idle time.
@@ -666,7 +666,7 @@ impl Verb for AuditVerb {
         if req.args.first().is_some_and(|arg| arg == "--nightly") {
             return match self.idle.nightly(ctx, req) {
                 Ok((true, text)) => Reply::text(Exit::Success, text),
-                // The family went without its audit: a cloud session must not read this as
+                // The family went without its audit: a worker must not read this as
                 // ordinary completed work.
                 Ok((false, text)) => Reply::text(Exit::CheckFailed, text),
                 Err(error) => error_reply(&error),

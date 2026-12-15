@@ -210,7 +210,7 @@ fn a_rebuild_queued_across_restart_proceeds_when_idle_cleanup_stops() {
     let runner = Runner(processes.clone());
     let idle = || {
         let mut idle = f.idle();
-        idle.host = Box::new(LiveHost {
+        idle.host = Arc::new(LiveHost {
             trees: Arc::new(trees.trees.clone()),
             repo: trees.repo.clone(),
         });

@@ -85,7 +85,7 @@ impl Daemon {
             Arc::new(crate::land::express::SchedulerLender(scheduler.clone())),
             |live| Box::new(live),
         )?;
-        idle.cloud_checkout(landing_trees.clone());
+        idle.nightly_checkout(landing_trees.clone());
         Repack::attach_outside(&checks, &trees, &base.config);
         record_verb_timing(&base)?;
         let ctx = Context {

@@ -342,8 +342,8 @@ impl CloudLandTrees {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// A nightly worker owns one checkout and has no landing trees. It borrows only
-    /// the clean checkout of its own ticket, even when the branch already holds the pin.
+    /// A nightly worker borrows only the clean checkout of its own ticket,
+    /// even when the branch already holds the pin.
     pub(crate) fn nightly_tree(&self, tree: &TreeId, ticket: &TicketId) -> Result<TicketTree> {
         let held = self
             .ticket_tree(tree)?

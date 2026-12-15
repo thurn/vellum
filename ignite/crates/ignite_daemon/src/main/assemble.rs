@@ -365,9 +365,19 @@ pub fn checking_with(
         idle_host(LiveHost {
             trees: Arc::new(trees.clone()),
             repo: base.options.repo.clone(),
-        }),
+        })
+        .into(),
         checks.clone(),
     )?);
+    if base.cloud.is_none() {
+        // Fleet audits borrow only the ticket's own checkout. Ordinary landings
+        // still use this machine's separate landing trees.
+        idle.nightly_checkout(Arc::new(crate::cloud_trees::CloudLandTrees::new(
+            MachineTrees {
+                trees: trees.clone(),
+            },
+        )));
+    }
     checks.set_hit_sink(idle.clone());
     Ok((checks, landing, idle))
 }

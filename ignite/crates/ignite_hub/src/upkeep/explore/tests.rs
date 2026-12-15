@@ -233,8 +233,8 @@ fn nightly_dispatch_creates_one_bound_ticket_per_active_family_only_when_funded(
         ui_families: vec!["seeds".into()],
         ..Audits::default()
     };
-    hub::audits::publish(&db, &config).unwrap();
     assert!(super::schedule(&mut db, now, -480).unwrap().is_empty());
+    hub::audits::publish(&db, &config).unwrap();
     let fleet = FleetSettings {
         cloud: Some(CloudPolicy {
             enabled: true,

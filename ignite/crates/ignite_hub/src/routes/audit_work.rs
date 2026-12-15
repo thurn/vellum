@@ -1,10 +1,10 @@
-//! Registered workers can ask for persistent work. A cloud worker can spend only
-//! the allowance of its assigned nightly ticket, and can read the audit status.
+//! Fleet workers can ask for persistent work. Nightly work requires the ticket's
+//! cloud token or a fleet machine that holds the ticket.
 
 use ignite_core::explore::AuditRequest;
 use ignite_core::ids::TicketId;
 use ignite_core::time::Timestamp;
-use ignite_store::hub::audits;
+use ignite_store::hub::{audits, tickets};
 use rusqlite::{Connection, params};
 
 use super::{
@@ -27,16 +27,25 @@ pub(super) fn handle(
     let machine = writer.machine.as_str();
     match (&request, cloud) {
         (AuditRequest::Nightly { ticket }, Some(held)) if ticket == held => {}
+        (AuditRequest::Nightly { ticket }, None) => match tickets::load(conn, ticket.as_str()) {
+            Ok(Some(held))
+                if held.status == ignite_core::protocol::tickets::Status::InProgress
+                    && held.machine.as_ref() == Some(&writer.machine) => {}
+            Err(error) => return store_failure(&error),
+            _ => return failure(403, "this machine does not hold the nightly ticket"),
+        },
         // The status report only reads the fleet's audit history. A cloud session working an
         // audit's repair ticket checks with it whether the night's audit ran in full, and was
         // refused until 2026-12-14.
         (AuditRequest::Poll { .. }, None)
         | (AuditRequest::Status | AuditRequest::Credits | AuditRequest::Health, _) => {}
         (AuditRequest::Finish(done), _) => {
+            // A fleet daemon reports both persistent and nightly runs assigned to it.
+            // A cloud token is additionally restricted to the ticket it names.
             let held = cloud.map(TicketId::as_str);
             let matched = conn.query_row(
                 "SELECT family,commit_sha,finished_at IS NULL FROM audit_runs
-                 WHERE id=?1 AND machine=?2 AND ticket IS ?3",
+                 WHERE id=?1 AND machine=?2 AND (?3 IS NULL OR ticket=?3)",
                 params![done.id, machine, held],
                 |r| {
                     Ok((

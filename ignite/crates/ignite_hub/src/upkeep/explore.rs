@@ -149,8 +149,8 @@ fn route(conn: &Connection, family: &str) -> Result<(Vec<String>, Option<Os>)> {
 #[cfg(test)]
 mod tests;
 
-/// Only the normal worker pool may launch a nightly job. A disabled or full cloud pool
-/// leaves the CPU unspent and visible as a shortfall in the nightly report.
+/// Prefer the cloud. When it cannot take work, ordinary dispatch finds a worker with
+/// room to run the family on the same nightly allocation.
 pub(super) fn schedule(conn: &mut Connection, now: Timestamp, offset: i32) -> Result<Vec<String>> {
     use super::schedules::SCHEDULE;
     use ignite_core::protocol::tickets::{BatchRequest, Operation, Status};
@@ -160,6 +160,14 @@ pub(super) fn schedule(conn: &mut Connection, now: Timestamp, offset: i32) -> Re
     let mut filed = Vec::new();
     for offer in nightly::offers(conn, now, offset)? {
         let family = &offer.family;
+        let (mut labels, needs_os) = if offer.cloud {
+            (vec!["machine:cloud".to_owned()], None)
+        } else {
+            let (mut needs, os) = route(conn, family)?;
+            needs.push(format!("check:{family}"));
+            (needs, os)
+        };
+        labels.extend(["tier:light".to_owned(), "audit".to_owned()]);
         let kind = if offer.matrix {
             "matrix"
         } else {
@@ -168,11 +176,12 @@ pub(super) fn schedule(conn: &mut Connection, now: Timestamp, offset: i32) -> Re
         let fields = TicketFields {
             title: Some(format!("Run the nightly {family} {kind} for {}",offer.night)),
             body: Some(format!(
-                "Run `ignite audit --nightly <ticket>` with this ticket's own ID in the claimed cloud tree.  It checks out verified commit {} and accounts for up to {:.0} CPU seconds.  It prints one line per batch and stops by itself after about 75 minutes, before the 2-hour limit on a command, saying how to continue: run the same command again until it says the allocation is finished.  If it fails, it says why; do not try to fix that here, because the hub files a ticket for a family the night leaves unverified.  Keep the tree clean, make no code changes and close the ticket with the executed CPU, the failures and any shortfall with its reason.",
+                "Run `ignite audit --nightly <ticket>` with this ticket's own ID in its leased tree. It checks out verified commit {} and accounts for up to {:.0} CPU seconds. It prints one line per batch. If it stops after about 75 minutes and says to continue, run the same command again until it finishes. If it fails, record the reason. The hub files a ticket for any family left unverified. Keep the tree clean, make no code changes and close the ticket with the executed CPU, the failures and any shortfall with its reason.",
                 offer.commit,offer.cpu_s)),
             acceptance: Some("Record executed CPU time and any shortfall. An expired or disabled allocation runs no work.".into()),
             metadata: Some([("nightly_audit".to_owned(),serde_json::json!({"commit":offer.commit,"family":family,"night":offer.night}))].into()),
-            labels: Some(vec!["machine:cloud".into(),"tier:light".into(),"audit".into()]),
+            labels: Some(labels),
+            needs_os: needs_os.map(Some),
             ticket_type: Some(TicketType::Task),
             status: Some(Status::Open),
             priority: Some(4),
@@ -208,12 +217,8 @@ pub(super) fn shortfalls(conn: &mut Connection, now: Timestamp) -> Result<Vec<St
     for short in nightly::shortfalls(conn, now)? {
         let family = &short.family;
         let held = short.ticket.as_deref().map_or_else(
-            || "No cloud session claimed it.".to_owned(),
-            |id| {
-                format!(
-                    "Its nightly ticket was {id}; its close note says what the command printed."
-                )
-            },
+            || "No nightly ticket was filed.".to_owned(),
+            |id| format!("See nightly ticket {id} for the result of the command."),
         );
         let body = format!(
             "The nightly {family} audit for {night} at commit {commit} left the family unverified. \
