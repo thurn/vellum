@@ -136,3 +136,161 @@ fn a_sheet_scope_lists_only_the_sheets_controls() {
         ["one", "two", "three", "save", "close"]
     );
 }
+
+/// A card on the table whose box starts at `x`, `y`, 96 by 134 points.
+fn table_card(id: u32, x: f32, y: f32, depth: f32) -> kit_frame::frame::Resolved {
+    use kit_frame::frame::{NameRef, Place, Resolved, Role};
+    let (right, bottom) = (x + 96.0, y + 134.0);
+    Resolved {
+        id: kit_frame::frame::ElementId(id),
+        parent: u32::MAX,
+        role: Role::Card,
+        name: NameRef::default(),
+        place: Place::named("battlefield"),
+        pose: Some(kit_base::pose::Pose::default()),
+        corners: [
+            glam::Vec2::new(x, bottom),
+            glam::Vec2::new(right, bottom),
+            glam::Vec2::new(right, y),
+            glam::Vec2::new(x, y),
+        ],
+        depth,
+        opacity: 1.0,
+        clip: None,
+        interactive: true,
+        state: kit_frame::frame::StateBits::default(),
+        face: Some(1),
+        count: 1,
+        annotations: Default::default(),
+    }
+}
+
+/// A row of eight cards, each overlapping the one before by most of its width, a ninth card
+/// (the blocker) at `blocker_x` over the row's middle, and a painted panel of the flat layer over
+/// the row's right end. The blocker covers the centre of the cards under it, so their press
+/// points come from the cell grid rather than the first probe at their centre. With `lift`, the
+/// first card is drawn raised 60 points above its resting place (`Frame::lifted`).
+fn crowded_table(blocker_x: f32, lift: bool) -> Frame {
+    use kit_frame::frame::{Lifted, NameRef, Place, Resolved, Role, StateBits};
+    let mut frame = Frame::with_capacity(16, 0, 4096);
+    let mut builder = FrameBuilder::new(&mut frame, Tier::Baseline, crate::card());
+    for n in 0..8_u32 {
+        builder.resolved("row", table_card(n + 1, 100.0 + n as f32 * 30.0, 300.0, 10.0 + n as f32));
+    }
+    builder.resolved("blocker", table_card(20, blocker_x, 330.0, 40.0));
+    let panel = kit_base::geometry::Rect {
+        x: 290.0,
+        y: 280.0,
+        width: 200.0,
+        height: 200.0,
+    };
+    builder.resolved(
+        "panel",
+        Resolved {
+            id: kit_frame::frame::ElementId(30),
+            parent: u32::MAX,
+            role: Role::Region,
+            name: NameRef::default(),
+            place: Place::Layer,
+            pose: None,
+            corners: [
+                glam::Vec2::new(panel.x, panel.y),
+                glam::Vec2::new(panel.x + panel.width, panel.y),
+                glam::Vec2::new(panel.x + panel.width, panel.y + panel.height),
+                glam::Vec2::new(panel.x, panel.y + panel.height),
+            ],
+            depth: 0.0,
+            opacity: 1.0,
+            clip: None,
+            interactive: false,
+            state: StateBits(StateBits::PAINTED),
+            face: None,
+            count: 1,
+            annotations: Default::default(),
+        },
+    );
+    builder.finish();
+    if lift {
+        let resting = frame.resolved[0].corners;
+        for corner in &mut frame.resolved[0].corners {
+            corner.y -= 60.0;
+        }
+        frame.lifted.push(Lifted {
+            element: 0,
+            corners: resting,
+            depth: frame.resolved[0].depth,
+            pose: frame.resolved[0].pose,
+            raised: false,
+        });
+    }
+    frame
+}
+
+fn on_table(element: &kit_frame::frame::Resolved) -> Option<kit_scene::targets::TableTarget> {
+    (element.role == kit_frame::frame::Role::Card)
+        .then_some(kit_scene::targets::TableTarget { group: 0, shared: None })
+}
+
+/// The cards a listing measures on the cell grid are listed with the same targets and press
+/// points whether the listing's buffers are fresh or were used on an earlier frame in which the
+/// same indices named cards in other places. Each press point reaches its card in the frame
+/// the listing measured, and a card that something covers wholly has no target.
+#[test]
+fn reused_listings_match_fresh_ones_over_overlapping_lifted_and_covered_cards() {
+    use kit_scene::hit::covered;
+    use kit_scene::targets::{Listing, MOSTLY_COVERED, focus_targets_into};
+
+    let frames = [
+        crowded_table(160.0, false),
+        crowded_table(220.0, false),
+        crowded_table(220.0, true),
+        crowded_table(100.0, true),
+        crowded_table(160.0, false),
+    ];
+    let mut reused = Listing::default();
+    let mut cached = Listing::with_cache();
+    let (mut targets, mut from_cache) = (Vec::new(), Vec::new());
+    let mut measured_on_grid = 0;
+    for (at, frame) in frames.iter().enumerate() {
+        focus_targets_into(frame, Scope::Screen, &on_table, &mut targets, &mut reused);
+        focus_targets_into(frame, Scope::Screen, &on_table, &mut from_cache, &mut cached);
+        let fresh = focus_targets(frame, Scope::Screen, &on_table);
+        assert_eq!(targets, fresh, "frame {at}, reused buffers");
+        assert_eq!(from_cache, fresh, "frame {at}, cached listing");
+        let mut resting = frame.clone();
+        resting.swap_lifted();
+        for index in 0..resting.resolved.len() as u32 {
+            let element = &resting.resolved[index as usize];
+            if element.role != kit_frame::frame::Role::Card {
+                continue;
+            }
+            let target = fresh.iter().find(|target| target.index == index);
+            if covered(&resting, index) >= MOSTLY_COVERED {
+                assert!(target.is_none(), "frame {at}: card {index} is covered");
+                continue;
+            }
+            let Some(target) = target else { continue };
+            let reached = hit(&resting, target.press);
+            assert!(
+                reached.is_some_and(|hit| is_within(&resting, hit, index)),
+                "frame {at}: a press at card {index}'s point {} reaches {reached:?}",
+                target.press
+            );
+            let rect = target.rect;
+            let centre = glam::Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+            measured_on_grid += usize::from(target.press != centre);
+        }
+    }
+    assert!(measured_on_grid > 0, "some card is pressed away from its centre");
+
+    // Inside a modal sheet, no table card is listed, and the cards measured before leave the
+    // sheet's listing as a fresh one makes it.
+    let mut layer = Layer::new();
+    let sheet = column().name("sheet").holds_focus().child(pressable("close"));
+    layer.show(Some(screen(Some(sheet))));
+    let modal = write(&mut layer);
+    let scope = Scope::of(&layer, true);
+    focus_targets_into(&modal, scope, &on_table, &mut targets, &mut reused);
+    assert_eq!(targets, focus_targets(&modal, scope, &on_table));
+    assert_eq!(names(&modal, &targets), ["close"]);
+}

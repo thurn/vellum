@@ -247,6 +247,7 @@ pub fn focus_targets_into(
         frame
     };
     listing.scratch.overlaps.rebuild(frame);
+    listing.scratch.forget_prepared();
     listing.overlaps_valid = true;
     listing.overlaps_swapped = swapped;
     listing.free_rects.clear();
