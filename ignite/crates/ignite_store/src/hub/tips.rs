@@ -153,6 +153,42 @@ pub fn latest_failed_tip(conn: &Connection) -> Result<Option<Commit>> {
     Ok((!super::incidents::promoted(conn, &commit)?).then_some(commit))
 }
 
+/// How many distinct failing checks recorded on `commit` are not switched off and have no open
+/// regression ticket.
+pub fn unowned_failure_count(conn: &Connection, commit: &Commit) -> Result<usize> {
+    let checks: Option<String> = conn
+        .query_row(
+            "SELECT json_extract(failure, '$.checks') FROM tips
+             WHERE commit_sha = ?1 AND state = 'failed' AND failure IS NOT NULL",
+            [commit.as_str()],
+            |row| row.get(0),
+        )
+        .optional()?
+        .flatten();
+    let Some(checks) = checks else {
+        return Ok(0);
+    };
+    let keys: Vec<ignite_core::protocol::hub::ResultKey> = serde_json::from_str(&checks)
+        .map_err(|error| StoreError::Invalid(format!("stored tip failures: {error}")))?;
+    let mut names: Vec<&str> = keys.iter().map(|key| key.check.as_str()).collect();
+    names.sort_unstable();
+    names.dedup();
+    let open = open_regressions(conn)?;
+    let mut unowned = 0;
+    for name in names {
+        if open.iter().any(|(check, _)| check == name) {
+            continue;
+        }
+        if super::check_state::state(conn, name)?
+            == Some(ignite_core::protocol::hub::CheckState::Off)
+        {
+            continue;
+        }
+        unowned += 1;
+    }
+    Ok(unowned)
+}
+
 /// The latest failed required checks in this lag episode, for context while a newer
 /// candidate collects its own results. The boolean says whether the round recorded a verdict.
 pub fn latest_failure(

@@ -112,19 +112,20 @@ impl TipVerifier {
 
 impl TipVerifier {
     /// Ask the hub to check the last 30 days and switch off eligible checks
-    /// while this platform owns the pin. A failure keeps its ticket even
-    /// when the next listing omits the check and the same SHA can promote.
+    /// while this platform owns the pin. Returns the checks that were switched
+    /// off; callers relist immediately only when no other failing checks remain.
     pub(super) fn defer_candidate(
         &mut self,
         ctx: &Context,
         last: &Commit,
         tip: &Commit,
         failed: &[&TipCheck],
+        regressions: &mut HashSet<CheckName>,
         verdicts: &HashMap<ResultKey, TipRun>,
-    ) -> ignite_core::traits::Result<bool> {
+    ) -> ignite_core::traits::Result<HashSet<CheckName>> {
         use ignite_core::tipround::shared::{Command, Disposition};
         use ignite_core::traits::Error;
-        let mut relist = false;
+        let mut switched_off = HashSet::new();
         let platform = self
             .canonical_platform(ctx)
             .ok_or_else(|| Error::Conflict("candidate verifier changed".into()))?;
@@ -169,7 +170,10 @@ impl TipVerifier {
                         inputs: check.inputs.to_vec(),
                         input_hash: None,
                     })?;
-                    match disposition()? {
+                    let after = disposition()?;
+                    self.reported.insert(check.key.clone());
+                    regressions.insert(check.check.clone());
+                    match after {
                         Disposition::Off => {}
                         // The hub files no ticket for a tip older than the fix that closed the
                         // check's last one, so asking again never switches the check off. An
@@ -180,8 +184,8 @@ impl TipVerifier {
                     }
                 }
             }
-            relist = true;
+            switched_off.insert(check.check.clone());
         }
-        Ok(relist)
+        Ok(switched_off)
     }
 }

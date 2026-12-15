@@ -459,9 +459,15 @@ fn execute(
     now: Timestamp,
 ) -> Result<Reply> {
     if matches!(command, Command::Recovery) {
+        let failed_tip = super::tips::latest_failed_tip(conn)?;
+        let unowned_failures = match &failed_tip {
+            Some(commit) => super::tips::unowned_failure_count(conn, commit)?,
+            None => 0,
+        };
         return Ok(Reply {
             recovery: incidents::current(conn)?.map(|issue| issue.view),
-            failed_tip: super::tips::latest_failed_tip(conn)?,
+            failed_tip,
+            unowned_failures,
             ..Reply::default()
         });
     }

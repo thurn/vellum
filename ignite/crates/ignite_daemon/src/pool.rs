@@ -578,7 +578,7 @@ impl crate::doctor::StatusSection for PauseSection {
                 if holding.is_empty() {
                     lines.push(master_status(self.hub.as_ref()));
                 }
-                for ticket in holding {
+                for ticket in &holding {
                     let working = match ticket.status {
                         ignite_core::protocol::tickets::Status::InProgress => ", being worked",
                         _ => "",
@@ -587,6 +587,11 @@ impl crate::doctor::StatusSection for PauseSection {
                         "master held back by {}{working}: {}",
                         ticket.id, ticket.title
                     ));
+                }
+                if !holding.is_empty()
+                    && let Some(line) = unowned_failed_tip_line(self.hub.as_ref())
+                {
+                    lines.push(line);
                 }
             }
         }
@@ -603,6 +608,17 @@ fn master_status(hub: &dyn ignite_core::traits::Hub) -> String {
         Err(error) => return format!("could not check what holds master back: {error}"),
     };
     if let Some(tip) = reply.failed_tip {
+        if reply.unowned_failures > 0 {
+            let noun = if reply.unowned_failures == 1 {
+                "check"
+            } else {
+                "checks"
+            };
+            return format!(
+                "master held back by failed tip {tip} ({} unowned failing {noun})",
+                reply.unowned_failures
+            );
+        }
         return format!("master held back by failed tip {tip}");
     }
     if let Some(recovery) = reply.recovery
@@ -616,6 +632,27 @@ fn master_status(hub: &dyn ignite_core::traits::Hub) -> String {
         );
     }
     "nothing holds master back".to_owned()
+}
+
+/// Reports unowned failing checks at the latest failed tip even when some other ticket already
+/// holds `master` back, so status never hides unowned failures behind a single open regression.
+fn unowned_failed_tip_line(hub: &dyn ignite_core::traits::Hub) -> Option<String> {
+    let reply = hub
+        .candidate_round(&ignite_core::tipround::shared::Command::Recovery)
+        .ok()?;
+    let tip = reply.failed_tip?;
+    if reply.unowned_failures == 0 {
+        return None;
+    }
+    let noun = if reply.unowned_failures == 1 {
+        "check"
+    } else {
+        "checks"
+    };
+    Some(format!(
+        "master also held back by failed tip {tip} ({} unowned failing {noun})",
+        reply.unowned_failures
+    ))
 }
 
 fn format_worker(worker: &WorkerState) -> String {

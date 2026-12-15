@@ -106,3 +106,54 @@ fn a_switched_off_displaced_witness_does_not_block_promotion() {
     assert_eq!(verifier.verify(&ctx, &tip).unwrap(), TipOutcome::Verified);
     assert_eq!(world.master(), tip);
 }
+
+#[test]
+fn switching_off_one_failing_check_still_blames_the_remaining_failures() {
+    let world = World::new();
+    let tip = commit("bbbb001");
+    let switchable = check("a", 'a');
+    let kept = check("b", 'b');
+    world.work.add_landing("tk.1", &[tip.as_str()], &["src/a"]);
+    world
+        .work
+        .set_checks(&tip, vec![switchable.clone(), kept.clone()]);
+    world
+        .work
+        .set_outcome(&tip, &switchable.check, Outcome::Fail);
+    world.work.set_outcome(&tip, &kept.check, Outcome::Fail);
+    world.land(&tip);
+    let (ctx, mut verifier, store) = recovery(&world);
+    store
+        .lock()
+        .unwrap()
+        .execute_batch(
+            "INSERT INTO checks(name,family,kind,state,check_group) VALUES ('unit:a','unit','regression','on','g');
+            INSERT INTO checks(name,family,kind,state,check_group) VALUES ('unit:b','unit','regression','on','g');
+            INSERT INTO tickets(id,title,created_at,created_by,updated_at,version)
+              VALUES ('tk.2','Repair','now','agent','now',1);
+            INSERT INTO regressions(check_name,ticket,first_bad,last_good,state)
+              VALUES('unit:a','tk.2','bbbb001','aaaa000','open');
+            INSERT INTO check_fix_outcomes(close_seq,check_name,ticket,at,source,outcome)
+              VALUES(1,'unit:a','tk.0','1970-01-01T00:00:00.000Z','gate','test-only');",
+        )
+        .unwrap();
+    assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+    let outcome = verifier.round_at(&ctx, &tip, Seq(0)).unwrap();
+    assert!(
+        matches!(outcome, TipOutcome::Failed { .. }),
+        "must not return Recovered while `unit:b` still fails: {outcome:?}"
+    );
+    assert_eq!(
+        ignite_store::hub::check_state::state(&store.lock().unwrap(), "unit:a").unwrap(),
+        Some(ignite_core::protocol::hub::CheckState::Off)
+    );
+    assert!(
+        world
+            .hub
+            .regressions()
+            .iter()
+            .any(|report| report.check == kept.check),
+        "remaining failing check `unit:b` must still be blamed and reported: {:?}",
+        world.hub.regressions()
+    );
+}

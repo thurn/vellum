@@ -15,9 +15,9 @@ use ignite_core::protocol::hub::{
 use ignite_core::protocol::tickets::LandedWork;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::{CulpritSearch, TipCandidateUpdate};
-use ignite_store::Result;
 use ignite_store::hub::tip_streaks::{self, Streak};
 use ignite_store::hub::{candidate_round, check_state, incidents, tips};
+use ignite_store::{Result, StoreError};
 
 use super::super::filing::{Author, UPKEEP};
 use super::super::parse_time;
@@ -39,23 +39,46 @@ pub fn file_streaks(
 }
 
 /// Ensures every failing check of the latest finished failed tip has an open regression ticket
-/// while `master` is behind it. Skips a candidate whose shared round is still pinned (its
-/// verifier may still be bisecting or reverting it) and checks that have been switched off.
+/// while `master` is behind it. While the tip's shared candidate round is still pinned, skips
+/// checks whose platform has not yet completed the round (its verifier may still be bisecting
+/// or reverting it), but files failures for platforms that already finished even while waiting
+/// on an offline or slower peer. Skips checks that have been switched off.
 pub fn file_latest_failed_tip(conn: &mut Connection, now: Timestamp) -> Result<Vec<String>> {
     let Some(commit) = tips::latest_failed_tip(conn)? else {
         return Ok(Vec::new());
     };
-    if candidate_round::enabled(conn)?
-        && candidate_round::status(conn)?
-            .is_some_and(|status| status.pinned.as_ref() == Some(&commit))
+    let pinned_completed = if candidate_round::enabled(conn)? {
+        candidate_round::status(conn)?
+            .filter(|status| status.pinned.as_ref() == Some(&commit))
+            .map(|status| status.completed)
+    } else {
+        None
+    };
+    if pinned_completed
+        .as_ref()
+        .is_some_and(std::collections::BTreeSet::is_empty)
     {
         return Ok(Vec::new());
     }
     let mut failed = Vec::new();
     for streak in tip_streaks::verdict_failures(conn, &commit)? {
-        if check_state::state(conn, streak.key.check.as_str())? != Some(CheckState::Off) {
-            failed.push(streak);
+        if check_state::state(conn, streak.key.check.as_str())? == Some(CheckState::Off) {
+            continue;
         }
+        if let Some(completed) = &pinned_completed {
+            let platform = match streak.key.platform {
+                Some(os) => Some(os),
+                None => streak.output.as_ref().and_then(|output| {
+                    super::searcher::os_of(conn, output.machine.as_str())
+                        .ok()
+                        .flatten()
+                }),
+            };
+            if platform.is_some_and(|os| !completed.contains(&os)) {
+                continue;
+            }
+        }
+        failed.push(streak);
     }
     file_all(conn, UPKEEP, &commit, failed, Why::FailedTip, now)
 }
@@ -143,7 +166,7 @@ fn file_all(
             report,
             input_hash: None,
         };
-        let ticket = landing::file_handoff(
+        match landing::file_handoff(
             conn,
             Author {
                 actor: author.actor,
@@ -151,9 +174,19 @@ fn file_all(
             },
             &baseline,
             now,
-        )?;
-        if !filed.contains(&ticket) {
-            filed.push(ticket);
+        ) {
+            Ok(ticket) => {
+                if !filed.contains(&ticket) {
+                    filed.push(ticket);
+                }
+            }
+            Err(StoreError::Rejected(reason)) => {
+                eprintln!(
+                    "ignite-hub: failed tip check {} was not filed: {reason}",
+                    baseline.report.check
+                );
+            }
+            Err(error) => return Err(error),
         }
     }
     Ok(filed)
@@ -485,5 +518,101 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn latest_failed_tip_files_completed_platform_failures_while_peer_is_still_pinned() {
+        use ignite_core::config::Candidate;
+        use ignite_core::tipround::shared::{Command, Policy};
+
+        let mut conn = hub::open_in_memory().unwrap();
+        let policy = Policy {
+            candidate: Candidate {
+                enabled: true,
+                revert_first: true,
+                landings: 1,
+                canonical_hosts: [(Os::Macos, "jarvis".into()), (Os::Linux, "cygnus".into())]
+                    .into(),
+                ..Candidate::default()
+            },
+            protected: Some(std::collections::BTreeSet::new()),
+            ..Policy::default()
+        };
+        candidate_round::publish(&conn, &policy).unwrap();
+        verified_tip(&mut conn, "aaaa", 1.0);
+
+        let bbbb = Commit::new("bbbb").unwrap();
+        tips::seen(&conn, "bbbb", at(2.0)).unwrap();
+        candidate_round::accept(&conn, &bbbb, at(2.0), false).unwrap();
+        candidate_round::apply(
+            &mut conn,
+            &Command::Poll {
+                master: Commit::new("aaaa").unwrap(),
+                staging: bbbb.clone(),
+                history: vec![bbbb.clone()],
+                platform: Os::Macos,
+                green: None,
+                revert: false,
+            },
+            at(2.0),
+        )
+        .unwrap();
+
+        let mac_key = key("client-test:freeze_install", 'a');
+        let linux_key = ResultKey {
+            check: CheckName::new("oracle:linux_only").unwrap(),
+            hash: InputHash::new("b".repeat(64)).unwrap(),
+            platform: Some(Os::Linux),
+        };
+        tips::verified(
+            &conn,
+            &TipVerified {
+                commit: bbbb.clone(),
+                machine: MachineId::new("m-1").unwrap(),
+                state: TipState::Failed,
+                regression_passes: None,
+                regression_absences: None,
+                regression_listed: None,
+                failure: Some(ignite_core::protocol::hub::TipFailure {
+                    checks: vec![mac_key, linux_key],
+                    unverified_commits: Vec::new(),
+                }),
+                failed_descendant: None,
+            },
+            at(3.0),
+        )
+        .unwrap();
+
+        // Neither platform has completed yet: upkeep waits.
+        assert!(
+            file_latest_failed_tip(&mut conn, at(4.0))
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(tips::unowned_failure_count(&conn, &bbbb).unwrap(), 2);
+
+        // macOS finishes while Linux is still offline: pin stays on `bbbb`,
+        // but macOS failures must be filed immediately without waiting for Linux.
+        let finish = |platform| Command::Finished {
+            commit: bbbb.clone(),
+            platform,
+            broken_build: false,
+        };
+        candidate_round::apply(&mut conn, &finish(Os::Macos), at(5.0)).unwrap();
+        assert_eq!(
+            candidate_round::status(&conn).unwrap().unwrap().pinned,
+            Some(bbbb.clone())
+        );
+
+        assert_eq!(file_latest_failed_tip(&mut conn, at(6.0)).unwrap().len(), 1);
+        let open = tips::open_regressions(&conn).unwrap();
+        assert!(open.iter().any(|(c, _)| c == "client-test:freeze_install"));
+        assert!(!open.iter().any(|(c, _)| c == "oracle:linux_only"));
+        assert_eq!(tips::unowned_failure_count(&conn, &bbbb).unwrap(), 1);
+
+        // Once Linux completes, the remaining Linux failure is filed too.
+        candidate_round::apply(&mut conn, &finish(Os::Linux), at(7.0)).unwrap();
+        assert_eq!(file_latest_failed_tip(&mut conn, at(8.0)).unwrap().len(), 1);
+        assert_eq!(tips::unowned_failure_count(&conn, &bbbb).unwrap(), 0);
     }
 }

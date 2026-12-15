@@ -570,10 +570,20 @@ impl TipVerifier {
                     })
             };
             // Before anything can find the failure recovered: see `defer`.
+            let mut failed = failed;
+            let mut keys = keys;
             let immediate = ctx.config.revert_first();
             if immediate {
-                if recorded.is_ok() && self.defer_candidate(ctx, last, tip, &failed, &verdicts)? {
-                    return Ok(TipOutcome::Recovered);
+                if recorded.is_ok() {
+                    let switched_off =
+                        self.defer_candidate(ctx, last, tip, &failed, &mut regressions, &verdicts)?;
+                    if !switched_off.is_empty() {
+                        failed.retain(|check| !switched_off.contains(&check.check));
+                        if failed.is_empty() {
+                            return Ok(TipOutcome::Recovered);
+                        }
+                        keys = failed.iter().map(|check| check.key.clone()).collect();
+                    }
                 }
             } else if recorded.is_ok() {
                 self.hand_off_unproven(ctx, last, tip, scope, &failed, &mut regressions, &verdicts);

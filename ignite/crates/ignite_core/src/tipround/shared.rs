@@ -280,6 +280,9 @@ pub struct Reply {
     /// candidate may already be running when status asks for recovery.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub failed_tip: Option<Commit>,
+    /// Failing checks at `failed_tip` that are not switched off and have no open regression.
+    #[serde(default)]
+    pub unowned_failures: usize,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub builds: BTreeMap<CheckName, BuildRepair>,
     pub selected: Option<Commit>,

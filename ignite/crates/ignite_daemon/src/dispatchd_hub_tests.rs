@@ -296,3 +296,58 @@ fn status_reports_a_failed_tip_until_a_later_verdict_and_lists_incidents() {
         "{lines:?}"
     );
 }
+
+#[test]
+fn status_reports_unowned_failed_tip_checks_alongside_open_regressions() {
+    use crate::doctor::StatusSection;
+    use crate::hubclient::tests::FakeHttpHub;
+    use ignite_core::ids::Commit;
+    use ignite_core::tipround::shared::Reply;
+
+    let rig = rig(&[]);
+    assert_eq!(
+        rig.pool(&["pause"], Some("local_operator")).exit,
+        Exit::Success
+    );
+    hear_fleet_state(&rig);
+
+    reserve(&rig, "T.1", "reservation-1", &["regression"]);
+    let open_ticket = serde_json::to_string(
+        &rig.hub
+            .tickets(&ignite_core::protocol::tickets::TicketQuery::default())
+            .unwrap(),
+    )
+    .unwrap();
+    let hub = FakeHttpHub::start(move |_, url, _| {
+        if url.ends_with("/tips/shared") {
+            let reply = Reply {
+                failed_tip: Some(Commit::new("cbfe66f63").unwrap()),
+                unowned_failures: 70,
+                ..Reply::default()
+            };
+            (200, serde_json::to_string(&reply).unwrap())
+        } else if url.contains("/tickets") {
+            (200, open_ticket.clone())
+        } else {
+            (404, String::new())
+        }
+    });
+    let status = crate::pool::PauseSection {
+        headless_dispatch: rig.headless_dispatch.clone(),
+        hub: Arc::new(hub.client()),
+        clock: rig.clock.clone(),
+    };
+    let lines = status.lines();
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.starts_with("master held back by T.1")),
+        "{lines:?}"
+    );
+    assert!(
+        lines.iter().any(|line| {
+            line == "master also held back by failed tip cbfe66f63 (70 unowned failing checks)"
+        }),
+        "{lines:?}"
+    );
+}
