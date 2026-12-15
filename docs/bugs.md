@@ -18,6 +18,14 @@ fixed in the same session. Newest first.
   reference, the payability prefilter and the cached funds with the artifact
   tapped and untapped.
 
+- **Casting Thought Monitor could panic when Krark-Clan Ironworks sacrificed
+  itself for mana.** The engine counted artifacts again after the sacrifice,
+  so affinity reduced the cost by one less than when the player started
+  paying. The engine now keeps the cost locked through mana abilities.
+  The `casting::AFFINITY` scenario checks that the Ironworks and three Islands
+  pay exactly {4}{U} with two artifacts initially in play.
+  [Fix](https://github.com/thurn/vellum/commit/3530e125f96118951071be1eb02884e828cada92).
+
 - **A player could choose an untap cost on an untapped mana source.** A second
   mana ability could put that permanent on the list of sources available at
   priority. The engine then offered any ability with a mana price when the
