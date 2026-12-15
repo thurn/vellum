@@ -88,9 +88,9 @@ output.
 For a change in how something looks, open the picture from
 `just client png --scale 2` or a film. Record its path and what you saw. Use
 `just smoke` for windowless desktop startup, `just bundle` to package a desktop
-release and `just client live` to inspect a running debug process.
-`just crash-check` crashes the release app and checks its Sentry event; it needs
-`sentry-cli` and `sentry_*` secrets, and is run by hand.
+release. Use `just client live` or `vl console` with debug or release desktop
+apps. `just crash-check` crashes the release app and checks its Sentry event; it
+needs `sentry-cli` and `sentry_*` secrets, and is run by hand.
 
 For phone host changes, `just ios-smoke` and `just android-smoke` replay a
 recording headlessly and save a screenshot and frame log under

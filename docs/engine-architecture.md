@@ -2001,6 +2001,27 @@ zone.
   board (an effect, a delayed trigger, a permission to cast) is not recorded:
   `State::off_board` names it in the checkpoint, and that turn refuses to
   rebuild rather than rebuild wrong.
+- **Console changes are replay entries** (save format 19). `Entry::Edit` records
+  a direct kernel edit and its `with_rules` flag. An `EditObject` identifies the
+  original object by owner, zone, position in that zone's deterministic order
+  and printed card name. Replay resolves that address and verifies the owner and
+  name before applying the edit. `vellum_kernel::edit::apply` performs the
+  mutation outside the rules. `Game::edit` accepts it at a human decision or
+  while stopped, rebuilds derived state, checks invariants and replaces the open
+  decision. By default it skips triggers and state-based actions. With
+  `with_rules`, it runs state-based actions where applicable and resumes normal
+  play.
+- **Rewind cuts the log at a human answer or turn checkpoint.** `--reroll`
+  appends an `Entry::Reseed { seat, seed }` for each agent to reset its search
+  RNG. `--reshuffle` appends `Entry::ChanceReset { seed }` to reseed game chance
+  and shuffle unseen library cards while preserving known positions. Replay
+  applies these entries at the rewind point. A direct edit, reseed or chance
+  reset marks the save `edited`. Older saves default to `false`.
+- **Save recovery keeps prior copies.** The session writer keeps three rolling
+  generations (`<name>.json`, `<name>.1.json`, `<name>.2.json`). Resume tries
+  older generations when a newer one cannot be restored and moves unreadable
+  generations aside. A console rewind keeps a separate copy of the previous save
+  as `<name>.before-<n>.json`.
 - **Old saves are migrated** (`vellum_session::migrate`). A save names its
   format version, and loading runs it up a chain of migrations, one per version,
   each on the file's JSON, to the format the build writes. Versions 1 and 2 lack

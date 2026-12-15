@@ -1,9 +1,14 @@
 //! Direct state edit primitives for debugging and replay.
 //!
-//! These primitives deliberately sit outside the Comprehensive Rules: they mutate [`State`]
+//! These primitives deliberately sit outside the Comprehensive Rules. They mutate [`State`]
 //! directly without running replacement effects, triggered abilities, state-based actions,
 //! casting or timing rules, or zone-transfer restrictions. Callers must rebuild derived state
 //! (layers) and check [`State::check_invariants`] after calling [`apply`].
+//!
+//! The session's `Game::edit` validates the mutation and replaces the open decision. Its
+//! `with_rules` flag controls rule processing after the mutation. The session's `EditEntry`
+//! records that flag and addresses objects by owner, zone, zone position, and card name so
+//! replay can resolve them against the reconstructed state.
 //!
 //! Implements: none. Edit primitives deliberately sit outside the Comprehensive Rules.
 

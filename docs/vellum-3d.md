@@ -864,13 +864,11 @@ renderer or a running session.
 ### Driving the running app
 
 Debug app runs can take a drive script. Its time is relative to the run, and its
-actions enter through the host's input path. Both debug and release desktop apps
-accept console commands from the current user. Run `vl console status` for one
+actions enter through the host's input path. Use `vl console status` for one
 reply or `vl console` for an interactive prompt. Add `--pid N` before the
-command to select one of several apps. The endpoint is
-`$TMPDIR/vellum-console-<pid>.sock` with mode `0600` on Unix and a local named
-pipe on Windows. The same endpoint accepts `just client live tree`, `png`, `do`
-and `quit`.
+command to select a desktop process. `just client live tree`, `png`, `do` and
+`quit` use the same connection and take `--app N` to select a process. See
+[Debug console](#debug-console) for commands that inspect or recover a game.
 
 Use the frame log to examine pacing and render work at the moment of interest. A
 windowless replay is suitable for inspecting the client. Actual presentation
@@ -885,6 +883,86 @@ benchmark for dragging cards in hand (see
 turns off `AppKit`'s merging of queued mouse moves and writes, on each pointer
 input line, when the system stamped the event (`os_ms`). `just client frames`
 uses it to say whether a stall in a drag came from the system or the app.
+
+## Debug console
+
+Press the backtick or tilde key to open the console. On iOS and Android, hold
+three fingers still for 1.5 seconds or use a hardware keyboard. The table clock
+pauses while the console is open. Tab completes commands and arguments, and
+repeated Tab cycles through the choices. On phones, tap a completion above the
+native keyboard. Right Arrow at the end of the line accepts ghost text. Use
+`help` or `help <command>` for syntax. Quote multiword names with double quotes.
+
+The same console serves three recovery tiers.
+
+1. **Live client.** The console service runs separately from the frame and game
+   threads. Inspection can read the latest published snapshot even if the game
+   thread is stuck. A command that needs a reply from the game or frame thread
+   can time out.
+2. **Failed client library.** If a call into the library panics, the desktop
+   host can reload the library into recovery mode and show the console on the
+   first frame.
+3. **Recovery launch.** A desktop launch after a detected crash loop enters
+   recovery mode. When a frame call hangs for 20 seconds, the watchdog records
+   the call and exits. The desktop crash monitor relaunches into recovery mode.
+   On a phone, reopen the app to enter recovery mode.
+
+Recovery mode opens the console with a reason and a suggested command, with
+automatic game resume suspended. Use `saves` to identify a game, `resume` to
+load it, or `exit-recovery` to clear the marker and return to the menu. The live
+app also offers a Console button after five seconds with a decision and no
+clickable answer, after 60 seconds waiting for an AI update, or when a panic
+repeats at the same decision. These notices suggest `decision`, `abandon` and
+`rewind decision 1 --reroll`, respectively. Suggestions appear as ghost text and
+run only when submitted.
+
+The `vellum_console` registry supplies grammar and help for the overlay, socket
+and offline replay tool. Every build has the player tier. The `tools` tier adds
+`fixture` and `playground` to load a test scene or a card's playground.
+
+- **Diagnostics.** `status` reports the screen, session and last failure.
+  `decision` lists candidate indexes. `history`, `log`, `threads` and `version`
+  show recent commands, the journal, thread status and the build.
+- **Game inspection.** `board`, `zone`, `stack`, `pending`, `effects`,
+  `triggers`, `events`, `replay`, `find`, `check` and `diff` use snapshots in
+  the app. Output can include hidden cards. Check the snapshot's decision and
+  age before acting on it. Save inspection can fall back to the last reachable
+  checkpoint after a replay panic. `object` explains characteristics and their
+  layers. `why` explains what blocks a cast, activation or land play.
+- **Decisions and rewind.** Use `choose`, `pass`, `delegate`, `concede` or
+  `undo` to act on play. `checkpoints` lists rewind points. `rewind decision N`
+  goes back N human answers. `rewind turn N` returns to the start of turn N. Add
+  `--reroll` for fresh AI seeds or `--reshuffle` for fresh chance outcomes. The
+  app keeps the pre-rewind save as `<name>.before-<n>.json`.
+- **State edits.** `move`, `exile`, `destroy` and `bounce` move objects
+  directly. `remove` and `skip-trigger` remove stack entries. `life`,
+  `counters`, `tap`, `untap` and `control` set state. `spawn` creates a card and
+  `end-turn` advances to cleanup. Edits bypass replacement effects. Add
+  `--with-rules` to run state-based actions and resume normal play with
+  triggers. See
+  [replay entries](engine-architecture.md#14-determinism-randomness-and-hashing).
+- **Session and process.** `abandon` stops or detaches a stuck game thread so
+  `resume` can load the save. `safe-mode on` selects Baseline rendering, mutes
+  audio and reduces motion until `safe-mode off`. `settings reset` and
+  `cache clear` reset preferences and clear caches, respectively. On desktop,
+  `version use previous|seed` selects a build for the next launch and
+  `save export` copies the current save to a path. `report` saves a bug report
+  with the console transcript. `restart` and `reload` are registered
+  placeholders.
+- **Client.** `ui reset` clears input and rebuilds the table. `tree`, `png` and
+  `do` inspect the interface, capture a frame or run a drive-script action.
+
+Debug and release desktop builds expose an endpoint restricted to the current
+user. On Unix it is `$TMPDIR/vellum-console-<pid>.sock` with mode `0600`, with
+`/tmp` as the fallback directory. Windows uses the local named pipe
+`\\.\pipe\vellum-console-<pid>.sock`. The interactive terminal shares the app's
+line editor and profile history. Phones expose the on-screen console only.
+
+`vl console --save <file> <command>` opens a replay with no running app. It
+supports `status`, `help`, `object`, `why`, decisions, rewinds and state edits.
+A successful change is replayed to its end before the tool publishes an edited
+copy beside the input. Use the path it prints for the next command. See the
+[fix-game skill](../.agents/skills/fix-game/SKILL.md) for recovery procedures.
 
 ## Interface checks
 
