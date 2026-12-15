@@ -146,3 +146,26 @@ fn old_readers_receive_no_selection_and_incompatible_writers_cannot_take_over() 
     assert!(publish(&conn, &policy).is_err());
     assert_eq!(train::status(&conn).unwrap().active.unwrap().pin, pin);
 }
+
+#[test]
+fn a_continuous_verifier_cannot_take_the_lease_while_a_disabled_train_drains() {
+    use ignite_core::protocol::tickets::LeaseOp;
+    let mut conn = hub::open_in_memory().unwrap();
+    start(&mut conn);
+    let mut disabled = policy(&conn).unwrap().unwrap();
+    disabled.train = None;
+    publish(&conn, &disabled).unwrap();
+    assert!(matches!(
+        train::status(&conn).unwrap().rollback,
+        Some(Rollback::Blocked(_))
+    ));
+    // Both the legacy master push and the legacy staging revert take this
+    // lease, so refusing it keeps a second promotion authority out.
+    let op = LeaseOp::Acquire {
+        holder: "verifier".into(),
+        ttl_s: 60,
+        no_queue: true,
+        payload: Some(json!({"class":"tip", "commit":"bbbb"})),
+    };
+    assert!(hub::leases::apply(&mut conn, "integration", &op, "m-a", NOW).is_err());
+}

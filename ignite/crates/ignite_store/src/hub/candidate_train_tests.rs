@@ -691,3 +691,32 @@ fn a_verifier_cannot_initiate_a_repair_without_the_owners_checkout() {
 
 #[path = "candidate_rollback_tests.rs"]
 mod rollback;
+
+#[test]
+fn a_result_outside_the_listing_cannot_count_toward_completion() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let pin = start(&mut conn);
+    let os = Os::Linux;
+    let lease = claim(&mut conn, &linux(), &pin, Operation::Verify(os), NOW);
+    // A pass under other inputs would otherwise stand in for the required
+    // key, since completion compares the number of results with obligations.
+    let mut changed_inputs = report(&conn, &lease, os, true);
+    if let Action::Evidence { evidence, .. } = &mut changed_inputs {
+        evidence.passed[0].hash = "bd".repeat(32).parse().unwrap();
+    }
+    assert!(send(&mut conn, &linux(), changed_inputs, NOW).is_err());
+    let mut both = report(&conn, &lease, os, true);
+    if let Action::Evidence { evidence, .. } = &mut both {
+        evidence.failed = evidence.passed.clone();
+        evidence.required.push(ResultKey {
+            check: "unit:other".parse().unwrap(),
+            hash: "ac".repeat(32).parse().unwrap(),
+            platform: Some(os),
+        });
+    }
+    assert!(send(&mut conn, &linux(), both, NOW).is_err());
+    assert!(train::evidence(&conn, &pin).unwrap().is_empty());
+    let exact = report(&conn, &lease, os, true);
+    send(&mut conn, &linux(), exact, NOW).unwrap();
+    assert_eq!(train::evidence(&conn, &pin).unwrap().len(), 1);
+}
