@@ -437,7 +437,7 @@ impl Idle {
         // leftover single check gets the full batch allowance instead of a quarter of it.
         meter.set_parallel(parallel.min(count).max(1) as u32);
         let completed = std::sync::atomic::AtomicUsize::new(0);
-        let groups = play_slices(&batch[..count], parallel, |index, slice| {
+        let (groups, issued) = play_slices(&batch[..count], parallel, |index, slice| {
             let outcome = self.run_slice(ctx, job, family, tree, path, index, slice);
             if let Ok((done, _)) = &outcome
                 && !done.is_empty()
@@ -472,7 +472,7 @@ impl Idle {
                 && !crate::steps::stop_requested()
                 && why.as_deref() != Some("the machine stopped the command")
             {
-                let rest = batch[count..].to_vec();
+                let rest = batch[issued..].to_vec();
                 self.update(|state| {
                     if rest.is_empty() {
                         state.batches.remove(&key);
@@ -606,7 +606,12 @@ type SliceResult = std::result::Result<(Vec<super::state::NewCheck>, Vec<Explora
 
 /// Distributes `batch` across up to `parallel` worker threads in small slices so that one slow
 /// check does not leave the other cores idle behind a static chunk barrier.
-fn play_slices<F>(batch: &[super::state::NewCheck], parallel: usize, play: F) -> Vec<SliceResult>
+/// Returns each worker's result and the number of checks sent to commands.
+fn play_slices<F>(
+    batch: &[super::state::NewCheck],
+    parallel: usize,
+    play: F,
+) -> (Vec<SliceResult>, usize)
 where
     F: Fn(usize, &[super::state::NewCheck]) -> SliceResult + Sync,
 {
@@ -619,7 +624,7 @@ where
     };
     let next = std::sync::atomic::AtomicUsize::new(0);
     let activity = crate::steps::current();
-    std::thread::scope(|scope| {
+    let groups = std::thread::scope(|scope| {
         let workers: Vec<_> = (0..workers_n)
             .map(|i| {
                 let next = &next;
@@ -666,5 +671,8 @@ where
                     .unwrap_or_else(|_| Err("a batch thread panicked".into()))
             })
             .collect()
-    })
+    });
+    // Workers claim consecutive slices. A worker looking for more work can advance the
+    // cursor past the end of the batch.
+    (groups, next.into_inner().min(count))
 }

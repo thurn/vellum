@@ -1,4 +1,4 @@
-//! Nightly audit in-progress step evidence and continuation past the wall-clock boundary.
+//! Nightly audit progress and continuation after timeouts and the wall-clock limit.
 
 use super::super::{Exit, Fixture, request};
 use super::{NothingToBuild, TreeFixture};
@@ -12,8 +12,8 @@ use ignite_core::time::Timestamp;
 use ignite_core::traits::{Clock as _, CommandSpec, Launcher, RunResult};
 use std::ops::RangeInclusive;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 struct AdvancingSlices {
     clock: Arc<FakeClock>,
@@ -183,4 +183,98 @@ fn a_nightly_audit_reports_slice_progress_and_continues_after_the_wall_limit() {
             .iter()
             .all(|done| done.outcome == Some(Outcome::Pass))
     );
+}
+
+struct TimeoutFirstWave {
+    seeds: Arc<dyn Launcher>,
+    timed_out: Mutex<Vec<Vec<String>>>,
+}
+
+impl Launcher for TimeoutFirstWave {
+    fn run(&self, spec: &CommandSpec) -> RunResult {
+        if spec.args[1] != "run" {
+            return self.seeds.run(spec);
+        }
+        let mut timed_out = self.timed_out.lock().unwrap();
+        if timed_out.len() < 4 {
+            timed_out.push(spec.args[2..].to_vec());
+            return RunResult {
+                exit: None,
+                output: PathBuf::from("hung.log"),
+                usage: Usage {
+                    cpu_s: 20.,
+                    ..Usage::default()
+                },
+                hung: true,
+            };
+        }
+        drop(timed_out);
+        let mut result = self.seeds.run(spec);
+        result.usage.cpu_s = (spec.args.len() - 2) as f64;
+        result
+    }
+}
+
+#[test]
+fn nightly_keeps_every_undispatched_check_when_all_four_commands_time_out() {
+    let f = Fixture::new();
+    let trees = TreeFixture::with_landing(1, 0, 1);
+    let lease = trees.lease("T.1", false);
+    let mut idle = f.idle();
+    idle.nightly_checkout(Arc::new(crate::cloud_trees::CloudLandTrees::new(
+        crate::land::env::MachineTrees {
+            trees: trees.trees.clone(),
+        },
+    )));
+    idle.rerun = Arc::new(NothingToBuild);
+
+    // Four workers each take four checks. The next batch can finish all 49 left over.
+    let checks: Vec<_> = (0..65).map(|i| format!("seeds:s{i:02}")).collect();
+    *f.seeds.next.lock().unwrap() = checks
+        .iter()
+        .map(|name| format!(r#"{{"check":"{name}"}}"#))
+        .collect();
+    let launcher = Arc::new(TimeoutFirstWave {
+        seeds: f.seeds.clone(),
+        timed_out: Mutex::default(),
+    });
+    let mut ctx = f.ctx.clone();
+    ctx.tree = Some(lease.tree.clone());
+    ctx.launcher = launcher.clone();
+    script_nightly_jobs(&f.hub, &trees.tip(), f.clock.now(), 10..=11);
+    let verb = crate::idle::AuditVerb {
+        idle: Arc::new(idle),
+    };
+    let reply = verb.run(&ctx, &request("audit", &["--nightly", "T.1"]));
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+
+    let mut attempted = launcher.timed_out.lock().unwrap().concat();
+    attempted.sort();
+    assert_eq!(attempted, checks[..16]);
+    let runs = f.seed_runs();
+    assert_eq!(runs.iter().filter(|args| args[1] == "next").count(), 1);
+    let mut passed: Vec<_> = runs
+        .iter()
+        .filter(|args| args[1] == "run")
+        .flat_map(|args| args[2..].iter().cloned())
+        .collect();
+    passed.sort();
+    assert_eq!(passed, checks[16..]);
+
+    let requests = f.hub.audit_work_requests();
+    let [
+        AuditRequest::Nightly { .. },
+        AuditRequest::Finish(first),
+        AuditRequest::Nightly { .. },
+        AuditRequest::Finish(second),
+        AuditRequest::Nightly { .. },
+    ] = requests.as_slice()
+    else {
+        panic!("unexpected nightly requests: {requests:?}");
+    };
+    assert_eq!(first.outcome, None);
+    assert!(!first.stopped);
+    assert!((first.cpu_s - 80.).abs() < 1e-8);
+    assert_eq!(second.outcome, Some(Outcome::Pass));
+    assert!((second.cpu_s - 49.).abs() < 1e-8);
 }
