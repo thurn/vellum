@@ -1807,7 +1807,7 @@ Rules for cores:
 
 - A machine's derived tip build reserve is kept for the build checks of a tip
   round, whose commands carry `Reserve::TipBuild` in their `CommandSpec`. These
-  checks decide when `green` moves, and every new ticket waits on `green`. On
+  checks can advance `green`, the ref every new ticket starts from. On
   2026-11-19, 8,053 of 9,692 commands started on one core, and every command of
   the slowest landing ran on one, because a higher class does not take cores
   from the running grants of a lower one. So the scheduler leaves the reserve
@@ -2203,11 +2203,9 @@ The fields:
   For any other change the family's checks are scored. See
   [The always set](#the-always-set).
 - `builds = true` marks a family whose checks fail when the code does not
-  compile or type-check, such as Clippy and Pyre. With `repository.green` set, a
-  tip round runs these build checks first and moves `green` once they pass (see
-  [Tip verification](#tip-verification)). Formatting and the source rules are
-  not build checks, and neither is Ignite's own lint: a change to Ignite's
-  source lands checked on the exact tip, and `green` is not held back for it.
+  compile or type-check, such as Clippy and Pyre. These checks supply build
+  evidence for `green` (see [Tip verification](#tip-verification)). Ignite's own
+  source has separate release checks in the express lane.
 - `covered_by` names a family whose checks find every fault this family's checks
   find. Tip verification then runs the covering family only. See
   [How long a round takes](#how-long-a-round-takes).
@@ -3449,17 +3447,32 @@ what those checks only report, so `ignite land` runs the formatters itself.
 
 ## Tip verification
 
-Tip verification runs the regression checks the gate left out once per tip.
+Tip verification runs the regression checks the gate left out on a fixed
+`staging` prefix (see [The four stages](#the-four-stages)). With candidates
+disabled, verification runs continuously on `staging` tips.
 
 Since a change lands by the verdict it earned on its own base (see
 [Landing](#landing)), tip verification is also where two changes that each
-passed alone and fail together are found. A round first runs the build checks
-and moves `green`, the ref new tickets start from, to a tip that compiles. When
-a build check fails or a required non-build check is still blocking `master`
-past the stall threshold, the round can revert the landing that caused it (see
-[A broken build is reverted](#a-broken-build-is-reverted)). Other failures are
-fixed forward through [regression tickets](#regression-tickets). `master` moves
-once the budgeted checks pass.
+passed alone and fail together are found. The build phase can move
+`refs/ignite/green`, the ref new tickets start from. Promotion to `master`
+requires the candidate's required checks to pass. The round can revert a
+confirmed culprit or file a [regression ticket](#regression-tickets) for a
+repair (see [A broken build is reverted](#a-broken-build-is-reverted)).
+
+With candidates and revert-first enabled, a landing can advance `green` as soon
+as it pushes to `staging`. The pushed commit needs passing build evidence at
+that exact SHA. A gate on the pushed commit can supply it. A reused verdict can
+supply it under `zero_extra_builds` if it contains verified builds from the same
+machine for the unchanged gated head and covers the required build families.
+When a verdict is replayed onto a newer base, `[land] recheck_builds` reruns the
+build families the gate judged on the rebased SHA. An express landing of Ignite
+source uses passing release checks for that SHA.
+
+The pushed commit's parent must already be `green`. The landing inherits build
+coverage for paths it leaves alone. A deferred build or an uncovered build on
+another required platform leaves publication to verification. After the push,
+Ignite confirms the `staging` lease, that `staging` still names the pushed SHA
+and that the candidate policy still matches before it moves `green`.
 
 How a daemon verifies a tip:
 
@@ -4425,10 +4438,9 @@ oracle scenario sources and data are product paths.
 
 ## The four stages
 
-Every check belongs to one of four stages, and each stage has a CPU budget that
-`ignite.toml` and the family manifests set, never one that grows because agents
-add tests. A family's `stage` and `cpu_minutes` are in `ignite/checks/*.toml`,
-and manifest lint fails when a stage's shares add up to more than its budget.
+Checks are assigned to four stages. A family's `stage` and `cpu_minutes` are in
+`ignite/checks/*.toml`. Manifest lint fails when a budgeted stage's family
+shares exceed its allowance.
 
 | Stage     | Runs                                                         | Budget                                                 | A failure                                                             |
 | :-------- | :----------------------------------------------------------- | :----------------------------------------------------- | :-------------------------------------------------------------------- |
@@ -4444,9 +4456,12 @@ type-checks of the touched workspaces and the test binaries of the edited
 packages, and builds that union once. A package-scoped family lists and runs
 only the packages the diff touches and the packages that depend on them. With
 `[gate] zero_extra_builds = true`, an optional check runs only when its exact
-inputs match a product that is already required or built, so an engine-only
-landing never compiles the client. What the budget leaves out is printed as
-deferred to the candidate round.
+inputs match a product that is already required or built. Edits to the engine
+crates that define the client boundary can require the lightweight
+`client-boundary` build. The gate prints what it defers to candidate
+verification and warns if mandatory work exceeds the budget. With family shares
+active, `client-interface` uses two sizes in the gate and three plus recent
+failures in the candidate. Full matrices run on the nightly schedule.
 
 ### Coverage, listings and build reuse
 
@@ -4467,6 +4482,24 @@ deferred to the candidate round.
   together. Every retry is keyed to the exact source snapshot, so a late pass
   never counts after an edit. Set `[gate] stream_fail_fast = false` for the
   former reporting.
+
+### Recording references
+
+`client-source:corpus-references` checks card and fixture references and moment
+name syntax without building the client. `client-validation:corpus` checks the
+names against the generated recording pack when the validation family runs. The
+candidate-stage `recording-references` family also checks generated names with
+`engine-bins`. A card file or scenario library edit forces the checks for the
+corpus cards it can affect into the gate. An edit to `vellum_cli/src/specs`
+forces the whole family's checks because that code can rename any moment. These
+triggers catch stale names before push, including when client validation would
+otherwise wait for candidate verification.
+
+With `zero_extra_builds` off or suspended by audit health, the family returns to
+its legacy gate stage and broader triggers, including every engine edit.
+`[rules] rollback_protected` then adds it to the protected set so upkeep keeps
+it enabled. Under the relaxed gate it retains its narrower forced triggers and
+receives no protection from `rollback_protected`.
 
 ### Candidates, budgets and recovery
 
@@ -4492,14 +4525,13 @@ midpoint of the prefix. Then, depending on the check:
   the weekly deletion batch, and `master` still moves.
 - A conflict or several culprits files an expedited repair.
 
-`[rules] auto_freeze = false` lets the candidate incident stand in for the
-landing freeze while candidates still promote. After three rounds in a row that
-promote nothing, the freeze applies anyway, and `ignite emergency` always stops
-landings. Recovery is a stored incident that records the candidate, the missing
-results, the owner, the next automatic action and a deadline. A poll does not
-count as progress, and `ignite fleet --json` shows it under
-`candidate.recovery`. Setting `[candidate] enabled = false` restores continuous
-verification, the earlier repair policy and the automatic freeze.
+Recovery is a stored incident that records the candidate, the missing results,
+the owner, the next automatic action and a deadline. A poll does not count as
+progress. `ignite fleet --json` shows the incident under `candidate.recovery`.
+The [six-hour automatic landings freeze](#the-landings-freeze) stays permanently
+enabled alongside candidate incidents and revert-first. Operator emergency stops
+remain in force. Setting `[candidate] enabled = false` restores continuous
+verification and the earlier repair policy.
 
 ### Native schedules, audits and retirement
 
@@ -4513,13 +4545,18 @@ verification, the earlier repair policy and the automatic freeze.
   audits. Half of it runs a random stratified sample of the checks the gate and
   candidates left out, at the promoted `master` commit, to measure escapes
   directly. A quarter runs differential scenarios and a quarter new interface
-  traces. Repairs may preempt audits; the skipped time is audit debt, repaid
-  within 24 hours, and while debt is outstanding the gate's relaxations
-  (`zero_extra_builds`, and recording-reference protection from
-  `[rules] rollback_protected`) are suspended. `nightly_cloud_cpu_hours` of
-  exploration (`differential_families`, `ui_families`) run on Cloud sessions at
-  night. A confirmed bug files one product ticket and its minimized reproducer
-  joins the candidate stage.
+  traces. Repairs may preempt audits. The skipped CPU time becomes audit debt,
+  and debt older than 24 hours on an available persistent host suspends
+  `zero_extra_builds`. Missing or stale audit health also restores the legacy
+  gate, including `[rules] rollback_protected`. Audit health requires at least
+  one eligible balance sampled within the past hour and excludes debt from
+  offline, disabled, storage-stuck or replaced hosts. The relaxed gate resumes
+  once the hub confirms healthy service. Native and nightly verification keep
+  their committed schedules during the suspension. `ignite audit --status`
+  reports the balance and policy. Nightly exploration (`differential_families`,
+  `ui_families`) uses the nightly allowance on Cloud or on the fleet when Cloud
+  is unavailable. A confirmed bug files one product ticket and its minimized
+  reproducer joins the candidate stage.
 - Each check keeps four counts,
   `{gate, candidate} × {product catch, test repair}`. A landing that edits the
   failing check's own file or expected output counts as a test repair. Once a
@@ -4539,20 +4576,18 @@ cohort has seven complete days.
 
 ### Queue and Cloud controls
 
-- Per resource (macOS, Linux and portable work), the hub estimates minutes to
-  drain: the pending estimated CPU divided by the rolling 30-minute service
-  rate. Over 30 minutes it pauses new build-heavy ticket starts on that
-  resource, and it resumes below 15. Editing and cached work continue. An empty
-  history never leaves a pause stuck.
-- `pool.adaptive_dispatch` (off when the key is absent) admits new builds by
-  that drain time, and prefers Cloud sessions for a ticket class whose measured
-  landing CPU is lower there. A class whose Cloud cost is more than twice its
-  fleet cost, over at least three landings on each side, goes back to the fleet.
-  The economic ranking of optional checks is only logged. Nightly audit jobs are
-  pinned to their machine and are never sent to Cloud. Repairs and finished
-  saved work keep their place ahead of new builds. Turn the switch on only when
-  every machine and every Cloud session runs a build that reads it: an older
-  reader ignores the key and keeps the previous admission.
+`[pool] adaptive_dispatch = false` is the live setting. Ignite uses its regular
+admission and Cloud placement rules. The switch was turned off on 2026-12-14
+after a shared portable queue left machines idle while repairs waited.
+
+When enabled, adaptive dispatch estimates drain time per resource from pending
+CPU divided by the rolling 30-minute service rate. New build-heavy starts on
+that resource pause above 30 minutes and resume below 15. Repairs that hold
+`master` and finished saved work bypass admission. Adaptive placement gives an
+idle Cloud launcher a chance to take eligible card work and sends a class back
+to the fleet when its Cloud CPU cost exceeds twice its fleet cost over at least
+three landings on each side. The economic ranking of optional checks is only
+logged. An older reader ignores the switch and keeps the regular admission.
 
 ### Coherent bundles and `ignite land --async`
 
@@ -4584,7 +4619,7 @@ know the key ignores it and behaves as if it were absent.
 | `[gate] zero_extra_builds`    | `false`: the original gate, recording and native protection |
 | `[gate] stream_fail_fast`     | `false`: the former failure reporting                       |
 | `[gate] family_shares`        | `false`, together with `[candidate] enabled = false`        |
-| `[candidate] enabled`         | `false`: continuous verification and the automatic freeze   |
+| `[candidate] enabled`         | `false`: continuous verification and earlier repair policy  |
 | `[candidate] platform_shares` | `false`: one pooled candidate allowance                     |
 | `[candidate] revert_first`    | `false`: repair tickets instead of immediate reverts        |
 | `[audits] persistent_percent` | `0.0`: no audit reserve and no nightly cloud exploration    |
@@ -7008,6 +7043,12 @@ that on the incident ticket: `ignite rush end` ends only the caller's own rush.
 
 ### The landings freeze
 
+The automatic landings freeze stays permanently enabled as the six-hour backstop
+for both candidate and continuous verification. The repository sets
+`[rules] auto_freeze = true` and `freeze_after_hours = 6`. Candidate incidents
+and revert-first recovery run alongside it. The operator can still declare a
+manual emergency stop.
+
 The justiciar tickets filed after two hours did not end long stalls by
 themselves. In November 2026 `master` fell more than six hours behind `staging`
 five times in eight days, and three of those stalls lasted 15 to 27 hours,
@@ -7018,16 +7059,16 @@ already failing. So upkeep stops landings by itself once `master` is six hours
 behind:
 
 - When the oldest landing on `staging` that `master` lacks has waited six hours
-  (`FREEZE_SECONDS` in the hub's `upkeep::freeze`), upkeep files a P0 justiciar
-  ticket, the freeze's recovery ticket, and declares a landings-only emergency
-  on it, as the session `ignite-upkeep`. Each declaration files a new recovery
-  ticket under a `master-freeze` signature that includes the time it froze. On
-  2026-12-08 a freeze reopened the recovery ticket of a freeze three days
-  earlier, because automatic filings reopen a ticket with the same signature for
-  a week after it closes, and its worker began by syncing a repair that had
-  already landed. Every daemon enforces it like any other emergency, so
-  `ignite land` refuses with exit code 6. That ticket's worker gets `master`
-  moving and records each mitigation.
+  (`[rules] freeze_after_hours`), upkeep files a P0 justiciar ticket, the
+  freeze's recovery ticket, and declares a landings-only emergency on it, as the
+  session `ignite-upkeep`. Each declaration files a new recovery ticket under a
+  `master-freeze` signature that includes the time it froze. On 2026-12-08 a
+  freeze reopened the recovery ticket of a freeze three days earlier, because
+  automatic filings reopen a ticket with the same signature for a week after it
+  closes, and its worker began by syncing a repair that had already landed.
+  Every daemon enforces it like any other emergency, so `ignite land` refuses
+  with exit code 6. That ticket's worker gets `master` moving and records each
+  mitigation.
 - Every six-hour stall also gets a P1 justiciar postmortem ticket under the
   signature `master-stall-postmortem`, which waits on the freeze's ticket. The
   postmortem of a declared freeze has a signature of its own that names the
@@ -7104,24 +7145,18 @@ so landings no longer keep `master` from moving. On 2026-12-04 `master` stalled
 for more than 16 hours anyway. Each new landing brought a new regression before
 the previous fix was verified, so every tip failed on a different check, and
 nothing stopped the landings. Releases are cut from `master`, so it has to catch
-up. Tune the freeze, such as how long it waits before it starts, rather than
-switching it off. Only the operator decides to switch it off.
+up.
 
-With candidate verification and revert-first recovery on,
-`[rules] auto_freeze = false` lets the candidate incident stand in for the
-freeze, but only while candidates still promote. Once the incident has counted
-three rounds in a row that promoted nothing (the count at which it files its
-repair ticket), the freeze applies at the usual delay. Until 2026-12-13 the
-setting switched the freeze off whatever the candidates did. That day, from 2:51
-AM Pacific, 14 candidate rounds promoted nothing, because each candidate needed
-every macOS `client-interface` result before it could promote. No freeze or
-postmortem was filed until the operator switched candidates off at 1:16 PM. The
-two-hour master-lag ticket had a second gap: it was skipped whenever candidates
-were on, and the incident files only one repair ticket per stuck landing. The
-incident's ticket closed at 6:32 AM once its failing check was fixed, and
-nothing was filed for the next seven hours. The master-lag ticket now defers to
-the candidate incident only while the incident's ticket is open, or for the
-first four hours of a stall before it files one.
+Before the permanent backstop, the candidate policy could waive the freeze. On
+2026-12-13, starting at 2:51 AM Pacific, 14 candidate rounds promoted nothing
+because each needed every macOS `client-interface` result. Upkeep filed no
+freeze or postmortem until the operator switched candidates off at 1:16 PM
+Pacific. The two-hour master-lag ticket was also skipped whenever candidates
+were on. The incident's one repair ticket for the stuck landing closed at 6:32
+AM Pacific when its check was fixed, and no ticket covered the rest of the
+stall. The master-lag ticket now defers to the candidate incident only while the
+incident's ticket is open, or for the first four hours of a stall before it
+files one.
 
 ### Planning
 
