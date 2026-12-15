@@ -57,6 +57,7 @@ import mage.abilities.keyword.MenaceAbility;
 import mage.abilities.keyword.ShadowAbility;
 import mage.abilities.keyword.MountainwalkAbility;
 import mage.abilities.keyword.PlainswalkAbility;
+import mage.abilities.keyword.ProvokeAbility;
 import mage.abilities.keyword.ProwessAbility;
 import mage.abilities.keyword.ReachAbility;
 import mage.abilities.keyword.ShroudAbility;
@@ -446,9 +447,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         }
 
         /**
-         * Prowess triggers each boost their own source for the turn. Their order cannot change
-         * the resulting boosts, so Vellum does not ask for it when these are the only triggers.
-         * Preserve a queued choice that explicitly names one of them.
+         * Vellum can settle trigger order without asking, and XMage still asks when multiple
+         * triggers are waiting. Preserve a queued choice that explicitly names one of them.
          */
         @Override
         public TriggeredAbility chooseTriggeredAbility(List<TriggeredAbility> abilities, Game game) {
@@ -489,8 +489,18 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             boolean alike = one != null && abilities.stream().allMatch(ability ->
                     one.getSourceId().equals(ability.getSourceId())
                     && one.toString().equals(ability.toString()));
+            // Vellum can stack matching provoke triggers from interchangeable attackers
+            // without asking. XMage sees separate source IDs and asks which to stack first.
+            boolean matchingProvoke = one instanceof ProvokeAbility
+                    && one.getSourceObject(game) instanceof Permanent attacker
+                    && abilities.stream().allMatch(ability ->
+                            ability instanceof ProvokeAbility
+                                    && ability.getSourceObject(game) instanceof Permanent source
+                                    && source.getName().equals(attacker.getName())
+                                    && one.toString().equals(ability.toString()));
             if (!abilities.isEmpty()
-                    && (alike || abilities.stream().allMatch(ProwessAbility.class::isInstance))) {
+                    && (alike || matchingProvoke
+                            || abilities.stream().allMatch(ProwessAbility.class::isInstance))) {
                 boolean namesTrigger = !choice.isEmpty() && abilities.stream().anyMatch(ability ->
                         ability.toString().startsWith(choice)
                                 || ability.getSourceObject(game).getName().startsWith(choice));
