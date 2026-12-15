@@ -811,6 +811,10 @@ cast-evoke
 cast-exile-choice
 cast-kicker
 cast-oculus
+casting-aftermath
+casting-buyback
+casting-plot
+casting-splice
 cataclysm/an-artifact-creature-can-fill-either-or-both-cataclysm-choices
 cataclysm/both-players-choose-which-creature-survives-cataclysm
 cataclysm/both-players-choose-which-creature-survives-cataclysm-0

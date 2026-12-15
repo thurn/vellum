@@ -649,6 +649,52 @@
         "step 350ms"
       ],
       "shows": "text \"This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.\""
+    },
+    "Aftermath halves from the graveyard": {
+      "recording": "casting-aftermath",
+      "at": "end",
+      "shows": "The graveyard card's chooser shows the Ribbons face beside the Cut face that Underworld Breach lets the caster escape."
+    },
+    "Choosing cards to splice": {
+      "recording": "casting-splice",
+      "at": "end",
+      "shows": "With Glacial Ray on the stack, the caster sees “Splice” and “Choose cards to splice”. Through the Breach is eligible in hand, and “Done” lets the caster proceed."
+    },
+    "Foretold cards in exile": {
+      "recording": "kayas-onslaught/is-not-castable-from-exile-in-the-turn-it-was-foretold",
+      "at": "end",
+      "seat": "opponent",
+      "layout": "desktop",
+      "shows": "The opponent sees an unnamed card back in the exile pile after Kaya's Onslaught is foretold."
+    },
+    "Paying echo": {
+      "recording": "karmic-guide/stays-when-echo-is-paid-and-asks-only-once-0",
+      "at": "prompt:1",
+      "shows": "Karmic Guide’s upkeep trigger is on the stack. Its controller sees “Pay {3}{W}{W}.” with “Auto Pay” and “Decline”."
+    },
+    "Special actions from the hand": {
+      "recording": "casting-plot",
+      "at": "end",
+      "shows": "Pressing Slickshot Show-Off in hand opens “Choose One”, with the ordinary cast next to the “Plot” option for {1}{R}."
+    },
+    "Suspended cards and time counters": {
+      "recording": "living-end/swaps-the-creatures-of-both-graveyards-and-battlefields-0",
+      "at": "end",
+      "layout": "desktop",
+      "do": [
+        "press pile \"Your exile\""
+      ],
+      "shows": "Living End is face up in the exile viewer with a counter badge reading 3 after it was suspended."
+    },
+    "The owner's madness offer": {
+      "recording": "fiery-temper/discarded-is-cast-for-its-madness-cost-ask-2",
+      "at": "prompt:1",
+      "shows": "Fiery Temper is shown in exile while its owner sees “Cast Fiery Temper for its madness cost?” with “Take Action” and “Decline”."
+    },
+    "Ways to cast with a keyword Arena's recordings do not show": {
+      "recording": "casting-buyback",
+      "at": "end",
+      "shows": "“Choose One” displays the ordinary Capsize cast next to “Cast Capsize with buyback {3}”, whose caption shows “Buyback {3}”."
     }
   }
 }

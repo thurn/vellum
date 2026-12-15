@@ -1,10 +1,11 @@
 //! Boards for conditional alternative costs, Channel, named spell costs and Revolt.
 
 use vellum_card_names::names::{
-    ADELINE_RESPLENDENT_CATHAR, BRAINSTORM, COUNTERSPELL, DISRUPTOR_FLUTE, ELDRAZI_OBLIGATOR,
-    ELITE_SPELLBINDER, FATAL_PUSH, FORCE_OF_NEGATION, FOREST, ISLAND, JACE_VRYNS_PRODIGY,
-    MALCOLM_ALLURING_SCOUNDREL, MOUNTAIN, ONCE_UPON_A_TIME, OTAWARA_SOARING_CITY, PLAINS,
-    SNUFF_OUT, STOCK_UP, STRIP_MINE, SWAMP, WASTESCAPE_BATTLEMAGE,
+    ADELINE_RESPLENDENT_CATHAR, BRAINSTORM, CAPSIZE, COUNTERSPELL, CUT_RIBBONS, DISRUPTOR_FLUTE,
+    ELDRAZI_OBLIGATOR, ELITE_SPELLBINDER, FATAL_PUSH, FORCE_OF_NEGATION, FOREST, GLACIAL_RAY,
+    ISLAND, JACE_VRYNS_PRODIGY, MALCOLM_ALLURING_SCOUNDREL, MOUNTAIN, ONCE_UPON_A_TIME,
+    OTAWARA_SOARING_CITY, PLAINS, SLICKSHOT_SHOW_OFF, SNUFF_OUT, STOCK_UP, STRIP_MINE, SWAMP,
+    THROUGH_THE_BREACH, UNDERWORLD_BREACH, WASTESCAPE_BATTLEMAGE,
 };
 use vellum_engine::{DecisionKind, Seat, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
@@ -93,6 +94,34 @@ pub(super) const COSTS: &[Scenario] = &[
         )
         .library(P0, LANDS)
         .library(P1, LANDS),
+    Scenario::new("casting-aftermath")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .graveyard(P0, &[CUT_RIBBONS, ISLAND, ISLAND, ISLAND])
+        .battlefield(P0, &[MOUNTAIN, SWAMP, SWAMP, SWAMP, UNDERWORLD_BREACH])
+        .battlefield(P1, &[ELITE_SPELLBINDER])
+        .library(P0, LANDS)
+        .library(P1, LANDS),
+    Scenario::new("casting-buyback")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[CAPSIZE])
+        .battlefield(P0, &[ISLAND; 6])
+        .battlefield(P1, &[ELITE_SPELLBINDER])
+        .library(P0, LANDS)
+        .library(P1, LANDS),
+    Scenario::new("casting-plot")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[SLICKSHOT_SHOW_OFF])
+        .battlefield(P0, &[MOUNTAIN; 2])
+        .library(P0, LANDS)
+        .library(P1, LANDS),
+    Scenario::new("casting-splice")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[GLACIAL_RAY, THROUGH_THE_BREACH])
+        .battlefield(P0, &[MOUNTAIN; 8])
+        .battlefield(P1, &[ELITE_SPELLBINDER])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[Action::cast(P0, GLACIAL_RAY)]),
     Scenario::new("choice-may-pay")
         .at(3, P0, TurnStep::PrecombatMain)
         .hand(P0, &[ELDRAZI_OBLIGATOR])

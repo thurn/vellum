@@ -13,6 +13,9 @@
     "ways-channel-reduced": "card \"Otawara, Soaring City\"",
     "ways-force-of-negation": "card \"Force of Negation\"",
     "ways-force-of-will": "card \"Force of Will\"",
+    "casting-aftermath": "card \"Cut\"",
+    "casting-buyback": "card \"Capsize\"",
+    "casting-plot": "card \"Slickshot Show-Off\"",
     "ways-dual-kicker": "card \"Wastescape Battlemage\""
   },
   "fixtures": [
@@ -1549,6 +1552,33 @@
       "until": "first priority decision for seat 0",
       "where": ["ways to play Wastescape Battlemage"],
       "clicks": ["Wastescape Battlemage"]
+    },
+    {
+      "name": "casting-aftermath",
+      "board": "casting-aftermath",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Cut"],
+      "clicks": ["Cut"]
+    },
+    {
+      "name": "casting-buyback",
+      "board": "casting-buyback",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Capsize"],
+      "clicks": ["Capsize"]
+    },
+    {
+      "name": "casting-plot",
+      "board": "casting-plot",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Slickshot Show-Off"],
+      "clicks": ["Slickshot Show-Off"]
+    },
+    {
+      "name": "casting-splice",
+      "board": "casting-splice",
+      "until": "first chooseUpTo decision for seat 0",
+      "where": ["casting Glacial Ray", "prompt splice"]
     },
     {
       "name": "choice-may-pay",
