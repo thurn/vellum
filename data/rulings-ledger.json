@@ -3758,6 +3758,30 @@
       ]
     }
   ],
+  "Doran, the Siege Tower": [
+    {
+      "published_at": "2007-10-01",
+      "hash": "83d490eff36f",
+      "scenario": [
+        "Doran's power stays 0 for effects that check power"
+      ]
+    },
+    {
+      "published_at": "2007-10-01",
+      "hash": "0a12f2d2a31f",
+      "scenario": [
+        "A 2/3 blocker assigns 3 combat damage under Doran"
+      ]
+    },
+    {
+      "published_at": "2007-10-01",
+      "hash": "d1386db5a896",
+      "scenario": [
+        "Doran attacks and assigns 5 combat damage",
+        "A 2/3 blocker assigns 3 combat damage under Doran"
+      ]
+    }
+  ],
   "Doubling Season": [
     {
       "published_at": "2024-11-08",
@@ -13971,6 +13995,29 @@
       "published_at": "2015-06-22",
       "hash": "ad813e2c3cdb",
       "untestable": "No implemented card redirects damage dealt to another player to its controller, so no scenario can make that damage."
+    }
+  ],
+  "Torbran, Thane of Red Fell": [
+    {
+      "published_at": "2019-10-04",
+      "hash": "0b94eecb07b0",
+      "scenario": [
+        "Torbran adds 2 to each target of divided damage from Fire"
+      ]
+    },
+    {
+      "published_at": "2019-10-04",
+      "hash": "85dd6e5e05b7",
+      "covered": "Replaced::Damage"
+    },
+    {
+      "published_at": "2019-10-04",
+      "hash": "f542ce6fbc65",
+      "scenario": [
+        "With Furnace of Rath, opponent applying Torbran first deals 10",
+        "With Furnace of Rath, opponent applying Furnace first deals 8",
+        "If all damage is prevented first, Torbran adds nothing"
+      ]
     }
   ],
   "Treetop Rangers": [
