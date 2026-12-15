@@ -203,7 +203,9 @@ def install_version(
     """Creates `update/versions/<sha>/` with its library, assets, and signed manifest."""
     version_dir = data_dir / "update" / "versions" / sha
     version_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(library, version_dir / target.library_filename)
+    # Cases use the same immutable library. A fresh copy makes macOS assess its code
+    # signature again at load, which can stall a host launch under concurrent builds.
+    link_or_copy(library, version_dir / target.library_filename)
     if with_assets:
         link_or_copy(CARD_STORE, version_dir / "card-store.tsv")
         shutil.copytree(
