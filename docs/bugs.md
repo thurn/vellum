@@ -6,12 +6,12 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
-- **Amplify reported the entering card's zone as the source of cards to reveal.**
-  The entry replacement put the entering card in `Decision::about`, which the
-  session uses to find the zone a pick shows. The amplify pick now supplies that
-  zone through its hand card candidates. The prompt contract test runs Aven
-  Warhawk's reveal scenarios and checks that a pick's candidates belong to its
-  object set when it supplies one.
+- **Amplify reported the entering card's zone as the source of cards to
+  reveal.** The entry replacement put the entering card in `Decision::about`,
+  which the session uses to find the zone a pick shows. The amplify pick now
+  supplies that zone through its hand card candidates. The prompt contract test
+  runs Aven Warhawk's reveal scenarios and checks that a pick's candidates
+  belong to its object set when it supplies one.
 
 - **A player could not win by an effect if an opponent could not lose.** The
   engine applied the restrictions on losing to the opponents of a winner. It now
