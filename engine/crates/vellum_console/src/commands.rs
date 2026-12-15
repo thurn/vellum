@@ -578,7 +578,7 @@ pub const ALL_SPECS: &[CommandSpec] = &[
     },
     CommandSpec {
         name: "restart",
-        summary: "Relaunch the process into recovery mode",
+        summary: "Relaunch the desktop app in recovery mode in a new process",
         args: &[],
         flags: &[],
         scope: Scope::Process,
@@ -586,7 +586,7 @@ pub const ALL_SPECS: &[CommandSpec] = &[
     },
     CommandSpec {
         name: "reload",
-        summary: "Reload the library into recovery mode",
+        summary: "Reload the desktop library in recovery mode in the same process",
         args: &[],
         flags: &[],
         scope: Scope::Process,
@@ -728,13 +728,19 @@ pub const ALL_SPECS: &[CommandSpec] = &[
     },
 ];
 
+/// Hosts without a desktop library cannot reload it or relaunch its process.
+#[must_use]
+pub fn unsupported_host(cmd: &crate::ParsedCommand) -> crate::Reply {
+    crate::Reply::err(format!("{} is unavailable on this host", cmd.name))
+}
+
 /// Registers every command in [`ALL_SPECS`] on `registry`.
 pub fn register_all<C>(registry: &mut Registry<C>) {
     for &spec in ALL_SPECS {
-        let runner = if spec.name == "help" {
-            help_runner
-        } else {
-            stub_runner
+        let runner: crate::Runner<C> = match spec.name {
+            "help" => help_runner,
+            "restart" | "reload" => |_, cmd, _| unsupported_host(cmd),
+            _ => stub_runner,
         };
         registry.register(spec, runner);
     }

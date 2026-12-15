@@ -519,6 +519,11 @@ impl Feed for AppFeed {
         if self.exit.quit {
             return None;
         }
+        // The library host drains requests instead of polling Frames::at_end.
+        if self.finish == Finish::AtSuspend && self.ended() {
+            self.exit.quit = true;
+            return Some(Request::Quit);
+        }
         if let Some(request) = self
             .console
             .as_ref()

@@ -947,8 +947,12 @@ and offline replay tool. Every build has the player tier. The `tools` tier adds
   `cache clear` reset preferences and clear caches, respectively. On desktop,
   `version use previous|seed` selects a build for the next launch and
   `save export` copies the current save to a path. `report` saves a bug report
-  with the console transcript. `restart` and `reload` are registered
-  placeholders.
+  with the console transcript. On desktop, `reload` reloads the library in the
+  same process. Use `restart` to launch a new process after the old one exits,
+  for example when `abandon` reports a game thread that could not stop. Both
+  commands open the recovery console on Start and leave the saved game
+  suspended. Hosts that cannot perform the requested action report that the
+  command is unavailable.
 - **Client.** `ui reset` clears input and rebuilds the table. `tree`, `png` and
   `do` inspect the interface, capture a frame or run a drive-script action.
 
@@ -957,6 +961,10 @@ user. On Unix it is `$TMPDIR/vellum-console-<pid>.sock` with mode `0600`, with
 `/tmp` as the fallback directory. Windows uses the local named pipe
 `\\.\pipe\vellum-console-<pid>.sock`. The interactive terminal shares the app's
 line editor and profile history. Phones expose the on-screen console only.
+
+Run `just smoke --console-recovery` to check both commands through the desktop
+socket with an unfinished game and no window. The check compares process IDs and
+verifies the recovery banner and game status after each command.
 
 `vl console --save <file> <command>` opens a replay with no running app. It
 supports `status`, `help`, `object`, `why`, decisions, rewinds and state edits.

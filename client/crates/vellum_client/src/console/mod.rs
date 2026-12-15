@@ -21,7 +21,6 @@ use handle::clamp_char_boundary;
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -76,7 +75,7 @@ pub struct ConsoleContext {
     client_queue: Arc<Mutex<VecDeque<ClientCommand>>>,
     platform_queue: Arc<Mutex<VecDeque<app_client::command::Request>>>,
     transcript: Arc<Mutex<VecDeque<String>>>,
-    frame_attached: Arc<AtomicBool>,
+    frame_host: Arc<Mutex<Option<u32>>>,
     game_timeout: Duration,
     client_timeout: Duration,
     abandon_timeout: Duration,
@@ -129,10 +128,12 @@ impl ConsoleContext {
         self.inbox.send(input);
     }
 
-    /// Returns whether a frame thread is attached to handle `Client` commands.
-    #[must_use]
-    pub(super) fn frame_attached(&self) -> bool {
-        self.frame_attached.load(Ordering::Relaxed)
+    /// The attached frame thread's desktop interface version, or zero for other hosts.
+    fn frame_host(&self) -> Option<u32> {
+        *self
+            .frame_host
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Queues a platform request to be polled by the host on the next frame.
@@ -367,7 +368,7 @@ impl ConsoleContext {
     }
 
     fn dispatch_client(&self, command: ParsedCommand) -> Reply {
-        if !self.frame_attached.load(Ordering::Relaxed) {
+        if self.frame_host().is_none() {
             return Reply::err("no client frame thread is attached");
         }
         let (reply_tx, reply_rx) = channel();
@@ -415,7 +416,7 @@ pub struct ConsoleService {
     client_queue: Arc<Mutex<VecDeque<ClientCommand>>>,
     platform_queue: Arc<Mutex<VecDeque<app_client::command::Request>>>,
     transcript: Arc<Mutex<VecDeque<String>>>,
-    frame_attached: Arc<AtomicBool>,
+    frame_host: Arc<Mutex<Option<u32>>>,
 }
 
 impl ConsoleService {
@@ -504,7 +505,7 @@ impl ConsoleService {
         let client_queue = Arc::new(Mutex::new(VecDeque::new()));
         let platform_queue = Arc::new(Mutex::new(VecDeque::new()));
         let transcript = Arc::new(Mutex::new(VecDeque::new()));
-        let frame_attached = Arc::new(AtomicBool::new(false));
+        let frame_host = Arc::new(Mutex::new(None));
         let (sender, receiver) = channel::<ServiceWork>();
         let mut ctx = ConsoleContext {
             sessions: sessions.clone(),
@@ -517,7 +518,7 @@ impl ConsoleService {
             client_queue: Arc::clone(&client_queue),
             platform_queue: Arc::clone(&platform_queue),
             transcript: Arc::clone(&transcript),
-            frame_attached: Arc::clone(&frame_attached),
+            frame_host: Arc::clone(&frame_host),
             game_timeout,
             client_timeout,
             abandon_timeout,
@@ -563,7 +564,7 @@ impl ConsoleService {
             client_queue,
             platform_queue,
             transcript,
-            frame_attached,
+            frame_host,
         }
     }
 
@@ -685,7 +686,15 @@ impl ConsoleService {
 
     /// Marks the frame thread as attached so `Client` commands are queued to it.
     pub fn attach_frame_thread(&self) {
-        self.frame_attached.store(true, Ordering::Relaxed);
+        self.attach_host(0);
+    }
+
+    /// Zero identifies a frame thread without desktop library services.
+    pub(crate) fn attach_host(&self, host_interface: u32) {
+        *self
+            .frame_host
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(host_interface);
     }
 
     /// Pops the next queued `Client` command for the frame thread to handle, if any.
@@ -720,7 +729,10 @@ impl ConsoleService {
 
 impl Drop for ConsoleService {
     fn drop(&mut self) {
-        self.frame_attached.store(false, Ordering::Relaxed);
+        *self
+            .frame_host
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = None;
         if let Some(sender) = self.sender.take() {
             let _ = sender.send(ServiceWork::Shutdown);
         }

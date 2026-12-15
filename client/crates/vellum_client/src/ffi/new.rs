@@ -197,7 +197,15 @@ impl VellumClient {
             }
             None => NativeSurface::new(client, display_hz, wake, |inbox| {
                 let place = live_place(
-                    dirs, installed, data_dir, log_dir, tier, swap, channel, &inbox,
+                    dirs,
+                    installed,
+                    data_dir,
+                    log_dir,
+                    tier,
+                    swap,
+                    channel,
+                    host_interface,
+                    &inbox,
                 );
                 let monitor = monitor_version
                     .as_ref()
@@ -254,6 +262,7 @@ fn live_place(
     tier: crate::tier::Pending,
     swap: Option<crate::app::swap::SwapWatch>,
     channel: Option<String>,
+    host_interface: u32,
     inbox: &vellum_host::Inbox,
 ) -> Place {
     match (dirs, installed) {
@@ -266,6 +275,7 @@ fn live_place(
                 tier,
                 swap,
                 channel,
+                host_interface,
             }))
         }
         (_, installed) => Place::Mobile {

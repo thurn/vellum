@@ -67,6 +67,26 @@ fn wait_for_decision(rx: &std::sync::mpsc::Receiver<GameUpdate>) -> GameUpdate {
 }
 
 #[test]
+fn recovery_commands_require_a_library_host() {
+    let (root, dirs) = temp_dirs("unsupported");
+    let service = ConsoleService::new(
+        SharedSessions::default(),
+        dummy_inbox(),
+        Some(dirs.data.join("replays")),
+    );
+    service.attach_frame_thread();
+    for command in ["reload", "restart"] {
+        let reply = service.run(command);
+        assert!(!reply.ok);
+        assert!(reply.to_plain_text().contains("unavailable"));
+        assert!(service.poll_platform_request().is_none());
+        assert!(!vellum_update::RecoveryMarker::exists(&dirs.data));
+    }
+    service.close();
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
 fn sync_session_console_commands() {
     let (root, dirs) = temp_dirs("sync");
     let replays_dir = dirs.data.join("replays");

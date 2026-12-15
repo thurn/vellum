@@ -129,7 +129,8 @@ pub enum Request {
     },
     /// A desktop host loads the library built from this commit, or this one again (`Reload`).
     SwapLibrary(String),
-    Reload,
+    /// A reason starts the replacement in recovery mode without the current screen.
+    Reload(Option<&'static str>),
     /// Show the mouse pointer in this shape from now on. Sent when the shape changes, and only
     /// by a desktop client: a phone has no pointer.
     SetCursor(Cursor),

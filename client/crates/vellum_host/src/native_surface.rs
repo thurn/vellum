@@ -515,7 +515,7 @@ impl NativeSurface {
             return None;
         };
         if running.screen.take_reload() {
-            return Some(Request::Reload);
+            return Some(Request::Reload(None));
         }
         let previous = running.frames.client().tier();
         let scale = running.frames.render_scale(self.fullscreen);

@@ -234,7 +234,7 @@ fn a_lost_device_is_told_to_the_feed_once_and_pictures_fail() {
 fn drain_reloads(host: &mut NativeSurface) -> usize {
     use app_client::command::Request;
     std::iter::from_fn(|| host.next_request())
-        .filter(|request| matches!(request, Request::Reload))
+        .filter(|request| matches!(request, Request::Reload(None)))
         .count()
 }
 

@@ -99,11 +99,13 @@ impl VellumClient {
     /// The next request the platform carries out, skipping those the app keeps.
     pub(super) fn next_request(&mut self) -> Option<VellumRequest> {
         while let Some(request) = self.surface_host.next_request() {
-            if matches!(request, app_client::command::Request::Reload) {
+            if let app_client::command::Request::Reload(reason) = request {
                 if !self.computer {
                     continue;
                 }
-                report("the graphics device was lost; requesting a reload");
+                if reason.is_none() {
+                    report("the graphics device was lost; requesting a reload");
+                }
             }
             if !host_carries_out(self.host_interface, &request) {
                 continue;
@@ -572,17 +574,11 @@ pub unsafe extern "C" fn vellum_client_next_request(
         && client.failed
     {
         if !out.is_null() && std::mem::take(&mut client.pending_recovery_reload) {
-            client.request_text = std::ffi::CString::new(vellum_update::RELOAD_REASON_RECOVERY)
-                .expect("recovery reload reason contains no NUL");
-            let request = VellumRequest {
-                kind: super::VELLUM_REQUEST_RELOAD,
-                haptic: 0,
-                x: 0.0,
-                y: 0.0,
-                width: 0.0,
-                height: 0.0,
-                text: client.request_text.as_ptr(),
-            };
+            let request = request_to_c(
+                &app_client::command::Request::Reload(Some(vellum_update::RELOAD_REASON_RECOVERY)),
+                &mut client.request_text,
+            )
+            .expect("reload is a platform request");
             // SAFETY: the host passes a writable request, as documented.
             unsafe { out.write(request) };
             return true;

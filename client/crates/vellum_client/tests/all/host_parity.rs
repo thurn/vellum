@@ -25,7 +25,7 @@ fn request(request: &Request) -> HandledBy {
         Request::OpenUrl(_) => Interface("VELLUM_REQUEST_OPEN_URL"),
         Request::Quit => Interface("VELLUM_REQUEST_QUIT"),
         Request::SwapLibrary(_) => Interface("VELLUM_REQUEST_SWAP"),
-        Request::Reload => Interface("VELLUM_REQUEST_RELOAD"),
+        Request::Reload(_) => Interface("VELLUM_REQUEST_RELOAD"),
         Request::SetCursor(_) => Interface("VELLUM_REQUEST_SET_CURSOR"),
         Request::Attention => Interface("VELLUM_REQUEST_ATTENTION"),
         Request::ExportBugs | Request::FreezeFrame | Request::SaveBug { .. } => {
@@ -120,7 +120,7 @@ fn device_input(device: &Device) -> HandledBy {
 fn requests_and_inputs_have_a_host_route() {
     let header = include_str!("../../include/vellum_client.h");
     assert_eq!(
-        request(&Request::Reload),
+        request(&Request::Reload(None)),
         Interface("VELLUM_REQUEST_RELOAD")
     );
     for device in [

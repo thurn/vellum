@@ -37,7 +37,7 @@ pub(crate) fn frame_hang(data: &Path, call: &str, relaunch: bool) {
 }
 
 #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
-fn ask_monitor_to_relaunch() -> std::io::Result<()> {
+pub(crate) fn ask_monitor_to_relaunch() -> std::io::Result<()> {
     let mut monitor = std::process::Command::new(std::env::current_exe()?);
     monitor
         .arg(vellum_telemetry::minidump::MONITOR_FLAG)

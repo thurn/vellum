@@ -1,5 +1,4 @@
-//! Wired console command runners for `status`, `threads`, `version`, `log`, `abandon`,
-//! `saves`, and `resume`.
+//! Session and process commands run on the console service thread.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -21,6 +20,8 @@ pub(super) fn register(registry: &mut Registry<ConsoleContext>) {
     registry.set_runner("version", version);
     registry.set_runner("log", log);
     registry.set_runner("abandon", abandon);
+    registry.set_runner("reload", recover);
+    registry.set_runner("restart", recover);
     registry.set_runner("saves", saves);
     registry.set_runner("resume", resume);
     registry.set_runner("exit-recovery", exit_recovery);
@@ -300,6 +301,42 @@ fn abandon(
     }
 }
 
+fn recover(
+    _registry: &Registry<ConsoleContext>,
+    cmd: &ParsedCommand,
+    ctx: &mut ConsoleContext,
+) -> Reply {
+    use app_client::command::Request;
+    use vellum_update::{RecoveryMarker, RecoveryReason};
+
+    let interface = ctx.frame_host().unwrap_or(0);
+    // Hosts before 2.9 cannot pass a recovery reason. Some 2.10 hosts predate the
+    // relaunch monitor, so only ask the process to quit when the host advertises it.
+    let request = match cmd.name {
+        "reload" if interface >= 0x0002_0009 => {
+            Request::Reload(Some(RecoveryReason::Asked.as_str()))
+        }
+        #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+        "restart" if interface >= 0x0002_000b => Request::Quit,
+        _ => return vellum_console::commands::unsupported_host(cmd),
+    };
+    let Some(dir) = ctx.data_dir() else {
+        return vellum_console::commands::unsupported_host(cmd);
+    };
+    let marker = RecoveryMarker::new(RecoveryReason::Asked, cmd.name, env!("VELLUM_COMMIT"));
+    if let Err(error) = marker.write(dir) {
+        return Reply::err(format!("{}: {error}", cmd.name));
+    }
+    #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+    if request == Request::Quit
+        && let Err(error) = crate::recovery::ask_monitor_to_relaunch()
+    {
+        return Reply::err(format!("restart: {error}"));
+    }
+    ctx.send_platform_request(request);
+    Reply::ok(Vec::new())
+}
+
 fn saves(
     _registry: &Registry<ConsoleContext>,
     _cmd: &ParsedCommand,
@@ -412,7 +449,7 @@ fn safe_mode(
         Some(ParsedArg::Keyword(kw)) if kw == "off" => false,
         _ => return Reply::err("usage: safe-mode on|off"),
     };
-    if ctx.frame_attached() {
+    if ctx.frame_host().is_some() {
         ctx.send_input(app_client::Input::SafeMode(enabled));
     } else if let Some(dir) = ctx.data_dir()
         && let Err(err) = crate::settings::update_in_dir(dir, |s| s.safe_mode = enabled)
@@ -448,7 +485,7 @@ fn settings_reset(
     _cmd: &ParsedCommand,
     ctx: &mut ConsoleContext,
 ) -> Reply {
-    if ctx.frame_attached() {
+    if ctx.frame_host().is_some() {
         ctx.send_input(app_client::Input::ResetSettings);
     } else if let Some(dir) = ctx.data_dir()
         && let Err(err) = crate::settings::update_in_dir(dir, |s| {
@@ -498,7 +535,7 @@ fn report(
     cmd: &ParsedCommand,
     ctx: &mut ConsoleContext,
 ) -> Reply {
-    if ctx.frame_attached() {
+    if ctx.frame_host().is_some() {
         return ctx.dispatch_client(cmd.clone());
     }
     let description = match cmd.args.first() {

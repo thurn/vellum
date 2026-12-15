@@ -40,7 +40,8 @@
 #endif
 
 #define VELLUM_INTERFACE_MAJOR 2
-#define VELLUM_INTERFACE_MINOR 10
+/* Since 2.11 the desktop host supports --crash-monitor relaunch <pid>. */
+#define VELLUM_INTERFACE_MINOR 11
 
 enum {
     VELLUM_STATUS_OK = 0,
@@ -363,7 +364,7 @@ enum {
  * the edited field's, in points, and one field is edited at a time. `text` is the
  * field's contents, the path to share, the URL, the text to put on the clipboard
  * (COPY), the commit to swap to (SWAP), or the reload reason (RELOAD: NULL for a
- * normal reload, or "recovery" to reload into recovery mode), else NULL: UTF-8
+ * normal reload, "recovery" after a failure or "asked" for console recovery), else NULL: UTF-8
  * the app owns, valid until the next call of vellum_client_next_request or
  * vellum_client_frame. QUIT ends the app. PASTE asks for the clipboard's text, which
  * the host gives with vellum_client_paste. SWAP stops this version of the library and

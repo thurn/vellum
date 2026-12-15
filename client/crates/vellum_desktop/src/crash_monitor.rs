@@ -126,6 +126,9 @@ fn forward_offscreen(
         return Err("a test relaunch needs --offscreen".into());
     }
     command.arg("--offscreen");
+    if let Some(ms) = options.for_ms {
+        command.arg("--for").arg(ms.to_string());
+    }
     for (flag, value) in [
         ("--library", options.library),
         ("--data-dir", options.data_dir),
@@ -181,6 +184,8 @@ mod tests {
         let args = [
             "--offscreen",
             "--hang-frame",
+            "--for",
+            "45000",
             "--data-dir",
             "test data",
             "--library",
@@ -191,6 +196,8 @@ mod tests {
             command.get_args().collect::<Vec<_>>(),
             [
                 "--offscreen",
+                "--for",
+                "45000",
                 "--library",
                 "client",
                 "--data-dir",

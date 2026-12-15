@@ -374,9 +374,9 @@ fn offscreen_plan(
         swap_to: options.swap_to.clone(),
         after_frames: options.after_frames.unwrap_or(60),
         #[cfg(feature = "test-hooks")]
-        first_handoff: options.start_handoff,
+        first_handoff: options.start_handoff.clone(),
         #[cfg(feature = "test-hooks")]
-        swap_chain: options.swap_chain,
+        swap_chain: options.swap_chain.clone(),
         #[cfg(feature = "test-hooks")]
         measure_memory: options.measure_memory,
         #[cfg(feature = "test-hooks")]

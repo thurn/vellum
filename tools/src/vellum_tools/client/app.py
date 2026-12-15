@@ -376,6 +376,11 @@ def smoke_arguments(parser: argparse.ArgumentParser) -> None:
     )
     recovery = parser.add_mutually_exclusive_group()
     recovery.add_argument(
+        "--console-recovery",
+        action="store_true",
+        help="verify reload and restart through the desktop console socket",
+    )
+    recovery.add_argument(
         "--frame-hang",
         action="store_true",
         help="hang a desktop frame and verify the crash monitor relaunches in recovery",
@@ -388,10 +393,14 @@ def smoke_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def run_smoke(args: argparse.Namespace) -> int:
-    if args.recovery_reload or args.frame_hang:
+    if args.recovery_reload or args.frame_hang or args.console_recovery:
         from .recovery_smoke import smoke_recovery_reload
 
-        return smoke_recovery_reload(no_build=args.no_build, frame_hang=args.frame_hang)
+        return smoke_recovery_reload(
+            no_build=args.no_build,
+            frame_hang=args.frame_hang,
+            console=args.console_recovery,
+        )
     return smoke(no_build=args.no_build, target=args.target)
 
 

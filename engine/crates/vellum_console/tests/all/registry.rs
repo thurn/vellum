@@ -108,6 +108,18 @@ fn stub_runners_answer_not_implemented() {
 }
 
 #[test]
+fn recovery_commands_explain_when_the_host_is_unavailable() {
+    let registry = Registry::<()>::with_defaults(false);
+    for name in ["restart", "reload"] {
+        let reply = registry.run_line(name, None, &mut ());
+        assert!(!reply.ok);
+        assert!(reply.to_plain_text().contains("unavailable"));
+        let help = registry.run_line(&format!("help {name}"), None, &mut ());
+        assert!(help.to_plain_text().contains("desktop"));
+    }
+}
+
+#[test]
 fn help_is_generated_from_specs() {
     let reg = Registry::<()>::with_defaults(true);
 

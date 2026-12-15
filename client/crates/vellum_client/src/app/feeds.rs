@@ -77,6 +77,7 @@ impl Place {
         crate::tier::Pending,
         Option<swap::SwapWatch>,
         Option<String>,
+        u32,
     ) {
         match self {
             Place::Mobile {
@@ -90,6 +91,7 @@ impl Place {
                 Rc::default(),
                 None,
                 channel,
+                0,
             ),
             Place::Computer(computer) => {
                 let Computer {
@@ -99,8 +101,17 @@ impl Place {
                     tier,
                     swap,
                     channel,
+                    host_interface,
                 } = *computer;
-                (dirs, log_dir, Some(installed), tier, swap, channel)
+                (
+                    dirs,
+                    log_dir,
+                    Some(installed),
+                    tier,
+                    swap,
+                    channel,
+                    host_interface,
+                )
             }
         }
     }
@@ -121,6 +132,8 @@ pub(crate) struct Computer {
     pub(crate) swap: Option<swap::SwapWatch>,
     /// The update channel the host follows, or `None` when not installed by the updater.
     pub(crate) channel: Option<String>,
+    /// The desktop host's interface version determines which recovery commands it can run.
+    pub(crate) host_interface: u32,
 }
 
 /// The feed of an app that plays a live game: the session thread keeps its replays and its
@@ -139,9 +152,8 @@ pub(crate) fn surface_live_feed(
     // Only the desktop app writes the quit marker, and not for an agent's stand-in game: a
     // phone cannot tell the player closing its app from the system stopping it.
     let computer = matches!(place, Place::Computer(_));
-    let quits = computer && stand_in.is_none();
-    let (dirs, log_dir, installed, tier, swap, channel) = place.into_parts();
-    let quit_marker = quits.then(|| dirs.quit_marker());
+    let (dirs, log_dir, installed, tier, swap, channel, host_interface) = place.into_parts();
+    let quit_marker = (computer && stand_in.is_none()).then(|| dirs.quit_marker());
     journal::open_player_dirs(&dirs);
     journal::report_write_failures(inbox.clone());
     let telemetry = telemetry::Hooks::for_surface(
@@ -217,6 +229,7 @@ pub(crate) fn surface_live_feed(
         commands.sessions(),
         console_inbox,
         replays_dir,
+        host_interface,
         recovery_reason,
     );
     let parts = Parts {
@@ -261,13 +274,14 @@ fn start_live_console(
     sessions: crate::session::SharedSessions,
     inbox: Inbox,
     replays_dir: PathBuf,
+    host_interface: u32,
     recovery_reason: Option<String>,
 ) -> LiveConsole {
     #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
     let socket_inbox = inbox.clone();
     let service = ConsoleService::new(sessions, inbox, Some(replays_dir));
     service.set_recovery_reason(recovery_reason);
-    service.attach_frame_thread();
+    service.attach_host(host_interface);
     #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
     let socket = super::run::start_console_socket(&service, socket_inbox);
     LiveConsole {

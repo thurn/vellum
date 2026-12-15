@@ -24,7 +24,7 @@ use kit_ui::input::{
 pub const VELLUM_INTERFACE_MAJOR: u32 = 2;
 /// The interface's minor version: raised for each new function. A host looks up every function
 /// added after minor 0 by name, so it works with a library of a higher minor.
-pub const VELLUM_INTERFACE_MINOR: u32 = 10;
+pub const VELLUM_INTERFACE_MINOR: u32 = 11;
 
 /// Returned by a function that did what it was asked.
 pub const VELLUM_STATUS_OK: u32 = 0;
@@ -551,9 +551,7 @@ pub fn request_to_c(request: &Request, text: &mut CString) -> Option<VellumReque
             out.kind = VELLUM_REQUEST_OPEN_URL;
             out.text = set_text(url);
         }
-        // A phone's text is edited in its native field, which copies and pastes for itself, and
-        // a phone's app is never quit or swapped, so a phone host never sees these five. A
-        // desktop host that loads the library carries each out.
+        // Only the desktop host handles clipboard requests, quitting and library swaps.
         Request::Quit => out.kind = VELLUM_REQUEST_QUIT,
         Request::Copy(copied) => {
             out.kind = VELLUM_REQUEST_COPY;
@@ -564,7 +562,10 @@ pub fn request_to_c(request: &Request, text: &mut CString) -> Option<VellumReque
             out.kind = VELLUM_REQUEST_SWAP;
             out.text = set_text(commit);
         }
-        Request::Reload => out.kind = VELLUM_REQUEST_RELOAD,
+        Request::Reload(reason) => {
+            out.kind = VELLUM_REQUEST_RELOAD;
+            out.text = reason.map_or(std::ptr::null(), set_text);
+        }
         Request::SetCursor(cursor) => {
             out.kind = VELLUM_REQUEST_SET_CURSOR;
             out.haptic = match cursor {
@@ -663,20 +664,18 @@ mod tests {
         assert_eq!(url.kind, VELLUM_REQUEST_OPEN_URL);
         assert_eq!(text.as_deref(), Some("https://example.com/ab"));
 
+        let recovery = Request::Reload(Some("asked"));
         for (request, kind, expected) in [
             (Request::Quit, VELLUM_REQUEST_QUIT, None),
-            (
-                Request::Copy("copied".to_owned()),
-                VELLUM_REQUEST_COPY,
-                Some("copied"),
-            ),
+            (Request::Copy("a".into()), VELLUM_REQUEST_COPY, Some("a")),
             (Request::Paste, VELLUM_REQUEST_PASTE, None),
             (
                 Request::SwapLibrary("abc123".to_owned()),
                 VELLUM_REQUEST_SWAP,
                 Some("abc123"),
             ),
-            (Request::Reload, VELLUM_REQUEST_RELOAD, None),
+            (Request::Reload(None), VELLUM_REQUEST_RELOAD, None),
+            (recovery, VELLUM_REQUEST_RELOAD, Some("asked")),
         ] {
             let (out, text) = convert(&request).expect("crosses");
             assert_eq!((out.kind, text.as_deref()), (kind, expected), "{request:?}");
