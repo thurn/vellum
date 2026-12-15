@@ -45,7 +45,7 @@ impl TipVerifier {
         full: bool,
     ) -> ignite_core::traits::Result<Cow<'a, [TipCheck]>> {
         self.exceptions = Exceptions::default();
-        if !ctx.config.family_shares() || !full {
+        if ctx.config.effective_train().is_some() || !ctx.config.family_shares() || !full {
             return Ok(Cow::Borrowed(checks));
         }
         let mandatory = |c: &TipCheck| {

@@ -140,3 +140,71 @@ fn an_author_selection_uses_no_gate_share_and_no_automatic_stage() {
         assert_eq!(m.families.contains_key("unit"), stage == RunStage::Agent);
     }
 }
+
+#[test]
+fn train_policy_uses_full_deterministic_listings_and_keeps_scheduled_families_separate() {
+    use crate::{config::Os, tipround::native::schedules};
+
+    let mut cfg = config();
+    cfg.gate.zero_extra_builds = true;
+    cfg.candidate.enabled = true;
+    cfg.gate.family_shares = true;
+    cfg.candidate.canonical_hosts = [(Os::Macos, "mac".into()), (Os::Linux, "linux".into())].into();
+    let raw = load(&[
+        family("unit", "gate", "1"),
+        family("scenarios", "gate", "1"),
+        family("replay", "candidate", "1").replace(
+            "platforms=\"any\"",
+            "platforms=[\"macos\",\"linux\",\"windows\"]\ndefer_platforms=[\"linux\",\"windows\"]",
+        ),
+        family("docs", "tip", "1"),
+        family("matrix", "nightly", "30") + "native_tier=\"scheduled\"\nschedule_hours=24\n",
+        family("sweep", "after-master", "30"),
+        family("stress", "nightly", "30")
+            .replace("kind=\"regression\"", "kind=\"exploration\"") + "next=\"next\"\n",
+        family("local", "author", "1"),
+        family("legacy-sweep", "candidate", "1") + "native_tier=\"scheduled\"\n",
+    ].join("\n"));
+    let mut candidate = raw.clone();
+    candidate.select_stage(&cfg, RunStage::TipBefore);
+    let nightly = |cfg: &Config| {
+        let mut manifest = raw.clone();
+        manifest.select_stage(cfg, RunStage::TipAfter);
+        schedules(cfg, &manifest)
+    };
+    let scheduled = nightly(&cfg);
+    assert!(
+        scheduled
+            .iter()
+            .any(|job| job.family == "matrix" && job.hours == 24)
+    );
+
+    cfg.train.enabled = true;
+    let mut train = raw.clone();
+    train.select_stage(&cfg, RunStage::TipBefore);
+    let required: Vec<_> = train
+        .families
+        .iter()
+        .filter_map(|(name, declaration)| {
+            declaration.family.train_required().then_some(name.as_str())
+        })
+        .collect();
+    assert_eq!(required, ["docs", "replay", "scenarios", "unit"]);
+    for family in required {
+        let ordinary = &candidate.families[family].family;
+        let full = &train.families[family].family;
+        assert_eq!(ordinary.list.as_deref(), Some("list candidate"));
+        assert_eq!(full.list.as_deref(), Some("list author"));
+        assert_eq!(full.run.as_deref(), Some("run author {checks}"));
+    }
+    assert_eq!(
+        train.families["replay"].family.required_platforms(),
+        [Os::Macos, Os::Linux]
+    );
+    assert_eq!(
+        candidate.families["replay"].family.required_platforms(),
+        [Os::Macos]
+    );
+    assert_eq!(nightly(&cfg), scheduled);
+    assert!(!train.families.contains_key("local"));
+}

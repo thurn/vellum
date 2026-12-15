@@ -14,8 +14,8 @@ use super::families::{RunPhase, observe_failed_verdicts};
 use super::round::{master_reached, require_running};
 use super::state::FailedTip;
 use super::{
-    ListingPhase, TipCheck, TipOutcome, TipRun, TipSet, TipVerifier, ancestor, candidate, covered,
-    green, meter, names_of, split,
+    ListingPhase, TipCheck, TipOutcome, TipRun, TipSet, TipVerifier, ancestor, candidate, green,
+    meter, names_of, split,
 };
 use crate::server::Context;
 
@@ -119,34 +119,18 @@ impl TipVerifier {
         self.record_preflight(ctx, &listing);
         require_running()?;
         let (mut regressions, retiring) = super::exceptions::open_regressions(ctx, shared)?;
-        let covered_by = self.work.covered_by();
-        let potentially_covered: HashSet<_> = listing
-            .checks
-            .iter()
-            .filter(|check| covered_by.contains_key(&check.family))
-            .map(|check| check.check.clone())
-            .collect();
-        let authoritative_listings = listing.authoritative_listings;
-        let off: HashSet<CheckName> = listing.off.into_iter().map(|c| c.check).collect();
         let mut exact = regressions.clone();
         exact.extend(self.displaced_catches.iter().cloned());
+        let authoritative_listings = listing.authoritative_listings;
+        let off: HashSet<CheckName> = listing.off.into_iter().map(|c| c.check).collect();
+        let (selected, potentially_covered) =
+            self.covered_checks(ctx, scope, &exact, listing.checks, &listing.defer_platforms);
         let Required {
             checks,
             cached,
             mut unlisted,
             mut deferred,
-        } = scope.required(
-            ctx,
-            covered::drop_covered(
-                listing.checks,
-                shared,
-                &covered_by,
-                &exact,
-                (!scope.catch_up_only()).then_some(&listing.defer_platforms),
-            ),
-            listing.unlisted,
-            &listing.defer_platforms,
-        )?;
+        } = scope.required(ctx, selected, listing.unlisted, &listing.defer_platforms)?;
         let is_build = |check: &TipCheck| ctx.config.repository.green.is_some() && check.is_build();
         let before = verdicts.len();
         let mut plan = self.plan_runs(

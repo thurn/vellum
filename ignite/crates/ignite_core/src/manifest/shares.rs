@@ -147,7 +147,13 @@ impl Manifest {
     pub fn select_stage(&mut self, config: &Config, stage: RunStage) {
         self.apply_gate_policy(config.gate.zero_extra_builds);
         let enabled = config.family_shares();
-        let name = if enabled {
+        let train = config.effective_train().is_some() && stage == RunStage::TipBefore;
+        let hosts = train.then(|| config.candidate_hosts());
+        // Scoped adapters expose their complete inventory for author requests.
+        // A candidate's sampled listing cannot stand for that inventory.
+        let name = if train {
+            "author"
+        } else if enabled {
             match stage {
                 RunStage::Agent => "author",
                 RunStage::Gate => "gate",
@@ -160,14 +166,22 @@ impl Manifest {
         self.families.retain(|_, d| {
             let f = &mut d.family;
             if !enabled && (f.family_shares_only || f.schedule_cloud)
-                || enabled && f.stage == Stage::Author && stage != RunStage::Agent
+                || (enabled || train) && f.stage == Stage::Author && stage != RunStage::Agent
             {
                 return false;
             }
             let scoped = f.list.as_deref().is_some_and(|s| s.contains("{stage}"));
-            f.stage_history =
-                enabled && scoped && matches!(stage, RunStage::Gate | RunStage::TipBefore);
-            if enabled {
+            f.stage_history = enabled
+                && !train
+                && scoped
+                && matches!(stage, RunStage::Gate | RunStage::TipBefore);
+            if let Some(hosts) = &hosts {
+                // An explicitly deferred platform with no canonical host remains
+                // outside the train. A configured host being offline leaves a gap.
+                f.defer_platforms.retain(|os| !hosts.contains_key(os));
+                f.harness_advisories = false;
+            }
+            if enabled || train {
                 if matches!(f.stage, Stage::Nightly | Stage::AfterMaster)
                     && f.kind == Kind::Regression
                     && f.native_tier != NativeTier::Scheduled

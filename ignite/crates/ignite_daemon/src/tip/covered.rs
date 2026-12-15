@@ -15,6 +15,36 @@ use ignite_core::ids::CheckName;
 
 use super::TipCheck;
 
+impl super::TipVerifier {
+    pub(super) fn covered_checks(
+        &self,
+        ctx: &crate::server::Context,
+        scope: &super::coverage::Scope<'_>,
+        exact: &HashSet<CheckName>,
+        checks: Vec<TipCheck>,
+        defer_platforms: &BTreeMap<String, Vec<Os>>,
+    ) -> (Vec<TipCheck>, HashSet<CheckName>) {
+        // Every train obligation needs a result for its exact key.
+        if ctx.config.effective_train().is_some() {
+            return (checks, HashSet::new());
+        }
+        let covered_by = self.work.covered_by();
+        let potentially_covered = checks
+            .iter()
+            .filter(|check| covered_by.contains_key(&check.family))
+            .map(|check| check.check.clone())
+            .collect();
+        let kept = drop_covered(
+            checks,
+            ctx.config.effective_candidate().is_some(),
+            &covered_by,
+            exact,
+            (!scope.catch_up_only()).then_some(defer_platforms),
+        );
+        (kept, potentially_covered)
+    }
+}
+
 /// `checks` without the checks that a check of their covering family stands for.
 pub(super) fn drop_covered(
     checks: Vec<TipCheck>,

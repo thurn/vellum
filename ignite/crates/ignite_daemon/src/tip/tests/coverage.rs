@@ -775,3 +775,6 @@ mod native;
 
 #[path = "waivers.rs"]
 mod waivers;
+
+#[path = "train_coverage.rs"]
+mod train;

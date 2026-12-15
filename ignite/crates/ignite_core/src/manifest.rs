@@ -414,6 +414,14 @@ impl Family {
         Vec::new()
     }
 
+    /// A train automatically verifies deterministic gate and candidate families.
+    /// A scheduled family contributes only explicitly required witnesses.
+    pub fn train_required(&self) -> bool {
+        self.kind == Kind::Regression
+            && matches!(self.stage, Stage::Gate | Stage::Candidate | Stage::Tip)
+            && self.native_tier != NativeTier::Scheduled
+    }
+
     /// The platforms on which this family's checks must pass: its named `platforms` minus
     /// `defer_platforms` ([`Platforms::tip_platforms`]). Empty for `Platforms::Any`.
     pub fn required_platforms(&self) -> Vec<Os> {

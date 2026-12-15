@@ -4,7 +4,7 @@
 #[path = "native.rs"]
 mod native;
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 use ignite_core::config::Os;
@@ -100,6 +100,23 @@ impl Checks {
     ) -> Result<TipSet> {
         let (mut checks, mut tree) = self.open(ctx, tree)?;
         tree.signals.required.extend(witnesses.iter().cloned());
+        if ctx.config.effective_train().is_some() {
+            for regression in ctx.hub.open_regressions()? {
+                if regression.retiring {
+                    tree.signals.required.remove(&regression.check);
+                } else if !regression.off {
+                    tree.signals.required.insert(regression.check);
+                }
+            }
+            return Ok(checks.regression_in(
+                ctx,
+                &tree,
+                phase,
+                false,
+                Class::Tip,
+                &BTreeSet::new(),
+            ));
+        }
         if ctx.config.family_shares() {
             // A scoped adapter must know about pending deletions before it
             // lists. Missing history cannot be evidence that a name is gone.
@@ -177,15 +194,23 @@ impl Checks {
         class: Class,
         off_platforms: &std::collections::BTreeSet<Os>,
     ) -> TipSet {
+        let train = (class == Class::Tip && ctx.config.effective_train().is_some())
+            .then_some((ctx, &tree.signals.required));
         let among: Vec<(&str, &Family)> = self
             .settings
             .manifest
             .families
             .iter()
-            .filter(|(_, declared)| {
-                declared.family.kind == Kind::Regression
-                    && phase.includes(declared.family.builds)
-                    && !(class == Class::Tip && declared.family.scheduled(&ctx.config))
+            .filter(|(name, declared)| {
+                let family = &declared.family;
+                family.kind == Kind::Regression
+                    && phase.includes(family.builds)
+                    && if train.is_some() {
+                        family.train_required()
+                            || witnesses_for(&tree.signals.required, name).next().is_some()
+                    } else {
+                        !(class == Class::Tip && family.scheduled(&ctx.config))
+                    }
             })
             .map(|(name, declared)| (name.as_str(), &declared.family))
             .collect();
@@ -207,7 +232,9 @@ impl Checks {
             .iter()
             .copied()
             .filter(|(name, family)| {
-                listing_platforms(family).is_none_or(|os| os.contains(&self.settings.os))
+                listing_platforms(family, train.is_some())
+                    .is_none_or(|os| os.contains(&self.settings.os))
+                    && (train.is_none() || !family.defer_platforms.contains(&self.settings.os))
                     && (!family.machine_relative || self.families().any(|(own, _)| own == *name))
                     && assigned(name, family)
             })
@@ -239,22 +266,45 @@ impl Checks {
             } else {
                 self.prepare_among(ctx, tree, &local, &options, &mut run)
             };
-            self.add_regression_checks(&local, prepared, Some(&run), &mut set);
+            self.add_regression_checks(&local, prepared, Some(&run), &mut set, train);
         }
-        if phase == ListingPhase::Build {
-            return set;
+        if phase != ListingPhase::Build {
+            self.add_foreign_listings(ctx, tree, &among, &local, class, &mut set);
         }
-        for os in [Os::Macos, Os::Windows]
-            .into_iter()
-            .chain(shared.then_some(Os::Linux))
-        {
+        set
+    }
+
+    fn add_foreign_listings(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        among: &[(&str, &Family)],
+        local: &[(&str, &Family)],
+        class: Class,
+        set: &mut TipSet,
+    ) {
+        let train = (class == Class::Tip && ctx.config.effective_train().is_some())
+            .then_some((ctx, &tree.signals.required));
+        for os in [Os::Macos, Os::Windows].into_iter().chain(
+            (ctx.config.effective_candidate().is_some() && class == Class::Tip)
+                .then_some(Os::Linux),
+        ) {
             let remote: Vec<_> = among
                 .iter()
                 .copied()
                 .filter(|(name, family)| {
                     // On this machine's own platform, a family not listed here is one it does not
                     // run (machine-relative) or does not verify in tip rounds.
-                    listing_platforms(family).is_some_and(|list| list.contains(&os))
+                    let listed_here = if train.is_some() && family.platforms.is_any() {
+                        // A portable result need not carry an OS, but its authoritative
+                        // listing (for example from nextest) can be platform-specific.
+                        ctx.config.portable_verifier(name) == Some(os)
+                    } else {
+                        listing_platforms(family, train.is_some())
+                            .is_some_and(|list| list.contains(&os))
+                    };
+                    listed_here
+                        && (train.is_none() || !family.defer_platforms.contains(&os))
                         && (os != self.settings.os || !local.iter().any(|(own, _)| own == name))
                 })
                 .collect();
@@ -263,19 +313,26 @@ impl Checks {
                 settings.os = os;
                 let reader = self.with_settings(settings);
                 let prepared = reader.foreign_checks(ctx, tree, &remote);
-                reader.add_regression_checks(&remote, prepared, None, &mut set);
+                reader.add_regression_checks(&remote, prepared, None, set, train);
             }
         }
         let kept_only: Vec<_> = among
             .iter()
             .copied()
-            .filter(|(name, family)| listing_platforms(family).is_none() && !assigned(name, family))
+            .filter(|(name, family)| {
+                listing_platforms(family, train.is_some()).is_none()
+                    && !local.iter().any(|(own, _)| own == name)
+                    && (train.is_none() || ctx.config.portable_verifier(name).is_none())
+            })
             .collect();
         if !kept_only.is_empty() {
-            let prepared = self.foreign_checks(ctx, tree, &kept_only);
-            self.add_regression_checks(&kept_only, prepared, None, &mut set);
+            let prepared = if train.is_some() {
+                Vec::new()
+            } else {
+                self.foreign_checks(ctx, tree, &kept_only)
+            };
+            self.add_regression_checks(&kept_only, prepared, None, set, train);
         }
-        set
     }
 
     /// Whether this machine's `tip_families`, when it has the list, names `family`.
@@ -296,7 +353,7 @@ impl Checks {
         let keys: Vec<_> = self
             .families()
             .filter(|(name, family)| {
-                (shared || listing_platforms(family).is_some())
+                (shared || listing_platforms(family, false).is_some())
                     && prepared.iter().any(|part| part.family == *name)
             })
             .filter_map(|(family, _)| {
@@ -404,6 +461,7 @@ impl Checks {
         prepared: Vec<Prepared>,
         run: Option<&CheckRun>,
         set: &mut TipSet,
+        train: Option<(&Context, &BTreeSet<CheckName>)>,
     ) {
         let mut prepared: HashMap<_, _> = prepared
             .into_iter()
@@ -412,11 +470,13 @@ impl Checks {
         for &(name, family) in among {
             let runs_here = run.is_some() && self.families().any(|(own, _)| own == name);
             let platforms = match family.platforms.tip_platforms() {
-                Some(_) if listing_platforms(family).is_some() => vec![self.settings.os],
+                Some(_) if listing_platforms(family, train.is_some()).is_some() => {
+                    vec![self.settings.os]
+                }
                 Some(list) => list.to_vec(),
                 None => Vec::new(),
             };
-            let Some(prepared) = prepared.remove(name) else {
+            let Some(mut prepared) = prepared.remove(name) else {
                 set.unlisted.push(unlisted_listing(
                     name,
                     missing_listing(name, self.settings.os, run),
@@ -426,6 +486,13 @@ impl Checks {
                 continue;
             };
             for broken in &prepared.broken {
+                if let Some((_, witnesses)) = train
+                    && !family.train_required()
+                    && !witnesses.contains(&broken.check)
+                    && !broken.check.as_str().ends_with(":listing")
+                {
+                    continue;
+                }
                 set.unlisted.push(Unlisted {
                     name: broken.check.clone(),
                     family: prepared.family.clone(),
@@ -444,7 +511,7 @@ impl Checks {
                     platforms: platforms.clone(),
                 });
             }
-            let states = match self.check_states(name) {
+            let mut states = match self.check_states(name) {
                 Ok(states) => states,
                 Err(error) => {
                     let message =
@@ -460,8 +527,63 @@ impl Checks {
                     .or_default()
                     .extend(prepared.keyed.iter().map(|k| k.listed.check.clone()));
             }
+            if let Some((ctx, witnesses)) = train
+                && !family.builds
+            {
+                for (check, state) in &mut states {
+                    if *state == CheckState::Off
+                        && (family.always
+                            || ctx.config.rules.is_protected(check.as_str())
+                            || witnesses.contains(check))
+                    {
+                        *state = CheckState::Uncached;
+                    }
+                }
+            }
+            if let Some((_, witnesses)) = train {
+                if platforms.is_empty() {
+                    require_train_witnesses(name, &prepared, witnesses, set);
+                }
+                if !family.train_required() {
+                    prepared
+                        .keyed
+                        .retain(|keyed| witnesses.contains(&keyed.listed.check));
+                }
+            }
             add_keyed_checks(self, family, &prepared, &states, runs_here, platforms, set);
         }
+    }
+}
+
+fn witnesses_for<'a>(
+    witnesses: &'a BTreeSet<CheckName>,
+    family: &str,
+) -> impl Iterator<Item = &'a CheckName> {
+    witnesses.iter().filter(move |name| name.family() == family)
+}
+
+fn require_train_witnesses(
+    family: &str,
+    prepared: &Prepared,
+    witnesses: &BTreeSet<CheckName>,
+    set: &mut TipSet,
+) {
+    for check in witnesses_for(witnesses, family) {
+        if prepared
+            .keyed
+            .iter()
+            .any(|keyed| &keyed.listed.check == check)
+            || prepared.broken.iter().any(|broken| &broken.check == check)
+        {
+            continue;
+        }
+        set.unlisted.push(Unlisted {
+            name: check.clone(),
+            family: family.to_owned(),
+            message: format!("the train listing did not include required witness {check}"),
+            reportable: false,
+            platforms: Vec::new(),
+        });
     }
 }
 
@@ -549,12 +671,12 @@ fn unlisted_listing(
     }
 }
 
-/// The platforms that must supply their own listing. A buildless JSONL list can enumerate
-/// its checks on any host when it doesn't use a machine's calibration.
-fn listing_platforms(family: &Family) -> Option<&[Os]> {
+/// The platforms that must supply their own listing. Outside trains, a buildless JSONL
+/// family can share a listing if it does not use a machine's calibration.
+fn listing_platforms(family: &Family, train: bool) -> Option<&[Os]> {
     let platforms = family.platforms.tip_platforms()?;
     let needs = family.list_needs.as_ref().unwrap_or(&family.needs);
-    (family.machine_relative || family.adapter == Adapter::Nextest || !needs.is_empty())
+    (train || family.machine_relative || family.adapter == Adapter::Nextest || !needs.is_empty())
         .then_some(platforms)
 }
 

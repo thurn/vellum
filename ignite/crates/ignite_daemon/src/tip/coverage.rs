@@ -79,7 +79,8 @@ impl<'a> Scope<'a> {
         }
         let local = verifier.local_platform(ctx);
         let mut catching_up = None;
-        if let Some(os) = local
+        if ctx.config.effective_train().is_none()
+            && let Some(os) = local
             && let Some(verified) = coverage.platforms.get(&os)
             && let Some(gap) = &verified.deferred
             && ctx.git.is_ancestor(&verified.through, tip)?
@@ -139,14 +140,44 @@ impl<'a> Scope<'a> {
         unlisted: Vec<Unlisted>,
         defer_platforms: &BTreeMap<String, Vec<Os>>,
     ) -> Result<Required> {
-        let (mut checks, unlisted) = self.select(checks, unlisted);
+        let train = ctx.config.effective_train().is_some();
+        let (mut checks, mut unlisted) = self.select(checks, unlisted);
+        if train {
+            let hosts = ctx.config.candidate_hosts();
+            let required_platform = |family: &str, os| {
+                hosts.contains_key(&os)
+                    || !defer_platforms
+                        .get(family)
+                        .is_some_and(|platforms| platforms.contains(&os))
+            };
+            checks.retain(|c| {
+                c.key
+                    .platform
+                    .is_none_or(|os| required_platform(&c.family, os))
+            });
+            unlisted.retain_mut(|missing| {
+                if missing.platforms.is_empty() {
+                    return true;
+                }
+                missing
+                    .platforms
+                    .retain(|&os| required_platform(&missing.family, os));
+                !missing.platforms.is_empty()
+            });
+        }
         if ctx.config.effective_candidate().is_some() {
+            let no_offline_exemptions = BTreeSet::new();
+            let off_platforms = if train {
+                &no_offline_exemptions
+            } else {
+                &self.off_platforms
+            };
             let mut portable = HashMap::new();
             for check in &mut checks {
                 let owner = check.key.platform.or_else(|| {
                     *portable.entry(check.family.as_str()).or_insert_with(|| {
                         ctx.config
-                            .portable_verifier_without(&check.family, &self.off_platforms)
+                            .portable_verifier_without(&check.family, off_platforms)
                     })
                 });
                 check.runnable &= owner.is_some() && owner == self.local;
@@ -169,6 +200,14 @@ impl<'a> Scope<'a> {
             }
             hits
         };
+        if train {
+            return Ok(Required {
+                checks,
+                cached,
+                unlisted,
+                deferred: Deferrals::new(),
+            });
+        }
         Ok(self.defer(ctx, checks, cached, unlisted, defer_platforms))
     }
 

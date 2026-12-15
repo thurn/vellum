@@ -422,6 +422,14 @@ impl DispatchManifest {
             .map_err(|error| error.to_string())?;
         let mut policy = ignite_core::tipround::shared::Policy::from_config(&landed);
         policy.matrix_minutes = matrix_minutes;
+        let train = policy.train.is_some();
+        let verifies = |family: &ignite_core::manifest::Family| {
+            if train {
+                family.train_required()
+            } else {
+                !family.scheduled(&landed)
+            }
+        };
         for (name, declared) in &manifest.families {
             let family = &declared.family;
             if landed.family_shares() {
@@ -442,7 +450,7 @@ impl DispatchManifest {
                 }
             }
             let platforms = family.required_platforms();
-            if !family.scheduled(&landed)
+            if verifies(family)
                 && family.kind == ignite_core::manifest::Kind::Regression
                 && !platforms.is_empty()
             {
@@ -455,7 +463,7 @@ impl DispatchManifest {
             manifest
                 .families
                 .iter()
-                .filter(|(_, d)| d.family.builds && !d.family.scheduled(&landed))
+                .filter(|(_, d)| d.family.builds && verifies(&d.family))
                 .map(|(name, _)| name.clone()),
         );
         ignite_store::hub::candidate_round::publish_dispatch(

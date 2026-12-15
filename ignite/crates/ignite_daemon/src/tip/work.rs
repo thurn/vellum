@@ -280,7 +280,10 @@ impl TipWork for CheckTipWork {
         witnesses: &std::collections::BTreeSet<CheckName>,
         off_platforms: &std::collections::BTreeSet<ignite_core::config::Os>,
     ) -> Result<TipSet> {
-        if witnesses.is_empty() && off_platforms.is_empty() {
+        if ctx.config.effective_train().is_none()
+            && witnesses.is_empty()
+            && off_platforms.is_empty()
+        {
             return self.checks(ctx, commit, phase);
         }
         let products = self.products_for(|_| true);
