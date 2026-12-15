@@ -1,0 +1,4616 @@
+{
+  "aberrant mind sorcerer": {
+    "name": "Aberrant Mind Sorcerer",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 4
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Elf",
+        "Shaman",
+        "Sorcerer"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Psionic Spells — When this creature enters, choose target instant or sorcery card in your graveyard, then roll a d20.\n1—9 | You may put that card on top of your library.\n10—20 | Return that card to your hand.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "TargetOnly",
+            "target": {
+              "type": "Or",
+              "filters": [
+                {
+                  "type": "Typed",
+                  "type_filters": [
+                    "Instant"
+                  ],
+                  "controller": "You",
+                  "properties": [
+                    {
+                      "type": "InZone",
+                      "zone": "Graveyard"
+                    }
+                  ]
+                },
+                {
+                  "type": "Typed",
+                  "type_filters": [
+                    "Sorcery"
+                  ],
+                  "controller": "You",
+                  "properties": [
+                    {
+                      "type": "InZone",
+                      "zone": "Graveyard"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "RollDie",
+              "sides": 20,
+              "results": [
+                {
+                  "min": 1,
+                  "max": 9,
+                  "effect": {
+                    "kind": "Spell",
+                    "effect": {
+                      "type": "PutAtLibraryPosition",
+                      "target": {
+                        "type": "ParentTarget"
+                      },
+                      "position": {
+                        "type": "Top"
+                      }
+                    },
+                    "cost": null,
+                    "sub_ability": null,
+                    "duration": null,
+                    "description": null,
+                    "target_prompt": null,
+                    "sorcery_speed": false,
+                    "condition": null,
+                    "optional_targeting": false,
+                    "optional": true,
+                    "forward_result": false
+                  }
+                },
+                {
+                  "min": 10,
+                  "max": 20,
+                  "effect": {
+                    "kind": "Spell",
+                    "effect": {
+                      "type": "Bounce",
+                      "target": {
+                        "type": "ParentTarget"
+                      },
+                      "destination": null
+                    },
+                    "cost": null,
+                    "sub_ability": null,
+                    "duration": null,
+                    "description": null,
+                    "target_prompt": null,
+                    "sorcery_speed": false,
+                    "condition": null,
+                    "optional_targeting": false,
+                    "optional": false,
+                    "forward_result": false
+                  }
+                }
+              ]
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this creature enters, choose target instant or sorcery card in your graveyard, then roll a d20.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "753ead8c-f3f8-42fe-931d-79f5ee3ece54",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "AFR"
+    ],
+    "rulings": [
+      {
+        "date": "2021-07-23",
+        "text": "An ability that tells you to roll a die will also specify what to do with the result of that roll. Most often, this is in the form of a \"results table\" in the card text."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "An effect that says \"choose a target, then roll a d20\" or similar still uses the normal process of putting an ability on the stack and resolving it. Choosing targets is part of putting the ability on the stack and rolling the d20 happens later, as the ability resolves."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Dice are identified by the number of faces each one has. For example, a d20 is a twenty-sided die."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Dice used must have equally likely outcomes and the roll must be fair. Although physical dice are recommended, digital substitutes are allowed, provided they have the same number of equally likely outcomes as specified in the original roll instruction."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Some abilities, like that of Pixie Guide and Barbarian Class, replace rolling a die with rolling extra dice and ignoring the lowest roll. The ignored rolls are not considered for the effect that instructed you to roll a die, and do not cause abilities to trigger. For all intents and purposes, once you determine which dice count, any extra dice were never rolled."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Some effects instruct you to roll again. This uses the same number and type of dice as the original roll, and that roll will use the same set of possible outcomes."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Some effects may modify the result of a die roll. This may be part of the instruction to roll a die or it may come from other cards. Anything that references the \"result\" of a die roll is looking for the result after these modifications. Anything that is looking for the \"natural result\" is looking for the number shown on the face of the die before these modifications."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "The instruction to roll a die and the effect that occurs because of the result are all part of the same ability. Players do not get the chance to respond to the ability after knowing the result of the roll."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Tournament events have more specific rules regarding dice and die-rolling. For more information, please see the most recent version of the Magic Tournament Rules at https://wpn.wizards.com/en/document/magic-gathering-tournament-rules."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "While playing Planechase, rolling the planar die will cause any ability that triggers whenever a player rolls one or more dice to trigger. However, any effect that refers to a numerical result will ignore the rolling of the planar die."
+      }
+    ]
+  },
+  "acquisitions expert": {
+    "name": "Acquisitions Expert",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Rogue"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "When this creature enters, target opponent reveals a number of cards from their hand equal to the number of creatures in your party. You choose one of those cards. That player discards that card. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RevealHand",
+            "target": {
+              "type": "Typed",
+              "type_filters": [],
+              "controller": "Opponent",
+              "properties": []
+            },
+            "card_filter": {
+              "type": "ParentTarget"
+            },
+            "count": {
+              "type": "Ref",
+              "qty": {
+                "type": "ObjectCount",
+                "filter": {
+                  "type": "Typed",
+                  "type_filters": [
+                    "Creature"
+                  ],
+                  "controller": null,
+                  "properties": []
+                }
+              }
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "ChooseFromZone",
+              "count": 1,
+              "zone": "Exile",
+              "chooser": "Controller",
+              "up_to": false
+            },
+            "cost": null,
+            "sub_ability": {
+              "kind": "Spell",
+              "effect": {
+                "type": "Discard",
+                "count": {
+                  "type": "Fixed",
+                  "value": 1
+                },
+                "target": {
+                  "type": "TriggeringPlayer"
+                }
+              },
+              "cost": null,
+              "sub_ability": null,
+              "duration": null,
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": null,
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            },
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this creature enters, target opponent reveals a number of cards from their hand equal to the number of creatures in your party. You choose one of those cards. That player discards that card.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "07e5f59e-3a98-4e01-a368-0be60e0463ba",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "ZNR"
+    ],
+    "rulings": [
+      {
+        "date": "2020-09-25",
+        "text": "An ability referring to the number of creatures in your party gets a number from zero to four. Such abilities never ask which creatures are in your party, and you never have to designate specific creatures as being in your party. You can't choose to exclude creatures from this count to lower the number."
+      },
+      {
+        "date": "2020-09-25",
+        "text": "If a creature has more than one party creature type, and there are multiple ways to count that creature that could result in a different number of creatures in your party, the highest such number is used. For example, if you control a Cleric and a Cleric Wizard, the number of creatures in your party is two. You can't choose to have it be just one by counting the Cleric Wizard first as a Cleric."
+      },
+      {
+        "date": "2020-09-25",
+        "text": "If an ability of a creature counts the number of creatures in your party, that number is counted as the ability resolves. If that creature is still on the battlefield when the ability resolves, it'll be counted if appropriate."
+      },
+      {
+        "date": "2020-09-25",
+        "text": "If there are no creatures in your party as Acquisitions Expert's ability resolves, the target opponent reveals no cards and you choose no card."
+      },
+      {
+        "date": "2020-09-25",
+        "text": "To determine \"the number of creatures in your party,\" check whether you control a Cleric, whether you control a Rogue, whether you control a Warrior, and whether you control a Wizard. The number is the total number of those checks to which you answered yes. Each creature you control can be counted for only one of those checks."
+      }
+    ]
+  },
+  "ancient bronze dragon": {
+    "name": "Ancient Bronze Dragon",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green",
+        "Green"
+      ],
+      "generic": 5
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Elder",
+        "Dragon"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 7
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 7
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Flying\nWhenever this creature deals combat damage to a player, roll a d20. When you do, put X +1/+1 counters on each of up to two target creatures, where X is the result.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flying"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "DamageDone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RollDie",
+            "sides": 20,
+            "results": []
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "PutCounter",
+              "counter_type": "P1P1",
+              "count": {
+                "type": "Ref",
+                "qty": {
+                  "type": "Variable",
+                  "name": "the result"
+                }
+              },
+              "target": {
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ],
+                "controller": null,
+                "properties": []
+              }
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": {
+              "type": "WhenYouDo"
+            },
+            "optional_targeting": false,
+            "optional": false,
+            "multi_target": {
+              "min": 0,
+              "max": 2
+            },
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "CombatOnly",
+        "secondary": false,
+        "valid_target": {
+          "type": "Player"
+        },
+        "valid_source": {
+          "type": "SelfRef"
+        },
+        "description": "Whenever this creature deals combat damage to a player, roll a d20. When you do, put X +1/+1 counters on each of up to two target creatures, where X is the result.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "8ce74097-97b1-493d-9585-bd1336f95927",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "CLB",
+      "HBG",
+      "PCLB",
+      "SLD"
+    ]
+  },
+  "ancient copper dragon": {
+    "name": "Ancient Copper Dragon",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red",
+        "Red"
+      ],
+      "generic": 4
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Elder",
+        "Dragon"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 6
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Flying\nWhenever this creature deals combat damage to a player, roll a d20. You create a number of Treasure tokens equal to the result.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flying"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "DamageDone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RollDie",
+            "sides": 20,
+            "results": []
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "Token",
+              "name": "Treasure",
+              "power": {
+                "type": "Fixed",
+                "value": 0
+              },
+              "toughness": {
+                "type": "Fixed",
+                "value": 0
+              },
+              "types": [
+                "Artifact",
+                "Treasure"
+              ],
+              "colors": [],
+              "keywords": [],
+              "tapped": false,
+              "count": {
+                "type": "Ref",
+                "qty": {
+                  "type": "Variable",
+                  "name": "the result"
+                }
+              },
+              "owner": {
+                "type": "Controller"
+              },
+              "enters_attacking": false
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "CombatOnly",
+        "secondary": false,
+        "valid_target": {
+          "type": "Player"
+        },
+        "valid_source": {
+          "type": "SelfRef"
+        },
+        "description": "Whenever this creature deals combat damage to a player, roll a d20. You create a number of Treasure tokens equal to the result.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "48daee9d-ddaf-410f-8c3a-12fa1064ab56",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "CLB",
+      "FCA",
+      "HBG",
+      "PCLB"
+    ]
+  },
+  "arcane investigator": {
+    "name": "Arcane Investigator",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Elf",
+        "Wizard"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Search the Room — {5}{U}: Roll a d20.\n1—9 | Draw a card.\n10—20 | Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "RollDie",
+          "sides": 20,
+          "results": [
+            {
+              "min": 1,
+              "max": 9,
+              "effect": {
+                "kind": "Spell",
+                "effect": {
+                  "type": "Draw",
+                  "count": {
+                    "type": "Fixed",
+                    "value": 1
+                  }
+                },
+                "cost": null,
+                "sub_ability": null,
+                "duration": null,
+                "description": null,
+                "target_prompt": null,
+                "sorcery_speed": false,
+                "condition": null,
+                "optional_targeting": false,
+                "optional": false,
+                "forward_result": false
+              }
+            },
+            {
+              "min": 10,
+              "max": 20,
+              "effect": {
+                "kind": "Spell",
+                "effect": {
+                  "type": "Dig",
+                  "count": {
+                    "type": "Fixed",
+                    "value": 3
+                  },
+                  "destination": "Hand",
+                  "keep_count": 1,
+                  "up_to": false,
+                  "filter": {
+                    "type": "Any"
+                  },
+                  "rest_destination": "Library",
+                  "reveal": false
+                },
+                "cost": null,
+                "sub_ability": null,
+                "duration": null,
+                "description": null,
+                "target_prompt": null,
+                "sorcery_speed": false,
+                "condition": null,
+                "optional_targeting": false,
+                "optional": false,
+                "forward_result": false
+              }
+            }
+          ]
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [
+              "Blue"
+            ],
+            "generic": 5
+          }
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "Search the Room — {5}{U}: Roll a d20.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "19b229c4-1c21-4c7c-a25e-4e8c1cd4ed4b",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "AFR"
+    ],
+    "rulings": [
+      {
+        "date": "2021-07-23",
+        "text": "An ability that tells you to roll a die will also specify what to do with the result of that roll. Most often, this is in the form of a “results table” in the card text."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "An effect that says “choose a target, then roll a d20” or similar still uses the normal process of putting an ability on the stack and resolving it. Choosing targets is part of putting the ability on the stack and rolling the d20 happens later, as the ability resolves."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Dice are identified by the number of faces each one has. For example, a d20 is a twenty-sided die."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Dice used must have equally likely outcomes and the roll must be fair. Although physical dice are recommended, digital substitutes are allowed, provided they have the same number of equally likely outcomes as specified in the original roll instruction."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Some abilities, like that of Pixie Guide and Barbarian Class, replace rolling a die with rolling extra dice and ignoring the lowest roll. The ignored rolls are not considered for the effect that instructed you to roll a die, and do not cause abilities to trigger. For all intents and purposes, once you determine which dice count, any extra dice were never rolled."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Some effects instruct you to roll again. This uses the same number and type of dice as the original roll, and that roll will use the same set of possible outcomes."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Some effects may modify the result of a die roll. This may be part of the instruction to roll a die or it may come from other cards. Anything that references the “result” of a die roll is looking for the result after these modifications. Anything that is looking for the “natural result” is looking for the number shown on the face of the die before these modifications."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "The instruction to roll a die and the effect that occurs because of the result are all part of the same ability. Players do not get the chance to respond to the ability after knowing the result of the roll."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Tournament events have more specific rules regarding dice and die-rolling. For more information, please see the most recent version of the Magic Tournament Rules at https://wpn.wizards.com/en/document/magic-gathering-tournament-rules."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "While playing Planechase, rolling the planar die will cause any ability that triggers whenever a player rolls one or more dice to trigger. However, any effect that refers to a numerical result will ignore the rolling of the planar die."
+      }
+    ]
+  },
+  "armored kincaller": {
+    "name": "Armored Kincaller",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Dinosaur"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "When this creature enters, you may reveal a Dinosaur card from your hand. If you do or if you control another Dinosaur, you gain 3 life.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RevealHand",
+            "target": {
+              "type": "Any"
+            },
+            "card_filter": {
+              "type": "Any"
+            },
+            "count": null
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "GainLife",
+              "amount": {
+                "type": "Fixed",
+                "value": 3
+              },
+              "player": "controller"
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": true,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": true,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this creature enters, you may reveal a Dinosaur card from your hand. If you do or if you control another Dinosaur, you gain 3 life.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "6aad6906-96ec-4994-bfc3-9a76f893bc8c",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "J25",
+      "LCI"
+    ],
+    "rulings": [
+      {
+        "date": "2023-11-10",
+        "text": "Whether or not you control another Dinosaur is checked only as Armored Kincaller's ability is resolving. It doesn't matter if you still control Armored Kincaller at the time, or if it's still a Dinosaur."
+      }
+    ]
+  },
+  "baleful stare": {
+    "name": "Baleful Stare",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Target opponent reveals their hand. You draw a card for each Mountain and red card in it.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Typed",
+            "type_filters": [],
+            "controller": "Opponent",
+            "properties": []
+          },
+          "card_filter": {
+            "type": "Any"
+          },
+          "count": null
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Draw",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Target opponent reveals their hand. You draw a card for each Mountain and red card in it.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "4135131d-4653-4767-ad1d-68c9bf393c3a",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "7ED",
+      "9ED",
+      "POR"
+    ]
+  },
+  "biting-palm ninja": {
+    "name": "Biting-Palm Ninja",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Ninja"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Ninjutsu {2}{B}\nThis creature enters with a menace counter on it.\nWhenever this creature deals combat damage to a player, you may remove a menace counter from it. When you do, that player reveals their hand and you choose a nonland card from it. Exile that card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      {
+        "Ninjutsu": {
+          "type": "Cost",
+          "shards": [
+            "Black"
+          ],
+          "generic": 2
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "RuntimeHandled",
+          "handler": "NinjutsuFamily"
+        },
+        "cost": {
+          "type": "NinjutsuFamily",
+          "variant": "Ninjutsu",
+          "mana_cost": {
+            "type": "Cost",
+            "shards": [
+              "Black"
+            ],
+            "generic": 2
+          }
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [
+      {
+        "mode": "DamageDone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RemoveCounter",
+            "counter_type": "menace",
+            "count": 1,
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "RevealHand",
+              "target": {
+                "type": "TriggeringPlayer"
+              },
+              "card_filter": {
+                "type": "Any"
+              },
+              "count": null
+            },
+            "cost": null,
+            "sub_ability": {
+              "kind": "Spell",
+              "effect": {
+                "type": "ChangeZone",
+                "origin": null,
+                "destination": "Exile",
+                "target": {
+                  "type": "ParentTarget"
+                },
+                "owner_library": false,
+                "enter_transformed": false,
+                "under_your_control": false,
+                "enter_tapped": false,
+                "enters_attacking": false
+              },
+              "cost": null,
+              "sub_ability": null,
+              "duration": null,
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": null,
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            },
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": {
+              "type": "WhenYouDo"
+            },
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": true,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": true,
+        "damage_kind": "CombatOnly",
+        "secondary": false,
+        "valid_target": {
+          "type": "Player"
+        },
+        "valid_source": {
+          "type": "SelfRef"
+        },
+        "description": "Whenever this creature deals combat damage to a player, you may remove a menace counter from it. When you do, that player reveals their hand and you choose a nonland card from it. Exile that card.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "MENACE",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "This creature enters with a menace counter on it.",
+        "condition": null
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "5c22447b-7a7f-4a27-8d3b-1bb664ea94c3",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "NEO",
+      "PNEO",
+      "PRM"
+    ],
+    "rulings": [
+      {
+        "date": "2022-02-18",
+        "text": "Although the Ninja is attacking, it was never declared as an attacking creature (for purposes of abilities that trigger whenever a creature attacks, for example)."
+      },
+      {
+        "date": "2022-02-18",
+        "text": "As you activate a ninjutsu ability, you reveal the Ninja card in your hand and return the attacking creature. The Ninja card stays revealed and isn't put onto the battlefield until the ability resolves. If it leaves your hand before then, it won't enter the battlefield at all."
+      },
+      {
+        "date": "2022-02-18",
+        "text": "If a creature in combat has first strike or double strike, you can activate the ninjutsu ability during the first-strike combat damage step. The Ninja will deal combat damage during the regular combat damage step, even if it has first strike."
+      },
+      {
+        "date": "2022-02-18",
+        "text": "If you choose to remove a menace counter from Biting-Palm Ninja as its triggered ability resolves, a second triggered ability will go on the stack, and players may respond to it with spells and abilities. When that second ability resolves, the player will reveal their hand."
+      },
+      {
+        "date": "2022-02-18",
+        "text": "Puff of smoke not included."
+      },
+      {
+        "date": "2022-02-18",
+        "text": "The creature with ninjutsu enters the battlefield attacking the same player or planeswalker that the returned creature was attacking. This is a rule specific to ninjutsu; in other cases, when a creature is put onto the battlefield attacking, that creature's controller chooses which player or planeswalker it's attacking."
+      },
+      {
+        "date": "2022-02-18",
+        "text": "The ninjutsu ability can be activated during the declare blockers step, combat damage step, or end of combat step. In most cases (see below), if you wait until the combatdamage step or end of combat step, it will be after combat damage has been dealt, so the Ninja won't deal combat damage."
+      },
+      {
+        "date": "2022-02-18",
+        "text": "The ninjutsu ability can be activated only after blockers have been declared. Before then, attacking creatures are neither blocked nor unblocked."
+      }
+    ]
+  },
+  "bucknard's everfull purse": {
+    "name": "Bucknard's Everfull Purse",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "{1}, {T}: Roll a d4 and create a number of Treasure tokens equal to the result. The player to your right gains control of this artifact.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "RollDie",
+          "sides": 4,
+          "results": []
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [],
+                "generic": 1
+              }
+            },
+            {
+              "type": "Tap"
+            }
+          ]
+        },
+        "sub_ability": {
+          "kind": "Activated",
+          "effect": {
+            "type": "Token",
+            "name": "Treasure",
+            "power": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "types": [
+              "Artifact",
+              "Treasure"
+            ],
+            "colors": [],
+            "keywords": [],
+            "tapped": false,
+            "count": {
+              "type": "Ref",
+              "qty": {
+                "type": "Variable",
+                "name": "the result"
+              }
+            },
+            "owner": {
+              "type": "Controller"
+            },
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Activated",
+            "effect": {
+              "type": "GainControl",
+              "target": {
+                "type": "SelfRef"
+              }
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "{1}, {T}: Roll a d4 and create a number of Treasure tokens equal to the result. The player to your right gains control of this artifact.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "f70b9eee-3874-4391-8df8-e10bbd19307e",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "AFC",
+      "PLST"
+    ],
+    "rulings": [
+      {
+        "date": "2021-07-23",
+        "text": "An ability that tells you to roll a die will also specify what to do with the result of that roll. Most often, this is in the form of a “results table” in the card text."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "An effect that says “choose a target, then roll a d20” or similar still uses the normal process of putting an ability on the stack and resolving it. Choosing targets is part of putting the ability on the stack and rolling the d20 happens later, as the ability resolves."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Dice are identified by the number of faces each one has. For example, a d20 is a twenty-sided die."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Dice used must have equally likely outcomes and the roll must be fair. Although physical dice are recommended, digital substitutes are allowed, provided they have the same number of equally likely outcomes as specified in the original roll instruction."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Some abilities, like that of Pixie Guide and Barbarian Class, replace rolling a die with rolling extra dice and ignoring the lowest roll. The ignored rolls are not considered for the effect that instructed you to roll a die, and do not cause abilities to trigger. For all intents and purposes, once you determine which dice count, any extra dice were never rolled."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Some effects instruct you to roll again. This uses the same number and type of dice as the original roll, and that roll will use the same set of possible outcomes."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Some effects may modify the result of a die roll. This may be part of the instruction to roll a die or it may come from other cards. Anything that references the “result” of a die roll is looking for the result after these modifications. Anything that is looking for the “natural result” is looking for the number shown on the face of the die before these modifications."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "The instruction to roll a die and the effect that occurs because of the result are all part of the same ability. Players do not get the chance to respond to the ability after knowing the result of the roll."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Tournament events have more specific rules regarding dice and die-rolling. For more information, please see the most recent version of the Magic Tournament Rules at https://wpn.wizards.com/en/document/magic-gathering-tournament-rules."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "While playing Planechase, rolling the planar die will cause any ability that triggers whenever a player rolls one or more dice to trigger. However, any effect that refers to a numerical result will ignore the rolling of the planar die."
+      }
+    ]
+  },
+  "castigate": {
+    "name": "Castigate",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White",
+        "Black"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Target opponent reveals their hand. You choose a nonland card from it and exile that card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Typed",
+            "type_filters": [],
+            "controller": "Opponent",
+            "properties": []
+          },
+          "card_filter": {
+            "type": "Typed",
+            "type_filters": [
+              {
+                "Non": "Land"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "count": null
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "ChangeZone",
+            "origin": null,
+            "destination": "Exile",
+            "target": {
+              "type": "ParentTarget"
+            },
+            "owner_library": false,
+            "enter_transformed": false,
+            "under_your_control": false,
+            "enter_tapped": false,
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Target opponent reveals their hand. You choose a nonland card from it and exile that card.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": [
+      "Black",
+      "White"
+    ],
+    "scryfall_oracle_id": "28a972a6-cf67-4ee3-aa91-f7b2549f6c48",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "GPT",
+      "PAL06",
+      "PRM"
+    ]
+  },
+  "coercion": {
+    "name": "Coercion",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Target opponent reveals their hand. You choose a card from it. That player discards that card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Typed",
+            "type_filters": [],
+            "controller": "Opponent",
+            "properties": []
+          },
+          "card_filter": {
+            "type": "Any"
+          },
+          "count": null
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Discard",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Player"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Target opponent reveals their hand. You choose a card from it. That player discards that card.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "68413337-ddb9-46f8-8c8e-f3d2d672c652",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "6ED",
+      "8ED",
+      "9ED",
+      "BTD",
+      "P02",
+      "PTK",
+      "S99",
+      "TMP",
+      "TPR",
+      "VIS"
+    ]
+  },
+  "distress": {
+    "name": "Distress",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black",
+        "Black"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Target player reveals their hand. You choose a nonland card from it. That player discards that card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Player"
+          },
+          "card_filter": {
+            "type": "Typed",
+            "type_filters": [
+              {
+                "Non": "Land"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "count": null
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Discard",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Player"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Target player reveals their hand. You choose a nonland card from it. That player discards that card.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "7bb1b48b-aa6b-4064-9355-c43b0f509388",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "10E",
+      "CHK",
+      "M12"
+    ],
+    "rulings": [
+      {
+        "date": "2014-02-01",
+        "text": "If you target yourself with this spell, you must reveal your entire hand to the other players just as any other player would."
+      }
+    ]
+  },
+  "dread fugue": {
+    "name": "Dread Fugue",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Cleave {2}{B} (You may cast this spell for its cleave cost. If you do, remove the words in square brackets.)\nTarget player reveals their hand. You choose a nonland card from it [with mana value 2 or less]. That player discards that card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      {
+        "Cleave": {
+          "type": "Cost",
+          "shards": [
+            "Black"
+          ],
+          "generic": 2
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Player"
+          },
+          "card_filter": {
+            "type": "Typed",
+            "type_filters": [
+              {
+                "Non": "Land"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "count": null
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Discard",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Player"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Target player reveals their hand. You choose a nonland card from it [with mana value 2 or less]. That player discards that card.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "efe4194a-b3c5-4308-abfe-553e035f5e64",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DBL",
+      "VOW"
+    ],
+    "rulings": [
+      {
+        "date": "2021-11-19",
+        "text": "A cleave cost is an alternative cost that's paid instead of the spell's mana cost. Casting a spell for its cleave cost doesn't change the spell's mana value."
+      },
+      {
+        "date": "2021-11-19",
+        "text": "If an effect allows you to “cast a spell without paying its mana cost,” you can't cast that spell for its cleave cost."
+      },
+      {
+        "date": "2021-11-19",
+        "text": "If you cast a spell for its cleave cost, that spell doesn't have any of the text in square brackets while it's on the stack."
+      },
+      {
+        "date": "2021-11-19",
+        "text": "You can't cast a spell for both its cleave cost and another alternative cost. For example, if an effect gives an Alchemist's Retrieval in your graveyard a flashback cost of {U}, you can't cast it from your graveyard for its cleave cost."
+      }
+    ]
+  },
+  "duress": {
+    "name": "Duress",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Typed",
+            "type_filters": [],
+            "controller": "Opponent",
+            "properties": []
+          },
+          "card_filter": {
+            "type": "Typed",
+            "type_filters": [
+              "Card",
+              {
+                "Non": "Creature"
+              },
+              {
+                "Non": "Land"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "count": null
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Discard",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Player"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "33d405ea-7a9a-4970-b70f-9c05d90dd6f0",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "7ED",
+      "DBL",
+      "DDC",
+      "DMR",
+      "DTK",
+      "DVD",
+      "EMA",
+      "F05",
+      "FDN",
+      "IMA",
+      "J21",
+      "M10",
+      "M11",
+      "M13",
+      "M14",
+      "M19",
+      "M20",
+      "M21",
+      "MD1",
+      "MID",
+      "ONE",
+      "PAL00",
+      "PANA",
+      "PD3",
+      "PIDW",
+      "PLST",
+      "PMEI",
+      "PRM",
+      "SLD",
+      "STA",
+      "USG",
+      "WC01",
+      "WC02",
+      "WC99",
+      "XLN"
+    ]
+  },
+  "ghastlord of fugue": {
+    "name": "Ghastlord of Fugue",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "BlueBlack",
+        "BlueBlack",
+        "BlueBlack",
+        "BlueBlack",
+        "BlueBlack"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Spirit",
+        "Avatar"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "This creature can't be blocked.\nWhenever this creature deals combat damage to a player, that player reveals their hand. You choose a card from it. That player exiles that card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "DamageDone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RevealHand",
+            "target": {
+              "type": "TriggeringPlayer"
+            },
+            "card_filter": {
+              "type": "Any"
+            },
+            "count": null
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "ChangeZone",
+              "origin": null,
+              "destination": "Exile",
+              "target": {
+                "type": "ParentTarget"
+              },
+              "owner_library": false,
+              "enter_transformed": false,
+              "under_your_control": false,
+              "enter_tapped": false,
+              "enters_attacking": false
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "CombatOnly",
+        "secondary": false,
+        "valid_target": {
+          "type": "Player"
+        },
+        "valid_source": {
+          "type": "SelfRef"
+        },
+        "description": "Whenever this creature deals combat damage to a player, that player reveals their hand. You choose a card from it. That player exiles that card.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": "CantBeBlocked",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ can't be blocked."
+      }
+    ],
+    "replacements": [],
+    "color_override": [
+      "Black",
+      "Blue"
+    ],
+    "scryfall_oracle_id": "fce163aa-c5d0-4147-8566-512321c0be8e",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "PLST",
+      "SHM"
+    ]
+  },
+  "gitaxian probe": {
+    "name": "Gitaxian Probe",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "PhyrexianBlue"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "({U/P} can be paid with either {U} or 2 life.)\nLook at target player's hand.\nDraw a card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Player"
+          },
+          "card_filter": {
+            "type": "Any"
+          },
+          "count": null
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Look at target player's hand.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Draw",
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Draw a card.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "1d67f5ff-1fce-45e5-b6a1-416c569351e2",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "banned",
+      "modern": "banned",
+      "pauper": "banned",
+      "vintage": "restricted"
+    },
+    "printings": [
+      "F12",
+      "MB2",
+      "NPH",
+      "PLST",
+      "PRM",
+      "SLD"
+    ],
+    "rulings": [
+      {
+        "date": "2011-06-01",
+        "text": "A card with Phyrexian mana symbols in its mana cost is each color that appears in that mana cost, regardless of how that cost may have been paid."
+      },
+      {
+        "date": "2011-06-01",
+        "text": "As you cast a spell or activate an activated ability with one or more Phyrexian mana symbols in its cost, you choose how to pay for each Phyrexian mana symbol at the same time you would choose modes or choose a value for X."
+      },
+      {
+        "date": "2011-06-01",
+        "text": "If you're at 1 life or less, you can't pay 2 life."
+      },
+      {
+        "date": "2011-06-01",
+        "text": "Phyrexian mana is not a new color. Players can't produce Phyrexian mana."
+      },
+      {
+        "date": "2011-06-01",
+        "text": "The targeted player may have no cards in their hand. You'll still draw a card."
+      },
+      {
+        "date": "2011-06-01",
+        "text": "To calculate the mana value of a card with Phyrexian mana symbols in its cost, count each Phyrexian mana symbol as 1."
+      }
+    ]
+  },
+  "hoarding ogre": {
+    "name": "Hoarding Ogre",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Ogre"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Whenever this creature attacks, roll a d20.\n1—9 | Create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")\n10—19 | Create two Treasure tokens.\n20 | Create three Treasure tokens.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "Attacks",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RollDie",
+            "sides": 20,
+            "results": [
+              {
+                "min": 1,
+                "max": 9,
+                "effect": {
+                  "kind": "Spell",
+                  "effect": {
+                    "type": "Token",
+                    "name": "Treasure",
+                    "power": {
+                      "type": "Fixed",
+                      "value": 0
+                    },
+                    "toughness": {
+                      "type": "Fixed",
+                      "value": 0
+                    },
+                    "types": [
+                      "Artifact",
+                      "Treasure"
+                    ],
+                    "colors": [],
+                    "keywords": [],
+                    "tapped": false,
+                    "count": {
+                      "type": "Fixed",
+                      "value": 1
+                    },
+                    "owner": {
+                      "type": "Controller"
+                    },
+                    "enters_attacking": false
+                  },
+                  "cost": null,
+                  "sub_ability": null,
+                  "duration": null,
+                  "description": null,
+                  "target_prompt": null,
+                  "sorcery_speed": false,
+                  "condition": null,
+                  "optional_targeting": false,
+                  "optional": false,
+                  "forward_result": false
+                }
+              },
+              {
+                "min": 10,
+                "max": 19,
+                "effect": {
+                  "kind": "Spell",
+                  "effect": {
+                    "type": "Token",
+                    "name": "Treasure",
+                    "power": {
+                      "type": "Fixed",
+                      "value": 0
+                    },
+                    "toughness": {
+                      "type": "Fixed",
+                      "value": 0
+                    },
+                    "types": [
+                      "Artifact",
+                      "Treasure"
+                    ],
+                    "colors": [],
+                    "keywords": [],
+                    "tapped": false,
+                    "count": {
+                      "type": "Fixed",
+                      "value": 2
+                    },
+                    "owner": {
+                      "type": "Controller"
+                    },
+                    "enters_attacking": false
+                  },
+                  "cost": null,
+                  "sub_ability": null,
+                  "duration": null,
+                  "description": null,
+                  "target_prompt": null,
+                  "sorcery_speed": false,
+                  "condition": null,
+                  "optional_targeting": false,
+                  "optional": false,
+                  "forward_result": false
+                }
+              },
+              {
+                "min": 20,
+                "max": 20,
+                "effect": {
+                  "kind": "Spell",
+                  "effect": {
+                    "type": "Token",
+                    "name": "Treasure",
+                    "power": {
+                      "type": "Fixed",
+                      "value": 0
+                    },
+                    "toughness": {
+                      "type": "Fixed",
+                      "value": 0
+                    },
+                    "types": [
+                      "Artifact",
+                      "Treasure"
+                    ],
+                    "colors": [],
+                    "keywords": [],
+                    "tapped": false,
+                    "count": {
+                      "type": "Fixed",
+                      "value": 3
+                    },
+                    "owner": {
+                      "type": "Controller"
+                    },
+                    "enters_attacking": false
+                  },
+                  "cost": null,
+                  "sub_ability": null,
+                  "duration": null,
+                  "description": null,
+                  "target_prompt": null,
+                  "sorcery_speed": false,
+                  "condition": null,
+                  "optional_targeting": false,
+                  "optional": false,
+                  "forward_result": false
+                }
+              }
+            ]
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever this creature attacks, roll a d20.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "faeee3a7-c66c-48d8-a994-12377d3bb729",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "AFR",
+      "CLB",
+      "PLST"
+    ],
+    "rulings": [
+      {
+        "date": "2021-07-23",
+        "text": "An ability that tells you to roll a die will also specify what to do with the result of that roll. Most often, this is in the form of a \"results table\" in the card text."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "An effect that says \"choose a target, then roll a d20\" or similar still uses the normal process of putting an ability on the stack and resolving it. Choosing targets is part of putting the ability on the stack and rolling the d20 happens later, as the ability resolves."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Dice are identified by the number of faces each one has. For example, a d20 is a twenty-sided die."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Dice used must have equally likely outcomes and the roll must be fair. Although physical dice are recommended, digital substitutes are allowed, provided they have the same number of equally likely outcomes as specified in the original roll instruction."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Some abilities, like that of Pixie Guide and Barbarian Class, replace rolling a die with rolling extra dice and ignoring the lowest roll. The ignored rolls are not considered for the effect that instructed you to roll a die, and do not cause abilities to trigger. For all intents and purposes, once you determine which dice count, any extra dice were never rolled."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Some effects instruct you to roll again. This uses the same number and type of dice as the original roll, and that roll will use the same set of possible outcomes."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Some effects may modify the result of a die roll. This may be part of the instruction to roll a die or it may come from other cards. Anything that references the \"result\" of a die roll is looking for the result after these modifications. Anything that is looking for the \"natural result\" is looking for the number shown on the face of the die before these modifications."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "The instruction to roll a die and the effect that occurs because of the result are all part of the same ability. Players do not get the chance to respond to the ability after knowing the result of the roll."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "Tournament events have more specific rules regarding dice and die-rolling. For more information, please see the most recent version of the Magic Tournament Rules at https://wpn.wizards.com/en/document/magic-gathering-tournament-rules."
+      },
+      {
+        "date": "2021-07-23",
+        "text": "While playing Planechase, rolling the planar die will cause any ability that triggers whenever a player rolls one or more dice to trigger. However, any effect that refers to a numerical result will ignore the rolling of the planar die."
+      }
+    ]
+  },
+  "inquisition of kozilek": {
+    "name": "Inquisition of Kozilek",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Target player reveals their hand. You choose a nonland card from it with mana value 3 or less. That player discards that card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Player"
+          },
+          "card_filter": {
+            "type": "Typed",
+            "type_filters": [
+              {
+                "Non": "Land"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "count": null
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Discard",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Player"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Target player reveals their hand. You choose a nonland card from it with mana value 3 or less. That player discards that card.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "395611fa-aec2-4c9e-92c3-70cf95cc00f4",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "2X2",
+      "CN2",
+      "MD1",
+      "MM3",
+      "PLST",
+      "PRM",
+      "ROE",
+      "SLD",
+      "STA"
+    ],
+    "rulings": [
+      {
+        "date": "2014-02-01",
+        "text": "If you target yourself with this spell, you must reveal your entire hand to the other players just as any other player would."
+      }
+    ]
+  },
+  "kitesail freebooter": {
+    "name": "Kitesail Freebooter",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Pirate"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Flying\nWhen this creature enters, target opponent reveals their hand. You choose a noncreature, nonland card from it. Exile that card until this creature leaves the battlefield.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flying"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RevealHand",
+            "target": {
+              "type": "Typed",
+              "type_filters": [],
+              "controller": "Opponent",
+              "properties": []
+            },
+            "card_filter": {
+              "type": "Typed",
+              "type_filters": [
+                "Card",
+                {
+                  "Non": "Creature"
+                },
+                {
+                  "Non": "Land"
+                }
+              ],
+              "controller": null,
+              "properties": []
+            },
+            "count": null
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "ChangeZone",
+              "origin": null,
+              "destination": "Exile",
+              "target": {
+                "type": "ParentTarget"
+              },
+              "owner_library": false,
+              "enter_transformed": false,
+              "under_your_control": false,
+              "enter_tapped": false,
+              "enters_attacking": false
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": "UntilHostLeavesPlay",
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this creature enters, target opponent reveals their hand. You choose a noncreature, nonland card from it. Exile that card until this creature leaves the battlefield.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "8aa1bbc9-b047-4d68-93f4-728e40dafc5e",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "M21",
+      "XLN"
+    ],
+    "rulings": [
+      {
+        "date": "2020-06-23",
+        "text": "If Kitesail Freebooter leaves the battlefield before its enters-the-battlefield ability resolves, the opponent will reveal their hand, but no card will be exiled."
+      }
+    ]
+  },
+  "lay bare": {
+    "name": "Lay Bare",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue",
+        "Blue"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Counter target spell. Look at its controller's hand.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Counter",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Card"
+            ],
+            "controller": null,
+            "properties": [
+              {
+                "type": "InZone",
+                "zone": "Stack"
+              }
+            ]
+          },
+          "source_static": null,
+          "unless_payment": null
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RevealHand",
+            "target": {
+              "type": "ParentTargetController"
+            },
+            "card_filter": {
+              "type": "Any"
+            },
+            "count": null
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Counter target spell. Look at its controller's hand.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "4d3ac460-79ac-4eef-9446-1b9fe0261556",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "ROE"
+    ],
+    "rulings": [
+      {
+        "date": "2010-06-15",
+        "text": "If the targeted spell is an illegal target by the time Lay Bare resolves, Lay Bare doesn’t resolve. You won’t look at its controller’s hand."
+      }
+    ]
+  },
+  "mardu charm": {
+    "name": "Mardu Charm",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red",
+        "White",
+        "Black"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Choose one —\n• Mardu Charm deals 4 damage to target creature.\n• Create two 1/1 white Warrior creature tokens. They gain first strike until end of turn.\n• Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "DealDamage",
+          "amount": {
+            "type": "Fixed",
+            "value": 4
+          },
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Token",
+          "name": "Warrior",
+          "power": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "toughness": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "types": [
+            "Creature",
+            "Warrior"
+          ],
+          "colors": [
+            "White"
+          ],
+          "keywords": [],
+          "tapped": false,
+          "count": {
+            "type": "Fixed",
+            "value": 2
+          },
+          "owner": {
+            "type": "Controller"
+          },
+          "enters_attacking": false
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GenericEffect",
+            "static_abilities": [
+              {
+                "mode": "Continuous",
+                "affected": {
+                  "type": "ParentTarget"
+                },
+                "modifications": [
+                  {
+                    "type": "AddKeyword",
+                    "keyword": "FirstStrike"
+                  }
+                ],
+                "condition": null,
+                "affected_zone": null,
+                "effect_zone": null,
+                "active_zones": [],
+                "characteristic_defining": false,
+                "description": "gain first strike"
+              }
+            ],
+            "duration": "UntilEndOfTurn",
+            "target": null
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Typed",
+            "type_filters": [],
+            "controller": "Opponent",
+            "properties": []
+          },
+          "card_filter": {
+            "type": "Typed",
+            "type_filters": [
+              "Card",
+              {
+                "Non": "Creature"
+              },
+              {
+                "Non": "Land"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "count": null
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Discard",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Player"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": [
+      "Black",
+      "Red",
+      "White"
+    ],
+    "scryfall_oracle_id": "147eabab-9d93-4cf4-811b-0efa3b84c5b5",
+    "modal": {
+      "min_choices": 1,
+      "max_choices": 1,
+      "mode_count": 3,
+      "mode_descriptions": [
+        "Mardu Charm deals 4 damage to target creature.",
+        "Create two 1/1 white Warrior creature tokens. They gain first strike until end of turn.",
+        "Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card."
+      ],
+      "allow_repeat_modes": false
+    },
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "KTK"
+    ]
+  },
+  "peek": {
+    "name": "Peek",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Look at target player's hand.\nDraw a card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Player"
+          },
+          "card_filter": {
+            "type": "Any"
+          },
+          "count": null
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Look at target player's hand.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Draw",
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Draw a card.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "873abbf4-c9b5-4b8f-8cd0-613cf3b9b1d5",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "10E",
+      "AA3",
+      "ODY",
+      "SLD"
+    ]
+  },
+  "search warrant": {
+    "name": "Search Warrant",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White",
+        "Blue"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Target player reveals their hand. You gain life equal to the number of cards in that player's hand.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Player"
+          },
+          "card_filter": {
+            "type": "Any"
+          },
+          "count": null
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GainLife",
+            "amount": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "player": "controller"
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Target player reveals their hand. You gain life equal to the number of cards in that player's hand.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": [
+      "Blue",
+      "White"
+    ],
+    "scryfall_oracle_id": "27744033-5cb6-4d26-ad76-f4b4f1c0466c",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "RTR"
+    ],
+    "rulings": [
+      {
+        "date": "2014-02-01",
+        "text": "If you target yourself with this spell, you must reveal your entire hand to the other players just as any other player would."
+      }
+    ]
+  },
+  "shattered dreams": {
+    "name": "Shattered Dreams",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Target opponent reveals their hand. You choose an artifact card from it. That player discards that card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Typed",
+            "type_filters": [],
+            "controller": "Opponent",
+            "properties": []
+          },
+          "card_filter": {
+            "type": "Typed",
+            "type_filters": [
+              "Artifact"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "count": null
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Discard",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Player"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Target opponent reveals their hand. You choose an artifact card from it. That player discards that card.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "91c2f488-2b49-4499-8d5d-c1aff73a4b57",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "5DN"
+    ]
+  },
+  "sin collector": {
+    "name": "Sin Collector",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White",
+        "Black"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Cleric"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "When this creature enters, target opponent reveals their hand. You choose an instant or sorcery card from it and exile that card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RevealHand",
+            "target": {
+              "type": "Typed",
+              "type_filters": [],
+              "controller": "Opponent",
+              "properties": []
+            },
+            "card_filter": {
+              "type": "Or",
+              "filters": [
+                {
+                  "type": "Typed",
+                  "type_filters": [
+                    "Instant"
+                  ],
+                  "controller": null,
+                  "properties": []
+                },
+                {
+                  "type": "Typed",
+                  "type_filters": [
+                    "Sorcery"
+                  ],
+                  "controller": null,
+                  "properties": []
+                }
+              ]
+            },
+            "count": null
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "ChangeZone",
+              "origin": null,
+              "destination": "Exile",
+              "target": {
+                "type": "ParentTarget"
+              },
+              "owner_library": false,
+              "enter_transformed": false,
+              "under_your_control": false,
+              "enter_tapped": false,
+              "enters_attacking": false
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this creature enters, target opponent reveals their hand. You choose an instant or sorcery card from it and exile that card.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": [
+      "Black",
+      "White"
+    ],
+    "scryfall_oracle_id": "6bef2904-1ebe-4e7e-879a-79f4968174fb",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DGM",
+      "F13",
+      "GK2",
+      "MM3",
+      "PIO",
+      "PRM"
+    ],
+    "rulings": [
+      {
+        "date": "2013-04-15",
+        "text": "No player can do anything between you choosing a card and that card being exiled. Notably, your opponent can’t cast the card once Sin Collector’s ability has started to resolve."
+      }
+    ]
+  },
+  "sorcerous sight": {
+    "name": "Sorcerous Sight",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Look at target opponent's hand.\nDraw a card.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Typed",
+            "type_filters": [],
+            "controller": "Opponent",
+            "properties": []
+          },
+          "card_filter": {
+            "type": "Any"
+          },
+          "count": null
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Look at target opponent's hand.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Draw",
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Draw a card.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "20370c3b-231f-4d9d-8b6e-f1eb25fa4b5d",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "PLST",
+      "POR"
+    ]
+  },
+  "taster of wares": {
+    "name": "Taster of Wares",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Goblin",
+        "Warlock"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "When this creature enters, target opponent reveals X cards from their hand, where X is the number of Goblins you control. You choose one of those cards. That player exiles it. If an instant or sorcery card is exiled this way, you may cast it for as long as you control this creature, and mana of any type can be spent to cast that spell.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RevealHand",
+            "target": {
+              "type": "Typed",
+              "type_filters": [],
+              "controller": "Opponent",
+              "properties": []
+            },
+            "card_filter": {
+              "type": "ParentTarget"
+            },
+            "count": null
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "ChooseFromZone",
+              "count": 1,
+              "zone": "Exile",
+              "chooser": "Controller",
+              "up_to": false
+            },
+            "cost": null,
+            "sub_ability": {
+              "kind": "Spell",
+              "effect": {
+                "type": "ChangeZone",
+                "origin": null,
+                "destination": "Exile",
+                "target": {
+                  "type": "ParentTarget"
+                },
+                "owner_library": false,
+                "enter_transformed": false,
+                "under_your_control": false,
+                "enter_tapped": false,
+                "enters_attacking": false
+              },
+              "cost": null,
+              "sub_ability": {
+                "kind": "Spell",
+                "effect": {
+                  "type": "GenericEffect",
+                  "static_abilities": [
+                    {
+                      "mode": "SpendManaAsAnyColor",
+                      "affected": null,
+                      "modifications": [],
+                      "condition": null,
+                      "affected_zone": null,
+                      "effect_zone": null,
+                      "active_zones": [],
+                      "characteristic_defining": false,
+                      "description": "cast it for as long as you control ~, and mana of any type can be spent to cast that spell"
+                    }
+                  ],
+                  "duration": null,
+                  "target": {
+                    "type": "Controller"
+                  }
+                },
+                "cost": null,
+                "sub_ability": null,
+                "duration": null,
+                "description": null,
+                "target_prompt": null,
+                "sorcery_speed": false,
+                "condition": null,
+                "optional_targeting": false,
+                "optional": false,
+                "forward_result": false
+              },
+              "duration": null,
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": null,
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            },
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this creature enters, target opponent reveals X cards from their hand, where X is the number of Goblins you control. You choose one of those cards. That player exiles it. If an instant or sorcery card is exiled this way, you may cast it for as long as you control this creature, and mana of any type can be spent to cast that spell.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "020aae46-cdba-4c37-9c54-283727c09994",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "ECL",
+      "PECL"
+    ],
+    "rulings": [
+      {
+        "date": "2025-11-17",
+        "text": "The value of X is calculated only once, as Taster of Wares's ability resolves."
+      },
+      {
+        "date": "2025-11-17",
+        "text": "You pay all costs and follow all timing rules for cards cast this way. For example, if the exiled card is a sorcery card, you may cast it only during your main phase while the stack is empty."
+      }
+    ]
+  },
+  "thought erasure": {
+    "name": "Thought Erasure",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue",
+        "Black"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Target opponent reveals their hand. You choose a nonland card from it. That player discards that card.\nSurveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Typed",
+            "type_filters": [],
+            "controller": "Opponent",
+            "properties": []
+          },
+          "card_filter": {
+            "type": "Typed",
+            "type_filters": [
+              {
+                "Non": "Land"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "count": null
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Discard",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Player"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Target opponent reveals their hand. You choose a nonland card from it. That player discards that card.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Surveil",
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Surveil 1.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": [
+      "Black",
+      "Blue"
+    ],
+    "scryfall_oracle_id": "4bae4e34-fcf4-4aee-8da2-5b3ee41a595a",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "GRN",
+      "PGRN",
+      "PLST"
+    ],
+    "rulings": [
+      {
+        "date": "2018-10-05",
+        "text": "You surveil 1 even if the opponent doesn't discard a card, perhaps because they had no cards in hand at all."
+      },
+      {
+        "date": "2024-01-12",
+        "text": "Some spells that instruct you to surveil require targets. You can't cast a spell without choosing legal targets. If all of those targets become illegal, the spell doesn't resolve and you won't surveil."
+      },
+      {
+        "date": "2024-01-12",
+        "text": "You perform the actions stated on a card in sequence. For some spells and abilities, you'll surveil last. For others, you'll surveil and then perform other actions."
+      }
+    ]
+  },
+  "thoughtseize": {
+    "name": "Thoughtseize",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Player"
+          },
+          "card_filter": {
+            "type": "Typed",
+            "type_filters": [
+              {
+                "Non": "Land"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "count": null
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Discard",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Player"
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "LoseLife",
+              "amount": {
+                "type": "Fixed",
+                "value": 2
+              },
+              "target": {
+                "type": "Controller"
+              }
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "edd8d1e8-be43-4c38-bb3a-83081fbaf0b5",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "2XM",
+      "AKR",
+      "IMA",
+      "LRW",
+      "MP2",
+      "OTP",
+      "PRM",
+      "SLD",
+      "THS",
+      "TSR"
+    ],
+    "rulings": [
+      {
+        "date": "2020-08-07",
+        "text": "You lose 2 life even if the target player has no nonland cards in their hand to discard."
+      }
+    ]
+  },
+  "urza's bauble": {
+    "name": "Urza's Bauble",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "{T}, Sacrifice this artifact: Look at a card at random in target player's hand. You draw a card at the beginning of the next turn's upkeep.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Card"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "card_filter": {
+            "type": "Any"
+          },
+          "count": null
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Tap"
+            },
+            {
+              "type": "Sacrifice",
+              "target": {
+                "type": "SelfRef"
+              },
+              "count": 1
+            }
+          ]
+        },
+        "sub_ability": {
+          "kind": "Activated",
+          "effect": {
+            "type": "Draw",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "{T}, Sacrifice this artifact: Look at a card at random in target player's hand. You draw a card at the beginning of the next turn's upkeep.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "17dbbca3-ac1c-4d4e-9618-3e66ac3ccd24",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "5ED",
+      "ICE",
+      "MB2",
+      "ME1"
+    ]
+  },
+  "walker of secret ways": {
+    "name": "Walker of Secret Ways",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Ninja"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Ninjutsu {1}{U} ({1}{U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)\nWhenever this creature deals combat damage to a player, look at that player's hand.\n{1}{U}: Return target Ninja you control to its owner's hand. Activate only during your turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      {
+        "Ninjutsu": {
+          "type": "Cost",
+          "shards": [
+            "Blue"
+          ],
+          "generic": 1
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Bounce",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              {
+                "Subtype": "Ninja"
+              }
+            ],
+            "controller": "You",
+            "properties": []
+          },
+          "destination": null
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [
+              "Blue"
+            ],
+            "generic": 1
+          }
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{1}{U}: Return target Ninja you control to its owner's hand. Activate only during your turn.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "activation_restrictions": [
+          {
+            "type": "DuringYourTurn"
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "RuntimeHandled",
+          "handler": "NinjutsuFamily"
+        },
+        "cost": {
+          "type": "NinjutsuFamily",
+          "variant": "Ninjutsu",
+          "mana_cost": {
+            "type": "Cost",
+            "shards": [
+              "Blue"
+            ],
+            "generic": 1
+          }
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [
+      {
+        "mode": "DamageDone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RevealHand",
+            "target": {
+              "type": "TriggeringPlayer"
+            },
+            "card_filter": {
+              "type": "Any"
+            },
+            "count": null
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "CombatOnly",
+        "secondary": false,
+        "valid_target": {
+          "type": "Player"
+        },
+        "valid_source": {
+          "type": "SelfRef"
+        },
+        "description": "Whenever this creature deals combat damage to a player, look at that player's hand.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "451a3f52-9810-4137-93b1-9594e7727c29",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "BOK",
+      "PC2",
+      "PCA",
+      "PSAL"
+    ]
+  },
+  "wild evocation": {
+    "name": "Wild Evocation",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 5
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "At the beginning of each player's upkeep, that player reveals a card at random from their hand. If it's a land card, the player puts it onto the battlefield. Otherwise, the player casts it without paying its mana cost if able.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RevealHand",
+            "target": {
+              "type": "TriggeringPlayer"
+            },
+            "card_filter": {
+              "type": "Any"
+            },
+            "count": null
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "ChangeZone",
+              "origin": null,
+              "destination": "Battlefield",
+              "target": {
+                "type": "ParentTarget"
+              },
+              "owner_library": false,
+              "enter_transformed": false,
+              "under_your_control": false,
+              "enter_tapped": false,
+              "enters_attacking": false
+            },
+            "cost": null,
+            "sub_ability": null,
+            "else_ability": {
+              "kind": "Spell",
+              "effect": {
+                "type": "CastFromZone",
+                "target": {
+                  "type": "ParentTarget"
+                },
+                "without_paying_mana_cost": true,
+                "mode": "Cast"
+              },
+              "cost": null,
+              "sub_ability": null,
+              "duration": null,
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": null,
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            },
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": {
+              "type": "RevealedHasCardType",
+              "card_type": "Land",
+              "negated": false
+            },
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "Upkeep",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of each player's upkeep, that player reveals a card at random from their hand. If it's a land card, the player puts it onto the battlefield. Otherwise, the player casts it without paying its mana cost if able.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "9cf1af53-ab9f-4cce-bdb5-2c13b805523d",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "M11"
+    ],
+    "rulings": [
+      {
+        "date": "2010-08-15",
+        "text": "If a player casts a nonland card revealed with Wild Evocation's ability, it's put on the stack as a spell, then Wild Evocation's ability finishes resolving. The spell will then resolve as normal, after players get a chance to cast spells and activate abilities."
+      },
+      {
+        "date": "2010-08-15",
+        "text": "If a player reveals a nonland card, but can't cast it due to a lack of legal targets or a play restriction, it simply remains in their hand."
+      },
+      {
+        "date": "2010-08-15",
+        "text": "If a player reveals a nonland card, that player must cast that card if it's possible to do so, even if they don't want to. The player casts it as part of the resolution of Wild Evocation's ability. Timing restrictions based on the card's type (such as creature or sorcery) are ignored. Other play restrictions are not (such as \"Cast [this card] only during combat\")."
+      },
+      {
+        "date": "2010-08-15",
+        "text": "If casting the revealed card involves paying a mandatory additional cost (such as the one Fling has), the player casting that card must pay that cost if able. If they can't, the card remains uncast in their hand. If the mandatory additional cost includes a mana payment, the situation is more complex. If the player has enough unspent mana to pay the cost, that player must do so. If the player can't possibly pay the cost, the card remains uncast in their hand. However, if the player has the means to produce enough mana to pay the cost, then they have a choice: The player may cast the card, produce mana, and pay the cost. Or the player may choose to activate no mana abilities, thus making the card impossible to cast because the additional mana can't be paid."
+      },
+      {
+        "date": "2010-08-15",
+        "text": "If, as the result of Wild Evocation's ability, a player casts a card \"without paying its mana cost,\" any X in the mana cost will be 0, and that player can't pay any alternative costs (such as Demon of Death's Gate's alternative cost). On the other hand, if the card has optional additional costs (such as kicker or multikicker), the player may pay those."
+      }
+    ]
+  }
+}

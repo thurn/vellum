@@ -482,6 +482,9 @@
       "engine/cards/cards_1999/mmq/misdirection.rs",
       "tools/tests/fixtures/phase-bridge-b7-effects-actions.json"
     ],
+    "tools/tests/test_phase_bridge_b7_effects_reveals_dice.py": [
+      "tools/tests/fixtures/phase-bridge-b7-effects-reveals-dice.json"
+    ],
     "tools/tests/test_phase_bridge_b7_filters_mana.py": [
       "tools/tests/fixtures/phase-bridge-b7-filters-mana.json"
     ],
