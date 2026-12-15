@@ -383,7 +383,7 @@ fn update(
 /// A verifier may have spent hours working under the previous policy. Observe the
 /// latest committed switch before any promotion or automatic revert.
 pub(super) fn require_current_policy(ctx: &Context) -> Result<()> {
-    if crate::manifests::candidate_policy_changed(ctx) {
+    if crate::manifests::verifier_policy_changed(ctx) {
         return Err(ignite_core::traits::Error::Conflict(
             "the candidate policy changed during verification".into(),
         ));

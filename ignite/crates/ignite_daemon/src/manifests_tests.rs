@@ -372,3 +372,69 @@ fn audit_debt_tightens_candidates_without_resetting_master_schedules() {
     assert!(native::active(&hub).unwrap().is_empty());
     let _ = std::fs::remove_dir_all(&repo);
 }
+
+#[test]
+fn dispatch_retries_the_same_rollback_commit_after_the_last_train_poll() {
+    use ignite_core::config::Os;
+    use ignite_core::tipround::shared::{
+        Command,
+        train::{Action, Request, VERSION},
+    };
+    use ignite_store::hub::{candidate_round, train};
+
+    let repo = scratch("rollback");
+    git(&repo, &["init", "-q"]);
+    write_manifest(&repo, &product("tool", "out"));
+    let mut publisher = DispatchManifest {
+        repo: repo.clone(),
+        repository: Config::parse("ignite.toml", CONFIG).unwrap().repository,
+        published: None,
+        audit_ready: None,
+    };
+    let mut db = ignite_store::hub::open_in_memory().unwrap();
+    let now = Timestamp::EPOCH;
+    let machine = "m-a".parse().unwrap();
+    db.execute(
+        "INSERT INTO machines(id,name,os,cores,memory_mb,version,last_seen,train_version)
+       VALUES ('m-a','local','linux',8,8192,'test',?1,?2)",
+        rusqlite::params![now.to_string(), VERSION],
+    )
+    .unwrap();
+    let commit = |text: &str| {
+        std::fs::write(repo.join("ignite.toml"), text).unwrap();
+        git(&repo, &["add", "."]);
+        git(&repo, &["commit", "-q", "-m", "configuration"]);
+        git(
+            &repo,
+            &["update-ref", "refs/remotes/origin/staging", "HEAD"],
+        );
+    };
+    let config = CONFIG.replace("[repository]", "[repository]\ntrain='refs/builds/check'");
+    commit(&format!(
+        "{config}\nos='linux'\n[candidate]\nenabled=true\n[train]\nenabled=true"
+    ));
+    publisher.refresh_at(&db, now).unwrap();
+    let cut = Commit::new("bbbb").unwrap();
+    candidate_round::accept(&db, &cut, now, false).unwrap();
+    let poll = Command::Train(Box::new(Request {
+        version: VERSION,
+        action: Action::Poll {
+            master: Commit::new("aaaa").unwrap(),
+            staging: cut.clone(),
+            history: vec![cut],
+            platform: Os::Linux,
+            remote: None,
+        },
+    }));
+    candidate_round::apply_by(&mut db, &machine, &poll, now).unwrap();
+    assert!(train::status(&db).unwrap().active.is_some());
+    commit(CONFIG);
+    publisher.refresh_at(&db, now).unwrap();
+    assert!(candidate_round::train_enabled(&db).unwrap());
+    candidate_round::apply_by(&mut db, &machine, &poll, now).unwrap();
+    assert!(train::status(&db).unwrap().active.is_none());
+    publisher.refresh_at(&db, now).unwrap();
+    assert!(!candidate_round::enabled(&db).unwrap());
+    assert!(candidate_round::apply_by(&mut db, &machine, &poll, now).is_err());
+    let _ = std::fs::remove_dir_all(repo);
+}

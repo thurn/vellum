@@ -412,10 +412,17 @@ fn end_shutdown(
     Ok(())
 }
 
-pub(super) fn heartbeat(conn: &mut Connection, beat: &Heartbeat, now: Timestamp) -> Answer {
-    fleet::heartbeat(conn, beat, now).map_err(|error| match error {
-        StoreError::Invalid(message) => failure(404, &message),
-        other => store_failure(&other),
+pub(super) fn heartbeat(
+    conn: &mut Connection,
+    message: &ignite_core::protocol::hub::VersionedHeartbeat<Heartbeat>,
+    now: Timestamp,
+) -> Answer {
+    let beat = &message.heartbeat;
+    fleet::heartbeat_with_version(conn, beat, message.train_version, now).map_err(|error| {
+        match error {
+            StoreError::Invalid(message) => failure(404, &message),
+            other => store_failure(&other),
+        }
     })?;
     // A failure here must not cost the machine its heartbeat; the next one tries again.
     let reconciled = crate::upkeep::returning::reconcile(conn, beat, now).unwrap_or_else(|error| {

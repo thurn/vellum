@@ -111,7 +111,10 @@ pub fn target(conn: &Connection, ticket: &TicketId) -> Result<Target> {
     let Some((train, repair)) = owned(conn, ticket)? else {
         return Ok(Target::Ordinary);
     };
-    if repair.evidence.is_empty() || !matches!(train.phase, Phase::Verifying | Phase::Repairing) {
+    if repair.evidence.is_empty()
+        || !matches!(train.phase, Phase::Verifying | Phase::Repairing)
+        || super::status(conn)?.rollback.is_some()
+    {
         return Ok(Target::Inactive);
     }
     let source = match repair.cause {

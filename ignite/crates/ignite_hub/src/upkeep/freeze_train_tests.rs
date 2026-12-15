@@ -35,6 +35,11 @@ fn enable(conn: &Connection, now: Timestamp) {
         [now.to_string()],
     )
     .unwrap();
+    conn.execute(
+        "UPDATE machines SET train_version=?1",
+        [ignite_core::tipround::shared::train::VERSION],
+    )
+    .unwrap();
     candidate_round::publish(
         conn,
         &Policy {

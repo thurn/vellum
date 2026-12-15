@@ -353,3 +353,111 @@ fn an_expired_staging_lease_cannot_authorize_a_checked_merge() {
             .is_none()
     );
 }
+
+impl Fleet {
+    fn disable(&self) -> Context {
+        let mut restarted = self.linux.clone();
+        let staging = self.world.git.tip("staging").unwrap();
+        let text = CONFIG.replace("[machine.local]", "[machine.local]\nos = 'linux'");
+        self.world.git.set_file(&staging, "ignite.toml", &text);
+        let disabled = ignite_core::config::Config::parse("ignite.toml", &text).unwrap();
+        candidate_round::publish(&self.db.lock().unwrap(), &Policy::from_config(&disabled))
+            .unwrap();
+        restarted.config = disabled;
+        crate::manifests::refresh_verifier_policy(&mut restarted);
+        restarted
+    }
+}
+
+#[test]
+fn rollback_recovers_a_shipment_before_the_legacy_verifier_can_start() {
+    let fleet = repaired();
+    let promote = fleet.interrupted(Operation::Promote, BASE, FIX);
+    fleet.world.git.set_tip("master", promote.target);
+    fleet.merge(COPY, JOIN);
+    let ctx = fleet.disable();
+    assert_eq!(ctx.config.repository.train.as_deref(), Some(REF));
+    assert_eq!(
+        fleet.local().round(&ctx, 0).unwrap().unwrap().1,
+        TipOutcome::Verified
+    );
+    assert_eq!(fleet.active().phase, Phase::Reconciling);
+    assert_eq!(
+        fleet.local().round(&ctx, 0).unwrap().unwrap().1,
+        TipOutcome::Recovered
+    );
+    fleet.complete();
+    assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(JOIN));
+    assert_eq!(fleet.world.master(), commit(FIX));
+    assert_eq!(fleet.world.git.pushes().len(), 3);
+    assert!(fleet.disable().config.effective_train().is_none());
+    assert!(!candidate_round::train_enabled(&fleet.db.lock().unwrap()).unwrap());
+    assert!(
+        train::send(
+            &ctx,
+            Action::Claim {
+                pin: promote.lease.pin,
+                operation: Operation::Promote
+            }
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn rollback_preserves_an_unshipped_repair_and_requires_its_staging_copy() {
+    let (fleet, stale) = propagation::interrupted();
+    let id = fleet.active().pin.train;
+    let ctx = fleet.disable();
+    assert!(train::send(&fleet.linux, stale).is_err());
+    assert!(fleet.local().next_candidate(&ctx).unwrap().is_none());
+    assert_eq!(fleet.active().pin.head, commit(FIX));
+    assert_eq!(fleet.decisions()[0].staging, BranchDisposition::Pending);
+    propagation::replay(&fleet, CUT, COPY);
+    assert_eq!(
+        fleet.local().round(&ctx, 0).unwrap().unwrap().1,
+        TipOutcome::Recovered
+    );
+    assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(COPY));
+    assert_eq!(
+        fleet.decisions()[0].staging,
+        BranchDisposition::Applied(commit(COPY))
+    );
+    fleet.history(BASE, COPY, &[CUT]);
+    assert!(fleet.local().next_candidate(&ctx).unwrap().is_none());
+    assert_eq!(fleet.active().pin.train, id);
+    fleet.history(BASE, COPY, &[CUT, COPY]);
+    assert!(fleet.local().next_candidate(&ctx).unwrap().is_none());
+    assert!(fleet.disable().config.effective_train().is_none());
+    let db = fleet.db.lock().unwrap();
+    assert!(journal::status(&db).unwrap().active.is_none());
+    assert!(journal::delivery_history(&db).unwrap().shipments.is_empty());
+    assert_eq!(
+        journal::dispositions(&db, id).unwrap()[0].source,
+        commit(FIX)
+    );
+    assert_eq!(fleet.world.master(), commit(BASE));
+}
+
+#[test]
+fn a_continuous_verifier_cannot_push_while_a_train_owns_promotion() {
+    let fleet = Fleet::new();
+    let mut legacy = fleet.linux.clone();
+    legacy.config.train.enabled = false;
+    legacy.config.candidate.enabled = false;
+    legacy.config.repository.train = None;
+    let mut verifier = fleet.local();
+    assert!(
+        verifier
+            .move_master(
+                &legacy,
+                &commit(CUT),
+                vec![],
+                promotion::Listings::default(),
+                None,
+                &[]
+            )
+            .is_err()
+    );
+    assert!(fleet.world.git.pushes().is_empty());
+}

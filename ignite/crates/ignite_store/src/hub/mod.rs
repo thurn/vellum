@@ -81,8 +81,7 @@ use rusqlite::Connection;
 use crate::Result;
 use crate::migrate::{self, Migration};
 
-/// The hub's schema, oldest step first. A later change appends a step; it never edits one. A
-/// step that is not purely additive carries a `-- breaking:` line (see `migrate`).
+/// Append migrations in order. Mark non-additive steps with `-- breaking:` (see `migrate`).
 pub const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 1,
@@ -639,6 +638,11 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: "ALTER TABLE candidate_receipts ADD COLUMN train_pending INTEGER;
               CREATE INDEX candidate_train_pending ON candidate_receipts(train_pending)
                   WHERE train_pending > 0;",
+        code: None,
+    },
+    Migration {
+        version: 111,
+        sql: "ALTER TABLE machines ADD COLUMN train_version INTEGER;",
         code: None,
     },
 ];

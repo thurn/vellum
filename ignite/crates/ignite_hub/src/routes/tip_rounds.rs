@@ -540,6 +540,11 @@ mod shared_tests {
             )
             .unwrap();
         }
+        conn.execute(
+            "UPDATE machines SET train_version=?1",
+            [ignite_core::tipround::shared::train::VERSION],
+        )
+        .unwrap();
         let policy = Policy {
             candidate: Candidate {
                 enabled: true,

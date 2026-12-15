@@ -252,7 +252,7 @@ impl Verb for TipRoundVerb {
         };
         // The round keeps the tree it first leases at the tip until it ends (see `work::kept`).
         let mut context = ctx.clone();
-        crate::manifests::refresh_tip_policy(&mut context);
+        crate::manifests::refresh_verifier_policy(&mut context);
         let ctx = &context;
         let tip = selected.commit.clone();
         self.work.begin_round(&tip);

@@ -160,7 +160,8 @@ impl TipVerifier {
         // but even the original worker must never repeat the push.
         if let Some(effect) = response.effect.as_ref().filter(|e| e.repair.is_some()) {
             if observed.as_ref() == Some(&effect.intent.target)
-                && effect.intent.lease.expires_at <= ctx.clock.now()
+                && (response.status.rollback.is_some()
+                    || effect.intent.lease.expires_at <= ctx.clock.now())
             {
                 let (lease, _) = claim(ctx, &record.pin, effect.intent.operation.clone())?;
                 send(
@@ -182,7 +183,7 @@ impl TipVerifier {
                 recovery: Some(operation),
             }));
         }
-        if record.phase != Phase::Verifying {
+        if record.phase != Phase::Verifying || response.status.rollback.is_some() {
             return Ok(None);
         }
         super::work::check_cut(ctx, &response, &master, &history)?;

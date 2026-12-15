@@ -1,7 +1,5 @@
 //! The fleet and hand-off routes, including reservations, claims and ticket completion.
-//!
-//! Reservations, claims and their release are transactional. A reservation can be claimed
-//! only with its one-time code by its machine, and lapses if unclaimed after ten minutes.
+//! A reservation expires after ten minutes. Only its machine can claim it with its one-time code.
 
 use rusqlite::{Connection, Transaction, TransactionBehavior, params};
 use serde::de::DeserializeOwned;
@@ -13,7 +11,7 @@ use ignite_core::protocol::hub::landing_move::LandingMove;
 use ignite_core::protocol::hub::release_queue::{PendingReleasesAsk, ReleaseSettled};
 use ignite_core::protocol::hub::{
     AdhocClaim, Claim, Close, FixOutcome, Heartbeat, Landed, LandedReply, MachineFree, Pause,
-    SessionTitle, TicketBrief,
+    SessionTitle, TicketBrief, VersionedHeartbeat,
 };
 use ignite_core::protocol::tickets::{
     BatchRequest, CLI_LANDING_KEY, CliLanding, Operation, OperationResult, Status, Ticket,
@@ -211,8 +209,8 @@ fn route(
             Ok(Response::json(200, &json!({})))
         }
         "/machines/heartbeat" => {
-            let parsed: Heartbeat = body(request)?;
-            same_machine(request, &parsed.machine)?;
+            let parsed: VersionedHeartbeat<Heartbeat> = body(request)?;
+            same_machine(request, &parsed.heartbeat.machine)?;
             machines::heartbeat(conn, &parsed, now)
         }
         "/next" => {

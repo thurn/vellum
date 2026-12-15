@@ -10,7 +10,7 @@ const FIX: &str = "eeee004";
 const COPY: &str = "ffff005";
 const LATER: &str = "cccc006";
 
-pub(super) fn queued() -> Fleet {
+pub(super) fn interrupted() -> (Fleet, Action) {
     let fleet = Fleet::new();
     fleet.broken(&commit(CUT));
     let pin = fleet.active().pin;
@@ -52,19 +52,23 @@ pub(super) fn queued() -> Fleet {
     let (_, grant) = train::send(&fleet.linux, Action::Append(Box::new(repair))).unwrap();
     assert!(grant.push_authorized);
     fleet.world.git.set_tip(REF, commit(FIX));
-    train::send(
-        &fleet.linux,
+    fleet
+        .world
+        .git
+        .set_changed(&commit(CUT), &commit(FIX), &["src/a"]);
+    (
+        fleet,
         Action::Observed {
             lease: grant.lease.unwrap(),
             effect: grant.effect.unwrap().intent.id(),
             remote: Some(commit(FIX)),
         },
     )
-    .unwrap();
-    fleet
-        .world
-        .git
-        .set_changed(&commit(CUT), &commit(FIX), &["src/a"]);
+}
+
+pub(super) fn queued() -> Fleet {
+    let (fleet, observation) = interrupted();
+    train::send(&fleet.linux, observation).unwrap();
     assert_eq!(fleet.decisions()[0].staging, Branch::Pending);
     fleet
 }

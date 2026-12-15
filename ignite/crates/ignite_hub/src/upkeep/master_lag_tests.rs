@@ -421,6 +421,17 @@ fn train_collection_has_no_legacy_alert_and_escalates_at_six_hours_of_active_age
 
     let clock = start();
     let mut conn = hub::open_in_memory().unwrap();
+    conn.execute(
+        "INSERT INTO machines(id,name,os,cores,memory_mb,version,last_seen) VALUES
+        ('m-1','verifier','linux',8,8192,'test',?1)",
+        [clock.now().to_string()],
+    )
+    .unwrap();
+    conn.execute(
+        "UPDATE machines SET train_version=?1",
+        [ignite_core::tipround::shared::train::VERSION],
+    )
+    .unwrap();
     let policy = Policy {
         candidate: Candidate {
             enabled: true,

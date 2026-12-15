@@ -27,6 +27,11 @@ fn setup(conn: &Connection) {
         [NOW.to_string()],
     )
     .unwrap();
+    conn.execute(
+        "UPDATE machines SET train_version=?1",
+        [ignite_core::tipround::shared::train::VERSION],
+    )
+    .unwrap();
     let policy = Policy {
         candidate: Candidate {
             enabled: true,
@@ -683,3 +688,6 @@ fn a_verifier_cannot_initiate_a_repair_without_the_owners_checkout() {
     };
     assert!(send(&mut conn, &linux(), action, NOW).is_err());
 }
+
+#[path = "candidate_rollback_tests.rs"]
+mod rollback;

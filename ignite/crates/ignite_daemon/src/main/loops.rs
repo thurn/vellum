@@ -206,7 +206,7 @@ impl Parts {
         let update = self.update.clone();
         self.start_loop("ignite-tip", TIP_STALLS_AFTER, move |ticker| {
             loop {
-                crate::manifests::refresh_tip_policy(&mut ctx);
+                crate::manifests::refresh_verifier_policy(&mut ctx);
                 let round = ticker.round(|| match tips.turn(&ctx, wait_s) {
                     Ok(Some((
                         _,

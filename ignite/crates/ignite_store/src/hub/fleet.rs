@@ -30,7 +30,7 @@ pub fn register(conn: &Connection, machine: &MachineRegister, now: Timestamp) ->
          ON CONFLICT(id) DO UPDATE SET name = excluded.name, os = excluded.os,
            cores = excluded.cores, memory_mb = excluded.memory_mb,
            families = excluded.families, version = excluded.version,
-           last_seen = excluded.last_seen, replaced_by = NULL",
+           last_seen = excluded.last_seen, replaced_by = NULL, train_version = NULL",
         params![
             machine.machine.as_str(),
             machine.name,
@@ -51,13 +51,22 @@ pub fn register(conn: &Connection, machine: &MachineRegister, now: Timestamp) ->
 /// Marks the machine seen and replaces its workers with the ones it reports, so a worker the
 /// machine no longer lists disappears.
 pub fn heartbeat(conn: &mut Connection, heartbeat: &Heartbeat, now: Timestamp) -> Result<()> {
+    heartbeat_with_version(conn, heartbeat, None, now)
+}
+
+pub fn heartbeat_with_version(
+    conn: &mut Connection,
+    heartbeat: &Heartbeat,
+    train_version: Option<u16>,
+    now: Timestamp,
+) -> Result<()> {
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let machine = heartbeat.machine.as_str();
     let cli_apps = serde_json::to_string(&heartbeat.cli_apps)
         .map_err(|e| StoreError::Invalid(e.to_string()))?;
     let seen = tx.execute(
-        "UPDATE machines SET last_seen = ?2, version = ?3, cli_apps = ?4 WHERE id = ?1",
-        params![machine, now.to_string(), heartbeat.version, cli_apps],
+        "UPDATE machines SET last_seen = ?2, version = ?3, cli_apps = ?4, train_version = ?5 WHERE id = ?1",
+        params![machine, now.to_string(), heartbeat.version, cli_apps, train_version],
     )?;
     if seen == 0 {
         return Err(StoreError::Invalid(format!("unknown machine {machine}")));
@@ -155,7 +164,7 @@ pub fn idle_since(conn: &Connection, session: &str) -> Result<Option<String>> {
 pub fn machines(conn: &Connection) -> Result<Vec<rows::Machine>> {
     let mut statement = conn.prepare(
         "SELECT id, name, os, cores, memory_mb, families, version, last_seen, cli_apps,
-                replaced_by
+                replaced_by, train_version
          FROM machines WHERE replaced_by IS NULL ORDER BY name, id",
     )?;
     let machines = statement
@@ -171,6 +180,7 @@ pub fn machines(conn: &Connection) -> Result<Vec<rows::Machine>> {
                 last_seen: row.get(7)?,
                 cli_apps: row.get(8)?,
                 replaced_by: row.get(9)?,
+                train_version: row.get(10)?,
             })
         })?
         .collect::<std::result::Result<_, _>>()?;

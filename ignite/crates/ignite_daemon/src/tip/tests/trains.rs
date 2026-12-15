@@ -40,6 +40,11 @@ impl Fleet {
                 ('m-1','local','linux',8,8192,'test',?1),('m-2','windows','windows',8,8192,'test',?1)",
                 [NOW.to_string()],
             ).unwrap();
+            conn.execute(
+                "UPDATE machines SET train_version=?1",
+                [ignite_core::tipround::shared::train::VERSION],
+            )
+            .unwrap();
             candidate_round::publish(&conn, &Policy::from_config(&linux.config)).unwrap();
         }
         let mut windows = linux.clone();

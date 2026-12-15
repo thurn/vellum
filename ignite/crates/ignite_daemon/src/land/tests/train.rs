@@ -62,6 +62,17 @@ fn advance(tx: &Transaction<'_>, pin: &Pin, op: Operation, head: &Commit) {
 
 fn database() -> (Connection, TicketId) {
     let mut db = ignite_store::hub::open_in_memory().unwrap();
+    db.execute(
+        "INSERT INTO machines(id,name,os,cores,memory_mb,version,last_seen) VALUES
+        ('other','other','linux',8,8192,'test',?1)",
+        [NOW.to_string()],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE machines SET train_version=?1",
+        [ignite_core::tipround::shared::train::VERSION],
+    )
+    .unwrap();
     candidate_round::publish(
         &db,
         &Policy {
@@ -337,6 +348,12 @@ fn an_expired_writer_cannot_finalize_or_repeat_a_train_push() {
         version: "test".into(),
     };
     ignite_store::hub::fleet::register(db, &machine, w.clock.now()).unwrap();
+    db.execute(
+        "UPDATE machines SET train_version=?1",
+        [ignite_core::tipround::shared::train::VERSION],
+    )
+    .unwrap();
+
     let mut send = |action| {
         let cmd = Command::Train(Box::new(Request {
             version: VERSION,

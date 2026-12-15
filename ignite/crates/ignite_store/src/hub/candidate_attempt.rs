@@ -237,6 +237,11 @@ pub(in crate::hub) fn canonical(
     policy: &super::Policy,
 ) -> Result<Os> {
     if let Some((name, os)) = crate::hub::fleet::name_and_os_of(conn, machine.as_str())?
+        && conn.query_row(
+            "SELECT replaced_by IS NULL AND (?2 IS NULL OR train_version IS ?2) FROM machines WHERE id=?1",
+            rusqlite::params![machine.as_str(), policy.train.as_ref().map(|_| ignite_core::tipround::shared::train::VERSION)],
+            |row| row.get::<_, bool>(0),
+        )?
         && let Some((&platform, _)) = policy
             .candidate
             .canonical_hosts

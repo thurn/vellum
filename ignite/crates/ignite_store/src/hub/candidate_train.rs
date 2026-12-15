@@ -25,9 +25,27 @@ fn reject(reason: &str) -> StoreError {
     StoreError::Rejected(reason.into())
 }
 
+fn require_roster(conn: &Connection, policy: &Policy) -> Result<()> {
+    let mut registered = conn.prepare_cached(
+        "SELECT EXISTS(SELECT 1 FROM machines WHERE name=?1 COLLATE NOCASE AND os=?2
+         AND replaced_by IS NULL AND train_version=?3)",
+    )?;
+    for (os, name) in &policy.candidate.canonical_hosts {
+        if name.trim().is_empty()
+            || !registered
+                .query_row(params![name, os.as_str(), VERSION], |r| r.get::<_, bool>(0))?
+        {
+            return Err(reject(&format!(
+                "Update the canonical {os} verifier {name} and confirm a heartbeat with train protocol {VERSION}."
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// Keep the previous roster and train authority while draining. A publication
 /// without a capability cannot silently switch an upgraded hub back to legacy.
-pub(super) fn publish(tx: &Transaction<'_>, policy: &Policy) -> Result<bool> {
+pub(super) fn publish(tx: &Transaction<'_>, policy: &Policy, now: Timestamp) -> Result<bool> {
     let prior = super::policy(tx)?;
     let old = prior.as_ref().and_then(|p| p.train.as_ref());
     if old.is_none() && policy.train.is_none() {
@@ -46,6 +64,15 @@ pub(super) fn publish(tx: &Transaction<'_>, policy: &Policy) -> Result<bool> {
     {
         return Err(reject("invalid train schedule or canonical roster"));
     }
+    if policy.train.is_some() {
+        require_roster(tx, policy)?;
+        if old.is_none() && tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM leases WHERE expires_at>?1 AND json_extract(payload,'$.class')='tip')",
+            [now.to_string()], |r| r.get::<_, bool>(0)
+        )? {
+            return Err(reject("a legacy tip writer still holds the staging lease"));
+        }
+    }
     let status = train::status(tx)?;
     if let Some(active) = &status.active {
         if policy.train.is_none() {
@@ -61,16 +88,26 @@ pub(super) fn publish(tx: &Transaction<'_>, policy: &Policy) -> Result<bool> {
             train::change_policy(tx, &active.pin, false)?;
             tx.execute("DELETE FROM meta WHERE key=?1", [KEY])?;
         }
-    } else if old.is_some() != policy.train.is_some() {
-        if policy.train.is_none() && !train::exclusions(tx)?.is_empty() {
-            return Err(reject(
-                "outstanding train exclusions prevent legacy promotion",
-            ));
-        }
-        if status.rollback.is_some() {
+    } else if policy.train.is_some()
+        && matches!(
+            status.rollback,
+            Some(Rollback::Blocked(_) | Rollback::Draining)
+        )
+    {
+        // A retired cut never moved master. If trains return before legacy
+        // publication, the next cut still needs a fresh activation snapshot.
+        if status.rollback == Some(Rollback::Draining) {
+            train::rollback::mark(tx, &Rollback::Safe)?;
+            tx.execute("DELETE FROM meta WHERE key=?1", [selection::CURSOR])?;
+        } else {
             tx.execute("UPDATE train_records SET rollback_json=NULL WHERE id=(SELECT max(id) FROM train_records)", [])?;
         }
+    } else if old.is_some() != policy.train.is_some() {
         if policy.train.is_none() {
+            if train::rollback::excluded(tx)? {
+                return Ok(false);
+            }
+            train::rollback::mark(tx, &Rollback::Safe)?;
             tx.execute(
                 "UPDATE candidate_receipts SET train_pending=NULL WHERE train_pending > 0",
                 [],
@@ -97,6 +134,11 @@ fn writer(
             if lease.writer == *machine && matches!(effect.operation, Operation::Repair(_)))
     {
         return Ok(None);
+    }
+    // The roster can change after the last pass. A downgrade prevents a
+    // new publication but cannot strand the observation of an earlier push.
+    if matches!(action, Action::Intent(m) if m.operation == Operation::Promote) {
+        require_roster(conn, policy)?;
     }
     let platform = attempt::canonical(conn, machine, policy)?;
     let lease = match action {
@@ -196,16 +238,18 @@ fn drain(tx: &Transaction<'_>, active: Option<&Record>, action: &Action) -> Resu
             pending
                 .as_ref()
                 .is_some_and(|e| e.intent.operation == *operation)
+                || train::rollback::recovery(operation)
                 || (record.phase == Phase::Reconciling && *operation == Operation::Reconcile)
         }
         Action::Observed { .. }
         | Action::JoinBlocked { .. }
         | Action::Renew(_)
-        | Action::ForwardFailed {
-            target: Some(_), ..
-        } => true,
+        | Action::Forward { .. }
+        | Action::ForwardFailed { .. }
+        | Action::Retain { .. } => true,
         Action::Intent(m) => {
-            record.phase == Phase::Reconciling && m.operation == Operation::Reconcile
+            (record.phase == Phase::Reconciling && m.operation == Operation::Reconcile)
+                || matches!(m.operation, Operation::RevertStaging(_))
         }
         _ => false,
     };
@@ -286,9 +330,14 @@ pub(super) fn apply(
         staging,
         history,
     } = action
-        && !draining
     {
-        selection::poll(tx, &mut state, master, staging, history, now)?;
+        if !draining {
+            selection::poll(tx, &mut state, master, staging, history, now)?;
+        } else if matches!(action, Action::Poll { .. })
+            && let Some(record) = &status.active
+        {
+            train::rollback::poll(tx, record, master, staging, history)?;
+        }
         status = train::status(tx)?;
     }
     if let Some(record) = status.active.as_ref() {
@@ -361,7 +410,13 @@ fn recovery(
             Ok(train::history::adaptations_ready(tx, record, history)?
                 .then_some(Operation::Reconcile))
         }
-        _ if draining => Ok(None),
+        _ if draining => {
+            if let Some(effect) = train::unfinished(tx, record.pin.train)? {
+                return Ok(Some(effect.intent.operation)
+                    .filter(|op| !matches!(op, Operation::Cut | Operation::Repair(_))));
+            }
+            Ok(train::deferral::next(tx, record, platform, now)?.filter(train::rollback::recovery))
+        }
         _ => train::deferral::next(tx, record, platform, now),
     }
 }

@@ -108,17 +108,19 @@ fn update(
         }));
     }
 
-    let payload = if releasing {
-        current
-            .as_ref()
-            .map_or_else(|| json!({}), |c| c.payload.clone())
-    } else {
-        match (payload, &current) {
-            (Some(payload), _) => payload.clone(),
-            (None, Some(current)) if held => current.payload.clone(),
-            (None, _) => json!({}),
-        }
+    let payload = match (payload, &current) {
+        (_, Some(current)) if releasing => current.payload.clone(),
+        (Some(payload), _) => payload.clone(),
+        (None, Some(current)) if held => current.payload.clone(),
+        _ => json!({}),
     };
+    // An older verifier may have finished its checks just as trains
+    // took over. Refuse its final renewal as well as a new acquisition.
+    if !releasing && payload["class"] == "tip" && super::candidate_round::train_enabled(conn)? {
+        return Err(StoreError::Rejected(
+            "only the release train may publish a tip".into(),
+        ));
+    }
     let next = Lease {
         name: name.to_owned(),
         holder: holder.clone(),

@@ -20,7 +20,13 @@ impl HubClient {
 
     /// `POST /machines/heartbeat`.
     pub fn heartbeat(&self, heartbeat: &Heartbeat) -> Result<HeartbeatReply> {
-        self.post("/machines/heartbeat", heartbeat)
+        self.post(
+            "/machines/heartbeat",
+            &ignite_core::protocol::hub::VersionedHeartbeat {
+                train_version: Some(ignite_core::tipround::shared::train::VERSION),
+                heartbeat,
+            },
+        )
     }
 
     /// `POST /claims` with a summary: files an `adhoc` ticket and claims it.

@@ -24,6 +24,7 @@ pub(super) mod propagation;
 pub mod repairs;
 mod reporting;
 pub mod restoration;
+pub(super) mod rollback;
 pub mod safety;
 pub use journal::{Completion, Intent, effect, intent, observe, unfinished};
 pub use progress::{dispositions, evidence, exclusions, save_disposition, save_evidence};
@@ -140,20 +141,18 @@ pub fn start(
     {
         return Err(reject("invalid train cutoff or membership"));
     }
-    let latest = tx
-        .query_row(
-            "SELECT record_json, pending_boundary FROM train_records ORDER BY id DESC LIMIT 1",
-            [],
-            |row| Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?)),
-        )
-        .optional()?;
     let mut id = TrainId(1);
-    if let Some((text, pending)) = latest {
-        let previous: Record = decode(&text)?;
+    if let Some(last) = latest(tx)? {
+        let previous = last.record;
+        // Legacy promotion may have moved master since a safe rollback.
+        // The first new cut uses the canonical poll's current base.
         if previous.phase != Phase::Complete
             || previous.cutoff >= cutoff
-            || previous.pin.head != *expected_master
-            || pending.is_some_and(|boundary| boundary > cutoff.to_string())
+            || (last.rollback != Some(Rollback::Safe)
+                && (previous.pin.head != *expected_master
+                    || last
+                        .pending_boundary
+                        .is_some_and(|boundary| boundary > cutoff)))
         {
             return Err(reject("another train is active or the cut is stale"));
         }
@@ -465,7 +464,7 @@ pub(super) fn change_policy(tx: &Transaction<'_>, pin: &Pin, disable: bool) -> R
                 Rollback::Draining
             } else {
                 Rollback::Blocked(
-                    "The unfinished train needs recovery before legacy promotion can resume."
+                    "Have a canonical verifier poll staging to confirm the cut and any repairs before legacy promotion resumes."
                         .into(),
                 )
             },

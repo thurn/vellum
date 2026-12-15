@@ -108,7 +108,9 @@ impl TipVerifier {
     ) -> Result<TipOutcome> {
         require_legacy(ctx)?;
         let repository = &ctx.config.repository;
-        let lease = if ctx.config.effective_candidate().is_some() {
+        // Continuous rounds must also serialize with train activation, even
+        // when the local checkout has never seen the new switch.
+        let lease = {
             let pin = failed_descendant.unwrap_or(tip);
             let holder = format!(
                 "{}:promote:{}",
@@ -121,27 +123,26 @@ impl TipVerifier {
                     "another writer holds the staging lease".into(),
                 )
             })?;
-            let master = ctx.git.tip(&repository.master)?;
-            let staging = ctx.git.tip(&repository.staging)?;
-            if self.master_at_start.as_ref() != Some(&master)
-                || !ctx.git.is_ancestor(&master, tip)?
-                || !ctx.git.is_ancestor(tip, pin)?
-                || !ctx.git.is_ancestor(pin, &staging)?
-            {
-                return Ok(TipOutcome::Superseded { by: master });
+            if ctx.config.effective_candidate().is_some() {
+                let master = ctx.git.tip(&repository.master)?;
+                let staging = ctx.git.tip(&repository.staging)?;
+                if self.master_at_start.as_ref() != Some(&master)
+                    || !ctx.git.is_ancestor(&master, tip)?
+                    || !ctx.git.is_ancestor(tip, pin)?
+                    || !ctx.git.is_ancestor(pin, &staging)?
+                {
+                    return Ok(TipOutcome::Superseded { by: master });
+                }
+                self.check_pin(ctx, pin)?;
+                self.confirm_results(ctx, pin, checks, failed_descendant.is_none())?;
             }
-            self.check_pin(ctx, pin)?;
-            self.confirm_results(ctx, pin, checks, failed_descendant.is_none())?;
             super::candidate::require_current_policy(ctx)?;
             if !held.confirmed() {
                 return Err(ignite_core::traits::Error::Conflict(
                     "the promotion lease expired".into(),
                 ));
             }
-            Some(held)
-        } else {
-            super::candidate::require_current_policy(ctx)?;
-            None
+            held
         };
         let promoted = match ctx.git.push(&ctx.repo, tip, &repository.master)? {
             Push::Pushed { .. } => self

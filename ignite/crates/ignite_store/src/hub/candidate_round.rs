@@ -130,20 +130,22 @@ pub fn publish_schedules(
     schedules: &[Schedule],
     now: Timestamp,
 ) -> Result<()> {
-    publish_dispatch(conn, policy, schedules, &policy.rotation, now)
+    publish_dispatch(conn, policy, schedules, &policy.rotation, now).map(|_| ())
 }
 
+/// False keeps the previous policy in force. Retry the same publication
+/// after verifiers have drained the journal and proved staging is safe.
 pub fn publish_dispatch(
     conn: &Connection,
     policy: &Policy,
     schedules: &[Schedule],
     rotations: &BTreeSet<String>,
     now: Timestamp,
-) -> Result<()> {
-    let tx = conn.unchecked_transaction()?;
-    if !trains::publish(&tx, policy)? {
+) -> Result<bool> {
+    let tx = rusqlite::Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
+    if !trains::publish(&tx, policy, now)? {
         tx.commit()?;
-        return Ok(());
+        return Ok(false);
     }
     super::audits::nightly::reserve_matrices(&tx, &policy.matrix_minutes)?;
     super::tip_coverage::rotation::publish(&tx, policy, schedules, rotations, now)?;
@@ -156,7 +158,7 @@ pub fn publish_dispatch(
     }
     meta::put(&tx, POLICY, policy)?;
     tx.commit()?;
-    Ok(())
+    Ok(true)
 }
 
 pub fn status(conn: &Connection) -> Result<Option<Status>> {
@@ -488,8 +490,14 @@ fn execute(
     handoff: Option<Handoff>,
 ) -> Result<Reply> {
     if matches!(command, Command::Recovery) {
-        if train_enabled(conn)? {
-            return Ok(Reply::default());
+        if let Some(policy) = policy(conn)?.filter(|p| p.train.is_some()) {
+            return Ok(Reply {
+                draining: super::train::status(conn)?
+                    .rollback
+                    .filter(|r| !matches!(r, ignite_core::tipround::shared::train::Rollback::Safe))
+                    .map(|_| Box::new(policy)),
+                ..Reply::default()
+            });
         }
         let failed_tip = super::tips::latest_failed_tip(conn)?;
         let unowned_failures = match &failed_tip {

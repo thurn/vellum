@@ -191,7 +191,7 @@ impl TipVerifier {
         let holder = claim.with_lease(ctx, |lease| {
             Ok(format!("{}:reconcile:{}", ctx.machine, lease.serial))
         })?;
-        let payload = serde_json::json!({"machine":ctx.machine, "commit":shipped,"class":"tip"});
+        let payload = serde_json::json!({"machine":ctx.machine, "commit":shipped,"class":"train"});
         let Ok(held) = try_acquire(ctx, &holder, payload)? else {
             return Ok(TipOutcome::Waiting {
                 checks: vec![],

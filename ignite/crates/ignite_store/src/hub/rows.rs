@@ -1,6 +1,5 @@
-//! One row struct per table of the hub's database, with the columns as they are stored: text
-//! for IDs, times (RFC 3339) and JSON, integers and reals for numbers. Converting to the
-//! protocol's types is the job of each table's module.
+//! Each row uses the hub's storage types, including text for IDs, RFC 3339 times and JSON.
+//! Each table's module converts its rows to protocol types.
 
 crate::tables! {
     TrainRecord = "train_records" {
@@ -205,7 +204,7 @@ crate::tables! {
 
     Machine = "machines" {
         id: String, name: String, os: String, cores: i64, memory_mb: i64, families: String,
-        version: String, last_seen: String, cli_apps: String, replaced_by: Option<String>,
+        version: String, last_seen: String, cli_apps: String, replaced_by: Option<String>, train_version: Option<i64>,
     }
 
     TicketOperation = "ticket_operations" {

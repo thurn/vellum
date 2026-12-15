@@ -511,3 +511,25 @@ fn a_removed_landing_needs_its_original_check_even_if_the_rest_pass() {
     assert_eq!(left.len(), 1);
     assert_eq!(left[0].staging, BranchDisposition::Removed(commit(STAGED)));
 }
+
+#[test]
+fn rollback_keeps_a_deferred_landing_and_its_owner_until_a_replacement_passes() {
+    use ignite_core::tipround::shared::train::Rollback;
+    let fleet = Fleet::new();
+    fleet.defer_and_ship(true);
+    let db = fleet.db.lock().unwrap();
+    let enabled = candidate_round::policy(&db).unwrap().unwrap();
+    let mut disabled = enabled.clone();
+    disabled.train = None;
+    let deferred = journal::exclusions(&db).unwrap();
+    for _ in 0..2 {
+        candidate_round::publish(&db, &disabled).unwrap();
+        assert!(candidate_round::train_enabled(&db).unwrap());
+        assert!(matches!(journal::status(&db).unwrap().rollback,
+            Some(Rollback::Blocked(reason)) if reason.contains(CUT) && reason.contains("TK.1")));
+        assert_eq!(journal::exclusions(&db).unwrap(), deferred);
+    }
+    candidate_round::publish(&db, &enabled).unwrap();
+    assert!(journal::status(&db).unwrap().rollback.is_none());
+    assert_eq!(journal::exclusions(&db).unwrap(), deferred);
+}

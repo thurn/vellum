@@ -335,6 +335,52 @@ pub fn refresh_tip_policy(ctx: &mut crate::server::Context) {
     }
 }
 
+/// Only the verifier can finish a train after the reviewed switch goes off.
+/// Landings and scheduled workers keep reading the reviewed configuration.
+pub fn refresh_verifier_policy(ctx: &mut crate::server::Context) {
+    if let Some(mut config) = candidate_policy(ctx) {
+        restore_draining_train(ctx, &mut config);
+        apply_policy(ctx, config);
+    }
+}
+
+fn restore_draining_train(ctx: &crate::server::Context, config: &mut Config) {
+    use ignite_core::tipround::shared::{Command, train::VERSION};
+    if config.effective_train().is_some() {
+        return;
+    }
+    let Some(policy) = ctx
+        .hub
+        .candidate_round(&Command::Recovery)
+        .ok()
+        .and_then(|reply| reply.draining)
+        .filter(|policy| policy.train_version == Some(VERSION))
+    else {
+        return;
+    };
+    let Some(settings) = policy.train else {
+        return;
+    };
+    config.candidate = policy.candidate;
+    config.repository.train = Some(settings.reference);
+    config.train = ignite_core::config::Train {
+        enabled: true,
+        interval_hours: settings.interval_hours,
+        defer_after_minutes: settings.defer_after_minutes,
+    };
+}
+
+/// The hub can retain the train roster and ref for recovery. A change to
+/// gate coverage or protection must still interrupt a running verifier.
+pub fn verifier_policy_changed(ctx: &crate::server::Context) -> bool {
+    candidate_policy(ctx).is_some_and(|mut fresh| {
+        if ctx.config.effective_train().is_some() {
+            restore_draining_train(ctx, &mut fresh);
+        }
+        policy_changed(&ctx.config, &fresh)
+    })
+}
+
 /// Scheduled workers follow committed switches even while the gate requires full coverage.
 pub fn refresh_schedule_policy(ctx: &mut crate::server::Context) {
     if let Some(config) = reviewed_policy(ctx) {
@@ -426,13 +472,9 @@ impl DispatchManifest {
             .map_err(|error| error.to_string())?;
         let mut policy = ignite_core::tipround::shared::Policy::from_config(&landed);
         policy.matrix_minutes = matrix_minutes;
-        let train = policy.train.is_some();
-        let verifies = |family: &ignite_core::manifest::Family| {
-            if train {
-                family.train_required()
-            } else {
-                !family.scheduled(&landed)
-            }
+        let verifies = |family: &ignite_core::manifest::Family| match policy.train {
+            Some(_) => family.train_required(),
+            None => !family.scheduled(&landed),
         };
         for (name, declared) in &manifest.families {
             let family = &declared.family;
@@ -470,10 +512,15 @@ impl DispatchManifest {
                 .filter(|(_, d)| d.family.builds && verifies(&d.family))
                 .map(|(name, _)| name.clone()),
         );
-        ignite_store::hub::candidate_round::publish_dispatch(
+        if !ignite_store::hub::candidate_round::publish_dispatch(
             conn, &policy, &schedules, &rotations, now,
         )
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| error.to_string())?
+        {
+            // The next refresh must retry even when staging has not moved.
+            self.published = None;
+            return Ok(());
+        }
         ignite_hub::routes::dispatch::adaptive::publish(conn, landed.pool.adaptive_dispatch)
             .map_err(|error| error.to_string())?;
         self.published = Some(commit);

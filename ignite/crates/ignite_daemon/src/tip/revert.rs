@@ -579,7 +579,7 @@ impl TipVerifier {
         tip: &Commit,
     ) -> Result<HeldLease, String> {
         let payload = json!({
-            "commit": tip, "class": "tip",
+            "commit": tip, "class": if ctx.config.effective_train().is_some() { "train" } else { "tip" },
             "revert": landing.ticket,
             "machine": ctx.machine,
         });

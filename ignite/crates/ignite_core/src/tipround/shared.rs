@@ -277,6 +277,10 @@ pub enum Command {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Reply {
+    /// A verifier that read a disabled switch still needs the original roster
+    /// and private ref to recover journaled writes after a restart.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub draining: Option<Box<Policy>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub train: Option<Box<train::Response>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]

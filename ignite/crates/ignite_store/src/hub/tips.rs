@@ -434,7 +434,10 @@ fn observe_promotion(
     let verdict = &report.verified;
     let lease = &mutation.lease;
     let policy = super::candidate_round::policy(tx)?
-        .filter(|p| p.train.is_some())
+        .filter(|p| {
+            p.train.is_some()
+                && p.train_version == Some(ignite_core::tipround::shared::train::VERSION)
+        })
         .ok_or_else(|| StoreError::Rejected("train promotion is disabled".into()))?;
     super::candidate_round::canonical(tx, &lease.writer, &policy)?;
     if writer != Some(&lease.writer)

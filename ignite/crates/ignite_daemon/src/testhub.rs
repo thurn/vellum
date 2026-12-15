@@ -119,6 +119,16 @@ impl Hub for SpyHub {
     }
     fn lease(&self, name: &str, op: LeaseOp) -> Result<LeaseReply> {
         self.gate("lease")?;
+        if let (Some(store), Some(writer)) = (&self.candidate_store, &self.candidate_writer) {
+            return ignite_store::hub::leases::apply(
+                &mut store.lock().unwrap(),
+                name,
+                &op,
+                writer.as_str(),
+                self.now(),
+            )
+            .map_err(|e| Error::Conflict(e.to_string()));
+        }
         self.inner.lease(name, op)
     }
     fn feed(&self, since: Seq, wait_s: u32) -> Result<FeedBatch> {
@@ -168,6 +178,11 @@ impl Hub for SpyHub {
         &self,
         command: &ignite_core::tipround::shared::Command,
     ) -> Result<ignite_core::tipround::shared::Reply> {
+        if self.candidate_store.is_none()
+            && matches!(command, ignite_core::tipround::shared::Command::Recovery)
+        {
+            return Ok(ignite_core::tipround::shared::Reply::default());
+        }
         let store = self.candidate_store.as_ref().expect("test candidate store");
         if let Some(log) = &self.candidate_log {
             log.lock().unwrap().push(command.clone());
