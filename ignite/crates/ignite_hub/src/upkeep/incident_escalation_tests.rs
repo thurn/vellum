@@ -3,7 +3,7 @@
 //! `Unreported` drop from a single round.
 
 use super::*;
-use crate::upkeep::tests::{all_tickets, start, ticket};
+use crate::upkeep::tests::{all_tickets, except_silent, start, ticket};
 use ignite_core::config::{Candidate, Os};
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::tickets::{BatchRequest, Operation};
@@ -342,6 +342,73 @@ fn single_transient_unreported_round_does_not_reopen_closed_incident() {
     assert_eq!(reopened.tickets_filed, vec![id.clone()]);
     assert_eq!(ticket(&conn, &id).status, Status::Open);
     assert_eq!(all_tickets(&conn, clock.now()).len(), 1);
+}
+
+#[test]
+fn a_timeout_does_not_report_the_same_completed_round_again() {
+    let clock = start();
+    let mut conn = hub();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    let mut history = Vec::new();
+    let mut id = None;
+    for (commit, check) in [("bbbb", "unit:first"), ("cccc", "unit:second")] {
+        clock.advance(60.0);
+        history.push(commit);
+        pin(&mut conn, &history, clock.now());
+        block_with(&mut conn, commit, failed_check(check), clock.now());
+        let pass = upkeep.pass(&mut conn, clock.now()).unwrap();
+        assert_eq!(pass.tickets_filed.len(), 1);
+        let id = id.get_or_insert_with(|| pass.tickets_filed[0].clone());
+        assert_eq!(&pass.tickets_filed[0], id);
+        clock.advance(10.0);
+        crate::upkeep::tests::apply(
+            &mut conn,
+            vec![Operation::Close {
+                id: id.clone(),
+                reason: "The fix is on staging.".into(),
+                include_ready: false,
+            }],
+            clock.now(),
+        );
+    }
+    let id = id.unwrap();
+    // The verifier is available to retry. Neither a timeout nor a hub restart
+    // supplies a new verdict on the second check.
+    for _ in 0..2 {
+        clock.advance(STALE);
+        conn.execute(
+            "INSERT INTO machines(id,name,os,cores,memory_mb,version,last_seen)
+             VALUES ('m-1','local','linux',4,4000,'test',?1)
+             ON CONFLICT(id) DO UPDATE SET last_seen=excluded.last_seen",
+            [clock.now().to_string()],
+        )
+        .unwrap();
+        let pass = Upkeep::new(None)
+            .unwrap()
+            .pass(&mut conn, clock.now())
+            .unwrap();
+        assert!(pass.tickets_filed.is_empty());
+        assert_eq!(ticket(&conn, &id).status, Status::Closed);
+    }
+    // Losing the verifier is a different reason to intervene in the same round.
+    clock.advance(STALE);
+    let pass = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(
+        except_silent(&conn, &pass.tickets_filed),
+        std::slice::from_ref(&id)
+    );
+    let reopened = ticket(&conn, &id);
+    assert_eq!(reopened.status, Status::Open);
+    assert!(reopened.body.contains("unavailable canonical verifier"));
+    let evidence = &reopened.metadata["candidate_incident"]["evidence"];
+    assert_eq!(evidence["candidate"], "cccc");
+    assert_eq!(evidence["empty_rounds"], 2);
+    assert!(
+        evidence["resource"]
+            .as_str()
+            .unwrap()
+            .contains("unavailable canonical verifier")
+    );
 }
 
 #[test]

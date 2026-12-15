@@ -754,6 +754,16 @@ fn sighting_meta(
     if let Some(scope) = new_wait_scope(ticket, filing) {
         meta.insert(WAIT_SCOPE_KEY.to_owned(), scope.clone());
     }
+    // The reopened ticket describes the latest round, so its timeline and
+    // remaining checks must follow the updated title and body.
+    if let Some(incident) = filing
+        .fields
+        .metadata
+        .as_ref()
+        .and_then(|m| m.get("candidate_incident"))
+    {
+        meta.insert("candidate_incident".to_owned(), incident.clone());
+    }
     meta
 }
 

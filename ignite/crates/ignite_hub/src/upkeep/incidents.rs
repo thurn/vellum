@@ -16,6 +16,7 @@ use ignite_store::hub::{
 };
 use ignite_store::{Result, StoreError};
 use rusqlite::{Connection, OptionalExtension, params};
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
 impl Upkeep {
@@ -66,12 +67,13 @@ impl Upkeep {
             if !orphaned.is_empty() {
                 unowned = true;
                 let names = orphaned.join(", ");
-                issue.view.resource = format!("failing checks with no open repair ticket: {names}");
-                issue.view.next_action =
-                    "Fix or revert the failures that still hold master back.".into();
-                if issue.view.ticket.is_none() {
+                let resource = format!("failing checks with no open repair ticket: {names}");
+                if issue.view.ticket.is_none() && issue.view.resource != resource {
                     issue.note(now, &format!("No ticket owns {names}."));
                 }
+                issue.view.resource = resource;
+                issue.view.next_action =
+                    "Fix or revert the failures that still hold master back.".into();
             }
             if now >= issue.view.deadline
                 && issue
@@ -332,10 +334,17 @@ fn escalate_once(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Res
         v.resource, v.oldest, v.empty_rounds, v.next_action
     );
     let signature = Signature::of_subject(v.oldest.as_str(), "candidate-incident");
-    let evidence = match closed_with_oldest(conn, &signature, v.oldest.as_str())? {
-        Some(at) => format!("{}\nafter the close at {at}", v.oldest),
-        None => v.oldest.to_string(),
-    };
+    // A timeout used to turn the last close time into new evidence every
+    // half hour, even when the verifier had reported nothing since. A new
+    // pin still carries the previous round's failures. Count only completed
+    // rounds and changes to the blocker, such as losing the verifier.
+    // Hash the resource because it can list thousands of failing checks.
+    let evidence = format!(
+        "{}\nround {} blocker {}",
+        v.oldest,
+        v.empty_rounds,
+        super::hex(&Sha256::digest(v.resource.as_bytes()))
+    );
     let filing = Filing {
         signature,
         evidence,
@@ -371,6 +380,8 @@ fn escalate_once(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Res
             Ok(incidents::current(tx)?.is_some_and(|i| {
                 i.view.oldest == v.oldest
                     && i.view.candidate == v.candidate
+                    && i.view.empty_rounds == v.empty_rounds
+                    && i.view.resource == v.resource
                     && i.view.ticket.is_none()
             }))
         },
@@ -389,39 +400,6 @@ fn escalate_once(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Res
             Ok(())
         },
     )
-}
-
-fn closed_with_oldest(
-    conn: &Connection,
-    signature: &Signature,
-    oldest: &str,
-) -> Result<Option<String>> {
-    let key = signature.key();
-    let newest: Option<(String, Option<String>, Option<String>)> = conn
-        .query_row(
-            "SELECT id, closed_at, metadata FROM tickets
-             WHERE json_extract(metadata, '$.ignite_signature') = ?1 AND status = 'closed'
-               AND NOT EXISTS (SELECT 1 FROM tickets newer
-                 WHERE json_extract(newer.metadata, '$.ignite_signature') = ?1
-                   AND newer.status != 'closed')
-             ORDER BY created_at DESC, id DESC LIMIT 1",
-            [key],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-        )
-        .optional()?;
-    let Some((id, closed_at, metadata)) = newest else {
-        return Ok(None);
-    };
-    let metadata: BTreeMap<String, serde_json::Value> = match metadata {
-        Some(json) => serde_json::from_str(&json).map_err(|error| {
-            StoreError::Invalid(format!("candidate-incident metadata: {error}"))
-        })?,
-        None => BTreeMap::new(),
-    };
-    let held = filing::strings(&metadata, filing::SIGHTINGS_KEY)
-        .iter()
-        .any(|seen| seen.lines().next() == Some(oldest));
-    Ok((held && !metadata.contains_key(filing::AUTO_CLOSED_KEY)).then(|| closed_at.unwrap_or(id)))
 }
 
 fn close(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Result<()> {
