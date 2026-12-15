@@ -285,6 +285,9 @@ pub struct Reply {
     pub unowned_failures: usize,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub builds: BTreeMap<CheckName, BuildRepair>,
+    /// A poll found an urgent cut waiting behind the selected pin.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pending_cut: Option<EarlyCut>,
     pub selected: Option<Commit>,
     pub admitted: usize,
     #[serde(skip_serializing_if = "Option::is_none")]

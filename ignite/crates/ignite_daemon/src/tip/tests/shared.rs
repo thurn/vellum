@@ -82,64 +82,7 @@ fn only_the_canonical_platform_runs_and_the_peer_needs_the_exact_portable_key() 
     assert_eq!(world.work.runs()[1].2, [portable.check]);
 }
 
-#[test]
-fn a_pinned_failure_finishes_independent_families_and_searches_them_together() {
-    let world = World::new();
-    for i in 1..=5 {
-        world.work.add_landing(
-            &format!("tk.{i}"),
-            &[&format!("bbbb00{i}")],
-            &["src/a", "src/b"],
-        );
-    }
-    let tip = commit("bbbb004");
-    world.land(&tip);
-    let (ctx, mut verifier, store) = shared(&world);
-    assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
-    world.land(&commit("bbbb005"));
-    let a = native("a", 'a');
-    let b = native("b", 'b');
-    world.work.set_checks(&tip, vec![a.clone(), b.clone()]);
-    for check in [&a, &b] {
-        world.work.set_outcome(&tip, &check.check, Outcome::Fail);
-        world
-            .work
-            .set_outcome(&commit("bbbb003"), &check.check, Outcome::Fail);
-    }
-    world
-        .git
-        .set_committed_at(&tip, Timestamp::EPOCH.plus_seconds(-86400.0));
-    assert!(matches!(
-        verifier.verify(&ctx, &tip).unwrap(),
-        TipOutcome::Failed { .. }
-    ));
-    let reports = world.hub.regressions();
-    assert_eq!(reports.len(), 2);
-    for report in reports {
-        assert_eq!(report.caused_by, Some(ticket("tk.3")));
-        assert_eq!(report.first_bad, commit("bbbb003"));
-        assert_eq!(report.last_good, commit("bbbb002"));
-    }
-    let runs = world.work.runs();
-    assert!(runs.iter().all(|(_, at, _, _)| *at != commit("bbbb005")));
-    for (_, at, checks, _) in &runs {
-        if *at != tip {
-            assert_eq!(checks.len(), 2);
-        }
-    }
-    assert!(
-        runs.iter()
-            .any(|(_, at, _, fresh)| *at == commit("bbbb003") && *fresh)
-    );
-    assert!(
-        candidate_round::status(&store.lock().unwrap())
-            .unwrap()
-            .unwrap()
-            .pinned
-            .is_none()
-    );
-    assert_eq!(verifier.next_target(&ctx).unwrap(), Some(commit("bbbb005")));
-}
+mod search;
 
 #[test]
 fn one_touching_landing_still_needs_a_pass_before_it_and_a_fresh_failure() {
@@ -699,10 +642,13 @@ fn a_later_fix_or_a_different_failure_never_reverts_the_old_culprit() {
         assert!(w.git.pushes().iter().all(|(_, _, name)| name != "staging"));
         assert_eq!(
             w.hub.regressions().len(),
-            1,
+            2,
             "failed tip {broken} must still file a regression when revert defers (changed={changed}, outcome={outcome:?})"
         );
-        assert_eq!(w.hub.regressions()[0].check, check.check);
+        let reports = w.hub.regressions();
+        assert!(reports.iter().all(|r| r.check == check.check));
+        assert!(reports[0].caused_by.is_none());
+        assert_eq!(reports[1].caused_by, Some(ticket("tk.1")));
         assert_eq!(verifier.next_target(&ctx).unwrap(), Some(latest));
     }
 }

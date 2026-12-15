@@ -639,9 +639,7 @@ fn dispatch(
         Command::OffBuilds { .. } | Command::BuildPassed { .. } => {
             return builds::handle(tx, state, machine, command, now);
         }
-        Command::Recovery => {
-            unreachable!("read handled above")
-        }
+        Command::Recovery => unreachable!("read handled above"),
         Command::Urgent {
             commit,
             reason,
@@ -682,6 +680,7 @@ fn dispatch(
                     green.as_ref(),
                     *revert,
                 )?;
+                reply.pending_cut = state.status.urgent;
                 reply.watermark = state.watermark(master, history);
             }
         }

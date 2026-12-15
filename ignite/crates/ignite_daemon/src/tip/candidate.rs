@@ -98,6 +98,34 @@ impl TipVerifier {
         };
         let repository = &ctx.config.repository;
         let staging = ctx.git.tip(&repository.staging)?;
+        let Some(reply) = self.poll_candidate(ctx, platform, staging)? else {
+            return Ok(None);
+        };
+        // The hub inspected live grants before asking this verifier
+        // to retry abandoned work. Ignore its local rest timer once.
+        let retry = reply.recovery.is_some();
+        if retry {
+            self.require_machine_on()?;
+        }
+        Ok(reply
+            .selected
+            // Only the hub knows which platforms finished this pin. A local
+            // verdict saved under the previous policy cannot satisfy a new cut.
+            .filter(|commit| {
+                retry || self.settled.as_ref() == Some(commit) || self.due(ctx, commit)
+            })
+            .map(TipCandidate::staging))
+    }
+
+    /// A poll refreshes pending cuts from receipts on the current staging history,
+    /// even while this platform is still verifying the pinned candidate.
+    pub(super) fn poll_candidate(
+        &self,
+        ctx: &Context,
+        platform: Os,
+        staging: Commit,
+    ) -> Result<Option<ignite_core::tipround::shared::Reply>> {
+        let repository = &ctx.config.repository;
         let master = ctx.git.tip(&repository.master)?;
         let history = if staging == master {
             Vec::new()
@@ -119,7 +147,7 @@ impl TipVerifier {
             platform,
         };
         let mut reply = ctx.hub.candidate_round(&poll)?;
-        if let Some(watermark) = reply.watermark
+        if let Some(watermark) = reply.watermark.take()
             && ctx.git.is_ancestor(&watermark, &master)?
         {
             ctx.hub.candidate_round(&Command::Advanced {
@@ -129,20 +157,7 @@ impl TipVerifier {
             })?;
             reply = ctx.hub.candidate_round(&poll)?;
         }
-        // The hub inspected live grants before asking this verifier
-        // to retry abandoned work. Ignore its local rest timer once.
-        let retry = reply.recovery.is_some();
-        if retry {
-            self.require_machine_on()?;
-        }
-        Ok(reply
-            .selected
-            // Only the hub knows which platforms finished this pin. A local
-            // verdict saved under the previous policy cannot satisfy a new cut.
-            .filter(|commit| {
-                retry || self.settled.as_ref() == Some(commit) || self.due(ctx, commit)
-            })
-            .map(TipCandidate::staging))
+        Ok(Some(reply))
     }
 
     #[cfg(test)]

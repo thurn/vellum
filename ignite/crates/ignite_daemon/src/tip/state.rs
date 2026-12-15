@@ -31,6 +31,7 @@ pub(super) struct Memory {
     since: Seq,
     settled: Option<Commit>,
     failed: Option<FailedTip>,
+    search: Option<super::round::CandidateSearch>,
     checking: Option<RoundAt>,
     retry_for_stall: Option<(Commit, Timestamp)>,
     fleet_version: Option<u64>,
@@ -136,6 +137,7 @@ impl TipVerifier {
         self.since = memory.since;
         self.settled = memory.settled;
         self.failed = memory.failed;
+        self.search = memory.search;
         self.checking = memory.checking;
         self.retry_for_stall = memory.retry_for_stall;
         self.fleet_version = memory.fleet_version;
@@ -161,6 +163,7 @@ impl TipVerifier {
             since: self.since,
             settled: self.settled.clone(),
             failed: self.failed.clone(),
+            search: self.search.clone(),
             checking: self.checking.clone(),
             retry_for_stall: self.retry_for_stall.clone(),
             fleet_version: self.fleet_version,

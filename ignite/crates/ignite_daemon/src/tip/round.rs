@@ -21,7 +21,9 @@
 //! - When a round's reply says `master` moved, the loop asks the daemon's self-update to build
 //!   the new release (`SelfUpdate::after_master_moved`), as before; a loop that waited for a
 //!   round started before a restart does the same with that round's reply.
-//! - While waiting, the loop checks whether a failed candidate can give way to newer staging,
+//! - A shared candidate publishes its search deadline after filing regressions. The loop can
+//!   then stop a long probe while leaving the round to report its failed pin to the hub.
+//! - For other rounds, the loop checks whether a failed candidate can give way to newer staging,
 //!   the hub already selected a replacement, or `master` advanced past its target. A round
 //!   that has recorded its failed verdict keeps searching until `master` reaches its target,
 //!   every failure recovers, or the selected descendant contains passing repairs for them all.
@@ -40,8 +42,11 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use ignite_core::ids::{Commit, Handle, Seq};
-use ignite_core::protocol::Class;
 use ignite_core::protocol::client::{Exit, Reply, Request};
+use ignite_core::protocol::{
+    Class,
+    hub::{ResultKey, TipCheckFailures},
+};
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::{TipActivity, TipRoundsWithoutVerdict};
 use ignite_core::traits::{Error, Result};
@@ -376,7 +381,7 @@ impl TipLoop {
                             );
                         }
                         if let Some(outcome) = outcome
-                            && self.server.stop_internal(handle)
+                            && self.stop_round(handle, &outcome)
                         {
                             interrupted = Some((tip.clone(), outcome));
                         }
@@ -408,6 +413,19 @@ impl TipLoop {
         finished
     }
 
+    fn stop_round(&self, handle: &Handle, outcome: &TipOutcome) -> bool {
+        if matches!(outcome, TipOutcome::Failed { .. }) {
+            // Stop the probe's commands, but let the verifier send its terminal
+            // report. Killing the verb process would leave this platform pinned.
+            return self
+                .server
+                .steps()
+                .by_handle(handle)
+                .is_some_and(|activity| activity.request_stop().is_ok());
+        }
+        self.server.stop_internal(handle)
+    }
+
     /// Why the loop stops the running round, if it should.
     ///
     /// A newer candidate does not stop a round that has recorded its failed verdict and is
@@ -432,10 +450,28 @@ impl TipLoop {
         handle: &Handle,
         grace: &mut Option<ReplacementGrace>,
     ) -> Option<TipOutcome> {
-        if ctx.config.effective_candidate().is_some() {
-            return None;
-        }
         let verifier = self.verb.verifier();
+        if ctx.config.effective_candidate().is_some() {
+            let search = verifier.search.as_ref()?;
+            if !search.matches(tip, handle) || verifier.require_search(ctx).is_ok() {
+                return None;
+            }
+            // Polling staging can take long enough for the verb to have started a revert.
+            let current = self.verb.verifier();
+            return current
+                .search
+                .as_ref()?
+                .matches(tip, handle)
+                .then(|| TipOutcome::Failed {
+                    checks: search
+                        .failures
+                        .checks
+                        .iter()
+                        .map(|key| key.check.clone())
+                        .collect(),
+                    promoted: None,
+                });
+        }
         match self.superseding_tip(ctx, tip) {
             Ok(Some(by)) => {
                 let is_searching = searching(&verifier, tip, handle);
@@ -532,6 +568,86 @@ pub(super) fn require_running() -> Result<()> {
     Ok(())
 }
 
+/// One wall-clock allowance across all ranges, including fresh boundary probes.
+/// Like the grace for replacing a checking round, it leaves time for short searches.
+pub(super) const SEARCH_SECONDS: f64 = 15.0 * 60.0;
+
+#[derive(Clone, Serialize, Deserialize)]
+pub(super) struct CandidateSearch {
+    failures: TipCheckFailures,
+    deadline: Timestamp,
+    round: Option<Handle>,
+}
+
+impl CandidateSearch {
+    fn matches(&self, tip: &Commit, handle: &Handle) -> bool {
+        self.failures.commit == *tip && self.round.as_ref() == Some(handle)
+    }
+}
+
+impl TipVerifier {
+    /// Only publish the search after filing failures. Clear it before starting a
+    /// revert so the loop cannot mistake a preflight for a historical probe.
+    pub(super) fn during_search<T>(
+        &mut self,
+        ctx: &Context,
+        tip: &Commit,
+        checks: Vec<ResultKey>,
+        search: impl FnOnce(&Self) -> Result<T>,
+    ) -> Result<T> {
+        self.search = Some(CandidateSearch {
+            failures: TipCheckFailures {
+                commit: tip.clone(),
+                checks,
+            },
+            deadline: ctx.clock.now().plus_seconds(SEARCH_SECONDS),
+            round: crate::steps::current().and_then(|activity| activity.handle()),
+        });
+        self.save(ctx);
+        let result = self
+            .require_search(ctx)
+            .and_then(|()| search(self))
+            .and_then(|found| self.require_search(ctx).map(|()| found));
+        self.search = None;
+        self.save(ctx);
+        result
+    }
+
+    /// The verb checks between probes. The loop checks the same condition during a
+    /// long build. A failed read is not evidence of a replacement.
+    pub(super) fn require_search(&self, ctx: &Context) -> Result<()> {
+        require_running()?;
+        let Some(search) = &self.search else {
+            return Ok(());
+        };
+        if ctx.clock.now() >= search.deadline {
+            return Err(Error::Conflict(
+                "candidate bisection reached its time limit".into(),
+            ));
+        }
+        if let Ok(staging) = ctx.git.tip(&ctx.config.repository.staging)
+            && staging != search.failures.commit
+        {
+            if let Some(platform) = self.canonical_platform(ctx)
+                && let Ok(Some(reply)) = self.poll_candidate(ctx, platform, staging.clone())
+                && reply.selected.as_ref() == Some(&search.failures.commit)
+                && reply.pending_cut.is_some()
+            {
+                return Err(Error::Conflict(format!(
+                    "an urgent cut is waiting at {staging}"
+                )));
+            }
+            if Self::repairs_cover(ctx, &staging, &search.failures).unwrap_or(false) {
+                candidate::advance_to_best_effort(ctx, &staging);
+                return Err(Error::Conflict(format!(
+                    "all failures have repairs at {staging}"
+                )));
+            }
+        }
+        Ok(())
+    }
+}
+
 impl TipVerifier {
     pub fn verify(&mut self, ctx: &Context, tip: &Commit) -> Result<TipOutcome> {
         self.verify_selected(ctx, tip, None)
@@ -544,6 +660,7 @@ impl TipVerifier {
         tip: &Commit,
         failed_descendant: Option<&Commit>,
     ) -> Result<TipOutcome> {
+        self.search = None;
         self.require_machine_on()?;
         self.begin_attempt(ctx, tip)?;
         let last = ctx.git.tip(&ctx.config.repository.master)?;

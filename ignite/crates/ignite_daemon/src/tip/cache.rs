@@ -156,10 +156,23 @@ impl TipVerifier {
         }) else {
             return Ok(false);
         };
-        let repairs = ctx.hub.regression_repairs(&TipCheckFailures {
-            commit: tip.clone(),
-            checks: failed.checks.clone(),
-        })?;
+        Self::repairs_cover(
+            ctx,
+            by,
+            &TipCheckFailures {
+                commit: tip.clone(),
+                checks: failed.checks.clone(),
+            },
+        )
+    }
+
+    pub(super) fn repairs_cover(
+        ctx: &Context,
+        by: &Commit,
+        failed: &TipCheckFailures,
+    ) -> Result<bool> {
+        let tip = &failed.commit;
+        let repairs = ctx.hub.regression_repairs(failed)?;
         let covered: HashSet<_> = repairs.iter().map(|repair| &repair.failed).collect();
         if !failed.checks.iter().all(|key| covered.contains(key)) {
             return Ok(false);

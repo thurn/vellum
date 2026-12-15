@@ -480,6 +480,8 @@ pub struct TipVerifier {
     settled: Option<Commit>,
     /// The exact keys that held the last failed tip, also saved before culprit searches.
     failed: Option<state::FailedTip>,
+    /// Published only while the candidate is probing historical commits.
+    search: Option<round::CandidateSearch>,
     /// The round running its own checks at a candidate before `master` moves, saved so the tip
     /// loop gives it a bounded grace window when a newer candidate appears (see `round::checking`).
     checking: Option<state::RoundAt>,
@@ -567,6 +569,7 @@ impl TipVerifier {
             since: Seq(0),
             settled: None,
             failed: None,
+            search: None,
             checking: None,
             replacement_grace: std::sync::Mutex::new(None),
             check_states: std::sync::Mutex::default(),

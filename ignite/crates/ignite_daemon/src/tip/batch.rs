@@ -109,7 +109,7 @@ impl TipVerifier {
 
 impl Search<'_> {
     fn probe(&self, at: &Commit, names: &[CheckName], fresh: bool) -> Result<Outcomes> {
-        super::round::require_running()?;
+        self.verifier.require_search(self.ctx)?;
         self.verifier.require_machine_on()?;
         Ok(self
             .verifier

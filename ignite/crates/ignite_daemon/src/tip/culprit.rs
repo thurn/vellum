@@ -101,6 +101,7 @@ pub(super) struct BlameEntry<'a> {
 }
 
 /// Outcome of blaming a round's failing checks.
+#[derive(Default)]
 pub(super) struct BlameSummary {
     pub culprits: HashSet<Commit>,
     pub complete: bool,
@@ -123,6 +124,11 @@ struct BlamePlan<'a> {
     good: &'a Commit,
     search_bad: &'a Commit,
     allow_revert: bool,
+}
+
+struct CandidateBlame {
+    filed: HashSet<CheckName>,
+    found: HashMap<CheckName, Culprit>,
 }
 
 impl TipVerifier {
@@ -359,6 +365,49 @@ impl TipVerifier {
                 })
             })
             .collect())
+    }
+
+    /// File the full range before any checkout, including a platform's probe of
+    /// master. A later report with a confirmed culprit updates the same ticket.
+    /// Keep these reports separate from older ones so the current search can
+    /// still narrow the range and attempt a revert.
+    fn file_candidate_failures(
+        &mut self,
+        ctx: &Context,
+        master: &Commit,
+        tip: &Commit,
+        open: &HashSet<CheckName>,
+        entries: &[BlameEntry<'_>],
+    ) -> HashSet<CheckName> {
+        let mut filed = HashSet::new();
+        for entry in entries {
+            let check = entry.check;
+            if !check.runnable || open.contains(&check.check) || filed.contains(&check.check) {
+                continue;
+            }
+            // A ticket may have closed since this machine reported the same inputs.
+            self.reported.remove(&check.key);
+            let plan = BlamePlan {
+                entry,
+                good: entry.prior.unwrap_or(master),
+                search_bad: tip,
+                allow_revert: false,
+            };
+            let mut report = self.unsearched_report(tip, &plan, None);
+            report.search = Some(CulpritSearch::NotRun {
+                why: "Tip verification filed this failure before searching for its cause.".into(),
+            });
+            match ctx.hub.regression(&report) {
+                Ok(_) => {
+                    filed.insert(check.check.clone());
+                }
+                Err(error) => eprintln!(
+                    "ignite: could not file {} before bisection: {error}",
+                    check.check
+                ),
+            }
+        }
+        filed
     }
 
     fn batch_plans(
@@ -608,12 +657,42 @@ impl TipVerifier {
                     .map(|regression| regression.check),
             );
         }
-        let plans = self.plan_blame(ctx, master, tip, &open, entries)?;
-        let mut shared = ctx
-            .config
-            .effective_candidate()
-            .map(|_| self.batch_plans(ctx, &plans))
-            .transpose()?;
+        if ctx.config.effective_candidate().is_none() {
+            let plans = self.plan_blame(ctx, master, tip, &open, entries)?;
+            return self.apply_plans(ctx, tip, &plans, open, None, save_after_each);
+        }
+        let filed = self.file_candidate_failures(ctx, master, tip, &open, entries);
+        let keys = entries.iter().map(|e| e.check.key.clone()).collect();
+        let result = self.during_search(ctx, tip, keys, |verifier| {
+            let plans = verifier.plan_blame(ctx, master, tip, &open, entries)?;
+            let found = verifier.batch_plans(ctx, &plans)?;
+            Ok((plans, CandidateBlame { filed, found }))
+        });
+        let (plans, shared) = match result {
+            Ok(pair) => pair,
+            Err(error) => {
+                // Never use a partial search to promote or revert. Return to
+                // verify_round so this platform still finishes its failed pin.
+                eprintln!("ignite: stopped candidate search at {tip}: {error}");
+                return Ok(BlameSummary::default());
+            }
+        };
+        match self.apply_plans(ctx, tip, &plans, open, Some(shared), save_after_each) {
+            // The stop request can arrive just after the last probe returns.
+            Err(_) if crate::steps::stop_requested() => Ok(BlameSummary::default()),
+            result => result,
+        }
+    }
+
+    fn apply_plans(
+        &mut self,
+        ctx: &Context,
+        tip: &Commit,
+        plans: &[BlamePlan<'_>],
+        mut open: HashSet<CheckName>,
+        mut shared: Option<CandidateBlame>,
+        save_after_each: bool,
+    ) -> Result<BlameSummary> {
         let mut culprits = HashSet::new();
         let mut complete = true;
         let mut bounded = true;
@@ -634,12 +713,12 @@ impl TipVerifier {
                 }
                 continue;
             }
-            let culprit = if let Some(found) = shared.as_mut() {
-                Ok(found.remove(&check.check))
+            let culprit = if let Some(batch) = shared.as_mut() {
+                Ok(batch.found.remove(&check.check))
             } else {
                 self.bisect_plan(
                     ctx,
-                    &plans,
+                    plans,
                     idx,
                     hint.as_ref(),
                     &mut probe_cache,
@@ -667,7 +746,18 @@ impl TipVerifier {
                 _ => None,
             };
             bounded &= single.is_some();
-            complete &= self.report_blamed(ctx, tip, plan, culprit, reported, &mut open)?;
+            let already_filed = shared
+                .as_ref()
+                .is_some_and(|batch| batch.filed.contains(&check.check))
+                && single.is_none();
+            complete &= self.report_blamed(
+                ctx,
+                tip,
+                plan,
+                culprit,
+                reported || already_filed,
+                &mut open,
+            )?;
             // A reverted culprit takes its other failures with it, so only a reported one counts.
             if let Some(landing) = single.filter(|_| open.contains(&check.check)) {
                 named.push(Blamed {

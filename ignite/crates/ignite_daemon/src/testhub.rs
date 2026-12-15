@@ -220,6 +220,13 @@ impl Hub for SpyHub {
         self.gate("tip_round")?;
         self.inner.tip_round(round)
     }
+    fn regression_repairs(
+        &self,
+        failures: &ignite_core::protocol::hub::TipCheckFailures,
+    ) -> Result<Vec<ignite_core::protocol::hub::RegressionRepair>> {
+        self.gate("regression_repairs")?;
+        self.inner.regression_repairs(failures)
+    }
     fn regression(&self, report: &RegressionReport) -> Result<RegressionFiled> {
         self.gate("regression")?;
         self.inner.regression(report)
