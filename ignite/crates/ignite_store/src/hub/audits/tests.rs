@@ -513,3 +513,53 @@ fn nightly_offers_and_shortfalls_skip_when_cloud_is_on_usage_hold() {
     assert!(nightly::cloud_available(&db, recovered).unwrap());
     assert!(nightly::shortfalls(&db, recovered).unwrap().is_empty());
 }
+
+#[test]
+fn offline_machines_overdue_audit_balance_does_not_suspend_online_hosts() {
+    let mut db = setup();
+    let t0 = start();
+    let register = |db: &Connection, id: &str, name: &str, os: &str, seen: Timestamp| {
+        db.execute(
+            "INSERT INTO machines (id, name, os, cores, memory_mb, families, version, last_seen)
+             VALUES (?1, ?2, ?3, 16, 65536, '[]', 'v1', ?4)
+             ON CONFLICT(id) DO UPDATE SET last_seen = excluded.last_seen",
+            rusqlite::params![id, name, os, seen.to_string()],
+        )
+        .unwrap();
+    };
+    register(&db, "m-linux", "cygnus", "linux", t0);
+    register(&db, "m-macos", "jarvis", "macos", t0);
+
+    // Give m-linux an audit debt at t0 + 100s and then let it go silent past 24 hours.
+    let linux_poll = poll(pin());
+    work(&mut db, "m-linux", &linux_poll, t0).unwrap();
+    work(&mut db, "m-linux", &linux_poll, t0.plus_seconds(100.)).unwrap();
+
+    // At t0 + 25h, m-linux is silent (offline) and its debt is > 24h old, while m-macos is
+    // online and healthy.
+    let later = t0.plus_seconds(25. * 3_600.);
+    assert!(
+        load(&db, "m-linux").unwrap().overdue(later),
+        "m-linux balance must be overdue at t0 + 25h"
+    );
+    register(&db, "m-macos", "jarvis", "macos", later);
+    let mac_poll = AuditRequest::Poll {
+        master: pin(),
+        os: Os::Macos,
+        cores: 10,
+        available: vec!["random".into(), "seeds".into()],
+    };
+    let reply = work(&mut db, "m-macos", &mac_poll, later).unwrap();
+    assert!(
+        reply.healthy && !reply.overdue,
+        "offline machine's overdue balance must not mark fleet overdue: {reply:?}"
+    );
+
+    // Once m-linux sends a heartbeat again, its unpaid overdue balance takes effect again.
+    register(&db, "m-linux", "cygnus", "linux", later);
+    let after_return = work(&mut db, "m-macos", &AuditRequest::Health, later).unwrap();
+    assert!(
+        !after_return.healthy && after_return.overdue,
+        "returning online machine's overdue balance must report overdue: {after_return:?}"
+    );
+}

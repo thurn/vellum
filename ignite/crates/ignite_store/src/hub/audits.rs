@@ -15,7 +15,7 @@ use ignite_core::tipround::TipSelection;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use sha2::{Digest, Sha256};
 
-use super::{meta, results};
+use super::{fleet_settings, meta, results, rows};
 use crate::{Result, StoreError};
 
 pub mod nightly;
@@ -410,11 +410,45 @@ pub fn work(
 
 /// Recompute the age even if the worker is stuck waiting for a preempted
 /// command. A fresh activation has no proof until a persistent worker polls.
+/// Registered machines that are offline, explicitly off, storage-stuck, or
+/// replaced cannot repay their audit balance while unavailable, so their stale
+/// debt does not suspend gate relaxation for healthy online hosts.
 pub fn health(conn: &Connection, now: Timestamp) -> Result<(bool, bool)> {
+    let settings = fleet_settings::settings(conn)?;
+    let stuck = fleet_settings::storage_stuck_map(conn)?;
+    let available: BTreeMap<String, bool> = {
+        let mut stmt = conn.prepare(
+            "SELECT id, name, os, cores, memory_mb, families, version, last_seen, cli_apps,
+                    replaced_by
+             FROM machines",
+        )?;
+        stmt.query_map([], |row| {
+            let machine = rows::Machine {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                os: row.get(2)?,
+                cores: row.get(3)?,
+                memory_mb: row.get(4)?,
+                families: row.get(5)?,
+                version: row.get(6)?,
+                last_seen: row.get(7)?,
+                cli_apps: row.get(8)?,
+                replaced_by: row.get(9)?,
+            };
+            let online = machine.replaced_by.is_none()
+                && fleet_settings::machine_online_and_active(&machine, &settings, &stuck, now);
+            Ok((machine.id, online))
+        })?
+        .collect::<std::result::Result<_, _>>()?
+    };
     let mut active = false;
-    let mut query = conn.prepare("SELECT state FROM audit_balances")?;
-    for row in query.query_map([], |r| r.get::<_, String>(0))? {
-        let budget: Budget = serde_json::from_str(&row?).map_err(|e| invalid(&e))?;
+    let mut query = conn.prepare("SELECT machine, state FROM audit_balances")?;
+    for row in query.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
+        let (machine, state) = row?;
+        if available.get(&machine) == Some(&false) {
+            continue;
+        }
+        let budget: Budget = serde_json::from_str(&state).map_err(|e| invalid(&e))?;
         if budget.overdue(now) {
             return Ok((false, true));
         }
