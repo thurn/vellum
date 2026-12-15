@@ -117,7 +117,7 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
     let available = |m| fleet_settings::machine_online_and_active(m, &settings, &stuck, now);
     for (platform, host) in candidate_round::policy(&tx)?
         .into_iter()
-        .flat_map(|policy| policy.candidate.canonical_hosts)
+        .flat_map(|policy| policy.train_verifiers())
     {
         if evidence
             .iter()

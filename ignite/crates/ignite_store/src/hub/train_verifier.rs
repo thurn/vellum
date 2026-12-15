@@ -92,25 +92,15 @@ pub(super) fn report(
     state.status.completed.insert(os);
     state.attempts.remove(&os);
     state.settle_slice(os);
-    if !state
-        .status
-        .policy
-        .candidate
-        .canonical_hosts
-        .keys()
-        .all(|p| state.status.completed.contains(p))
-    {
+    let verifiers = state.status.policy.train_verifiers();
+    if !verifiers.keys().all(|p| state.status.completed.contains(p)) {
         return train::release(tx, lease, now);
     }
     let all = train::evidence(tx, &lease.pin)?;
-    let policy = &state.status.policy;
     let mut obligations = HashSet::new();
-    if all.len() != policy.candidate.canonical_hosts.len()
+    if all.len() != verifiers.len()
         || all.iter().any(|report| {
-            !policy
-                .candidate
-                .canonical_hosts
-                .contains_key(&report.platform)
+            !verifiers.contains_key(&report.platform)
                 || report.policy_hash != evidence.policy_hash
                 || !report.listing_complete
                 || report.passed.len() + report.failed.len() != report.required.len()

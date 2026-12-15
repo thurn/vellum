@@ -164,6 +164,12 @@ fn rules() -> Rules {
     }
 }
 
+/// The train's verifier reports in, so the train is not waiting for an offline host.
+fn heartbeat(conn: &Connection, now: Timestamp) {
+    conn.execute("UPDATE machines SET last_seen=?1", [now.to_string()])
+        .unwrap();
+}
+
 fn pass(conn: &mut Connection, clock: &FakeClock) -> freeze::FreezeReport {
     freeze::pass(conn, &rules(), clock.now()).unwrap()
 }
@@ -221,6 +227,27 @@ fn defer_and_promote(conn: &mut Connection, pin: &Pin, owner: &TicketId, now: Ti
     repaired
 }
 
+/// A train that is waiting for a verifier that is off is not stalled, so the landings
+/// freeze holds off until the verifier reports again. Each evening the Linux host was off
+/// for six hours, and the train it was verifying would have frozen landings around midnight.
+#[test]
+fn train_freeze_waits_while_the_train_waits_for_an_offline_verifier() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    enable(&conn, clock.now());
+    accept(&conn, "bbbb", clock.now());
+    let first = poll(&mut conn, "aaaa", &["bbbb"], clock.now()).pin;
+    let tx = write_transaction(&mut conn);
+    observe(&tx, &first, TrainOp::Cut, None, "bbbb", clock.now());
+    tx.commit().unwrap();
+
+    clock.advance(TWELVE_HOURS + 1.0);
+    assert!(!pass(&mut conn, &clock).frozen);
+    assert!(in_force(&conn, &clock).is_none());
+    heartbeat(&conn, clock.now());
+    assert!(pass(&mut conn, &clock).frozen);
+}
+
 #[test]
 fn train_freeze_uses_durable_receipts_and_drains_the_frozen_cohort() {
     let clock = start();
@@ -243,6 +270,7 @@ fn train_freeze_uses_durable_receipts_and_drains_the_frozen_cohort() {
     accept(&conn, "bbbb", clock.now());
     drop(conn);
     let mut conn = hub::open(&path).unwrap();
+    heartbeat(&conn, clock.now());
     assert!(!pass(&mut conn, &clock).frozen);
     // An open repair already owns this overdue train.
     let upkeep = Upkeep::new(None).unwrap();

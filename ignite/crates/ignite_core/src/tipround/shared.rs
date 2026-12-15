@@ -12,8 +12,11 @@ use crate::ids::{CheckName, Commit};
 use crate::protocol::hub::ResultKey;
 use crate::time::Timestamp;
 
+const LINUX_FIRST: [Os; 3] = [Os::Linux, Os::Macos, Os::Windows];
+
 /// Treat an explicit map as the verifier roster. Otherwise use the first declared
-/// machine per OS. Portable checks prefer Linux where its machine supports them.
+/// machine per OS. Portable checks prefer Linux where its machine supports them, except in a
+/// release train, where they prefer macOS (see [`Config::portable_verifier`]).
 impl Config {
     /// A rollback of candidate selection also restores the legacy recovery rules.
     pub fn revert_first(&self) -> bool {
@@ -44,10 +47,16 @@ impl Config {
     /// Assigning by `families` alone gave the Linux host families its `tip_families` left out
     /// (black, rust-format, oracle and ignite among them): it never listed some and left others
     /// past its budget, and the macOS host waited for their results forever.
+    ///
+    /// A release train tries macOS first. The train needs the macOS host for its native
+    /// checks anyway, while the Linux host's native checks are all deferred, so giving the
+    /// portable families to Linux made every train wait for a second machine. On
+    /// 2026-12-15 that held the 6 PM train for the six hours cygnus is off each evening.
     pub fn portable_verifier(&self, family: &str) -> Option<Os> {
         let none = BTreeSet::new();
-        self.portable_host(family, true, &none)
-            .or_else(|| self.portable_host(family, false, &none))
+        let order = self.portable_order();
+        self.portable_host(family, order, true, &none)
+            .or_else(|| self.portable_host(family, order, false, &none))
     }
 
     /// Like [`Self::portable_verifier`], but skips platforms whose canonical hosts are offline in
@@ -56,22 +65,38 @@ impl Config {
         if off.is_empty() {
             return self.portable_verifier(family);
         }
-        self.portable_host(family, true, off)
-            .or_else(|| self.portable_host(family, false, off))
+        let order = self.portable_order();
+        self.portable_host(family, order, true, off)
+            .or_else(|| self.portable_host(family, order, false, off))
             .or_else(|| self.portable_verifier(family))
     }
 
     /// The platform whose canonical host runs a scheduled portable family outside tip rounds:
     /// the first whose `families` names it. Its `tip_families` does not matter there.
     pub fn portable_scheduler(&self, family: &str) -> Option<Os> {
-        self.portable_host(family, false, &BTreeSet::new())
+        self.portable_host(family, LINUX_FIRST, false, &BTreeSet::new())
     }
 
-    fn portable_host(&self, family: &str, in_tip_rounds: bool, off: &BTreeSet<Os>) -> Option<Os> {
+    /// The order in which tip rounds offer portable families to the canonical hosts.
+    fn portable_order(&self) -> [Os; 3] {
+        if self.effective_train().is_some() {
+            [Os::Macos, Os::Linux, Os::Windows]
+        } else {
+            LINUX_FIRST
+        }
+    }
+
+    fn portable_host(
+        &self,
+        family: &str,
+        order: [Os; 3],
+        in_tip_rounds: bool,
+        off: &BTreeSet<Os>,
+    ) -> Option<Os> {
         let hosts = self.candidate_hosts();
         let names =
             |list: Option<&Vec<String>>| list.is_none_or(|list| list.iter().any(|f| f == family));
-        [Os::Linux, Os::Macos, Os::Windows].into_iter().find(|os| {
+        order.into_iter().find(|os| {
             !off.contains(os)
                 && hosts.get(os).is_some_and(|host| {
                     self.machine(host).is_none_or(|machine| {
@@ -98,6 +123,11 @@ pub struct Policy {
     /// Reviewed candidate families that require a separate pass on each named OS.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub native: BTreeMap<String, BTreeSet<Os>>,
+    /// The platforms whose canonical hosts must report evidence before a train moves:
+    /// those that some family in `native` names, and those that verify a portable family.
+    /// Empty means every canonical host, as before the roster was published.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub train_platforms: BTreeSet<Os>,
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub rotation: BTreeSet<String>,
     /// Whether the reviewed gate policy enables weekly deletion batches.
@@ -119,6 +149,20 @@ pub struct Policy {
 }
 
 impl Policy {
+    /// The canonical hosts a train waits for: `train_platforms` when it is published,
+    /// otherwise every canonical host.
+    pub fn train_verifiers(&self) -> BTreeMap<Os, String> {
+        let hosts = &self.candidate.canonical_hosts;
+        if self.train_platforms.is_empty() {
+            return hosts.clone();
+        }
+        hosts
+            .iter()
+            .filter(|(os, _)| self.train_platforms.contains(os))
+            .map(|(os, host)| (*os, host.clone()))
+            .collect()
+    }
+
     pub fn from_config(config: &Config) -> Self {
         let mut candidate = config.candidate.clone();
         candidate.canonical_hosts = config.candidate_hosts();
@@ -136,6 +180,7 @@ impl Policy {
             }),
             builds: BTreeSet::new(),
             native: BTreeMap::new(),
+            train_platforms: BTreeSet::new(),
             rotation: BTreeSet::new(),
             family_shares: config.family_shares(),
             behavior_paths: BTreeSet::new(),

@@ -234,9 +234,7 @@ impl Checks {
             .filter(|(name, family)| {
                 listing_platforms(family, train.is_some())
                     .is_none_or(|os| os.contains(&self.settings.os))
-                    && (train.is_none()
-                        || !family.defer_platforms.contains(&self.settings.os)
-                        || ctx.config.candidate_hosts().contains_key(&self.settings.os))
+                    && (train.is_none() || !family.defer_platforms.contains(&self.settings.os))
                     && (!family.machine_relative || self.families().any(|(own, _)| own == *name))
                     && assigned(name, family)
             })
@@ -306,9 +304,7 @@ impl Checks {
                             .is_some_and(|list| list.contains(&os))
                     };
                     listed_here
-                        && (train.is_none()
-                            || !family.defer_platforms.contains(&os)
-                            || ctx.config.candidate_hosts().contains_key(&os))
+                        && (train.is_none() || !family.defer_platforms.contains(&os))
                         && (os != self.settings.os || !local.iter().any(|(own, _)| own == name))
                 })
                 .collect();

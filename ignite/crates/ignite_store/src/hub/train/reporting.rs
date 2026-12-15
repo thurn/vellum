@@ -50,8 +50,7 @@ pub fn report(
                 .into_iter()
                 .map(|report| (report.platform, report))
                 .collect();
-            let mut hosts =
-                policy.map_or_else(BTreeMap::new, |p| p.candidate.canonical_hosts.clone());
+            let mut hosts = policy.map_or_else(BTreeMap::new, Policy::train_verifiers);
             for &platform in reports.keys() {
                 hosts.entry(platform).or_default();
             }

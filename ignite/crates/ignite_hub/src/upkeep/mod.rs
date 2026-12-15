@@ -90,6 +90,7 @@ mod open_holds;
 pub(crate) mod orphaned_off;
 mod platform_wait;
 mod regression_stalls;
+mod train_offline;
 mod train_repairs;
 #[cfg(test)]
 pub(crate) use regression_stalls::INACTIVE_SECONDS as REGRESSION_INACTIVE_SECONDS;

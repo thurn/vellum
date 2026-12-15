@@ -505,6 +505,7 @@ impl DispatchManifest {
                     .insert(name.clone(), platforms.into_iter().collect());
             }
         }
+        policy.train_platforms = train_platforms(&landed, &manifest, &policy);
         policy.builds.extend(
             manifest
                 .families
@@ -527,6 +528,33 @@ impl DispatchManifest {
         self.audit_ready = audit_ready;
         Ok(())
     }
+}
+
+/// The platforms a train waits for: a platform some family must pass on, and the platform
+/// that verifies each portable family the train runs. Empty when trains are off.
+fn train_platforms(
+    config: &ignite_core::config::Config,
+    manifest: &ignite_core::manifest::Manifest,
+    policy: &ignite_core::tipround::shared::Policy,
+) -> std::collections::BTreeSet<ignite_core::config::Os> {
+    if policy.train.is_none() {
+        return std::collections::BTreeSet::new();
+    }
+    let hosts = config.candidate_hosts();
+    policy
+        .native
+        .values()
+        .flatten()
+        .copied()
+        .chain(
+            manifest
+                .families
+                .iter()
+                .filter(|(_, d)| d.family.platforms.is_any() && d.family.train_required())
+                .filter_map(|(name, _)| config.portable_verifier(name)),
+        )
+        .filter(|os| hosts.contains_key(os))
+        .collect()
 }
 
 #[cfg(test)]

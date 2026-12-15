@@ -147,3 +147,23 @@ fn an_offline_portable_verifier_fails_over_to_an_online_canonical_host() {
         Some(Os::Linux)
     );
 }
+
+/// In a release train the portable families go to the macOS host first, so the train needs
+/// no Linux host when Linux's native checks are all deferred. The hosts that run portable
+/// families on a schedule, outside tip rounds, keep preferring Linux.
+#[test]
+fn a_train_gives_portable_families_to_macos_and_schedules_stay_on_linux() {
+    let world = World::new();
+    let (mut ctx, ..) = two_hosts(&world);
+    assert_eq!(ctx.config.portable_verifier("unit"), Some(Os::Linux));
+    ctx.config.train.enabled = true;
+    ctx.config.repository.train = Some("refs/builds/train".into());
+    assert_eq!(ctx.config.portable_verifier("unit"), Some(Os::Macos));
+    assert_eq!(ctx.config.portable_verifier("lint"), Some(Os::Macos));
+    let off = [Os::Macos].into();
+    assert_eq!(
+        ctx.config.portable_verifier_without("unit", &off),
+        Some(Os::Linux)
+    );
+    assert_eq!(ctx.config.portable_scheduler("unit"), Some(Os::Linux));
+}

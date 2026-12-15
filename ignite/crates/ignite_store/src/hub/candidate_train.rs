@@ -379,7 +379,10 @@ pub(super) fn apply(
             && response.recovery.is_none()
             && record.phase == Phase::Verifying
             && remote.as_ref() == Some(&record.pin.head)
-            && platform.is_some_and(|os| !state.status.completed.contains(&os))
+            && platform.is_some_and(|os| {
+                !state.status.completed.contains(&os)
+                    && state.status.policy.train_verifiers().contains_key(&os)
+            })
             && response.effect.is_none()
             && !response.dispositions.iter().any(|d| {
                 matches!(d.train, BranchDisposition::Removed(_))
@@ -472,6 +475,9 @@ fn execute(
             require_claim(tx, record, operation, response)?;
             let lease = train::claim(tx, pin, operation, machine, now, expiry)?;
             if let Operation::Verify(os) = operation {
+                if !state.status.policy.train_verifiers().contains_key(os) {
+                    return Err(reject("this platform has no checks in the train"));
+                }
                 if state.status.completed.contains(os) {
                     return Err(reject("this verifier has completed its train checks"));
                 }

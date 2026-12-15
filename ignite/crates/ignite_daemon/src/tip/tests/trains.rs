@@ -229,6 +229,36 @@ fn canonical_hosts_and_a_restarted_verb_build_the_cut_after_an_urgent_staging_re
     assert_eq!(groups[0].commits, [cut]);
 }
 
+/// A host whose platform has no checks in the train (its native families are all deferred,
+/// and the portable families went to another host) is left out of the published roster. The
+/// train promotes on the other host's evidence alone and never selects the left-out host,
+/// so a host that is off for the evening cannot hold the train.
+#[test]
+fn a_host_left_out_of_the_train_roster_neither_verifies_nor_holds_the_train() {
+    let fleet = Fleet::new();
+    {
+        let mut policy = Policy::from_config(&fleet.linux.config);
+        policy.train_platforms = [Os::Linux].into();
+        candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
+    }
+    let cut = commit(CUT);
+    let selected = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    let request = TipRoundVerb::selected_request(&selected, Seq(0), &fleet.linux.repo);
+    fleet
+        .world
+        .work
+        .set_checks(&cut, vec![check("portable", 'a')]);
+    let verb = TipRoundVerb::new(fleet.world.work.clone(), "test", "local", None);
+    let reply = verb.run(&fleet.linux, &request);
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(fleet.active().phase, Phase::Promoting);
+    let runs = fleet.world.work.runs();
+    assert!(
+        runs.iter().all(|run| run.0 == fleet.linux.machine),
+        "{runs:?}"
+    );
+}
+
 #[test]
 fn a_lost_push_reply_is_recovered_by_observation_without_another_push() {
     let fleet = Fleet::new();
