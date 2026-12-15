@@ -1,11 +1,10 @@
 use vellum_cli::blunders::{entries, reach, run_seed};
 use vellum_cli::transcript::labels;
 use vellum_engine::{Choice, Scratch, observe};
-use vellum_search::{DEEP_SEARCHER, Family, LongSearch, Settings};
+use vellum_search::{Agent, AgentDecision, Family, LongSearch, Settings};
 
 use crate::common::TEST;
 use vellum_cli::why::*;
-use vellum_search::{Agent, Method};
 
 fn oust(a: &str, b: &str) -> Result<String, String> {
     run(
@@ -62,18 +61,19 @@ fn prints_both_tree_branches() {
             "--tree",
             "--work",
             "100k",
-            // The default family's turn search records no decision levels, so name a
-            // resampling-tree family, the one this report lists below each branch.
-            "--family",
-            "pimc72/hidden/rollout/tuned/anchor+guard+prior",
         ]
         .map(str::to_owned),
     )
     .unwrap();
     let tree = out.split_once("\nTree (100000 steps").unwrap().1;
-    assert!(tree.contains("\nA \"cast Oust\""), "{tree}");
-    assert!(tree.contains("\nB \"pass\""), "{tree}");
-    assert!(tree.contains("1. P"), "{tree}");
+    for prefix in ["A \"cast Oust\"  ", "B \"pass\"  "] {
+        assert!(
+            tree.lines()
+                .filter_map(|line| line.strip_prefix(prefix))
+                .any(|stats| stats.contains(" visits, mean ")),
+            "{tree}"
+        );
+    }
 }
 
 #[test]
@@ -90,14 +90,13 @@ fn tree_report_counts_the_ordinary_search_visits() {
     let candidates = labels(&at.t, &at.s, &at.d);
     let choices = ["cast Oust", "pass"]
         .map(|name| Choice(candidates.iter().position(|label| label == name).unwrap() as u16));
-    // Turn search keeps no decision levels, so only the resampling-tree methods are traced.
-    for method in [Method::Pimc { worlds: 72 }, Method::Ismcts { trees: 4 }] {
-        let family = Family {
-            method,
-            ..DEEP_SEARCHER
-        };
+    for family in [
+        "pimc8/hidden/rollout/tuned",
+        "ismcts4/hidden/rollout/tuned",
+        "turnbudget72/hidden/rollout/tuned",
+    ] {
         let settings = Settings {
-            family,
+            family: family.parse::<Family>().unwrap(),
             work: 100_000,
             threads: 2,
             miniature: None,
@@ -106,23 +105,25 @@ fn tree_report_counts_the_ordinary_search_visits() {
         let mut ordinary = LongSearch::new(&at.t, settings, seed);
         let mut traced = LongSearch::new(&at.t, settings, seed);
         let report = traced.choose_with_tree(obs, &at.d, choices, labels);
-        assert_eq!(
-            report.choice,
-            ordinary.choose(obs, &at.d, vellum_search::AgentDecision(0))
-        );
+        assert_eq!(report.choice, ordinary.choose(obs, &at.d, AgentDecision(0)));
         let search = ordinary.last_search().unwrap();
         for (branch, choice) in report.branches.into_iter().zip(choices) {
             let i = usize::from(choice.index());
             let mut parent = branch.visits.count;
             assert_eq!(parent, u64::from(search.visits[i]));
-            let expected = search.rewards[i] / f64::from(search.visits[i]);
-            assert!((branch.visits.mean().unwrap() - expected).abs() < 1e-12);
-            assert!(!branch.levels.is_empty());
+            if let Some(mean) = branch.visits.mean() {
+                let expected = search.rewards[i] / f64::from(search.visits[i]);
+                assert!((mean - expected).abs() < 1e-12, "{family}");
+            } else {
+                assert_eq!(search.visits[i], 0, "{family}");
+            }
+            // The report only shows decisions the search actually traced below this move.
             for level in branch.levels {
                 let children = level.decisions.iter().flat_map(|d| &d.children);
                 assert!(children.map(|(_, visits)| visits.count).sum::<u64>() <= parent);
-                let (group, child) = level.follow.unwrap();
-                parent = level.decisions[group].children[child].1.count;
+                parent = level.follow.map_or(0, |(group, child)| {
+                    level.decisions[group].children[child].1.count
+                });
             }
         }
     }

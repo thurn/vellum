@@ -321,41 +321,6 @@ fn shared_games_of_the_pool_and_every_card() {
     println!("shared fuzz decks: {every}");
 }
 
-/// A deterministic board setup in which Worldgorger Dragon and Animate Dead enter a mandatory
-/// loop, so the game ends in a draw (see CR 104.4b).
-#[test]
-fn a_loop_above_a_waiting_trigger_is_a_draw() {
-    use vellum_cards::names::{ANIMATE_DEAD, PLAINS, SWAMP, WORLDGORGER_DRAGON};
-    use vellum_engine::{Seat, TurnStep, Zone};
-    let t = GameTable::new(
-        Format::CONSTRUCTED,
-        &CARDS,
-        [
-            &[
-                (1, WORLDGORGER_DRAGON),
-                (1, ANIMATE_DEAD),
-                (2, SWAMP),
-                (18, PLAINS),
-            ],
-            &[(20, PLAINS)],
-        ],
-    )
-    .unwrap();
-    let mut s: State = State::new(&t, 0, Profile::SMART).unwrap();
-    s.board().begin_at(3, Seat::P0, TurnStep::PrecombatMain);
-    for slot in s.library(Seat::P0).to_vec() {
-        let zone = match s.definition_name(&t, slot) {
-            WORLDGORGER_DRAGON => Zone::Graveyard,
-            SWAMP => Zone::Battlefield,
-            ANIMATE_DEAD => Zone::Hand,
-            _ => continue,
-        };
-        s.board().place(slot, zone).unwrap();
-    }
-    let played = play_widening(&t, s, 0, &mut HashMap::new(), false, &mut agents(0));
-    assert_eq!(played.outcome, Outcome::Draw);
-}
-
 /// Worldgorger Dragon's enters ability exiles 33 Mountains, linking each to the Dragon with a
 /// memo, one more than the 32 memos `Small` holds. The game goes on in `Large`, naming the
 /// memos as the list that filled, and plays on without running out of a capacity there.

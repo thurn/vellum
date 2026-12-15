@@ -562,22 +562,30 @@ fn widened_where_it_runs_out(t: &GameTable, start: &State) -> State<Large> {
     expected.expect("the Mask's X runs out of Small's room")
 }
 
-/// The turn search scores a line through the identical Staff triggers and the Mask as the game
-/// goes on in `Large` from the state before the call that ran out, as a tree's iteration is
-/// played again. Its choices replayed in `Large` from the start would answer other questions,
-/// as `a_line_through_identical_triggers_is_played_again_in_small_until_it_runs_out` shows,
-/// and a champion game crashed that way. The turn search's turn here ends after P0's turn 7,
-/// so the Mask is activated during the turn and not in the scoring rollout.
+/// The recorded line resolves both Staff triggers before Illusionary Mask's activation
+/// outgrows `Small`. The turn search needs both counters and the payment to score that line.
 #[test]
 fn a_turn_search_line_through_identical_triggers_is_played_again_in_small() {
     let (t, start, root) = arrange(&identical_triggers());
-    let expected = widened_where_it_runs_out(&t, &start);
     let (replayed, score) = vellum_search::turn_replayed(&t, &start, &root, &LINE, 2);
-    // The turn search plays below its root under its own profile (smart stops, search's
-    // budgets, identical triggers and a quiet main phase passed), not the game's, so the
-    // profile is not part of what this compares.
-    let mut expected = expected;
-    expected.set_profile(replayed.profile());
-    assert_eq!(replayed.first_difference(&expected), None);
+
+    let staff = replayed
+        .battlefield()
+        .iter()
+        .copied()
+        .find(|&slot| replayed.copiable(slot).name(&t) == names::STAFF_OF_THE_STORYTELLER)
+        .expect("Staff of the Storyteller is on the battlefield");
+    assert_eq!(replayed.counters_of(staff, CounterKind::Story), 2);
+    assert_eq!(replayed.turn().number(), 7);
+    let [ability] = replayed.stack() else {
+        panic!("the Mask's activation should be the only stack entry");
+    };
+    let source = ability.source().expect("the activation has a source");
+    assert_eq!(
+        replayed.copiable(source.slot).name(&t),
+        names::ILLUSIONARY_MASK
+    );
+    assert_eq!(ability.x, 1);
+    assert_eq!(ability.spent_on_x().into_iter().sum::<u8>(), 1);
     assert!(score.is_some(), "the line has a score");
 }

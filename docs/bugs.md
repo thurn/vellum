@@ -2255,11 +2255,13 @@ fixed in the same session. Newest first.
   waiting trigger named the looping card from before the loop, so that reference
   grew two changes staler each time round and no position ever repeated. Fixed:
   the canonical hash reads a reference more than `STALEST` (255) zone changes
-  stale as `STALEST`. Guard: the kernel test
-  `the_canonical_hash_reads_the_stalest_references_alike`, and
-  `families::a_loop_above_a_waiting_trigger_is_a_draw`, which plays the game
-  from its seed. The shared-deck fuzzers found it because a joined deck holds
-  two copies of each keystone, where a per-player fuzz deck holds one.
+  stale as `STALEST`. The kernel test
+  `the_canonical_hash_reads_the_stalest_references_alike` checks which stale
+  references hash alike. The Worldgorger Dragon scenario
+  `Animate Dead on Worldgorger Dragon alone is a draw` checks that the engine
+  ends the mandatory loop. The shared-deck fuzzers found the bug because a
+  joined deck holds two copies of each keystone, where a per-player fuzz deck
+  holds one.
 
 - **A replay took a different copy of a card picked at random.** In a
   shared-deck game, Haunted Fengraf returned one of two Dandâns from the
