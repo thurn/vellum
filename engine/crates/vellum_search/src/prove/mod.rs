@@ -15,7 +15,6 @@ mod search;
 pub(crate) mod threat;
 
 use vellum_engine::card::ComboDef;
-use vellum_engine::definition::Definition;
 use vellum_engine::state::StackEntry;
 use vellum_engine::{Choice, Decision, DecisionKind, GameTable, Layout, Opt, Scratch, Seat, State};
 
@@ -201,11 +200,4 @@ pub fn find<L: Layout>(d: &Decision<L>, answer: &Answer<L>) -> Option<Choice> {
         }),
         Answer::Index(c) => d.accepts(c).then_some(c),
     }
-}
-
-/// How much `card` matters to the table's ways to win, higher first: the prover tries the
-/// candidates that name more relevant cards first and fills a pile's unchosen places with the
-/// most relevant ([`GameTable::relevance`]).
-fn relevance<L: Layout>(t: &GameTable, card: Definition<L>) -> u8 {
-    t.relevance(card.record(t).0)
 }

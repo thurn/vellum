@@ -12,6 +12,7 @@ use vellum_cards::CARDS;
 use vellum_cards::names::*;
 use vellum_engine::event::Sink;
 use vellum_engine::ids::{CardId, CardIx};
+use vellum_engine::rng::SplitMix64;
 use vellum_engine::{
     Choice, Counts, Decision, DecisionKind, Format, GameTable, Number, Opt, Outcome, Profile,
     Replay, Scratch, Slot, Small, State, Step, TurnStep, Zone, ZoneKey, apply, next, observe,
@@ -98,8 +99,8 @@ fn prover_cracks_a_pile_this_turn() {
     );
     let settings = ProveSettings {
         turns: 0,
-        // Twice what the prover spends.
-        steps: 3_500,
+        // About twice the 783 steps the proof takes.
+        steps: 1_600,
         max_depth: 40,
     };
     let (proof, counts) = prove(&scenario, settings);
@@ -107,20 +108,53 @@ fn prover_cracks_a_pile_this_turn() {
     assert!(!proof.pile.is_empty(), "the line builds a pile");
 }
 
-#[test]
-fn prover_builds_a_pile_now_for_next_turn() {
-    let scenario = doomsday(
+fn next_turn_pile() -> Scenario {
+    doomsday(
         "Ritual into Doomsday with Brainstorm and a land in hand",
         &[UNDERGROUND_SEA, UNDERGROUND_SEA, SWAMP],
         &[DARK_RITUAL, DOOMSDAY, BRAINSTORM, ISLAND],
-    );
-    let settings = ProveSettings {
-        turns: 2,
-        // Twice what the prover spends.
-        steps: 6_500,
-        max_depth: 40,
-    };
-    let (proof, counts) = prove(&scenario, settings);
+    )
+}
+
+// The first proof takes 467 steps across the deals below. Allow about twice that.
+const NEXT_TURN: ProveSettings = ProveSettings {
+    turns: 2,
+    steps: 1_000,
+    max_depth: 40,
+};
+
+#[test]
+fn prover_builds_the_same_pile_across_deals() {
+    let (t, s, d) = at_first_decision(&next_turn_pile());
+    let mut x = Scratch::new();
+    let obs = observe(&s, &t, &mut x, P0);
+    let mut prover = Prover::new(&t, P0, NEXT_TURN);
+    let mut first = None;
+    println!("seed     steps    pile");
+    for seed in 0..16 {
+        let world = obs.determinize(&t, &mut SplitMix64::new(seed));
+        let mut scratch = Scratch::new();
+        let proof = prover.prove(&world, &d, &mut scratch);
+        let steps = scratch.counts.decision_work();
+        let proof = proof.unwrap_or_else(|| panic!("seed {seed}: no proof in {steps} steps"));
+        let pile: Vec<_> = proof
+            .pile
+            .iter()
+            .map(|&slot| world.definition_name(&t, slot))
+            .collect();
+        println!("{seed:>4} {steps:>9}    {pile:?}");
+        assert!(!pile.is_empty());
+        if let Some(expected) = &first {
+            assert_eq!(&(pile, steps), expected, "seed {seed}");
+        } else {
+            first = Some((pile, steps));
+        }
+    }
+}
+
+#[test]
+fn prover_builds_a_pile_now_for_next_turn() {
+    let (proof, counts) = prove(&next_turn_pile(), NEXT_TURN);
     let proof = proof.unwrap_or_else(|| panic!("no proof in {} steps", counts.decision_work()));
     assert!(!proof.pile.is_empty(), "the line builds a pile");
 }
@@ -169,6 +203,46 @@ fn passive(d: &Decision) -> Choice {
         .unwrap_or(Choice(0))
 }
 
+/// Stock Up offers two picks of Thassa's Oracle because the opponent has seen one
+/// copy. Either pick leads to the same win against a player who passes.
+#[test]
+fn the_prover_tries_one_copy_when_choosing_from_a_look() {
+    let scenario = Scenario::new("Stock Up finds three copies of Thassa's Oracle")
+        .battlefield(P0, &[ISLAND; 5])
+        .hand(P0, &[STOCK_UP])
+        .library(P0, &[THASSAS_ORACLE; 3])
+        .library(P1, &[ISLAND; 10]);
+    let (t, mut s, d) = at_first_decision(&scenario);
+    let top = *s.library(P0).last().unwrap();
+    s.reveal(&mut Sink::off(), P0, top);
+    let cast = (0..d.len())
+        .map(|i| Choice(u16::try_from(i).unwrap()))
+        .find(|&c| matches!(d.candidates.option(c), Some(Opt::Cast { .. })))
+        .expect("Stock Up is castable");
+    let mut x = Scratch::new();
+    apply(&mut s, &t, &mut x, &mut Replay, cast);
+    let pick = loop {
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("the game ended before Stock Up resolved");
+        };
+        if d.kind == DecisionKind::ChooseObject {
+            break d;
+        }
+        apply(&mut s, &t, &mut x, &mut Replay, passive(&d));
+    };
+    assert_eq!(pick.len(), 2);
+    let settings = ProveSettings {
+        turns: 0,
+        steps: 10_000,
+        max_depth: 10,
+    };
+    let mut prover = Prover::new(&t, P0, settings);
+    let proofs = prover.prove_several(&s, &pick, 2, &mut x);
+    assert!(prover.exhausted());
+    assert_eq!(proofs.len(), 1);
+    assert_eq!(find(&pick, &proofs[0].line[0].answer), Some(Choice(0)));
+}
+
 /// The champion with `prove`, from the position the prover builds a pile in for next turn,
 /// against an opponent that passes: it proves the win at its first decision, where it also
 /// searches for its own answer to play the plans against, then answers every later decision
@@ -176,28 +250,9 @@ fn passive(d: &Decision) -> Choice {
 /// turn's plays), never searching, until it wins.
 #[test]
 fn the_champion_with_prove_follows_its_plan_to_the_win() {
-    let scenario = doomsday(
-        "Ritual into Doomsday with Brainstorm and a land in hand",
-        &[UNDERGROUND_SEA, UNDERGROUND_SEA, SWAMP],
-        &[DARK_RITUAL, DOOMSDAY, BRAINSTORM, ISLAND],
-    );
-    let family = Family {
-        options: Options {
-            prove: true,
-            ..DEEP_SEARCHER.options
-        },
-        ..DEEP_SEARCHER
-    };
-    let settings = Settings {
-        family,
-        // The prover gets half of an eighth, 125,000 steps: about twice what it spends on the
-        // first proof in the world this seed deals. How much it spends depends much on the deal, since it tries
-        // the library's cards in slot order: other seeds' worlds took from 400,000 steps to
-        // more than 40 million.
-        work: 2_000_000,
-        threads: 1,
-        miniature: None,
-    };
+    let scenario = next_turn_pile();
+    // The prover gets a sixteenth of the decision budget.
+    let settings = proving_champion(16 * NEXT_TURN.steps);
     let (t, mut s, mut d) = at_first_decision(&scenario);
     let first_turn = s.turn().number();
     let mut agent = LongSearch::new(&t, settings, 3);
@@ -247,7 +302,7 @@ fn the_champion_with_prove_drops_its_plan_when_the_opponent_responds() {
     )
     .hand(P1, &[COUNTERSPELL]);
     let (t, mut s, mut d) = at_first_decision(&scenario);
-    let mut agent = LongSearch::new(&t, proving_champion(2_000_000), 3);
+    let mut agent = LongSearch::new(&t, proving_champion(16 * NEXT_TURN.steps), 3);
     let mut x = Scratch::new();
     let mut at = AgentDecision(0);
     let mut countered = false;
@@ -601,11 +656,9 @@ fn the_champion_with_prove_counters_a_proven_doomsday() {
         };
         let settings = Settings {
             family,
-            // The threat check gets a sixteenth, 1.5 million steps, half for its four worlds.
-            // The worlds this seed deals cost from 13,000 to 7.8 million steps to prove the
-            // win in, and the second cheapest about 306,000, which the share left by the
-            // worlds before it covers.
-            work: 24_000_000,
+            // At the ladder budget the threat check has 93,750 steps for four
+            // worlds and the same amount to find a response.
+            work: 3_000_000,
             threads: 1,
             miniature: None,
         };

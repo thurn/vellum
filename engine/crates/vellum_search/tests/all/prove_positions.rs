@@ -192,7 +192,8 @@ fn win_positions() -> Vec<Position> {
         .battlefield(P1, &[GUIDE_OF_SOULS])
         .life(P1, 3);
     vec![
-        // Win positions.
+        // The three Doomsday budgets allow about twice the measured steps with ties
+        // broken by card index (783, 467 and 1,831).
         Position {
             name: "Doomsday this turn: Ritual, Oracle, two Street Wraith",
             setup: doomsday(
@@ -207,7 +208,7 @@ fn win_positions() -> Vec<Position> {
                 ],
             ),
             line: None,
-            settings: settings(0, 14_000, 40),
+            settings: settings(0, 1_600, 40),
             want: Want::Win,
         },
         Position {
@@ -218,7 +219,7 @@ fn win_positions() -> Vec<Position> {
                 &[DARK_RITUAL, DOOMSDAY, BRAINSTORM, ISLAND],
             ),
             line: None,
-            settings: settings(2, 3_500_000, 40),
+            settings: settings(2, 1_000, 40),
             want: Want::Win,
         },
         Position {
@@ -236,7 +237,7 @@ fn win_positions() -> Vec<Position> {
                 ],
             ),
             line: None,
-            settings: settings(0, 45_000, 40),
+            settings: settings(0, 4_000, 40),
             want: Want::Win,
         },
         Position {

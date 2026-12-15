@@ -28,22 +28,23 @@
 //!   (the order they go on top in) is answered in pick order, first pick on top. `free` grows
 //!   from 0 to the most picks a resolution has made: a pile card the line never reaches does
 //!   not change its outcome, and one it reaches is chosen freely at a larger `free`.
-//! - **Copies in a library.** A pile pick tries one copy of each card in the library, since
-//!   any other copy there would make the same pile.
-//! - **Move ordering.** Candidates are tried in descending relevance of the card they name,
-//!   passing last. Ordering never removes a candidate.
+//! - **Copies in a library.** When choosing an object, try only the first of the player's
+//!   library cards with the same definition and status.
+//! - **Move ordering.** Try more relevant cards first and pass last. Break ties by card
+//!   index so that dealing hidden cards into different slots does not reorder the search.
 
+use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use vellum_engine::card::{ComboDef, Purpose, Types};
 use vellum_engine::profile::Limits;
 use vellum_engine::{
-    Candidates, Choice, Decision, DecisionKind, GameTable, Layout, Opt, Outcome, Profile, Replay,
-    Scratch, Seat, StallReason, State, Step, TurnStep, Zone, ZoneKey, apply, next,
+    Bitboard, Candidates, Choice, Decision, DecisionKind, GameTable, Layout, Opt, Outcome, Profile,
+    Replay, Scratch, Seat, StallReason, State, Step, TurnStep, Zone, ZoneKey, apply, next,
 };
 
-use super::{Planned, Proof, ProveSettings, relevance};
+use super::{Planned, Proof, ProveSettings};
 
 /// One call's search: its budget, its transposition table and the proofs it has found.
 pub(super) struct Attempt<'a, 't, L: Layout> {
@@ -318,7 +319,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         let all = (0..d.len()).map(|i| Choice(u16::try_from(i).unwrap_or(u16::MAX)));
         match role {
             Role::Pick if self.picks.len() - ctx.open >= ctx.free => {
-                order.extend(all.min_by_key(|&c| std::cmp::Reverse(self.relevance_of(s, d, c))));
+                order.extend(all.min_by_key(|&c| self.rank(s, d, c)));
                 return;
             }
             Role::Arrange => {
@@ -333,28 +334,33 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         }
         let skip_pass = d.kind == DecisionKind::Priority && self.idle_main(s);
         order.extend(all.filter(|&c| !(skip_pass && d.candidates.option(c) == Some(Opt::Pass))));
-        if role == Role::Pick {
-            // Two copies of a card in a library are the same pick: keep the first of each.
-            let mut seen = Vec::new();
+        if d.kind == DecisionKind::ChooseObject {
+            let library = s.zone(ZoneKey::Of(self.me, Zone::Library));
+            let mut seen = Bitboard::<L::Slot>::EMPTY;
             order.retain(|&c| {
-                let Some(slot) = d.candidates.object(c) else {
+                // A search can also offer to cast a card. Taking it and casting it are
+                // different actions even when they name the same copy.
+                let ((Some(slot), _) | (_, Some(Opt::Object(slot)))) =
+                    (d.candidates.object(c), d.candidates.option(c))
+                else {
                     return true;
                 };
-                if s.object(slot).zone() != Zone::Library {
+                if !library.contains(slot) {
                     return true;
                 }
-                let card = s.definition(slot).key().index();
-                let fresh = !seen.contains(&card);
-                seen.push(card);
-                fresh
+                // The signature includes the card and its status, even effects stored
+                // outside the object, and ignores its incarnation and timestamp.
+                if seen.any(|other| {
+                    s.definition(other).key() == s.definition(slot).key()
+                        && s.signature(other) == s.signature(slot)
+                }) {
+                    return false;
+                }
+                seen.insert(slot);
+                true
             });
         }
-        order.sort_by_key(|&c| {
-            (
-                d.candidates.option(c) == Some(Opt::Pass),
-                std::cmp::Reverse(self.relevance_of(s, d, c)),
-            )
-        });
+        order.sort_by_key(|&c| self.rank(s, d, c));
     }
 
     /// Whether `s` is in the player's own first main phase with an empty stack and no
@@ -368,11 +374,24 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             })
     }
 
-    /// The relevance of the card candidate `c` of `d` names, 0 where it names none.
-    fn relevance_of(&self, s: &State<L>, d: &Decision<L>, c: Choice) -> u8 {
-        let slot = (d.candidates.object(c))
-            .or_else(|| d.candidates.option(c).and_then(|o| o.object_named(s)));
-        slot.map_or(0, |slot| relevance(self.t, s.definition(slot)))
+    /// The same ordering chooses the filler of a pile and the moves to try freely.
+    fn rank(
+        &self,
+        s: &State<L>,
+        d: &Decision<L>,
+        c: Choice,
+    ) -> (bool, Reverse<u8>, Option<L::Card>) {
+        let slot = d
+            .candidates
+            .object(c)
+            .or_else(|| d.candidates.option(c)?.object_named(s));
+        let card = slot.map(|slot| s.definition(slot).record(self.t).0);
+        let relevance = card.map_or(0, |id| self.t.relevance(id));
+        (
+            d.candidates.option(c) == Some(Opt::Pass),
+            Reverse(relevance),
+            card,
+        )
     }
 
     /// The transposition key of `s` with the open picks of `ctx`: also its number of free
