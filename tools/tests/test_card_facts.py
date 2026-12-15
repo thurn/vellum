@@ -4,7 +4,9 @@ stands for a difference between Vellum's questions and XMage's, read from what a
 
 import pytest
 
+from vellum_tools.card_facts import Cards
 from vellum_tools.card_facts import Cards, Json, Unsupported, payment_position
+from vellum_tools.xmage_take import choose_as_targets
 from vellum_tools.trigger_facts import (
     first_trigger_text,
     is_batched_trigger,
@@ -286,6 +288,13 @@ def test_choices_among_cards_go_to_the_queue_their_instruction_says() -> None:
     assert take.takes("Gadget") == 2
     put_back = gadget(ability(0, "Loyalty", does("PutBack", count=2)))
     assert put_back.choices_as_targets("Gadget")
+    assert not choose_as_targets(put_back, "Gadget")
+    bolster = gadget(ability(0, "Triggered", does("Bolster")))
+    assert bolster.choices_as_targets("Gadget")
+    assert choose_as_targets(bolster, "Gadget")
+    search = gadget(ability(0, "Spell", does("Search", player="You", count=2)))
+    assert search.choices_as_targets("Gadget")
+    assert not choose_as_targets(search, "Gadget")
 
 
 def test_linked_exile_from_hand_uses_xmages_optional_or_mandatory_queue() -> None:

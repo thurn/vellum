@@ -596,11 +596,11 @@ def queue_answer(
         )
         if discard_together:
             command = "addTarget"
-        elif purpose in ("discard", "sacrifice", "choose"):
+        elif purpose in ("discard", "sacrifice"):
             # These picks use the choice queue even when a later search needs targets.
             command = "setChoice"
         else:
-            command = choice_command(exporter, source, kind)
+            command = choice_command(exporter, source, kind, purpose)
         exporter.emit(f"{command}({who}, {name});")
     elif action.get("purpose", p.purpose) == "proliferate" and what == "Player":
         # XMage's proliferate (`ProliferateEffect`) takes permanents and players from the

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from .card_facts import Json, Unsupported
+from .card_facts import Cards, Json, Unsupported
 from .xmage_java import java_string
 from .xmage_trace import AutomaticTake, Position
 
@@ -62,8 +62,22 @@ def look_take(exporter: Exporter, who: str, p: Position, card: str | None) -> No
         flush_look_take(exporter)
 
 
-def choice_command(exporter: Exporter, source: str | None, kind: str) -> str:
+CHOOSE_AS_TARGETS = ("Bolster", "Populate")
+
+
+def choose_as_targets(cards: Cards, source: str) -> bool:
+    """Whether XMage takes a `Purpose::Choose` pick resolving `source` from the target queue."""
+    return any(
+        i["kind"] in CHOOSE_AS_TARGETS for i in cards.instructions(source)
+    ) or any(not i.get("optional") for i in cards.hand_exile_choices(source))
+
+
+def choice_command(
+    exporter: Exporter, source: str | None, kind: str, purpose: object = None
+) -> str:
     """The queue XMage takes a choice of a card from."""
+    if purpose == "choose" and not choose_as_targets(exporter.cards, source or ""):
+        return "setChoice"
     targets = exporter.cards.choices_as_targets(source or "") and kind in (
         "ChooseObject",
         "ChooseUpTo",
