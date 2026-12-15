@@ -104,3 +104,26 @@ fn checkpoints_from_counts(decisions: usize, turns: &[u16]) -> Vec<CheckpointIte
     }
     items
 }
+
+pub(super) fn completion_context(ctx: &mut super::ConsoleContext) -> ConsoleCompletionContext {
+    let saves: Vec<String> = if let Some(sessions) = ctx.sessions() {
+        sessions.saves().into_iter().map(|s| s.name).collect()
+    } else if let Some(dir) = ctx.replays_dir() {
+        vellum_session::list_saves(dir)
+            .into_iter()
+            .map(|s| s.name)
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let saves_for_game = saves.clone();
+    if let Ok(snap) = ctx.inspect_snapshot() {
+        ConsoleCompletionContext::from_snapshot(&snap, saves_for_game)
+    } else {
+        ctx.read_game_or_save(move |game| ConsoleCompletionContext::from_game(game, saves_for_game))
+            .unwrap_or_else(|_| ConsoleCompletionContext {
+                saves,
+                ..Default::default()
+            })
+    }
+}

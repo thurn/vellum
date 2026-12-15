@@ -450,5 +450,6 @@ def test_windows_smoke_runs_under_wine_and_converts_socket_path(
     assert started[0].env["WINEDEBUG"] == "-all"
     assert started[0].env["VELLUM_NO_DIALOG"] == "1"
     assert started[0].env["VELLUM_PROFILE"] == profile_dir.name
+    assert started[0].env["VELLUM_WINE_SMOKE"] == "1"
     assert requests == [(unix_socket, "tree"), (unix_socket, "quit")]
     assert not profile_dir.exists()

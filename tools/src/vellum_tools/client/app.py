@@ -434,7 +434,7 @@ def start_screen(*, target: str | None = None) -> str:
             *("--for", f"{SMOKE_LIMIT_S}s"),
         ]
         env = windows_cross.wine_environment(wine)
-        env.update(VELLUM_PROFILE=profile, VELLUM_NO_DIALOG="1")
+        env.update(VELLUM_PROFILE=profile, VELLUM_NO_DIALOG="1", VELLUM_WINE_SMOKE="1")
     else:
         command = [
             str(BINARY),

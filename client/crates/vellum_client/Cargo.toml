@@ -142,10 +142,10 @@ ndk-sys = "0.6.0"
 libc = "0.2.191"
 
 [target.'cfg(windows)'.dependencies]
-# The desktop app's console socket on Windows, which the Rust standard library does not expose.
+# The Wine smoke driver uses Unix sockets in place of native Windows named pipes.
 socket2 = "0.6.5"
-# Samples CPU utilization for frame logs and the peak working set (src/field.rs) in place of hand-written Win32 declarations.
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_ProcessStatus", "Win32_System_SystemInformation", "Win32_System_Threading"] }
+# Replaces hand-written Win32 declarations for the console pipe and CPU and memory measurements.
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_SystemServices", "Win32_System_ProcessStatus", "Win32_System_SystemInformation", "Win32_System_Threading"] }
 
 [build-dependencies]
 # Compiles tests/c/header.c, the C program that tests include/vellum_client.h, for the test targets

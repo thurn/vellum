@@ -1,6 +1,6 @@
 """`just client live`: drive a running desktop app (docs/vellum-3d.md, "Driving the running app").
 
-The app listens on a local socket, `$TMPDIR/vellum-console-<process id>.sock`, in both debug and
+The app listens on a Windows named pipe or Unix socket in debug and
 release desktop builds. A request is one line (`run <command>`, `complete <line> <cursor>`, `tree`,
 `png`, `do <action>` or `quit`) and the answer is read to the end of the connection: `ok` or
 `error` on its first line, then the reply body. `release_socket_paths` checks that a release build
@@ -16,7 +16,7 @@ import re
 import select
 import socket
 import sys
-import tempfile
+import time
 from pathlib import Path
 from typing import Callable, Literal
 
@@ -34,16 +34,13 @@ SOCKET: re.Pattern[str] = re.compile(r"vellum-console-(\d+)\.sock")
 SOCKET_NAME: re.Pattern[bytes] = re.compile(rb"vellum-client-.{0,16}?\.sock", re.DOTALL)
 
 
+PIPE_DIR = Path("\\\\.\\pipe\\")
+
+
 def socket_dir() -> Path:
-    override = os.environ.get("TMPDIR")
     if system.WINDOWS:
-        return Path(
-            override
-            or os.environ.get("TMP")
-            or os.environ.get("TEMP")
-            or tempfile.gettempdir()
-        )
-    return Path(override or "/tmp")
+        return PIPE_DIR
+    return Path(os.environ.get("TMPDIR") or "/tmp")
 
 
 def sockets(
@@ -57,10 +54,18 @@ def sockets(
         match = SOCKET.fullmatch(path.name)
         if not match:
             continue
+        if not system.WINDOWS:
+            try:
+                if path.lstat().st_uid != os.getuid():
+                    continue
+            except FileNotFoundError:
+                continue
         pid = int(match.group(1))
+        if not 0 < pid <= 0x7FFFFFFF:
+            continue
         if running(pid):
             found[pid] = path
-        else:
+        elif folder != PIPE_DIR:
             path.unlink(missing_ok=True)
     return found
 
@@ -86,7 +91,7 @@ def choose(
     if len(found) > 1:
         listed = ", ".join(map(str, found))
         raise ValueError(
-            f"several apps have sockets in {folder} (process ids {listed}); name one with --app"
+            f"several apps have sockets in {folder} (process ids {listed}); name one with --app (vl console uses --pid)"
         )
     return next(iter(found.values()))
 
@@ -130,10 +135,54 @@ def connect(connection: socket.socket, path: Path, limit: float) -> None:
         raise OSError(error, f"connect: {path}")
 
 
+def _pipe_request(path: Path, line: str, limit: float) -> bytes:
+    """Read a Windows byte pipe through EOF without waiting forever on a hung app."""
+    import msvcrt
+
+    kernel = ctypes.windll.kernel32  # pyre-ignore[16]: Windows only
+    deadline = time.monotonic() + limit
+    # SECURITY_SQOS_PRESENT and SECURITY_IDENTIFICATION prevent impersonation.
+    create = kernel.CreateFileW
+    create.restype = ctypes.c_void_p
+    handle = create(str(path), 0xC0000000, 0, None, 3, 0x110000, None)
+    if handle == ctypes.c_void_p(-1).value:
+        raise ctypes.WinError()  # pyre-ignore[16]: Windows only
+    open_handle = msvcrt.open_osfhandle  # pyre-ignore[16]: Windows only
+    fd = open_handle(handle, os.O_RDWR | os.O_BINARY)
+    with os.fdopen(fd, "r+b", buffering=0) as pipe:
+        h = ctypes.c_void_p(handle)
+        pid = ctypes.c_ulong()
+        if (
+            not kernel.GetNamedPipeServerProcessId(h, ctypes.byref(pid))
+            or path.name != f"vellum-console-{pid.value}.sock"
+        ):
+            raise OSError(f"wrong server process for {path}")
+        pipe.write(f"{line}\n".encode())
+        chunks = bytearray()
+        available = ctypes.c_ulong()
+        while time.monotonic() < deadline:
+            if not kernel.PeekNamedPipe(
+                h, None, 0, None, ctypes.byref(available), None
+            ):
+                error = kernel.GetLastError()
+                if error in (109, 233):
+                    return bytes(chunks)
+                raise OSError(error, f"read: {path}")
+            if available.value:
+                chunks.extend(pipe.read(available.value))
+            else:
+                time.sleep(0.002)
+        raise TimeoutError(f"read: {path}")
+
+
 def request(path: Path, line: str, limit: float = LIMIT_S) -> tuple[bool, str]:
     """Sends `line` to the socket at `path`. Gives whether the app said `ok` and the rest of
     its answer. Raises OSError, including TimeoutError, when the app does not answer in time.
     """
+    if "\n" in line or "\r" in line:
+        raise OSError("a console request must be one line")
+    if system.WINDOWS and path.parent == PIPE_DIR:
+        return _reply(_pipe_request(path, line, limit))
     family = WINDOWS_AF_UNIX if system.WINDOWS else socket.AF_UNIX
     with socket.socket(family, socket.SOCK_STREAM) as connection:
         connection.settimeout(limit)
@@ -147,7 +196,11 @@ def exchange(connection: socket.socket, line: str) -> tuple[bool, str]:
     chunks = []
     while chunk := connection.recv(65536):
         chunks.append(chunk)
-    status, _, body = b"".join(chunks).decode(errors="replace").partition("\n")
+    return _reply(b"".join(chunks))
+
+
+def _reply(data: bytes) -> tuple[bool, str]:
+    status, _, body = data.decode(errors="replace").partition("\n")
     return status == "ok", body
 
 
@@ -172,12 +225,12 @@ def run_live(args: argparse.Namespace) -> int:
 
 
 def release_socket_paths(binary: Path) -> list[int]:
-    """The offsets in `binary` where the live socket's file name appears."""
+    """The offsets in `binary` where the legacy socket's file name appears."""
     return [match.start() for match in SOCKET_NAME.finditer(binary.read_bytes())]
 
 
 def run_release_socket(_args: argparse.Namespace) -> int:
-    """Builds the release app and fails when its binary names a live socket."""
+    """Builds the release app and fails when its binary names a legacy live socket."""
     from .app import build_release  # app imports this module.
     from .packaging import RELEASE_BINARY
 
@@ -190,5 +243,5 @@ def run_release_socket(_args: argparse.Namespace) -> int:
             f"release-socket: FAILED: {binary} contains a path starting 'vellum-client-' at {found[:5]}"
         )
         return 1
-    print(f"release-socket: passed: {binary} has no live socket path")
+    print(f"release-socket: passed: {binary} has no legacy live socket path")
     return 0

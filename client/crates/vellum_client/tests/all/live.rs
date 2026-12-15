@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
 #[cfg(windows)]
-use socket2::{Domain, SockAddr, Socket as UnixStream, Type};
+use std::fs::File as UnixStream;
 use vellum_client::app::{FIRST_SHOWN, LIVE_SOCKET};
 
 const CARD: &str = "card \"Staff of the Storyteller\"";
@@ -32,9 +32,10 @@ fn connect(path: &Path) -> std::io::Result<UnixStream> {
 
 #[cfg(windows)]
 fn connect(path: &Path) -> std::io::Result<UnixStream> {
-    let stream = UnixStream::new(Domain::UNIX, Type::STREAM, None)?;
-    stream.connect(&SockAddr::unix(path)?)?;
-    Ok(stream)
+    std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(path)
 }
 
 /// Sends `request` to the socket at `path` and reads the answer through the end of the
@@ -86,7 +87,10 @@ fn a_running_app_answers_tree_do_and_png() {
                 .map(str::to_owned)
         })
         .expect("the app names its socket");
+    #[cfg(unix)]
     assert_eq!(Path::new(&path).parent(), Some(folder.as_path()));
+    #[cfg(windows)]
+    assert!(path.starts_with(r"\\.\pipe\"), "{path}");
 
     // The socket opens before the renderer is ready. The first frame shows the fixture's
     // initial board, even if the host misses ticks while starting up.
@@ -122,6 +126,8 @@ fn a_running_app_answers_tree_do_and_png() {
     assert_eq!(status, "error");
     assert!(why.contains("tree, png, do <action> or quit"), "{why}");
 
+    check_console(&path, app.0.id());
+
     // Quit must send the complete reply before ending the run and removing the socket.
     assert_eq!(exchange(&path, "quit"), "ok\n");
     let mut app = app;
@@ -135,42 +141,16 @@ fn a_running_app_answers_tree_do_and_png() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
-#[test]
-fn console_socket_answers_status_complete_and_is_0600() {
-    let temp = if cfg!(windows) {
-        std::env::temp_dir()
-    } else {
-        PathBuf::from("/tmp")
-    };
-    let folder = temp.join(format!("client-console-{}", std::process::id()));
-    std::fs::create_dir_all(&folder).expect("a folder for the console socket");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_vellum"))
-        .args(["--fixture", "pay-default", "--pause-at", "0ms"])
-        .args(["--window", "none"])
-        .env("TMPDIR", &folder)
-        .stdout(Stdio::piped())
-        .spawn()
-        .expect("the app starts");
-    let pid = child.id();
-    let stdout = child.stdout.take().expect("the app's output is a pipe");
-    let app = App(child);
-    let mut lines = BufReader::new(stdout).lines();
-    let path = lines
-        .by_ref()
-        .map_while(Result::ok)
-        .find_map(|line| {
-            line.strip_prefix(&format!("{LIVE_SOCKET} "))
-                .map(str::to_owned)
-        })
-        .expect("the app names its console socket");
+/// The windowless app serves console requests alongside the older frame requests.
+fn check_console(path: &str, pid: u32) {
     assert_eq!(
-        Path::new(&path).file_name().and_then(|n| n.to_str()),
+        Path::new(path).file_name().and_then(|n| n.to_str()),
         Some(format!("vellum-console-{pid}.sock").as_str())
     );
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let mode = std::fs::metadata(&path)
+        let mode = std::fs::metadata(path)
             .expect("socket metadata")
             .permissions()
             .mode()
@@ -178,20 +158,12 @@ fn console_socket_answers_status_complete_and_is_0600() {
         assert_eq!(mode, 0o600, "socket mode must be 0600, got {mode:o}");
     }
 
-    assert!(
-        lines
-            .by_ref()
-            .map_while(Result::ok)
-            .any(|line| line.starts_with(FIRST_SHOWN)),
-        "the app exited before showing its first frame"
-    );
-
-    let (status, body) = ask(&path, "run status");
+    let (status, body) = ask(path, "run status");
     assert_eq!(status, "ok", "{body}");
     assert!(body.contains("screen:"), "{body}");
     assert!(body.contains("version:"), "{body}");
 
-    let (status, json) = ask(&path, r#"complete "rew" 3"#);
+    let (status, json) = ask(path, r#"complete "rew" 3"#);
     assert_eq!(status, "ok", "{json}");
     let completions: vellum_console::Completions =
         serde_json::from_str(&json).expect("valid completions JSON");
@@ -201,20 +173,22 @@ fn console_socket_answers_status_complete_and_is_0600() {
         "expected 'rewind' completion, got {completions:?}"
     );
 
-    let (status, json_unquoted) = ask(&path, "complete rew 3");
+    let (status, json_unquoted) = ask(path, "complete rew 3");
     assert_eq!(status, "ok", "{json_unquoted}");
     let unquoted: vellum_console::Completions =
         serde_json::from_str(&json_unquoted).expect("valid unquoted completions JSON");
     assert!(unquoted.items.iter().any(|item| item.text == "rewind"));
 
-    assert_eq!(exchange(&path, "quit"), "ok\n");
-    let mut app = app;
-    let ended = app.0.wait().expect("the app ends after quit");
-    assert!(ended.success(), "{ended}");
-    assert!(
-        !Path::new(&path).exists(),
-        "the console socket is removed on exit"
-    );
-    drop(app);
-    let _ = std::fs::remove_dir_all(&folder);
+    let edit = |key: &str| -> serde_json::Value {
+        let (status, json) = ask(path, &format!("edit 1 \"{key}\""));
+        assert_eq!(status, "ok", "{json}");
+        serde_json::from_str(&json).expect("editor display")
+    };
+    assert_eq!(edit("Paste rew")["ghost"], "ind");
+    assert_eq!(edit("Tab")["buffer"], "rewind");
+    edit("CtrlC");
+    edit("Paste status");
+    assert_eq!(edit("Enter")["submit"], "status");
+    edit("CtrlR");
+    assert_eq!(edit("s")["match"], "status");
 }

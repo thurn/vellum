@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import ctypes
-import json
+import io
 import os
 import select
 import socket
@@ -76,7 +76,9 @@ def test_console_save_validation(capsys: pytest.CaptureFixture[str]) -> None:
 
 @pytest.fixture
 def sock_dir() -> Iterator[Path]:
-    with tempfile.TemporaryDirectory(dir=live.socket_dir(), prefix="con-") as directory:
+    with tempfile.TemporaryDirectory(
+        dir=None if system.WINDOWS else live.socket_dir(), prefix="con-"
+    ) as directory:
         yield Path(directory)
 
 
@@ -151,69 +153,18 @@ def test_just_client_live_calls_console(
     assert "t=0ms" in capsys.readouterr().out
 
 
-def test_socket_complete_parses_json(sock_dir: Path) -> None:
-    path = sock_dir / "vellum-console-7777.sock"
+def test_streamed_commands_use_plain_text_and_report_failure(
+    sock_dir: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pid = os.getpid()
+    path = sock_dir / f"vellum-console-{pid}.sock"
     seen: list[str] = []
-    payload = json.dumps(
-        {
-            "replace": {"start": 0, "end": 3},
-            "items": [{"text": "rewind", "detail": "Rewind to a checkpoint"}],
-        }
-    ).encode()
-    thread = _serve_once(path, b"ok\n" + payload, seen)
+    thread = _serve_once(path, b"error\nbad command", seen)
+    monkeypatch.setattr(live, "socket_dir", lambda: sock_dir)
+    monkeypatch.setattr(cli.sys, "stdin", io.StringIO("invalid\n"))
     try:
-        result = console.socket_complete(path, "rew", 3)
+        assert cli.main(["console"]) == 1
     finally:
         thread.join()
-    assert seen == ['complete "rew" 3']
-    assert result.replace_start == 0
-    assert result.replace_end == 3
-    assert result.items == [console.CompletionItem("rewind", "Rewind to a checkpoint")]
-
-
-def test_history_and_terminal_editor(tmp_path: Path) -> None:
-    hist_file = tmp_path / "console_history.txt"
-    hist = console.ConsoleHistory()
-    hist.push("status")
-    hist.push(" secret")
-    hist.push("rewind decision 1")
-    hist.push("status")
-    assert hist.entries == ["rewind decision 1", "status"]
-    hist.save_file(hist_file)
-
-    reloaded = console.ConsoleHistory()
-    reloaded.load_file(hist_file)
-    assert reloaded.entries == ["rewind decision 1", "status"]
-
-    editor = console.TerminalEditor(history=reloaded)
-    editor.insert("rew")
-    assert editor.ghost_text() == "ind decision 1"
-    editor.move_right()
-    assert editor.buffer == "rewind decision 1"
-
-    editor.cancel()
-    assert editor.buffer == ""
-    editor.start_or_cycle_reverse_search()
-    editor.insert("stat")
-    assert editor.submit() == "status"
-
-    # Tab completion with LCP and cycling.
-    def fake_completer(line: str, cursor: int) -> console.CompletionResult:
-        return console.CompletionResult(
-            0,
-            cursor,
-            [
-                console.CompletionItem("save export", "export"),
-                console.CompletionItem("saves", "list"),
-            ],
-        )
-
-    editor.insert("sa")
-    editor.tab(fake_completer)
-    assert editor.buffer == "save"
-    editor.tab(fake_completer)
-    assert editor.buffer == "save export"
-    editor.tab(fake_completer)
-    assert editor.buffer == "saves"
-    editor.tab(fake_completer, backward=True)
-    assert editor.buffer == "save export"
+    assert seen == ["run invalid"]
+    assert capsys.readouterr().err == "bad command\n"

@@ -98,7 +98,9 @@ def ask(path: Path, line: str, answer: bytes, asked: list[str]) -> tuple[bool, s
 def socket_path() -> Iterator[Path]:
     # The native sockaddr has a fixed-length path. Keep the name short even when pytest's
     # directory is deep.
-    with tempfile.TemporaryDirectory(dir=live.socket_dir(), prefix="b3d-") as directory:
+    with tempfile.TemporaryDirectory(
+        dir=None if system.WINDOWS else live.socket_dir(), prefix="b3d-"
+    ) as directory:
         path = Path(directory) / "s"
         yield path
         path.unlink(missing_ok=True)

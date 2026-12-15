@@ -604,7 +604,7 @@ OWN_COMMANDS: tuple[Command, ...] = (
     ),
     Command(
         "live",
-        "asks the running debug app for its tree or a picture, or gives it an action",
+        "asks the running desktop app for its tree or a picture, or gives it an action",
         (
             (
                 "just client live tree",
@@ -620,11 +620,11 @@ OWN_COMMANDS: tuple[Command, ...] = (
     ),
     Command(
         "release-socket",
-        "builds the release app and fails if its binary names a live socket",
+        "builds the release app and fails if its binary names a legacy live socket",
         (
             (
                 "just client release-socket",
-                "build release and look for the socket's file name",
+                "build release and look for the legacy socket's file name",
             ),
             ("just client release-socket --help", "this text"),
         ),

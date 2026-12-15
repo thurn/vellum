@@ -864,8 +864,14 @@ renderer or a running session.
 ### Driving the running app
 
 Debug app runs can take a drive script. Its time is relative to the run, and its
-actions enter through the host's input path. The live tools can inspect or send
-actions to a debug app that exposes its local socket. Use the frame log to
+actions enter through the host's input path. Both debug and release desktop apps
+accept console commands from the current user. Run `vl console status` for one
+reply or `vl console` for an interactive prompt. Add `--pid N` before the command
+to select one of several apps. The endpoint is `$TMPDIR/vellum-console-<pid>.sock`
+with mode `0600` on Unix and a local named pipe on Windows. The same endpoint
+accepts `just client live tree`, `png`, `do` and `quit`.
+
+Use the frame log to
 examine pacing and render work at the moment of interest. A windowless replay is
 suitable for inspecting the client. Actual presentation timing requires a host
 with a display or mobile surface.

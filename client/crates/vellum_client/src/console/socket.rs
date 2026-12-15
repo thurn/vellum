@@ -7,27 +7,32 @@
 //! - `run <command line>` — runs the command through [`ConsoleHandle`] and replies with plain text.
 //! - `run-ansi <command line>` — same, replying with ANSI-colored text for terminal callers.
 //! - `complete <line> <cursor>` — replies with JSON [`vellum_console::Completions`].
+//! - `edit <session> <json key>` — updates a terminal line editor and returns its display as JSON.
 //! - `tree`, `png`, `do <action>`, `quit` — legacy live-socket requests handled on the frame
 //!   thread so `just client live` and automated drivers keep working unchanged.
 //!
 //! On Unix the socket file is created with mode `0600` before being renamed into place. On Windows
-//! it is created as a local `AF_UNIX` socket via `socket2` inside the per-user temp directory.
+//! the listener creates a local named pipe restricted to the process user.
+
+pub(super) mod editor;
+#[cfg(windows)]
+mod windows;
 
 use std::collections::VecDeque;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 #[cfg(unix)]
-use std::os::unix::net::{UnixListener, UnixStream};
+use std::os::unix::net::{UnixListener, UnixStream as Stream};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
 
 use app_client::Input;
-#[cfg(windows)]
-use socket2::{Domain, SockAddr, Socket as UnixListener, Socket as UnixStream, Type};
 use vellum_host::{Drive, Inbox, spawn_named};
+#[cfg(windows)]
+use windows::{Stream, listen, wake};
 
 use super::ConsoleHandle;
 use crate::live::{Answer, FrameOps};
@@ -39,7 +44,7 @@ enum FrameRequest {
     Do(Drive, Sender<Answer>),
     /// Ends the run as closing the window does. The frame thread writes `ok\n` and closes the
     /// stream before setting the quit flag so the host cannot exit before the reply is sent.
-    Quit(UnixStream),
+    Quit(Stream),
 }
 
 /// Optional frame-thread bridge for legacy `tree`, `png`, `do`, and `quit` requests.
@@ -49,55 +54,50 @@ struct FrameBridge {
     inbox: Inbox,
 }
 
-/// The folder holding console sockets: `$TMPDIR` if set, otherwise the user temp directory on
-/// Windows or `/tmp` on Unix.
+/// The Unix temporary directory or the Windows named pipe namespace.
 #[must_use]
 pub fn socket_dir() -> PathBuf {
-    std::env::var_os("TMPDIR").map_or_else(
-        || {
-            if cfg!(windows) {
-                std::env::temp_dir()
-            } else {
-                PathBuf::from("/tmp")
-            }
-        },
-        PathBuf::from,
-    )
+    #[cfg(windows)]
+    return windows::directory();
+    #[cfg(unix)]
+    std::env::var_os("TMPDIR")
+        .filter(|s| !s.is_empty())
+        .map_or_else(|| PathBuf::from("/tmp"), PathBuf::from)
 }
 
-/// The console socket path for process `pid` in `dir`.
+/// The console endpoint for process `pid`.
 #[must_use]
 pub fn socket_path(dir: &Path, pid: u32) -> PathBuf {
     dir.join(format!("vellum-console-{pid}.sock"))
 }
 
-/// Binds and listens at `path` so that the file appears only once it accepts connections and has
-/// mode `0600` on Unix. Binding creates the file before `listen`, so we bind a staging name,
-/// restrict its permissions to `0600`, and rename it into place.
+/// Bind inside a private directory so even a permissive umask cannot expose the
+/// listener before chmod. The final name appears only after listen succeeds.
 #[cfg(unix)]
-fn listen(path: &Path) -> std::io::Result<UnixListener> {
-    let mut staging = path.as_os_str().to_owned();
-    staging.push(".binding");
-    let staging = PathBuf::from(staging);
+fn listen(path: &Path) -> std::io::Result<impl FnMut() -> std::io::Result<Stream> + use<>> {
+    use std::hash::{BuildHasher, RandomState};
+    use std::os::unix::fs::DirBuilderExt;
+
+    let nonce = RandomState::new().hash_one(path);
+    let dir = path.with_file_name(format!(".v{nonce:x}"));
+    std::fs::DirBuilder::new().mode(0o700).create(&dir)?;
+    let staging = dir.join("s");
+    let result = (|| {
+        let listener = UnixListener::bind(&staging)?;
+        std::fs::set_permissions(&staging, std::fs::Permissions::from_mode(0o600))?;
+        std::fs::rename(&staging, path)?;
+        Ok(move || listener.accept().map(|(stream, _)| stream))
+    })();
     let _ = std::fs::remove_file(&staging);
-    let listener = UnixListener::bind(&staging)?;
-    if let Err(error) = std::fs::set_permissions(&staging, std::fs::Permissions::from_mode(0o600)) {
-        let _ = std::fs::remove_file(&staging);
-        return Err(error);
-    }
-    if let Err(error) = std::fs::rename(&staging, path) {
-        let _ = std::fs::remove_file(&staging);
-        return Err(error);
-    }
-    Ok(listener)
+    let _ = std::fs::remove_dir(dir);
+    result
 }
 
-#[cfg(windows)]
-fn listen(path: &Path) -> std::io::Result<UnixListener> {
-    let socket = UnixListener::new(Domain::UNIX, Type::STREAM, None)?;
-    socket.bind(&SockAddr::unix(path)?)?;
-    socket.listen(8)?;
-    Ok(socket)
+#[cfg(unix)]
+fn wake(path: &Path) -> std::io::Result<()> {
+    let connected = Stream::connect(path);
+    std::fs::remove_file(path)?;
+    connected.map(drop)
 }
 
 /// The console socket listener and its frame-thread request queue.
@@ -105,6 +105,7 @@ pub struct ConsoleSocket {
     path: PathBuf,
     queue: Arc<Mutex<VecDeque<FrameRequest>>>,
     shutdown: Arc<AtomicBool>,
+    listener: Option<vellum_host::Handle<()>>,
     /// Whether the frame thread has handled a `quit` request.
     quit: bool,
 }
@@ -155,19 +156,19 @@ impl ConsoleSocket {
         queue: Arc<Mutex<VecDeque<FrameRequest>>>,
     ) -> Result<Self, String> {
         let path = socket_path(dir, pid);
-        // Remove any stale socket left by a previous process with the same id.
-        let _ = std::fs::remove_file(&path);
-        let listener = listen(&path)
+        let mut accept = listen(&path)
             .map_err(|error| format!("the console socket {}: {error}", path.display()))?;
         let shutdown = Arc::new(AtomicBool::new(false));
         let stop = Arc::clone(&shutdown);
-        let _ = spawn_named("console socket", move || {
-            loop {
-                let Ok((stream, _)) = listener.accept() else {
-                    if stop.load(Ordering::Acquire) {
+        let listener = spawn_named("console socket", move || {
+            while !stop.load(Ordering::Acquire) {
+                let stream = match accept() {
+                    Ok(stream) => stream,
+                    Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+                    Err(error) => {
+                        eprintln!("vellum: console connection: {error}");
                         break;
                     }
-                    continue;
                 };
                 if stop.load(Ordering::Acquire) {
                     break;
@@ -184,6 +185,7 @@ impl ConsoleSocket {
             path,
             queue,
             shutdown,
+            listener: Some(listener),
             quit: false,
         })
     }
@@ -231,22 +233,29 @@ impl Drop for ConsoleSocket {
     fn drop(&mut self) {
         self.shutdown.store(true, Ordering::Release);
         // Wake the listener thread out of `accept()` so it exits and drops its handle.
-        #[cfg(unix)]
-        let _ = UnixStream::connect(&self.path);
-        #[cfg(windows)]
-        if let Ok(sock) = UnixStream::new(Domain::UNIX, Type::STREAM, None)
-            && let Ok(addr) = SockAddr::unix(&self.path)
+        if wake(&self.path).is_ok()
+            && let Some(listener) = self.listener.take()
         {
-            let _ = sock.connect(&addr);
+            let _ = listener.join();
         }
-        let _ = std::fs::remove_file(&self.path);
     }
 }
 
 /// Reads one request line from `stream`, dispatches it, and writes the reply.
-fn serve(stream: UnixStream, console: &ConsoleHandle, bridge: Option<&FrameBridge>) {
+fn serve(mut stream: Stream, console: &ConsoleHandle, bridge: Option<&FrameBridge>) {
     let mut line = String::new();
-    if BufReader::new(&stream).read_line(&mut line).is_err() {
+    #[cfg(unix)]
+    {
+        let timeout = Some(std::time::Duration::from_secs(10));
+        let _ = stream.set_read_timeout(timeout);
+        let _ = stream.set_write_timeout(timeout);
+    }
+    if BufReader::new(&mut stream)
+        .take(65536)
+        .read_line(&mut line)
+        .is_err()
+        || !line.ends_with('\n')
+    {
         return;
     }
     let line = line.trim_end_matches(['\r', '\n']);
@@ -268,24 +277,20 @@ fn serve(stream: UnixStream, console: &ConsoleHandle, bridge: Option<&FrameBridg
         return respond(stream, &Err("the app has ended".to_owned()));
     }
 
-    if let Some(cmd) = strip_verb(trimmed, "run") {
-        let reply = console.run(cmd);
-        let answer = if reply.ok {
-            Ok(reply.to_plain_text())
-        } else {
-            Err(reply.to_plain_text())
-        };
-        return respond(stream, &answer);
+    if let Some(rest) = strip_verb(trimmed, "edit") {
+        return respond(stream, &editor::edit(console, rest));
     }
 
-    if let Some(cmd) = strip_verb(trimmed, "run-ansi") {
-        let reply = console.run(cmd);
-        let answer = if reply.ok {
-            Ok(reply.to_ansi())
-        } else {
-            Err(reply.to_ansi())
-        };
-        return respond(stream, &answer);
+    for (verb, ansi) in [("run", false), ("run-ansi", true)] {
+        if let Some(cmd) = strip_verb(trimmed, verb) {
+            let reply = console.run(cmd);
+            let body = if ansi {
+                reply.to_ansi()
+            } else {
+                reply.to_plain_text()
+            };
+            return respond(stream, &if reply.ok { Ok(body) } else { Err(body) });
+        }
     }
 
     if let Some(rest) = strip_verb(trimmed, "complete") {
@@ -318,8 +323,8 @@ fn serve(stream: UnixStream, console: &ConsoleHandle, bridge: Option<&FrameBridg
         return respond(stream, &Err("the app has ended".to_owned()));
     }
     let answer = answer
-        .recv()
-        .unwrap_or_else(|_| Err("the app ended before it answered".to_owned()));
+        .recv_timeout(std::time::Duration::from_secs(10))
+        .unwrap_or_else(|_| Err("the frame thread did not answer".to_owned()));
     respond(stream, &answer);
 }
 
@@ -369,7 +374,7 @@ fn parse_frame_request(line: &str, reply: Sender<Answer>) -> Result<FrameRequest
     }
 }
 
-fn respond(mut stream: UnixStream, answer: &Answer) {
+fn respond(mut stream: Stream, answer: &Answer) {
     let text = match answer {
         Ok(body) => format!("ok\n{body}"),
         Err(why) => format!("error\n{why}"),

@@ -15,6 +15,7 @@ const DEFAULT_LOG_LINES: usize = 20;
 
 /// Installs the command runners implemented by the console service.
 pub(super) fn register(registry: &mut Registry<ConsoleContext>) {
+    registry.set_runner("history", history);
     registry.set_runner("status", status);
     registry.set_runner("threads", threads);
     registry.set_runner("version", version);
@@ -60,6 +61,32 @@ fn build_version_string() -> String {
     } else {
         format!("{pkg} ({short})")
     }
+}
+
+fn history(
+    _registry: &Registry<ConsoleContext>,
+    _cmd: &ParsedCommand,
+    ctx: &mut ConsoleContext,
+) -> Reply {
+    let mut history = vellum_console::History::default();
+    if let Some(dir) = ctx.replays_dir().and_then(std::path::Path::parent)
+        && let Err(error) = history.load_file(&dir.join(vellum_console::HISTORY_FILE_NAME))
+    {
+        return Reply::err(error.to_string());
+    }
+    Reply::ok(
+        history
+            .entries()
+            .iter()
+            .enumerate()
+            .map(|(i, entry)| {
+                Line::from_spans(vec![
+                    Span::new(TokenClass::Number, format!("{:>4}  ", i + 1)),
+                    Span::plain(entry.as_str()),
+                ])
+            })
+            .collect(),
+    )
 }
 
 fn status(

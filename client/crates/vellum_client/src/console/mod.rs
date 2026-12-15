@@ -15,6 +15,7 @@ mod offline;
 #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
 pub mod socket;
 
+use complete::completion_context;
 pub use handle::ConsoleHandle;
 use handle::clamp_char_boundary;
 
@@ -31,7 +32,7 @@ use vellum_console::{Completer, Completions, ParsedCommand, Registry, Reply, Sco
 use vellum_host::{Handle, Inbox, spawn_named};
 use vellum_session::protocol::PlayerView;
 use vellum_session::{
-    Game, InspectSnapshot, PauseError, PauseGuard, Sessions, inspect_replay_file, list_saves,
+    Game, InspectSnapshot, PauseError, PauseGuard, Sessions, inspect_replay_file,
 };
 
 use crate::session::{SharedSessions, decklist_records};
@@ -398,6 +399,8 @@ pub(super) enum ServiceWork {
     Line(String, Sender<Reply>),
     Complete(String, usize, Sender<Completions>),
     WithGame(Box<dyn FnOnce(&mut ConsoleContext) + Send>),
+    #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+    Edit(String, Sender<crate::live::Answer>),
     Shutdown,
 }
 
@@ -522,6 +525,8 @@ impl ConsoleService {
         let thread = spawn_named(THREAD, move || {
             let registry = build_registry();
             let mut last_command: Option<String> = None;
+            #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+            let mut terminals = socket::editor::Terminals::default();
             for work in receiver {
                 match work {
                     ServiceWork::Line(line, reply_tx) => {
@@ -537,6 +542,13 @@ impl ConsoleService {
                     }
                     ServiceWork::WithGame(f) => {
                         f(&mut ctx);
+                    }
+                    #[cfg(all(
+                        any(unix, windows),
+                        not(any(target_os = "ios", target_os = "android"))
+                    ))]
+                    ServiceWork::Edit(key, reply_tx) => {
+                        let _ = reply_tx.send(terminals.update(&key, &registry, &mut ctx));
                     }
                     ServiceWork::Shutdown => break,
                 }
@@ -770,25 +782,7 @@ fn complete_line(
     cursor: usize,
     ctx: &mut ConsoleContext,
 ) -> Completions {
-    let saves: Vec<String> = if let Some(sessions) = ctx.sessions() {
-        sessions.saves().into_iter().map(|s| s.name).collect()
-    } else if let Some(dir) = ctx.replays_dir() {
-        list_saves(dir).into_iter().map(|s| s.name).collect()
-    } else {
-        Vec::new()
-    };
-    let saves_for_game = saves.clone();
-    let completion_ctx = if let Ok(snap) = ctx.inspect_snapshot() {
-        complete::ConsoleCompletionContext::from_snapshot(&snap, saves_for_game)
-    } else {
-        ctx.read_game_or_save(move |game| {
-            complete::ConsoleCompletionContext::from_game(game, saves_for_game)
-        })
-        .unwrap_or_else(|_| complete::ConsoleCompletionContext {
-            saves,
-            ..Default::default()
-        })
-    };
+    let completion_ctx = completion_context(ctx);
     let cursor = clamp_char_boundary(line, cursor);
     Completer::new(registry).complete(line, cursor, &completion_ctx)
 }
