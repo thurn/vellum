@@ -200,6 +200,7 @@ fn settle_optional_payment<L: Layout>(
         | CastStep::TargetCount
         | CastStep::Target { .. }
         | CastStep::Plan
+        | CastStep::PlanAfterMana { .. }
         | CastStep::Manual { .. }
         | CastStep::Objects(_)
         | CastStep::Outlet { .. }
@@ -260,6 +261,7 @@ pub(super) fn advance<L: Layout>(
             | CastStep::Modes(_)
             | CastStep::Divide { .. }
             | CastStep::Plan
+            | CastStep::PlanAfterMana { .. }
             | CastStep::Manual { .. }
             | CastStep::Objects(_)
             | CastStep::Outlet { .. }
@@ -406,8 +408,7 @@ pub(super) fn pay_mana<L: Layout>(
             // An offered spell is payable: with no plan it would be cast for nothing, so stop.
             assert!(!plans.is_empty(), "a spell offered is payable");
             if plans.len() > 1 || crate::turn::stops::asks_payment(s, c.player) {
-                c.step = CastStep::Plan;
-                s.ask(Pending::Casting(c));
+                ask_plan(s, c);
                 return Ok(());
             }
             if let Some(plan) = plans.get(0) {
@@ -419,6 +420,15 @@ pub(super) fn pay_mana<L: Layout>(
             after_mana(s, t, sink, c)
         }
     }
+}
+
+/// A plan chosen after a mana ability must still pay the cost from before that ability
+/// (see CR 601.2f), even if the ability sacrificed the last outlet.
+pub(super) fn ask_plan<L: Layout>(s: &mut State<L>, mut c: Casting<L>) {
+    if !matches!(c.step, CastStep::PlanAfterMana { .. }) {
+        c.step = CastStep::Plan;
+    }
+    s.ask(Pending::Casting(c));
 }
 
 /// Mana production and spending have completed before a spell's caster chooses the objects
@@ -610,10 +620,12 @@ pub(crate) fn decision<L: Layout>(
             remaining,
             most,
         } => return divide::decision(s, t, top(s), c.player, place, remaining, most),
-        CastStep::Plan if super::outlets::offered(s, t, c.player) => {
+        CastStep::Plan | CastStep::PlanAfterMana { .. }
+            if super::outlets::offered(s, t, c.player) =>
+        {
             super::outlets::plan_decision(s, t, sink, c)?
         }
-        CastStep::Plan => {
+        CastStep::Plan | CastStep::PlanAfterMana { .. } => {
             let entry = top(s);
             let cost = total_cost(s, t, entry, c)?;
             let mut matched = cost;
@@ -633,8 +645,8 @@ pub(crate) fn decision<L: Layout>(
             slot,
             ability,
             paid,
-            remaining,
-        } => super::outlets::outlet_decision(s, t, c, slot, ability, paid, remaining)?,
+            payment,
+        } => super::outlets::outlet_decision(s, t, c, slot, ability, paid, payment)?,
     })
 }
 
@@ -718,11 +730,13 @@ pub(crate) fn perform<L: Layout>(
         CastStep::Divide {
             place, remaining, ..
         } => return divide::announce(s, t, sink, c, place, remaining, option),
-        CastStep::Plan if !matches!(option, Some(Opt::Plan(_))) => {
+        CastStep::Plan | CastStep::PlanAfterMana { .. }
+            if !matches!(option, Some(Opt::Plan(_))) =>
+        {
             let option = option.expect("an answer to a payment");
             return super::outlets::take(s, t, sink, c, option, false);
         }
-        CastStep::Plan => {
+        CastStep::Plan | CastStep::PlanAfterMana { .. } => {
             let Some(Opt::Plan(i)) = option else {
                 unreachable!("a payment plan");
             };
@@ -749,10 +763,10 @@ pub(crate) fn perform<L: Layout>(
             slot,
             ability,
             paid,
-            remaining,
+            payment,
         } => {
             return super::outlets::perform_outlet(
-                s, t, sink, c, slot, ability, paid, remaining, option, object,
+                s, t, sink, c, slot, ability, paid, payment, option, object,
             );
         }
         CastStep::Manual { remaining } => {

@@ -30,7 +30,7 @@ use crate::mana::{self, Outlet, Paying, Plans};
 use crate::profile::Payment;
 use crate::replacement::event::Sink;
 use crate::resolution::Resolution;
-use crate::state::{CastStep, Casting, Pending, State};
+use crate::state::{CastStep, Casting, OutletPayment, Pending, State};
 use crate::table::{Capability, GameTable, is_outlet_mana, outlet_part};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::layout::PaymentCost;
@@ -38,7 +38,7 @@ use vellum_kernel::layout::PaymentCost;
 use super::activation_payment::{self, ActivationPayment};
 use super::costs::{spent_by_entry, total_cost};
 use super::mana_payment::{self, PermanentCost};
-use super::steps::{after_mana, pay_mana as pay_again, top};
+use super::steps::{after_mana, ask_plan, pay_mana as pay_again, top};
 use super::{parts, spent};
 
 /// Whether the rest of a cost, `ManaCost`, is still payable in a state a step of the payment
@@ -333,7 +333,7 @@ pub(super) fn pay_mana<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    mut c: Casting<L>,
+    c: Casting<L>,
     cost: PaymentCost<L>,
     payment: Payment,
 ) -> Result<(), Full> {
@@ -354,8 +354,7 @@ pub(super) fn pay_mana<L: Layout>(
     if greedy || (options.len() == 1 && !crate::turn::stops::asks_payment(s, c.player)) {
         return take(s, t, sink, c, options.as_slice()[0], greedy);
     }
-    c.step = CastStep::Plan;
-    s.ask(Pending::Casting(c));
+    ask_plan(s, c);
     Ok(())
 }
 
@@ -415,7 +414,7 @@ pub(super) fn take<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    c: Casting<L>,
+    mut c: Casting<L>,
     option: Opt<L>,
     greedy: bool,
 ) -> Result<(), Full> {
@@ -434,20 +433,21 @@ pub(super) fn take<L: Layout>(
     if let Opt::Activate { slot, ability } = option
         && is_outlet(s, t, slot, ability)
     {
-        return begin_outlet(s, t, sink, c, slot, ability, None, greedy);
+        let payment = OutletPayment::Plan(cost);
+        return begin_outlet(s, t, sink, c, slot, ability, payment, greedy);
     }
     // A mana ability of a permanent an outlet could sacrifice: its mana floats.
     mana::manual_pay(s, t, sink, c.player, ManaCost::NONE, option, paying)?;
     if ActivationPayment::of_entry(s, t, top(s), cost).is_some() {
         crate::continuous::layers::refresh(s, t, sink)?;
     }
+    c.step = CastStep::PlanAfterMana { cost };
     pay_again(s, t, sink, c)
 }
 
 /// Begins activating the outlet `ability` of the permanent in `slot` during the payment:
 /// asks which permanent it takes ([`CastStep::Outlet`]), unless one set of interchangeable
-/// permanents keeps the rest payable or `greedy` takes the first. `remaining` is what the
-/// manual profile has left to pay, `None` for a payment by plan.
+/// permanents keeps the rest payable or `greedy` takes the first.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn begin_outlet<L: Layout>(
     s: &mut State<L>,
@@ -456,23 +456,22 @@ pub(super) fn begin_outlet<L: Layout>(
     mut c: Casting<L>,
     slot: L::Slot,
     ability: ObjectAbility,
-    remaining: Option<PaymentCost<L>>,
+    payment: OutletPayment<L>,
     greedy: bool,
 ) -> Result<(), Full> {
-    let cost = remaining.map_or_else(|| total_cost(s, t, top(s), &c), Ok)?;
     let o = outlet(s, t, c.player, slot, ability, paid_with_itself(s, t));
-    let able = takes(s, t, &o, cost, &casting_keeps(t))?;
+    let able = takes(s, t, &o, payment.remaining(), &casting_keeps(t))?;
     if greedy || able.count() == 1 {
         let paid = able
             .min(|slot| slot)
             .expect("an outlet offered takes a permanent");
-        return choose_color(s, t, sink, c, slot, ability, paid, remaining, greedy);
+        return choose_color(s, t, sink, c, slot, ability, paid, payment, greedy);
     }
     c.step = CastStep::Outlet {
         slot,
         ability,
         paid: None,
-        remaining,
+        payment,
     };
     s.ask(Pending::Casting(c));
     Ok(())
@@ -489,29 +488,28 @@ fn choose_color<L: Layout>(
     slot: L::Slot,
     ability: ObjectAbility,
     paid: L::Slot,
-    remaining: Option<PaymentCost<L>>,
+    payment: OutletPayment<L>,
     greedy: bool,
 ) -> Result<(), Full> {
-    let cost = remaining.map_or_else(|| total_cost(s, t, top(s), &c), Ok)?;
     let o = outlet(s, t, c.player, slot, ability, paid_with_itself(s, t));
-    let colors = colors(s, t, &o, paid, cost, &casting_keeps(t))?;
+    let colors = colors(s, t, &o, paid, payment.remaining(), &casting_keeps(t))?;
     debug_assert!(colors != 0, "a permanent offered keeps the cost payable");
     if greedy || colors.is_power_of_two() {
         let color = ManaColor::ALL[colors.trailing_zeros() as usize];
-        return activate(s, t, sink, c, slot, ability, paid, color, remaining);
+        return activate(s, t, sink, c, slot, ability, paid, color, payment);
     }
     c.step = CastStep::Outlet {
         slot,
         ability,
         paid: Some(paid),
-        remaining,
+        payment,
     };
     s.ask(Pending::Casting(c));
     Ok(())
 }
 
 /// Activates the outlet and goes back to the payment: to its plans, or to the manual profile's
-/// next tap with `remaining` left to pay.
+/// next tap.
 #[allow(clippy::too_many_arguments)]
 fn activate<L: Layout>(
     s: &mut State<L>,
@@ -522,23 +520,21 @@ fn activate<L: Layout>(
     ability: ObjectAbility,
     paid: L::Slot,
     color: ManaColor,
-    remaining: Option<PaymentCost<L>>,
+    payment: OutletPayment<L>,
 ) -> Result<(), Full> {
-    let product = if remaining.is_none() {
-        let cost = total_cost(s, t, top(s), &c)?;
-        let o = outlet(s, t, c.player, slot, ability, paid_with_itself(s, t));
-        outcome_keeping(s, t, &o, paid, color, cost, &casting_keeps(t))?
-            .expect("an offered outlet has an outcome that pays the cost")
-            .0
-    } else {
-        None
-    };
-    mana::activate_outlet(s, t, sink, slot, ability, paid, color, product)?;
-    if let Some(remaining) = remaining {
-        c.step = CastStep::Manual { remaining };
+    let OutletPayment::Plan(cost) = payment else {
+        mana::activate_outlet(s, t, sink, slot, ability, paid, color, None)?;
+        c.step = CastStep::Manual {
+            remaining: payment.remaining(),
+        };
         s.ask(Pending::Casting(c));
         return Ok(());
-    }
+    };
+    let o = outlet(s, t, c.player, slot, ability, paid_with_itself(s, t));
+    let product = outcome_keeping(s, t, &o, paid, color, cost, &casting_keeps(t))?
+        .expect("an offered outlet has an outcome that pays the cost");
+    mana::activate_outlet(s, t, sink, slot, ability, paid, color, product.0)?;
+    c.step = CastStep::PlanAfterMana { cost };
     if activation_payment::needs_planner(t) {
         crate::continuous::layers::refresh(s, t, sink)?;
     }
@@ -554,9 +550,9 @@ pub(super) fn outlet_decision<L: Layout>(
     slot: L::Slot,
     ability: ObjectAbility,
     paid: Option<L::Slot>,
-    remaining: Option<PaymentCost<L>>,
+    payment: OutletPayment<L>,
 ) -> Result<Decision<L>, Full> {
-    let cost = remaining.map_or_else(|| total_cost(s, t, top(s), c), Ok)?;
+    let cost = payment.remaining();
     let o = outlet(s, t, c.player, slot, ability, paid_with_itself(s, t));
     let keeps = casting_keeps(t);
     let about = Bitboard::single(slot);
@@ -608,7 +604,7 @@ pub(super) fn perform_outlet<L: Layout>(
     slot: L::Slot,
     ability: ObjectAbility,
     paid: Option<L::Slot>,
-    remaining: Option<PaymentCost<L>>,
+    payment: OutletPayment<L>,
     option: Option<Opt<L>>,
     object: Option<L::Slot>,
 ) -> Result<(), Full> {
@@ -617,11 +613,11 @@ pub(super) fn perform_outlet<L: Layout>(
             let paid = object
                 .or(option.and_then(|o| o.object_named(s)))
                 .expect("a permanent for the outlet");
-            choose_color(s, t, sink, c, slot, ability, paid, remaining, false)
+            choose_color(s, t, sink, c, slot, ability, paid, payment, false)
         }
         Some(paid) => {
             let color = color_of(option);
-            activate(s, t, sink, c, slot, ability, paid, color, remaining)
+            activate(s, t, sink, c, slot, ability, paid, color, payment)
         }
     }
 }

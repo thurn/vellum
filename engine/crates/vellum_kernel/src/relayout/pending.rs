@@ -2,11 +2,17 @@
 //!
 //! Implements: none. Converts the open question between storage layouts.
 
-use crate::layout::{Layout, Queue};
-use crate::pending::LethalAssignment;
+use crate::layout::{Layout, PaymentCost, Queue};
+use crate::pending::{LethalAssignment, OutletPayment};
 use crate::state::{CastStep, Casting, ManaAction, ManaActionStart, PayingObjects, Pending};
 
 use super::{Relayout, bits, number, queue, slot};
+
+fn payment_cost<L: Layout, M: Layout>(cost: PaymentCost<L>) -> PaymentCost<M> {
+    cost.map_generic(number)
+        .try_map_symbols()
+        .expect("payment fits")
+}
 
 impl<L: Layout> Relayout for Pending<L> {
     type In<M: Layout> = Pending<M>;
@@ -150,25 +156,28 @@ impl<L: Layout> Relayout for Pending<L> {
                     CastStep::Reduced => CastStep::Reduced,
                     CastStep::CostChoice => CastStep::CostChoice,
                     CastStep::Manual { remaining } => CastStep::Manual {
-                        remaining: remaining
-                            .map_generic(number)
-                            .try_map_symbols()
-                            .expect("payment fits"),
+                        remaining: payment_cost::<L, M>(remaining),
+                    },
+                    CastStep::PlanAfterMana { cost } => CastStep::PlanAfterMana {
+                        cost: payment_cost::<L, M>(cost),
                     },
                     CastStep::Outlet {
                         slot: outlet,
                         ability,
                         paid,
-                        remaining,
+                        payment,
                     } => CastStep::Outlet {
                         slot: slot(outlet),
                         ability,
                         paid: paid.map(slot),
-                        remaining: remaining.map(|cost| {
-                            cost.map_generic(number)
-                                .try_map_symbols()
-                                .expect("payment fits")
-                        }),
+                        payment: match payment {
+                            OutletPayment::Plan(cost) => {
+                                OutletPayment::Plan(payment_cost::<L, M>(cost))
+                            }
+                            OutletPayment::Manual(cost) => {
+                                OutletPayment::Manual(payment_cost::<L, M>(cost))
+                            }
+                        },
                     },
                     CastStep::Objects(p) => CastStep::Objects(PayingObjects {
                         part: p.part,

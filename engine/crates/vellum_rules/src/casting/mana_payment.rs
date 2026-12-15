@@ -10,7 +10,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana::{self, Paying, Plans};
 use crate::replacement::event::Sink;
-use crate::state::{CastStep, Casting, StackEntry, StackItem, State};
+use crate::state::{CastStep, Casting, OutletPayment, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::layout::PaymentCost;
 
@@ -267,7 +267,8 @@ pub(super) fn perform_manual<L: Layout>(
     if let Opt::Activate { slot, ability } = option
         && super::outlets::is_outlet(s, t, slot, ability)
     {
-        return super::outlets::begin_outlet(s, t, sink, c, slot, ability, Some(remaining), false);
+        let payment = OutletPayment::Manual(remaining);
+        return super::outlets::begin_outlet(s, t, sink, c, slot, ability, payment, false);
     }
     let entry = top(s);
     let paying = Paying::entry(s, t, entry);

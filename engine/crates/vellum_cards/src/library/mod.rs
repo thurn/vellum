@@ -248,6 +248,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         names::OVERLORD_OF_THE_MISTMOORS,
         casting::IMPENDING,
     ),
+    ("casting", names::THOUGHT_MONITOR, casting::AFFINITY),
     ("casting", names::STRIP_MINE, casting::SACRIFICED_SOURCE),
     (
         "casting",

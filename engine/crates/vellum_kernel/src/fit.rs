@@ -517,7 +517,8 @@ impl<L: Layout> State<L> {
         fits_number::<M::Count>("replicate payments", casting.replicates.to_i64())?;
         let remaining = match casting.step {
             CastStep::Manual { remaining } => Some(remaining),
-            CastStep::Outlet { remaining, .. } => remaining,
+            CastStep::PlanAfterMana { cost } => Some(cost),
+            CastStep::Outlet { payment, .. } => Some(payment.remaining()),
             CastStep::Replicate { most } => {
                 fits_number::<M::Count>("maximum replicate payments", most.to_i64())?;
                 return room(

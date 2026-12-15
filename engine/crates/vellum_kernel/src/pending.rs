@@ -40,14 +40,12 @@ pub enum CastStep<L: Layout = Small> {
     /// Activating the outlet mana ability `ability` of the permanent in `slot` in the middle
     /// of the payment (see CR 605.3a): an outlet's cost sacrifices or taps a permanent its
     /// controller chooses. While `paid` is `None` the question is which permanent pays it;
-    /// once it is `Some`, which color of mana the ability adds. `remaining` is what is left
-    /// to pay under the manual profile ([`CastStep::Manual`]) to return to, and `None` for a
-    /// payment by plan, which goes back to choosing a plan.
+    /// once it is `Some`, which color of mana the ability adds.
     Outlet {
         slot: L::Slot,
         ability: vellum_card::ObjectAbility,
         paid: Option<L::Slot>,
-        remaining: Option<PaymentCost<L>>,
+        payment: OutletPayment<L>,
     },
     /// Announcing the spell's modes (see CR 601.2b).
     Modes(vellum_card::ModePicks),
@@ -72,6 +70,26 @@ pub enum CastStep<L: Layout = Small> {
     /// offers, before the total cost is determined (see CR 601.2b and see CR 601.2f), in a game
     /// whose cards have one.
     CostChoice,
+    /// Choosing a plan after a mana ability may have changed what the spell would cost.
+    /// The cost was locked in before the ability was activated (see CR 601.2f).
+    PlanAfterMana { cost: PaymentCost<L> },
+}
+
+/// The payment to resume after activating a mana ability (see CR 601.2g).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum OutletPayment<L: Layout> {
+    /// No mana has been spent yet. The plan must cover this entire cost.
+    Plan(PaymentCost<L>),
+    /// The player has this much left to pay by hand.
+    Manual(PaymentCost<L>),
+}
+
+impl<L: Layout> OutletPayment<L> {
+    pub fn remaining(self) -> PaymentCost<L> {
+        match self {
+            Self::Plan(cost) | Self::Manual(cost) => cost,
+        }
+    }
 }
 
 /// The next payment decision before a special action can turn a permanent face up.

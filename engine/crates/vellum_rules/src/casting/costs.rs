@@ -13,7 +13,9 @@ use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::state::{CastStep, Casting, Pending, RuleKind, StackEntry, StackItem, State, Zone};
+use crate::state::{
+    CastStep, Casting, OutletPayment, Pending, RuleKind, StackEntry, StackItem, State, Zone,
+};
 use crate::table::{Capability, GameTable};
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::layout::PaymentCost;
@@ -311,8 +313,8 @@ pub(super) fn announces_x<L: Layout>(t: &GameTable, entry: &StackEntry<L>, free:
 ///
 /// The total is locked in ([CR 601.2f]): "Once the total cost is determined, any effects that
 /// directly affect the total cost are applied. Then the resulting total cost becomes 'locked
-/// in.'" The casting machine reads it only before any of it is paid: the mana is paid first,
-/// whole, and a spell's other parts after it read no total.
+/// in.'" If a mana ability changes the battlefield during payment, [`total_cost`] keeps
+/// the cost determined before that activation.
 ///
 /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 #[allow(clippy::too_many_arguments)]
@@ -476,7 +478,16 @@ pub(super) fn total_cost<L: Layout>(
     entry: &StackEntry<L>,
     c: &Casting<L>,
 ) -> Result<PaymentCost<L>, Full> {
-    total_cost_with(s, t, entry, c, 0)
+    // CR 601.2f: "Then the resulting total cost becomes 'locked in.'" Mana abilities
+    // can remove a cost reduction before the player chooses a plan (see CR 601.2g).
+    match c.step {
+        CastStep::PlanAfterMana { cost }
+        | CastStep::Outlet {
+            payment: OutletPayment::Plan(cost),
+            ..
+        } => Ok(cost),
+        _ => total_cost_with(s, t, entry, c, 0),
+    }
 }
 
 /// [`total_cost`] as it would be with `more` targets announced for a spell beyond those it

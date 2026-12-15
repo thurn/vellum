@@ -18,6 +18,34 @@ pub use cast_limit::CAST_MANA_VALUE_LIMIT;
 pub use harmonize::HARMONIZE;
 pub use sneak::SNEAK;
 
+/// Affinity counts artifacts before the player activates mana abilities (CR 601.2f and CR 601.2g).
+pub const AFFINITY: &[Scenario] =
+    &[
+        Scenario::new("Thought Monitor keeps its discount when the Ironworks sacrifices itself")
+            .interaction(&[names::KRARK_CLAN_IRONWORKS])
+            .battlefield(
+                P0,
+                &[
+                    names::KRARK_CLAN_IRONWORKS,
+                    props::COLORLESS_CREATURE.card,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                ],
+            )
+            .hand(P0, &[names::THOUGHT_MONITOR])
+            .actions(&[
+                // Two artifacts reduce the cost to {4}{U}. The Ironworks and three Islands
+                // pay it exactly.
+                ME.casts(names::THOUGHT_MONITOR),
+                ME.picks(names::KRARK_CLAN_IRONWORKS),
+                ME.has(Zone::Graveyard, names::KRARK_CLAN_IRONWORKS, 1),
+                ME.tapped(names::ISLAND, 3),
+                Resolve,
+                ME.controls(names::THOUGHT_MONITOR, 1),
+            ]),
+    ];
+
 const MALCOLM: &str = names::MALCOLM_ALLURING_SCOUNDREL;
 
 /// The creature attacks alone in `turn` and its trigger resolves.
