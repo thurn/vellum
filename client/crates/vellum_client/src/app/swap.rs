@@ -132,7 +132,7 @@ pub struct SwapWatch {
     /// What the client was last told by `Input::Updating`.
     told: Told,
     /// The running version's release number (its manifest's serial), or zero when unknown.
-    serial: u64,
+    pub(super) serial: u64,
     /// A ready commit already looked up in `current.json`, and whether it is listed as `bad`
     /// there, so the file is read once per commit rather than on every frame.
     checked: Option<(String, bool)>,

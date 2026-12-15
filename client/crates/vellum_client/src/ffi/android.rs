@@ -284,6 +284,7 @@ pub unsafe extern "C" fn Java_com_playvellum_Native_create(
             version_dir: None,
             computer: false,
             watch_crashes: false,
+            staged: false,
             language: None,
             stand_in,
             display_hz,

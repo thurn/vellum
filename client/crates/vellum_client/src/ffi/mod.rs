@@ -1,8 +1,8 @@
 //! The C functions the iOS and Android hosts call (docs/vellum-3d.md, "Hosts"), declared for Swift in
 //! `include/vellum_client.h` and wrapped for Kotlin by `android`'s JNI functions. A `VellumClient` is the
-//! whole app, including the client, its feed and the native surface host. Each function is
-//! called on the platform's main thread, which owns the view and the display's ticks. Only the
-//! wake callback the host gives `vellum_client_new` is called from other threads.
+//! whole app, including the client, its feed and the native surface host. The main thread owns the view and its
+//! ticks. Desktop preparation and retirement run with exclusive ownership on a worker.
+//! The feed's local reference counts (log and tier) stay entirely inside this client.
 //!
 //! `new` starts a client. `text_input` handles text entry and opening the debug console.
 //! Other client calls live in `exports`. Every function catches a
@@ -18,6 +18,7 @@ mod exports;
 mod new;
 mod request_kinds;
 mod services;
+mod staging;
 mod text_input;
 mod types;
 
@@ -36,6 +37,7 @@ use new::{Start, start_client};
 pub use new::{vellum_client_new, vellum_client_new_with_language};
 pub use request_kinds::*;
 pub use services::*;
+pub use staging::*;
 pub use text_input::*;
 pub use types::*;
 
@@ -114,6 +116,7 @@ fn log_errors_in(data_dir: &Path) {
 #[allow(clippy::struct_excessive_bools)] // Independent host-mode, failure, reload, and test-hook flags.
 pub struct VellumClient {
     surface_host: NativeSurface,
+    staged: bool,
     /// Whether this client was started for a desktop host (`VELLUM_MODE_COMPUTER`), which handles
     /// desktop-only requests such as `VELLUM_REQUEST_RELOAD`.
     computer: bool,

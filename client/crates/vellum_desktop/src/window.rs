@@ -10,7 +10,7 @@ use winit::event::{ElementState, KeyEvent, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::window::{Window, WindowId};
 
-use crate::client::{Client, Libraries, LoadedLibrary, Start};
+use crate::client::{Client, Libraries, Start};
 use crate::display::{Display, DisplayWatch, refresh_hz};
 use crate::events::{Event, Translator, is_fullscreen_key};
 use crate::ffi::{Api, VELLUM_LOW_MEMORY, VELLUM_RESUMED, VELLUM_SUSPENDED};
@@ -21,11 +21,13 @@ use crate::guard::use_version_for_launch;
 use crate::library::Validator;
 use crate::pacer::{Due, RedrawPacer};
 use crate::requests::{Clipboard, Outcome, carry_out};
-use crate::swap::{Kind, Library, Swapper, Version};
+use crate::swap::{Kind, Swapper, Version, live::Live};
 use crate::wake::WakeCell;
 use crate::window_settings::{self, Settings};
 
+mod attachment;
 pub use crate::events::UserEvent;
+use attachment::attach;
 
 /// How the window's event loop ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,7 +84,7 @@ pub fn run(launch: Launch) -> Result<Exit, String> {
         launch.seed.clone(),
     );
     let mut app = App {
-        swapper,
+        swapper: Live::new(swapper),
         launch,
         wake,
         proxy,
@@ -122,7 +124,7 @@ pub fn run(launch: Launch) -> Result<Exit, String> {
 
 struct App {
     launch: Launch,
-    swapper: Swapper,
+    swapper: Live,
     wake: &'static WakeCell,
     proxy: EventLoopProxy<UserEvent>,
     clock: Clock,
@@ -278,23 +280,35 @@ impl App {
         });
         let mut asked = None;
         while result.is_ok()
-            && asked.is_none()
+            && !event_loop.exiting()
             && let Some(request) = running.client.next_request()
         {
             match carry_out(Some(&running.window), &mut running.clipboard, request) {
                 Outcome::Done => {}
                 Outcome::Paste(text) => running.client.paste(&text),
                 Outcome::Quit => event_loop.exit(),
-                Outcome::Swap(commit) => asked = Some(Kind::Swap(commit)),
+                Outcome::Swap(commit) => {
+                    asked.get_or_insert(Kind::Swap(commit));
+                }
                 Outcome::Reload(reason) => asked = Some(Kind::Reload(reason)),
                 Outcome::UseVersion(t) => {
                     use_version_for_launch(&mut launch.guarded, launch.seed.as_ref(), &t);
                 }
             }
         }
-        if let (Ok(()), Some(kind)) = (&result, asked) {
+        if result.is_ok() && !event_loop.exiting() {
+            let size = running.translator.size();
+            let scale = running.translator.scale() as f32;
             result = running.swap(launch, wake_cell, |libraries, client| {
-                swapper.request(libraries, client, kind, now)
+                swapper.between(
+                    libraries,
+                    client,
+                    asked,
+                    now,
+                    (size.width.max(1), size.height.max(1)),
+                    scale,
+                )?;
+                swapper.present(libraries, client, self.clock, fullscreen)
             });
         }
         if let Err(error) = result {
@@ -327,7 +341,7 @@ impl App {
             return;
         }
         // A version on trial is asked for frames throughout, so that its trial measures drawing.
-        let plan = if self.swapper.on_trial() {
+        let plan = if self.swapper.ticking() {
             Plan::Run
         } else {
             plan(wake, now, running.hz)
@@ -343,13 +357,15 @@ impl App {
     }
 }
 
+type Attachment<'a> = &'a mut dyn FnMut(&mut Client) -> Result<(), String>;
+
 impl Running {
     /// Runs `f` with the swap's calls on this window and its client.
     fn swap<R>(
         &mut self,
         launch: &Launch,
         wake: &'static WakeCell,
-        f: impl FnOnce(&mut dyn Library<Loaded = LoadedLibrary, Client = Client>, &mut Client) -> R,
+        f: impl FnOnce(&mut Libraries<'_, Attachment<'_>>, &mut Client) -> R,
     ) -> R {
         let Running {
             client,
@@ -364,14 +380,15 @@ impl Running {
         let display_hz = display.display().hz;
         let focused = focus.lifecycle();
         let motion = *motion;
-        let mut libraries = Libraries {
+        let mut libraries: Libraries<'_, Attachment<'_>> = Libraries {
             validator: &launch.validator,
             data_dir: &launch.data_dir,
             fixture: launch.fixture.as_deref(),
             display_hz,
             wake,
             channel: launch.channel.as_deref(),
-            attach: |client: &mut Client| {
+            attach: &mut |client: &mut Client| {
+                client.display_hz(display_hz);
                 if let Some(reduced) = motion {
                     client.reduce_motion(reduced);
                 }
@@ -508,60 +525,6 @@ fn system_motion() -> Option<bool> {
     }
 }
 
-/// Gives `client` the window at its current size and scale.
-#[cfg_attr(
-    not(target_os = "macos"),
-    expect(
-        clippy::trivially_copy_pass_by_ref,
-        reason = "on macOS Layer owns a Retained<CAMetalLayer>"
-    )
-)]
-fn attach(
-    client: &mut Client,
-    window: &Window,
-    translator: &Translator,
-    layer: &Layer,
-) -> Result<(), String> {
-    let _ = (window, layer);
-    let size = translator.size();
-    let scale = translator.scale();
-    // Only AppKit reports a safe area for a desktop window; Windows and Linux draw nothing over
-    // a window's content.
-    #[cfg(not(target_os = "macos"))]
-    let safe_area = crate::ffi::VellumInsets::default();
-    #[cfg(target_os = "macos")]
-    let safe_area = layer.safe_area();
-    #[cfg(target_os = "macos")]
-    let (kind, handles) = {
-        layer.fit(scale);
-        (
-            crate::ffi::VELLUM_WINDOW_APPKIT_VIEW,
-            (layer.layer(), std::ptr::null_mut()),
-        )
-    };
-    #[cfg(windows)]
-    let (kind, handles) = (
-        crate::ffi::VELLUM_WINDOW_WIN32,
-        crate::windows::handles(window).ok_or("the window has no Win32 handle")?,
-    );
-    #[cfg(target_os = "linux")]
-    let (kind, handles) =
-        crate::linux::handles(window).ok_or("the window has no X11 or Wayland handle")?;
-    #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
-    let (kind, handles): (u32, _) = (u32::MAX, (std::ptr::null_mut(), std::ptr::null_mut()));
-    // SAFETY: the layer or window lives in `Running` beside the client, which closes first.
-    #[expect(unsafe_code, reason = "handing the library the window")]
-    unsafe {
-        client.surface_window(
-            kind,
-            handles,
-            (size.width.max(1), size.height.max(1)),
-            scale as f32,
-            safe_area,
-        )
-    }
-}
-
 impl ApplicationHandler<UserEvent> for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if let Some(running) = &mut self.running {
@@ -600,11 +563,12 @@ impl ApplicationHandler<UserEvent> for App {
     /// Cmd+Q never returns to: otherwise a version on trial would be marked bad at the next
     /// launch, as if it had crashed.
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        self.swapper.finish();
         self.running = None;
         if self.error.is_none()
             && let Some((files, started_ms)) = &mut self.launch.guarded
             && let Err(error) =
-                crate::guard::clean_exit(files, *started_ms, self.swapper.trial_commit())
+                crate::guard::clean_exit(files, *started_ms, self.swapper.swapper.trial_commit())
         {
             eprintln!("guard: the clean exit could not be recorded: {error}");
         }

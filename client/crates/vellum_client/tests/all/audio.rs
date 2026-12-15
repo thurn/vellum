@@ -618,18 +618,19 @@ impl Drop for WatchedMixer {
     }
 }
 
-/// When the app updates itself, the old version of the library hands over where its music is
-/// and is closed, and the new one starts after its library loads. The old version's music plays
-/// on through the swap, here a pause of 600 milliseconds, and stops when the new version plays
-/// the same track from where it would have got to had it never stopped: the old position plus
-/// the time the swap took. Through the menu music, and through a game's music, which stays the
-/// game's rather than becoming the menu's.
+/// During a desktop update the new music can start before the old client
+/// closes. Serial updates close the client first. In both orders the old
+/// mixer must stop when the replacement resumes the same track.
 #[test]
 fn an_update_plays_the_music_on_from_where_it_would_have_got_to() {
     use vellum_client::audio::handoff;
 
     const SWAP: Duration = Duration::from_millis(600);
-    for music in [Music::Menu, Music::Game] {
+    for (music, close_first) in [
+        (Music::Menu, false),
+        (Music::Menu, true),
+        (Music::Game, true),
+    ] {
         let closed = Arc::new(AtomicBool::new(false));
         let mut old = Audio::start_with_opener(WatchedSink(Arc::clone(&closed)), Some(Vec::new()));
         old.music(Some(music));
@@ -639,11 +640,16 @@ fn an_update_plays_the_music_on_from_where_it_would_have_got_to() {
         let mut written = serde_json::Map::new();
         handoff::write(stopped, Some(release), &mut written);
         let handed = Instant::now();
-        drop(old);
-        std::thread::sleep(SWAP);
+        let retiring = if close_first {
+            drop(old);
+            std::thread::sleep(SWAP);
+            None
+        } else {
+            Some(old)
+        };
         assert!(
             !closed.load(Ordering::SeqCst),
-            "{music:?} stopped at the close"
+            "{music:?} stopped before the new track started"
         );
 
         let new = Audio::start_with_opener(one_device(), Some(Vec::new()));
@@ -659,6 +665,7 @@ fn an_update_plays_the_music_on_from_where_it_would_have_got_to() {
             );
             std::thread::sleep(Duration::from_millis(5));
         }
+        drop(retiring);
         let _ = new.stop();
 
         assert_eq!((resumed.music, resumed.variant), (music, stopped.variant));

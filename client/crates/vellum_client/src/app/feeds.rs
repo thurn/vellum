@@ -140,6 +140,10 @@ pub(crate) struct Computer {
 /// ledger of games in the data folder of `place`, as the web app keeps them in its data folder,
 /// and sends its views to `inbox`. A phone writes its frame log there too. With `stand_in`, that agent answers the person's
 /// decisions in a fresh game. The log names `display_hz`, as `surface_fixture_feed`'s does.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "startup inputs for the native feed"
+)]
 pub(crate) fn surface_live_feed(
     place: Place,
     stand_in: Option<StandIn>,
@@ -148,6 +152,7 @@ pub(crate) fn surface_live_feed(
     monitor_version: Option<(&Path, &Path)>,
     recovery: Option<vellum_update::RecoveryMarker>,
     inbox: Inbox,
+    staged: bool,
 ) -> Box<dyn Feed> {
     // Only the desktop app writes the quit marker, and not for an agent's stand-in game: a
     // phone cannot tell the player closing its app from the system stopping it.
@@ -167,16 +172,7 @@ pub(crate) fn surface_live_feed(
     let replays = telemetry.replays();
     let calibrate = installed.is_some() && stand_in.is_none();
     let analytics = telemetry.weak_telemetry();
-    let resolved = stand_in.map(|stand_in| {
-        let deck = stand_in
-            .deck
-            .unwrap_or_else(|| crate::options::DECK.to_owned());
-        let opponent = stand_in
-            .opponent
-            .unwrap_or_else(|| crate::options::OPPONENT.to_owned());
-        let seed = stand_in.seed.unwrap_or_else(session::clock_seed);
-        (stand_in.agent, deck, opponent, seed)
-    });
+    let resolved = stand_in.map(resolve_stand_in);
     let game = resolved.as_ref().map(|(agent, deck, opponent, seed)| {
         game::description(agent, opponent, deck, *seed, vellum_host::Class::Default)
     });
@@ -231,6 +227,7 @@ pub(crate) fn surface_live_feed(
         replays_dir,
         host_interface,
         recovery_reason,
+        staged,
     );
     let parts = Parts {
         finish: Finish::AtSuspend,
@@ -256,6 +253,17 @@ pub(crate) fn surface_live_feed(
     )
 }
 
+fn resolve_stand_in(stand_in: StandIn) -> (String, String, String, u64) {
+    let deck = stand_in
+        .deck
+        .unwrap_or_else(|| crate::options::DECK.to_owned());
+    let opponent = stand_in
+        .opponent
+        .unwrap_or_else(|| crate::options::OPPONENT.to_owned());
+    let seed = stand_in.seed.unwrap_or_else(session::clock_seed);
+    (stand_in.agent, deck, opponent, seed)
+}
+
 struct LiveConsole {
     service: ConsoleService,
     #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
@@ -276,6 +284,7 @@ fn start_live_console(
     replays_dir: PathBuf,
     host_interface: u32,
     recovery_reason: Option<String>,
+    staged: bool,
 ) -> LiveConsole {
     #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
     let socket_inbox = inbox.clone();
@@ -283,7 +292,13 @@ fn start_live_console(
     service.set_recovery_reason(recovery_reason);
     service.attach_host(host_interface);
     #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
-    let socket = super::run::start_console_socket(&service, socket_inbox);
+    let socket = if staged {
+        None
+    } else {
+        super::run::start_console_socket(&service, socket_inbox)
+    };
+    #[cfg(any(target_os = "ios", target_os = "android"))]
+    let _ = staged;
     LiveConsole {
         service,
         #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
@@ -343,6 +358,8 @@ fn surface_app_feed(
     } = parts;
     Box::new(AppFeed {
         source: Some(source),
+        #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+        opening_socket: None,
         log: Rc::new(RefCell::new(None)),
         log_dir,
         finish,

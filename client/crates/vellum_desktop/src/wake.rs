@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 pub struct WakeCell {
     send: Box<dyn Fn() + Send + Sync>,
     generation: AtomicU64,
+    next: AtomicU64,
 }
 
 impl WakeCell {
@@ -20,6 +21,7 @@ impl WakeCell {
         Box::leak(Box::new(WakeCell {
             send: Box::new(send),
             generation: AtomicU64::new(0),
+            next: AtomicU64::new(1),
         }))
     }
 
@@ -30,7 +32,18 @@ impl WakeCell {
 
     /// Ends the current generation, before a new library starts, and returns the new one.
     pub fn advance(&self) -> u64 {
-        self.generation.fetch_add(1, Ordering::AcqRel) + 1
+        let generation = self.reserve();
+        self.activate(generation);
+        generation
+    }
+
+    /// A cancelled preparation never shares its wake token with a later client.
+    pub fn reserve(&self) -> u64 {
+        self.next.fetch_add(1, Ordering::Relaxed)
+    }
+
+    pub fn activate(&self, generation: u64) {
+        self.generation.store(generation, Ordering::Release);
     }
 
     /// The pointer to pass as `VellumConfig.context`.

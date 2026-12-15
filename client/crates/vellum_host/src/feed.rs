@@ -93,6 +93,14 @@ pub trait Feed {
     /// position. A key the client core wrote is the core's.
     fn handoff(&mut self, _handoff: &mut serde_json::Map<String, serde_json::Value>) {}
 
+    /// The previous desktop client released the process's console endpoint.
+    fn retired(&mut self, _inbox: crate::Inbox) {}
+
+    /// Resumes the previous library's music and returns any update notice.
+    fn activate(&mut self, _handoff: &serde_json::Value) -> Option<Input> {
+        None
+    }
+
     /// Called once when the host's run is ending, after its last frame. On macOS a desktop host
     /// calls this from winit's `exiting`, which Cmd+Q reaches through
     /// `applicationWillTerminate:`, and the process then ends without returning from the event

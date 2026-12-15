@@ -1,12 +1,8 @@
 //! Changing the running game library for another version while the window stays open.
 //!
 //! The library asks for a swap with a `SWAP` request naming a commit whose version is fully
-//! downloaded in `update/versions/<commit>/`. Between frames, on the main thread, the host
-//! asks the old client for its handoff (the state the next version resumes from), writes the
-//! commit as `pending` in `update/current.json`, closes the old client, raises the wake
-//! generation so that the old library's late wakes are ignored, loads the new library from its
-//! own folder, starts a client of it with the handoff and gives it the window. The window is
-//! not touched in between, so the last frame the old library presented stays on screen.
+//! downloaded in `update/versions/<commit>/`. [`live::Live`] prepares desktop updates
+//! beside the active client. Reloads and older libraries use the original serial path.
 //!
 //! A version the launch guard started on trial (`crate::guard`), a download an earlier run never
 //! swapped to, is on trial from the first frame in the same way, and the version to return to
@@ -22,6 +18,10 @@
 //!
 //! The library's calls are behind the [`Library`] trait, so that tests can follow the
 //! sequence without a real library.
+
+pub mod live;
+#[cfg(feature = "test-hooks")]
+mod probe;
 
 use std::path::Path;
 
@@ -91,6 +91,7 @@ pub struct Version {
 }
 
 /// The swaps of one window: which version runs, and the one on trial.
+#[derive(Clone)]
 pub struct Swapper {
     layout: Layout,
     running: Version,
@@ -99,6 +100,7 @@ pub struct Swapper {
 }
 
 /// A version that has started and has not yet drawn for [`TRIAL_NS`].
+#[derive(Clone)]
 struct Trial {
     /// The commit swapped to, or `None` for a reload, which is never written to disk.
     commit: Option<String>,
@@ -297,17 +299,7 @@ impl Swapper {
             return Ok(());
         };
         if library.failed(client) {
-            let Some(trial) = self.trial.take() else {
-                return Ok(());
-            };
-            let handoff = library.handoff(client);
-            library.close(client);
-            self.running = trial.previous;
-            let failed = Failed {
-                error: "the new version failed while drawing".into(),
-                handoff,
-            };
-            return self.fall_back(library, client, trial.commit, failed);
+            return self.reject(library, client, "the new version failed while drawing");
         }
         let Some(now) = drawn else {
             return Ok(());
@@ -327,29 +319,7 @@ impl Swapper {
             return Ok(());
         };
         if let Some(commit) = trial.commit {
-            let serial = serial(&self.running);
-            let previous = trial.previous.commit.clone();
-            let promoted = self.write(|current| {
-                if current.is_bad(&commit) {
-                    return false;
-                }
-                // A rollback is a manifest with a higher serial naming an older commit, whose
-                // folder may still hold the older manifest. The updater recorded the serial it
-                // accepted for the commit, and that one is the version's serial now.
-                let accepted = current.accepted_serial(&commit);
-                let old = std::mem::replace(&mut current.current, commit.clone());
-                let usable =
-                    |sha: &String| !sha.is_empty() && sha != &commit && !current.is_bad(sha);
-                current.previous = previous
-                    .or(Some(old))
-                    .filter(usable)
-                    .or_else(|| current.previous.clone().filter(usable));
-                current.pending = None;
-                if let Some(serial) = serial.max(accepted) {
-                    current.serial = serial;
-                }
-                true
-            });
+            let promoted = self.promote(&commit, &trial.previous);
             match promoted {
                 Ok(true) => {}
                 Ok(false) => {
@@ -368,6 +338,50 @@ impl Swapper {
             }
         }
         Ok(())
+    }
+
+    fn reject<L: Library + ?Sized>(
+        &mut self,
+        library: &mut L,
+        client: &mut L::Client,
+        reason: &str,
+    ) -> Result<(), String> {
+        let Some(trial) = self.trial.take() else {
+            return Ok(());
+        };
+        let handoff = library.handoff(client);
+        library.close(client);
+        self.running = trial.previous;
+        let failed = Failed {
+            error: reason.into(),
+            handoff,
+        };
+        self.fall_back(library, client, trial.commit, failed)
+    }
+
+    fn promote(&self, commit: &str, previous: &Version) -> Result<bool, String> {
+        let serial = serial(&self.running);
+        let previous = previous.commit.clone();
+        self.write(|current| {
+            if current.is_bad(commit) {
+                return false;
+            }
+            // A rollback is a manifest with a higher serial naming an older commit, whose
+            // folder may still hold the older manifest. The updater recorded the serial it
+            // accepted for the commit, and that one is the version's serial now.
+            let accepted = current.accepted_serial(commit);
+            let old = std::mem::replace(&mut current.current, commit.to_owned());
+            let usable = |sha: &String| !sha.is_empty() && sha != commit && !current.is_bad(sha);
+            current.previous = previous
+                .or(Some(old))
+                .filter(usable)
+                .or_else(|| current.previous.clone().filter(usable));
+            current.pending = None;
+            if let Some(serial) = serial.max(accepted) {
+                current.serial = serial;
+            }
+            true
+        })
     }
 
     /// After the swap to `commit` failed: marks it bad, clears `pending` and starts the running

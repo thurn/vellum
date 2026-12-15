@@ -1,16 +1,11 @@
-//! Keeping the music playing while the app updates itself. The host closes the old version of
-//! the library before it loads the new one, and the new one takes about a second to load,
-//! start and draw. If the old version's music stopped when its client closed, the player would
-//! hear that second as silence.
+//! The outgoing music plays until the next version starts its first track.
+//! Desktop retirement can finish before or after the new music starts. The
+//! audio thread watches for release as soon as it hands over the track, even
+//! while the old client is still shutting down. Closing the client starts a
+//! fallback timer so that music fades out after [`LIMIT`] if no release comes.
 //!
-//! So when the old version has handed its music over (`Audio::hand_over`, called as it writes
-//! the handoff), its audio thread outlives the client: closing the client leaves the thread
-//! playing on. The handoff names a function of the old library, [`release`], with the process
-//! it runs in and a token. Just before the new version starts its first track, it calls that
-//! function (`Release::call`), and the old thread stops at once, so the two versions' music
-//! never sounds together for more than a few milliseconds. If no call comes, because the new
-//! version plays no music or is older than this mechanism, the old thread fades out after
-//! [`LIMIT`] and ends.
+//! The handoff names a function of the old library, [`release`], with the
+//! process it runs in and a token. The new version calls it via `Release::call`.
 //!
 //! The function's address is valid for the whole process, because the host never unloads a
 //! library. Its type, `extern "C" fn(u64)`, must never change, since versions built years apart
@@ -34,7 +29,7 @@ static RELEASED: AtomicU64 = AtomicU64::new(0);
 /// The last token handed over.
 static ISSUED: AtomicU64 = AtomicU64::new(0);
 
-/// Stops the music this library's closed client handed over with `token`, and every earlier
+/// Stops the music this library's client handed over with `token`, and every earlier
 /// one. A newer version of the library calls it through the address in the handoff.
 extern "C" fn release(token: u64) {
     RELEASED.fetch_max(token, Ordering::SeqCst);
@@ -108,7 +103,12 @@ impl Audio {
     pub fn hand_over(&mut self) -> Option<(Position, Release)> {
         let position = self.position()?;
         let release = Release::issue();
-        self.handed = Some(release.token());
+        let token = release.token();
+        self.handed = Some(token);
+        self.send(Message::Linger {
+            token,
+            fade_at: None,
+        });
         Some((position, release))
     }
 }
@@ -118,7 +118,10 @@ impl Drop for Audio {
     fn drop(&mut self) {
         match self.handed {
             Some(token) => {
-                self.send(Message::Linger(token));
+                self.send(Message::Linger {
+                    token,
+                    fade_at: Some(Instant::now() + LIMIT),
+                });
                 drop(self.thread.take());
             }
             None => {
@@ -129,12 +132,6 @@ impl Drop for Audio {
 }
 
 impl Thread {
-    /// The closed client handed its music over with `token`: it plays on until released, or
-    /// for [`LIMIT`].
-    pub(super) fn linger(&mut self, token: u64) {
-        self.lingering = Some((token, Instant::now() + LIMIT));
-    }
-
     /// How long to wait for a message before moving the music on: a lingering thread looks
     /// for its release more often.
     pub(super) fn wait(&self) -> Duration {
@@ -153,7 +150,7 @@ impl Thread {
         }
     }
 
-    /// Whether a closed client's music is done: released by the next version, or faded out
+    /// Whether the outgoing music is done: released by the next version, or faded out
     /// once [`LIMIT`] has passed.
     pub(super) fn linger_over(&mut self) -> bool {
         let Some((token, until)) = self.lingering else {
@@ -162,7 +159,7 @@ impl Thread {
         if released(token) {
             return true;
         }
-        if Instant::now() < until {
+        if until.is_none_or(|deadline| Instant::now() < deadline) {
             return false;
         }
         self.fade_out();

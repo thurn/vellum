@@ -1,24 +1,9 @@
 """Headless swap and launch-guard check for the desktop host (`native-swap`).
 
-Builds `vellum_desktop` with `test-hooks` and builds `vellum_client` twice as a `cdylib` with
-distinct `VELLUM_COMMIT` values, lays out version folders and `current.json` under a temporary
-home folder so the real `update/` folder is never touched, and runs the swap cases:
-
-1. Swap from the first library to the second offscreen (and on macOS a second time with
-   `--layer`, attaching a standalone `CAMetalLayer` with no window): verify the second
-   library's build info, that its Start form (deck, AI effort, fair deal, seed) equals the
-   distinguishable values the first library held just before the swap, that `settings.json` is
-   byte for byte what it was at that moment, and zero threads remaining in the first library after `vellum_client_close`.
-1b. Swap from the first library to the second once the first one's menu music plays
-   (`swap_music`): the second plays the same track on from where it would have got to, and the
-   silence between them is measured. Not under Wine, which has no audio device.
-2. Swap to the `null_start` stub library: verify the host falls back to the first library and
-   marks the failing commit `bad` in `current.json`.
-1a. The offscreen swap run of case 1 ends cleanly before the new library has drawn for the
-   host's ten-second trial, as a player who quits soon after an update does. Verify that the
-   clean exit cleared `pending`, and that a relaunch does not mark the new version `bad`.
-3. Swap to the `abort_frame` stub library: verify the crash leaves `pending` set and the next
-   launch marks it `bad` and runs `current`.
+Use two signed versions in a temporary home. Exercise input and presentation
+during preparation and retirement, Start and audio handoff, clean exit on
+trial, failed starts, crash rollback and signature checks. macOS also runs
+with a standalone Metal layer. Wine runs without audio.
 """
 
 from __future__ import annotations
@@ -41,6 +26,7 @@ from .. import audio, paths as repo_paths, system
 from ..publish import minisign
 from . import paths, phone_build, swap_music, swap_trial
 from .swap_run import (  # noqa: F401
+    check_cutover,
     NATIVE,
     PROCESS_TIMEOUT_S,
     RunResult,
@@ -381,6 +367,7 @@ def check_happy_swap(
         raise SwapCheckError(
             f"{label} swap exited with status {result.returncode}:\n{result.output}"
         )
+    check_cutover(result, label)
     if result.swap_ms is None:
         raise SwapCheckError(
             f"{label} swap: second library never drew a frame after the swap:\n{result.output}"
@@ -417,13 +404,10 @@ def check_happy_swap(
             f"{result.handoff.get('start')!r} differs from the first library's "
             f"{result.handoff_before.get('start')!r}:\n{result.output}"
         )
-    # A first library that was playing music when it handed over leaves its audio thread
-    # playing on until the second library's music starts (`audio::linger`).
-    lingering = 1 if "music" in result.handoff_before else 0
-    if not result.closed_threads or result.closed_threads[0] != lingering:
+    # The successor can release the music before retirement finishes.
+    if result.closed_threads not in ([0], [1]) or result.closed_threads_later != (0,):
         raise SwapCheckError(
-            f"{label} swap: expected first library closed-threads == {lingering}, "
-            f"got {result.closed_threads!r}:\n{result.output}"
+            f"{label} swap: retirement did not finish\n{result.output}"
         )
     # The bytes were read after startup calibration, which may rewrite the file (it saves the
     # measured level, processor and core count), so any change now came from the swap.
@@ -494,6 +478,10 @@ def check_null_start(
     if result.returncode != 0:
         raise SwapCheckError(
             f"null-start case exited with status {result.returncode}:\n{result.output}"
+        )
+    if result.closed_threads or result.swap_ms is not None:
+        raise SwapCheckError(
+            f"failed preparation displaced the running client\n{result.output}"
         )
     if result.build_info is None or result.build_info.get("commit") != COMMIT_FIRST:
         raise SwapCheckError(
@@ -665,6 +653,10 @@ def check_tampered_swap(
     if result.returncode != 0:
         raise SwapCheckError(
             f"tampered swap exited with status {result.returncode}:\n{result.output}"
+        )
+    if result.closed_threads or result.swap_ms is not None:
+        raise SwapCheckError(
+            f"failed preparation displaced the running client\n{result.output}"
         )
     if result.build_info is None or result.build_info.get("commit") != COMMIT_FIRST:
         raise SwapCheckError(

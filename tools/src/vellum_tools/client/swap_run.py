@@ -196,3 +196,41 @@ def run_host(
         swap_mss=tuple(swap_mss),
         residents=tuple(residents),
     )
+
+
+def check_cutover(result: RunResult, label: str) -> None:
+    """Both workers wait for a real input and present. Timings are observations only."""
+    events = [
+        "test-hook: input and present during preparation",
+        "swap: preparation ",
+        "test-hook: handoff-before ",
+        "swap: handoff ",
+        "swap: first present ",
+        "test-hook: first-state ",
+        "test-hook: input and present during retirement",
+    ]
+    positions = [result.output.find(event) for event in events]
+    if positions != sorted(positions) or any(
+        result.output.count(event) != 1 for event in events
+    ):
+        raise SwapCheckError(
+            f"{label} swap: unexpected order or missing present\n{result.output}"
+        )
+    first = json.loads(
+        result.output.split("test-hook: first-state ", 1)[1].splitlines()[0]
+    )
+    if (
+        result.handoff_before is None
+        or not result.handoff_before.get("focus")
+        or first.get("focus") != result.handoff_before.get("focus")
+        or first.get("start") != result.handoff_before.get("start")
+    ):
+        raise SwapCheckError(f"{label} swap: Start focus changed\n{result.output}")
+    timings = [
+        line
+        for line in result.output.splitlines()
+        if line.startswith(
+            ("swap: preparation ", "swap: handoff ", "swap: first present ")
+        )
+    ]
+    print(f"{label} (16.7 ms handoff target) " + ", ".join(timings), flush=True)

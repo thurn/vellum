@@ -55,6 +55,40 @@ pub struct Client {
     app: *mut VellumClient,
 }
 
+/// Only clients of the 2.12 interface without an attached native surface
+/// can cross a thread boundary. The channel transfers sole ownership.
+pub struct Detached(Client);
+
+// SAFETY: Only the preparation and retirement paths construct this value.
+// No window is borrowed and all calls by the previous owner have ended.
+unsafe impl Send for Detached {}
+
+impl Detached {
+    pub fn take(self) -> Client {
+        self.0
+    }
+
+    pub fn prepare(api: &Api, start: &Start, stage: Stage) -> Result<Self, String> {
+        if api.vellum_client_prepare.is_none() || api.vellum_client_activate.is_none() {
+            return Err("the library cannot prepare a client".into());
+        }
+        Client::create(api, start, stage.generation, Some(stage)).map(Self)
+    }
+
+    pub fn retire(mut self) {
+        self.0.close_for_swap();
+    }
+}
+
+/// The window's geometry and the graphics tier at the start of preparation.
+#[derive(Clone, Copy)]
+pub struct Stage {
+    pub size: (u32, u32),
+    pub scale: f32,
+    pub tier: u32,
+    pub generation: u64,
+}
+
 /// A path or name as the NUL-terminated UTF-8 the interface takes.
 fn c_string(text: &str) -> Result<CString, String> {
     CString::new(text).map_err(|_| format!("{text:?} holds a NUL"))
@@ -63,6 +97,15 @@ fn c_string(text: &str) -> Result<CString, String> {
 impl Client {
     /// Starts a client of `api` in desktop mode, with the wake cell's current generation.
     pub fn start(api: &Api, start: &Start) -> Result<Client, String> {
+        Self::create(api, start, start.wake.generation(), None)
+    }
+
+    fn create(
+        api: &Api,
+        start: &Start,
+        generation: u64,
+        stage: Option<Stage>,
+    ) -> Result<Client, String> {
         let path = |path: &Path| {
             path.to_str()
                 .ok_or_else(|| format!("{} is not UTF-8", path.display()))
@@ -95,7 +138,7 @@ impl Client {
             handoff_len: start
                 .handoff
                 .map_or(0, |bytes| u32::try_from(bytes.len()).unwrap_or(0)),
-            wake_generation: start.wake.generation(),
+            wake_generation: generation,
             channel: channel
                 .as_ref()
                 .map_or(std::ptr::null(), |text| text.as_ptr()),
@@ -117,7 +160,16 @@ impl Client {
         // SAFETY: the config is whole, its strings and handoff live for the call, and `wake` may be called
         // with the leaked context from any thread for the life of the process.
         let app = unsafe {
-            if let Some(start_with_language) = api.vellum_client_new_with_language {
+            if let (Some(stage), Some(prepare)) = (stage, api.vellum_client_prepare) {
+                prepare(
+                    &raw const config,
+                    language,
+                    stage.size.0,
+                    stage.size.1,
+                    stage.scale,
+                    stage.tier,
+                )
+            } else if let Some(start_with_language) = api.vellum_client_new_with_language {
                 start_with_language(&raw const config, language)
             } else {
                 let app = (api.vellum_client_new)(&raw const config);
@@ -137,6 +189,49 @@ impl Client {
             ));
         }
         Ok(Client { api: *api, app })
+    }
+
+    fn close_for_swap(&mut self) {
+        self.close();
+        #[cfg(feature = "test-hooks")]
+        println!("test-hook: closed-threads {}", self.threads_running());
+        #[cfg(feature = "test-hooks")]
+        CLOSED
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(self.threads_counter());
+    }
+
+    pub fn swap_ready(&mut self) -> Option<u32> {
+        let ready = self.api.vellum_client_swap_ready?;
+        // SAFETY: The current client is live and exclusively borrowed.
+        Some(unsafe { ready(self.app) })
+    }
+
+    pub fn activate(&mut self, handoff: &[u8]) -> Result<(), String> {
+        let activate = self
+            .api
+            .vellum_client_activate
+            .ok_or("missing activation function")?;
+        let len = u32::try_from(handoff.len()).map_err(|_| "handoff too large")?;
+        // SAFETY: The handoff belongs to this process and lives through the call.
+        ok(
+            unsafe { activate(self.app, handoff.as_ptr(), len) },
+            "the client rejected the handoff",
+        )
+    }
+
+    pub fn retired(&mut self) {
+        if let Some(retired) = self.api.vellum_client_retired {
+            // SAFETY: Called only with the live successor after retirement.
+            unsafe { retired(self.app) };
+        }
+    }
+
+    pub fn detach(mut self) -> Detached {
+        assert!(self.api.vellum_client_swap_ready.is_some());
+        self.surface_lost();
+        Detached(self)
     }
 
     /// Whether the client has failed, so that every later call does nothing, or is closed.
@@ -190,16 +285,22 @@ impl Client {
         if self.app.is_null() {
             return None;
         }
-        // SAFETY: `app` is live; a NULL buffer asks only for the length.
-        let len = unsafe { (self.api.vellum_client_handoff)(self.app, std::ptr::null_mut(), 0) };
-        if len == 0 {
-            return None;
+        // The music position and release token can grow between a size query
+        // and a read. Take the usual Start handoff with one call.
+        let mut bytes = vec![0_u8; 4096];
+        for _ in 0..2 {
+            let capacity = u32::try_from(bytes.len()).ok()?;
+            // SAFETY: The client is live and the buffer has capacity writable bytes.
+            let len = unsafe {
+                (self.api.vellum_client_handoff)(self.app, bytes.as_mut_ptr().cast(), capacity)
+            };
+            if len <= capacity {
+                bytes.truncate(len as usize);
+                return (len != 0).then_some(bytes);
+            }
+            bytes.resize((len as usize).saturating_add(64), 0);
         }
-        let mut bytes = vec![0_u8; len as usize];
-        // SAFETY: `bytes` holds `len` writable bytes.
-        let written =
-            unsafe { (self.api.vellum_client_handoff)(self.app, bytes.as_mut_ptr().cast(), len) };
-        (written == len).then_some(bytes)
+        None
     }
 
     /// Ends the client (`vellum_client_close`), which writes its frame log and stops its
@@ -289,7 +390,6 @@ impl Client {
     }
 
     /// The window can no longer be drawn in.
-    #[expect(dead_code, reason = "no window event loses the surface yet")]
     pub fn surface_lost(&mut self) {
         // SAFETY: `app` is live.
         unsafe { (self.api.vellum_client_surface_lost)(self.app) };
@@ -493,6 +593,17 @@ pub struct LoadedLibrary {
 pub static CLOSED: std::sync::Mutex<Vec<unsafe extern "C" fn() -> u32>> =
     std::sync::Mutex::new(Vec::new());
 
+impl LoadedLibrary {
+    pub fn load(validator: &Validator, version: &Version) -> Result<Self, String> {
+        let validated = validator.validate(&version.source)?;
+        let api = Api::load(&validated)?;
+        Ok(Self {
+            api,
+            version_dir: validated.version_dir().map(Path::to_path_buf),
+        })
+    }
+}
+
 pub struct Libraries<'a, A> {
     pub validator: &'a Validator,
     pub data_dir: &'a Path,
@@ -512,14 +623,7 @@ impl<A: FnMut(&mut Client) -> Result<(), String>> Library for Libraries<'_, A> {
     }
 
     fn close(&mut self, client: &mut Client) {
-        client.close();
-        #[cfg(feature = "test-hooks")]
-        println!("test-hook: closed-threads {}", client.threads_running());
-        #[cfg(feature = "test-hooks")]
-        CLOSED
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .push(client.threads_counter());
+        client.close_for_swap();
     }
 
     fn advance(&mut self) -> u64 {
@@ -527,12 +631,7 @@ impl<A: FnMut(&mut Client) -> Result<(), String>> Library for Libraries<'_, A> {
     }
 
     fn load(&mut self, version: &Version) -> Result<LoadedLibrary, String> {
-        let validated = self.validator.validate(&version.source)?;
-        let api = Api::load(&validated)?;
-        Ok(LoadedLibrary {
-            api,
-            version_dir: validated.version_dir().map(Path::to_path_buf),
-        })
+        LoadedLibrary::load(self.validator, version)
     }
 
     fn start(
@@ -543,8 +642,7 @@ impl<A: FnMut(&mut Client) -> Result<(), String>> Library for Libraries<'_, A> {
         recovery_reason: Option<&str>,
         generation: u64,
     ) -> Result<Client, String> {
-        debug_assert_eq!(generation, self.wake.generation());
-        Client::start(
+        Client::create(
             &loaded.api,
             &Start {
                 data_dir: self.data_dir,
@@ -556,6 +654,8 @@ impl<A: FnMut(&mut Client) -> Result<(), String>> Library for Libraries<'_, A> {
                 channel: self.channel,
                 recovery_reason,
             },
+            generation,
+            None,
         )
     }
 

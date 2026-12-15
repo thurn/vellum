@@ -76,7 +76,6 @@ fn run_in(
         .as_deref()
         .map(crate::options::drive_script)
         .transpose()?;
-    let slow_gpu = options.slow_gpu.unwrap_or_default();
     let (dirs, telemetry) = isolated.map_or_else(
         || (None, telemetry::Hooks::for_run(options, settings.as_ref())),
         |(dirs, telemetry)| (Some(dirs), telemetry),
@@ -98,6 +97,8 @@ fn run_in(
     let Installed { saver, bugs, .. } = installed;
     let mut feed = AppFeed {
         source: None,
+        #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+        opening_socket: None,
         log: Rc::clone(&log),
         log_dir: dirs.map_or_else(frames_dir, |dirs| dirs.logs.clone()),
         finish: finish_when(options),
@@ -128,14 +129,7 @@ fn run_in(
     println!("{IMAGES_STARTED}{}", options.images.name());
     let hosted = match window {
         Window::None => {
-            let host = Windowless::new(WindowlessOptions {
-                size: SIZE,
-                scale: f32::from(options.scale),
-                hz: WINDOWLESS_HZ,
-                pause_at,
-                end_after: options.run_for,
-                slow_gpu,
-            });
+            let host = windowless(options, pause_at);
             #[cfg(feature = "tools")]
             let host = host.driven(drive).with_images(options.images);
             feed.attach(options, host.inbox(), window, settings.as_ref(), dirs)?;
@@ -158,7 +152,7 @@ fn run_in(
         ))]
         _ => {
             let saved = settings.as_ref();
-            let host = winit_host(options, window, saver_present, saved, pause_at, slow_gpu)?;
+            let host = winit_host(options, window, saver_present, saved, pause_at)?;
             #[cfg(feature = "tools")]
             let host = host.driven(drive);
             feed.attach(options, host.inbox(), window, settings.as_ref(), dirs)?;
@@ -169,6 +163,17 @@ fn run_in(
     };
     let log = log.borrow_mut().take();
     finish_run(log, hosted)
+}
+
+fn windowless(options: &Options, pause_at: Option<u64>) -> Windowless {
+    Windowless::new(WindowlessOptions {
+        size: SIZE,
+        scale: f32::from(options.scale),
+        hz: WINDOWLESS_HZ,
+        pause_at,
+        end_after: options.run_for,
+        slow_gpu: options.slow_gpu.unwrap_or_default(),
+    })
 }
 
 fn finish_when(options: &Options) -> Finish {
@@ -230,7 +235,6 @@ fn winit_host(
     follow_saved_mode: bool,
     settings: Option<&app_client::settings::Settings>,
     pause_at: Option<u64>,
-    slow_gpu: std::time::Duration,
 ) -> Result<WinitHost, String> {
     let mode = match window {
         Window::Background => WindowMode::Background,
@@ -248,7 +252,7 @@ fn winit_host(
             .size(),
         pause_at,
         end_after: options.run_for,
-        slow_gpu,
+        slow_gpu: options.slow_gpu.unwrap_or_default(),
         fixed_hz: options.fixed_hz.map(f32::from),
         images: options.images,
     })
@@ -398,7 +402,14 @@ pub(super) fn start_console_socket(
     console: &crate::console::ConsoleService,
     inbox: Inbox,
 ) -> Option<crate::console::socket::ConsoleSocket> {
-    let handle = console.handle()?;
+    open_socket(console.handle()?, inbox)
+}
+
+#[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
+pub(super) fn open_socket(
+    handle: crate::console::ConsoleHandle,
+    inbox: Inbox,
+) -> Option<crate::console::socket::ConsoleSocket> {
     let pid = std::process::id();
     let dir = crate::console::socket::socket_dir();
     match crate::console::socket::ConsoleSocket::start(&dir, pid, handle, inbox) {

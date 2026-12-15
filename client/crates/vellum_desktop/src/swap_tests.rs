@@ -743,3 +743,35 @@ fn recovery_reload_passes_reason_and_skips_handoff() {
         "expected recovery reload start call"
     );
 }
+
+#[test]
+fn preparing_and_retiring_clients_cannot_wake_the_window() {
+    use crate::wake::{WakeCell, wake};
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let wake_count = Arc::new(AtomicUsize::new(0));
+    let observed = Arc::clone(&wake_count);
+    let cell = WakeCell::leak(move || {
+        observed.fetch_add(1, Ordering::Relaxed);
+    });
+    let old = cell.generation();
+    let cancelled = cell.reserve();
+    let replacement = cell.reserve();
+    let send = |generation| {
+        // SAFETY: The wake cell is leaked for the lifetime of the process.
+        #[expect(unsafe_code, reason = "exercise the C wake callback")]
+        unsafe {
+            wake(cell.context(), generation);
+        }
+    };
+    send(cancelled);
+    send(replacement);
+    assert_eq!(wake_count.load(Ordering::Relaxed), 0);
+    send(old);
+    cell.activate(replacement);
+    send(old);
+    send(cancelled);
+    assert_eq!(wake_count.load(Ordering::Relaxed), 1);
+    send(replacement);
+    assert_eq!(wake_count.load(Ordering::Relaxed), 2);
+}

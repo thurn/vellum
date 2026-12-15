@@ -12,7 +12,7 @@ use crate::ffi::Api;
 use crate::frames::{self, Clock, plan};
 use crate::library::Validator;
 use crate::requests::{Clipboard, Outcome, carry_out};
-use crate::swap::{Kind, Swapper, Version};
+use crate::swap::{Kind, Swapper, Version, live::Live};
 use crate::wake::WakeCell;
 
 /// The offscreen target's size in pixels, the window's default size at one pixel a point.
@@ -125,7 +125,10 @@ pub fn run(
     let woken = Arc::new((Mutex::new(false), Condvar::new()));
     let cell = wake_cell(&woken);
     let mut client = start_offscreen_client(api, data_dir, &version, fixture, &run, cell, &target)?;
-    let mut swapper = Swapper::new(Layout::new(data_dir), version, run.seed);
+    let mut live = Live::new(Swapper::new(Layout::new(data_dir), version, run.seed));
+    #[cfg(feature = "test-hooks")]
+    live.probe
+        .enable(run.first_handoff.is_some() && run.swap_to.is_some());
     let mut libraries = Libraries {
         validator,
         data_dir,
@@ -162,37 +165,34 @@ pub fn run(
         let now = clock.now();
         #[cfg(feature = "test-hooks")]
         recovery_hook.before_frame(frames, &mut client)?;
+        #[cfg(feature = "test-hooks")]
+        live.probe.before_frame(&mut client);
         let (wake, drawn) = client.frame(now, false);
         frames += 1;
         #[cfg(feature = "test-hooks")]
         recovery_hook.after_frame(drawn, &mut client);
         let drawn_at = drawn.then(|| clock.now());
-        swapper.after_frame(&mut libraries, &mut client, drawn_at)?;
+        live.after_frame(&mut libraries, &mut client, drawn_at)?;
         let mut asked = None;
         if frames >= run.after_frames && music_ready(after_music, &mut client) {
             asked = run.swap_to.take().map(Kind::Swap);
         }
         #[cfg(feature = "test-hooks")]
-        if asked.is_none() && frames >= run.after_frames {
-            asked = chain.poll(&swapper, &mut client)?;
+        if asked.is_none() && !live.busy() && frames >= run.after_frames {
+            asked = chain.poll(&live.swapper, &mut client)?;
         }
         if asked.is_none() {
             match drain_requests(&mut client, &mut clipboard) {
                 Step::Continue(next) => asked = next,
-                Step::Quit => return Ok(swapper.trial_commit().map(str::to_owned)),
+                Step::Quit => return Ok(live.swapper.trial_commit().map(str::to_owned)),
             }
         }
-        if let Some(kind) = asked {
-            #[cfg(feature = "test-hooks")]
-            let is_recovery = recovery_hook.is_recovery(&kind);
-            #[cfg(feature = "test-hooks")]
-            if matches!(kind, Kind::Swap(_)) {
-                before_swap(&mut client, data_dir);
-            }
-            swapper.request(&mut libraries, &mut client, kind, now)?;
-            #[cfg(feature = "test-hooks")]
-            recovery_hook.after_reload(is_recovery);
-        }
+        #[cfg(feature = "test-hooks")]
+        let is_recovery = RecoveryHook::before_request(asked.as_ref(), data_dir);
+        live.between(&mut libraries, &mut client, asked, now, SIZE, 1.0)?;
+        live.present(&mut libraries, &mut client, clock, false)?;
+        #[cfg(feature = "test-hooks")]
+        recovery_hook.after_reload(is_recovery);
         if client.failed() {
             return Err("the library failed; its error log says why".into());
         }
@@ -201,7 +201,8 @@ pub fn run(
         #[cfg(not(feature = "test-hooks"))]
         let chaining = false;
         waiting = run.swap_to.is_some()
-            || swapper.awaiting_first_frame()
+            || live.busy()
+            || live.swapper.awaiting_first_frame()
             || !music_ready(after_music, &mut client)
             || chaining;
         #[cfg(feature = "test-hooks")]
@@ -214,7 +215,7 @@ pub fn run(
             &clock,
             end,
             tick,
-            swapper.on_trial() || run.swap_to.is_some() || chaining,
+            live.ticking() || run.swap_to.is_some() || chaining,
         );
         sleep_until(&woken, if waiting { until } else { until.min(end) })?;
     }
@@ -222,7 +223,7 @@ pub fn run(
     print_final_state(&mut client);
     drop(client);
     println!("offscreen: {frames} frames in {} ms", run.for_ms);
-    Ok(swapper.trial_commit().map(str::to_owned))
+    Ok(live.swapper.trial_commit().map(str::to_owned))
 }
 
 fn start_offscreen_client(
@@ -315,10 +316,13 @@ impl RecoveryHook {
         }
     }
 
-    fn is_recovery(&self, kind: &Kind) -> bool {
+    fn before_request(kind: Option<&Kind>, data_dir: &Path) -> bool {
+        if matches!(kind, Some(Kind::Swap(_))) {
+            before_swap(data_dir);
+        }
         matches!(
             kind,
-            Kind::Reload(Some(reason)) if reason == vellum_update::RELOAD_REASON_RECOVERY
+            Some(Kind::Reload(Some(reason))) if reason == vellum_update::RELOAD_REASON_RECOVERY
         )
     }
 
@@ -405,15 +409,8 @@ fn first_handoff(_: &Plan) -> Option<&[u8]> {
 /// the bytes of `settings.json` in hexadecimal (`none` when the file is missing). The check
 /// compares these with the replacement's handoff and with the file after the swap.
 #[cfg(feature = "test-hooks")]
-fn before_swap(client: &mut Client, data_dir: &Path) {
+fn before_swap(data_dir: &Path) {
     use std::fmt::Write as _;
-
-    if let Some(handoff) = client.handoff() {
-        println!(
-            "test-hook: handoff-before {}",
-            String::from_utf8_lossy(&handoff)
-        );
-    }
     let settings = std::fs::read(data_dir.join("settings.json")).map_or_else(
         |_| "none".to_owned(),
         |bytes| {

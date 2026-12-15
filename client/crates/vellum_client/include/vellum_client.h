@@ -1,9 +1,9 @@
 /*
  * The client's C functions, which the phone hosts and the desktop host call
  * (docs/vellum-3d.md, "Hosts"). Written by hand to match src/ffi in vellum_client.
- * Every function is called on the platform's main thread, which owns the view and
- * the display's ticks. Only the wake callback in VellumConfig is called from other
- * threads.
+ * The main thread owns the window, input and display ticks. The host may inspect
+ * library metadata and call wake on any thread. See the 2.12 functions for the
+ * exclusive transfer of a desktop client between threads.
  *
  * Every enumerated value is a uint32_t with named constants. A value no constant
  * names is dropped.
@@ -41,7 +41,7 @@
 
 #define VELLUM_INTERFACE_MAJOR 2
 /* Since 2.11 the desktop host supports --crash-monitor relaunch <pid>. */
-#define VELLUM_INTERFACE_MINOR 11
+#define VELLUM_INTERFACE_MINOR 12
 
 enum {
     VELLUM_STATUS_OK = 0,
@@ -628,5 +628,25 @@ VELLUM_API uint32_t vellum_client_input_age(VellumClient *app, uint64_t age_ns);
 /* Optional since 2.10. Asks the client to open the debug console overlay (for example,
  * after a three-finger long press on a phone). */
 VELLUM_API uint32_t vellum_client_open_console(VellumClient *app);
+
+/* Optional since 2.12. The host checks readiness again between frames. Zero
+ * defers a swap. Otherwise the result is the current graphics tier to prepare
+ * (1 for Baseline, 2 for Enhanced). */
+VELLUM_API uint32_t vellum_client_swap_ready(VellumClient *app);
+
+/* A worker may prepare a desktop client without a native window or handoff.
+ * As for new_with_language, plus a private texture sized in physical pixels.
+ * NULL means preparation failed. Transfer exclusive ownership to the window
+ * thread before attaching its native surface. The preparation draw never
+ * counts towards frames_shown. The host can close a prepared client or, after
+ * surface_lost, retire a 2.12 client with close on a worker. No calls overlap. */
+VELLUM_API VellumClient *vellum_client_prepare(const VellumConfig *config, const char *language,
+                                              uint32_t width, uint32_t height, float scale, uint32_t tier);
+
+/* Apply the outgoing handoff once before the first display tick. */
+VELLUM_API uint32_t vellum_client_activate(VellumClient *app, const uint8_t *bytes, uint32_t length);
+
+/* The old client has closed. The replacement can claim process-wide services. */
+VELLUM_API void vellum_client_retired(VellumClient *app);
 
 #endif

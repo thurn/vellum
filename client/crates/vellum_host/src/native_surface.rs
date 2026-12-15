@@ -24,6 +24,7 @@ use crate::frames::{Chosen, Draw, Feed, FrameLoop, Opened, Opening, Shown};
 use crate::inbox::Inbox;
 
 mod platform;
+mod staging;
 pub use platform::Platform;
 
 /// What the platform does when an input arrives from another thread: it asks for a frame
@@ -231,13 +232,9 @@ impl NativeSurface {
                         Ok(())
                     }
                     // SAFETY: the caller's promise, passed on.
-                    Output::Surface(None) => {
+                    Output::Surface(None) | Output::Target(_) => {
                         unsafe { screen.renderer.attach(native, width, height) }
                             .map(|surface| screen.output = Output::Surface(Some(surface)))
-                    }
-                    // A headless renderer has no GPU instance to make a surface with.
-                    Output::Target(_) => {
-                        Err("this phone host draws offscreen and takes no surface".to_owned())
                     }
                 };
                 if attached.is_ok() {

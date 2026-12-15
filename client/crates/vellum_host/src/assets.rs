@@ -568,6 +568,11 @@ impl Assets {
         self.upload_glyphs(renderer, deliver);
     }
 
+    /// Waits for the staging texture's glyphs before handing over the renderer.
+    pub(crate) fn flush_text(&self) {
+        self.glyphs.flush();
+    }
+
     fn request_text(&mut self, client: &mut Client) {
         let scale = client.surface_scale();
         self.request_artwork(client.data(), scale);

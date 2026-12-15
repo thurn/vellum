@@ -205,7 +205,14 @@ impl Renderer {
             .ok_or("this renderer draws offscreen and has no surface")?;
         // SAFETY: the caller's promise, passed on.
         let surface = unsafe { create_native(instance, native) }?;
-        configure(&self.device, adapter, surface, width, height)
+        configure(
+            &self.device,
+            adapter,
+            surface,
+            width,
+            height,
+            Some(self.format),
+        )
     }
 
     /// A renderer on the GPU adapter that can present to `surface`, lit by `lighting`.
@@ -216,33 +223,50 @@ impl Renderer {
         height: u32,
         lighting: Lighting,
     ) -> Result<(Self, Surface), String> {
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::HighPerformance,
-            compatible_surface: Some(&surface),
-            ..Default::default()
-        }))
-        .map_err(|error| format!("no GPU adapter for the window: {error}"))?;
-        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-            label: Some("vellum_render"),
-            // Card faces are compressed in the first format of these the GPU has.
-            // Frames write their buffers directly where that saves the driver's blit pool.
-            required_features: (adapter.features() & crate::faces::COMPRESSION)
-                | crate::slots::mapped_features(&adapter)
-                | if cfg!(target_os = "macos") {
-                    adapter.features() & wgpu::Features::TIMESTAMP_QUERY
-                } else {
-                    wgpu::Features::empty()
-                },
-            required_limits: window_limits(&adapter.limits()).using_resolution(adapter.limits()),
-            ..Default::default()
-        }))
-        .map_err(|error| format!("no GPU device: {error}"))?;
-        let surface = configure(&device, &adapter, surface, width, height)?;
-        let mut renderer = Self::new(device, queue, surface.config.format, lighting);
+        let (adapter, device, queue) = window_device(&instance, Some(&surface))?;
+        let surface = configure(&device, &adapter, surface, width, height, None)?;
+        let renderer = Self::desktop(
+            instance,
+            adapter,
+            device,
+            queue,
+            surface.config.format,
+            lighting,
+        );
+        Ok((renderer, surface))
+    }
+
+    /// Builds the window pipelines on a private texture while another client still
+    /// presents to the native window. Metal, DXGI and desktop Vulkan support BGRA.
+    /// The GL backend uses RGBA. Attachment checks the actual surface capabilities.
+    pub fn staging(lighting: Lighting) -> Result<Self, String> {
+        let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
+        descriptor.flags.remove(wgpu::InstanceFlags::DEBUG);
+        let instance = wgpu::Instance::new(descriptor);
+        let (adapter, device, queue) = window_device(&instance, None)?;
+        let format = if adapter.get_info().backend == wgpu::Backend::Gl {
+            wgpu::TextureFormat::Rgba8Unorm
+        } else {
+            wgpu::TextureFormat::Bgra8Unorm
+        };
+        Ok(Self::desktop(
+            instance, adapter, device, queue, format, lighting,
+        ))
+    }
+
+    fn desktop(
+        instance: wgpu::Instance,
+        adapter: wgpu::Adapter,
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+        format: wgpu::TextureFormat,
+        lighting: Lighting,
+    ) -> Self {
+        let mut renderer = Self::new(device, queue, format, lighting);
         let info = adapter.get_info();
         renderer.adapter = format!("{} ({:?})", info.name, info.backend);
         renderer.gpu = Some((instance, adapter));
-        Ok((renderer, surface))
+        renderer
     }
 
     /// Draws `frame` into the surface's next drawable and hands it to the display. `before`
@@ -380,6 +404,34 @@ impl Renderer {
     }
 }
 
+fn window_device(
+    instance: &wgpu::Instance,
+    compatible_surface: Option<&wgpu::Surface<'_>>,
+) -> Result<(wgpu::Adapter, wgpu::Device, wgpu::Queue), String> {
+    let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        power_preference: wgpu::PowerPreference::HighPerformance,
+        compatible_surface,
+        ..Default::default()
+    }))
+    .map_err(|error| format!("no GPU adapter for the window: {error}"))?;
+    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+        label: Some("vellum_render"),
+        // Card faces are compressed in the first format of these the GPU has.
+        // Frames write their buffers directly where that saves the driver's blit pool.
+        required_features: (adapter.features() & crate::faces::COMPRESSION)
+            | crate::slots::mapped_features(&adapter)
+            | if cfg!(target_os = "macos") {
+                adapter.features() & wgpu::Features::TIMESTAMP_QUERY
+            } else {
+                wgpu::Features::empty()
+            },
+        required_limits: window_limits(&adapter.limits()).using_resolution(adapter.limits()),
+        ..Default::default()
+    }))
+    .map_err(|error| format!("no GPU device: {error}"))?;
+    Ok((adapter, device, queue))
+}
+
 /// Configures `surface` for drawing on `device`.
 fn configure(
     device: &wgpu::Device,
@@ -387,6 +439,7 @@ fn configure(
     surface: wgpu::Surface<'static>,
     width: u32,
     height: u32,
+    prepared: Option<wgpu::TextureFormat>,
 ) -> Result<Surface, String> {
     let mut config = surface
         .get_default_config(adapter, width.max(1), height.max(1))
@@ -394,7 +447,12 @@ fn configure(
     // Colors are sRGB values blended as they are stored, as the offscreen target does, so the
     // surface takes a format that does no conversion.
     let capabilities = surface.get_capabilities(adapter);
-    if let Some(format) = capabilities.formats.iter().find(|format| !format.is_srgb()) {
+    if let Some(format) = prepared {
+        if !capabilities.formats.contains(&format) {
+            return Err("the window does not support the prepared pixel format".into());
+        }
+        config.format = format;
+    } else if let Some(format) = capabilities.formats.iter().find(|format| !format.is_srgb()) {
         config.format = *format;
     }
     // Paced by the display: the host draws on the display's ticks and never faster.

@@ -680,7 +680,7 @@ pub unsafe extern "C" fn vellum_client_close(app: *mut VellumClient) {
         };
         // A failed client's state may be half changed, so it does no exit work, and its run
         // is not recorded as one that ended cleanly.
-        if !client.failed {
+        if !client.failed && !client.staged {
             shielded((), || client.surface_host.exiting());
         }
         client.shutdown_workers();

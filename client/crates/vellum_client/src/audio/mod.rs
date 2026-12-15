@@ -94,9 +94,12 @@ enum Message {
     Music(Option<Music>),
     /// Play this variant of this music from this point, the next time it starts.
     Resume(Resume),
-    /// The client has closed after handing its music over with this token: play on until
-    /// released.
-    Linger(u64),
+    /// Watch for the successor's release from handoff onwards. Closing the
+    /// client also sets a deadline in case no successor starts playing.
+    Linger {
+        token: u64,
+        fade_at: Option<Instant>,
+    },
     Levels(Levels),
     /// The worker has decoded the effects.
     Effects(Result<Vec<Vec<Clip>>, String>),
@@ -308,9 +311,8 @@ struct Thread {
     early: Option<Early>,
     /// How to stop the previous version's music, called before this one's first track.
     release: Option<Release>,
-    /// The token this closed client's music was handed over with, and when it fades out
-    /// unless released first.
-    lingering: Option<(u64, Instant)>,
+    /// The last handoff token and, after close, its fade deadline.
+    lingering: Option<(u64, Option<Instant>)>,
     /// Where the track playing is, for `Audio::position`.
     position: Arc<Mutex<Option<Position>>>,
     random: u64,
@@ -385,7 +387,7 @@ fn run(
             Message::Play(sound) => thread.play(sound),
             Message::Music(music) => thread.music(music),
             Message::Resume(resume) => thread.resume_from(resume),
-            Message::Linger(token) => thread.linger(token),
+            Message::Linger { token, fade_at } => thread.lingering = Some((token, fade_at)),
             Message::Levels(levels) => {
                 thread.levels = levels;
                 thread.poll();

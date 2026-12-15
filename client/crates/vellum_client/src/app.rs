@@ -89,6 +89,9 @@ enum Source {
 /// What the app adds to the host's frame loop.
 struct AppFeed {
     source: Option<Source>,
+    #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+    opening_socket:
+        Option<std::sync::mpsc::Receiver<Option<crate::console::socket::ConsoleSocket>>>,
     /// The frame log, made when the host opens and read back after the run.
     log: Rc<RefCell<Option<Logged>>>,
     /// The folder the frame log is written in.
@@ -380,6 +383,27 @@ impl Feed for AppFeed {
         }
     }
 
+    #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+    fn retired(&mut self, inbox: Inbox) {
+        let Some(handle) = self.console.as_ref().and_then(ConsoleService::handle) else {
+            return;
+        };
+        let (send, receive) = std::sync::mpsc::channel();
+        self.opening_socket = Some(receive);
+        vellum_host::spawn_named("bind console", move || {
+            let socket = run::open_socket(handle, inbox.clone());
+            let _ = send.send(socket);
+            inbox.send(Input::Nudge);
+        });
+    }
+
+    fn activate(&mut self, handoff: &serde_json::Value) -> Option<Input> {
+        if let (Some(audio), Some(resume)) = (&self.audio, crate::audio::handoff::read(handoff)) {
+            audio.resume(resume);
+        }
+        swap::updated_to(self.swap.as_ref()?.serial, handoff).map(Input::Updated)
+    }
+
     fn timing_started(&mut self, epoch: std::time::Instant) {
         timing::start(self, epoch);
     }
@@ -418,6 +442,13 @@ impl Feed for AppFeed {
     }
 
     fn before(&mut self, client: &mut Client, clock: u64) {
+        #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+        if let Some(rx) = &self.opening_socket
+            && let Ok(socket) = rx.try_recv()
+        {
+            self.console_socket = socket;
+            self.opening_socket = None;
+        }
         self.clock = clock;
         self.telemetry.tell(client);
         self.drain_console_replies(client);
@@ -654,7 +685,11 @@ impl Feed for AppFeed {
     /// none, and the host calls this for no client that failed.
     fn exiting(&mut self) {
         timing::exiting(self);
-        self.telemetry.exiting();
+        if self.exit.handed_off {
+            self.telemetry.retire();
+        } else {
+            self.telemetry.exiting();
+        }
         if let Some(marker) = self.exit.marker.as_ref().filter(|_| !self.exit.handed_off)
             && let Err(error) = std::fs::write(marker, b"")
         {
@@ -663,6 +698,10 @@ impl Feed for AppFeed {
     }
 
     fn shutdown_workers(&mut self) {
+        #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+        if let Some(rx) = self.opening_socket.take() {
+            drop(rx.recv());
+        }
         // Release any console command waiting for a frame before joining the workers.
         self.pending_console_ops.clear();
         #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]

@@ -38,6 +38,7 @@ pub(super) struct Start {
     pub(super) computer: bool,
     /// The host executable can start a separate process to serve the native crash monitor.
     pub(super) watch_crashes: bool,
+    pub(super) staged: bool,
     pub(super) language: Option<String>,
     /// The agent that answers the person's decisions, in a debug build.
     pub(super) stand_in: Option<StandIn>,
@@ -96,6 +97,7 @@ impl VellumClient {
             version_dir,
             computer,
             watch_crashes,
+            staged,
             language,
             stand_in,
             display_hz,
@@ -211,7 +213,7 @@ impl VellumClient {
                     .as_ref()
                     .map(|(base, version)| (base.as_path(), version.as_path()));
                 surface_live_feed(
-                    place, stand_in, display_hz, resume, monitor, recovery, inbox,
+                    place, stand_in, display_hz, resume, monitor, recovery, inbox, staged,
                 )
             }),
         };
@@ -230,6 +232,7 @@ impl VellumClient {
         }
         Ok(Self {
             surface_host,
+            staged,
             computer,
             request_text: CString::default(),
             host_interface,
@@ -372,7 +375,7 @@ fn handed_off_tier(handoff: &serde_json::Value) -> Option<kit_ui::input::Tier> {
 ///
 /// `bytes` must be NULL or point to `len` readable bytes.
 #[allow(unsafe_code)]
-unsafe fn read_handoff(bytes: *const u8, len: u32) -> Option<serde_json::Value> {
+pub(super) unsafe fn read_handoff(bytes: *const u8, len: u32) -> Option<serde_json::Value> {
     if bytes.is_null() || len == 0 {
         return None;
     }
@@ -439,7 +442,7 @@ unsafe fn read_config(config: *const VellumConfig) -> Option<VellumConfig> {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn vellum_client_new(config: *const VellumConfig) -> *mut VellumClient {
     // SAFETY: the caller's promise about config; no language pointer was supplied.
-    unsafe { start_from_config(config, std::ptr::null(), false) }
+    unsafe { start_from_config(config, std::ptr::null(), false, false) }
 }
 
 /// Starts the shipped desktop app with its system language already applied.
@@ -455,14 +458,15 @@ pub unsafe extern "C" fn vellum_client_new_with_language(
     language: *const std::ffi::c_char,
 ) -> *mut VellumClient {
     // SAFETY: the caller's promises, passed on.
-    unsafe { start_from_config(config, language, true) }
+    unsafe { start_from_config(config, language, true, false) }
 }
 
 #[allow(unsafe_code)]
-unsafe fn start_from_config(
+pub(super) unsafe fn start_from_config(
     config: *const VellumConfig,
     language: *const std::ffi::c_char,
     watch_crashes: bool,
+    staged: bool,
 ) -> *mut VellumClient {
     shielded(std::ptr::null_mut(), || {
         super::services::start_error(None);
@@ -533,6 +537,7 @@ unsafe fn start_from_config(
             version_dir: version_dir.map(PathBuf::from),
             computer: config.mode == VELLUM_MODE_COMPUTER,
             watch_crashes,
+            staged,
             // SAFETY: the host's language string lives for the call.
             language: unsafe { optional(language) },
             stand_in,

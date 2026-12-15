@@ -460,6 +460,21 @@ impl<T: Ticks> FrameLoop<T> {
             }
     }
 
+    /// Draws the menu, then draws it with the glyphs requested by that
+    /// layout. The feed must never count either texture draw as a presentation.
+    pub(crate) fn warm_up(&mut self, draw: &mut impl Draw) {
+        self.deliver_assets(draw, When::BeforeFrame);
+        self.client.prepare(0);
+        draw.draw(self.client.frame(0));
+        self.deliver_assets(draw, When::AfterFrame);
+        if let Some(assets) = &self.assets {
+            assets.flush_text();
+        }
+        self.deliver_assets(draw, When::BeforeFrame);
+        self.client.prepare(0);
+        draw.draw(self.client.frame(0));
+    }
+
     fn deliver_assets(&mut self, draw: &mut impl Draw, when: When) {
         if let (Some(assets), Some(renderer)) = (&mut self.assets, draw.renderer()) {
             assets.deliver(&mut self.client, renderer, when);

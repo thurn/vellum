@@ -710,12 +710,17 @@ impl Hooks {
     /// The app is about to exit: stops counting match time, saves `state.json`, sends what
     /// waits, and removes the marker, since this run ended cleanly.
     pub fn exiting(&mut self) {
+        self.retire();
+        self.mark_running(false);
+    }
+
+    /// A replacement has already opened its telemetry. Keep its running marker.
+    pub(super) fn retire(&mut self) {
         if let Some(telemetry) = &self.telemetry {
             self.timing
                 .exiting(Some(telemetry), self.consent.gameplay_logs);
         }
         self.flush();
-        self.mark_running(false);
     }
 
     /// Makes the marker file when `running`, and removes it otherwise.
