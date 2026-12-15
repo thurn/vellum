@@ -4330,3 +4330,19 @@ fixed in the same session. Newest first.
   `multi_creature_wipe_with_layer_tally_and_revolt_counts_every_death` and
   `large_life_gain_with_flag_only_does_not_overflow_small_count` in
   `engine/crates/vellum_rules_tests/tests/all/tallies.rs`.
+
+- **Controlling more than 16 distinct extra mana sources stalled `Large` games
+  with `Stalled(Capacity)`.** In
+  `a_table_past_255_cards_is_refused_by_small_and_plays_in_large`, cloning every
+  card copy under its own `CardDef` key prevented different copies of a mana
+  permanent from merging in `Sources::extras`. Once a player controlled 17
+  distinct non-basic or mana-changed permanents, `terms.rs` and `outlets.rs`
+  returned `Full` at `CLASSES` (`16`) even in `Large`, while `rich::pays`
+  assumed `Sources::of` only failed in `Small` and returned `true`, causing the
+  payment to stall. `Sources::extras` now grows up to `L::Slot::COUNT` in
+  `Large` (while staying bounded by `CLASSES` in `Small`), `Step::extra` and
+  `Free::members` use `u16` indices, `rich::carry` sizes its extra counters by
+  `sources.extras.len()`, and `rich` and `lookahead` store `extra_used` in
+  `Taps<L>` instead of `[u8; CLASSES]`. Prevention:
+  `twenty_distinct_extra_sources_pay_x_of_twenty_in_large` in
+  `engine/crates/vellum_rules_tests/tests/all/mana_stacks.rs`.

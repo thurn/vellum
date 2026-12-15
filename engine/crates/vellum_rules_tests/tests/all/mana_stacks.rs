@@ -148,3 +148,73 @@ fn two_stacks_of_200_rocks_pay_x_of_400() {
 fn two_stacks_of_200_treasures_pay_x_of_400() {
     assert_eq!(largest_x(&TREASURE, &[200, 200]), (400, 400));
 }
+
+#[test]
+fn twenty_distinct_extra_sources_pay_x_of_twenty_in_large() {
+    const COUNT: usize = 20;
+    let defs: Vec<&'static CardDef> = (0..COUNT)
+        .map(|i| {
+            let name: &'static str = Box::leak(format!("Test Extra Source #{i}").into_boxed_str());
+            &*Box::leak(Box::new(CardDef { name, ..TREASURE }))
+        })
+        .collect();
+    let mut all_cards: Vec<&'static CardDef> = vec![&LAND, &X_ARTIFACT];
+    all_cards.extend_from_slice(&defs);
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new(Box::leak(
+        all_cards.into_boxed_slice(),
+    ))));
+    let mut deck: Vec<(u8, &'static str)> = defs.iter().map(|d| (1, d.name)).collect();
+    deck.push((1, X_ARTIFACT.name));
+    deck.push((19, LAND.name));
+    let deck: &'static Decklist = Box::leak(deck.into_boxed_slice());
+
+    let mut g = Game::with(table, deck, Profile::EXACT);
+    let me = g.me;
+    let spell = g.give(me, X_ARTIFACT.name, Zone::Hand);
+    let mut large = g.s.widen();
+    let spell: LargeSlot = spell.to().unwrap();
+    for def in &defs {
+        token_stack(&g.t, &mut large, me, def, 1);
+    }
+    let mut x = Scratch::<Large>::new();
+    let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
+        panic!("expected priority");
+    };
+    let cast = Opt::Cast {
+        slot: spell,
+        face: FaceIx::FRONT,
+        costs: Castings::NONE,
+    };
+    apply(&mut large, &g.t, &mut x, &mut Replay, find(&d, cast));
+    let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
+        panic!("expected the X decision");
+    };
+    assert_eq!(d.kind, DecisionKind::X);
+    let most = (0..d.candidates.len())
+        .filter_map(|i| match d.candidates.option(Choice(i as u16)) {
+            Some(Opt::Number(n)) => Some(n),
+            _ => None,
+        })
+        .max()
+        .expect("a number option");
+    apply(
+        &mut large,
+        &g.t,
+        &mut x,
+        &mut Replay,
+        find(&d, Opt::Number(most)),
+    );
+    loop {
+        match next(&mut large, &g.t, &mut x, &mut Replay) {
+            Step::Decide(d) => {
+                if d.kind == DecisionKind::Priority && d.player == me && large.stack().is_empty() {
+                    break;
+                }
+                apply(&mut large, &g.t, &mut x, &mut Replay, Choice(0));
+            }
+            Step::Over(o) => panic!("unexpected game over: {o:?}"),
+        }
+    }
+    assert_eq!(most, COUNT as u64);
+    assert_eq!(large.counters_of(spell, CounterKind::Charge), COUNT as u64);
+}

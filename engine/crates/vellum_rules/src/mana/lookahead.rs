@@ -18,10 +18,10 @@ mod outlook;
 
 use outlook::{Memo, Outlook, outlook};
 
+use super::Taps;
 use super::rich::Sequence;
 use super::solver::{Plan, PlanRef, Plans, each_plan};
 use super::sources::{Sources, can_tap, controlled};
-use super::{CLASSES, Taps};
 
 /// A cost the player might want to pay later: a card's mana cost, or an ability's
 /// activation cost and the permanent it taps.
@@ -113,8 +113,8 @@ fn activations<'s, L: Layout>(
 }
 
 /// How many activations of each `Sources::extras` class `plan` uses.
-fn plan_extra_used<M>(sequence: Option<&Sequence<M>>) -> [u8; CLASSES] {
-    let mut used = [0u8; CLASSES];
+fn plan_extra_used<L: Layout>(sequence: Option<&Sequence<L::Mana>>) -> Taps<L> {
+    let mut used: Taps<L> = Table::filled(0);
     if let Some(seq) = sequence {
         for step in &seq.steps {
             used[usize::from(step.extra)] += 1;
@@ -124,11 +124,7 @@ fn plan_extra_used<M>(sequence: Option<&Sequence<M>>) -> [u8; CLASSES] {
 }
 
 /// Whether `plan` taps `slot` via an extra class (all members of that extra class are used).
-fn extra_taps_slot<L: Layout>(
-    sources: &Sources<L>,
-    extra_used: &[u8; CLASSES],
-    slot: L::Slot,
-) -> bool {
+fn extra_taps_slot<L: Layout>(sources: &Sources<L>, extra_used: &Taps<L>, slot: L::Slot) -> bool {
     sources
         .extras
         .iter()
@@ -148,16 +144,16 @@ pub(super) fn still_payable<L: Layout>(
     sources: &Sources<L>,
     plan: PlanRef<'_, L>,
     later: &[Later<L>],
-    memo: &mut super::rich::PaysMemo,
+    memo: &mut super::rich::PaysMemo<L>,
 ) -> (u32, usize, u32) {
     if later.is_empty() {
         return (0, 0, 0);
     }
     let has_extras = !sources.extras.is_empty();
     let extra_used = if has_extras {
-        plan_extra_used(plan.sequence)
+        plan_extra_used::<L>(plan.sequence)
     } else {
-        [0; CLASSES]
+        Table::filled(0)
     };
     let groups = sources.units(plan.left, &plan.taps).groups();
     let payable = later.iter().enumerate().filter(|&(id, l)| match l.taps {
@@ -192,7 +188,7 @@ pub(super) fn still_payable<L: Layout>(
             if !has_extras {
                 return false;
             }
-            let mut without_extra = extra_used;
+            let mut without_extra = extra_used.clone();
             for (i, e) in sources.extras.iter().enumerate() {
                 if e.members.contains(slot) {
                     without_extra[i] += 1;
@@ -435,7 +431,7 @@ pub(super) fn fixed_plan(
             PlanRef::plain(plan),
             &ahead,
             creatures,
-            &[0; CLASSES],
+            &Table::filled(0),
             &mut memo,
         );
         if best.as_ref().is_none_or(|(old, _)| score > *old) {
@@ -474,7 +470,7 @@ pub(super) fn looking_ahead<L: Layout>(
             .filter(|m| s.derived(m).types.intersects(Types::CREATURE));
         creatures[i] = u8::try_from(creatures_of.count()).unwrap_or(u8::MAX);
     }
-    let mut extra_creatures = [0u8; CLASSES];
+    let mut extra_creatures: Taps<L> = Table::filled(0);
     for (i, e) in sources.extras.iter().enumerate() {
         let creatures_of = e
             .members

@@ -13,11 +13,11 @@ use crate::replacement::event::{self, Sink};
 use crate::state::{AbilityRef, PendingTrigger, State, TriggeredAbility};
 use crate::table::GameTable;
 
+use super::super::KINDS;
 use super::super::pay::{activate_consuming, activate_restricted, human_taps, tapped_source};
 use super::super::remembered::{self, Paying};
 use super::super::solver::Plan;
 use super::super::sources::{Sources, allowed};
-use super::super::{CLASSES, KINDS};
 use super::{RichActivation, Sequence, Step};
 
 /// Carries out a rich plan's sequence inside the payment's event group (`mana::pay`).
@@ -58,7 +58,7 @@ pub(in crate::mana) fn pay<L: Layout>(
         };
         class_slots.push(slots.as_slice().to_vec());
     }
-    let mut extra_counts = [0u8; CLASSES];
+    let mut extra_counts = vec![0u8; sources.extras.len()];
     for step in &seq.steps {
         extra_counts[usize::from(step.extra)] += 1;
     }
@@ -79,7 +79,7 @@ pub(in crate::mana) fn pay<L: Layout>(
     let mut steps = Steps {
         sources,
         slots: extra_slots,
-        used: [0usize; CLASSES],
+        used: vec![0usize; sources.extras.len()],
         restricted_spend: seq.restricted_spend,
         spent: &mut spent,
     };
@@ -131,7 +131,7 @@ pub(in crate::mana) fn pay<L: Layout>(
 struct Steps<'a, L: Layout> {
     sources: &'a Sources<L>,
     slots: Vec<Vec<L::Slot>>,
-    used: [usize; CLASSES],
+    used: Vec<usize>,
     restricted_spend: [u32; KINDS],
     spent: &'a mut [L::Mana; KINDS],
 }

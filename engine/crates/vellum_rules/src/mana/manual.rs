@@ -20,7 +20,7 @@ use super::pool::{helps, pay_unit};
 use super::remembered::{self, Paying};
 use super::solver::lowest_kind;
 use super::sources::{Class, Sources, alternative_ability};
-use super::{CLASSES, KINDS, Taps};
+use super::{KINDS, Taps};
 
 /// Manual payment (the `manual_mana` flag): the floating mana and the sources, one per
 /// class, whose next unit pays toward `remaining` and leaves the rest payable.
@@ -127,7 +127,7 @@ fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
                     &sources,
                     &Table::filled(0),
                     spent,
-                    &[0; CLASSES],
+                    &Table::filled(0),
                     rest,
                 )?);
         if ok {
@@ -147,7 +147,7 @@ fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
             }
             let pays_rich = |p, cost| {
                 if rich {
-                    super::rich::pays_from_state(p, &sources, &taps, 0, &[0; CLASSES], cost)
+                    super::rich::pays_from_state(p, &sources, &taps, 0, &Table::filled(0), cost)
                 } else {
                     Ok(false)
                 }

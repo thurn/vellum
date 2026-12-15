@@ -30,7 +30,7 @@ mod walk;
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::Number;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use crate::bitboard::Bitboard;
 use crate::card::ManaCost;
@@ -44,7 +44,7 @@ use super::pool::{Funds, Outlets};
 use super::remembered::Paying;
 use super::sources::Sources;
 use super::units::Units;
-use super::{CLASSES, KINDS, Taps, amounts_pay};
+use super::{KINDS, Taps};
 
 pub(super) use super::units::RichSupply;
 pub(super) use carry::{activate_extra_step, pay};
@@ -52,6 +52,7 @@ pub(super) use manual::{manual_can_spend_after, manual_extra_options, manual_pay
 pub(super) use objects::pays_with_objects;
 pub(super) use outlets::pays_through_outlets;
 pub(crate) use outlets::{Outlet, outlets};
+use payability::each_pool_payment;
 pub(super) use plans::{each_plan, plans};
 pub(super) use reach::out_of_reach;
 pub(super) use terms::{EvaluatedTerm, RichActivation, collect_extra};
@@ -76,7 +77,7 @@ pub(crate) struct Extra<L: Layout = Small> {
 /// One activation in a rich plan's sequence.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) struct Step<M> {
-    pub(super) extra: u8,
+    pub(super) extra: u16,
     pub(super) activation: usize,
     pub(super) price_spend: [u32; KINDS],
     /// Unrestricted mana added to the pool by this activation.
@@ -196,7 +197,7 @@ pub(super) fn pays_with_sources<L: Layout>(
         return Ok(false);
     }
     let pool = s.player(player).mana().amounts();
-    pays_from_state(pool, sources, &Table::filled(0), 0, &[0; CLASSES], cost)
+    pays_from_state(pool, sources, &Table::filled(0), 0, &Table::filled(0), cost)
 }
 
 /// Whether `cost` is payable starting from `pool`, the untapped plain sources not in `taps`, the
@@ -206,7 +207,7 @@ pub(super) fn pays_from_state<L: Layout>(
     sources: &Sources<L>,
     taps: &Taps<L>,
     rem_used: u8,
-    extra_used: &[u8; CLASSES],
+    extra_used: &Taps<L>,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
 ) -> Result<bool, Full> {
     pays_from_state_with(
@@ -230,7 +231,7 @@ pub(super) fn pays_from_state_with<L: Layout>(
     sources: &Sources<L>,
     taps: &Taps<L>,
     rem_used: u8,
-    extra_used: &[u8; CLASSES],
+    extra_used: &Taps<L>,
     bonus_land: Option<(u8, u8)>,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
     spare: &RichSupply,
@@ -258,7 +259,7 @@ pub(super) fn pays_from_units<L: Layout>(
         sources,
         &Table::filled(0),
         0,
-        &[0; CLASSES],
+        &Table::filled(0),
         cost,
         spare,
         None,
@@ -270,7 +271,7 @@ pub(super) fn pays_from_units<L: Layout>(
 /// only the cost (as [`searched_units`] keys them), the members of each [`Split`], and the
 /// activations used of each extra. The answer depends on nothing else for one [`Sources`],
 /// so two plans that leave the same supply share it.
-pub(super) type PaysMemo = BTreeMap<(usize, Vec<(u8, i64)>, Vec<[u8; 6]>, [u8; CLASSES]), bool>;
+pub(super) type PaysMemo<L> = HashMap<(usize, Vec<(u8, i64)>, Vec<[u8; 6]>, Taps<L>), bool>;
 
 /// [`pays_from_state_with`] for the cost at place `id` of a list of costs that `memo` holds
 /// the answers for, with the same `sources`. The look-ahead asks it of every cost the player
@@ -279,13 +280,13 @@ pub(super) type PaysMemo = BTreeMap<(usize, Vec<(u8, i64)>, Vec<[u8; 6]>, [u8; C
 /// unplayed `bonus_land` is part of the searched supply, so the key tells it apart.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn pays_from_state_memo<L: Layout>(
-    memo: &mut PaysMemo,
+    memo: &mut PaysMemo<L>,
     id: usize,
     pool: [L::Mana; KINDS],
     sources: &Sources<L>,
     taps: &Taps<L>,
     rem_used: u8,
-    extra_used: &[u8; CLASSES],
+    extra_used: &Taps<L>,
     bonus_land: Option<(u8, u8)>,
     cost: ManaCost,
 ) -> Result<bool, Full> {
@@ -316,10 +317,10 @@ fn pays_from_units_with<L: Layout>(
     sources: &Sources<L>,
     taps: &Taps<L>,
     rem_used: u8,
-    extra_used: &[u8; CLASSES],
+    extra_used: &Taps<L>,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
     spare: &RichSupply,
-    memo: Option<(&mut PaysMemo, usize)>,
+    memo: Option<(&mut PaysMemo<L>, usize)>,
 ) -> Result<bool, Full> {
     let mut restricted = *spare;
     for (i, &(_, kind, _)) in sources.remembered().iter().enumerate() {
@@ -410,7 +411,7 @@ fn pays_from_units_with<L: Layout>(
                 [s.plain.0, s.plain.1, s.either.0, s.either.1, s.avail, price]
             })
             .collect(),
-        *extra_used,
+        extra_used.clone(),
     );
     if let Some(&pays) = memo.get(&key) {
         return Ok(pays);
@@ -427,7 +428,7 @@ fn search_pays<L: Layout>(
     restricted: &RichSupply,
     splits: &[Split],
     sources: &Sources<L>,
-    extra_used: &[u8; CLASSES],
+    extra_used: &Taps<L>,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
 ) -> Result<bool, Full> {
     // A permanent whose mana abilities all lack a price is tapped up front: more mana never
@@ -435,7 +436,7 @@ fn search_pays<L: Layout>(
     // a restricted ability, which pays only the cost). Only the order of priced activations
     // matters, so the search below tries orders of those alone. Each starting state is one way
     // of choosing what those permanents make, kept once.
-    let mut used = *extra_used;
+    let mut used = extra_used.clone();
     let mut starts = BTreeSet::from([(*base, *restricted)]);
     for (i, extra) in sources.extras.iter().enumerate() {
         // Remaining unused activations in this extra class; saturating at 0 means none left.
@@ -463,7 +464,14 @@ fn search_pays<L: Layout>(
         used[i] = extra.count;
     }
     for (start_u, start_r) in starts {
-        if split_pays(&start_u, &start_r, splits, used, &sources.extras, cost)? {
+        if split_pays(
+            &start_u,
+            &start_r,
+            splits,
+            used.clone(),
+            &sources.extras,
+            cost,
+        )? {
             return Ok(true);
         }
     }
@@ -482,7 +490,7 @@ fn beyond_reach<L: Layout>(
     restricted: &RichSupply,
     splits: &[Split],
     extras: &[Extra<L>],
-    extra_used: &[u8; CLASSES],
+    extra_used: &Taps<L>,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
 ) -> bool {
     if cost.hybrid.phyrexian() > 0 {
@@ -508,7 +516,7 @@ fn beyond_reach<L: Layout>(
             u64::from(amount) * u64::from(split.avail),
         );
     }
-    for (extra, &used) in extras.iter().zip(extra_used) {
+    for (extra, &used) in extras.iter().zip(extra_used.as_slice()) {
         // Unused activations of this extra; saturating at 0 means none left.
         let left = extra.count.saturating_sub(used);
         let kinds = extra.activations.iter().fold(0u8, |kinds, act| {
@@ -541,12 +549,12 @@ fn split_pays<L: Layout>(
     base: &RichSupply,
     restricted: &RichSupply,
     splits: &[Split],
-    used: [u8; CLASSES],
+    used: Taps<L>,
     extras: &[Extra<L>],
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
 ) -> Result<bool, Full> {
     let Some((split, rest)) = splits.split_first() else {
-        let mut seen = Searched::new();
+        let mut seen = Searched::<L>::new();
         return pays_dfs(base, restricted, used, extras, cost, &mut seen);
     };
     for n in 0..=split.avail {
@@ -565,7 +573,7 @@ fn split_pays<L: Layout>(
             split.either.0,
             (u16::from(split.either.1) * u16::from(split.avail - n)).into(),
         );
-        if split_pays(&base, &restricted, rest, used, extras, cost)? {
+        if split_pays(&base, &restricted, rest, used.clone(), extras, cost)? {
             return Ok(true);
         }
     }
@@ -574,7 +582,7 @@ fn split_pays<L: Layout>(
 
 /// The positions [`pays_dfs`] has searched: the activations used of each extra, with the pool
 /// and restricted mana as [`searched_units`] keys them.
-type Searched = BTreeSet<([u8; CLASSES], Vec<(u8, i64)>)>;
+type Searched<L> = HashSet<(Taps<L>, Vec<(u8, i64)>)>;
 
 /// The key [`pays_dfs`] remembers a searched pool and restricted mana by: the nonempty sets of
 /// kinds of each with their counts, in order, the two lists apart by a set of kinds no unit
@@ -600,22 +608,22 @@ fn add_units(a: &RichSupply, b: &RichSupply) -> RichSupply {
 fn pays_dfs<L: Layout>(
     pool: &RichSupply,
     restricted: &RichSupply,
-    used: [u8; CLASSES],
+    used: Taps<L>,
     extras: &[Extra<L>],
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
-    seen: &mut Searched,
+    seen: &mut Searched<L>,
 ) -> Result<bool, Full> {
     if add_units(pool, restricted).pays(cost) {
         return Ok(true);
     }
-    if !seen.insert((used, searched_units(pool, restricted))) {
+    if !seen.insert((used.clone(), searched_units(pool, restricted))) {
         return Ok(false);
     }
     for (i, extra) in extras.iter().enumerate() {
         if used[i] >= extra.count {
             continue;
         }
-        let mut next_used = used;
+        let mut next_used = used.clone();
         next_used[i] += 1;
         for act in &extra.activations {
             if !act.price.is_zero() && !pool.pays(act.price) {
@@ -626,7 +634,7 @@ fn pays_dfs<L: Layout>(
                     Ok(!pays_dfs(
                         &next_pool,
                         &next_restricted,
-                        next_used,
+                        next_used.clone(),
                         extras,
                         cost,
                         seen,
@@ -748,52 +756,5 @@ fn choose_units_payment<N: Number>(
         }
     }
     counts[at] = N::ZERO;
-    Ok(true)
-}
-
-/// Enumerates concrete ways to pay `price` from `pool` alone.
-pub(super) fn each_pool_payment<N: vellum_kernel::UnsignedNumber>(
-    pool: [N; KINDS],
-    price: ManaCost,
-    f: &mut impl FnMut([u32; KINDS], [N; KINDS]) -> Result<bool, Full>,
-) -> Result<bool, Full> {
-    let total = u32::try_from(price.total(0)).expect("printed price fits in u32");
-    if total == 0 {
-        return f([0; KINDS], pool);
-    }
-    let mut spend = [0u32; KINDS];
-    choose_pool_payment(pool, 0, total, price, &mut spend, f)
-}
-
-fn choose_pool_payment<N: vellum_kernel::UnsignedNumber>(
-    pool: [N; KINDS],
-    k: usize,
-    left: u32,
-    price: ManaCost,
-    spend: &mut [u32; KINDS],
-    f: &mut impl FnMut([u32; KINDS], [N; KINDS]) -> Result<bool, Full>,
-) -> Result<bool, Full> {
-    if left == 0 {
-        if !amounts_pay(*spend, price) {
-            return Ok(true);
-        }
-        let mut after = pool;
-        for (a, &s) in after.iter_mut().zip(spend.iter()) {
-            *a -= N::try_from_i64(s.into()).expect("bounded by the pool");
-        }
-        return f(*spend, after);
-    }
-    if k == KINDS {
-        return Ok(true);
-    }
-    let max_n = pool[k].to_u32_saturating().min(left);
-    for n in (0..=max_n).rev() {
-        spend[k] = n;
-        if !choose_pool_payment(pool, k + 1, left - n, price, spend, f)? {
-            spend[k] = 0;
-            return Ok(false);
-        }
-    }
-    spend[k] = 0;
     Ok(true)
 }

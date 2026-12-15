@@ -13,7 +13,7 @@ use vellum_kernel::Number as _;
 use super::{Ahead, Later, extra_taps_slot, plan_extra_used};
 use crate::mana::solver::{Plan, PlanRef};
 use crate::mana::sources::{Sources, capacity};
-use crate::mana::{CLASSES, Taps, units::Supply};
+use crate::mana::{Taps, units::Supply};
 
 /// What a plan leaves the rest of the turn, best first (§10). First, the most mana that later
 /// costs payable together spend, then their colored and colorless symbols: an auto-tapper
@@ -42,19 +42,28 @@ const TOGETHER_CHECKS: u32 = 128;
 
 /// What [`Lookahead`] has found for one payment, shared by the outlooks of all its plans: with
 /// lands that each make several kinds of mana, many plans leave the same supply.
-#[derive(Default)]
-pub(super) struct Memo {
+pub(super) struct Memo<L: Layout> {
     /// The costs searched so far, each keyed in `pays` by its place here.
     costs: Vec<ManaCost>,
     /// The answers of the rich path's payability searches ([`crate::mana::rich::PaysMemo`]).
     /// The first level of [`Lookahead::together`] also asks again what
     /// [`Lookahead::outlook`] asked of each cost alone.
-    pays: crate::mana::rich::PaysMemo,
+    pays: crate::mana::rich::PaysMemo<L>,
     /// The outlooks found, but for their creatures, by [`outlook_key`].
     outlooks: BTreeMap<Vec<u64>, Outlook>,
 }
 
-impl Memo {
+impl<L: Layout> Default for Memo<L> {
+    fn default() -> Self {
+        Self {
+            costs: Vec::new(),
+            pays: crate::mana::rich::PaysMemo::<L>::default(),
+            outlooks: BTreeMap::new(),
+        }
+    }
+}
+
+impl<L: Layout> Memo<L> {
     /// `cost`'s place in `costs`, added if new.
     fn id(&mut self, cost: ManaCost) -> usize {
         if let Some(i) = self.costs.iter().position(|&c| c == cost) {
@@ -88,9 +97,9 @@ struct Lookahead<'a, L: Layout> {
     /// The places in `later` of the costs [`Lookahead::together`] may add to a set, in order:
     /// those of some mana whose permanent, if they tap one, the plan has not tapped.
     open: L::Queue<usize, 32>,
-    extra_used: [u8; CLASSES],
+    extra_used: Taps<L>,
     extra_max: u64,
-    memo: &'a mut Memo,
+    memo: &'a mut Memo<L>,
 }
 
 impl<L: Layout> Lookahead<'_, L> {
@@ -162,7 +171,7 @@ impl<L: Layout> Lookahead<'_, L> {
             .unwrap_or(true);
         }
         let (without, without_extra) = tapping.fold(
-            (self.plan.taps.clone(), self.extra_used),
+            (self.plan.taps.clone(), self.extra_used.clone()),
             |(mut without, mut without_extra), slot| {
                 self.sources.tap_one(&mut without, slot);
                 for (i, e) in self.sources.extras.iter().enumerate() {
@@ -303,13 +312,13 @@ pub(super) fn outlook<L: Layout>(
     plan: PlanRef<'_, L>,
     ahead: &Ahead<L>,
     creatures: &Taps<L>,
-    extra_creatures: &[u8; CLASSES],
-    memo: &mut Memo,
+    extra_creatures: &Taps<L>,
+    memo: &mut Memo<L>,
 ) -> Outlook {
-    let extra_used = if sources.extras.is_empty() {
-        [0; CLASSES]
+    let extra_used: Taps<L> = if sources.extras.is_empty() {
+        Table::filled(0)
     } else {
-        plan_extra_used(plan.sequence)
+        plan_extra_used::<L>(plan.sequence)
     };
     let extra_max: u64 = sources
         .extras
@@ -333,7 +342,7 @@ pub(super) fn outlook<L: Layout>(
         copies: ahead.copies.as_slice(),
         tapping: L::Queue::default(),
         open: L::Queue::default(),
-        extra_used,
+        extra_used: extra_used.clone(),
         extra_max,
         memo,
     };

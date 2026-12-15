@@ -20,7 +20,7 @@ use crate::table::{
 use super::super::changes::{self, MatchingChanges, Product};
 use super::super::remembered::{self, Paying};
 use super::super::sources::{allowed, can_tap};
-use super::super::{CLASSES, KINDS};
+use super::super::{KINDS, max_extras};
 use super::{Extra, RichSupply};
 
 /// One evaluated term of a mana ability's product: `amount` units of mana of `kinds`.
@@ -401,7 +401,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         existing.count += copies;
         return Ok(has_restricted);
     }
-    if extras.len() >= CLASSES {
+    if extras.len() >= max_extras::<L>() {
         return Err(Full::here());
     }
     let most = activations
@@ -432,7 +432,7 @@ fn push_repeated<L: Layout>(
     activations: Vec<RichActivation<L::Mana>>,
     extras: &mut Vec<Extra<L>>,
 ) -> Result<(), Full> {
-    if extras.len() >= CLASSES {
+    if extras.len() >= max_extras::<L>() {
         return Err(Full::here());
     }
     let most = activations

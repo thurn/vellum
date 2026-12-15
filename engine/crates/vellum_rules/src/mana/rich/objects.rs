@@ -12,7 +12,6 @@ use crate::state::State;
 use crate::table::GameTable;
 use vellum_card::mana::SymbolCount;
 
-use super::super::CLASSES;
 use super::super::remembered::Paying;
 use super::super::sources::Sources;
 use super::{RichSupply, pays_from_state_with};
@@ -108,7 +107,7 @@ pub(in crate::mana) fn pays_with_objects<L: Layout>(
             sources,
             &Table::filled(0),
             0,
-            &[0; CLASSES],
+            &Table::filled(0),
             None,
             cost,
             &spare,

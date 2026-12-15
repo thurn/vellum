@@ -18,7 +18,7 @@ use crate::table::GameTable;
 use super::super::pool::{helps, pay_unit};
 use super::super::remembered::Paying;
 use super::super::sources::Sources;
-use super::super::{CLASSES, KINDS};
+use super::super::{KINDS, Taps};
 use super::{
     RichSupply, activate_extra_step, each_pool_payment, pays_from_state, pays_from_state_with,
 };
@@ -40,7 +40,7 @@ pub(in crate::mana) fn manual_extra_options<
 ) -> Result<(), Full> {
     for (ei, extra) in sources.extras.iter().enumerate() {
         let slot = extra.members.min(|s| s).expect("an extra has a member");
-        let mut extra_used = [0u8; CLASSES];
+        let mut extra_used: Taps<L> = Table::filled(0);
         extra_used[ei] = 1;
         for act in &extra.activations {
             let mut ok = !filtered && super::super::amounts_pay(pool, act.price);
@@ -121,7 +121,14 @@ pub(in crate::mana) fn manual_can_spend_after<
     }
     pool[color.index()] -= L::Mana::ONE;
     Ok(sources.units(pool, &Table::filled(0)).pays(rest)
-        || pays_from_state(pool, &sources, &Table::filled(0), 0, &[0; CLASSES], rest)?)
+        || pays_from_state(
+            pool,
+            &sources,
+            &Table::filled(0),
+            0,
+            &Table::filled(0),
+            rest,
+        )?)
 }
 
 /// Performs an offered `Opt::Activate` of a priced or multi-term mana ability: pays its price
@@ -157,7 +164,7 @@ pub(in crate::mana) fn manual_pay_extra<
         .iter()
         .filter(|a| a.ability == Some(ability));
     let first = activations.next().expect("an offered extra mana ability");
-    let mut extra_used = [0u8; CLASSES];
+    let mut extra_used: Taps<L> = Table::filled(0);
     extra_used[ei] = 1;
     let payment = |act: &super::RichActivation<L::Mana>| {
         payment_after_activation(act, pool, &sources, &extra_used, remaining)
@@ -209,7 +216,7 @@ fn payment_after_activation<L: Layout, N: vellum_kernel::UnsignedNumber, S: Symb
     act: &super::RichActivation<L::Mana>,
     pool: [L::Mana; KINDS],
     sources: &Sources<L>,
-    extra_used: &[u8; CLASSES],
+    extra_used: &Taps<L>,
     remaining: ManaCost<N, S>,
 ) -> Result<(bool, ActivationPayment<L::Mana>), Full> {
     let mut chosen = None;

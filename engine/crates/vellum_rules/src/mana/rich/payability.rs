@@ -6,11 +6,12 @@ use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::{Number, UnsignedNumber};
 
 use crate::card::ManaCost;
+use crate::fixed::Full;
 use crate::layout::{Layout, Table};
 
 use super::super::sources::Sources;
 use super::super::units::symbol_kinds;
-use super::super::{CLASSES, KINDS, Taps};
+use super::super::{KINDS, Taps, amounts_pay};
 use super::{Extra, RichSupply};
 
 /// Per-color bounds shared by payability checks on the same class of sources.
@@ -82,7 +83,7 @@ pub(super) fn pays_with_free_sources<L: Layout>(
     base: &RichSupply,
     restricted: &RichSupply,
     extras: &[Extra<L>],
-    used: &[u8; CLASSES],
+    used: &Taps<L>,
     cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
 ) -> Option<bool> {
     if !cost.hybrid.is_empty() {
@@ -105,7 +106,7 @@ pub(super) fn pays_with_free_sources<L: Layout>(
         }
     }
     let kind = (kinds != 0).then(|| kinds.trailing_zeros() as usize);
-    for (extra, &used) in extras.iter().zip(used) {
+    for (extra, &used) in extras.iter().zip(used.as_slice()) {
         // Already used sources only contribute the mana in the pool.
         let left = extra.count.saturating_sub(used);
         if left == 0 {
@@ -126,11 +127,10 @@ fn two_kinds<L: Layout>(
     base: &RichSupply,
     restricted: &RichSupply,
     extras: &[Extra<L>],
-    used: &[u8; CLASSES],
+    used: &Taps<L>,
     cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
     kinds: u8,
 ) -> Option<bool> {
-    const _: () = assert!(CLASSES <= u16::BITS as usize);
     let mut first = kinds.trailing_zeros() as usize;
     let mut second = (kinds & (kinds - 1)).trailing_zeros() as usize;
     if cost.symbols[first] > cost.symbols[second] {
@@ -159,7 +159,7 @@ fn two_kinds<L: Layout>(
     let mut choices = 0u16;
     let mut most_first = 0;
     let mut most_second = 0;
-    for (i, (extra, &used)) in extras.iter().zip(used).enumerate() {
+    for (i, (extra, &used)) in extras.iter().zip(used.as_slice()).enumerate() {
         let left = u64::from(extra.count.saturating_sub(used));
         if left == 0 {
             continue;
@@ -176,6 +176,8 @@ fn two_kinds<L: Layout>(
             needed_first = needed_first.saturating_sub(left * capacity.by_kind[first]);
         } else if capacity.by_kind[first] == 0 {
             needed_second = needed_second.saturating_sub(left * capacity.by_kind[second]);
+        } else if i >= u16::BITS as usize {
+            return None;
         } else {
             choices |= 1 << i;
             most_first += left * capacity.by_kind[first];
@@ -209,7 +211,7 @@ fn two_kinds<L: Layout>(
 /// whose choice cannot affect both kinds.
 fn allocate_two<L: Layout>(
     extras: &[Extra<L>],
-    used: &[u8; CLASSES],
+    used: &Taps<L>,
     mut choices: u16,
     [first, second]: [usize; 2],
     [needed_first, needed_second]: [u64; 2],
@@ -267,7 +269,7 @@ pub(super) fn wasteful_with_free_sources<L: Layout>(
     pool: [L::Mana; KINDS],
     sources: &Sources<L>,
     taps: &Taps<L>,
-    extra_used: &[u8; CLASSES],
+    extra_used: &Taps<L>,
     cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
 ) -> Option<bool> {
     if !cost.hybrid.is_empty() {
@@ -293,7 +295,7 @@ pub(super) fn wasteful_with_free_sources<L: Layout>(
     let extras = sources
         .extras
         .iter()
-        .zip(extra_used)
+        .zip(extra_used.as_slice())
         .filter_map(|(extra, &n)| {
             if n == 0 {
                 return None;
@@ -333,4 +335,51 @@ fn mono_capacity<L: Layout>(
         return None;
     }
     Some((extra.most, kind.map_or(0, |k| capacity.by_kind[k])))
+}
+
+/// Enumerates concrete ways to pay `price` from `pool` alone.
+pub(super) fn each_pool_payment<N: UnsignedNumber>(
+    pool: [N; KINDS],
+    price: ManaCost,
+    f: &mut impl FnMut([u32; KINDS], [N; KINDS]) -> Result<bool, Full>,
+) -> Result<bool, Full> {
+    let total = u32::try_from(price.total(0)).expect("printed price fits in u32");
+    if total == 0 {
+        return f([0; KINDS], pool);
+    }
+    let mut spend = [0u32; KINDS];
+    choose_pool_payment(pool, 0, total, price, &mut spend, f)
+}
+
+fn choose_pool_payment<N: UnsignedNumber>(
+    pool: [N; KINDS],
+    k: usize,
+    left: u32,
+    price: ManaCost,
+    spend: &mut [u32; KINDS],
+    f: &mut impl FnMut([u32; KINDS], [N; KINDS]) -> Result<bool, Full>,
+) -> Result<bool, Full> {
+    if left == 0 {
+        if !amounts_pay(*spend, price) {
+            return Ok(true);
+        }
+        let mut after = pool;
+        for (a, &s) in after.iter_mut().zip(spend.iter()) {
+            *a -= N::try_from_i64(s.into()).expect("bounded by the pool");
+        }
+        return f(*spend, after);
+    }
+    if k == KINDS {
+        return Ok(true);
+    }
+    let max_n = pool[k].to_u32_saturating().min(left);
+    for n in (0..=max_n).rev() {
+        spend[k] = n;
+        if !choose_pool_payment(pool, k + 1, left - n, price, spend, f)? {
+            spend[k] = 0;
+            return Ok(false);
+        }
+    }
+    spend[k] = 0;
+    Ok(true)
 }

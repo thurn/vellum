@@ -30,7 +30,7 @@ use crate::table::GameTable;
 use super::super::remembered::Paying;
 use super::super::solver::{Plan, PlanRef, RankedPlans};
 use super::super::sources::Sources;
-use super::super::{CLASSES, KINDS, Taps};
+use super::super::{KINDS, Taps};
 use super::walk::{
     Chosen, Free, Walk, WalkCost, after_restricted, is_free, restricted_units, unrestricted,
 };
@@ -192,7 +192,7 @@ fn run_search<L: Layout>(
     sources: &Sources<L>,
     by_outcome: bool,
     tap_alternatives: bool,
-    on_plan: &mut impl FnMut(Plan<L>, &mut Sequence<L::Mana>, &[u8; CLASSES], &mut bool, &mut bool),
+    on_plan: &mut impl FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &mut bool),
 ) -> Result<(), Full> {
     if sources.extras.is_empty() || !pays_with_sources(s, player, cost, sources)? {
         return Ok(());
@@ -207,7 +207,7 @@ fn run_search<L: Layout>(
         for (ai, act) in extra.activations.iter().enumerate() {
             act.each_made_split(&mut |made, restricted_made| {
                 options.push(Priced {
-                    extra: u8::try_from(ei).expect("fits u8"),
+                    extra: u16::try_from(ei).expect("fits u16"),
                     activation: ai,
                     price: act.price,
                     made,
@@ -243,7 +243,7 @@ fn run_search<L: Layout>(
         judged: (by_outcome && !sources.has_memory()).then(BTreeSet::new),
         key: Vec::new(),
     };
-    ctx.search(&free, 0, &mut [0; CLASSES], &mut Vec::new());
+    ctx.search(&free, 0, &mut Table::filled(0), &mut Vec::new());
     if ctx.full { Err(Full::here()) } else { Ok(()) }
 }
 
@@ -251,7 +251,7 @@ fn run_search<L: Layout>(
 /// price is chosen once the order of the activations is.
 #[derive(Clone, Copy)]
 pub(super) struct Priced<M> {
-    pub(super) extra: u8,
+    pub(super) extra: u16,
     activation: usize,
     pub(super) price: ManaCost,
     pub(super) made: [M; KINDS],
@@ -261,7 +261,7 @@ pub(super) struct Priced<M> {
 struct PlanSearch<
     'a,
     L: Layout,
-    F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &[u8; CLASSES], &mut bool, &mut bool),
+    F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &mut bool),
 > {
     init_pool: [L::Mana; KINDS],
     cost: ManaCost<u64, u64>,
@@ -316,7 +316,7 @@ fn judged_key<L: Layout>(key: &mut Vec<u64>, ch: &Chosen<L>, left: &[L::Mana; KI
     }
 }
 
-impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &[u8; CLASSES], &mut bool, &mut bool)>
+impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &mut bool)>
     PlanSearch<'_, L, F>
 {
     fn done(&self) -> bool {
@@ -330,7 +330,7 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &[u8; CLASSES], &mut b
         &mut self,
         free: &[Free<L::Mana>],
         from: usize,
-        used: &mut [u8; CLASSES],
+        used: &mut Taps<L>,
         chosen: &mut Vec<usize>,
     ) {
         self.finish(free, used, chosen);
@@ -359,7 +359,7 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &[u8; CLASSES], &mut b
     }
 
     /// Offers the plans that make the priced activations `chosen` and tap other sources.
-    fn finish(&mut self, free: &[Free<L::Mana>], used: &[u8; CLASSES], chosen: &[usize]) {
+    fn finish(&mut self, free: &[Free<L::Mana>], used: &Taps<L>, chosen: &[usize]) {
         // With no priced activation chosen and no free extra to tap, every payment the walk
         // finds is a plain one, which the plain path already offered: skip the walk.
         if chosen.is_empty() && free.is_empty() {
@@ -395,7 +395,7 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &[u8; CLASSES], &mut b
             }
         }
         let walk = Walk::new(walk_cost, pool, self.sources, free, self.tap_alternatives);
-        walk.each(*used, &mut |ch, pool| {
+        walk.each(used.clone(), &mut |ch, pool| {
             if chosen.is_empty() && ch.steps.is_empty() {
                 // A payment with no extra activation is the plain path's plan.
                 return Some(true);
@@ -582,7 +582,7 @@ fn is_wasteful<L: Layout>(
     init_pool: [L::Mana; KINDS],
     sources: &Sources<L>,
     plan_taps: &Taps<L>,
-    extra_used: &[u8; CLASSES],
+    extra_used: &Taps<L>,
     rem_used: u8,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
 ) -> Result<bool, Full> {
@@ -604,7 +604,7 @@ fn is_wasteful<L: Layout>(
             base_taps[i] = c.count().saturating_sub(used_here);
         }
     }
-    let mut base_extra = [0u8; CLASSES];
+    let mut base_extra: Taps<L> = Table::filled(0);
     for (i, e) in sources.extras.iter().enumerate() {
         // Remaining unused activations in this extra class; saturating at 0 means none left.
         base_extra[i] = e.count.saturating_sub(extra_used[i]);
@@ -615,11 +615,11 @@ fn is_wasteful<L: Layout>(
         u8::try_from((1u16 << sources.remembered().len()) - 1).expect("at most 4 remembered")
     };
     let rem_unused = all_rem & !rem_used;
-    for (i, &n) in extra_used.iter().enumerate() {
+    for (i, &n) in extra_used.as_slice().iter().enumerate() {
         if n == 0 {
             continue;
         }
-        let mut fewer = base_extra;
+        let mut fewer = base_extra.clone();
         fewer[i] += 1;
         if pays_from_state(init_pool, sources, &base_taps, rem_unused, &fewer, cost)? {
             return Ok(true);
@@ -645,7 +645,7 @@ fn removing_any_falls_short<L: Layout>(
     pool: [L::Mana; KINDS],
     sources: &Sources<L>,
     taps: &Taps<L>,
-    extra_used: &[u8; CLASSES],
+    extra_used: &Taps<L>,
     cost: u64,
 ) -> bool {
     let mut total: u64 = pool.iter().fold(0u64, |a, n| a.saturating_add(n.to_u64()));
@@ -658,7 +658,7 @@ fn removing_any_falls_short<L: Layout>(
     let extras = sources
         .extras
         .iter()
-        .zip(extra_used)
+        .zip(extra_used.as_slice())
         .map(|(extra, &count)| (extra.most, count));
     for (amount, count) in classes.chain(extras) {
         if count != 0 {

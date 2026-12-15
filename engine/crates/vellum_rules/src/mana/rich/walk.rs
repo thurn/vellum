@@ -10,7 +10,7 @@ use crate::fixed::Full;
 use crate::layout::Layout;
 
 use super::super::sources::Sources;
-use super::super::{CLASSES, KINDS, Taps};
+use super::super::{KINDS, Taps};
 use super::{RichSupply, Step};
 
 /// Extra sources whose mana abilities all lack a price, such as lands under Mana Flare, that
@@ -25,7 +25,7 @@ type FreeOutcome<M> = ([M; KINDS], [M; KINDS], bool);
 
 pub(super) struct Free<M> {
     /// The extra's index in [`Sources::extras`] and the activation for each of `outcomes`.
-    members: Vec<(u8, Vec<usize>)>,
+    members: Vec<(u16, Vec<usize>)>,
     outcomes: Vec<FreeOutcome<M>>,
     /// The most mana one activation makes.
     most: u64,
@@ -51,7 +51,7 @@ impl<M: UnsignedNumber> Free<M> {
             made_by.sort_unstable();
             let consumed = extra.activations.iter().any(|a| a.consumed);
             let acts: Vec<usize> = made_by.iter().map(|&(_, a)| a).collect();
-            let member = (u8::try_from(ei).expect("fits u8"), acts);
+            let member = (u16::try_from(ei).expect("fits u16"), acts);
             let outcomes = made_by.iter().map(|&(made, _)| made);
             if let Some(group) = free
                 .iter_mut()
@@ -88,7 +88,7 @@ pub(super) struct Chosen<L: Layout> {
     pub(super) taps: Taps<L>,
     /// `(class_index, color_index)` for each plain source this payment taps.
     pub(super) plain: Vec<(u8, u8)>,
-    pub(super) extra_used: [u8; CLASSES],
+    pub(super) extra_used: Taps<L>,
     /// The activations of [`Free`] sources this payment makes.
     pub(super) steps: Vec<Step<L::Mana>>,
 }
@@ -166,7 +166,7 @@ impl<'a, L: Layout> Walk<'a, L> {
     /// goes on adding sources. `Some(false)` ends the walk.
     pub(super) fn each(
         &self,
-        extra_used: [u8; CLASSES],
+        extra_used: Taps<L>,
         f: &mut impl FnMut(&Chosen<L>, [L::Mana; KINDS]) -> Option<bool>,
     ) {
         let mut ch = Chosen {
@@ -524,7 +524,7 @@ fn choose_outcomes<L: Layout>(
     // Take the first unused members in order. Every tap from the same extra class
     // uses the same activation, so it can add its steps together.
     let base = ch.steps.len();
-    let used_before = ch.extra_used;
+    let used_before = ch.extra_used.clone();
     let mut unassigned = left;
     for &(extra, ref acts) in &fr.members {
         let ei = usize::from(extra);

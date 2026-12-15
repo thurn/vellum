@@ -37,7 +37,7 @@ use super::super::remembered::Paying;
 use super::super::sources::{
     Sources, abilities_if, allowed, can_tap, controlled, sacrifice_without_tap,
 };
-use super::super::{CLASSES, KINDS};
+use super::super::{KINDS, max_extras};
 use super::{RichSupply, each_units_payment, pays_from_units};
 
 /// One outlet mana ability that a player could activate now, and the permanents it could take.
@@ -535,7 +535,7 @@ impl<L: Layout> Search<'_, L> {
         if !tapped_alive.is_empty() {
             for extra in &self.sources.extras {
                 if extra.repeats && !(extra.members & tapped_alive).is_empty() {
-                    if sources.extras.len() >= CLASSES {
+                    if sources.extras.len() >= max_extras::<L>() {
                         return Err(Full::here());
                     }
                     sources.extras.push(extra.clone());

@@ -106,3 +106,15 @@ const CLASSES: usize = 16;
 /// How many sources of each class a plan taps, an entry per class: in a layout that holds more
 /// classes than [`Small`], an entry per slot, as every class has a member.
 type Taps<L> = <L as Layout>::Table<u8, CLASSES>;
+
+/// How many [`rich::Extra`] sources a player may have in `L`: [`CLASSES`] in [`Small`], and one
+/// per slot in [`crate::Large`].
+#[inline]
+pub(super) fn max_extras<L: Layout>() -> usize {
+    use vellum_kernel::SlotId;
+    if L::Slot::COUNT <= 256 {
+        CLASSES
+    } else {
+        L::Slot::COUNT
+    }
+}
