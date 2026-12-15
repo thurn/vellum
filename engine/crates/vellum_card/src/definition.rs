@@ -290,9 +290,12 @@ pub static FACE_DOWN_WARD_CARD: CardDef = CardDef {
 ///
 /// # Panics
 ///
-/// As the definition compiles, if it says what no game could carry out
-/// ([`CardDef::check`]): a build failure in the card's own file. This one adds mana as a
-/// spell resolves, which only a mana ability does:
+/// Panics if [`CardDef::check`] rejects the definition. In a `static`, this panic
+/// is a compile error.
+///
+/// The example uses [`add_mana`](crate::effect::build::add_mana), which is reserved
+/// for mana abilities. A spell that adds a fixed kind of mana as it resolves uses
+/// [`add_mana_of_kind`](crate::effect::build::add_mana_of_kind).
 ///
 /// ```compile_fail
 /// use vellum_card::prelude::*;
