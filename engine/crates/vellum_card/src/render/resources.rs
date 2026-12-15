@@ -1,6 +1,7 @@
 //! Templates for what a player gets, loses or counts out: cards drawn, discarded and milled,
 //! life, mana, counters, tokens, and permanents untapped.
 
+mod combination;
 mod tokens;
 
 use super::Ctx;
@@ -473,6 +474,9 @@ impl Ctx {
             }),
             // Each unit of its own kind: every choice, as "{W}{W}, {W}{U}, or {U}{U}" lists.
             (Amount::Fixed(n), _) => {
+                if let Some(phrase) = combination::phrase(n, &kinds) {
+                    return phrase;
+                }
                 let each: Vec<String> = choices(&kinds, usize::from(n))
                     .iter()
                     .map(|choice| choice.iter().map(|&k| symbol(k)).collect::<String>())

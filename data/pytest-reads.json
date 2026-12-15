@@ -476,6 +476,9 @@
     "tools/tests/test_phase_bridge_b7_conditions_state.py": [
       "tools/tests/fixtures/phase-bridge-b7-conditions-state.json"
     ],
+    "tools/tests/test_phase_bridge_b7_filters_mana.py": [
+      "tools/tests/fixtures/phase-bridge-b7-filters-mana.json"
+    ],
     "tools/tests/test_phase_bridge_b7_keywords_costs.py": [
       "engine/cards/cards_2022_h1/snc/a_little_chat.rs",
       "engine/cards/cards_2024_h2/blb/thundertrap_trainer.rs",

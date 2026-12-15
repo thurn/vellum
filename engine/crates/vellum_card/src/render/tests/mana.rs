@@ -16,6 +16,26 @@ fn added_mana_in_any_combination_precedes_the_draw_in_oracle_text() {
     );
 }
 
+#[test]
+fn mana_abilities_render_large_choices_as_any_combination() {
+    use crate::prelude::{Cost, ManaColor, Term};
+    static FIVE_COLORS: [Term; 1] = [Term::each_of(0b1_1111, 2)];
+    static THREE_COLORS: [Term; 1] = [Term::each_of(
+        (1 << ManaColor::Blue.index())
+            | (1 << ManaColor::Black.index())
+            | (1 << ManaColor::Red.index()),
+        2,
+    )];
+    assert_eq!(
+        render_ability(&Ability::mana_of(Cost::TAP, &FIVE_COLORS)),
+        "{T}: Add two mana in any combination of colors."
+    );
+    assert_eq!(
+        render_ability(&Ability::mana_of(Cost::TAP, &THREE_COLORS)),
+        "{T}: Add two mana in any combination of {U}, {B}, and/or {R}."
+    );
+}
+
 /// Eldrazi Temple's restricted mana, which pays for spells and for abilities of colorless
 /// Eldrazi, and a colored spell.
 #[test]
