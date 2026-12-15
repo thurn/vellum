@@ -3,13 +3,16 @@
 //! freeze was the next launch's `last_run_clean: false`.
 //!
 //! The library marks each call the host makes into it with [`enter`]. A watchdog thread
-//! ([`Reporter::watch_hangs`]) looks at the mark twice a second. When one call has been running
+//! ([`HangWatch`]) looks at the mark twice a second. When one call has been running
 //! for [`HANG_AFTER`], it writes one Sentry event, "Vellum froze", to the spool straight away, so
 //! that it is sent at the next launch even when the player then kills the app. The event names
 //! the call and carries the same journal, frame log and replay attachments as a panic report. On
 //! macOS it also carries the frozen thread's stack as return addresses only, with the identifiers
 //! of the binaries they fall in, which Sentry symbolicates from the uploaded debug files. Reading
 //! a stack's addresses copies no other memory, so no player data leaves with them.
+//!
+//! At [`RESTART_AFTER`] the app saves the call site for recovery and exits, even when crash
+//! reporting is disabled.
 //!
 //! The watchdog counts how long a call has run, not how long since the last frame: the host draws
 //! no frames while nothing moves, and that is not a freeze. When the watchdog itself wakes much
@@ -37,6 +40,9 @@ use crate::lock;
 /// first frame or a large load is not reported, short enough that the report is written before
 /// most players give up and kill the app.
 pub const HANG_AFTER: Duration = Duration::from_secs(10);
+
+/// How long a single call may run before the app restarts in recovery mode.
+pub const RESTART_AFTER: Duration = Duration::from_secs(20);
 
 /// The longest the watchdog waits between looks at the mark.
 const POLL: Duration = Duration::from_millis(500);
@@ -126,25 +132,44 @@ impl Drop for HangWatch {
 }
 
 impl Reporter {
-    /// Starts the watchdog, which reports a call into the library that has run for `after`
-    /// ([`HANG_AFTER`] in the app). `None` when its thread cannot be started.
+    /// Starts a report-only watchdog with a custom threshold.
     #[must_use]
     pub fn watch_hangs(&self, after: Duration) -> Option<HangWatch> {
+        HangWatch::spawn(Some(self), after, None)
+    }
+}
+
+type Recover = Box<dyn Fn(&str) + Send>;
+
+impl HangWatch {
+    /// Watches live host calls even without a Sentry destination. Before exiting, gives
+    /// `recover` the frozen call's file and line to save for the next launch.
+    #[must_use]
+    pub fn start(
+        reporter: Option<&Reporter>,
+        recover: impl Fn(&str) + Send + 'static,
+    ) -> Option<Self> {
+        Self::spawn(reporter, HANG_AFTER, Some(Box::new(recover)))
+    }
+
+    fn spawn(
+        reporter: Option<&Reporter>,
+        after: Duration,
+        recover: Option<Recover>,
+    ) -> Option<Self> {
         let stop = Arc::new((Mutex::new(false), Condvar::new()));
-        let watchdog = Watchdog {
-            after,
-            poll: POLL.min(after / 4),
-            transport: Arc::clone(&self.transport),
-            attachments: Arc::clone(&self.attachments),
-            release: self.client.options().release.clone(),
-            environment: self.client.options().environment.clone(),
-        };
+        let reports = reporter.map(|reporter| Reports {
+            transport: Arc::clone(&reporter.transport),
+            attachments: Arc::clone(&reporter.attachments),
+            release: reporter.client.options().release.clone(),
+            environment: reporter.client.options().environment.clone(),
+        });
         let stopping = Arc::clone(&stop);
         let thread = std::thread::Builder::new()
             .name("hang-watch".to_owned())
-            .spawn(move || watchdog.run(&stopping))
+            .spawn(move || watch(&stopping, after, reports.as_ref(), recover.as_deref()))
             .ok()?;
-        Some(HangWatch {
+        Some(Self {
             stop,
             thread: Some(thread),
         })
@@ -163,80 +188,142 @@ fn frozen_stack() -> Option<(Thread, DebugMeta)> {
     None
 }
 
-/// What the watchdog thread needs to notice a freeze and write its report.
-struct Watchdog {
+#[derive(Debug, PartialEq, Eq)]
+enum Action {
+    Wait,
+    Report(Duration),
+    Restart,
+}
+
+struct Timer {
+    last_wake: Duration,
+    resumed: Duration,
+    reported: Option<(u64, Duration)>,
+}
+
+impl Timer {
+    fn new(now: Duration) -> Self {
+        Self {
+            last_wake: now,
+            resumed: Duration::ZERO,
+            reported: None,
+        }
+    }
+
+    /// A late wake restarts both thresholds, but never sends a second report for the same call.
+    fn check(
+        &mut self,
+        now: Duration,
+        poll: Duration,
+        after: Duration,
+        generation: u64,
+        started: Option<Duration>,
+    ) -> (Option<Duration>, Action) {
+        if now.saturating_sub(self.last_wake) > poll + PAUSED_SLACK {
+            self.resumed = now;
+        }
+        self.last_wake = now;
+        let returned = self
+            .reported
+            .take_if(|(call, _)| started.is_none() || *call != generation)
+            .map(|(_, start)| now.saturating_sub(start));
+        let Some(start) = started else {
+            return (returned, Action::Wait);
+        };
+        let running = now.saturating_sub(start.max(self.resumed));
+        let action = if running >= after && self.reported.is_none() {
+            self.reported = Some((generation, start));
+            Action::Report(running)
+        } else if running >= RESTART_AFTER {
+            Action::Restart
+        } else {
+            Action::Wait
+        };
+        (returned, action)
+    }
+}
+
+fn watch(
+    stop: &(Mutex<bool>, Condvar),
     after: Duration,
-    poll: Duration,
+    reports: Option<&Reports>,
+    recover: Option<&(dyn Fn(&str) + Send)>,
+) {
+    let (stopped, wake) = stop;
+    let poll = POLL.min(after / 4);
+    let mut timer = Timer::new(Duration::from_millis(now_ms()));
+    loop {
+        let held = lock(stopped);
+        if *held {
+            return;
+        }
+        let (held, _) = wake
+            .wait_timeout(held, poll)
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if *held {
+            return;
+        }
+        drop(held);
+        let generation = BUSY.generation.load(Ordering::Acquire);
+        let since = BUSY.since_ms.load(Ordering::Acquire);
+        let started = since.checked_sub(1).map(Duration::from_millis);
+        let (returned, action) = timer.check(
+            Duration::from_millis(now_ms()),
+            poll,
+            after,
+            generation,
+            started,
+        );
+        if let (Some(elapsed), Some(reports)) = (returned, reports) {
+            (reports.attachments.inner.journal)(
+                Level::Info,
+                "the frozen call returned",
+                json!({ "seconds": elapsed.as_secs() }),
+            );
+        }
+        if action == Action::Wait {
+            continue;
+        }
+        let call = BUSY.call.load(Ordering::Relaxed);
+        // SAFETY: `enter` stores only `&'static Location`s, or null.
+        #[expect(unsafe_code, reason = "reads back a pointer made from a &'static")]
+        let Some(location) = (unsafe { call.as_ref() }) else {
+            continue;
+        };
+        // Never restart on a sample that straddled two calls or a return.
+        if BUSY.since_ms.load(Ordering::Acquire) != since
+            || BUSY.generation.load(Ordering::Acquire) != generation
+        {
+            continue;
+        }
+        let call = format!("{}:{}", location.file(), location.line());
+        match action {
+            Action::Report(running) => {
+                if let Some(reports) = reports {
+                    reports.report(&call, running);
+                }
+            }
+            Action::Restart => {
+                if let Some(recover) = recover {
+                    recover(&call);
+                    std::process::exit(1);
+                }
+            }
+            Action::Wait => {}
+        }
+    }
+}
+
+/// The parts of the Sentry reporter the watchdog needs to write a freeze report.
+struct Reports {
     transport: Arc<SpoolTransport>,
     attachments: Arc<AttachmentContext>,
     release: Option<Cow<'static, str>>,
     environment: Option<Cow<'static, str>>,
 }
 
-impl Watchdog {
-    fn run(&self, stop: &(Mutex<bool>, Condvar)) {
-        let (stopped, wake) = stop;
-        let mut last_wake = Instant::now();
-        // The call the process was last paused in, and when that pause ended.
-        let mut paused: Option<(u64, u64)> = None;
-        // The call already reported, and when it started.
-        let mut reported: Option<(u64, u64)> = None;
-        loop {
-            let held = lock(stopped);
-            if *held {
-                return;
-            }
-            let (held, _) = wake
-                .wait_timeout(held, self.poll)
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if *held {
-                return;
-            }
-            drop(held);
-            let checked_at = Instant::now();
-            let was_paused = checked_at.duration_since(last_wake) > self.poll + PAUSED_SLACK;
-            last_wake = checked_at;
-            let since = BUSY.since_ms.load(Ordering::Acquire);
-            let generation = BUSY.generation.load(Ordering::Relaxed);
-            let now = now_ms();
-            if let Some((call, started)) = reported
-                && (since == 0 || call != generation)
-            {
-                (self.attachments.inner.journal)(
-                    Level::Info,
-                    "the frozen call returned",
-                    json!({ "seconds": now.saturating_sub(started) / 1000 }),
-                );
-                reported = None;
-            }
-            if since == 0 {
-                continue;
-            }
-            if was_paused {
-                paused = Some((generation, now));
-            }
-            let counted_from = match paused {
-                Some((call, resumed)) if call == generation => resumed.max(since - 1),
-                _ => since - 1,
-            };
-            let running = Duration::from_millis(now.saturating_sub(counted_from));
-            if running < self.after || reported.is_some() {
-                continue;
-            }
-            reported = Some((generation, since - 1));
-            self.report(running);
-        }
-    }
-
-    /// Writes the freeze report for the running call, which has run for `running`.
-    fn report(&self, running: Duration) {
-        let call = BUSY.call.load(Ordering::Relaxed);
-        // SAFETY: `enter` stores only `&'static Location`s, or null.
-        #[expect(unsafe_code, reason = "reads back a pointer made from a &'static")]
-        let call = unsafe { call.as_ref() }.map_or_else(
-            || "unknown".to_owned(),
-            |location| format!("{}:{}", location.file(), location.line()),
-        );
+impl Reports {
+    fn report(&self, call: &str, running: Duration) {
         // With a stack, Sentry groups freezes by where the thread was stuck. Without one, the
         // call that froze is the best grouping there is.
         let (thread, debug_meta, fingerprint) = match frozen_stack() {
@@ -247,7 +334,7 @@ impl Watchdog {
                     ..Thread::default()
                 },
                 DebugMeta::default(),
-                vec!["vellum-freeze".into(), call.clone().into()],
+                vec!["vellum-freeze".into(), call.to_owned().into()],
             ),
         };
         let event = Event {
@@ -259,7 +346,7 @@ impl Watchdog {
             timestamp: SystemTime::now(),
             tags: [
                 ("hang".to_owned(), "true".to_owned()),
-                ("hang_call".to_owned(), call.clone()),
+                ("hang_call".to_owned(), call.to_owned()),
             ]
             .into(),
             threads: vec![thread].into(),
@@ -287,6 +374,71 @@ impl Watchdog {
             Level::Warn,
             "a call into the library has not returned, so it was reported as a freeze",
             json!({ "call": call, "seconds": running.as_secs(), "written": written }),
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Clock, FakeClock};
+
+    fn tick(timer: &mut Timer, clock: &FakeClock, generation: u64, started: Duration) -> Action {
+        clock.advance(POLL);
+        timer
+            .check(clock.now(), POLL, HANG_AFTER, generation, Some(started))
+            .1
+    }
+
+    #[test]
+    fn one_report_at_ten_seconds_and_restart_at_twenty() {
+        let clock = FakeClock::default();
+        let mut timer = Timer::new(clock.now());
+        for i in 1..=40 {
+            let expected = match i {
+                20 => Action::Report(Duration::from_secs(10)),
+                40 => Action::Restart,
+                _ => Action::Wait,
+            };
+            assert_eq!(tick(&mut timer, &clock, 1, Duration::ZERO), expected);
+        }
+    }
+
+    #[test]
+    fn a_pause_resets_both_thresholds_without_repeating_the_report() {
+        let clock = FakeClock::default();
+        let mut timer = Timer::new(clock.now());
+        for i in 1..=80 {
+            if i == 11 || i == 40 {
+                clock.advance(Duration::from_secs(60));
+            }
+            let expected = match i {
+                31 => Action::Report(HANG_AFTER),
+                80 => Action::Restart,
+                _ => Action::Wait,
+            };
+            assert_eq!(tick(&mut timer, &clock, 1, Duration::ZERO), expected);
+        }
+    }
+
+    #[test]
+    fn a_new_call_does_not_inherit_a_freezes_deadline() {
+        let clock = FakeClock::default();
+        let mut timer = Timer::new(clock.now());
+        for _ in 0..39 {
+            tick(&mut timer, &clock, 1, Duration::ZERO);
+        }
+        let start = clock.now();
+        for _ in 0..19 {
+            assert_eq!(tick(&mut timer, &clock, 2, start), Action::Wait);
+        }
+        assert_eq!(
+            tick(&mut timer, &clock, 2, start),
+            Action::Report(HANG_AFTER)
+        );
+        assert_eq!(
+            timer.check(clock.now(), POLL, HANG_AFTER, 3, None),
+            (Some(HANG_AFTER), Action::Wait)
         );
     }
 }

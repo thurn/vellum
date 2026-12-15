@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -39,12 +40,9 @@ def finish_recovery_smoke(label: str, log: str | None, png: Path) -> int:
     return 0
 
 
-def smoke_recovery_reload(*, no_build: bool = False) -> int:
-    """Builds `vellum_desktop` (`test-hooks`) and `vellum_client` (`tools`), arms
-    `panic_on_next_call` after frame 2 in offscreen mode, and verifies that the host reloads
-    the library into recovery mode, writes `recovery.json` (`client-failed`), and opens the
-    debug console on the first drawn frame.
-    """
+def smoke_recovery_reload(*, no_build: bool = False, frame_hang: bool = False) -> int:
+    """Exercise the desktop panic reload or watchdog relaunch with a real offscreen frame."""
+    label = "smoke --frame-hang" if frame_hang else "smoke --recovery-reload"
     ext = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
     exe_ext = ".exe" if sys.platform == "win32" else ""
     target_dir = paths.WORKSPACE / "target" / "debug"
@@ -103,12 +101,15 @@ def smoke_recovery_reload(*, no_build: bool = False) -> int:
             return deps.CANNOT_RUN
     host = target_dir / f"vellum_desktop{exe_ext}"
     if library is None or not library.is_file() or not host.is_file():
-        print(f"smoke --recovery-reload: FAILED: missing {host} or {library}")
+        print(f"{label}: FAILED: missing {host} or {library}")
         return 1
     env = {k: v for k, v in os.environ.items() if k != "VELLUM_PROFILE"}
     env["VELLUM_NO_DIALOG"] = "1"
     with tempfile.TemporaryDirectory(prefix="vellum-smoke-recovery-") as tmp:
         data_dir = Path(tmp)
+        fault = ["--hang-frame"] if frame_hang else ["--panic-after-frames", "2"]
+        # The monitor and replacement inherit the output pipes. communicate() reads through
+        # EOF, so the first process can exit before the new host reports its first frame.
         proc = subprocess.run(
             [
                 str(host),
@@ -119,8 +120,7 @@ def smoke_recovery_reload(*, no_build: bool = False) -> int:
                 "--offscreen",
                 "--for",
                 "2000",
-                "--panic-after-frames",
-                "2",
+                *fault,
             ],
             stdin=subprocess.DEVNULL,
             capture_output=True,
@@ -129,26 +129,28 @@ def smoke_recovery_reload(*, no_build: bool = False) -> int:
             env=env,
         )
         out = proc.stdout + "\n" + proc.stderr
-        if proc.returncode != 0:
-            print(f"smoke --recovery-reload: FAILED: exit {proc.returncode}\n{out}")
+        if proc.returncode != (1 if frame_hang else 0):
+            print(f"{label}: FAILED: exit {proc.returncode}\n{out}")
             return 1
-        if "test-hook: reloaded-recovery" not in out:
-            print(
-                f"smoke --recovery-reload: FAILED: host did not reload into recovery\n{out}"
-            )
+        if not frame_hang and "test-hook: reloaded-recovery" not in out:
+            print(f"{label}: FAILED: host did not reload into recovery\n{out}")
             return 1
         if "test-hook: console-open-on-first-frame true" not in out:
-            print(
-                f"smoke --recovery-reload: FAILED: console was not open on first frame\n{out}"
-            )
+            print(f"{label}: FAILED: console was not open on first frame\n{out}")
             return 1
         marker_path = data_dir / "recovery.json"
         if not marker_path.is_file():
-            print(f"smoke --recovery-reload: FAILED: missing {marker_path}\n{out}")
+            print(f"{label}: FAILED: missing {marker_path}\n{out}")
             return 1
         marker = json.loads(marker_path.read_text(encoding="utf-8"))
-        if marker.get("reason") != "client-failed":
-            print(f"smoke --recovery-reload: FAILED: unexpected marker {marker}\n{out}")
+        reason = "frame-hang" if frame_hang else "client-failed"
+        if marker.get("reason") != reason:
+            print(f"{label}: FAILED: unexpected marker {marker}\n{out}")
             return 1
-    print("smoke --recovery-reload: passed")
+        if frame_hang and not re.search(
+            r"exports\.rs:[1-9]\d*$", marker.get("detail", "")
+        ):
+            print(f"{label}: FAILED: missing frame call site {marker}\n{out}")
+            return 1
+    print(f"{label}: passed")
     return 0

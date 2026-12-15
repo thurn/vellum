@@ -51,7 +51,7 @@ use vellum_session::protocol::OutcomeView;
 use vellum_telemetry::constants::EXIT_FLUSH;
 use vellum_telemetry::crash::JOURNAL_ATTACHMENT_RECORDS;
 use vellum_telemetry::facts::Facts;
-use vellum_telemetry::hang::{HANG_AFTER, HangWatch};
+use vellum_telemetry::hang::HangWatch;
 use vellum_telemetry::{
     Clock, Consent, CrashReports, Event, Options as TelemetryOptions, Reporter, SystemClock,
     Telemetry, Urls,
@@ -115,10 +115,10 @@ pub fn marker(data: &Path) -> PathBuf {
 )]
 pub struct Hooks {
     telemetry: Option<Arc<Telemetry>>,
-    /// Held, never read: panics are reported while it lives.
-    _reporter: Option<Reporter>,
+    /// Panics are reported while it lives.
+    reporter: Option<Reporter>,
     /// Held, never read: calls into the library that freeze are reported while it lives.
-    _hangs: Option<HangWatch>,
+    hangs: Option<HangWatch>,
     /// The native crash handler, on a desktop run.
     #[cfg_attr(
         all(
@@ -163,8 +163,8 @@ impl Hooks {
     pub fn off() -> Self {
         Self {
             telemetry: None,
-            _reporter: None,
-            _hangs: None,
+            reporter: None,
+            hangs: None,
             native: None,
             consent: Consent::default(),
             told: false,
@@ -271,14 +271,10 @@ impl Hooks {
         let update_seen = update::observe(&telemetry, commit, consent);
         let writes = Writes::default();
         *WRITES.lock().unwrap_or_else(PoisonError::into_inner) = Some(writes.clone());
-        let hangs = reporter
-            .as_ref()
-            .and_then(|reporter| reporter.watch_hangs(HANG_AFTER));
         let hooks = Self {
             writes,
             telemetry: Some(Arc::new(telemetry)),
-            _reporter: reporter,
-            _hangs: hangs,
+            reporter,
             consent,
             update_seen,
             last_run_clean,
@@ -318,7 +314,7 @@ impl Hooks {
     /// is created. A shipped desktop host receives the base and version directories after its
     /// monitor flag and socket, so it can load the same validated version in the child.
     #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
-    pub(super) fn watch_native_crashes(&mut self, args: &[&std::ffi::OsStr]) {
+    fn watch_native_crashes(&mut self, args: &[&std::ffi::OsStr]) {
         let Some(telemetry) = &self.telemetry else {
             return;
         };
@@ -334,7 +330,7 @@ impl Hooks {
 
     #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
     #[expect(clippy::unused_self, reason = "no monitor of native crashes runs here")]
-    pub(super) fn watch_native_crashes(&mut self, _args: &[&std::ffi::OsStr]) {}
+    fn watch_native_crashes(&mut self, _args: &[&std::ffi::OsStr]) {}
 
     /// Tells the monitor of native crashes what changed: the consent, the install id or the
     /// common properties.
@@ -356,11 +352,20 @@ impl Hooks {
         settings: Option<&Settings>,
         stand_in: bool,
         channel: Option<&str>,
+        relaunch: bool,
+        monitor_version: Option<(&Path, &Path)>,
     ) -> Self {
         if stand_in {
             return Self::off();
         }
-        Self::start_on_channel(data, settings, urls(), channel)
+        let mut hooks = Self::start_on_channel(data.clone(), settings, urls(), channel);
+        hooks.hangs = HangWatch::start(hooks.reporter.as_ref(), move |call| {
+            crate::recovery::frame_hang(&data, call, relaunch);
+        });
+        if let Some((data_dir, version)) = monitor_version {
+            hooks.watch_native_crashes(&[data_dir.as_os_str(), version.as_os_str()]);
+        }
+        hooks
     }
 
     /// The telemetry, when the run has one.

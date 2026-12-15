@@ -22,7 +22,8 @@
 //! `--swap-chain a,b,c` swaps to each commit in turn, asking for the next only when the previous
 //! swap has finished its trial, and `--measure-memory` prints the process's resident bytes after
 //! the first and the last of them. `--after-music` holds the swap until the first library's
-//! music plays, and runs on until the next library's music plays.
+//! music plays, and runs on until the next library's music plays. `--hang-frame` makes the
+//! first offscreen frame sleep for 25 seconds to exercise the recovery watchdog.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod bootstrap_ui;
@@ -136,9 +137,8 @@ struct Options {
     uninstall: bool,
     /// Start directly in recovery mode (`--recovery`).
     recovery: Option<vellum_update::RecoveryReason>,
-    /// Arm `panic_on_next_call` after this many offscreen frames (`test-hooks` builds only).
     #[cfg(feature = "test-hooks")]
-    panic_after_frames: Option<u64>,
+    fault: Option<offscreen::Fault>,
 }
 
 /// Reads the command line. A release build takes `--recovery`, `--channel public` or `--channel canary`
@@ -225,12 +225,13 @@ fn test_flag(
                 .map_err(|_| format!("--after-frames takes a number, not {text}"))?;
             options.after_frames = Some(frames);
         }
+        "--hang-frame" => options.fault = Some(offscreen::Fault::HangFrame),
         "--panic-after-frames" => {
             let text = value()?;
             let frames = text
                 .parse()
                 .map_err(|_| format!("--panic-after-frames takes a number, not {text}"))?;
-            options.panic_after_frames = Some(frames);
+            options.fault = Some(offscreen::Fault::PanicAfter(frames));
         }
         _ => return Err(format!("unknown argument {flag}")),
     }
@@ -382,7 +383,7 @@ fn offscreen_plan(
         after_music: options.after_music,
         recovery_reason,
         #[cfg(feature = "test-hooks")]
-        panic_after_frames: options.panic_after_frames,
+        fault: options.fault,
     }
 }
 
@@ -660,6 +661,10 @@ mod tests {
         let options = parse(&["--library", "/l.dylib", "--offscreen", "--for", "2000"]).unwrap();
         assert_eq!(options.library, Some(PathBuf::from("/l.dylib")));
         assert!(options.offscreen);
+        assert_eq!(
+            parse(&["--hang-frame"]).unwrap().fault,
+            Some(offscreen::Fault::HangFrame)
+        );
         assert_eq!(options.recovery, None);
         assert_eq!(
             parse(&["--recovery"]).unwrap().recovery,

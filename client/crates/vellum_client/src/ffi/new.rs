@@ -232,6 +232,8 @@ impl VellumClient {
             updater,
             #[cfg(feature = "tools")]
             panic_next: false,
+            #[cfg(feature = "tools")]
+            hang_frame: false,
             #[cfg(target_os = "android")]
             request_has_text: false,
             #[cfg(target_os = "android")]

@@ -353,6 +353,8 @@ macro_rules! api {
             #[cfg(feature = "test-hooks")]
             pub panic_on_next_call: Option<unsafe extern "C" fn(*mut VellumClient)>,
             #[cfg(feature = "test-hooks")]
+            pub hang_next_frame: Option<unsafe extern "C" fn(*mut VellumClient)>,
+            #[cfg(feature = "test-hooks")]
             pub console_open: Option<unsafe extern "C" fn(*mut VellumClient) -> bool>,
         }
 
@@ -397,6 +399,17 @@ macro_rules! api {
                         unsafe {
                             library.get::<unsafe extern "C" fn(*mut VellumClient)>(
                                 b"vellum_client_panic_on_next_call\0",
+                            )
+                        }
+                        .ok()
+                        .map(|symbol| *symbol)
+                    },
+                    #[cfg(feature = "test-hooks")]
+                    hang_next_frame: {
+                        // SAFETY: test-hooks builds look up the tools-only frame hang hook by name.
+                        unsafe {
+                            library.get::<unsafe extern "C" fn(*mut VellumClient)>(
+                                b"vellum_client_hang_next_frame\0",
                             )
                         }
                         .ok()

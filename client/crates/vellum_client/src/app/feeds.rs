@@ -138,20 +138,20 @@ pub(crate) fn surface_live_feed(
 ) -> Box<dyn Feed> {
     // Only the desktop app writes the quit marker, and not for an agent's stand-in game: a
     // phone cannot tell the player closing its app from the system stopping it.
-    let quits = matches!(place, Place::Computer(_)) && stand_in.is_none();
+    let computer = matches!(place, Place::Computer(_));
+    let quits = computer && stand_in.is_none();
     let (dirs, log_dir, installed, tier, swap, channel) = place.into_parts();
     let quit_marker = quits.then(|| dirs.quit_marker());
     journal::open_player_dirs(&dirs);
     journal::report_write_failures(inbox.clone());
-    let mut telemetry = telemetry::Hooks::for_surface(
+    let telemetry = telemetry::Hooks::for_surface(
         dirs.data.clone(),
         installed.as_ref().and_then(|app| app.settings.as_ref()),
         stand_in.is_some(),
         channel.as_deref(),
+        computer,
+        monitor_version,
     );
-    if let Some((data_dir, version)) = monitor_version {
-        telemetry.watch_native_crashes(&[data_dir.as_os_str(), version.as_os_str()]);
-    }
     let replays = telemetry.replays();
     let calibrate = installed.is_some() && stand_in.is_none();
     let analytics = telemetry.weak_telemetry();

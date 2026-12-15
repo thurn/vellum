@@ -61,6 +61,8 @@ impl VellumClient {
     }
 
     fn frame(&mut self, now: u64, fullscreen: bool) -> VellumWake {
+        #[cfg(feature = "tools")]
+        self.sleep_if_armed();
         let wake = self.surface_host.frame_with_assets(
             now,
             self.computer && fullscreen,

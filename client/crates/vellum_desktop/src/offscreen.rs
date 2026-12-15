@@ -46,9 +46,16 @@ pub struct Plan {
     pub after_music: bool,
     /// Recovery reason to pass on initial client startup, if any.
     pub recovery_reason: Option<String>,
-    /// Arm `panic_on_next_call` after this many frames (`test-hooks` builds only).
     #[cfg(feature = "test-hooks")]
-    pub panic_after_frames: Option<u64>,
+    pub fault: Option<Fault>,
+}
+
+/// The single failure to provoke in a recovery smoke test.
+#[cfg(feature = "test-hooks")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fault {
+    PanicAfter(u64),
+    HangFrame,
 }
 
 /// Either an offscreen target or, on macOS under `test-hooks`, a standalone `CAMetalLayer`.
@@ -147,7 +154,10 @@ pub fn run(
     let mut chain =
         crate::chain::Chain::new(std::mem::take(&mut run.swap_chain), run.measure_memory);
     #[cfg(feature = "test-hooks")]
-    let mut recovery_hook = RecoveryHook::new(run.panic_after_frames);
+    let mut recovery_hook = RecoveryHook {
+        fault: run.fault,
+        check_recovery_frame: run.recovery_reason.is_some(),
+    };
     while waiting || Instant::now() < end {
         let now = clock.now();
         #[cfg(feature = "test-hooks")]
@@ -280,24 +290,19 @@ fn drain_requests(client: &mut Client, clipboard: &mut Clipboard) -> Step {
 
 #[cfg(feature = "test-hooks")]
 struct RecoveryHook {
-    panic_after_frames: Option<u64>,
+    fault: Option<Fault>,
     check_recovery_frame: bool,
 }
 
 #[cfg(feature = "test-hooks")]
 impl RecoveryHook {
-    fn new(panic_after_frames: Option<u64>) -> Self {
-        Self {
-            panic_after_frames,
-            check_recovery_frame: false,
-        }
-    }
-
     fn before_frame(&mut self, frames: u64, client: &mut Client) -> Result<(), String> {
-        if self.panic_after_frames.is_some_and(|at| frames >= at) {
-            self.panic_after_frames = None;
-            client.panic_on_next_call()?;
+        match self.fault {
+            Some(Fault::HangFrame) => client.hang_next_frame()?,
+            Some(Fault::PanicAfter(at)) if frames >= at => client.panic_on_next_call()?,
+            _ => return Ok(()),
         }
+        self.fault = None;
         Ok(())
     }
 
@@ -325,7 +330,7 @@ impl RecoveryHook {
     }
 
     fn waiting(&self) -> bool {
-        self.panic_after_frames.is_some() || self.check_recovery_frame
+        self.fault.is_some() || self.check_recovery_frame
     }
 }
 

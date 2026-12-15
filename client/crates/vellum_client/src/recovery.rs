@@ -12,6 +12,45 @@ use vellum_messages::Msg;
 use vellum_session::journal;
 use vellum_update::{RELOAD_REASON_RECOVERY, RecoveryMarker, RecoveryReason, has_game_in_progress};
 
+/// Called on the watchdog thread just before it ends the process. A phone reads the
+/// marker on its next launch. On desktop even a player who declined crash collection
+/// needs a monitor to restart the host, so start one on demand without a dump socket.
+pub(crate) fn frame_hang(data: &Path, call: &str, relaunch: bool) {
+    let marker = RecoveryMarker::new(RecoveryReason::FrameHang, call, env!("VELLUM_COMMIT"));
+    let error = marker.write(data).err().map(|error| error.to_string());
+    // The session journal flushes each record before returning.
+    journal::error(
+        "watchdog",
+        "a call into the client library hung",
+        serde_json::json!({ "call": call, "marker_error": error }),
+    );
+    #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+    if relaunch && let Err(error) = ask_monitor_to_relaunch() {
+        journal::error(
+            "watchdog",
+            "the crash monitor could not start",
+            serde_json::json!({ "error": error.to_string() }),
+        );
+    }
+    #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
+    let _ = relaunch;
+}
+
+#[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+fn ask_monitor_to_relaunch() -> std::io::Result<()> {
+    let mut monitor = std::process::Command::new(std::env::current_exe()?);
+    monitor
+        .arg(vellum_telemetry::minidump::MONITOR_FLAG)
+        .arg("relaunch")
+        .arg(std::process::id().to_string());
+    // The test host needs the original offscreen library and temporary data folder.
+    #[cfg(feature = "tools")]
+    if std::env::args_os().any(|arg| arg == "--offscreen") {
+        monitor.args(std::env::args_os().skip(1));
+    }
+    monitor.spawn().map(|_| ())
+}
+
 /// Resolves whether this startup enters recovery mode, writing `recovery.json` when needed.
 ///
 /// - When `requested` is `Some("recovery")` (Tier 2 library reload after `with_client` caught a

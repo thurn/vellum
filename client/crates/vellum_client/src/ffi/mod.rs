@@ -137,6 +137,9 @@ pub struct VellumClient {
     /// Whether the next call with this client panics, for the test of `with_client`.
     #[cfg(feature = "tools")]
     panic_next: bool,
+    /// Whether the next frame sleeps inside the watchdog's call guard.
+    #[cfg(feature = "tools")]
+    hang_frame: bool,
     /// Whether the last request `nextRequest` returned to the Kotlin host had a text.
     #[cfg(target_os = "android")]
     request_has_text: bool,
@@ -146,6 +149,13 @@ pub struct VellumClient {
 }
 
 impl VellumClient {
+    #[cfg(feature = "tools")]
+    fn sleep_if_armed(&mut self) {
+        if std::mem::take(&mut self.hang_frame) {
+            std::thread::sleep(std::time::Duration::from_secs(25));
+        }
+    }
+
     /// Disables host wake callbacks and stops and joins every worker thread and subsystem,
     /// isolating each step in its own panic guard so a failure in one cannot leave other workers
     /// running after close.
@@ -250,6 +260,21 @@ pub unsafe fn panic_on_next_call(app: *mut VellumClient) {
 pub unsafe extern "C" fn vellum_client_panic_on_next_call(app: *mut VellumClient) {
     // SAFETY: the caller's promise, passed on.
     unsafe { panic_on_next_call(app) };
+}
+
+/// Makes one frame outlast the restart threshold in the desktop recovery smoke test.
+///
+/// # Safety
+///
+/// `app` must come from `vellum_client_new` and not be closed.
+#[cfg(feature = "tools")]
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vellum_client_hang_next_frame(app: *mut VellumClient) {
+    // SAFETY: the caller's promise.
+    if let Some(client) = unsafe { app.as_mut() } {
+        client.hang_frame = true;
+    }
 }
 
 /// Whether the debug console overlay is currently open, for `vellum_desktop` `test-hooks` builds.

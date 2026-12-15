@@ -161,6 +161,18 @@ impl Client {
         Ok(())
     }
 
+    /// Makes the library sleep inside its next frame call.
+    #[cfg(feature = "test-hooks")]
+    pub fn hang_next_frame(&mut self) -> Result<(), String> {
+        let hook = self
+            .api
+            .hang_next_frame
+            .ok_or("the library lacks vellum_client_hang_next_frame")?;
+        // SAFETY: the offscreen client has just been started and is still live.
+        unsafe { hook(self.app) };
+        Ok(())
+    }
+
     /// Whether the debug console overlay is open (`test-hooks` builds only).
     #[cfg(feature = "test-hooks")]
     pub fn console_open(&self) -> Option<bool> {

@@ -374,7 +374,13 @@ def smoke_arguments(parser: argparse.ArgumentParser) -> None:
         choices=("windows",),
         help="smoke the cross-built Windows app under Wine on Linux (`just windows-setup` installs the tools)",
     )
-    parser.add_argument(
+    recovery = parser.add_mutually_exclusive_group()
+    recovery.add_argument(
+        "--frame-hang",
+        action="store_true",
+        help="hang a desktop frame and verify the crash monitor relaunches in recovery",
+    )
+    recovery.add_argument(
         "--recovery-reload",
         action="store_true",
         help="arm panic_on_next_call in vellum_desktop and verify reload into recovery mode with console open",
@@ -382,10 +388,10 @@ def smoke_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def run_smoke(args: argparse.Namespace) -> int:
-    if args.recovery_reload:
+    if args.recovery_reload or args.frame_hang:
         from .recovery_smoke import smoke_recovery_reload
 
-        return smoke_recovery_reload(no_build=args.no_build)
+        return smoke_recovery_reload(no_build=args.no_build, frame_hang=args.frame_hang)
     return smoke(no_build=args.no_build, target=args.target)
 
 
