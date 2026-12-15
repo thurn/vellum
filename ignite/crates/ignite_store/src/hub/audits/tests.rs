@@ -434,11 +434,18 @@ fn matrix_pass(job: &Assignment, target: Commit) -> AuditRequest {
     })
 }
 
-#[test]
-fn a_funded_matrix_uses_the_same_night_and_cannot_report_a_different_master() {
+fn fund_matrix(db: &Connection, at: Timestamp, id: &str) -> AuditRequest {
+    let offers = nightly::offers(db, at, -480).unwrap();
+    let matrix = offers.iter().find(|o| o.matrix).unwrap();
+    let ticket = TicketId::new(id).unwrap();
+    nightly::mark(db, matrix, &ticket).unwrap();
+    AuditRequest::Nightly { ticket }
+}
+
+fn setup_matrix() -> Connection {
     use crate::hub::tip_coverage::native as native_coverage;
     use ignite_core::tipround::native::Schedule;
-    let mut db = setup();
+    let db = setup();
     capacity(&db, true);
     native_coverage::publish(
         &db,
@@ -452,8 +459,15 @@ fn a_funded_matrix_uses_the_same_night_and_cannot_report_a_different_master() {
         start(),
     )
     .unwrap();
-    let t = start();
     nightly::reserve_matrices(&db, &BTreeMap::from([("full".into(), 120)])).unwrap();
+    db
+}
+
+#[test]
+fn a_funded_matrix_uses_the_same_night_and_cannot_report_a_different_master() {
+    use crate::hub::tip_coverage::native as native_coverage;
+    let mut db = setup_matrix();
+    let t = start();
     let offers = nightly::offers(&db, t, -480).unwrap();
     assert_eq!(offers.len(), 5);
     let matrix = offers.iter().find(|o| o.matrix).unwrap();
@@ -474,7 +488,8 @@ fn a_funded_matrix_uses_the_same_night_and_cannot_report_a_different_master() {
         )
         .is_err()
     );
-    let reply = work(&mut db, "cloud-a", &finish(pin()), t).unwrap();
+    let late = t.plus_seconds(9. * 3600. - 1.);
+    let reply = work(&mut db, "cloud-a", &finish(pin()), late).unwrap();
     assert!((reply.matrix_cpu_s - 315.).abs() < 1e-8);
     assert!((reply.matrix_shortfall_s - 6885.).abs() < 1e-8);
     assert!((reply.nightly_shortfall_s - 215_685.).abs() < 1e-8);
@@ -482,15 +497,99 @@ fn a_funded_matrix_uses_the_same_night_and_cannot_report_a_different_master() {
         native_coverage::active(&db).unwrap()[0].verified,
         Some(pin())
     );
-    let again = work(&mut db, "cloud-a", &req, t).unwrap();
+    let again = work(&mut db, "cloud-a", &req, late).unwrap();
     assert!(again.assigned.is_none());
     assert_eq!(again.declined, None);
     assert!(
-        work(&mut db, "cloud-a", &AuditRequest::Credits, t)
+        work(&mut db, "cloud-a", &AuditRequest::Credits, late)
             .unwrap()
             .credits
             .is_empty()
     );
+
+    let next = t.plus_seconds(86_400.);
+    let master = Commit::new("b".repeat(40)).unwrap();
+    db.execute(
+        "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at) VALUES(?1,?1,?2)",
+        params![master.as_str(), next.to_string()],
+    )
+    .unwrap();
+    let req = fund_matrix(&db, next, "W1235");
+    let second = work(&mut db, "cloud-a", &req, next)
+        .unwrap()
+        .assigned
+        .unwrap();
+    assert_eq!(second.commit, master);
+    assert_eq!(second.max_cpu_s, Some(7200));
+    let pass = matrix_pass(&second, master);
+    for _ in 0..2 {
+        let done = work(&mut db, "cloud-a", &pass, next).unwrap();
+        assert!((done.matrix_cpu_s - 315.).abs() < 1e-8);
+    }
+    let again = work(&mut db, "cloud-a", &req, next).unwrap();
+    assert!(again.assigned.is_none());
+    assert_eq!(again.declined, None);
+    assert_eq!(
+        native_coverage::active(&db).unwrap()[0].due,
+        next.plus_seconds(86_400.)
+    );
+}
+
+#[test]
+fn a_saved_matrix_report_only_pays_for_its_own_night() {
+    let mut db = setup_matrix();
+    let t = start();
+    let first = fund_matrix(&db, t, "W1234");
+    let job = work(&mut db, "cloud-a", &first, t)
+        .unwrap()
+        .assigned
+        .unwrap();
+    let next = t.plus_seconds(86_400.);
+    let second = fund_matrix(&db, next, "W1235");
+    let saved = work(&mut db, "cloud-a", &matrix_pass(&job, pin()), next).unwrap();
+    assert!(saved.matrix_cpu_s.abs() < 1e-8);
+    let retry = work(&mut db, "cloud-a", &second, next)
+        .unwrap()
+        .assigned
+        .unwrap();
+    assert_eq!(retry.max_cpu_s, Some(7200));
+}
+
+#[test]
+fn an_interrupted_matrix_keeps_its_pin_across_nights_and_fences_the_old_attempt() {
+    let mut db = setup_matrix();
+    let t = start();
+    let first = fund_matrix(&db, t, "W1234");
+    let job = work(&mut db, "cloud-a", &first, t)
+        .unwrap()
+        .assigned
+        .unwrap();
+    let next = t.plus_seconds(86_400.);
+    let advanced = Commit::new("b".repeat(40)).unwrap();
+    db.execute(
+        "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at) VALUES(?1,?1,?2)",
+        params![advanced.as_str(), next.to_string()],
+    )
+    .unwrap();
+    let second = fund_matrix(&db, next, "W1235");
+    let retry = work(&mut db, "cloud-a", &second, next)
+        .unwrap()
+        .assigned
+        .unwrap();
+    assert_eq!(retry.commit, pin());
+    assert!(work(&mut db, "cloud-a", &matrix_pass(&job, pin()), next).is_err());
+    work(&mut db, "cloud-a", &finish_run(retry.id, 25., None), next).unwrap();
+    let early = work(&mut db, "cloud-a", &second, next.plus_seconds(299.)).unwrap();
+    assert!(early.assigned.is_none() && early.declined.is_some());
+    let at = next.plus_seconds(300.);
+    let resumed = work(&mut db, "cloud-a", &second, at)
+        .unwrap()
+        .assigned
+        .unwrap();
+    assert_eq!(resumed.commit, pin());
+    assert_eq!(resumed.max_cpu_s, Some(7175));
+    let done = work(&mut db, "cloud-a", &matrix_pass(&resumed, pin()), at).unwrap();
+    assert!((done.matrix_cpu_s - 340.).abs() < 1e-8);
 }
 
 #[test]

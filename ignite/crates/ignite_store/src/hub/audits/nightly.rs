@@ -14,6 +14,8 @@ use crate::hub::{
     tip_coverage::native as native_coverage,
 };
 
+pub(crate) const NIGHT_S: f64 = 9. * 3600.;
+
 fn capacity(conn: &Connection) -> Result<bool> {
     let cloud = fleet_settings::settings(conn)?.cloud();
     Ok((cloud.enabled && cloud.max_sessions > 0) || cloud.codex_sessions > 0)
@@ -52,7 +54,7 @@ pub fn offers(conn: &Connection, now: Timestamp, offset_minutes: i32) -> Result<
     }
     let local = now.plus_seconds(f64::from(offset_minutes) * 60.0 - 21.0 * 3600.);
     let elapsed = local.millis().rem_euclid(86_400_000) as f64 / 1000.;
-    if elapsed >= 9.0 * 3600. {
+    if elapsed >= NIGHT_S {
         return Ok(Vec::new());
     }
     let night = local.day();
@@ -86,7 +88,7 @@ pub fn offers(conn: &Connection, now: Timestamp, offset_minutes: i32) -> Result<
                 cpu_s,
             });
         }
-        let expires = now.plus_seconds(9.0 * 3600. - elapsed).to_string();
+        let expires = now.plus_seconds(NIGHT_S - elapsed).to_string();
         let tx = conn.unchecked_transaction()?;
         let mut remainder = config.nightly_cloud_cpu_hours * 3600.;
         for (name, minutes) in &matrices {
@@ -205,22 +207,17 @@ pub(super) fn claim(
             "SELECT family,commit_sha,limit_s,spent_s,expires,matrix FROM audit_nights
              WHERE ticket=?1",
             params![ticket.as_str()],
-            |r| {
-                Ok((
-                    r.get(0)?,
-                    r.get(1)?,
-                    r.get(2)?,
-                    r.get(3)?,
-                    r.get(4)?,
-                    r.get(5)?,
-                ))
-            },
+            |r| r.try_into(),
         )
         .optional()?;
     let Some((family, sha, limit_s, spent_s, expires, is_matrix)) = row else {
         return declined(format!("no nightly allocation names {ticket}"));
     };
     let expires = parse::<Timestamp>("night expiry", &expires)?;
+    let night_start = expires.plus_seconds(-NIGHT_S);
+    if now < night_start {
+        return declined(format!("the {family} allocation opens at {night_start}"));
+    }
     let remain = expires.seconds_since(now);
     if remain < 1. {
         return declined(format!(
@@ -255,8 +252,11 @@ pub(super) fn claim(
     // the worker also applies the civil deadline to each command.
     let limit = if is_matrix { left } else { left.min(1800.) }.floor() as u32;
     let matrix = if is_matrix {
-        let Some(job) = native_coverage::claim_cloud(conn, &family, &commit, now)? else {
-            return matrix_idle(conn, &family, expires, now);
+        if matrix_passed(conn, &family, night_start, ticket)? {
+            return Ok(Claim::Finished);
+        }
+        let Some(job) = native_coverage::claim_cloud(conn, &family, &commit, expires, now)? else {
+            return matrix_idle(conn, &family, now);
         };
         Some(job)
     } else {
@@ -324,15 +324,24 @@ fn abandon(conn: &Connection, ticket: &TicketId, now: Timestamp) -> Result<()> {
     Ok(())
 }
 
-/// Why a funded matrix has no job to give: it passed this night, it waits to retry after
-/// a run without a result, or it is not due.
-fn matrix_idle(
+/// A saved report from yesterday can arrive tonight. Only a pass
+/// charged to this allocation finishes its matrix.
+fn matrix_passed(
     conn: &Connection,
     family: &str,
-    expires: Timestamp,
-    now: Timestamp,
-) -> Result<Claim> {
-    let night_start = expires.plus_seconds(-9.0 * 3600.);
+    night_start: Timestamp,
+    ticket: &TicketId,
+) -> Result<bool> {
+    Ok(conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM audit_runs WHERE family=?1 AND assigned_at>=?2
+         AND ticket=?3 AND outcome='pass')",
+        params![family, night_start.to_string(), ticket.as_str()],
+        |r| r.get(0),
+    )?)
+}
+
+/// Explain why an unfinished matrix could not take a lease.
+fn matrix_idle(conn: &Connection, family: &str, now: Timestamp) -> Result<Claim> {
     let Some(row) = native_coverage::active(conn)?
         .into_iter()
         .find(|r| r.schedule.cloud && r.schedule.family == family)
@@ -341,9 +350,6 @@ fn matrix_idle(
             "the {family} matrix has no active cloud schedule"
         )));
     };
-    if row.passed_at.is_some_and(|at| at >= night_start) {
-        return Ok(Claim::Finished);
-    }
     let why = if row.next_try > now {
         format!(
             "the {family} matrix's last run ended without a result ({}); it may run again after {}",

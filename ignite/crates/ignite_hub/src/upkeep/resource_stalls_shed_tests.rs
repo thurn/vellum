@@ -299,7 +299,8 @@ fn native_sweep_alert_skips_cloud_during_quota_hold_and_auto_closes_when_recover
 
     // Once the cloud sweep completes and advances `due`, upkeep auto-closes the ticket.
     let master = Commit::new("a".repeat(40)).unwrap();
-    let job = native_coverage::claim_cloud(&conn, "oracle", &master, overdue)
+    let expires = overdue.plus_seconds(9. * 3600.);
+    let job = native_coverage::claim_cloud(&conn, "oracle", &master, expires, overdue)
         .unwrap()
         .unwrap();
     native_coverage::report_cloud(

@@ -1,6 +1,7 @@
 //! The current policy assigns each native sweep to one host. Only the owner
 //! of the latest attempt on the pinned master can report coverage for it.
 
+use crate::hub::audits::nightly::NIGHT_S;
 use crate::{Result, StoreError};
 use ignite_core::ids::MachineId;
 use ignite_core::time::Timestamp;
@@ -70,7 +71,7 @@ pub fn apply(
                 .as_ref()
                 .is_some_and(|h| h.eq_ignore_ascii_case(&machine.name))
     });
-    let reply = dispatch(&tx, owned, request, now)?;
+    let reply = dispatch(&tx, owned, request, now, None)?;
     tx.commit()?;
     Ok(reply)
 }
@@ -81,11 +82,26 @@ pub fn claim_cloud(
     conn: &Connection,
     family: &str,
     master: &ignite_core::ids::Commit,
+    expires: Timestamp,
     now: Timestamp,
 ) -> Result<Option<Coverage>> {
+    let night_start = expires.plus_seconds(-NIGHT_S);
     let owned = active(conn)?
         .into_iter()
-        .filter(|r| r.schedule.cloud && r.schedule.family == family);
+        .filter(|r| r.schedule.cloud && r.schedule.family == family)
+        .map(|mut row| {
+            // An older hub scheduled the next run 24 hours after a pass.
+            // Bring that deadline forward without moving a retry or a lease.
+            if row.schedule.hours == 24
+                && row.passed_at.is_some_and(|at| at < night_start)
+                && row.due > night_start
+                && row.next_try == row.due
+            {
+                row.due = night_start;
+                row.next_try = night_start;
+            }
+            row
+        });
     Ok(dispatch(
         conn,
         owned,
@@ -93,6 +109,7 @@ pub fn claim_cloud(
             master: master.clone(),
         },
         now,
+        Some(expires),
     )?
     .job)
 }
@@ -106,8 +123,22 @@ pub fn report_cloud(conn: &Connection, request: &Request, now: Timestamp) -> Res
         ));
     }
     let owned = active(conn)?.into_iter().filter(|r| r.schedule.cloud);
-    dispatch(conn, owned, request, now)?;
+    dispatch(conn, owned, request, now, None)?;
     Ok(())
+}
+
+fn next_due(row: &Coverage, now: Timestamp) -> Timestamp {
+    if row.schedule.hours != 24 {
+        return now.plus_seconds(f64::from(row.schedule.hours) * 3600.);
+    }
+    if row.schedule.cloud {
+        // The lease ends when this allocation closes. The next allocation
+        // supplies its own opening if the civil clock changes overnight.
+        return row.next_try.plus_seconds(86_400. - NIGHT_S);
+    }
+    // Skip whole missed days and keep the original time of day.
+    let days = (now.millis() - row.due.millis()).div_euclid(86_400_000) + 1;
+    Timestamp::from_millis(row.due.millis() + days * 86_400_000)
 }
 
 fn dispatch(
@@ -115,6 +146,7 @@ fn dispatch(
     mut owned: impl Iterator<Item = Coverage>,
     request: &Request,
     now: Timestamp,
+    night_end: Option<Timestamp>,
 ) -> Result<Reply> {
     let mut reply = Reply::default();
     match request {
@@ -142,11 +174,7 @@ fn dispatch(
                     })?;
                 // The cloud dispatcher owns its job for the nightly window.
                 // An ordinary daemon lease only has to span its retry interval.
-                row.next_try = now.plus_seconds(if row.schedule.cloud {
-                    9.0 * 3600.0
-                } else {
-                    1800.0
-                });
+                row.next_try = night_end.unwrap_or_else(|| now.plus_seconds(1800.0));
                 if row.rotation {
                     row.started.get_or_insert(now);
                     let selected = std::mem::take(&mut row.selected);
@@ -208,7 +236,7 @@ fn dispatch(
                 }
                 row.verified = Some(target.clone());
                 row.passed_at = Some(now);
-                row.due = now.plus_seconds(f64::from(row.schedule.hours) * 3600.0);
+                row.due = next_due(&row, now);
                 row.next_try = row.due;
                 row.target = None;
                 row.started = None;
@@ -520,8 +548,33 @@ mod tests {
         apply(&mut conn, &host, &report(&repaired, 2), now(22805.)).unwrap();
         let row = active(&conn).unwrap().pop().unwrap();
         assert_eq!(row.verified, repaired.target);
-        assert_eq!(row.due, now(22805. + 86400.));
+        assert_eq!(row.due, now(86400.));
         assert!(row.failure.is_none());
+    }
+
+    #[test]
+    fn a_late_daily_sweep_skips_missed_intervals_and_keeps_its_boundary() {
+        let (mut conn, host, _) = setup();
+        let daily = Schedule {
+            hours: 24,
+            ..schedule()
+        };
+        let start = now(123.456);
+        publish(&conn, &[daily], start).unwrap();
+        let day = 86_400.;
+        let take = |conn: &mut Connection, at| apply(conn, &host, &claim("aaaa"), at).unwrap().job;
+        let first = take(&mut conn, start).unwrap();
+        let late = start.plus_seconds(2. * day + 600.);
+        apply(&mut conn, &host, &report(&first, 2), late).unwrap();
+        let next = start.plus_seconds(3. * day);
+        assert!(take(&mut conn, next.plus_seconds(-0.001)).is_none());
+        let second = take(&mut conn, next).unwrap();
+        assert_eq!(second.due, next);
+        // A pass exactly on a later boundary covers that interval too.
+        let boundary = next.plus_seconds(day);
+        apply(&mut conn, &host, &report(&second, 2), boundary).unwrap();
+        assert!(take(&mut conn, boundary).is_none());
+        assert_eq!(active(&conn).unwrap()[0].due, boundary.plus_seconds(day));
     }
 
     #[test]
@@ -541,16 +594,19 @@ mod tests {
         let tx = conn
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .unwrap();
-        let leased = claim_cloud(&tx, "ios", &target, now(1.0)).unwrap().unwrap();
+        let expires = now(NIGHT_S);
+        let leased = claim_cloud(&tx, "ios", &target, expires, now(1.0))
+            .unwrap()
+            .unwrap();
         assert_eq!(leased.target.as_ref(), Some(&target));
         assert!(
-            claim_cloud(&tx, "ios", &target, now(2.0))
+            claim_cloud(&tx, "ios", &target, expires, now(2.0))
                 .unwrap()
                 .is_none()
         );
         let advanced = Commit::new("cccc").unwrap();
         assert!(
-            claim_cloud(&tx, "ios", &advanced, now(7201.0))
+            claim_cloud(&tx, "ios", &advanced, expires, now(7201.0))
                 .unwrap()
                 .is_none()
         );
@@ -559,6 +615,24 @@ mod tests {
         assert!(apply(&mut conn, &host, &result, now(7202.0)).is_err());
         report_cloud(&conn, &result, now(7202.0)).unwrap();
         assert!(report_cloud(&conn, &result, now(7203.0)).is_err());
-        assert_eq!(active(&conn).unwrap()[0].verified, Some(target));
+        let mut row = active(&conn).unwrap().pop().unwrap();
+        assert_eq!(row.verified, Some(target));
+        assert_eq!(row.due, now(86_400.));
+        assert!(
+            claim_cloud(&conn, "ios", &advanced, expires, now(7204.))
+                .unwrap()
+                .is_none()
+        );
+
+        // Simulate the deadline a previous hub stored after this pass.
+        row.due = now(86_400. + 7202.);
+        row.next_try = row.due;
+        save(&conn, &row).unwrap();
+        let next = now(86_400.);
+        let job = claim_cloud(&conn, "ios", &advanced, next.plus_seconds(NIGHT_S), next)
+            .unwrap()
+            .unwrap();
+        assert_eq!(job.target, Some(advanced));
+        assert_eq!(job.due, next);
     }
 }

@@ -591,7 +591,8 @@ fn a_busy_day_sweeps_the_four_local_inventories_without_idle_or_cloud_work() {
     }
     for row in tip_coverage::native::active(&hub).unwrap() {
         assert_eq!(row.verified.as_ref(), Some(&master), "{row:?}");
-        assert_eq!(row.due, now.plus_seconds(86400.));
+        assert_eq!(row.passed_at, Some(now));
+        assert_eq!(row.due, due.plus_seconds(86_400.));
     }
     let stored = w.hub.stored_results();
     assert_eq!(stored.len(), 5, "{stored:?}");
