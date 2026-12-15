@@ -313,7 +313,8 @@ impl Trees {
             (missing, behind, tree)
         });
         let idle_can_take_slot =
-            !crate::idle::is_idle_holder(Some(holder)) || self.idle_can_take_slot(&locked, &rows);
+            !super::slots::idle_needs_ordinary_slot(Some(holder), owner.is_some())
+                || self.idle_can_take_slot(&locked, &rows);
         let mut ready = 0;
         let mut chosen = None;
         for row in free {
@@ -365,26 +366,13 @@ impl Trees {
         if keep_free > 0 || crate::idle::is_idle_holder(Some(holder)) {
             return Ok(None);
         }
-        let jobs: Vec<(String, Handle)> = {
+        let (rows, root) = {
             let locked = self.lock();
             let rows = store::all(&locked.db).map_err(|e| store_error(&e))?;
-            let root = self.root_in(&locked.db);
-            rows.into_iter()
-                .filter(|row| {
-                    row.kind == Kind::Landing.as_str()
-                        && row.state == store::State::Landing.as_str()
-                        && row.ticket.as_deref() == Some(crate::idle::AUDIT_HOLDER)
-                        && self.inner.config.uses(&root, row)
-                })
-                .filter_map(|row| Some((row.id, Handle::new(row.owner?).ok()?)))
-                .collect()
+            (rows, self.root_in(&locked.db))
         };
-        let Some(activity) = jobs.iter().find_map(|(tree, job)| {
-            let activity = self.inner.steps.by_handle(job)?;
-            activity.request_stop().ok()?;
-            eprintln!("ignite: stopping idle job {job} in {tree} so that {holder} can use it");
-            Some(activity)
-        }) else {
+        let local = rows.iter().filter(|row| self.inner.config.uses(&root, row));
+        let Some(activity) = self.stop_audit_for(holder, local) else {
             return Ok(None);
         };
         let since = std::time::Instant::now();
@@ -394,6 +382,29 @@ impl Trees {
         }
         self.free_dead_owners(&self.lock())?;
         self.take_free_landing(holder, owner, tip, keep_free, products)
+    }
+
+    /// Ask one audit to give back its tree or build slot. The caller must release
+    /// the tree lock before waiting for the job to finish.
+    pub(super) fn stop_audit_for<'a>(
+        &self,
+        holder: &str,
+        rows: impl Iterator<Item = &'a ignite_store::local::rows::Tree>,
+    ) -> Option<std::sync::Arc<crate::steps::Activity>> {
+        rows.filter(|row| {
+            row.kind == Kind::Landing.as_str()
+                && row.state == store::State::Landing.as_str()
+                && row.ticket.as_deref() == Some(crate::idle::AUDIT_HOLDER)
+        })
+        .find_map(|row| {
+            let job = Handle::new(row.owner.clone()?).ok()?;
+            let activity = self.inner.steps.by_handle(&job)?;
+            if !activity.stop_requested() {
+                activity.request_stop().ok()?;
+                eprintln!("ignite: stopping idle job {job} in {} for {holder}", row.id);
+            }
+            Some(activity)
+        })
     }
 
     /// A verb stopped while waiting for cleanup can release its lease even while

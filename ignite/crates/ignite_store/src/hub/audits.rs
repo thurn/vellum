@@ -147,6 +147,10 @@ fn save(conn: &Connection, machine: &str, budget: &Budget, now: Timestamp) -> Re
     Ok(())
 }
 
+/// A draw that repeatedly used CPU without reporting a result used to block
+/// every later draw. Try the least attempted samples first, preserving draw
+/// order among peers. A missing tree or a repair that stopped a job says
+/// nothing about the sample and does not move it back.
 fn next_sample(
     conn: &Connection,
     master: &Commit,
@@ -159,7 +163,9 @@ fn next_sample(
          WHERE s.commit_sha=?1 AND s.completed=0 AND s.platform IN ('',?2)
            AND NOT EXISTS (SELECT 1 FROM audit_runs r WHERE r.sample=s.id
                 AND r.finished_at IS NULL AND r.assigned_at>?3)
-         ORDER BY draw, random() LIMIT 1",
+         ORDER BY (SELECT count(*) FROM audit_runs r WHERE r.sample=s.id
+                   AND r.finished_at IS NOT NULL AND r.outcome IS NULL
+                   AND r.cpu_s>0 AND r.stopped=0), s.draw, random() LIMIT 1",
             params![
                 master.as_str(),
                 os.as_str(),

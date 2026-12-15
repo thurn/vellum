@@ -165,3 +165,58 @@ fn a_tip_cannot_reset_a_preempted_native_tree_under_a_live_command() {
     assert_eq!(tip.tree, lease.tree);
     assert_eq!(head::commit_at(&tip.path), Some(f.tip()));
 }
+
+/// A ticket occupies the only ordinary slot. A funded audit must still run on
+/// a warm or cold landing tree. A repair that leases a different, cold tree
+/// needs the same slot even though it never asked for the audit's checkout.
+#[test]
+fn a_funded_audit_borrows_the_landing_slot_and_yields_it_to_a_cold_tip_build() {
+    for warm in [true, false] {
+        let f = Fixture::with_landing(1, 2, 1);
+        super::slots::set_slot_budget(&f, 2);
+        let ticket = f.lease("T.1", false);
+        write(&ticket.path, "out/compiled", "ticket");
+        if warm {
+            let lease = f.trees.lease_landing("tip", &f.tip()).unwrap().unwrap();
+            write(&lease.path, "out/compiled", "warm");
+            f.trees
+                .release_landing(&lease.tree, Some(&f.tip()))
+                .unwrap();
+        }
+        let (owner, activity) = audit_job(&f);
+        let audit = f
+            .trees
+            .lease_landing_for(AUDIT_HOLDER, &owner, &f.tip())
+            .unwrap()
+            .expect("the audit can use the landing tree");
+        assert_eq!(audit.path.join("out/compiled").exists(), warm);
+        let slot = f
+            .trees
+            .take_build_slot(&audit.tree, &[], true)
+            .unwrap()
+            .expect("the audit can build under sustained ticket load");
+        write(&audit.path, "out/compiled", "audit");
+        assert_eq!(f.trees.build_slots().free, 0);
+        let tip = f.trees.lease_landing("tip", &f.tip()).unwrap().unwrap();
+        assert_ne!(tip.tree, audit.tree);
+        assert!(!activity.stop_requested());
+        assert!(
+            f.trees
+                .take_build_slot(&tip.tree, &[], true)
+                .unwrap()
+                .is_none()
+        );
+        assert!(activity.stop_requested());
+        assert!(audit.path.join("out/compiled").exists());
+        drop(slot);
+        f.trees.release_landing(&audit.tree, None).unwrap();
+        activity.finish();
+        let _repair = f
+            .trees
+            .take_build_slot(&tip.tree, &[], true)
+            .unwrap()
+            .expect("the repair gets the released slot");
+        assert!(ticket.path.join("out/compiled").exists());
+        assert!(!audit.path.join("out").exists());
+    }
+}

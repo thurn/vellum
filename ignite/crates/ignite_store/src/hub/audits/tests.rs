@@ -679,3 +679,57 @@ fn native_and_cloud_reports_survive_a_returning_hosts_debt_and_repayment() {
     let declined = work(&mut db, "cloud-a", &req, now).unwrap();
     assert!(declined.assigned.is_none() && declined.declined.is_some());
 }
+
+/// The first draw kept taking every assignment without reporting a result.
+/// A busy host can pay the overdue part of all three balances when later draws
+/// run. Neither a preemption nor a failed attempt buys any credit.
+#[test]
+fn a_stalled_first_draw_cannot_keep_funded_audits_overdue() {
+    let mut db = setup();
+    for draw in 0..2 {
+        let key = ResultKey {
+            check: format!("unit:case{draw}").parse().unwrap(),
+            hash: InputHash::new("b".repeat(64)).unwrap(),
+            platform: None,
+        };
+        db.execute(
+            "INSERT INTO audit_samples(commit_sha,family,platform,result_key,population,draw)
+             VALUES (?1,'unit','',?2,2,?3)",
+            params![pin().as_str(), serde_json::to_string(&key).unwrap(), draw],
+        )
+        .unwrap();
+    }
+    let req = poll(pin());
+    work(&mut db, "host", &req, start()).unwrap();
+    let now = start().plus_seconds(86_460.);
+    for (cpu, stopped) in [(0., false), (3., true), (23., false)] {
+        let reply = work(&mut db, "host", &req, now).unwrap();
+        assert!(reply.overdue && !reply.healthy);
+        assert!((reply.debt_cpu_s - 17_292.).abs() < 1e-6);
+        let job = reply.assigned.unwrap();
+        assert_eq!(job.omitted.unwrap().check.as_str(), "unit:case0");
+        let mut done = finish_run(job.id, cpu, None);
+        if let AuditRequest::Finish(report) = &mut done {
+            report.stopped = stopped;
+        }
+        work(&mut db, "host", &done, now).unwrap();
+    }
+    for lane in Lane::ALL {
+        let reply = work(&mut db, "host", &req, now).unwrap();
+        assert!(reply.overdue && !reply.healthy);
+        let job = reply.assigned.unwrap();
+        assert_eq!(job.lane, lane);
+        if lane == Lane::Omitted {
+            assert_eq!(job.omitted.unwrap().check.as_str(), "unit:case1");
+        }
+        let done = finish_run(job.id, 20. * lane.share(), Some(Outcome::Pass));
+        work(&mut db, "host", &done, now).unwrap();
+    }
+    let status = work(&mut db, "host", &AuditRequest::Status, now).unwrap();
+    assert!(status.healthy && !status.overdue);
+    assert_eq!(status.samples, 1);
+    assert_eq!(status.recent.executed, 3);
+    assert!((status.debt_cpu_s - 17_272.).abs() < 1e-6);
+    let retry = work(&mut db, "host", &req, now).unwrap().assigned.unwrap();
+    assert_eq!(retry.omitted.unwrap().check.as_str(), "unit:case0");
+}
