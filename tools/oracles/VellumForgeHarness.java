@@ -3230,8 +3230,14 @@ public final class VellumForgeHarness {
                     keptOrNew.add(run.resolvePick(each, choices));
                 }
                 sa.resetTargets();
-                for (GameObject target : keptOrNew) {
+                for (int i = 0; i < keptOrNew.size(); i++) {
+                    GameObject target = keptOrNew.get(i);
                     sa.getTargets().add(target);
+                    // A new recipient gets the share assigned to this position on the original.
+                    Integer share = old.getDividedValue(olds.get(i));
+                    if (share != null) {
+                        sa.addDividedAllocation(target, share);
+                    }
                 }
                 return sa.getTargets();
             }
