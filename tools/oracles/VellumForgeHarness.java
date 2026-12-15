@@ -3194,8 +3194,8 @@ public final class VellumForgeHarness {
         /**
          * Forge asks for the new targets of a spell or ability whose targets an effect changes
          * (`ChangeTargetsEffect`), and its AI never changes them. Vellum's answer of purpose
-         * "change-target" (a target that must change) or "retarget" names the new target. Where Vellum answered silently because only one
-         * other legal target exists, that one is taken.
+         * "change-target" (a target that must change) or "retarget" names the new target. If
+         * a target must change and Vellum chose the only alternative silently, take that one.
          */
         @Override
         public forge.game.spellability.TargetChoices chooseNewTargetsFor(SpellAbility ability, Predicate<GameObject> filter, boolean optional) {
@@ -3212,6 +3212,10 @@ public final class VellumForgeHarness {
             }
             JsonObject next = run.peekPastAsserts();
             boolean retargeting = run.isAnswerFor(next, player, "retarget");
+            if (retargeting && (old.isEmpty() || options.isEmpty())) {
+                // This part has no choice to make. Leave the answer for the next part.
+                return old;
+            }
             JsonObject pick = run.isAnswerFor(next, player, "change-target") || retargeting
                     ? run.take(player, Set.of("Target"), "new target")
                     : null;
@@ -3244,7 +3248,7 @@ public final class VellumForgeHarness {
             GameObject chosen;
             if (pick != null) {
                 chosen = run.resolvePick(pick, options);
-            } else if (options.size() == 1 && old.size() == 1) {
+            } else if (!optional && options.size() == 1 && old.size() == 1) {
                 chosen = options.get(0);
             } else {
                 return super.chooseNewTargetsFor(ability, filter, optional);
@@ -3987,7 +3991,7 @@ public final class VellumForgeHarness {
                         }
                     }
                     if (run.isAnswerFor(run.peekPastAsserts(), player, "retarget")) {
-                        chooseNewTargetsFor(sa, null, true);
+                        sa.setupNewTargets(player);
                     } else {
                         run.chooseTargets(player, sa);
                     }
