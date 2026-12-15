@@ -405,6 +405,11 @@ fn last_slot_queue(train: bool) -> (Connection, DispatchPressure) {
     let mut conn = open();
     register(&mut conn);
     if train {
+        conn.execute(
+            "UPDATE machines SET train_version=?1 WHERE id='m-1'",
+            [VERSION],
+        )
+        .unwrap();
         hub::candidate_round::publish(
             &conn,
             &Policy {
