@@ -107,6 +107,16 @@ impl Completer {
             self.idle = 0;
             return Some(Action::Press(show.clone()));
         }
+        if covered(tick)
+            && let Some(close) = (tick.pressable.iter()).find(|target| {
+                within(tick.frame, target.index, &["viewer", "overlay"])
+                    && (target.locator.starts_with("button \"Done\"")
+                        || target.locator.starts_with("button \"close\""))
+            })
+        {
+            self.idle = 0;
+            return Some(Action::Press(close.clone()));
+        }
         let revision = decision.prompt.revision;
         let steps: &[Step] = match &decision.prompt.body {
             ShapeBody::Candidates => &[Step::Primary, Step::Answers, Step::Eligible, Step::Any],
@@ -193,7 +203,12 @@ impl Completer {
                 if self.primary_on == Some(revision) {
                     return None;
                 }
-                targets.find(|target| target.primary).cloned()
+                targets
+                    .find(|target| {
+                        target.primary
+                            && !within(tick.frame, target.index, &["settings", "viewer", "overlay"])
+                    })
+                    .cloned()
             }
             Step::Answers => targets
                 .find(|target| {
@@ -230,7 +245,6 @@ pub(super) fn open(view: Option<&PlayerView>, id: DecisionId) -> Option<&Decisio
 pub(super) fn keep_prompt(latest: Option<&mut PlayerView>, prompt: &PromptView) {
     if let Some(view) = latest
         && let Status::Deciding { decision } = &mut view.status
-        && decision.prompt.purpose == prompt.purpose
     {
         decision.prompt.as_mut().clone_from(prompt);
     }
@@ -365,7 +379,7 @@ fn within_prompt(frame: &Frame, index: u32) -> bool {
 pub(super) fn covered(tick: &Tick<'_>) -> bool {
     (tick.pressable.iter()).any(|target| {
         target.locator.starts_with("button \"Hide log\"")
-            || within(tick.frame, target.index, &["settings", "viewer"])
+            || within(tick.frame, target.index, &["settings", "viewer", "overlay"])
     })
 }
 
@@ -489,8 +503,9 @@ impl Handing {
                 self.closed_at = Some(tick.number);
                 let hide = tick.pressable.iter().find(|t| {
                     t.locator.starts_with("button \"Hide log\"")
-                        || (t.locator.starts_with("button \"close\"")
-                            && within(tick.frame, t.index, &["viewer"]))
+                        || ((t.locator.starts_with("button \"close\"")
+                            || t.locator.starts_with("button \"Done\""))
+                            && within(tick.frame, t.index, &["viewer", "overlay"]))
                 });
                 return Ok(hide.map_or(Action::Key(KeyCode::Escape), |t| Action::Press(t.clone())));
             }
@@ -505,5 +520,65 @@ impl Handing {
             self.actions += 1;
         }
         Ok(action)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::keep_prompt;
+    use vellum_messages::Msg;
+    use vellum_protocol::prompt::{PartName, PromptView, Purpose, ShapeBody};
+    use vellum_protocol::protocol::{
+        DecisionId, DecisionView, Kind, PlayerState, PlayerView, SessionId, Status,
+    };
+
+    #[test]
+    fn keep_prompt_updates_across_purpose_change() {
+        let mut view = PlayerView::neutral(PlayerState::neutral(20), PlayerState::neutral(20));
+        let act = PromptView::new(
+            Purpose::Act,
+            PartName::Plan,
+            Msg::literal("Choose One"),
+            Vec::new(),
+            ShapeBody::Mode {
+                about: Vec::new(),
+                selection: None,
+                displays: Vec::new(),
+            },
+        );
+        view.status = Status::Deciding {
+            decision: DecisionView {
+                id: DecisionId {
+                    session: SessionId(1),
+                    seq: 1,
+                },
+                kind: Kind::Priority,
+                candidates: Vec::new(),
+                resolving: None,
+                prompt: Box::new(act),
+                pass_to: None,
+                pass_on: None,
+                source: None,
+                acting_for: None,
+                combos: Vec::new(),
+                halt: false,
+                cancellable: false,
+                undo: 0,
+                undo_depth: 0,
+                refused: Vec::new(),
+            },
+        };
+        let priority = PromptView::new(
+            Purpose::Priority,
+            PartName::Plan,
+            Msg::literal("Priority"),
+            Vec::new(),
+            ShapeBody::Candidates,
+        );
+        keep_prompt(Some(&mut view), &priority);
+        let Status::Deciding { decision } = &view.status else {
+            panic!("expected deciding status");
+        };
+        assert_eq!(decision.prompt.purpose, Purpose::Priority);
     }
 }

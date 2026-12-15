@@ -39,8 +39,7 @@ impl Client {
             self.tick_layer(now) | self.routes.scrolling.moving(now, &self.data().pointer);
         self.show.advance_pointer(table_now);
         self.show.advance_slide(table_now);
-        self.inspect(table_now);
-        self.viewing_frame(table_now);
+        self.inspect_and_view(table_now);
         self.pose_opening_coin(table_now);
         self.layer
             .visit_shows(|placement| self.show.update_show(placement));
@@ -158,6 +157,17 @@ impl Client {
     }
 
     /// On the phone, an inspected card and the log sheet cannot cover one another.
+    /// Updates the card inspector and the viewing/revealed HUD, re-running the inspector if the
+    /// Revealed Cards pill moved in this frame.
+    fn inspect_and_view(&mut self, table_now: u64) {
+        self.inspect(table_now);
+        let revealed_before = self.layer.float_rect(kit_ui::element::floats::REVEALED);
+        self.viewing_frame(table_now);
+        if self.layer.float_rect(kit_ui::element::floats::REVEALED) != revealed_before {
+            self.inspect(table_now);
+        }
+    }
+
     fn close_log_for_inspector(&mut self) {
         if self.features.inspector().pinned()
             && self.features.game_log_open()

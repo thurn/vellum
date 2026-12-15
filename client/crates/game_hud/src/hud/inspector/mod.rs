@@ -260,24 +260,31 @@ fn clear_of_toggle(
     toggle: Option<Rect>,
     controls: &[Rect],
 ) -> glam::Vec2 {
-    let (Some(size), Some(toggle)) = (size, toggle) else {
+    let Some(size) = size else {
         return corner;
     };
-    let covers = corner.x < toggle.x + toggle.width
-        && toggle.x < corner.x + size.x
-        && corner.y < toggle.y + toggle.height
-        && toggle.y < corner.y + size.y;
-    if !covers {
-        return corner;
-    }
-    let margin = kit_base::tokens::space::S;
-    let below = toggle.y + toggle.height + margin;
     let overlaps = |c: &Rect, top: f32| {
         c.x < corner.x + size.x
             && c.x + c.width > corner.x
             && c.y < top + size.y
             && c.y + c.height > top
     };
+    let toggle_hit = toggle.filter(|toggle| overlaps(toggle, corner.y));
+    let control_bottom = controls
+        .iter()
+        .filter(|c| overlaps(c, corner.y) && c.y < corner.y)
+        .map(|c| c.y + c.height)
+        .reduce(f32::max);
+    let Some(first_bottom) = toggle_hit
+        .map(|t| t.y + t.height)
+        .into_iter()
+        .chain(control_bottom)
+        .reduce(f32::max)
+    else {
+        return corner;
+    };
+    let margin = kit_base::tokens::space::S;
+    let below = first_bottom + margin;
     let mut y = below;
     while y + size.y <= area.y + area.height {
         let Some(bottom) = controls
@@ -293,9 +300,11 @@ fn clear_of_toggle(
     if below + size.y <= area.y + area.height {
         return glam::Vec2::new(corner.x, below);
     }
-    let right = toggle.x + toggle.width + margin;
-    if right + size.x <= area.x + area.width {
-        return glam::Vec2::new(right, corner.y);
+    if let Some(toggle) = toggle_hit {
+        let right = toggle.x + toggle.width + margin;
+        if right + size.x <= area.x + area.width {
+            return glam::Vec2::new(right, corner.y);
+        }
     }
     corner
 }
@@ -555,8 +564,13 @@ fn gather_controls(boxes: &mut Vec<Rect>, frame: &Frame, layer: &Layer) -> u64 {
                     && element.interactive
             })
             .map_or(rest, |element| {
-                kit_scene::hit::visible_bounds(element)
-                    .unwrap_or_else(|| kit_scene::hit::bounds(element))
+                let drawn = kit_scene::hit::visible_bounds(element)
+                    .unwrap_or_else(|| kit_scene::hit::bounds(element));
+                if (drawn.x - rest.x).abs() > 0.5 || (drawn.y - rest.y).abs() > 0.5 {
+                    rest
+                } else {
+                    drawn
+                }
             });
         boxes.push(rect);
     });
@@ -664,5 +678,35 @@ mod tests {
             &[],
         );
         assert_eq!(corner, glam::Vec2::new(66.0, 27.0));
+    }
+
+    #[test]
+    fn clear_of_toggle_moves_below_overlapping_top_controls() {
+        let area = Rect {
+            x: 24.0,
+            y: 24.0,
+            width: 1392.0,
+            height: 852.0,
+        };
+        let revealed = Rect {
+            x: 53.0,
+            y: 107.0,
+            width: 136.0,
+            height: 28.0,
+        };
+        let dismiss = Rect {
+            x: 195.0,
+            y: 109.0,
+            width: 24.0,
+            height: 24.0,
+        };
+        let corner = clear_of_toggle(
+            glam::Vec2::new(24.0, 118.0),
+            Some(glam::Vec2::new(330.0, 455.0)),
+            area,
+            None,
+            &[revealed, dismiss],
+        );
+        assert_eq!(corner, glam::Vec2::new(24.0, 139.0));
     }
 }
