@@ -3,7 +3,7 @@
 //!
 //! Implements: CR 115.9b, CR 115.9c, CR 700.9
 
-use vellum_card::{Objects, Recipients, Stat, Subtype, Words};
+use vellum_card::{Objects, Recipients, Stat, StatValue, Subtype, Words};
 
 use super::{Evaluate, Filter, is_for};
 use crate::ids::{Seat, SlotId as _};
@@ -74,8 +74,10 @@ pub(super) fn combined<L: Layout>(
         // Out of line: most filters compare no stat.
         Filter::Stat { stat, cmp, value } => {
             let limit = match value {
-                vellum_card::StatValue::X => i64::try_from(wide).unwrap_or(i64::MAX),
-                _ => super::stat_value(value, x),
+                StatValue::X => i64::try_from(wide).unwrap_or(i64::MAX),
+                StatValue::Number(_) | StatValue::SourcePower | StatValue::Amount(_) => {
+                    super::stat_value(value, x)
+                }
             };
             cmp.holds_wide(s.filter_stat(t, slot, stat), limit)
         }

@@ -113,7 +113,7 @@ fn targeted_x_options<L: Layout>(
     let legal = |x| targets.allows(x, &probe, |raise| pay_at(x, raise));
     let starts = targets.boundaries(least);
     let mut values = Vec::new();
-    let mut last = None;
+    let mut highest = None;
     for (i, &start) in starts.iter().enumerate() {
         if !legal(start)? {
             continue;
@@ -124,7 +124,7 @@ fn targeted_x_options<L: Layout>(
         } else {
             find_max_x(start, |x| Ok(x <= end && legal(x)?))?
         };
-        last = Some(max);
+        highest = Some(max);
         let room = OPTIONS + 1 - values.len();
         values.extend((start..=max).take(room));
     }
@@ -134,7 +134,7 @@ fn targeted_x_options<L: Layout>(
         }
         let first = values[0];
         values.clear();
-        for x in canonical_x_values(first, last.expect("at least one legal X")) {
+        for x in canonical_x_values(first, highest.expect("at least one legal X")) {
             if legal(x)? {
                 values.push(x);
             }
