@@ -6,15 +6,63 @@ use std::collections::BTreeSet;
 
 use ignite_core::ids::Commit;
 use ignite_core::protocol::tickets::Status;
-use ignite_core::time::Timestamp;
+use ignite_core::time::{Timestamp, next_pacific_boundary};
 use ignite_core::tipround::AcceptedLanding;
-use ignite_core::tipround::shared::train::{BranchDecision, BranchDisposition};
+use ignite_core::tipround::shared::train::{BranchDecision, BranchDisposition, Phase, TrainId};
 use rusqlite::{Connection, Transaction, params};
 use serde::{Deserialize, Serialize};
 
 use super::{Shipment, groups, json, parse, sql_id};
 use crate::Result;
 use crate::hub::{meta, tickets};
+
+pub(crate) const CURSOR: &str = "train_schedule";
+
+#[derive(Default, Serialize, Deserialize)]
+pub(crate) struct Cursor {
+    pub(crate) boundary: Option<Timestamp>,
+    pub(crate) reconciled: Option<(Timestamp, Commit, Commit)>,
+}
+
+/// The first scheduled cut that could take the oldest waiting receipt.
+/// Train IDs advance only when a cut reserves its membership, so a missed
+/// cut and its eventual train can share the same recovery ticket.
+pub struct WaitingCut {
+    pub train: TrainId,
+    pub receipt: Commit,
+    pub boundary: Timestamp,
+    pub available_at: Timestamp,
+}
+
+pub fn waiting_cut(conn: &Connection, interval_hours: u32) -> Result<Option<WaitingCut>> {
+    let last = super::latest(conn)?;
+    if last
+        .as_ref()
+        .is_some_and(|l| l.record.phase != Phase::Complete)
+    {
+        return Ok(None);
+    }
+    let Some(receipt) = oldest(conn, false)? else {
+        return Ok(None);
+    };
+    let cursor = meta::get::<Cursor>(conn, CURSOR)?.unwrap_or_default();
+    // A receipt at the boundary qualifies unless a poll already handled
+    // that slot. With no activation poll, wait for a scheduled slot too.
+    let before = Timestamp::from_millis(receipt.accepted_at.millis() - 1);
+    let boundary = next_pacific_boundary(
+        cursor.boundary.map_or(before, |b| b.max(before)),
+        interval_hours,
+    );
+    let available_at = cursor
+        .reconciled
+        .map_or(boundary, |(at, _, _)| at.max(boundary));
+    Ok(Some(WaitingCut {
+        train: TrainId(last.map_or(1, |l| l.record.pin.train.0 + 1)),
+        receipt: receipt.commit,
+        boundary,
+        available_at,
+    }))
+}
 
 const COHORT: &str = "train_frozen_receipts";
 

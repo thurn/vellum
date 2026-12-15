@@ -12,6 +12,7 @@ use ignite_store::hub::{candidate_round, train};
 use rusqlite::{Transaction, TransactionBehavior};
 
 use super::*;
+use crate::upkeep::{Upkeep, clearing, justiciar};
 
 const TWELVE_HOURS: f64 = 12.0 * 3600.0;
 
@@ -63,6 +64,15 @@ fn enable(conn: &Connection, now: Timestamp) {
 }
 
 fn poll(conn: &mut Connection, master: &str, history: &[&str], now: Timestamp) -> Record {
+    snapshot(conn, master, history, now).unwrap()
+}
+
+fn snapshot(
+    conn: &mut Connection,
+    master: &str,
+    history: &[&str],
+    now: Timestamp,
+) -> Option<Record> {
     let command = Command::Train(Box::new(Request {
         version: VERSION,
         action: Action::Poll {
@@ -79,7 +89,6 @@ fn poll(conn: &mut Connection, master: &str, history: &[&str], now: Timestamp) -
         .unwrap()
         .status
         .active
-        .unwrap()
 }
 
 fn claim(
@@ -235,6 +244,21 @@ fn train_freeze_uses_durable_receipts_and_drains_the_frozen_cohort() {
     drop(conn);
     let mut conn = hub::open(&path).unwrap();
     assert!(!pass(&mut conn, &clock).frozen);
+    // An open repair already owns this overdue train.
+    let upkeep = Upkeep::new(None).unwrap();
+    assert!(
+        upkeep
+            .incident_pass(&mut conn, clock.now())
+            .unwrap()
+            .iter()
+            .all(|change| change.ticket == owner.as_str())
+    );
+    assert!(
+        justiciar::master_lag(&mut conn, clock.now())
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(ticket(&conn, owner.as_str()).status, Status::Open);
     clock.advance(1.0);
     assert!(pass(&mut conn, &clock).frozen);
     let emergency = in_force(&conn, &clock).unwrap();
@@ -352,4 +376,119 @@ fn train_catch_up_preserves_a_separate_manual_stop() {
         ticket(&conn, &freeze.filed[0].ticket).status,
         Status::Closed
     );
+}
+
+fn promote_first(conn: &mut Connection, pin: &Pin, now: Timestamp) {
+    let tx = write_transaction(conn);
+    observe(&tx, pin, TrainOp::Cut, None, "bbbb", now);
+    phase(&tx, pin, Phase::Promoting, now);
+    observe(&tx, pin, TrainOp::Promote, Some("aaaa"), "bbbb", now);
+    tx.commit().unwrap();
+}
+
+#[test]
+fn a_boundary_while_busy_becomes_available_only_after_reconciliation() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    enable(&conn, clock.now());
+    accept(&conn, "bbbb", clock.now());
+    let pin = poll(&mut conn, "aaaa", &["bbbb"], clock.now()).pin;
+    clock.advance(3600.0);
+    accept(&conn, "cccc", clock.now());
+    // The 6 AM Pacific slot passed while the first train was busy.
+    clock.advance(2.0 * 3600.0);
+    assert_eq!(
+        poll(&mut conn, "aaaa", &["bbbb", "cccc"], clock.now()).pin,
+        pin
+    );
+    assert!(!justiciar::master_lagging(&conn, clock.now()).unwrap());
+    promote_first(&mut conn, &pin, clock.now());
+    reconcile(&mut conn, &pin, "cccc", "cccc", clock.now());
+    assert!(!justiciar::master_lagging(&conn, clock.now()).unwrap());
+    clock.advance(ignite_store::hub::incidents::STALE);
+    let filed = justiciar::master_lag(&mut conn, clock.now()).unwrap();
+    assert_eq!(filed.len(), 1);
+    let late = ticket(&conn, &filed[0].ticket);
+    assert!(late.title.contains("train 2"));
+    assert!(late.body.contains("cccc"));
+    assert!(late.body.contains("6:00 AM Pacific"));
+}
+
+#[test]
+fn missed_cut_keeps_one_owner_through_restart_late_cut_and_reconciliation() {
+    let clock = start();
+    let path = ignite_core::test_files::temp_dir().join("missed-cut.db");
+    let mut conn = hub::open(&path).unwrap();
+    let upkeep = Upkeep::new(None).unwrap();
+    // Before activation the hub cannot tell whether this old receipt is on staging.
+    accept(&conn, "aaaa", clock.now());
+    enable(&conn, clock.now());
+    clock.advance(2.0 * 3600.0);
+    // The empty poll handled 6 AM Pacific. A receipt accepted in the very
+    // same clock tick must wait until noon.
+    assert!(snapshot(&mut conn, "aaaa", &[], clock.now()).is_none());
+    accept(&conn, "bbbb", clock.now());
+    clock.advance(6.0 * 3600.0 + ignite_store::hub::incidents::STALE - 1.0);
+    assert!(!justiciar::master_lagging(&conn, clock.now()).unwrap());
+    assert!(
+        justiciar::master_lag(&mut conn, clock.now())
+            .unwrap()
+            .is_empty()
+    );
+    drop(conn);
+
+    clock.advance(1.0);
+    let mut conn = hub::open(&path).unwrap();
+    assert!(justiciar::master_lagging(&conn, clock.now()).unwrap());
+    let filed = justiciar::master_lag(&mut conn, clock.now()).unwrap();
+    assert_eq!(filed.len(), 1);
+    let owner = &filed[0].ticket;
+    let alert = ticket(&conn, owner);
+    assert!(alert.body.contains("bbbb"));
+    assert!(alert.body.contains("12:00 PM Pacific"));
+    assert!(justiciar::holds_open(&conn, owner).unwrap());
+    assert!(!justiciar::parked_master_lag(&conn, &alert, clock.now()).unwrap());
+    drop(conn);
+
+    let mut conn = hub::open(&path).unwrap();
+    let repeated = justiciar::master_lag(&mut conn, clock.now()).unwrap();
+    assert_eq!(repeated[0].ticket, *owner);
+    assert_eq!(repeated[0].change, Change::Unchanged);
+    let pin = poll(&mut conn, "aaaa", &["bbbb"], clock.now()).pin;
+    assert!(justiciar::parked_master_lag(&conn, &alert, clock.now()).unwrap());
+    assert!(!pass(&mut conn, &clock).frozen);
+    clock.advance(6.0 * 3600.0);
+    let escalated = upkeep.incident_pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(escalated.len(), 1);
+    assert_eq!(escalated[0].ticket, *owner);
+    assert_eq!(escalated[0].change, Change::Commented);
+    assert!(!justiciar::parked_master_lag(&conn, &alert, clock.now()).unwrap());
+    assert!(
+        justiciar::master_lag(&mut conn, clock.now())
+            .unwrap()
+            .is_empty()
+    );
+
+    let freeze = pass(&mut conn, &clock);
+    assert!(freeze.frozen);
+    assert!(justiciar::parked_master_lag(&conn, &alert, clock.now()).unwrap());
+    accept(&conn, "cccc", clock.now());
+    promote_first(&mut conn, &pin, clock.now());
+    assert!(justiciar::holds_open(&conn, owner).unwrap());
+    clearing::close_cleared(&mut conn, clock.now()).unwrap();
+    assert_eq!(ticket(&conn, owner).status, Status::Open);
+    assert!(!pass(&mut conn, &clock).lifted);
+
+    reconcile(&mut conn, &pin, "cccc", "cccc", clock.now());
+    assert!(!justiciar::holds_open(&conn, owner).unwrap());
+    clearing::close_cleared(&mut conn, clock.now()).unwrap();
+    assert_eq!(ticket(&conn, owner).status, Status::Closed);
+    assert!(pass(&mut conn, &clock).lifted);
+    assert!(!justiciar::master_lagging(&conn, clock.now()).unwrap());
+    assert_eq!(
+        train::safety::oldest(&conn, false).unwrap().unwrap().commit,
+        sha("cccc")
+    );
+    drop(conn);
+    std::fs::remove_file(path).unwrap();
 }

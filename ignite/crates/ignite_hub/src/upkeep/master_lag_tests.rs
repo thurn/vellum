@@ -410,26 +410,18 @@ fn candidate_mode_suppresses_master_lag_and_regression_stalls_past_four_hours() 
     );
 }
 
-#[test]
-fn train_collection_has_no_legacy_alert_and_escalates_at_six_hours_of_active_age() {
-    use ignite_core::config::{Candidate, Rules};
+fn train_hub(clock: &FakeClock) -> rusqlite::Connection {
+    use ignite_core::config::Candidate;
     use ignite_core::tipround::shared::{
         Policy,
-        train::{LandingGroup, Settings, VERSION},
+        train::{Settings, VERSION},
     };
-    use ignite_store::hub::{candidate_round, emergency, train};
 
-    let clock = start();
-    let mut conn = hub::open_in_memory().unwrap();
+    let conn = hub::open_in_memory().unwrap();
     conn.execute(
-        "INSERT INTO machines(id,name,os,cores,memory_mb,version,last_seen) VALUES
-        ('m-1','verifier','linux',8,8192,'test',?1)",
-        [clock.now().to_string()],
-    )
-    .unwrap();
-    conn.execute(
-        "UPDATE machines SET train_version=?1",
-        [ignite_core::tipround::shared::train::VERSION],
+        "INSERT INTO machines(id,name,os,cores,memory_mb,version,last_seen,train_version) VALUES
+        ('m-1','verifier','linux',8,8192,'test',?1,?2)",
+        params![clock.now().to_string(), VERSION],
     )
     .unwrap();
     let policy = Policy {
@@ -446,7 +438,20 @@ fn train_collection_has_no_legacy_alert_and_escalates_at_six_hours_of_active_age
         train_version: Some(VERSION),
         ..Policy::default()
     };
-    candidate_round::publish(&conn, &policy).unwrap();
+    hub::candidate_round::publish(&conn, &policy).unwrap();
+    conn
+}
+
+#[test]
+fn train_collection_has_no_legacy_alert_and_escalates_at_six_hours_of_active_age() {
+    use ignite_core::config::Rules;
+    use ignite_core::tipround::shared::train::LandingGroup;
+    use ignite_store::hub::{candidate_round, emergency, train};
+
+    let clock = start();
+    let mut conn = train_hub(&clock);
+    // A receipt just after 6 AM Pacific can wait almost six hours for noon.
+    clock.advance(2.0 * 3600.0 + 1.0);
     let ticket = landing(&mut conn, &clock);
     let receipt: Commit = "bbbb".parse().unwrap();
     let accepted_at = clock.now();
@@ -469,6 +474,7 @@ fn train_collection_has_no_legacy_alert_and_escalates_at_six_hours_of_active_age
             .is_empty()
     );
 
+    assert!(!justiciar::master_lagging(&conn, clock.now()).unwrap());
     let tx = conn
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .unwrap();
@@ -496,6 +502,12 @@ fn train_collection_has_no_legacy_alert_and_escalates_at_six_hours_of_active_age
             .is_empty()
     );
     clock.advance(1.0);
+    assert!(justiciar::master_lagging(&conn, clock.now()).unwrap());
+    assert!(
+        justiciar::master_lag(&mut conn, clock.now())
+            .unwrap()
+            .is_empty()
+    );
     let filed = upkeep.incident_pass(&mut conn, clock.now()).unwrap();
     assert_eq!(filed.len(), 1);
     let escalation = tickets::load(&conn, &filed[0].ticket).unwrap().unwrap();
@@ -503,6 +515,9 @@ fn train_collection_has_no_legacy_alert_and_escalates_at_six_hours_of_active_age
         escalation.title,
         "Release train 1 has been active for six hours"
     );
+    assert!(justiciar::holds_open(&conn, &filed[0].ticket).unwrap());
+    assert!(!justiciar::parked_master_lag(&conn, &escalation, clock.now()).unwrap());
+    assert_eq!(master_lag_ticket_id(&conn), None);
     assert_eq!(escalation.priority, 0);
     assert_eq!(
         upkeep.incident_pass(&mut conn, clock.now()).unwrap()[0].change,

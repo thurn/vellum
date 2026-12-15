@@ -76,6 +76,9 @@ pub(super) fn diagnosed_landing(ticket: &Ticket) -> Option<&str> {
 /// Reads live evidence on each offer so changes take effect before the next upkeep pass. Once
 /// the landing is verified, leave the alert to upkeep even if its redispatch wait expired.
 pub(crate) fn parked(conn: &Connection, ticket: &Ticket, now: Timestamp) -> Result<bool> {
+    if let Some(id) = super::trains::ticket_train(ticket) {
+        return super::trains::parked(conn, id, now);
+    }
     let Some(raw) = ticket.metadata.get(DIAGNOSIS_KEY) else {
         return Ok(false);
     };

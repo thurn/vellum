@@ -1,8 +1,7 @@
-//! Master-lag justiciar alerts: when `master` has not moved for [`MASTER_LAG_SECONDS`] although
-//! commits landed on `staging`.
+//! Release trains use the scheduled cut and the active train deadline (see [`trains`]).
+//! Continuous verification uses the oldest unverified landing.
 //!
-//! Tip verification is the only thing that moves `master`, so when it is stuck, nothing reaches
-//! `master` and no fix to Ignite itself is released from it. While lag is below
+//! In continuous verification, while lag is below
 //! [`REGRESSION_EXPLAINS_SECONDS`] (four hours), open regression tickets explain the stall:
 //! upkeep tells the ones making progress how long `master` has waited and escalates the ones that
 //! stalled. Once lag reaches four hours, upkeep files or reopens the master-lag justiciar ticket
@@ -34,6 +33,8 @@ use super::regression_stalls::Stall;
 use super::signature::Signature;
 use super::{parse_time, regression_stalls};
 
+#[path = "train_lag.rs"]
+pub(super) mod trains;
 #[path = "master_lag_wait.rs"]
 mod wait;
 pub(crate) use wait::{DIAGNOSIS_KEY, diagnose_release, parked};
@@ -138,10 +139,10 @@ pub(super) fn oldest_unverified_landing(
     Ok(oldest)
 }
 
-/// Whether a landing has waited [`MASTER_LAG_SECONDS`] or more for `master` at `now`.
+/// Whether verification or a scheduled release is overdue.
 pub(super) fn master_lagging(conn: &Connection, now: Timestamp) -> Result<bool> {
     if candidate_round::train_enabled(conn)? {
-        return Ok(false);
+        return trains::lagging(conn, now);
     }
     Ok(oldest_unverified_landing(conn, now)?
         .is_some_and(|(landed_at, _)| now.seconds_since(landed_at) >= MASTER_LAG_SECONDS))
@@ -461,7 +462,10 @@ fn failed_tip_chain_note(conn: &Connection, landed_at: Timestamp) -> Result<Stri
 /// it files or reopens the master-lag ticket even when regression tickets are open or a fix is
 /// awaiting verification.
 pub fn master_lag(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
-    if candidate_round::train_enabled(conn)? || ignite_store::hub::incidents::active(conn)? {
+    if candidate_round::train_enabled(conn)? {
+        return trains::missed_cut(conn, now);
+    }
+    if ignite_store::hub::incidents::active(conn)? {
         return Ok(Vec::new());
     }
     let Some((landed_at, ticket)) = oldest_unverified_landing(conn, now)? else {
@@ -637,7 +641,13 @@ pub fn held_open_landing(conn: &Connection, ticket: &str) -> Result<Option<Strin
     let Some(loaded) = tickets::load(conn, ticket)? else {
         return Ok(None);
     };
-    if loaded.status == Status::Closed || !is_master_lag_ticket(&loaded) {
+    if loaded.status == Status::Closed {
+        return Ok(None);
+    }
+    if let Some(id) = trains::ticket_train(&loaded) {
+        return trains::pending(conn, id);
+    }
+    if !is_master_lag_ticket(&loaded) {
         return Ok(None);
     }
     let Some(landing) = named_landing(&loaded) else {

@@ -6971,14 +6971,17 @@ through the release ref.
   held 30 minutes after the request, the hub releases it itself. A session that
   is still running commands is never stopped; after a day its ticket appears as
   one card in the dashboard's attention section until the claim ends.
-- Upkeep checks `master` only after the oldest landing on `staging` that
-  `master` does not yet hold has waited two hours. A tip round under load takes
-  a few minutes, and a failing check already has a regression ticket, so a
-  shorter wait filed tickets that workers closed as "no emergency". When no
-  regression ticket is open, upkeep files a master-lag ticket, unless a worker
-  closed one for that landing less than two hours ago: the worker either found
-  nothing for Ignite to fix or landed a fix that has not yet moved `master`. A
-  stall that outlasts that gets a new ticket.
+- With release trains enabled, upkeep checks for a missed cut or an overdue
+  train as described in [Release train recovery](#release-train-recovery). With
+  trains off, candidate verification with revert-first uses candidate incidents.
+- In continuous verification, upkeep checks `master` after the oldest landing on
+  `staging` that `master` does not yet hold has waited two hours. A tip round
+  under load takes a few minutes, and a failing check already has a regression
+  ticket, so a shorter wait filed tickets that workers closed as "no emergency".
+  When no regression ticket is open, upkeep files a master-lag ticket, unless a
+  worker closed one for that landing less than two hours ago: the worker either
+  found nothing for Ignite to fix or landed a fix that has not yet moved
+  `master`. A stall that outlasts that gets a new ticket.
 - When regression tickets are open, upkeep judges each one instead of filing a
   master-lag ticket. A regression ticket whose work is progressing gets a
   comment, once per stuck landing, as `ignite tell` would write it, so the
@@ -7182,6 +7185,29 @@ that on the incident ticket: `ignite rush end` ends only the caller's own rush.
 - The daemon keeps the rushes in its local database, so a restart keeps them.
   `ignite status` lists them in a `rush` section, and its `cores` section counts
   the rushed commands running and waiting.
+
+### Release train recovery
+
+A landing can wait nearly six hours for its scheduled cut. The two-hour
+continuous verification alert does not run during collection. Upkeep checks the
+oldest eligible unshipped receipt against the Pacific cut schedule and the last
+boundary the hub handled. If the previous train was still busy at that boundary,
+the next cut can start only after reconciliation. If no train starts within 30
+minutes of the cut becoming available, upkeep files a P0 justiciar ticket. The
+receipt and schedule survive a hub restart.
+
+When the train starts late, upkeep stops offering that ticket to workers. If the
+train is still active six hours after it starts, upkeep escalates on the same
+ticket. If a repair ticket or an automatic freeze already owns recovery, upkeep
+does not dispatch another worker for the stall. Promotion alone leaves the
+ticket open. Once the train reconciles, upkeep closes its unclaimed alert even
+if newer receipts are waiting.
+
+The automatic landings freeze stays enabled independently. In train mode the
+configured twelve hours start when the hub accepts the oldest eligible unshipped
+receipt. The freeze waits for every receipt in its original group to ship or
+have a verified exclusion with a repair owner, and for the train to reconcile. A
+later landing does not extend that group. Catching up never lifts a manual stop.
 
 ### The landings freeze
 

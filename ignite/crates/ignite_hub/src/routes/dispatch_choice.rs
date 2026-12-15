@@ -211,9 +211,10 @@ fn free(
                 AND NOT EXISTS (SELECT 1 FROM dispatch_slices s WHERE s.member=t.id AND s.leader!=s.member)
                 AND NOT EXISTS (SELECT 1 FROM reservations r WHERE r.ticket = t.id),
                 (coalesce(json_type(t.metadata, '$.' || ?2) = 'object', 0)
-                 OR json_type(t.metadata, '$.candidate_incident') IS NOT NULL)
+                 OR json_type(t.metadata, '$.candidate_incident') IS NOT NULL
+                 OR coalesce(json_extract(t.metadata, '$.ignite_fault.category') = ?3, 0))
              FROM tickets t WHERE t.id = ?1",
-            [id, justiciar::DIAGNOSIS_KEY],
+            [id, justiciar::DIAGNOSIS_KEY, justiciar::TRAIN_STALL],
             |row| Ok((row.get(0)?, row.get(1)?)),
         )
         .optional()?;

@@ -2,6 +2,7 @@
 //! hub receipts select work. A push awaiting its landing report cannot enter
 //! the cut as an unreported ancestor of a later receipt.
 
+use crate::hub::train::safety::Cursor;
 use ignite_core::config::Train;
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::emergency::EmergencyScope;
@@ -9,20 +10,13 @@ use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{LandingGroup, Phase, Record, Settings};
 use ignite_core::tipround::{AcceptedLanding, TrainDecision, TrainWindow, should_cut_train};
 use rusqlite::Transaction;
-use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
 use super::super::{State, parse, receipts};
 use super::{Operation, meta, reject, train};
 use crate::Result;
 
-pub(super) const CURSOR: &str = "train_schedule";
-
-#[derive(Default, Serialize, Deserialize)]
-struct Cursor {
-    boundary: Option<Timestamp>,
-    reconciled: Option<(Timestamp, Commit, Commit)>,
-}
+pub(super) use crate::hub::train::safety::CURSOR;
 
 pub(crate) fn joined(tx: &Transaction<'_>) -> Result<Option<Commit>> {
     Ok(meta::get::<Cursor>(tx, CURSOR)?

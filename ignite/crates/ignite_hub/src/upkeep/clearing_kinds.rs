@@ -35,7 +35,7 @@ use super::filing::{
 };
 use super::platform_wait::{PlatformWait, WAIT_SCOPE_KEY};
 use super::stuck::{self, StuckNow, TIP_WAIT_SECONDS};
-use super::{justiciar, parse_time, regression_stalls, resource_stalls};
+use super::{justiciar, master_lag::trains, parse_time, regression_stalls, resource_stalls};
 use crate::routes::tip_rounds as rounds_route;
 
 /// How many tip rounds in a row, all after the last sighting, must be quick before a slow-round
@@ -126,7 +126,10 @@ impl World {
             )
             .optional()?
             .is_some();
-        let master_lagging = justiciar::master_lagging(conn, now)?;
+        // Train alerts clear by their own train ID. They never keep a
+        // legacy tip alert or regression stall alive after cutover.
+        let master_lagging = !ignite_store::hub::candidate_round::train_enabled(conn)?
+            && justiciar::master_lagging(conn, now)?;
         let stalled_regressions = if master_lagging {
             regression_stalls::open(conn, now)?
                 .into_iter()
@@ -209,6 +212,7 @@ pub fn verdict(
             subject,
             sighted,
         )),
+        trains::CATEGORY => trains::verdict(conn, ticket),
         category if category == justiciar::LABEL && subject == justiciar::MASTER_LAG_SUBJECT => {
             present_unless(world.master_lagging, &|| {
                 Ok("`master` moved: no landing has waited two hours for it since.".to_owned())
@@ -304,7 +308,12 @@ pub fn settle_until(
 pub fn settles(fault: &Fault, metadata: &BTreeMap<String, Value>) -> bool {
     let subject = fault.subject.as_str();
     match fault.category.as_str() {
-        "stuck-epic" | "stuck-cycle" | "held" | "unreachable" | BUILD_FAILED_CATEGORY => true,
+        "stuck-epic"
+        | "stuck-cycle"
+        | "held"
+        | "unreachable"
+        | BUILD_FAILED_CATEGORY
+        | trains::CATEGORY => true,
         category
             if category == super::silent::CATEGORY
                 || category == rounds_route::CATEGORY
