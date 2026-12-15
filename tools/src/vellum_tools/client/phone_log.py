@@ -1,7 +1,12 @@
-"""Read The client's phone frame log and check the phone smokes' inputs."""
+"""Read the phone frame log and check the phone smokes' inputs."""
 
 import json
+import time
+from collections.abc import Callable
 from typing import Any
+
+# How long a phone replay may take before it counts as hung.
+REPLAY_LIMIT_S = 600
 
 # How long the iOS touch smoke's app must have drawn nothing when its UI test suspends it,
 # which leaves it idle at the end.
@@ -17,6 +22,46 @@ def lines(text: str) -> list[dict[str, Any]]:
         except json.JSONDecodeError:
             continue
     return parsed
+
+
+def wait_for_log(
+    read: Callable[[], str | None],
+    alive: Callable[[], bool],
+    errors: Callable[[], str],
+    label: str,
+    limit_s: int = REPLAY_LIMIT_S,
+    pause: Callable[[float], None] = time.sleep,
+    event: str = "summary",
+    ready: Callable[[list[dict[str, Any]]], bool] | None = None,
+) -> str | None:
+    """Polls until the log contains `event` or meets `ready`. By default a replay's
+    summary marks its end. Returns None if the app stops or the wait times out."""
+    deadline = time.monotonic() + limit_s
+    named = False
+    while time.monotonic() < deadline:
+        text = read()
+        parsed = lines(text) if text else []
+        if parsed and not named and "run" in parsed[0]:
+            named = True
+            print(f"{label}: adapter {parsed[0]['run']['adapter']}")
+        reached = ready(parsed) if ready else any(event in line for line in parsed)
+        if reached:
+            return text
+        # The app writes its error log only for what stops it drawing: a missing recording,
+        # no surface, a panic.
+        written = errors()
+        if written:
+            print(f"{label}: FAILED: the app reported an error")
+            print(written)
+            return None
+        if not alive():
+            print(f"{label}: FAILED: the app exited before the recording ended")
+            print(errors() or f"{label}: the app wrote no error")
+            return None
+        pause(1)
+    print(f"{label}: FAILED: no {event} in the log after {limit_s} s")
+    print(errors() or f"{label}: the app wrote no error")
+    return None
 
 
 def logged_inputs(log: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:

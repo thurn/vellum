@@ -35,12 +35,14 @@ from . import app, paths, phone_build, phone_ota
 from .command import Command
 from .phone_build import android_apk as android_apk, ios_app as ios_app
 from .phone_log import (
+    REPLAY_LIMIT_S,
     android_touch_faults,
     lifecycle_faults,
     lines,
     logged_inputs,
     rotated_and_returned,
     surface_sizes,
+    wait_for_log as wait_for_log,
 )
 
 # Different from the Tauri app's com.playvellum, so both can be installed.
@@ -49,9 +51,7 @@ ACTIVITY = f"{BUNDLE}/.MainActivity"
 FIXTURE = "verbs-zones"
 # What `ios-device` replays, in order: the recording and the largest gated board.
 DEVICE_FIXTURES = ("verbs-zones", "stress-255")
-# How long a replay may take before it counts as hung, and how long a device step may wait on
-# a prompt nobody answers (signing, trust, unlock) before it counts as not reachable.
-REPLAY_LIMIT_S = 600
+# How long a device step may wait on a prompt for signing, trust or unlock.
 DEVICE_LIMIT_S = 600
 # The library's error log in the app's data folder (`ERRORS` in vellum_client's src/ffi), and the
 # log of the warnings wgpu reports through the `log` crate.
@@ -92,46 +92,6 @@ def write_fixtures(names: tuple[str, ...], folder: Path) -> list[Path]:
             raise SystemExit(f"the recording {name} could not be written")
         written.append(path)
     return written
-
-
-def wait_for_log(
-    read: Callable[[], str | None],
-    alive: Callable[[], bool],
-    errors: Callable[[], str],
-    label: str,
-    limit_s: int = REPLAY_LIMIT_S,
-    pause: Callable[[float], None] = time.sleep,
-    event: str = "summary",
-    ready: Callable[[list[dict[str, Any]]], bool] | None = None,
-) -> str | None:
-    """Polls until the log contains `event` or meets `ready`. By default a replay's
-    summary marks its end. Returns None if the app stops or the wait times out."""
-    deadline = time.monotonic() + limit_s
-    named = False
-    while time.monotonic() < deadline:
-        text = read()
-        parsed = lines(text) if text else []
-        if parsed and not named and "run" in parsed[0]:
-            named = True
-            print(f"{label}: adapter {parsed[0]['run']['adapter']}")
-        reached = ready(parsed) if ready else any(event in line for line in parsed)
-        if reached:
-            return text
-        # The app writes its error log only for what stops it drawing: a missing recording,
-        # no surface, a panic.
-        written = errors()
-        if written:
-            print(f"{label}: FAILED: the app reported an error")
-            print(written)
-            return None
-        if not alive():
-            print(f"{label}: FAILED: the app exited before the recording ended")
-            print(errors() or f"{label}: the app wrote no error")
-            return None
-        pause(1)
-    print(f"{label}: FAILED: no {event} in the log after {limit_s} s")
-    print(errors() or f"{label}: the app wrote no error")
-    return None
 
 
 def finish(label: str, log: str | None, png: Path) -> int:
