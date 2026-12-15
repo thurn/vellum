@@ -57,6 +57,10 @@ def test_a_creature_with_only_a_cast_condition_is_complete() -> None:
             "Defiant Stand",
             f"Condition::All(&[{ATTACKERS}, Condition::BeenAttackedThisStep(Players::You)])",
         ),
+        (
+            "Would You Have Done the Same?",
+            "Condition::Compare(Amount::Count(&permanents(Filter::All(&[Filter::Types(Types::CREATURE), yours()]))), Comparison::AtLeast, Amount::Fixed(1))",
+        ),
         ("Teleport", ATTACKERS),
         ("Panic", f"Condition::All(&[{COMBAT}, {BEFORE}])"),
         ("Rapid Fire", BEFORE),
@@ -84,7 +88,6 @@ def test_every_restriction_is_required(name: str, expected: str) -> None:
         "Aleatory",
         "Berserker's Frenzy",
         "Camouflage",
-        "Would You Have Done the Same?",
     ],
 )
 def test_unsupported_or_incomplete_restrictions_are_rejected(name: str) -> None:
