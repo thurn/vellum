@@ -414,9 +414,9 @@ pub struct Overlaps {
     side: f32,
     columns: usize,
     rows: usize,
-    /// The elements that touch each square, row by row, each in index order. Arrows never catch
-    /// a press, so they are left out.
+    /// Each square lists the elements it touches in front-to-back paint order.
     squares: Vec<Vec<u32>>,
+    /// Bounds in element order, with empty boxes for arrows and marks that never catch a press.
     boxes: Vec<Rect>,
 }
 
@@ -461,10 +461,12 @@ impl Overlaps {
             square.clear();
         }
         // Insert in front-to-back paint order so `at_point` yields candidates ready for
-        // `Frame::pick_from` without sorting. `near_into` sorts and deduplicates `near`.
+        // `Frame::pick_from` without sorting.
         for index in frame.paint_order().rev() {
             let element = &frame.resolved[index as usize];
             if never_catches(element.role) {
+                // A decoration must also be absent from a direct scan of the boxes.
+                self.boxes[index as usize] = Rect::default();
                 continue;
             }
             let (left, top, right, bottom) = self.span(self.boxes[index as usize]);
@@ -516,7 +518,18 @@ impl Overlaps {
         let (left, top, right, bottom) = self.span(area);
         for row in top..=bottom {
             for column in left..=right {
-                near.extend(&self.squares[row * self.columns + column]);
+                let square = &self.squares[row * self.columns + column];
+                // A pile can put each card in dozens of squares. Once the search would
+                // collect as many entries as the frame has boxes, scan the boxes once
+                // in index order to avoid sorting all those repeated indices.
+                if near.len() + square.len() >= self.boxes.len() {
+                    near.clear();
+                    near.extend(self.boxes.iter().enumerate().filter_map(|(index, &rect)| {
+                        intersection(area, rect).map(|_| index as u32)
+                    }));
+                    return;
+                }
+                near.extend(square);
             }
         }
         near.sort_unstable();

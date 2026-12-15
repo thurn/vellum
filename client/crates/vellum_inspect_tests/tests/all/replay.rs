@@ -55,3 +55,31 @@ fn every_script_replays_to_its_view() {
         failures.join("\n\n")
     );
 }
+
+/// The stress board starts many flights together. The runner normally filters out
+/// their visibility faults, so compare the audits before that filter runs.
+#[test]
+fn overlapping_flights_keep_their_samples_and_fault_order() {
+    use app_client::driver::{Mode, OVER_TIME, Page};
+    use kit_base::data::profiles::SizeClass;
+    use kit_probe::agent::Rule;
+    use vellum_inspect::pages::Recorded;
+
+    let mut page = Page::fixture("stress-verbs", Side::YOU, SizeClass::Regular);
+    let (sparse, every) = page.check_over_time_both();
+    let shown = sparse.judged.of(Rule::StepShown);
+    assert!(shown.elements > 1);
+    // A tick shared by several flights contributes one sample per visible subject.
+    assert!(shown.frames > sparse.frames as u64);
+    assert!(sparse.visibility_only_frames > 0);
+    assert_eq!(shown, every.judged.of(Rule::StepShown));
+
+    let mut full = page.check_all(Mode::AtCheckTimes);
+    full.faults.retain(|fault| OVER_TIME.contains(&fault.rule));
+    assert_eq!(full.faults, sparse.faults);
+    assert_eq!(full.frames, sparse.frames);
+    assert_eq!(full.visibility_only_frames, sparse.visibility_only_frames);
+    for rule in OVER_TIME {
+        assert_eq!(full.judged.of(rule), sparse.judged.of(rule), "{rule:?}");
+    }
+}

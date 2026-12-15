@@ -4,7 +4,7 @@
 use glam::Affine3A;
 use kit_base::geometry::{Window, plane::ScreenPlane};
 use kit_frame::frame::{Frame, FrameBuilder};
-use kit_scene::hit::{hit, is_within};
+use kit_scene::hit::{Overlaps, covering, hit, is_within};
 use kit_scene::targets::{Group, Scope, Target, focus_targets, no_table};
 use kit_ui::element::{Element, Position, column, row};
 use kit_ui::input::Tier;
@@ -73,11 +73,13 @@ fn flat_controls_are_listed_in_tree_order() {
 #[test]
 fn a_covered_control_has_no_target() {
     let mut layer = Layer::new();
-    let cover = row()
-        .name("cover")
-        .position(Position::Absolute)
-        .inset([Some(0.0), Some(0.0), Some(0.0), Some(0.0)])
-        .background([40, 40, 40, 255]);
+    let panel = |name: &str| {
+        row()
+            .name(name)
+            .position(Position::Absolute)
+            .inset([Some(0.0), Some(0.0), Some(0.0), Some(0.0)])
+            .background([40, 40, 40, 255])
+    };
     let screen = column()
         .name("screen")
         .width(1440.0)
@@ -86,13 +88,30 @@ fn a_covered_control_has_no_target() {
             row()
                 .name("covered")
                 .child(pressable("hidden"))
-                .child(cover),
+                .child(panel("first"))
+                .child(panel("second")),
         )
         .child(pressable("shown"));
     layer.show(Some(screen));
     let frame = write(&mut layer);
     let targets = focus_targets(&frame, Scope::of(&layer, true), &no_table);
     assert_eq!(names(&frame, &targets), ["shown"]);
+
+    // Both panels span many squares of the hit grid. Each should appear
+    // only once in tree order, and neither covers the next control.
+    let overlaps = Overlaps::new(&frame);
+    let index = |name: &str| {
+        frame
+            .resolved
+            .iter()
+            .position(|element| frame.name(element.name) == name)
+            .unwrap() as u32
+    };
+    assert_eq!(
+        covering(&frame, &overlaps, index("hidden")),
+        [index("first"), index("second")]
+    );
+    assert!(covering(&frame, &overlaps, index("shown")).is_empty());
 }
 
 #[test]

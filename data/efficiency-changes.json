@@ -2320,5 +2320,10 @@
     "label": "The landing gate checks affected recording names with the engine CLI alone and leaves the full recording checks to candidate verification.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Scanning the frame's boxes once when a dense overlap query would collect at least as many grid entries as boxes cut median CPU time from 17.43 to 15.83 seconds (9.2%) across 46 headless replays with identical ordered faults, per-rule counts and 25,458 frames, including 15,647 visibility-only frames.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
