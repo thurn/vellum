@@ -33,6 +33,11 @@ pub fn accept_catches(conn: &Connection, commit: &Commit, checks: &[CheckName]) 
         && state.status.pinned.is_some()
         && state.pin_history.contains(commit)
     {
+        if let Some(pin) = &state.train_pin {
+            crate::hub::train::invalidate(conn, pin)?;
+            conn.execute("DELETE FROM meta WHERE key=?1", [KEY])?;
+            return Ok(());
+        }
         state.attempts.clear();
         state.uncached_passes.clear();
         state.waiting_on_peers.clear();

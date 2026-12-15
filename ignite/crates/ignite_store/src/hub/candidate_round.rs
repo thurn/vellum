@@ -31,8 +31,11 @@ mod harness;
 mod retry;
 #[path = "candidate_shares.rs"]
 mod shares;
+#[path = "candidate_train.rs"]
+mod trains;
 #[path = "candidate_witnesses.rs"]
 mod witnesses;
+pub(super) use attempt::canonical;
 pub use witnesses::accept_catches;
 
 const KEY: &str = "shared_candidate";
@@ -42,6 +45,7 @@ const POLICY: &str = "candidate_policy";
 #[serde(default)]
 struct State {
     status: Status,
+    train_pin: Option<ignite_core::tipround::shared::train::Pin>,
     /// Includes every commit since master, even a blocked prefix that a retry extends.
     pin_history: Vec<Commit>,
     through: Option<Commit>,
@@ -131,10 +135,11 @@ pub fn publish_dispatch(
     rotations: &BTreeSet<String>,
     now: Timestamp,
 ) -> Result<()> {
-    if policy.train.is_some() {
-        return Err(StoreError::Rejected("release trains are disabled".into()));
-    }
     let tx = conn.unchecked_transaction()?;
+    if !trains::publish(&tx, policy)? {
+        tx.commit()?;
+        return Ok(());
+    }
     super::audits::nightly::reserve_matrices(&tx, &policy.matrix_minutes)?;
     super::tip_coverage::rotation::publish(&tx, policy, schedules, rotations, now)?;
     if !policy.candidate.enabled && enabled(&tx)? {
@@ -154,7 +159,9 @@ pub fn status(conn: &Connection) -> Result<Option<Status>> {
         return Ok(None);
     };
     let mut status = meta::get::<State>(conn, KEY)?.unwrap_or_default().status;
-    if incidents::enabled(&policy) {
+    if policy.train.is_some() {
+        status.train = Some(Box::new(super::train::status(conn)?));
+    } else if incidents::enabled(&policy) {
         status.recovery = incidents::current(conn)?.map(|issue| issue.view);
     }
     status.policy = policy;
@@ -476,6 +483,11 @@ fn execute(
         .filter(|p| p.candidate.enabled)
         .ok_or_else(|| StoreError::Rejected("shared candidate rounds are disabled".into()))?;
     let prior = meta::get::<State>(&tx, KEY)?.unwrap_or_default();
+    if policy.train.is_some() || matches!(command, Command::Train(_)) {
+        let reply = trains::apply(&tx, machine, command, policy, prior, now)?;
+        tx.commit()?;
+        return Ok(reply);
+    }
     let command = prior.checked(command)?;
     if let Some(machine) = machine {
         attempt::validate_writer(&tx, machine, command, &policy)?;
@@ -530,55 +542,7 @@ fn execute(
 #[path = "candidate_round_tests.rs"]
 mod tests;
 
-/// A verifier that finished its own checks cannot take over a peer's
-/// platform-specific work. If everyone available is waiting, retry one to let
-/// it pick up the other hosts' results and finish the round.
-pub fn retry_hosts(conn: &Connection, now: Timestamp) -> Result<BTreeMap<Os, String>> {
-    let Some(state) = meta::get::<State>(conn, KEY)? else {
-        return Ok(BTreeMap::new());
-    };
-    let unavailable = retry::unavailable_platforms(conn, now)?;
-    let mut hosts = state.status.policy.candidate.canonical_hosts;
-    hosts.retain(|os, _| !unavailable.contains(os));
-    if state.status.pinned.is_some() {
-        hosts.retain(|os, _| !state.status.completed.contains(os));
-        if hosts.keys().any(|os| !state.waiting_on_peers.contains(os)) {
-            hosts.retain(|os, _| !state.waiting_on_peers.contains(os));
-        }
-    }
-    Ok(hosts)
-}
-
-/// Drop abandoned assignments, keeping the pin's existing CPU debits.
-/// An idle failed round can be cut again at the newest staging commit.
-pub fn retry(conn: &Connection, commit: &Commit, host: &str) -> Result<bool> {
-    let Some(mut state) = meta::get::<State>(conn, KEY)? else {
-        return Ok(false);
-    };
-    if state.through.as_ref() != Some(commit) || !incidents::active(conn)? {
-        return Ok(false);
-    }
-    let Some((&platform, _)) = state
-        .status
-        .policy
-        .candidate
-        .canonical_hosts
-        .iter()
-        .find(|(_, name)| name.eq_ignore_ascii_case(host))
-    else {
-        return Ok(false);
-    };
-    state.retry_platform = Some(platform);
-    state.attempts.remove(&platform);
-    state.uncached_passes.remove(&platform);
-    if state.status.pinned.as_ref() == Some(commit) {
-        state.waiting_on_peers.remove(&platform);
-    } else {
-        state.retry_blocked = true;
-    }
-    meta::put(conn, KEY, &state)?;
-    Ok(true)
-}
+pub use retry::{retry, retry_hosts};
 
 fn dispatch(
     tx: &Connection,

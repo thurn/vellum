@@ -209,6 +209,11 @@ pub fn claim(
             if holder != writer.as_str() {
                 return Err(reject("another writer holds the train lease"));
             }
+            // A new verifier process must not inherit an earlier process's
+            // permission to submit evidence. A running one uses Renew.
+            if matches!(operation, Operation::Verify(_)) {
+                return issue(tx, pin, &key, writer, expires_at);
+            }
             return Ok(Lease {
                 pin: pin.clone(),
                 writer: writer.clone(),
@@ -297,7 +302,7 @@ pub fn authorize(
     Ok((train, decode(&operation)?))
 }
 
-fn save(tx: &Transaction<'_>, train: &Record) -> Result<()> {
+fn save(tx: &Connection, train: &Record) -> Result<()> {
     tx.execute(
         "UPDATE train_records SET record_json=?1 WHERE id=?2",
         params![json(train)?, sql_id(train.pin.train.0)?],
@@ -366,6 +371,18 @@ pub fn pending_boundary(
     now: Timestamp,
 ) -> Result<()> {
     let (train, _) = authorize(tx, lease, now)?;
+    remember_boundary(tx, &train.pin, boundary, now)
+}
+
+/// A canonical poll updates scheduling metadata in the transaction that read
+/// the pin. It does not own or renew any verifier's operation lease.
+pub(super) fn remember_boundary(
+    tx: &Transaction<'_>,
+    pin: &Pin,
+    boundary: Timestamp,
+    now: Timestamp,
+) -> Result<()> {
+    let train = current(tx, pin)?;
     if boundary > train.cutoff && boundary <= now {
         tx.execute(
             "UPDATE train_records SET pending_boundary=?1 WHERE id=?2
@@ -386,6 +403,69 @@ pub fn set_rollback(
     tx.execute(
         "UPDATE train_records SET rollback_json=?1 WHERE id=?2",
         params![rollback.map(json).transpose()?, sql_id(lease.pin.train.0)?],
+    )?;
+    Ok(())
+}
+
+/// Publication runs under the same write lock as a claim. Retire outstanding
+/// writers immediately, even when disabling a train with a push in flight.
+pub(super) fn change_policy(tx: &Transaction<'_>, pin: &Pin, disable: bool) -> Result<()> {
+    let record = current(tx, pin)?;
+    let rollback = if disable {
+        tx.execute(
+            "DELETE FROM train_leases WHERE train=?1",
+            [sql_id(pin.train.0)?],
+        )?;
+        Some(
+            if unfinished(tx, pin.train)?.is_some() || record.phase == Phase::Reconciling {
+                Rollback::Draining
+            } else {
+                Rollback::Blocked(
+                    "The unfinished train needs recovery before legacy promotion can resume."
+                        .into(),
+                )
+            },
+        )
+    } else {
+        invalidate(tx, pin)?;
+        None
+    };
+    tx.execute(
+        "UPDATE train_records SET rollback_json=?1 WHERE id=?2",
+        params![
+            rollback.as_ref().map(json).transpose()?,
+            sql_id(pin.train.0)?
+        ],
+    )?;
+    Ok(())
+}
+
+/// Called in the publication or landing transaction when the required checks
+/// change. A writer that already received permission to push must report first.
+pub(super) fn invalidate(tx: &Connection, pin: &Pin) -> Result<()> {
+    let mut record = current(tx, pin)?;
+    if unfinished(tx, pin.train)?.is_some() {
+        return Err(reject(
+            "observe the outstanding push before changing train obligations",
+        ));
+    }
+    if matches!(record.phase, Phase::Verifying | Phase::Promoting) {
+        record.pin.generation += 1;
+        record.phase = Phase::Verifying;
+        save(tx, &record)?;
+    }
+    tx.execute(
+        "DELETE FROM train_leases WHERE train=?1",
+        [sql_id(pin.train.0)?],
+    )?;
+    Ok(())
+}
+
+pub(super) fn release(tx: &Transaction<'_>, lease: &Lease, now: Timestamp) -> Result<()> {
+    authorize(tx, lease, now)?;
+    tx.execute(
+        "DELETE FROM train_leases WHERE serial=?1",
+        [sql_id(lease.serial)?],
     )?;
     Ok(())
 }

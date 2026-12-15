@@ -183,7 +183,7 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
             Ok(Response::json(200, &json!(updated)))
         }
         "/tips/claim" | "/tips/unclaimed" => tip_claims(conn, request, now),
-        "/tips/verified" => tip_verified(conn, &body(request)?, now),
+        "/tips/verified" => tip_verified(conn, request, now),
         "/landings/lookup" => {
             let request: LandingsRequest = body(request)?;
             let commits =
@@ -233,7 +233,10 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
 fn tip_claims(conn: &Connection, request: &Request, now: Timestamp) -> Result<Response, Response> {
     let reply = if request.path == "/tips/claim" {
         let claim: TipClaim = body(request)?;
-        json!(tips::claim(conn, &claim, now).map_err(|e| store_failure(&e))?)
+        json!(tips::claim(conn, &claim, now).map_err(|e| match e {
+            StoreError::Rejected(reason) => failure(409, &reason),
+            other => store_failure(&other),
+        })?)
     } else {
         json!(tips::unclaimed(conn, &body(request)?, now).map_err(|e| store_failure(&e))?)
     };
@@ -449,11 +452,16 @@ fn regression_repairs(conn: &Connection, ask: &TipCheckFailures) -> Result<Respo
 /// regressions a verified tip fixed.
 fn tip_verified(
     conn: &mut Connection,
-    report: &ignite_core::protocol::promotion::VerifiedPrefix,
+    request: &Request,
     now: Timestamp,
 ) -> Result<Response, Response> {
+    let writer = request.writer.as_ref().expect("authenticated");
+    let report: ignite_core::protocol::promotion::VerifiedPrefix = body(request)?;
     let verified = &report.verified;
-    tips::verified_prefix(conn, report, now).map_err(|e| store_failure(&e))?;
+    tips::verified_prefix_by(conn, Some(&writer.machine), &report, now).map_err(|e| match e {
+        StoreError::Rejected(reason) => failure(409, &reason),
+        other => store_failure(&other),
+    })?;
     // The tip is recorded whatever this finds, so a failure here is only reported.
     if let Err(error) = regressions::confirm_by_tip(conn, verified, now) {
         eprintln!(

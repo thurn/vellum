@@ -1,0 +1,375 @@
+//! The shared route serializes cuts, verifier attempts and remote observations.
+//! A platform owns its checks. A separate operation lease owns each Git effect.
+
+use ignite_core::config::Os;
+use ignite_core::ids::MachineId;
+use ignite_core::time::Timestamp;
+use ignite_core::tipround::shared::train::{
+    Action, EffectId, Operation, Phase, Record, Response, Rollback, Status, VERSION,
+};
+use ignite_core::tipround::shared::{Command, Policy, Reply};
+use rusqlite::{Connection, Transaction, params};
+
+use super::{CANDIDATE_KEY, KEY, State, attempt, meta};
+use crate::hub::{tips, train};
+use crate::{Result, StoreError};
+
+#[path = "train_selection.rs"]
+mod selection;
+#[path = "train_verifier.rs"]
+mod verifier;
+
+fn reject(reason: &str) -> StoreError {
+    StoreError::Rejected(reason.into())
+}
+
+/// Keep the previous roster and train authority while draining. A publication
+/// without a capability cannot silently switch an upgraded hub back to legacy.
+pub(super) fn publish(tx: &Transaction<'_>, policy: &Policy) -> Result<bool> {
+    let prior = super::policy(tx)?;
+    let old = prior.as_ref().and_then(|p| p.train.as_ref());
+    if old.is_none() && policy.train.is_none() {
+        return Ok(true);
+    }
+    if policy.train_version != Some(VERSION) {
+        return Err(reject("a compatible train policy is required"));
+    }
+    if let Some(settings) = &policy.train
+        && (!policy.candidate.enabled
+            || policy.candidate.canonical_hosts.is_empty()
+            || settings.interval_hours == 0
+            || !24_u32.is_multiple_of(settings.interval_hours)
+            || settings.defer_after_minutes == 0
+            || settings.reference.is_empty())
+    {
+        return Err(reject("invalid train schedule or canonical roster"));
+    }
+    let status = train::status(tx)?;
+    if let Some(active) = &status.active {
+        if policy.train.is_none() {
+            if status.rollback.is_none() {
+                train::change_policy(tx, &active.pin, true)?;
+            }
+            return Ok(false);
+        }
+        if old.map(|s| &s.reference) != policy.train.as_ref().map(|s| &s.reference) {
+            return Err(reject("the active train still owns its configured ref"));
+        }
+        if prior.as_ref() != Some(policy) || status.rollback.is_some() {
+            train::change_policy(tx, &active.pin, false)?;
+            tx.execute("DELETE FROM meta WHERE key=?1", [KEY])?;
+        }
+    } else if old.is_some() != policy.train.is_some() {
+        if policy.train.is_none() && !train::exclusions(tx)?.is_empty() {
+            return Err(reject(
+                "outstanding train exclusions prevent legacy promotion",
+            ));
+        }
+        if status.rollback.is_some() {
+            tx.execute("UPDATE train_records SET rollback_json=NULL WHERE id=(SELECT max(id) FROM train_records)", [])?;
+        }
+        tx.execute(
+            "DELETE FROM meta WHERE key IN (?1,?2,?3)",
+            params![KEY, CANDIDATE_KEY, selection::CURSOR],
+        )?;
+    }
+    Ok(true)
+}
+
+fn writer(conn: &Connection, machine: &MachineId, policy: &Policy, action: &Action) -> Result<Os> {
+    let platform = attempt::canonical(conn, machine, policy)?;
+    let lease = match action {
+        Action::Poll { platform: os, .. }
+        | Action::Claim {
+            operation: Operation::Verify(os),
+            ..
+        } => {
+            if *os != platform {
+                return Err(reject("a train verifier cannot act for another platform"));
+            }
+            None
+        }
+        Action::Claim { .. } => None,
+        Action::Intent(mutation) => Some(&mutation.lease),
+        Action::Renew(lease)
+        | Action::Batch { lease, .. }
+        | Action::Observed { lease, .. }
+        | Action::Verify { lease, .. }
+        | Action::Evidence { lease, .. }
+        | Action::Disposition { lease, .. } => Some(lease),
+    };
+    if lease.is_some_and(|l| l.writer != *machine) {
+        return Err(reject("the authenticated writer does not own this lease"));
+    }
+    Ok(platform)
+}
+
+fn claimable(record: &Record, operation: &Operation) -> bool {
+    match operation {
+        Operation::Cut => record.phase == Phase::Preparing,
+        Operation::Verify(_) => record.phase == Phase::Verifying,
+        Operation::Promote => record.phase == Phase::Promoting,
+        Operation::Reconcile => record.phase == Phase::Reconciling,
+        Operation::Repair(_) | Operation::RevertTrain(_) | Operation::Exclude(_) => {
+            record.phase == Phase::Repairing
+        }
+        Operation::Propagate(_) | Operation::RevertStaging(_) => matches!(
+            record.phase,
+            Phase::Repairing | Phase::Verifying | Phase::Reconciling
+        ),
+    }
+}
+
+fn drain(tx: &Transaction<'_>, active: Option<&Record>, action: &Action) -> Result<()> {
+    if matches!(action, Action::Poll { .. }) {
+        return Ok(());
+    }
+    let record = active.ok_or_else(|| reject("train cuts are disabled"))?;
+    let pending = train::unfinished(tx, record.pin.train)?;
+    let permitted = match action {
+        Action::Claim { operation, .. } => {
+            pending
+                .as_ref()
+                .is_some_and(|e| e.intent.operation == *operation)
+                || (record.phase == Phase::Reconciling && *operation == Operation::Reconcile)
+        }
+        Action::Observed { .. } | Action::Renew(_) => true,
+        Action::Intent(m) => {
+            record.phase == Phase::Reconciling && m.operation == Operation::Reconcile
+        }
+        _ => false,
+    };
+    if permitted {
+        Ok(())
+    } else {
+        Err(reject("the train is draining outstanding writes"))
+    }
+}
+
+pub(super) fn apply(
+    tx: &Transaction<'_>,
+    machine: Option<&MachineId>,
+    command: &Command,
+    policy: Policy,
+    mut state: State,
+    now: Timestamp,
+) -> Result<Reply> {
+    let Command::Train(request) = command else {
+        return Err(reject("this hub requires train requests"));
+    };
+    if policy.train.is_none() || policy.train_version != Some(VERSION) || request.version != VERSION
+    {
+        return Err(reject("train requests are disabled or incompatible"));
+    }
+    let machine = machine.ok_or_else(|| reject("a train requires an authenticated writer"))?;
+    let action = &request.action;
+    let platform = writer(tx, machine, &policy, action)?;
+    let mut status = train::status(tx)?;
+    let draining = matches!(
+        status.rollback,
+        Some(Rollback::Draining | Rollback::Blocked(_))
+    );
+    if draining {
+        drain(tx, status.active.as_ref(), action)?;
+    }
+    state.status.policy = policy;
+    let mut reply = Reply::default();
+    let mut response = Response {
+        version: VERSION,
+        status: Status::default(),
+        push_authorized: false,
+        batch: None,
+        lease: None,
+        effect: None,
+        groups: Vec::new(),
+        dispositions: Vec::new(),
+        evidence: Vec::new(),
+    };
+    if let Action::Poll {
+        master,
+        staging,
+        history,
+        ..
+    } = action
+        && !draining
+    {
+        selection::poll(tx, &mut state, master, staging, history, now)?;
+        status = train::status(tx)?;
+    }
+    if let Some(record) = status.active.as_ref() {
+        sync(tx, &mut state, Some(record))?;
+        execute(
+            tx,
+            &mut state,
+            record,
+            machine,
+            platform,
+            action,
+            now,
+            &mut reply,
+            &mut response,
+        )?;
+    } else if !matches!(action, Action::Poll { .. }) {
+        return Err(reject("there is no active train"));
+    }
+    response.status = train::status(tx)?;
+    let active = response.status.active.as_ref();
+    sync(tx, &mut state, active)?;
+    if let Some(record) = active {
+        if matches!(action, Action::Poll { .. } | Action::Claim { .. }) {
+            response.groups = train::groups(tx, record.pin.train)?;
+            response.dispositions = train::dispositions(tx, record.pin.train)?;
+            if response.effect.is_none() {
+                response.effect = train::unfinished(tx, record.pin.train)?;
+            }
+        }
+        if matches!(action, Action::Claim { .. } | Action::Evidence { .. }) {
+            response.evidence = train::evidence(tx, &record.pin)?;
+        }
+        if let Action::Poll { remote, .. } = action
+            && !draining
+            && record.phase == Phase::Verifying
+            && remote.as_ref() == Some(&record.pin.head)
+            && !state.status.completed.contains(&platform)
+        {
+            reply.selected = Some(record.pin.head.clone());
+        }
+    }
+    meta::put(tx, KEY, &state)?;
+    reply.train = Some(Box::new(response));
+    Ok(reply)
+}
+
+/// A changed generation invalidates every attempt, even on a return to the same SHA.
+fn sync(tx: &Transaction<'_>, state: &mut State, record: Option<&Record>) -> Result<()> {
+    if state.train_pin.as_ref() == record.map(|r| &r.pin) {
+        return Ok(());
+    }
+    let status = &mut state.status;
+    status.pinned = record.map(|r| r.pin.head.clone());
+    status.completed.clear();
+    status.blocked = None;
+    let status = std::mem::take(status);
+    *state = State {
+        status,
+        ..State::default()
+    };
+    if let Some(record) = record {
+        tx.execute(
+            "DELETE FROM tip_claims WHERE commit_sha=?1",
+            [record.pin.head.as_str()],
+        )?;
+        state.train_pin = Some(record.pin.clone());
+        state.last_master = Some(record.expected_master.clone());
+        state.pin_history = train::groups(tx, record.pin.train)?
+            .into_iter()
+            .flat_map(|g| g.commits)
+            .collect();
+        state.reset_allowance(tx)?;
+        state.migrate_prices();
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn execute(
+    tx: &Transaction<'_>,
+    state: &mut State,
+    record: &Record,
+    machine: &MachineId,
+    platform: Os,
+    action: &Action,
+    now: Timestamp,
+    reply: &mut Reply,
+    response: &mut Response,
+) -> Result<()> {
+    let expiry = now.plus_seconds(tips::CLAIM_SECONDS);
+    match action {
+        Action::Poll { .. } => {}
+        Action::Claim { pin, operation } => {
+            if !claimable(record, operation) {
+                return Err(reject("the operation does not match the train phase"));
+            }
+            let lease = train::claim(tx, pin, operation, machine, now, expiry)?;
+            if let Operation::Verify(os) = operation {
+                if state.status.completed.contains(os) {
+                    return Err(reject("this verifier has completed its train checks"));
+                }
+                state.attempts.remove(os);
+                state.waiting_on_peers.remove(os);
+                state.uncached_passes.remove(os);
+            } else {
+                response.effect = train::effect(
+                    tx,
+                    &EffectId {
+                        train: pin.train,
+                        generation: pin.generation,
+                        operation: operation.clone(),
+                    },
+                )?;
+            }
+            response.lease = Some(lease);
+        }
+        Action::Renew(lease) => response.lease = Some(train::renew(tx, lease, now, expiry)?),
+        Action::Batch { lease, claim } => {
+            let (_, operation) = train::authorize(tx, lease, now)?;
+            if operation != Operation::Verify(platform)
+                || claim.commit != record.pin.head
+                || claim.machine != *machine
+            {
+                return Err(reject("the batch is for a different verifier or commit"));
+            }
+            response.batch = Some(tips::claim_batch(tx, claim, now)?);
+        }
+        Action::Verify { lease, request } => {
+            *reply = verifier::verify(tx, state, platform, lease, request, now)?;
+        }
+        Action::Evidence { lease, evidence } => {
+            verifier::report(tx, state, platform, lease, evidence, now)?;
+        }
+        Action::Intent(mutation) => {
+            if !claimable(record, &mutation.operation) {
+                return Err(reject("the operation does not match the train phase"));
+            }
+            response.push_authorized = train::intent(tx, mutation, now)? == train::Intent::New;
+            response.effect = train::effect(tx, &mutation.id())?;
+        }
+        Action::Observed {
+            lease,
+            effect,
+            remote,
+        } => {
+            if effect.operation == Operation::Promote {
+                return Err(reject("report a promotion with its verified prefix"));
+            }
+            let completion = train::observe(tx, lease, effect, remote.as_ref(), now)?;
+            response.effect = train::effect(tx, effect)?;
+            if completion == train::Completion::Finalized
+                && effect.operation == Operation::Reconcile
+            {
+                let intent = &response.effect.as_ref().expect("observed effect").intent;
+                let joined = if intent.expected_ref.as_ref() == Some(&intent.target) {
+                    &record.pin.head
+                } else {
+                    &intent.target
+                };
+                selection::reconciled(tx, &record.pin.head, joined, now)?;
+            }
+        }
+        Action::Disposition { lease, disposition } => {
+            let (_, operation) = train::authorize(tx, lease, now)?;
+            train::save_disposition(
+                tx,
+                lease,
+                disposition,
+                matches!(operation, Operation::Exclude(_)),
+                now,
+            )?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[path = "candidate_train_tests.rs"]
+mod tests;

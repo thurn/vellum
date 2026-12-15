@@ -231,6 +231,22 @@ pub fn latest_failure(
 /// used to build the client at most tip commits, each for the batches the other had not claimed
 /// yet, although one of them would have run every batch within the tip budget.
 pub fn claim(conn: &Connection, claim: &TipClaim, now: Timestamp) -> Result<TipClaimReply> {
+    let tx = rusqlite::Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
+    if super::candidate_round::policy(&tx)?.is_some_and(|p| p.train.is_some()) {
+        return Err(StoreError::Rejected(
+            "train batches require a verifier lease".into(),
+        ));
+    }
+    let reply = claim_batch(&tx, claim, now)?;
+    tx.commit()?;
+    Ok(reply)
+}
+
+pub(super) fn claim_batch(
+    conn: &Connection,
+    claim: &TipClaim,
+    now: Timestamp,
+) -> Result<TipClaimReply> {
     if claim.sole
         && let Some((builder, expires)) = family_builder(conn, claim, now)?
     {
@@ -360,12 +376,25 @@ pub fn verified_prefix(
     report: &ignite_core::protocol::promotion::VerifiedPrefix,
     now: Timestamp,
 ) -> Result<()> {
-    if report.train.is_some() {
-        return Err(StoreError::Rejected("train promotion is disabled".into()));
-    }
+    verified_prefix_by(conn, None, report, now)
+}
+
+/// A train promotion and its ledger credit commit in the same transaction.
+/// An ordinary prefix never doubles as a remote observation.
+pub fn verified_prefix_by(
+    conn: &mut Connection,
+    writer: Option<&MachineId>,
+    report: &ignite_core::protocol::promotion::VerifiedPrefix,
+    now: Timestamp,
+) -> Result<()> {
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let verdict = &report.verified;
-    verified(&tx, verdict, now)?;
+    if let Some(mutation) = &report.train {
+        observe_promotion(&tx, writer, report, mutation, now)?;
+        record_verdict(&tx, verdict, now)?;
+    } else {
+        verified(&tx, verdict, now)?;
+    }
     if verdict.state == TipState::Verified
         && let Some(commits) = &report.promoted
         && commits
@@ -394,12 +423,95 @@ pub fn verified_prefix(
     Ok(())
 }
 
+fn observe_promotion(
+    tx: &rusqlite::Transaction<'_>,
+    writer: Option<&MachineId>,
+    report: &ignite_core::protocol::promotion::VerifiedPrefix,
+    mutation: &ignite_core::tipround::shared::train::Mutation,
+    now: Timestamp,
+) -> Result<()> {
+    use ignite_core::tipround::shared::train::Operation;
+    let verdict = &report.verified;
+    let lease = &mutation.lease;
+    let policy = super::candidate_round::policy(tx)?
+        .filter(|p| p.train.is_some())
+        .ok_or_else(|| StoreError::Rejected("train promotion is disabled".into()))?;
+    super::candidate_round::canonical(tx, &lease.writer, &policy)?;
+    if writer != Some(&lease.writer)
+        || verdict.machine != lease.writer
+        || verdict.state != TipState::Verified
+        || verdict.failed_descendant.is_some()
+        || verdict.failure.is_some()
+        || report.waiver_confirmation.is_some()
+        || mutation.operation != Operation::Promote
+        || mutation.target != verdict.commit
+        || report
+            .promoted
+            .as_ref()
+            .and_then(|p| p.last())
+            .is_none_or(|e| e.commit != verdict.commit)
+        || super::train::unfinished(tx, lease.pin.train)?.is_none_or(|e| {
+            e.intent.id() != mutation.id()
+                || e.intent.expected_ref != mutation.expected_ref
+                || e.intent.target != mutation.target
+        })
+    {
+        return Err(StoreError::Rejected(
+            "the train promotion is stale or inconsistent".into(),
+        ));
+    }
+    let commits = report.promoted.as_ref().expect("checked promotion");
+    let mut prefix = commits
+        .iter()
+        .map(|entry| &entry.commit)
+        .collect::<std::collections::HashSet<_>>();
+    let members = super::train::groups(tx, lease.pin.train)?;
+    if prefix.len() != commits.len()
+        || members
+            .iter()
+            .flat_map(|g| &g.commits)
+            .any(|c| !prefix.remove(c))
+    {
+        return Err(StoreError::Rejected(
+            "the promotion omits or duplicates train work".into(),
+        ));
+    }
+    let mut receipt = tx.prepare_cached(
+        "SELECT EXISTS(SELECT 1 FROM candidate_receipts r WHERE r.commit_sha=?1
+             AND r.accepted_at IS NOT NULL)",
+    )?;
+    for commit in prefix {
+        if receipt.query_row([commit.as_str()], |r| r.get::<_, bool>(0))? {
+            return Err(StoreError::Rejected(
+                "the promotion includes a staging receipt outside the train".into(),
+            ));
+        }
+    }
+    if super::train::observe(tx, lease, &mutation.id(), Some(&verdict.commit), now)?
+        != super::train::Completion::Finalized
+    {
+        return Err(StoreError::Rejected(
+            "the train promotion did not finalize".into(),
+        ));
+    }
+    Ok(())
+}
+
 /// Sets a tip's state. `verified` and `failed` also record when verification finished, and
 /// mark every older tip still `seen` or `verifying` as `superseded`: tips in between are never
 /// verified one by one, and leaving them `verifying` showed stale work on the dashboard and
 /// made the hub's upkeep blame silent machines for them. A recovered tip keeps its failure
 /// evidence, and a slower round cannot mark the verified commit failed again.
 pub fn verified(conn: &Connection, verified: &TipVerified, now: Timestamp) -> Result<()> {
+    if super::candidate_round::policy(conn)?.is_some_and(|p| p.train.is_some()) {
+        return Err(StoreError::Rejected(
+            "the hub requires a journaled train promotion".into(),
+        ));
+    }
+    record_verdict(conn, verified, now)
+}
+
+fn record_verdict(conn: &Connection, verified: &TipVerified, now: Timestamp) -> Result<()> {
     let selected = if verified.failed_descendant.is_none() {
         candidate(conn)?.filter(|selected| selected.commit == verified.commit)
     } else {

@@ -650,6 +650,8 @@ fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
         train: Some(Box::new(Response {
             version: VERSION,
             status,
+            push_authorized: false,
+            batch: None,
             lease: Some(lease),
             effect: Some(effect),
             groups: vec![LandingGroup {

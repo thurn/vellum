@@ -211,6 +211,12 @@ pub enum Action {
         pin: Pin,
         operation: Operation,
     },
+    /// Extend a live operation without restarting the verifier attempt.
+    Renew(Lease),
+    Batch {
+        lease: Lease,
+        claim: crate::protocol::hub::TipClaim,
+    },
     /// Reuse the shared verifier's commands under an exact train pin.
     Verify {
         lease: Lease,
@@ -236,6 +242,12 @@ pub enum Action {
 pub struct Response {
     pub version: u16,
     pub status: Status,
+    /// Only the first committed intent permits a push. A lost reply requires
+    /// inspecting the remote, even if the writer still holds the lease.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub push_authorized: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch: Option<crate::protocol::hub::TipClaimReply>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lease: Option<Lease>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -246,4 +258,14 @@ pub struct Response {
     pub dispositions: Vec<Disposition>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub evidence: Vec<Evidence>,
+}
+
+impl super::Policy {
+    /// Both the hub and a verifier hash the published policy, including its
+    /// canonical roster. The maps and sets in the policy have stable ordering.
+    pub fn train_hash(&self) -> InputHash {
+        use sha2::{Digest, Sha256};
+        let bytes = serde_json::to_vec(self).expect("a policy serializes as JSON");
+        InputHash::new(format!("{:x}", Sha256::digest(bytes))).expect("SHA-256 hex")
+    }
 }

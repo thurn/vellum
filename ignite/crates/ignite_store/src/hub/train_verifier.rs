@@ -1,0 +1,156 @@
+//! Verifier attempts run inside a train lease. Partial listings and completed
+//! checks survive a restart. A terminal attempt cannot release the train.
+
+use ignite_core::config::Os;
+use ignite_core::time::Timestamp;
+use ignite_core::tipround::shared::train::{Evidence, Lease, Operation, Phase};
+use ignite_core::tipround::shared::{Command, Reply};
+use rusqlite::Transaction;
+use std::collections::HashSet;
+
+use super::super::{State, dispatch};
+use super::{reject, train};
+use crate::Result;
+
+pub(super) fn verify(
+    tx: &Transaction<'_>,
+    state: &mut State,
+    os: Os,
+    lease: &Lease,
+    request: &Command,
+    now: Timestamp,
+) -> Result<Reply> {
+    let (record, operation) = train::authorize(tx, lease, now)?;
+    if record.phase != Phase::Verifying || operation != Operation::Verify(os) {
+        return Err(reject("a current train verification lease is required"));
+    }
+    let command = state.checked(request)?;
+    let head = &lease.pin.head;
+    state.require_active(head, os)?;
+    match command {
+        Command::Begin { commit, platform }
+            if *platform == os && commit == head && !state.attempts.contains_key(&os) => {}
+        Command::OffBuilds { .. } => {}
+        Command::Probe { platform, .. }
+            if *platform == os && matches!(request, Command::Attempt { .. }) => {}
+        Command::BuildPassed {
+            commit, platform, ..
+        }
+        | Command::Reserve {
+            commit, platform, ..
+        }
+        | Command::Evidence {
+            commit, platform, ..
+        }
+        | Command::Waiting { commit, platform }
+        | Command::Blocked {
+            commit, platform, ..
+        }
+        | Command::Finished {
+            commit, platform, ..
+        } if *platform == os && commit == head && matches!(request, Command::Attempt { .. }) => {}
+        _ => return Err(reject("this request cannot run under the train lease")),
+    }
+    if matches!(
+        command,
+        Command::Probe { .. }
+            | Command::Reserve { .. }
+            | Command::Blocked { .. }
+            | Command::Finished { .. }
+    ) {
+        state.observe_costs(tx)?;
+    }
+    if matches!(command, Command::Blocked { .. } | Command::Finished { .. }) {
+        // The host can retry a missing listing or an exhausted batch. Only
+        // exact train evidence, never a legacy terminal report, settles it.
+        state.settle_costs(os);
+        state.attempts.remove(&os);
+        state.uncached_passes.remove(&os);
+        state.waiting_on_peers.remove(&os);
+        train::release(tx, lease, now)?;
+        if state.attempts.is_empty() {
+            state.reset_allowance(tx)?;
+            state.status.blocked = None;
+        }
+        return Ok(Reply::default());
+    }
+    dispatch(tx, state, Some(&lease.writer), command, now)
+}
+
+pub(super) fn report(
+    tx: &Transaction<'_>,
+    state: &mut State,
+    os: Os,
+    lease: &Lease,
+    evidence: &Evidence,
+    now: Timestamp,
+) -> Result<()> {
+    let policy = &state.status.policy;
+    if evidence.platform != os
+        || evidence.policy_hash != policy.train_hash()
+        || evidence
+            .required
+            .iter()
+            .any(|k| k.platform.is_some_and(|p| p != os))
+        || evidence
+            .required
+            .iter()
+            .map(|k| (&k.check, k.platform))
+            .collect::<HashSet<_>>()
+            .len()
+            != evidence.required.len()
+        || evidence.passed.iter().collect::<HashSet<_>>().len() != evidence.passed.len()
+        || evidence.failed.iter().collect::<HashSet<_>>().len() != evidence.failed.len()
+    {
+        return Err(reject(
+            "train evidence does not match the current policy or verifier",
+        ));
+    }
+    train::save_evidence(tx, lease, evidence, now)?;
+    if !evidence.failed.is_empty() {
+        let minutes = policy
+            .train
+            .as_ref()
+            .expect("train policy")
+            .defer_after_minutes;
+        train::note_failure(tx, lease, minutes, now)?;
+    }
+    if !evidence.listing_complete
+        || evidence.passed.len() + evidence.failed.len() != evidence.required.len()
+    {
+        return Ok(());
+    }
+    state.status.completed.insert(os);
+    state.attempts.remove(&os);
+    state.settle_costs(os);
+    if !state
+        .status
+        .policy
+        .candidate
+        .canonical_hosts
+        .keys()
+        .all(|p| state.status.completed.contains(p))
+    {
+        return train::release(tx, lease, now);
+    }
+    let all = train::evidence(tx, &lease.pin)?;
+    let required = super::super::witnesses::required(tx, &state.pin_history)?;
+    if !required.is_empty() {
+        let listed: HashSet<_> = all
+            .iter()
+            .flat_map(|e| e.required.iter().map(|k| &k.check))
+            .collect();
+        if required.iter().any(|name| !listed.contains(name)) {
+            return Err(reject("the train listing is missing a displaced check"));
+        }
+    }
+    let phase = if all.iter().any(|e| !e.failed.is_empty()) {
+        Phase::Repairing
+    } else {
+        if all.iter().all(|e| e.required.is_empty()) {
+            return Err(reject("no train obligations were listed"));
+        }
+        Phase::Promoting
+    };
+    train::set_phase(tx, lease, phase, now)
+}

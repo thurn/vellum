@@ -230,7 +230,7 @@ mod tests {
     use super::*;
     use crate::auth::Writer;
 
-    fn request(method: &str, path: &str, body: &impl serde::Serialize) -> Request {
+    pub(super) fn request(method: &str, path: &str, body: &impl serde::Serialize) -> Request {
         Request {
             method: method.to_owned(),
             path: path.to_owned(),
@@ -514,5 +514,124 @@ mod shared_tests {
             hub::candidate_round::status(&conn).unwrap().unwrap().pinned,
             Some(staging)
         );
+    }
+
+    fn train_policy(conn: &Connection, now: Timestamp) {
+        use ignite_core::tipround::shared::train::{Settings, VERSION};
+        for (id, name, os) in [("m-a", "a", Os::Linux), ("m-b", "b", Os::Macos)] {
+            hub::fleet::register(
+                conn,
+                &MachineRegister {
+                    machine: id.parse().unwrap(),
+                    name: name.into(),
+                    os,
+                    cores: 4,
+                    memory_mb: 4096,
+                    families: Vec::new(),
+                    version: String::new(),
+                },
+                now,
+            )
+            .unwrap();
+        }
+        let policy = Policy {
+            candidate: Candidate {
+                enabled: true,
+                canonical_hosts: [(Os::Linux, "a".into()), (Os::Macos, "b".into())].into(),
+                ..Candidate::default()
+            },
+            train_version: Some(VERSION),
+            train: Some(Settings {
+                reference: "refs/builds/cut".into(),
+                interval_hours: 6,
+                defer_after_minutes: 120,
+            }),
+            ..Policy::default()
+        };
+        hub::candidate_round::publish(conn, &policy).unwrap();
+        for sha in ["bbbb", "cccc"] {
+            hub::candidate_round::accept(conn, &sha.parse().unwrap(), now, false).unwrap();
+        }
+    }
+
+    #[test]
+    fn canonical_polls_share_one_train_but_only_one_writer_can_create_the_ref() {
+        use ignite_core::tipround::shared::{
+            Reply,
+            train::{Action, Mutation, Operation, Request, VERSION},
+        };
+        use std::sync::Barrier;
+        let path = ignite_core::test_files::temp_dir()
+            .join(format!("shared-train-{}.db", std::process::id()));
+        let now = Timestamp::EPOCH;
+        let conn = hub::open(&path).unwrap();
+        train_policy(&conn, now);
+        let post = |db: &mut Connection, id: &str, version, action| {
+            let mut http = super::tests::request(
+                "POST",
+                "/tips/shared",
+                &Command::Train(Box::new(Request { version, action })),
+            );
+            http.writer.as_mut().unwrap().machine = id.parse().unwrap();
+            handle(db, &http, now).unwrap()
+        };
+        let barrier = Barrier::new(2);
+        let compete = |id: &str, platform, history: &[&str]| {
+            let mut db = hub::open(&path).unwrap();
+            let poll = Action::Poll {
+                platform,
+                master: "aaaa".parse().unwrap(),
+                staging: history.last().unwrap().parse().unwrap(),
+                history: history.iter().map(|s| s.parse().unwrap()).collect(),
+                remote: None,
+            };
+            assert_eq!(post(&mut db, id, 0, poll.clone()).status, 409);
+            barrier.wait();
+            let reply = post(&mut db, id, VERSION, poll);
+            assert_eq!(reply.status, 200);
+            let train = serde_json::from_slice::<Reply>(&reply.body)
+                .unwrap()
+                .train
+                .unwrap();
+            let pin = train.status.active.unwrap().pin;
+            let claim = Action::Claim {
+                pin: pin.clone(),
+                operation: Operation::Cut,
+            };
+            let response = post(&mut db, id, VERSION, claim);
+            (pin, response)
+        };
+        let (a, b) = std::thread::scope(|scope| {
+            let a = scope.spawn(|| compete("m-a", Os::Linux, &["bbbb"]));
+            let b = compete("m-b", Os::Macos, &["bbbb", "cccc"]);
+            (a.join().unwrap(), b)
+        });
+        assert_eq!(a.0, b.0);
+        assert!(matches!((a.1.status, b.1.status), (200, 409) | (409, 200)));
+        let (winner, other) = if a.1.status == 200 {
+            (a.1, "m-b")
+        } else {
+            (b.1, "m-a")
+        };
+        let lease = serde_json::from_slice::<Reply>(&winner.body)
+            .unwrap()
+            .train
+            .unwrap()
+            .lease
+            .unwrap();
+        let mutation = Mutation {
+            target: lease.pin.head.clone(),
+            lease,
+            operation: Operation::Cut,
+            expected_ref: None,
+        };
+        let mut conn = conn;
+        assert_eq!(
+            post(&mut conn, other, VERSION, Action::Intent(mutation)).status,
+            409
+        );
+        assert!(hub::train::unfinished(&conn, a.0.train).unwrap().is_none());
+        drop(conn);
+        std::fs::remove_file(path).unwrap();
     }
 }

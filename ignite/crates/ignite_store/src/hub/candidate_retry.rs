@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rusqlite::Connection;
 
@@ -13,7 +13,7 @@ use ignite_core::time::Timestamp;
 use ignite_core::tipround::EarlyCut;
 use ignite_core::tipround::shared::{Obstacle, Status, failed};
 
-use super::{Result, State};
+use super::{KEY, Result, State, incidents, meta};
 
 pub(super) fn unavailable_platforms(conn: &Connection, now: Timestamp) -> Result<BTreeSet<Os>> {
     let settings = super::super::fleet_settings::settings(conn)?;
@@ -128,6 +128,10 @@ impl State {
     /// only while each round leaves fewer checks without a verdict than the one before, so a
     /// round that makes no progress hands the candidate on to the newest staging commit.
     pub(super) fn settle(&mut self, unavailable: &BTreeSet<Os>) {
+        if self.status.policy.train.is_some() {
+            // Only the train journal can release or replace this head.
+            return;
+        }
         let status = &mut self.status;
         if status.completed.is_empty() {
             return;
@@ -156,6 +160,62 @@ impl State {
             });
         }
     }
+}
+
+/// A verifier that finished its own checks cannot take over a peer's
+/// platform-specific work. If everyone available is waiting, retry one to let
+/// it pick up the other hosts' results and finish the round.
+pub fn retry_hosts(conn: &Connection, now: Timestamp) -> Result<BTreeMap<Os, String>> {
+    let Some(state) = meta::get::<State>(conn, KEY)? else {
+        return Ok(BTreeMap::new());
+    };
+    if state.status.policy.train.is_some() {
+        return Ok(BTreeMap::new());
+    }
+    let unavailable = unavailable_platforms(conn, now)?;
+    let mut hosts = state.status.policy.candidate.canonical_hosts;
+    hosts.retain(|os, _| !unavailable.contains(os));
+    if state.status.pinned.is_some() {
+        hosts.retain(|os, _| !state.status.completed.contains(os));
+        if hosts.keys().any(|os| !state.waiting_on_peers.contains(os)) {
+            hosts.retain(|os, _| !state.waiting_on_peers.contains(os));
+        }
+    }
+    Ok(hosts)
+}
+
+/// Drop abandoned assignments, keeping the pin's existing CPU debits.
+/// An idle failed round can be cut again at the newest staging commit.
+pub fn retry(conn: &Connection, commit: &Commit, host: &str) -> Result<bool> {
+    let Some(mut state) = meta::get::<State>(conn, KEY)? else {
+        return Ok(false);
+    };
+    if state.status.policy.train.is_some()
+        || state.through.as_ref() != Some(commit)
+        || !incidents::active(conn)?
+    {
+        return Ok(false);
+    }
+    let Some((&platform, _)) = state
+        .status
+        .policy
+        .candidate
+        .canonical_hosts
+        .iter()
+        .find(|(_, name)| name.eq_ignore_ascii_case(host))
+    else {
+        return Ok(false);
+    };
+    state.retry_platform = Some(platform);
+    state.attempts.remove(&platform);
+    state.uncached_passes.remove(&platform);
+    if state.status.pinned.as_ref() == Some(commit) {
+        state.waiting_on_peers.remove(&platform);
+    } else {
+        state.retry_blocked = true;
+    }
+    meta::put(conn, KEY, &state)?;
+    Ok(true)
 }
 
 #[cfg(test)]

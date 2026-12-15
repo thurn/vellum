@@ -1,0 +1,228 @@
+//! A poll supplies the staging range after master in integration order. Only
+//! hub receipts select work. A push awaiting its landing report cannot enter
+//! the cut as an unreported ancestor of a later receipt.
+
+use ignite_core::config::Train;
+use ignite_core::ids::{Commit, TicketId};
+use ignite_core::time::Timestamp;
+use ignite_core::tipround::shared::train::{LandingGroup, Phase, Record, Settings};
+use ignite_core::tipround::{AcceptedLanding, TrainDecision, TrainWindow, should_cut_train};
+use rusqlite::Transaction;
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
+
+use super::super::{State, parse, receipts};
+use super::{meta, reject, train};
+use crate::Result;
+
+pub(super) const CURSOR: &str = "train_schedule";
+
+#[derive(Default, Serialize, Deserialize)]
+struct Cursor {
+    boundary: Option<Timestamp>,
+    reconciled: Option<(Timestamp, Commit, Commit)>,
+}
+
+pub(super) fn reconciled(
+    tx: &Transaction<'_>,
+    master: &Commit,
+    staging: &Commit,
+    now: Timestamp,
+) -> Result<()> {
+    let mut cursor = meta::get::<Cursor>(tx, CURSOR)?.unwrap_or_default();
+    cursor.reconciled = Some((now, master.clone(), staging.clone()));
+    meta::put(tx, CURSOR, &cursor)
+}
+
+pub(super) fn poll(
+    tx: &Transaction<'_>,
+    state: &mut State,
+    master: &Commit,
+    staging: &Commit,
+    history: &[Commit],
+    now: Timestamp,
+) -> Result<()> {
+    let active = train::status(tx)?.active;
+    let mut cursor = meta::get::<Cursor>(tx, CURSOR)?.unwrap_or_default();
+    let settings = state.status.policy.train.as_ref().expect("train policy");
+    if history.last().unwrap_or(master) != staging
+        || history.contains(master)
+        || history.iter().collect::<HashSet<_>>().len() != history.len()
+    {
+        return Err(reject("invalid staging range after master"));
+    }
+    let mut waiting = history;
+    let mut merge = None;
+    if let Some(record) = &active {
+        if *master == record.expected_master {
+            let Some(index) = history.iter().position(|c| c == &record.cut) else {
+                // A slower host may have fetched staging before the winning cut.
+                return Ok(());
+            };
+            waiting = &history[index + 1..];
+        } else if *master != record.pin.head
+            || !matches!(record.phase, Phase::Promoting | Phase::Reconciling)
+        {
+            return Err(reject("master changed outside the train"));
+        }
+    } else if let Some((_, base, joined)) = &cursor.reconciled {
+        if master != base || (joined != base && !history.contains(joined)) {
+            return Err(reject("the snapshot predates reconciliation"));
+        }
+        merge = Some(joined);
+    }
+    if state
+        .status
+        .latest_pending
+        .as_ref()
+        .is_some_and(|sha| sha != master && !waiting.contains(sha))
+    {
+        return Ok(());
+    }
+    let (pending, _) = receipts(tx, waiting)?;
+    state.status.waiting = pending.len();
+    state.status.oldest_pending = pending.iter().map(|r| r.accepted_at).min();
+    state.status.latest_pending = pending.last().map(|r| r.commit.clone());
+    let decision = decide(settings, &cursor, active.as_ref(), &pending, now);
+    match decision {
+        TrainDecision::Busy { pending_boundary } => {
+            if let (Some(record), Some(boundary)) = (active, pending_boundary) {
+                train::remember_boundary(tx, &record.pin, boundary, now)?;
+            }
+            return Ok(());
+        }
+        TrainDecision::Wait { boundary } => cursor.boundary = Some(boundary),
+        TrainDecision::Cut {
+            boundary,
+            cutoff,
+            through,
+        } => {
+            let end = history
+                .iter()
+                .position(|sha| sha == &through)
+                .expect("receipt in history");
+            let mut cut = &through;
+            if let Some(joined) = merge
+                && let Some(index) = history.iter().position(|sha| sha == joined)
+                && index > end
+            {
+                // Only the join itself descends from the shipped head. A receipt
+                // past the cutoff before that join makes this slot ineligible.
+                if index != end + 1 {
+                    return Err(reject(
+                        "the reconciled snapshot includes later staging work",
+                    ));
+                }
+                cut = joined;
+            }
+            let count = pending
+                .iter()
+                .position(|r| r.commit == through)
+                .expect("eligible receipt")
+                + 1;
+            let members = groups(tx, &history[..=end], &pending[..count], merge)?;
+            train::start(tx, master, cutoff, cut, &members, now)?;
+            state.status.waiting -= count;
+            state.status.oldest_pending = pending[count..].iter().map(|r| r.accepted_at).min();
+            state.status.latest_pending = pending[count..].last().map(|r| r.commit.clone());
+            cursor.boundary = Some(boundary);
+        }
+        TrainDecision::Disabled => unreachable!("validated train settings"),
+    }
+    meta::put(tx, CURSOR, &cursor)
+}
+
+fn decide(
+    settings: &Settings,
+    cursor: &Cursor,
+    active: Option<&Record>,
+    pending: &[AcceptedLanding],
+    now: Timestamp,
+) -> TrainDecision {
+    should_cut_train(
+        &Train {
+            enabled: true,
+            interval_hours: settings.interval_hours,
+            defer_after_minutes: settings.defer_after_minutes,
+        },
+        now,
+        TrainWindow {
+            pending,
+            last_handled_boundary: cursor.boundary,
+            reconciled_at: cursor.reconciled.as_ref().map(|(at, _, _)| *at),
+            busy: active.is_some(),
+            activate: cursor.boundary.is_none(),
+            authorized_urgent: false,
+        },
+    )
+}
+
+/// A bundle has one receipt but a separate landed ticket for each commit.
+/// Snapshot the acceptance IDs and the dependencies between whole groups.
+fn groups(
+    tx: &Transaction<'_>,
+    history: &[Commit],
+    pending: &[AcceptedLanding],
+    merge: Option<&Commit>,
+) -> Result<Vec<LandingGroup>> {
+    let owners: HashMap<_, _> = crate::hub::tips::landed_commits(tx, history)?
+        .into_iter()
+        .map(|c| (c.commit, c.ticket))
+        .collect();
+    let mut ticket = tx.prepare("SELECT acceptance_id, landed_at FROM tickets WHERE id=?1")?;
+    let mut members = Vec::new();
+    let mut by_ticket = HashMap::new();
+    let mut commits = Vec::new();
+    for sha in history {
+        if Some(sha) == merge {
+            continue;
+        }
+        commits.push(sha.clone());
+        let receipt = &pending[members.len()];
+        if sha != &receipt.commit {
+            continue;
+        }
+        let mut tickets = Vec::new();
+        for commit in &commits {
+            if let Some(id) = owners.get(commit) {
+                if by_ticket.insert(id.clone(), members.len()) == Some(members.len()) {
+                    continue;
+                }
+                let (acceptance, at): (Option<String>, Option<String>) =
+                    ticket.query_row([id.as_str()], |r| Ok((r.get(0)?, r.get(1)?)))?;
+                if commit != sha && at.as_deref() != Some(&receipt.accepted_at.to_string()) {
+                    return Err(reject("an earlier landing has no matching receipt"));
+                }
+                tickets.push((id.clone(), acceptance));
+            } else if commit != sha {
+                return Err(reject("a staging commit has no landing report"));
+            }
+        }
+        members.push(LandingGroup {
+            receipt: sha.clone(),
+            accepted_at: receipt.accepted_at,
+            commits: std::mem::take(&mut commits),
+            tickets,
+            dependents: Vec::new(),
+        });
+    }
+    let mut edges = tx.prepare("SELECT dst FROM edges WHERE src=?1 AND kind IN ('blocks','conditional-blocks','waits-for')")?;
+    for index in 0..members.len() {
+        let dependent = members[index].receipt.clone();
+        let mut sources = HashSet::new();
+        for (id, _) in &members[index].tickets {
+            for row in edges.query_map([id.as_str()], |r| r.get::<_, String>(0))? {
+                let dependency: TicketId = parse("dependency", &row?)?;
+                if let Some(&source) = by_ticket.get(&dependency)
+                    && source != index
+                {
+                    sources.insert(source);
+                }
+            }
+        }
+        for source in sources {
+            members[source].dependents.push(dependent.clone());
+        }
+    }
+    Ok(members)
+}

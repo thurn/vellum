@@ -40,7 +40,9 @@ impl State {
         let spent = self.reserved_by.get(&platform).copied().unwrap_or_default();
         self.attempt_base.insert(platform, spent);
         let unavailable = super::retry::unavailable_platforms(conn, now)?;
-        self.note_attempt(platform, idle, &unavailable);
+        if self.status.policy.train.is_none() {
+            self.note_attempt(platform, idle, &unavailable);
+        }
         Ok(serial)
     }
 
@@ -219,22 +221,31 @@ pub(super) fn validate_writer(
         | Command::Reserve { platform, .. } => Some(*platform),
         Command::Urgent { .. } | Command::Recovery | Command::OffBuilds { .. } => None,
     };
-    if let Some(os) = platform {
-        let registered = crate::hub::fleet::machines(conn)?
-            .into_iter()
-            .find(|row| row.id == machine.as_str());
-        if !registered.is_some_and(|row| {
-            row.os == os.as_str()
-                && policy
-                    .candidate
-                    .canonical_hosts
-                    .get(&os)
-                    .is_some_and(|name| name.eq_ignore_ascii_case(&row.name))
-        }) {
-            return Err(StoreError::Rejected(format!(
-                "{machine} is not the canonical verifier for {os}"
-            )));
-        }
+    if let Some(os) = platform
+        && canonical(conn, machine, policy)? != os
+    {
+        return Err(StoreError::Rejected(format!(
+            "{machine} is not the canonical verifier for {os}"
+        )));
     }
     Ok(())
+}
+
+pub(in crate::hub) fn canonical(
+    conn: &Connection,
+    machine: &super::MachineId,
+    policy: &super::Policy,
+) -> Result<Os> {
+    if let Some((name, os)) = crate::hub::fleet::name_and_os_of(conn, machine.as_str())?
+        && let Some((&platform, _)) = policy
+            .candidate
+            .canonical_hosts
+            .iter()
+            .find(|(platform, host)| platform.as_str() == os && host.eq_ignore_ascii_case(&name))
+    {
+        return Ok(platform);
+    }
+    Err(StoreError::Rejected(format!(
+        "{machine} is not a canonical verifier"
+    )))
 }
