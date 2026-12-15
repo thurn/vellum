@@ -662,13 +662,12 @@ character missing from the chain uses the missing-character glyph.
 surfaces. Both visual tiers use the same projected positions, sizes and timing.
 Tier-specific records add shading work at those positions.
 
-The menu and the battlefield share a clockwork table. A `Draw::tabletop`
-record places the glass at the table plane. Both tiers draw the enamel and
-gears below it, then the glass. The side panels make space for visible
-permanents at their resting positions, even when the pointer carries one.
-Cards in hand and spells on the stack reserve no space. Baseline draws the
-panels at rest. Enhanced uses the ambient clock to ease the panels into
-place and turn the inner wheels.
+The menu and the battlefield share a clockwork table. A `Draw::tabletop` record
+places the glass at the table plane. Both tiers draw the enamel and gears below
+it, then the glass. The side panels make space for visible permanents at their
+resting positions, even when the pointer carries one. Cards in hand and spells
+on the stack reserve no space. Baseline draws the panels at rest. Enhanced uses
+the ambient clock to ease the panels into place and turn the inner wheels.
 
 ### The Baseline tier
 
