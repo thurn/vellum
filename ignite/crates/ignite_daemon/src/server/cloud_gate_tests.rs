@@ -1,4 +1,5 @@
-use std::os::unix::fs::PermissionsExt as _;
+use std::os::unix::process::ExitStatusExt as _;
+use std::process::ExitStatus;
 use std::sync::mpsc::{self, Sender};
 
 use ignite_core::protocol::cloud::{CloudGateExit, CloudGateFailure};
@@ -8,7 +9,7 @@ use ignite_os::ipc::Ipc as _;
 use super::*;
 use crate::cloud_progress::GateFailureSink;
 use crate::server::wire::cloud::CloudListener;
-use crate::server::{NativeStarter, exchange_cloud, serve_cloud};
+use crate::server::{exchange_cloud, serve_cloud};
 use crate::verbproc::SocketHost;
 
 #[derive(Default)]
@@ -21,40 +22,53 @@ impl GateFailureSink for GateReports {
     }
 }
 
+// A temporary executable could still be starting when the client got its handle.
+// Give the real daemon watcher a child that has already exited without a reply.
+struct ExitedGate {
+    home: PathBuf,
+    status: ExitStatus,
+}
+
+impl VerbStarter for ExitedGate {
+    fn start(&self, handle: &Handle) -> io::Result<Box<dyn VerbChild>> {
+        let folder = crate::verbproc::folder(&self.home, handle);
+        fs::create_dir_all(&folder)?;
+        fs::write(folder.join("gate-stage"), "running the last gate stage")?;
+        fs::write(folder.join("gate-error"), "igcw_0123abcd")?;
+        Ok(Box::new(ExitedChild(self.status)))
+    }
+}
+
+struct ExitedChild(ExitStatus);
+
+impl VerbChild for ExitedChild {
+    fn exited(&mut self) -> bool {
+        true
+    }
+
+    fn status(&self) -> Option<ExitStatus> {
+        Some(self.0)
+    }
+}
+
 #[test]
 fn the_daemon_reports_a_cloud_gate_process_that_exits_without_a_reply() {
-    let machine = Machine::new("cloud-gate", false);
-    let script = machine.scratch.home.join("verb");
-    let sink = Arc::new(GateReports::default());
-    let home = machine.scratch.home.clone();
-    let server = machine.daemon_over(
-        None,
-        Arc::new(NativeStarter {
-            executable: script.clone(),
-            home: home.clone(),
-            repo: home,
-            hostname: "cloud-session".to_owned(),
-            cloud: true,
-        }),
-        Some(sink.clone()),
-    );
-
-    for (action, exit, verdict) in [
-        ("kill -KILL $$", CloudGateExit::Signal(9), "interrupted"),
-        ("exit 101", CloudGateExit::Code(101), "failed"),
-        ("exit 0", CloudGateExit::Code(0), "interrupted"),
+    // Unix wait statuses encode the exit code in the high byte and the signal in the low bits.
+    for (raw, exit, verdict) in [
+        (9, CloudGateExit::Signal(9), "interrupted"),
+        (101 << 8, CloudGateExit::Code(101), "failed"),
+        (0, CloudGateExit::Code(0), "interrupted"),
     ] {
-        fs::write(
-            &script,
-            format!(
-                "#!/bin/sh\n\
-                 printf '%s' 'running the last gate stage' > \"$IGNITE_HOME/verbs/$3/gate-stage\"\n\
-                 printf '%s' 'igcw_0123abcd' > \"$IGNITE_HOME/verbs/$3/gate-error\"\n\
-                 {action}\n"
-            ),
-        )
-        .unwrap();
-        fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+        let machine = Machine::new("cloud-gate", false);
+        let sink = Arc::new(GateReports::default());
+        let server = machine.daemon_over(
+            None,
+            Arc::new(ExitedGate {
+                home: machine.scratch.home.clone(),
+                status: ExitStatus::from_raw(raw),
+            }),
+            Some(sink.clone()),
+        );
         let reply = server.handle(&request("land", 10));
         assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
         let last = lock(&sink.0).pop().expect("reported before answering");
