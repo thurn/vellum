@@ -11,6 +11,7 @@ pub mod boast;
 pub mod cast_from_zone;
 pub mod combat_choices;
 pub mod combat_triggers;
+pub mod counter_triggers;
 pub mod damage_counters;
 pub mod deathtouch;
 pub mod decayed;
@@ -336,5 +337,55 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         "keywords::permanent_costs",
         names::SPRINGHEART_NANTUKO,
         permanent_costs::BESTOW_SCENARIOS,
+    ),
+    (
+        "keywords::counter_triggers",
+        names::PARALLAX_WAVE,
+        counter_triggers::FADING_SCENARIOS,
+    ),
+    (
+        "keywords::counter_triggers",
+        names::PENTAD_PRISM,
+        counter_triggers::SUNBURST_SCENARIOS,
+    ),
+    (
+        "keywords::counter_triggers",
+        names::ARCBOUND_RAVAGER,
+        counter_triggers::MODULAR_SCENARIOS,
+    ),
+    (
+        "keywords::counter_triggers",
+        names::WOODFALL_PRIMUS,
+        counter_triggers::PERSIST_SCENARIOS,
+    ),
+    (
+        "keywords::counter_triggers",
+        names::MYCOLOTH,
+        counter_triggers::DEVOUR_SCENARIOS,
+    ),
+    (
+        "keywords::counter_triggers",
+        names::SIDISI_UNDEAD_VIZIER,
+        counter_triggers::EXPLOIT_SCENARIOS,
+    ),
+    (
+        "keywords::counter_triggers",
+        names::STORMBLOOD_BERSERKER,
+        counter_triggers::BLOODTHIRST_SCENARIOS,
+    ),
+    (
+        "keywords::counter_triggers",
+        names::LEGION_WARBOSS,
+        counter_triggers::MENTOR_SCENARIOS,
+    ),
+    (
+        "keywords::counter_triggers",
+        names::TOPAN_FREEBLADE,
+        counter_triggers::RENOWN_SCENARIOS,
+    ),
+    (
+        "keywords::counter_triggers",
+        names::VENERABLE_KUMO,
+        counter_triggers::SOULSHIFT_SCENARIOS,
     ),
 ];

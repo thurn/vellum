@@ -677,5 +677,12 @@
     "scenario": "generated 13: activate ability 0 on the battlefield with filter partners",
     "cr": "CR 707.2 (https://yawgatog.com/resources/magic-rules/#R7072): \"When copying an object, the copy acquires the copiable values of the original object's characteristics\"",
     "reason": "XMage registers ChangelingAbility's IsAllCreatureTypesSourceEffect in Zone.ALL, so when Shapesharer becomes a copy of a creature without changeling, XMage still reports it as having every creature type. Under CR 707.2 (and Shapesharer's 2007-10-01 ruling), it loses changeling. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Venerable Kumo",
+    "scenario": "Soulshift returns Kami of Old Stone when Venerable Kumo dies",
+    "cr": "CR 702.46a (https://yawgatog.com/resources/magic-rules/#R70246a): \"Soulshift is a triggered ability. 'Soulshift N' means 'When this permanent is put into a graveyard from the battlefield, you may return target Spirit card with mana value N or less from your graveyard to your hand.'\"",
+    "reason": "XMage returns the Spirit without offering soulshift's optional choice, leaving the scripted yes unused."
   }
 ]
