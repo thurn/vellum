@@ -415,7 +415,16 @@ impl Game {
                 let ninjutsu = attacker
                     && self.table.can(Capability::Ninjutsu)
                     && self.board.offers_ninjutsu(&self.table, self.human, d);
-                !self.any_blocking() && !ninjutsu
+                // Sneak is cast in this step ([CR 702.190a]: "Any time you could cast an
+                // instant during your declare blockers step, you may cast this spell by
+                // paying [cost] and returning an unblocked creature you control to its
+                // owner's hand"), so the attacker is stopped where a cast is offered.
+                //
+                // [CR 702.190a]: https://yawgatog.com/resources/magic-rules/#R702190a
+                let sneak = attacker
+                    && self.table.can(Capability::SneakWindow)
+                    && self.board.offers_hand_cast(d);
+                !self.any_blocking() && !ninjutsu && !sneak
             }
             _ => false,
         }

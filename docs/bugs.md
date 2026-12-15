@@ -252,6 +252,17 @@ fixed in the same session. Newest first.
   generated scenario runs, found it on the sneak recipe the scenario generator
   now plays (`window_recipes` in `vellum_cards/src/derive/recipe.rs`).
 
+- **A player who attacked with no blockers declared was never stopped in the
+  declare blockers step, so a sneak cast could not be offered.** Seen as the
+  spec generator for Foot Ninjas failing to reach the sneak offer: the game ran
+  on to a later turn. `quiet_combat` in `vellum_session/src/game/playing.rs`
+  kept the attacker's priority back after no blocks unless they could activate
+  ninjutsu, and sneak is cast, not activated. It now also stops the attacker
+  where a cast from hand is offered in a game with `Capability::SneakWindow`.
+  Prevention: the Foot Ninjas spec moments (`foot-ninjas/...-ways-4`), which
+  the `script` check plays from both seats and which fail as skipped
+  candidates if the offer is missing.
+
 - **Repeated token doubling filled the `Large` token pool or peeled batched
   triggers one by one.** In the `doubling`, `swarm`, and
   `shared_games_of_every_family` fuzz games, Scute Swarm created copies across
