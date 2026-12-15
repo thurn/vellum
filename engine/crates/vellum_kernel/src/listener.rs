@@ -544,9 +544,9 @@ pub fn found_where_it_works(ability: &Ability) -> bool {
 /// permanent with the ability, and exploit, which shares the sacrifice's kind: each is
 /// refused. So are the abilities only an object's own rules text has (a state trigger, a
 /// chapter ability, a Class level, a mutation, becoming monstrous), and a counter removed,
-/// which is matched in exile for suspend, where no grant applies. A kind whose events another
-/// path raises (an act, a mana ability's tap, a batch of discards) is refused until that path
-/// reaches the table of grants.
+/// which is matched in exile for suspend, where no grant applies. The kinds that other
+/// paths raise (an act, a mana ability's tap, a batch of discards) are accepted, because each
+/// of those paths walks the table of grants too.
 ///
 /// [CR 113.2c]: https://yawgatog.com/resources/magic-rules/#R1132c
 /// [CR 603.2]: https://yawgatog.com/resources/magic-rules/#R6032
