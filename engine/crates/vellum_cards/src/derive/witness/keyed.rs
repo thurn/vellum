@@ -73,14 +73,15 @@ const CREATURE_TO_TAP: Witness = Witness {
     prelude: &[],
 };
 
-/// Conspire's creatures for a spell of one color (CR 702.78a): two untapped creatures of that
-/// color, which pay the cost, and one of that color beside a colorless Ornithopter, which
-/// can't, so that the copy is made only where two creatures share a color with the spell.
+/// The paying witness for conspire (CR 702.78a) uses two creatures that share the spell's
+/// color. They have distinct names so a script can pick either one even when targeting one
+/// makes it distinguishable from the other. The other witness pairs one matching creature
+/// with a colorless creature, so the cost is unavailable there.
 macro_rules! conspire_pair {
-    ($two:ident, $one:ident, $card:expr, $color:literal) => {
+    ($two:ident, $one:ident, $first:expr, $second:expr, $color:literal) => {
         const $two: Witness = Witness {
             words: concat!("with two ", $color, " creatures to tap"),
-            mine: &[Permanent::new($card), Permanent::new($card)],
+            mine: &[Permanent::new($first), Permanent::new($second)],
             theirs: &[],
             hand: &[],
             theirs_graveyard: &[],
@@ -91,7 +92,7 @@ macro_rules! conspire_pair {
         const $one: Witness = Witness {
             words: concat!("with one ", $color, " creature and a colorless one to tap"),
             mine: &[
-                Permanent::new($card),
+                Permanent::new($first),
                 Permanent::new(props::COLORLESS_CREATURE.card),
             ],
             theirs: &[],
@@ -104,11 +105,35 @@ macro_rules! conspire_pair {
     };
 }
 
-conspire_pair!(TWO_WHITE, ONE_WHITE, props::FLIER.card, "white");
-conspire_pair!(TWO_BLUE, ONE_BLUE, props::VANILLA.card, "blue");
-conspire_pair!(TWO_BLACK, ONE_BLACK, props::FLASH_CREATURE.card, "black");
-conspire_pair!(TWO_RED, ONE_RED, names::GRAY_OGRE, "red");
-conspire_pair!(TWO_GREEN, ONE_GREEN, props::GREEN_CREATURE.card, "green");
+conspire_pair!(
+    TWO_WHITE,
+    ONE_WHITE,
+    props::FLIER.card,
+    names::SAVANNAH_LIONS,
+    "white"
+);
+conspire_pair!(
+    TWO_BLUE,
+    ONE_BLUE,
+    props::VANILLA.card,
+    names::MERFOLK_OF_THE_PEARL_TRIDENT,
+    "blue"
+);
+conspire_pair!(
+    TWO_BLACK,
+    ONE_BLACK,
+    props::FLASH_CREATURE.card,
+    names::SCATHE_ZOMBIES,
+    "black"
+);
+conspire_pair!(TWO_RED, ONE_RED, names::GRAY_OGRE, names::HILL_GIANT, "red");
+conspire_pair!(
+    TWO_GREEN,
+    ONE_GREEN,
+    props::GREEN_CREATURE.card,
+    names::BALDUVIAN_BEARS,
+    "green"
+);
 
 /// Conspire's two witnesses for the first color of the face that has it, in WUBRG order. A
 /// colorless spell can't conspire, so it has none.

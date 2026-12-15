@@ -331,6 +331,48 @@ fn a_next_turn_delay_waits_through_an_additional_upkeep_this_turn() {
 }
 
 #[test]
+fn generated_conspire_casts_can_target_a_creature_that_pays_the_cost() {
+    use vellum_card::prelude::*;
+    use vellum_engine::{CardTable, DecisionKind};
+    use vellum_scenario::{Action, P0, Pick};
+
+    static SPELL: CardDef = Face::EMPTY
+        .named("Test Targeted Conspire Spell")
+        .types(Types::SORCERY)
+        .cost(mana("{3}{R}"))
+        .colors(Colors::RED)
+        .abilities(&[Ability::spell()
+            .target(&TargetSpec::any_target())
+            .effect(&deal_damage_to_any_target(3))])
+        .casting(&[CastingOption::Conspire])
+        .card();
+
+    static TEST_CARDS: &[&CardDef] = &[&SPELL];
+    let cards = Box::leak(Box::new(CardTable::overriding(&CARDS, TEST_CARDS)));
+    let generated = derive::for_card_with(cards, &SPELL);
+    assert!(generated.failures.is_empty(), "{:?}", generated.failures);
+
+    let scenario = generated.scenarios.iter().find(|scenario| {
+        scenario.actions.windows(2).any(|actions| {
+            matches!(
+                actions,
+                [Action::Answer {
+                    player: P0,
+                    kind: DecisionKind::Target,
+                    pick: Pick::Card { card: target },
+                }, Action::Answer {
+                    player: P0,
+                    kind: DecisionKind::ChooseObject,
+                    pick: Pick::Card { card: payment },
+                }] if target == payment
+            )
+        })
+    });
+    let scenario = scenario.expect("a generated cast targets a creature it taps for conspire");
+    vellum_scenario::run(cards, scenario).unwrap();
+}
+
+#[test]
 fn generated_casts_return_each_named_payment_candidate() {
     use vellum_card::prelude::*;
     use vellum_engine::{CardTable, DecisionKind};
