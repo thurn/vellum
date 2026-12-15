@@ -255,6 +255,20 @@ fn records_drawn_alike_that_share_no_pixel_are_drawn_in_one_call() {
 }
 
 #[test]
+fn a_badge_under_one_moving_card_can_draw_before_an_unrelated_card() {
+    let mut frame = Frame::with_capacity(0, 8, 0);
+    let mut builder = FrameBuilder::new(&mut frame, Tier::Baseline, crate::card());
+    builder.camera(Mat4::IDENTITY);
+    builder.draw(Band::Moving, fading(1, -0.5, 0.9));
+    builder.draw(Band::Moving, badge(2, 0.5, 0.8));
+    builder.draw(Band::Moving, fading(3, 0.5, 0.7));
+    builder.draw(Band::Moving, badge(4, 0.5, 0.6));
+    let frame = builder.finish();
+    assert_eq!(order(frame), [2, 1, 3, 4]);
+    assert_eq!(frame.load.draw_calls, 3);
+}
+
+#[test]
 fn a_record_is_never_drawn_before_one_under_it() {
     let mut frame = Frame::with_capacity(0, 8, 0);
     let mut builder = FrameBuilder::new(&mut frame, Tier::Baseline, crate::card());

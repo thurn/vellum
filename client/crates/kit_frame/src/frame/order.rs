@@ -705,6 +705,30 @@ fn batch(
     if grouped(keys, draws) {
         return;
     }
+    let runs = place_runs(keys, draws, (view_projection, card), batching, None);
+    keys.copy_from_slice(&batching.keys);
+    // A badge below a moving card can split both the cards and their badges
+    // into two calls each. Try drawing the independent badges first, keeping
+    // every overlapping pair in order. Keep the retry only if it saves a call.
+    if runs >= 4 {
+        let first = call_key(keys[0], draws);
+        let other = keys
+            .iter()
+            .map(|&key| call_key(key, draws))
+            .find(|&call| call != first);
+        if place_runs(keys, draws, (view_projection, card), batching, other) < runs {
+            keys.copy_from_slice(&batching.keys);
+        }
+    }
+}
+
+fn place_runs(
+    keys: &[u64],
+    draws: &[Draw],
+    (view_projection, card): (&Mat4, Vec2),
+    batching: &mut Batching,
+    mut initial: Option<u16>,
+) -> usize {
     let Batching {
         rects,
         additive,
@@ -723,8 +747,12 @@ fn batch(
         placed.push(false);
     }
     let mut first = 0;
+    let mut runs = 0;
     while first < keys.len() {
-        let call = call_key(keys[first], draws);
+        let call = initial
+            .take()
+            .unwrap_or_else(|| call_key(keys[first], draws));
+        let before = out.len();
         passed.clear();
         for index in first..keys.len() {
             if placed[index] {
@@ -743,9 +771,10 @@ fn batch(
                 passed.push(super::index(index));
             }
         }
+        runs += usize::from(out.len() > before);
         while first < keys.len() && placed[first] {
             first += 1;
         }
     }
-    keys.copy_from_slice(out);
+    runs
 }
