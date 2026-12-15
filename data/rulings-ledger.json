@@ -14002,7 +14002,8 @@
       "published_at": "2019-10-04",
       "hash": "0b94eecb07b0",
       "scenario": [
-        "Torbran adds 2 to each target of divided damage from Fire"
+        "Torbran adds 2 to each target of divided damage from Fire",
+        "Torbran adds 2 to each blocker assigned combat damage"
       ]
     },
     {

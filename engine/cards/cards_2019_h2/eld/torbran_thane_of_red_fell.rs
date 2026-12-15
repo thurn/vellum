@@ -81,6 +81,33 @@ pub mod scenarios {
                 THEM.has(Zone::Graveyard, Prop::GreenWhiteCreature, 1),
                 THEM.life(17),
             ]),
+        Scenario::new("Torbran adds 2 to each blocker assigned combat damage")
+            .battlefield(P0, &[TORBRAN])
+            .battlefield(P1, &[Prop::GreenCreature, Prop::GreenWhiteCreature])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(TORBRAN),
+                THEM.chooses(DecisionKind::Blocker, Prop::GreenCreature),
+                THEM.chooses(DecisionKind::Blocker, Prop::GreenWhiteCreature),
+                ME.answers(DecisionKind::DamageDivision, Pick::Done),
+                advance_to(1, TurnStep::EndOfCombat),
+                THEM.has(Zone::Graveyard, Prop::GreenCreature, 1),
+                THEM.has(Zone::Graveyard, Prop::GreenWhiteCreature, 1),
+            ]),
+        Scenario::new("A red creature with 0 power deals no combat damage under Torbran")
+            .interaction(&[Card::WallOfStone])
+            .battlefield(P0, &[Prop::GreenCreature])
+            .battlefield(P1, &[TORBRAN, Card::WallOfStone])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Prop::GreenCreature),
+                THEM.chooses(DecisionKind::Blocker, Card::WallOfStone),
+                THEM.answers(DecisionKind::Blocker, Pick::Done),
+                advance_to(1, TurnStep::EndOfCombat),
+                ME.controls(Prop::GreenCreature, 1),
+            ]),
         Scenario::new("Torbran does not add 2 to a nonred source")
             .battlefield(P0, &[TORBRAN, Prop::Vanilla])
             .actions(&[
