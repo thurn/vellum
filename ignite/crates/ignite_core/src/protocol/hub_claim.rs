@@ -24,6 +24,15 @@ pub struct DependencyNote {
     pub close_reason: Option<String>,
 }
 
+/// The active release train that this ticket may repair.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrainRepairTarget {
+    pub pin: crate::tipround::shared::train::Pin,
+    /// The original landing receipt when confirmed attribution covers a current failing input.
+    pub source: Option<crate::ids::Commit>,
+    pub defer_at: crate::time::Timestamp,
+}
+
 /// The reply to a claim.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TicketBrief {
@@ -41,6 +50,8 @@ pub struct TicketBrief {
     /// Selected verbatim sections of the parent epic, when the child names any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub epic_design: Option<crate::protocol::tickets::EpicDesign>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repair_target: Option<TrainRepairTarget>,
 }
 
 /// A single successor can use the original checkout during a private

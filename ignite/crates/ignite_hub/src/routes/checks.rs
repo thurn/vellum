@@ -81,6 +81,7 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
         | "/tips/claim"
         | "/tips/verified"
         | "/regressions"
+        | "/regressions/train"
         | "/regressions/landing"
         | "/regressions/handoff"
         | "/regressions/attribution"
@@ -508,6 +509,11 @@ fn regression(
         (_, "/regressions") => {
             let (ticket, _) =
                 regressions::file(conn, author, &body(request)?, now).map_err(report_error)?;
+            filed_reply(&ticket)
+        }
+        ("POST", "/regressions/train") => {
+            let ticket = regressions::file_train(conn, author, &body(request)?, now)
+                .map_err(report_error)?;
             filed_reply(&ticket)
         }
         (_, "/regressions/move") => {

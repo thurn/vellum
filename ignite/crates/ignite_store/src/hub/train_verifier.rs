@@ -103,14 +103,6 @@ pub(super) fn report(
         ));
     }
     train::save_evidence(tx, lease, evidence, now)?;
-    if !evidence.failed.is_empty() {
-        let minutes = policy
-            .train
-            .as_ref()
-            .expect("train policy")
-            .defer_after_minutes;
-        train::note_failure(tx, lease, minutes, now)?;
-    }
     if !evidence.listing_complete
         || evidence.passed.len() + evidence.failed.len() != evidence.required.len()
     {

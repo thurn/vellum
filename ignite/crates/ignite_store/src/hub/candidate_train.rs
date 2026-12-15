@@ -81,7 +81,7 @@ fn writer(conn: &Connection, machine: &MachineId, policy: &Policy, action: &Acti
     let lease = match action {
         Action::Poll { platform: os, .. }
         | Action::Claim {
-            operation: Operation::Verify(os),
+            operation: Operation::Verify(os) | Operation::Attribute(os),
             ..
         } => {
             if *os != platform {
@@ -108,6 +108,7 @@ fn claimable(record: &Record, operation: &Operation) -> bool {
     match operation {
         Operation::Cut => record.phase == Phase::Preparing,
         Operation::Verify(_) => record.phase == Phase::Verifying,
+        Operation::Attribute(_) => record.phase == Phase::Repairing,
         Operation::Promote => record.phase == Phase::Promoting,
         Operation::Reconcile => record.phase == Phase::Reconciling,
         Operation::Repair(_) | Operation::RevertTrain(_) | Operation::Exclude(_) => {

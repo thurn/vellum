@@ -211,6 +211,7 @@ impl FakeDesk {
             saved_branch: None,
             attachments: Vec::new(),
             epic_design: None,
+            repair_target: None,
         })
     }
 }

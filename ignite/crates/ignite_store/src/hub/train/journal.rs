@@ -64,7 +64,7 @@ fn validate(train: &Record, mutation: &Mutation) -> Result<()> {
         }
         Operation::Reconcile => train.phase == Phase::Reconciling && old.is_some(),
         Operation::Propagate(_) | Operation::RevertStaging(_) => old.is_some(),
-        Operation::Verify(_) => false,
+        Operation::Verify(_) | Operation::Attribute(_) => false,
     };
     if !valid {
         return Err(reject(
@@ -196,7 +196,9 @@ pub fn observe(
         Operation::Promote => transition(tx, &mut train, Phase::Reconciling)?,
         Operation::Reconcile => transition(tx, &mut train, Phase::Complete)?,
         Operation::Propagate(_) | Operation::RevertStaging(_) => {}
-        Operation::Verify(_) => return Err(reject("verification has no Git intent")),
+        Operation::Verify(_) | Operation::Attribute(_) => {
+            return Err(reject("verification and attribution have no Git intent"));
+        }
     }
     Ok(Completion::Finalized)
 }

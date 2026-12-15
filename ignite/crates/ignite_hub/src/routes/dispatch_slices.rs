@@ -9,6 +9,7 @@ use super::{
 use ignite_core::dispatch::SliceMember;
 use ignite_core::protocol::tickets::LandedWork;
 use ignite_store::hub::slices;
+use ignite_store::hub::train::repairs::{self, Target};
 use rusqlite::params;
 use serde_json::json;
 
@@ -226,7 +227,18 @@ pub(super) fn brief(conn: &Connection, id: &str) -> Result<TicketBrief, Response
         .and_then(Value::as_str)
         .map(str::to_owned);
     let attachments = ignite_store::hub::attachments::list(conn, id);
+    let repair_target = match repairs::target(conn, &ticket.id).map_err(|e| store_failure(&e))? {
+        Target::Active(target) => Some(target),
+        Target::Ordinary => None,
+        Target::Inactive => {
+            return Err(super::conflict(
+                "This release repair is no longer active",
+                Some(&ticket),
+            ));
+        }
+    };
     Ok(TicketBrief {
+        repair_target,
         companions: briefs(conn, id)?,
         epic_design: epic_design::for_ticket(conn, &ticket)?,
         ticket,

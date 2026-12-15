@@ -18,6 +18,7 @@ use crate::{Result, StoreError};
 
 mod journal;
 mod progress;
+pub mod repairs;
 mod reporting;
 pub use journal::{Completion, Intent, effect, intent, observe, unfinished};
 pub use progress::{dispositions, evidence, exclusions, save_disposition, save_evidence};
@@ -228,9 +229,9 @@ pub fn claim(
             if holder != writer.as_str() {
                 return Err(reject("another writer holds the train lease"));
             }
-            // A new verifier process must not inherit an earlier process's
-            // permission to submit evidence. A running one uses Renew.
-            if matches!(operation, Operation::Verify(_)) {
+            // A replacement process receives its own permission to report.
+            // A running process extends its lease with Renew.
+            if matches!(operation, Operation::Verify(_) | Operation::Attribute(_)) {
                 return issue(tx, pin, &key, writer, expires_at);
             }
             return Ok(Lease {
@@ -375,10 +376,19 @@ pub fn note_failure(
     now: Timestamp,
 ) -> Result<()> {
     let (mut train, _) = authorize(tx, lease, now)?;
+    start_repair_window(tx, &mut train, defer_after_minutes, now)
+}
+
+fn start_repair_window(
+    tx: &Transaction<'_>,
+    train: &mut Record,
+    defer_after_minutes: u32,
+    now: Timestamp,
+) -> Result<()> {
     if train.first_failure_at.is_none() {
         train.first_failure_at = Some(now);
         train.defer_at = Some(now.plus_seconds(f64::from(defer_after_minutes) * 60.0));
-        save(tx, &train)?;
+        save(tx, train)?;
     }
     Ok(())
 }

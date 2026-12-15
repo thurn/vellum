@@ -115,6 +115,16 @@ pub fn file(
     file_report(conn, author, report, None, now)
 }
 
+/// Files a regression under the verifier's current train lease.
+pub(crate) fn file_train(
+    conn: &mut Connection,
+    author: Author,
+    report: &ignite_core::protocol::hub::TrainRegression,
+    now: Timestamp,
+) -> Result<String> {
+    Ok(super::train_repairs::file(conn, author, report, now)?.ticket)
+}
+
 /// Files `report`, and queues its culprit search when `queued` says one is still due.
 fn file_report(
     conn: &mut Connection,

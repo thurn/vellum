@@ -34,7 +34,7 @@ pub fn save_evidence(
     report: &Evidence,
     now: Timestamp,
 ) -> Result<()> {
-    let (train, operation) = authorize(tx, lease, now)?;
+    let (mut train, operation) = authorize(tx, lease, now)?;
     if train.phase != Phase::Verifying
         || report.pin != train.pin
         || operation != Operation::Verify(report.platform)
@@ -81,6 +81,15 @@ pub fn save_evidence(
             json(report)?
         ],
     )?;
+    if !failed.is_empty() && train.first_failure_at.is_none() {
+        let minutes = crate::hub::candidate_round::policy(tx)?
+            .and_then(|policy| policy.train)
+            .map_or_else(
+                || ignite_core::config::Train::default().defer_after_minutes,
+                |p| p.defer_after_minutes,
+            );
+        super::start_repair_window(tx, &mut train, minutes, now)?;
+    }
     Ok(())
 }
 

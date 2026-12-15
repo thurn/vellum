@@ -86,6 +86,8 @@ pub struct Lease {
 pub enum Operation {
     Cut,
     Verify(Os),
+    /// Attach attribution to a completed verifier's failing evidence.
+    Attribute(Os),
     Repair(Commit),
     Propagate(Commit),
     RevertTrain(Commit),
@@ -148,6 +150,7 @@ pub struct Evidence {
     pub listing_complete: bool,
     pub required: Vec<ResultKey>,
     pub passed: Vec<ResultKey>,
+    /// Confirmed check failures. Infrastructure faults leave the check without a verdict.
     pub failed: Vec<ResultKey>,
 }
 

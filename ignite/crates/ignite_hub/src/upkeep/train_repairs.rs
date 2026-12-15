@@ -1,0 +1,555 @@
+//! Own a train failure from its first confirmed verdict through repair or deferral.
+
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+
+use ignite_core::ids::{MachineId, TicketId};
+use ignite_core::protocol::hub::{ResultKey, TrainFailure, TrainRegression};
+use ignite_core::protocol::tickets::{
+    BatchRequest, Operation, Status, Ticket, TicketFields, TicketType,
+};
+use ignite_core::time::Timestamp;
+use ignite_core::tipround::shared::train::{
+    Evidence, LandingGroup, Operation as TrainOperation, Phase, Record,
+};
+use ignite_store::hub::{
+    batch::{self, BatchOutcome},
+    candidate_round, fleet, fleet_settings, tickets, train,
+    train::repairs::{self, Cause, Repair, Sighting},
+};
+use ignite_store::{Result, StoreError};
+use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior};
+use serde_json::{Value, json};
+
+use super::filing::{self, Author, Change, Filed, UPKEEP};
+use super::offline;
+use crate::routes::dispatch::set_columns;
+
+pub(super) fn file(
+    conn: &mut Connection,
+    author: Author,
+    request: &TrainRegression,
+    now: Timestamp,
+) -> Result<Filed> {
+    let mut tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let (train, operation) = train::authorize(&tx, &request.lease, now)?;
+    let ((Phase::Verifying, TrainOperation::Verify(platform))
+    | (Phase::Repairing, TrainOperation::Attribute(platform))) = (train.phase, operation)
+    else {
+        return Err(reject(
+            "the train regression requires a current verification or attribution lease",
+        ));
+    };
+    if request.lease.writer.as_str() != author.machine {
+        return Err(reject("the caller cannot report failures for this train"));
+    }
+    let mut sighting = Sighting {
+        pin: train.pin.clone(),
+        platform,
+        result: None,
+        attribution: None,
+        infrastructure: None,
+    };
+    let mut group = None;
+    match &request.failure {
+        TrainFailure::Check { result, report } => {
+            if report.check != result.check
+                || report.platform != result.platform
+                || report.detected_at.as_ref() != Some(&train.pin.head)
+                || !train::evidence(&tx, &train.pin)?
+                    .iter()
+                    .any(|e| e.platform == platform && e.failed.contains(result))
+            {
+                return Err(reject(
+                    "the report does not match a failing result on this train head",
+                ));
+            }
+            if let Some(culprit) = &report.caused_by {
+                group = Some(train::groups(&tx, train.pin.train)?.into_iter().find(|g| {
+                    g.commits.contains(&report.first_bad)
+                        && g.tickets.iter().any(|(id, _)| id == culprit)
+                }).ok_or_else(|| reject("the attributed commit and ticket do not belong to the same train landing"))?);
+            }
+            sighting.result = Some(result.clone());
+            sighting.attribution = Some(report.as_ref().clone());
+        }
+        TrainFailure::Infrastructure { detail } => sighting.infrastructure = Some(detail.clone()),
+    }
+    let mut owners = repairs::owners(&tx, train.pin.train)?;
+    let filed = assign(&mut tx, &train, &mut owners, sighting, group.as_ref(), now)?;
+    tx.commit()?;
+    Ok(filed)
+}
+
+pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
+    if train::status(conn)?.active.is_none() && repairs::sealed(conn)?.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    for id in repairs::sealed(&tx)? {
+        close(&mut tx, &id, "The release train has sealed.", now)?;
+    }
+    let Some(train) = train::status(&tx)?.active.filter(repairable) else {
+        tx.commit()?;
+        return Ok(Vec::new());
+    };
+    let mut owners = repairs::owners(&tx, train.pin.train)?;
+    let evidence = train::evidence(&tx, &train.pin)?;
+    let mut filed = Vec::new();
+    for snapshot in &evidence {
+        for result in &snapshot.failed {
+            let sighting = Sighting {
+                pin: train.pin.clone(),
+                platform: snapshot.platform,
+                result: Some(result.clone()),
+                attribution: None,
+                infrastructure: None,
+            };
+            let change = assign(&mut tx, &train, &mut owners, sighting, None, now)?;
+            if change.change != Change::Unchanged {
+                filed.push(change);
+            }
+        }
+    }
+
+    let machines = fleet::machines(&tx)?;
+    let settings = fleet_settings::settings(&tx)?;
+    let stuck = fleet_settings::storage_stuck_map(&tx)?;
+    let available = |m| fleet_settings::machine_online_and_active(m, &settings, &stuck, now);
+    for (platform, host) in candidate_round::policy(&tx)?
+        .into_iter()
+        .flat_map(|policy| policy.candidate.canonical_hosts)
+    {
+        if evidence
+            .iter()
+            .any(|e| e.platform == platform && complete(e))
+        {
+            continue;
+        }
+        let online = machines.iter().any(|machine| {
+            machine.name.eq_ignore_ascii_case(&host)
+                && machine.os == platform.as_str()
+                && available(machine)
+        });
+        if !online {
+            let sighting = Sighting {
+                pin: train.pin.clone(),
+                platform,
+                result: None,
+                attribution: None,
+                infrastructure: Some(format!("The canonical verifier {host} is unavailable.")),
+            };
+            let change = assign(&mut tx, &train, &mut owners, sighting, None, now)?;
+            if change.change != Change::Unchanged {
+                filed.push(change);
+            }
+        }
+    }
+    let available: BTreeSet<_> = machines
+        .iter()
+        .filter(|m| available(m))
+        .map(|m| m.id.as_str())
+        .collect();
+    for (owner, repair) in &owners {
+        if repair.evidence.is_empty() {
+            continue;
+        }
+        if cleared(repair, &evidence) {
+            close(
+                &mut tx,
+                owner,
+                "The current train head has the required verdicts.",
+                now,
+            )?;
+        } else if let Some(ticket) = tickets::load(&tx, owner.as_str())? {
+            requeue_abandoned(&mut tx, &ticket, &available, now)?;
+        }
+    }
+    tx.commit()?;
+    let mut reported = BTreeSet::new();
+    filed.retain(|change| reported.insert(change.ticket.clone()));
+    Ok(filed)
+}
+
+fn reject(message: &str) -> StoreError {
+    StoreError::Rejected(message.into())
+}
+
+fn repairable(train: &Record) -> bool {
+    matches!(train.phase, Phase::Verifying | Phase::Repairing)
+}
+
+fn complete(evidence: &Evidence) -> bool {
+    if !evidence.listing_complete {
+        return false;
+    }
+    let verdicts: HashSet<_> = evidence.passed.iter().chain(&evidence.failed).collect();
+    evidence.required.iter().all(|key| verdicts.contains(key))
+}
+
+fn same_check(a: &ResultKey, b: &ResultKey) -> bool {
+    a.check == b.check && a.platform == b.platform
+}
+
+fn cleared(repair: &Repair, evidence: &[Evidence]) -> bool {
+    if let Cause::Infrastructure(platform) = repair.cause {
+        return evidence
+            .iter()
+            .any(|e| e.platform == platform && complete(e));
+    }
+    repair
+        .evidence
+        .iter()
+        .filter_map(|s| s.result.as_ref())
+        .all(|result| {
+            !evidence
+                .iter()
+                .any(|e| e.failed.iter().any(|r| same_check(r, result)))
+                && evidence
+                    .iter()
+                    .any(|e| e.passed.iter().any(|r| same_check(r, result)))
+        })
+}
+
+fn owner_index(
+    owners: &[(TicketId, Repair)],
+    cause: &Cause,
+    provisional: Option<usize>,
+    sighting: &Sighting,
+    matches_check: impl Fn(&Sighting) -> bool + Copy,
+) -> Option<usize> {
+    let index = owners.iter().position(|(_, repair)| repair.cause == *cause);
+    match (cause, index) {
+        (Cause::Unattributed, _) => {
+            // Reuse the owner when only one landing was attributed for this check.
+            // A new input hash still needs attribution before it can justify a revert.
+            let mut matching = owners.iter().enumerate().filter(|(_, (_, repair))| {
+                matches!(repair.cause, Cause::Landing(_))
+                    && repair.evidence.iter().any(matches_check)
+            });
+            let previous = matching.next().map(|(i, _)| i);
+            previous
+                .filter(|_| matching.next().is_none())
+                .or_else(|| {
+                    owners.iter().position(|(_, repair)| {
+                        matches!(repair.cause, Cause::Landing(_))
+                            && repair.evidence.iter().any(|seen| {
+                                seen.pin == sighting.pin
+                                    && seen.result == sighting.result
+                                    && seen
+                                        .attribution
+                                        .as_ref()
+                                        .is_some_and(|report| report.caused_by.is_some())
+                            })
+                    })
+                })
+                .or(index)
+        }
+        (Cause::Landing(_), None) => provisional.filter(|i| {
+            let evidence = &owners[*i].1.evidence;
+            !evidence.is_empty() && evidence.iter().all(matches_check)
+        }),
+        _ => index,
+    }
+}
+
+fn assign(
+    tx: &mut Transaction<'_>,
+    train: &Record,
+    owners: &mut Vec<(TicketId, Repair)>,
+    sighting: Sighting,
+    group: Option<&LandingGroup>,
+    now: Timestamp,
+) -> Result<Filed> {
+    let cause = match (group, &sighting.result) {
+        (Some(group), _) => Cause::Landing(group.receipt.clone()),
+        (None, Some(_)) => Cause::Unattributed,
+        (None, None) => Cause::Infrastructure(sighting.platform),
+    };
+    let lookup = |cause: &Cause| owners.iter().position(|(_, repair)| repair.cause == *cause);
+    let provisional = lookup(&Cause::Unattributed);
+    let matches_check = |seen: &Sighting| {
+        seen.result
+            .as_ref()
+            .zip(sighting.result.as_ref())
+            .is_some_and(|(old, incoming)| same_check(old, incoming))
+    };
+    let index = owner_index(owners, &cause, provisional, &sighting, matches_check);
+    let mut repair = index.map_or_else(
+        || Repair {
+            cause,
+            landing: None,
+            original_authors: BTreeMap::new(),
+            evidence: Vec::new(),
+        },
+        |index| owners[index].1.clone(),
+    );
+    let mut rest = None;
+    if let Some(group) = group {
+        repair.cause = Cause::Landing(group.receipt.clone());
+        repair.landing = Some(group.clone());
+        if repair.original_authors.is_empty() {
+            repair.original_authors = original_authors(tx, group)?;
+        }
+        if let Some(i) = provisional.filter(|i| Some(*i) != index) {
+            let mut unassigned = owners[i].1.clone();
+            let (joined, remaining): (Vec<_>, Vec<_>) =
+                unassigned.evidence.into_iter().partition(matches_check);
+            if !joined.is_empty() {
+                for seen in joined {
+                    if !repair.evidence.contains(&seen) {
+                        repair.evidence.push(seen);
+                    }
+                }
+                unassigned.evidence = remaining;
+                rest = Some((i, unassigned));
+            }
+        }
+    }
+    let duplicate = repair.evidence.iter().any(|seen| {
+        *seen == sighting
+            || (sighting.attribution.is_none()
+                && sighting.result.is_some()
+                && seen.pin == sighting.pin
+                && seen.platform == sighting.platform
+                && seen.result == sighting.result)
+    });
+    if !duplicate {
+        repair.evidence.push(sighting);
+    }
+
+    let ticket = index.and_then(|index| owners.get(index)).map(|(id, _)| id);
+    let loaded = ticket
+        .map(|id| tickets::load(tx, id.as_str()))
+        .transpose()?
+        .flatten();
+    if duplicate
+        && index.is_some_and(|i| owners[i].1 == repair)
+        && let Some(ticket) = loaded.as_ref().filter(|t| t.status != Status::Closed)
+    {
+        return Ok(Filed {
+            ticket: ticket.id.to_string(),
+            change: Change::Unchanged,
+        });
+    }
+    let (ticket, change) = save_ticket(tx, train, &repair, loaded.as_ref(), now)?;
+    if let Some(index) = index {
+        owners[index].1 = repair;
+    } else {
+        owners.push((ticket.clone(), repair));
+    }
+    if let Some((i, remaining)) = rest {
+        let (id, repair) = &mut owners[i];
+        if remaining.evidence.is_empty() {
+            close(
+                tx,
+                id,
+                "A confirmed landing repair owns the remaining check.",
+                now,
+            )?;
+            repairs::save(tx, train.pin.train, id, &remaining)?;
+        } else {
+            let ticket = tickets::load(tx, id.as_str())?;
+            save_ticket(tx, train, &remaining, ticket.as_ref(), now)?;
+        }
+        *repair = remaining;
+    }
+    Ok(Filed {
+        ticket: ticket.to_string(),
+        change,
+    })
+}
+
+fn save_ticket(
+    tx: &mut Transaction<'_>,
+    train: &Record,
+    repair: &Repair,
+    ticket: Option<&Ticket>,
+    now: Timestamp,
+) -> Result<(TicketId, Change)> {
+    let mut fields = fields(train, repair);
+    let (ticket, change) = if let Some(ticket) = ticket {
+        let id = ticket.id.to_string();
+        let closed = ticket.status == Status::Closed;
+        let mut ops = Vec::new();
+        if closed {
+            ops.push(Operation::Reopen { id: id.clone() });
+            clear_claim(tx, &id, now)?;
+        }
+        let set_meta = fields.metadata.take().unwrap_or_default();
+        ops.push(Operation::Update {
+            id,
+            set: Some(TicketFields {
+                title: fields.title,
+                body: fields.body,
+                priority: fields.priority,
+                ..TicketFields::default()
+            }),
+            set_meta,
+            unset_meta: Vec::new(),
+            add_labels: Vec::new(),
+            remove_labels: Vec::new(),
+        });
+        apply(tx, ops, now)?;
+        (
+            ticket.id.clone(),
+            if closed {
+                Change::Reopened
+            } else {
+                Change::Updated
+            },
+        )
+    } else {
+        let id = apply(
+            tx,
+            vec![Operation::Create {
+                fields,
+                parent: None,
+                deps: Vec::new(),
+                request_key: None,
+            }],
+            now,
+        )?;
+        (id, Change::Created)
+    };
+    repairs::save(tx, train.pin.train, &ticket, repair)?;
+    Ok((ticket, change))
+}
+
+fn original_authors(conn: &Connection, group: &LandingGroup) -> Result<BTreeMap<TicketId, String>> {
+    let mut authors = BTreeMap::new();
+    let commits =
+        serde_json::to_string(&group.commits).map_err(|e| StoreError::Invalid(e.to_string()))?;
+    let mut query = conn.prepare_cached(
+        "SELECT actor FROM history h WHERE ticket=?1
+         AND EXISTS(SELECT 1 FROM json_each(h.change,'$.landed[1].commits') landed
+                    JOIN json_each(?2) member ON member.value=landed.value)
+         ORDER BY seq LIMIT 1",
+    )?;
+    for (ticket, _) in &group.tickets {
+        if let Some(actor) = query
+            .query_row([ticket.as_str(), &commits], |r| r.get(0))
+            .optional()?
+        {
+            authors.insert(ticket.clone(), actor);
+        }
+    }
+    Ok(authors)
+}
+
+fn fields(train: &Record, repair: &Repair) -> TicketFields {
+    let (subject, label, action) = match &repair.cause {
+        Cause::Landing(receipt) => (
+            format!("landing {receipt}"),
+            repairs::LABEL,
+            "Repair the confirmed failure on the release train.",
+        ),
+        Cause::Unattributed => (
+            "checks without a confirmed landing".into(),
+            repairs::LABEL,
+            "Investigate the failing check on the release train and confirm its cause.",
+        ),
+        Cause::Infrastructure(platform) => (
+            format!("{platform} verifier"),
+            repairs::INFRASTRUCTURE_LABEL,
+            "Restore the verifier so release checks can resume.",
+        ),
+    };
+    let detail = repair
+        .evidence
+        .last()
+        .and_then(|seen| seen.infrastructure.as_deref())
+        .unwrap_or("");
+    let title = format!(
+        "Release train {} needs a repair for {subject}",
+        train.pin.train.0
+    );
+    let checks = repair
+        .evidence
+        .iter()
+        .filter_map(|seen| seen.result.as_ref().map(|key| key.check.as_str()))
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect::<Vec<_>>()
+        .join(", ");
+    let body = format!(
+        "The release train at {} is blocked by {subject}. {action}\n\n{checks}{detail}",
+        train.pin.head,
+    );
+    let context = json!({"base": train.expected_master, "repair": repair});
+    TicketFields {
+        title: Some(title),
+        body: Some(body),
+        priority: Some(0),
+        ticket_type: Some(TicketType::Bug),
+        labels: Some(vec![
+            filing::HUB_LABEL.into(),
+            label.into(),
+            "tier:high".into(),
+        ]),
+        metadata: Some(BTreeMap::from([("release_train".into(), context)])),
+        ..TicketFields::default()
+    }
+}
+
+fn apply(tx: &mut Transaction<'_>, ops: Vec<Operation>, now: Timestamp) -> Result<TicketId> {
+    let request = BatchRequest {
+        preconditions: Vec::new(),
+        ops,
+    };
+    match batch::apply_automatic_in(tx, &request, UPKEEP.actor, UPKEEP.machine, now)? {
+        BatchOutcome::Applied(reply) => Ok(reply.results[0].id.clone()),
+        BatchOutcome::Conflict(_) => Err(reject("the release repair ticket changed")),
+    }
+}
+
+fn close(tx: &mut Transaction<'_>, id: &TicketId, reason: &str, now: Timestamp) -> Result<()> {
+    if tickets::load(tx, id.as_str())?.is_some_and(|t| t.status != Status::Closed) {
+        fleet::release_reservation(tx, id.as_str())?;
+        apply(
+            tx,
+            vec![Operation::Close {
+                id: id.to_string(),
+                reason: reason.into(),
+                include_ready: false,
+            }],
+            now,
+        )?;
+    }
+    Ok(())
+}
+
+fn clear_claim(tx: &Transaction<'_>, id: &str, now: Timestamp) -> Result<()> {
+    let columns = ["session", "tree", "machine", "claimed_at", "provider"]
+        .map(|column| (column, Value::Null));
+    set_columns(tx, id, UPKEEP.actor, &columns, now)
+}
+
+fn requeue_abandoned(
+    tx: &mut Transaction<'_>,
+    ticket: &Ticket,
+    available: &BTreeSet<&str>,
+    now: Timestamp,
+) -> Result<()> {
+    if ticket.status != Status::InProgress
+        || ticket
+            .machine
+            .as_ref()
+            .is_some_and(|machine| available.contains(machine.as_str()))
+        || now.seconds_since(ticket.claimed_at.unwrap_or(ticket.updated_at))
+            < fleet_settings::ONLINE_SECONDS
+    {
+        return Ok(());
+    }
+    offline::give_back(tx, offline::Claim {
+        id: ticket.id.as_str(),
+        assignee: ticket.assignee.as_deref(),
+        machine: ticket.machine.as_ref().map(MachineId::as_str),
+        record: None,
+        text: "The release repair's worker is unavailable. The ticket is back in the queue with its original deadline.".into(),
+    }, now)?;
+    Ok(())
+}
+
+#[cfg(test)]
+#[path = "train_repair_tests.rs"]
+mod tests;

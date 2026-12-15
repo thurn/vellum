@@ -198,7 +198,20 @@ fn a_restarted_hub_keeps_one_cut_and_rejects_a_stale_pass() {
     let other = claim(&mut conn, &mac(), &pin, Operation::Verify(Os::Macos), later);
     let failure = report(&conn, &other, Os::Macos, false);
     let train = send(&mut conn, &mac(), failure, later).unwrap();
-    assert_eq!(train.status.active.unwrap().phase, Phase::Repairing);
+    let repairing = train.status.active.unwrap();
+    assert_eq!(repairing.phase, Phase::Repairing);
+    assert_eq!(repairing.first_failure_at, Some(later));
+    assert_eq!(repairing.defer_at, Some(later.plus_seconds(7200.0)));
+    let attribution = claim(
+        &mut conn,
+        &mac(),
+        &pin,
+        Operation::Attribute(Os::Macos),
+        later,
+    );
+    assert_ne!(attribution.serial, other.serial);
+    let wrong_phase = report(&conn, &attribution, Os::Macos, false);
+    assert!(send(&mut conn, &mac(), wrong_phase, later).is_err());
     let repair = intent(
         &mut conn,
         &pin,

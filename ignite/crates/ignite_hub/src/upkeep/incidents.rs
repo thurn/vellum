@@ -35,7 +35,7 @@ impl Upkeep {
         conn: &mut Connection,
         now: Timestamp,
     ) -> Result<Vec<Filed>> {
-        let mut filed = Vec::new();
+        let mut filed = super::train_repairs::pass(conn, now)?;
         let enabled = incidents::active(conn)?;
         for issue in incidents::outstanding(conn)? {
             let reference = self.staging.as_ref().zip(self.master.as_deref());

@@ -27,17 +27,20 @@ use crate::upkeep::{incidents, justiciar, regressions};
 /// The states of a regression whose check still fails, so that its ticket holds `master` back.
 pub const FAILING: [&str; 2] = ["open", ignite_store::hub::tips::REOPENED];
 
-// A finished tip, including one superseded by a later round, no longer gives its repairs
-// precedence.
+// A finished tip or sealed train no longer gives its repairs precedence.
 const HOLDS_TIP: &str = "EXISTS (
     SELECT 1 FROM json_each(t.metadata, '$.' || ?1) blocked
     JOIN tips ON tips.commit_sha = blocked.value
     WHERE tips.state IN ('seen', 'verifying')
+) OR EXISTS (
+    SELECT 1 FROM train_repairs r JOIN train_records tr ON tr.id=r.train
+    WHERE r.ticket=t.id AND json_array_length(r.repair_json,'$.evidence') > 0
+      AND json_extract(tr.record_json,'$.phase') IN ('verifying','repairing')
 )";
 
 pub(super) fn tip_blockers(conn: &Connection) -> Result<HashSet<String>> {
     let mut select = conn.prepare_cached(&format!(
-        "SELECT t.id FROM tickets t WHERE t.status = 'open' AND {HOLDS_TIP}"
+        "SELECT t.id FROM tickets t WHERE t.status = 'open' AND ({HOLDS_TIP})"
     ))?;
     Ok(select
         .query_map([BLOCKED_TIPS_KEY], |row| row.get(0))?

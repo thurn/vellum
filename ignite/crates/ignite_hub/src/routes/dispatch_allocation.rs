@@ -10,6 +10,7 @@ use ignite_core::protocol::tickets::{REVERTED_KEY, Ticket};
 use ignite_core::shares::{self, EpicDemand, Group};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
+use ignite_store::hub::train::repairs::{self, Target};
 
 use super::super::releasing::is_landing_retry;
 use super::Snapshot;
@@ -118,6 +119,14 @@ impl Snapshot {
         }
         if crate::upkeep::incidents::parked(conn, ticket, now)? {
             return Ok(Some("the verifier is checking the candidate after repair"));
+        }
+        if ticket
+            .labels
+            .iter()
+            .any(|label| label == repairs::LABEL || label == repairs::INFRASTRUCTURE_LABEL)
+            && matches!(repairs::target(conn, &ticket.id)?, Target::Inactive)
+        {
+            return Ok(Some("the release repair is no longer active"));
         }
         if justiciar::parked_master_lag(conn, ticket, now)? {
             return Ok(Some("upkeep is handling the diagnosed master-lag alert"));

@@ -25,6 +25,7 @@ fn ids(conn: &Connection) -> Vec<(String, Option<String>)> {
 #[test]
 fn the_migration_renumbers_moved_tickets_under_their_parents_and_keeps_their_old_ids() {
     let mut conn = crate::hub::open_in_memory().unwrap();
+    conn.pragma_update(None, "foreign_keys", true).unwrap();
     seed(
         &conn,
         &[
@@ -55,6 +56,17 @@ fn the_migration_renumbers_moved_tickets_under_their_parents_and_keeps_their_old
         "INSERT INTO gate_fix_outcomes
          (close_seq, check_name, ticket, at, outcome, source, remedy_ticket)
          VALUES (1, 'unit:a', 'TQ44S.113', 'x', 'product', 'gate', 'TQ44S.113.1')",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO train_records (id, record_json) VALUES (1, '{}')",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO train_repairs (train, cause, ticket, repair_json)
+         VALUES (1, 'unattributed', 'TQ44S.113', '{}')",
         [],
     )
     .unwrap();
@@ -91,6 +103,10 @@ fn the_migration_renumbers_moved_tickets_under_their_parents_and_keeps_their_old
         .query_row("SELECT ticket FROM comments", [], |r| r.get(0))
         .unwrap();
     assert_eq!(commented, "EME7A.2");
+    let repair_owner: String = conn
+        .query_row("SELECT ticket FROM train_repairs", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(repair_owner, "EME7A.2");
     let gate: (String, String) = conn
         .query_row(
             "SELECT ticket, remedy_ticket FROM check_fix_history",

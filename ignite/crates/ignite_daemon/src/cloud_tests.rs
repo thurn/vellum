@@ -288,6 +288,7 @@ fn a_claim_is_sent_again_with_the_same_session_until_the_hub_answers() {
         saved_branch: None,
         attachments: Vec::new(),
         epic_design: None,
+        repair_target: None,
     };
     let hub = FakeHttpHub::start(in_turn(vec![
         busy(),

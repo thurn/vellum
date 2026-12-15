@@ -18,6 +18,9 @@ crate::tables! {
     TrainEvidence = "train_evidence" {
         train: i64, generation: i64, platform: String, evidence_json: String,
     }
+    TrainRepair = "train_repairs" {
+        train: i64, cause: String, ticket: String, repair_json: String,
+    }
     TrainDisposition = "train_dispositions" {
         train: i64, source: String, excluded: bool, disposition_json: String,
     }

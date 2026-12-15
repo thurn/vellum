@@ -159,7 +159,9 @@ pub struct Reservation {
 
 #[path = "hub_claim.rs"]
 mod claim;
-pub use claim::{Claim, DependencyNote, StackAction, StackReply, StackRequest, TicketBrief};
+pub use claim::{
+    Claim, DependencyNote, StackAction, StackReply, StackRequest, TicketBrief, TrainRepairTarget,
+};
 
 /// A failed gate can outlive the worker that ran it. The current holder
 /// reports failures and removes any it confirmed on the unchanged baseline.
@@ -399,6 +401,25 @@ pub struct RegressionReport {
     /// earlier first bad commit. Older reports used the first bad commit for both.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detected_at: Option<Commit>,
+}
+
+/// `POST /regressions/train` reports a fault under a current verification or attribution lease.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrainRegression {
+    pub lease: crate::tipround::shared::train::Lease,
+    pub failure: TrainFailure,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TrainFailure {
+    Check {
+        result: ResultKey,
+        report: Box<RegressionReport>,
+    },
+    Infrastructure {
+        detail: String,
+    },
 }
 
 /// Who found a regression.
