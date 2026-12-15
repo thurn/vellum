@@ -200,7 +200,7 @@ fn store(path: &Path, files: &BTreeMap<String, Vec<u8>>) -> Result<(), String> {
     std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-/// Every file under `data`, by path relative to it with `/`.
+/// The saved files under `data`, by path relative to it with `/`.
 fn files(data: &Path) -> Result<BTreeMap<String, Vec<u8>>, String> {
     fn walk(root: &Path, dir: &Path, found: &mut BTreeMap<String, Vec<u8>>) -> Result<(), String> {
         let failed = |path: &Path, e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
@@ -208,8 +208,12 @@ fn files(data: &Path) -> Result<BTreeMap<String, Vec<u8>>, String> {
             let path = entry.map_err(|e| failed(dir, &e))?.path();
             if path.is_dir() {
                 walk(root, &path, found)?;
-            } else if path.file_name().is_some_and(|name| name == settings::LOCK) {
-                // The settings lock file is an operating-system lock, not data.
+            } else if path.file_name().is_some_and(|name| {
+                name == settings::LOCK
+                    || (dir == root && name == vellum_update::GAME_IN_PROGRESS_FILE)
+            }) {
+                // The settings lock coordinates writers, and the in-progress marker tells the
+                // launch guard whether a crash interrupted a live game.
             } else {
                 let relative = path.strip_prefix(root).expect("under the root");
                 let name: Vec<String> = relative
