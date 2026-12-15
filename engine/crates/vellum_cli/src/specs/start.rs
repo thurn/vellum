@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use vellum_engine::DecisionKind;
-use vellum_scenario::Action;
+use vellum_scenario::{Action, Pick};
 use vellum_search::GameAgent;
 use vellum_session::protocol::{
     Candidate, CandidateIndex, DecisionId, GameEvent, ObjectId, PlayerView, Side,
@@ -64,12 +64,15 @@ pub fn start_guarded(
     Ok((sessions, progress))
 }
 
-/// When setup ends at resolution, the human still has to click a sole legal target
-/// that the scenario and the other seat take silently. Keep that click in setup so the
-/// live decision is the resolving spell’s question. A cast shown on its own still
-/// stops at targeting.
+/// A cast can stop the human at a sole player target that the scenario takes
+/// silently. Replay that avatar click when setup goes straight from the cast to
+/// resolution. A trigger's sole target is automatic even for the human, so
+/// replaying it would leave the script waiting through the trigger's question.
 fn setup_targets(catalog: &'static Catalog, moment: &Moment, viewer: Seat) -> Vec<Action> {
-    if !moment.play.is_empty() || !matches!(moment.board.actions.last(), Some(Action::Resolve)) {
+    let [.., Action::Cast { player, .. }, Action::Resolve] = moment.board.actions else {
+        return Vec::new();
+    };
+    if !moment.play.is_empty() || *player != viewer {
         return Vec::new();
     }
     let Ok(positions) = vellum_scenario::trace(catalog.cards, &moment.board) else {
@@ -81,9 +84,14 @@ fn setup_targets(catalog: &'static Catalog, moment: &Moment, viewer: Seat) -> Ve
         .flat_map(|p| &p.forced)
         .map(|forced| forced.answer)
         .filter(|a| {
-            matches!(a, Action::Answer {
-            kind: DecisionKind::Target, player, ..
-        } if *player == viewer)
+            matches!(
+                a,
+                Action::Answer {
+                    kind: DecisionKind::Target,
+                    pick: Pick::Player { .. },
+                    player,
+                } if *player == viewer
+            )
         })
         .collect()
 }

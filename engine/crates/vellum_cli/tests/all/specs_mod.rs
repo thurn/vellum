@@ -24,6 +24,23 @@ fn a_forced_target_does_not_hide_the_resolution_question() {
 }
 
 #[test]
+fn a_trigger_with_one_target_still_asks_whether_to_move_the_counters() {
+    use vellum_card_names::names::ARCBOUND_RAVAGER;
+    use vellum_session::protocol::Candidate;
+
+    let spec = spec(&TEST, ARCBOUND_RAVAGER).unwrap();
+    let moment = spec
+        .moments()
+        .iter()
+        .find(|m| m.name == "sacrifices-itself-and-modular-still-triggers-ask-2")
+        .expect("the modular question after the sole target was chosen automatically");
+    let yours = reach(&TEST, moment, View::Yours).unwrap();
+    assert!(matches!(yours.status, Status::Deciding { decision }
+        if decision.candidates.iter().any(|c| c.option == Candidate::Yes)));
+    reach(&TEST, moment, View::Theirs).unwrap();
+}
+
+#[test]
 fn a_card_without_hand_written_scenarios_gets_playable_moments() {
     let spec = spec(&TEST, vellum_card_names::names::HOLY_STRENGTH).unwrap();
     let moment = spec
