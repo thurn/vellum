@@ -272,8 +272,8 @@ fn spell_parts_payable<L: Layout>(
 
 /// Whether `player` can pay `cost`, paying up to `most` of its generic mana with one of
 /// `objects` each rather than with mana (see CR 701.67a), and with none of `exclude`. An object
-/// that makes no mana now pays as much as it ever can, so those pay first; a mana source
-/// pays at least as much tapped for mana, so it never needs to.
+/// that makes no mana pays first. A source with an activation price may be worth more
+/// tapped for the cost directly if the player cannot pay its price.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn payable_with_substitutes<L: Layout>(
     s: &State<L>,
@@ -285,9 +285,21 @@ pub(super) fn payable_with_substitutes<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: mana::Paying<L>,
 ) -> bool {
-    after_free_substitutes(s, t, funds, cost, most, objects, exclude, paying)
-        // The payment scan will widen the game if it needs more restricted sources.
-        .map_or(true, |cost| funds.pays_for(s, t, cost, exclude, paying))
+    let Ok(reduced) = after_free_substitutes(s, t, funds, cost, most, objects, exclude, paying)
+    else {
+        // The payment scan will widen the game if it needs more sources.
+        return true;
+    };
+    if funds.pays_for(s, t, reduced, exclude, paying) {
+        return true;
+    }
+    // When every generic symbol may be paid by tapping, try each priced source
+    // both ways, as for improvise. A tap pays only the cost, never another
+    // source's activation price (see CR 601.2g and CR 701.67a).
+    t.can_either(Capability::PricedMana, Capability::ManaChanges)
+        && cost.generic <= L::Mana::from(most)
+        && !(objects & s.in_zone(Zone::Battlefield)).is_empty()
+        && funds.pays_with_objects(s, t, cost, exclude, paying, objects, |_| 0)
 }
 
 #[allow(clippy::too_many_arguments)]

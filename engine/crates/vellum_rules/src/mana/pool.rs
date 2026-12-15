@@ -691,6 +691,11 @@ impl<L: Layout> Funds<L> {
         paying: Paying<L>,
     ) -> Result<Bitboard<L::Slot>, Full> {
         let mut sources = self.slots;
+        if self.may_have_rich {
+            for extra in Sources::of(s, t, self.player, Bitboard::EMPTY, paying)?.extras {
+                sources |= extra.members;
+            }
+        }
         if paying.reads_restrictions(t) {
             for source in remembered::restricted_sources(s, t, self.player)?.iter() {
                 if paying.accepts(t, source.restriction, source.chosen_type) {

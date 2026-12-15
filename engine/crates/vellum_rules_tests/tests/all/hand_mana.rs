@@ -3,7 +3,7 @@
 //! when the battlefield pays, and counts as mana for what the player could cast later.
 
 use super::LAND;
-use super::cast::{BEAR, Game, ISLAND, cast};
+use super::cast::{BEAR, Game, ISLAND, cast, index_of};
 use super::counter_mana::PRISM;
 use crate::facade::card::{
     Ability, CardDef, Cost, CostAction, CostPart, Face, ManaColor, ManaSet, Types,
@@ -122,23 +122,24 @@ fn sequence_reference_counts_mana_from_a_card_in_hand_once() {
     );
 }
 
+static SIGNET: CardDef = vellum_card::definition::card(
+    "Test Signet",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::mana_of(
+            Cost::of(vellum_card::mana("{1}"), &[CostPart::TAP]),
+            &[
+                vellum_card::Term::one(ManaColor::White),
+                vellum_card::Term::one(ManaColor::Blue),
+            ],
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 #[test]
 fn hand_mana_can_pay_the_price_of_a_mana_ability() {
-    static SIGNET: CardDef = vellum_card::definition::card(
-        "Test Signet",
-        &[Face {
-            types: Types::ARTIFACT,
-            abilities: &[Ability::mana_of(
-                Cost::of(vellum_card::mana("{1}"), &[CostPart::TAP]),
-                &[
-                    vellum_card::Term::one(ManaColor::White),
-                    vellum_card::Term::one(ManaColor::Blue),
-                ],
-            )],
-            has_mana_cost: true,
-            ..Face::EMPTY
-        }],
-    );
     static CARDS: CardTable = CardTable::new(&[&LAND, &GUIDE, &SIGNET]);
     let mut g = Game::with(
         &CARDS,
@@ -162,6 +163,59 @@ fn hand_mana_can_pay_the_price_of_a_mana_ability() {
         ),
         Some(true)
     );
+}
+
+/// The land can pay the Signet's price, but the Signet cannot also tap for
+/// waterbend. The card in hand supplies the missing third mana.
+#[test]
+fn waterbend_cannot_count_a_priced_artifact_twice() {
+    use vellum_card::effect::build::{gain_life, you};
+    use vellum_card::{ManaCost, ObjectAbility};
+
+    static BENDER: CardDef = vellum_card::definition::card(
+        "Test Waterbend",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .abilities(&[Ability::activated(Cost::of(
+                ManaCost::generic(3),
+                &[CostPart::waterbend(3)],
+            ))
+            .effect(&gain_life(you(), 1))])],
+    );
+    static CARDS: CardTable = CardTable::new(&[&LAND, &GUIDE, &SIGNET, &BENDER]);
+    let deck = &[
+        (35, LAND.name),
+        (1, GUIDE.name),
+        (3, SIGNET.name),
+        (1, BENDER.name),
+    ];
+    let mut g = Game::with(&CARDS, deck, Profile::EXACT);
+    let activate = Opt::Activate {
+        slot: g.give(g.me, BENDER.name, Zone::Battlefield),
+        ability: ObjectAbility::own(0),
+    };
+    let signet = g.give(g.me, SIGNET.name, Zone::Battlefield);
+    let land = g.give(g.me, LAND.name, Zone::Battlefield);
+    assert!(index_of(&g.current(), activate).is_none());
+    let guide = g.give(g.me, GUIDE.name, Zone::Hand);
+    g.pick(activate);
+    g.pick(Opt::Done);
+    settle(&mut g);
+    assert!(g.s.object(land).is_tapped());
+    assert!(g.s.object(signet).is_tapped());
+    assert_eq!(zone(&g, guide), Zone::Exile);
+    assert_eq!(g.s.player(g.me).mana().amounts(), [0; 6]);
+
+    // With no mana to pay their prices, three artifacts can still tap directly.
+    let mut g = Game::with(&CARDS, deck, Profile::EXACT);
+    let source = g.give(g.me, BENDER.name, Zone::Battlefield);
+    let artifacts = [(); 3].map(|()| g.give(g.me, SIGNET.name, Zone::Battlefield));
+    g.pick(Opt::Activate {
+        slot: source,
+        ability: ObjectAbility::own(0),
+    });
+    settle(&mut g);
+    assert!(artifacts.iter().all(|&slot| g.s.object(slot).is_tapped()));
 }
 
 /// The Prism can pay both parts of {1}{W} with two counters. With one counter it

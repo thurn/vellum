@@ -311,22 +311,17 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
         if let Some((_, action, chosen, most)) = substitute {
             let words = s.ability_words(slot, ability);
             let objects = parts::candidates_through(s, t, player, slot, action, chosen, words);
-            let reduced = parts::after_free_substitutes(
-                s,
-                t,
-                funds,
-                cost.map_generic(L::Mana::from)
-                    .try_map_symbols()
-                    .expect("printed symbols fit"),
-                most,
-                objects,
-                spent,
-                paying,
-            );
-            reduced.map_or(true, |cost| match &payment {
-                Some(payment) => payment.payable_with_funds(s, t, funds, cost),
-                None => funds.pays_for(s, t, cost, spent, paying),
-            })
+            let cost = cost
+                .map_generic(L::Mana::from)
+                .try_map_symbols()
+                .expect("printed symbols fit");
+            let Some(payment) = payment else {
+                return parts::payable_with_substitutes(
+                    s, t, funds, cost, most, objects, spent, paying,
+                );
+            };
+            parts::after_free_substitutes(s, t, funds, cost, most, objects, spent, paying)
+                .map_or(true, |cost| payment.payable_with_funds(s, t, funds, cost))
         } else if let Some(payment) = payment {
             payment.payable_with_funds(
                 s,
