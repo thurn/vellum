@@ -472,6 +472,9 @@
     "tools/tests/test_phase_bridge_b5_turn_points_spells.py": [
       "tools/tests/fixtures/phase-bridge-b5-turn-points-spells.json"
     ],
+    "tools/tests/test_phase_bridge_b7_amounts_refs.py": [
+      "tools/tests/fixtures/phase-bridge-b7-amounts-refs.json"
+    ],
     "tools/tests/test_phase_bridge_b7_conditions_objects.py": [
       "tools/tests/fixtures/phase-bridge-b7-conditions-objects.json"
     ],
