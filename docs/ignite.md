@@ -7268,16 +7268,16 @@ on (the delay is `[rules] freeze_after_hours`, described below):
 
 - When the oldest landing on `staging` that `master` lacks has waited six hours
   (`FREEZE_SECONDS` in the hub's `upkeep::freeze`; in train mode, the oldest
-  accepted receipt that has not shipped, for `freeze_after_hours`), upkeep files a P0 justiciar
-  ticket, the freeze's recovery ticket, and declares a landings-only emergency
-  on it, as the session `ignite-upkeep`. Each declaration files a new recovery
-  ticket under a `master-freeze` signature that includes the time it froze. On
-  2026-12-08 a freeze reopened the recovery ticket of a freeze three days
-  earlier, because automatic filings reopen a ticket with the same signature for
-  a week after it closes, and its worker began by syncing a repair that had
-  already landed. Every daemon enforces it like any other emergency, so
-  `ignite land` refuses with exit code 6. That ticket's worker gets `master`
-  moving and records each mitigation.
+  accepted receipt that has not shipped, for `freeze_after_hours`), upkeep files
+  a P0 justiciar ticket, the freeze's recovery ticket, and declares a
+  landings-only emergency on it, as the session `ignite-upkeep`. Each
+  declaration files a new recovery ticket under a `master-freeze` signature that
+  includes the time it froze. On 2026-12-08 a freeze reopened the recovery
+  ticket of a freeze three days earlier, because automatic filings reopen a
+  ticket with the same signature for a week after it closes, and its worker
+  began by syncing a repair that had already landed. Every daemon enforces it
+  like any other emergency, so `ignite land` refuses with exit code 6. That
+  ticket's worker gets `master` moving and records each mitigation.
 - Every six-hour stall also gets a P1 justiciar postmortem ticket under the
   signature `master-stall-postmortem`, which waits on the freeze's ticket. The
   postmortem of a declared freeze has a signature of its own that names the
@@ -7341,11 +7341,11 @@ on (the delay is `[rules] freeze_after_hours`, described below):
 `[rules] freeze_after_hours` in `ignite.toml` tunes how long `master` may lag
 behind `staging` before upkeep freezes landings, from above zero up to a hard
 ceiling of 24 hours (default 6; the live `ignite.toml` sets 12, which is two
-missed six-hour trains). Config parsing rejects zero, negative values,
-and values above 24. Switching the freeze off altogether is an operator-only
-fleet setting (`ignite fleet freeze --off`, on by default) that refuses `cli-*`
-worker sessions and records who changed it in the fleet change log. With it off,
-a stall gets only its postmortem ticket, with no ticket to wait on, and a freeze
+missed six-hour trains). Config parsing rejects zero, negative values, and
+values above 24. Switching the freeze off altogether is an operator-only fleet
+setting (`ignite fleet freeze --off`, on by default) that refuses `cli-*` worker
+sessions and records who changed it in the fleet change log. With it off, a
+stall gets only its postmortem ticket, with no ticket to wait on, and a freeze
 already in force is lifted at the next upkeep pass. The freeze was off from
 2026-12-03 to 2026-12-04, to save the landing time the freezes cost: in the
 seven days before, eight freezes of 47 to 181 minutes overlapped 114 of the 385
