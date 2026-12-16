@@ -16,6 +16,12 @@ pub struct Repair {
     pub owner: Option<TicketId>,
     pub fix: Option<Commit>,
     pub passed: Option<Commit>,
+    /// The failing master the dedicated repair ticket was last open for. A worker who
+    /// closes that ticket without landing has judged this failure (for instance, already
+    /// fixed on `staging` but not yet promoted), so upkeep reopens it only for a failure
+    /// at another master. Rows saved before this field existed read as `None`.
+    #[serde(default)]
+    pub open_for: Option<Commit>,
 }
 
 const REPAIRS: &str = "native_repairs";
@@ -75,6 +81,7 @@ pub(super) fn record(
             owner: None,
             fix: None,
             passed: None,
+            open_for: None,
         };
         if let Some(prior) = pending
             .iter_mut()

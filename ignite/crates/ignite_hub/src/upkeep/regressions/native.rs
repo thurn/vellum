@@ -109,16 +109,26 @@ fn assign(
     now: Timestamp,
 ) -> Result<Option<Filed>> {
     let check = &row.failure.key.check;
-    if owner.as_ref().is_some_and(|t| t.status != Status::Closed) {
+    if let Some(ticket) = owner.as_ref().filter(|t| t.status != Status::Closed) {
         row.fix = None;
+        if dedicated(ticket) {
+            row.open_for = Some(row.target.clone());
+        }
         return Ok(None);
     }
     if let Some((id, fix)) = verified_repair(tx, row)? {
         row.owner = Some(id);
         row.fix = Some(fix);
+        row.open_for = None;
         return Ok(None);
     }
     row.fix = None;
+    // The sweep keeps failing at a held-back master until a fix is promoted. Reopening the
+    // ticket a worker closed for that same master would hand the same failure to worker
+    // after worker. The next failure at another master reopens it.
+    if owner.as_ref().is_some_and(dedicated) && row.open_for.as_ref() == Some(&row.target) {
+        return Ok(None);
+    }
     let platform = row.platform.as_str();
     let body = format!(
         "The native sweep failed `{check}` on {platform} at master `{}`. Run `ignite test {check} --rerun` on {platform}. Repair or revert the cause and verify the check passes.\n\n{}",
@@ -175,6 +185,7 @@ fn assign(
     };
     let ticket = apply(tx, UPKEEP, check.as_str(), ops, now)?.expect("a repair has an operation");
     row.owner = Some(parse_ticket(&ticket)?);
+    row.open_for = (change != Change::Commented).then(|| row.target.clone());
     Ok(Some(Filed { ticket, change }))
 }
 

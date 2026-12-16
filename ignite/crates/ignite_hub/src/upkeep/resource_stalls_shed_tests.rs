@@ -622,8 +622,11 @@ mod native {
         assert_eq!(all_tickets(&conn, at(11)).len(), 1);
     }
 
+    /// On cygnus, workers closed repair tickets for an oracle failure as already fixed on
+    /// `staging`, and upkeep reopened each within a minute because `master` was held back,
+    /// so the same tickets went to worker after worker.
     #[test]
-    fn an_unverified_close_does_not_lose_the_repair_during_an_interruption() {
+    fn a_closed_repair_reopens_only_for_a_failure_at_another_master() {
         let mut conn = setup();
         let fail = report(&mut conn, "aaaa", 1, Some(false));
         assert_eq!(post(&mut conn, &fail, 1), 200);
@@ -632,15 +635,25 @@ mod native {
             &mut conn,
             vec![Operation::Close {
                 id: owner.to_string(),
-                reason: "no result".into(),
+                reason: "already fixed on staging".into(),
                 include_ready: false,
             }],
             at(2),
         );
-        let lost = report(&mut conn, "bbbb", 6, None);
-        assert_eq!(post(&mut conn, &lost, 6), 200);
+        // A retry of the same master and an interrupted sweep bring no new evidence.
+        let retry = report(&mut conn, "aaaa", 6, Some(false));
+        assert_eq!(post(&mut conn, &retry, 6), 200);
+        let lost = report(&mut conn, "bbbb", 11, None);
+        assert_eq!(post(&mut conn, &lost, 11), 200);
+        record(&conn, "m-1", 11..=11, healthy());
+        Upkeep::new(None).unwrap().pass(&mut conn, at(12)).unwrap();
+        assert_eq!(ticket(&conn, owner.as_str()).status, Status::Closed);
+        // The repair keeps its owner, so a failure at a newer master reopens it.
+        assert_eq!(repairs(&conn).unwrap()[0].owner.as_ref(), Some(&owner));
+        let newer = report(&mut conn, "cccc", 16, Some(false));
+        assert_eq!(post(&mut conn, &newer, 16), 200);
         assert_eq!(ticket(&conn, owner.as_str()).status, Status::Open);
-        assert_eq!(all_tickets(&conn, at(6)).len(), 1);
+        assert_eq!(all_tickets(&conn, at(16)).len(), 1);
     }
 
     fn landed(conn: &mut Connection, platform: &str) -> TicketId {
