@@ -1,6 +1,7 @@
 //! Destinations inside the start screen. The client owns the return path. Form
 //! edits stay in their feature slots for the lifetime of the visit.
 
+use super::FormatPick;
 use crate::screens::{Screen, tools::Tool};
 use vellum_messages::Msg;
 
@@ -15,7 +16,13 @@ pub struct Build {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
     Home,
+    /// The format selector that Single Player opens: Draft, Dandân, Constructed and Commander.
     SinglePlayer,
+    /// The deck screen of one format, where the player chooses decks and the AI's effort and
+    /// starts a game.
+    Format(FormatPick),
+    /// The page Draft opens, which says that Draft has no game yet.
+    Draft,
     About,
     DeveloperTools,
     Tool(Tool),
@@ -38,6 +45,8 @@ impl Page {
         match self {
             Self::Home => Msg::screen_vellum(),
             Self::SinglePlayer => Msg::screen_single_player(),
+            Self::Format(format) => format.title(),
+            Self::Draft => Msg::screen_draft(),
             Self::About => Msg::screen_about(),
             Self::DeveloperTools => Msg::screen_developer_tools(),
             Self::Tool(tool) => tool.title(),

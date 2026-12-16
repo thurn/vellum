@@ -16,6 +16,15 @@ use serde_json::{Map, Value, json};
 
 use super::Client;
 
+/// The name a handoff's form gives `format`.
+fn format_name(format: start::FormatPick) -> &'static str {
+    match format {
+        start::FormatPick::Dandan => "dandan",
+        start::FormatPick::Constructed => "constructed",
+        start::FormatPick::Commander => "commander",
+    }
+}
+
 /// The screens a handoff can reopen. The game comes back from the session, which resumes it.
 const REOPENED: [Screen; 3] = [Screen::Start, Screen::Gallery, Screen::Testing];
 
@@ -31,6 +40,8 @@ impl Client {
             "deck": form.deck,
             "opponentDeck": form.opponent_deck,
             "commander": form.commander,
+            "format": format_name(form.format),
+            // A version from before Dandân was a format of its own reads only this.
             "commanderGame": form.format == start::FormatPick::Commander,
             "opponents": form.opponents,
             "effort": form.effort,
@@ -100,7 +111,14 @@ impl Client {
         if let Some(deck) = given.get("commander").and_then(Value::as_str) {
             deck.clone_into(&mut form.commander);
         }
-        if let Some(commander) = given.get("commanderGame").and_then(Value::as_bool) {
+        let named = (given.get("format").and_then(Value::as_str)).and_then(|name| {
+            start::FormatPick::ALL
+                .into_iter()
+                .find(|format| format_name(*format) == name)
+        });
+        if let Some(format) = named {
+            form.format = format;
+        } else if let Some(commander) = given.get("commanderGame").and_then(Value::as_bool) {
             form.format = if commander {
                 start::FormatPick::Commander
             } else {
@@ -118,13 +136,6 @@ impl Client {
         }
         if let Some(seed) = given.get("seed").and_then(Value::as_str) {
             seed.clone_into(&mut form.seed);
-        }
-        let mut field = self.layer.field(start::SEED);
-        if field.text != form.seed {
-            field.text.clone_from(&form.seed);
-            field.caret = u32::try_from(form.seed.len()).unwrap_or(u32::MAX);
-            field.selection = None;
-            self.layer.set_field(start::SEED, field);
         }
         self.update_start(&start::Message::Restore(form));
     }

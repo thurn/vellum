@@ -1,6 +1,6 @@
 //! The state one version of the library hands to the next when the app updates itself while
 //! it runs (`Client::handoff` and `Client::apply_handoff`): a player on the start screen keeps
-//! the deck, AI effort, fair deal and seed they had set, and where keyboard focus was.
+//! the format, decks, AI effort, fair deal and seed they had set, and where keyboard focus was.
 
 use app_client::{Client, Config, Input};
 use kit_ui::input::Input as DeviceInput;
@@ -51,29 +51,40 @@ fn handed(mut client: Client, handoff: &Value) -> Client {
 fn a_fresh_client_given_the_handoff_hands_off_the_same_form_screen_and_focus() {
     let set = json!({
         "screen": "start",
-        "start": form(&json!({"deck": "forgetful-fish", "effort": 40, "fair": false, "opponentDeck": "dimir-hogaak", "seed": "1234"})),
-        "focus": "seed",
+        "start": form(&json!({"deck": "dimir-hogaak", "effort": 40, "fair": false, "opponentDeck": "legacy-lands", "seed": "1234"})),
+        "focus": "Fair deal",
     });
     let first = handed(client(), &set);
     let handoff = first.handoff();
     for key in ["start", "screen", "focus"] {
         assert_eq!(handoff[key], set[key], "{key}");
     }
-    assert_eq!(handoff["menu"]["control"], "seed");
-    assert_eq!(
-        first.field("seed").text,
-        "1234",
-        "the seed field shows the seed"
-    );
+    // A form the player had set up reopens on its format's deck screen.
+    assert_eq!(handoff["menu"]["route"], "constructed");
+    assert_eq!(handoff["menu"]["control"], "fair");
     let second = handed(client(), &handoff);
     assert_eq!(second.handoff(), handoff);
+}
+
+#[test]
+fn an_older_versions_shared_deck_becomes_the_dandan_format() {
+    let older = json!({
+        "screen": "start",
+        "start": {"deck": "forgetful-fish", "commanderGame": false, "seed": "7"},
+    });
+    let handoff = handed(client(), &older).handoff();
+    assert_eq!(handoff["start"]["format"], "dandan");
+    assert_eq!(handoff["start"]["deck"], "random");
+    assert_eq!(handoff["menu"]["route"], "dandan");
+    let second = handed(client(), &handoff).handoff();
+    assert_eq!(second["start"], handoff["start"]);
 }
 
 #[test]
 fn fields_it_does_not_know_are_ignored() {
     let set = json!({
         "screen": "start",
-        "start": form(&json!({"deck": "forgetful-fish", "effort": 40, "fair": false, "opponentDeck": "dimir-hogaak", "seed": "7", "colour": 3})),
+        "start": form(&json!({"deck": "dimir-hogaak", "effort": 40, "fair": false, "opponentDeck": "legacy-lands", "seed": "7", "colour": 3})),
         "music": {"track": "menu", "variant": 1, "position_ms": 5000},
         "retired": {"invite": "vellum://link"},
     });
@@ -81,7 +92,7 @@ fn fields_it_does_not_know_are_ignored() {
     assert_eq!(
         handoff["start"],
         form(
-            &json!({"deck": "forgetful-fish", "effort": 40, "fair": false, "opponentDeck": "dimir-hogaak", "seed": "7"})
+            &json!({"deck": "dimir-hogaak", "effort": 40, "fair": false, "opponentDeck": "legacy-lands", "seed": "7"})
         )
     );
     assert_eq!(handoff["screen"], "start");
@@ -153,36 +164,35 @@ fn a_resumed_game_wins_over_the_menu_in_either_arrival_order() {
 }
 
 // The visible frame cannot tell us whether a library swap also sent a
-// command. A legacy form should open the draft without submitting it.
+// command. A legacy form should open the deck screen without submitting it.
 #[test]
-fn legacy_setup_opens_its_seed_and_a_new_handoff_survives_changed_labels() {
+fn legacy_setup_opens_its_deck_screen_and_a_new_handoff_survives_changed_labels() {
     use kit_ui::input::Nav;
     let mut first = super::amethyst::home();
     let legacy = json!({"screen":"start","start":{"seed":"716","effort":40},"focus":"seed"});
     first.client_mut().apply_handoff(&legacy);
     first.still();
-    first.find("field \"seed\"");
+    first.find("button \"Start\"");
     let mut saved = first.client_mut().handoff();
-    assert_eq!(saved["menu"]["route"], "single-player");
-    assert_eq!(saved["menu"]["control"], "seed");
-    assert!(saved["menu"]["top"].is_number());
+    assert_eq!(saved["menu"]["route"], "constructed");
     assert_eq!(saved["start"]["effort"], 40);
+    assert_eq!(saved["start"]["seed"], "716");
     saved["focus"] = json!("obsolete translation");
     let mut next = super::amethyst::home();
     next.client_mut().apply_handoff(&saved);
     next.still();
-    assert_eq!(next.field("seed").text, "716");
     assert_eq!(next.client_mut().handoff()["menu"], saved["menu"]);
+    assert_eq!(next.client_mut().handoff()["start"]["seed"], "716");
     assert!(next.client_mut().next_command().is_none());
-    // The restored caret owns the first Back. Only the second leaves setup.
-    assert!(!next.client_mut().ready_for_swap());
+    assert!(next.client_mut().ready_for_swap());
+    // Back from the deck screen returns to the format selector, then to the main menu.
     next.nav(Nav::Cancel);
     next.still();
     assert_eq!(
         next.client_mut().handoff()["menu"]["route"],
         "single-player"
     );
-    assert!(next.client_mut().ready_for_swap());
+    assert_eq!(next.client_mut().handoff()["focus"], "Constructed");
     next.nav(Nav::Cancel);
     next.still();
     assert_eq!(next.client_mut().handoff()["focus"], "Single Player");
@@ -214,6 +224,6 @@ fn a_handoff_before_the_first_session_message_keeps_the_draft() {
     let mut client = Client::new(crate::test_data::data(), Config::LARGEST);
     client.apply_handoff(&json!({"screen":"start", "start":{"seed":"912", "fair":false}}));
     client.handle(Input::Agents(Vec::new()));
-    assert_eq!(client.field("seed").text, "912");
+    assert_eq!(client.handoff()["start"]["seed"], "912");
     assert_eq!(client.handoff()["start"]["fair"], false);
 }

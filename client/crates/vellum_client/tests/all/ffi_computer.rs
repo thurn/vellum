@@ -80,7 +80,7 @@ fn fullscreen_resolution_survives_resize_and_library_restart() {
         };
         clock.until("the main menu opens", || shows(app, "Single Player"));
         clock.press(KeyCode::Enter, 0);
-        clock.until("Single Player opens", || shows(app, "Advanced"));
+        clock.until("Single Player opens", || shows(app, "Constructed"));
         let length = vellum_client_handoff(app, std::ptr::null_mut(), 0);
         assert!(length > 0);
         let mut handoff = vec![0_u8; length as usize];
@@ -102,7 +102,7 @@ fn fullscreen_resolution_survives_resize_and_library_restart() {
             app,
             now: 60_000_000,
         };
-        clock.until("Single Player reopens", || shows(app, "Advanced"));
+        clock.until("Single Player reopens", || shows(app, "Constructed"));
         clock.press(KeyCode::Escape, 0);
         clock.until("Back returns to the main menu", || shows(app, "Settings"));
         vellum_client_close(app);

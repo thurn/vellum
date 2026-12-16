@@ -428,6 +428,8 @@ fn a_picture_at_scale_2_draws_what_its_clips_hold() {
         .expect("a moment of the recording");
     head.page().press(r#"button "Single Player""#);
     head.page().still();
+    head.page().press(r#"button "Constructed""#);
+    head.page().still();
     // The list exists only while its dropdown is open.
     head.page().press(r#"button "OPPONENT'S DECK""#);
     let list = head.page().find(r#"list "OPPONENT'S DECK""#).rect();

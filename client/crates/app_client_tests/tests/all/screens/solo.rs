@@ -1,7 +1,7 @@
 //! The menu and its session commands. A frame check cannot observe a second
 //! request, the contents of a restored draft or the session being conceded.
 
-use super::{OPPONENT_DECK, OWN_DECK, START, agents, page, pick, replies, request};
+use super::{OPPONENT_DECK, OWN_DECK, START, agents, page, replies, request};
 use app_client::Input;
 use app_client::command::Reply;
 use app_client::driver::{OPEN, Page};
@@ -16,7 +16,6 @@ use vellum_protocol::protocol::Status;
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 use vellum_protocol::{SessionError, SessionId, StartRequest};
 
-const ADVANCED: &str = "button \"Advanced\"";
 const SEED: &str = "field \"seed\"";
 
 pub(super) fn home(answers: Vec<FixtureMessage>) -> Page {
@@ -38,6 +37,14 @@ fn setup(answers: Vec<FixtureMessage>) -> Page {
     page
 }
 
+/// The deck screen of the format whose button on the format selector is named `format`.
+fn deck_screen(answers: Vec<FixtureMessage>, format: &str) -> Page {
+    let mut page = setup(answers);
+    page.press(&format!("button \"{format}\""));
+    page.still();
+    page
+}
+
 fn fair() -> StartRequest {
     StartRequest {
         fair: true,
@@ -51,7 +58,10 @@ fn single_player_starts_once_with_calibrated_effort_and_waits_for_the_deal() {
         work: Some(6_000_000),
         ..fair()
     };
-    let mut page = setup(vec![FixtureMessage::asked(START_GAME, &expected, &())]);
+    let mut page = deck_screen(
+        vec![FixtureMessage::asked(START_GAME, &expected, &())],
+        "Constructed",
+    );
     page.give_input(Input::Calibrated {
         level: 15,
         brand: "Test CPU".into(),
@@ -102,7 +112,58 @@ fn only_commander_decks_and_one_to_five_opponents_are_offered() {
 }
 
 #[test]
-fn shared_deck_and_seed_survive_a_refusal_with_or_without_fair_dealing() {
+fn dandan_and_constructed_deck_screens_begin_a_game() {
+    let dandan = StartRequest {
+        deck: "forgetful-fish".to_owned(),
+        opponent_deck: None,
+        ..request("random")
+    };
+    for (format, expected) in [("Dandân", dandan), ("Constructed", request("random"))] {
+        let mut page = deck_screen(
+            vec![FixtureMessage::asked(START_GAME, &expected, &())],
+            format,
+        );
+        // The shared deck is a format of its own, never a constructed deck.
+        if format == "Constructed" {
+            for dropdown in [OWN_DECK, OPPONENT_DECK] {
+                page.press(dropdown);
+                page.still();
+                for name in ["Dandân", "Urza"] {
+                    assert!(page.try_find(&format!("menuitem \"{name}\"")).is_err());
+                }
+                page.nav(Nav::Cancel);
+                page.still();
+            }
+        } else {
+            assert!(page.try_find(OWN_DECK).is_err());
+        }
+        page.press("toggle \"Fair deal\"");
+        page.still();
+        page.press(START);
+        page.still();
+        assert_eq!(replies(&page), 1, "{format}");
+        assert_eq!(page.client_mut().screen(), Screen::Game, "{format}");
+    }
+}
+
+#[test]
+fn draft_opens_a_page_with_no_game_and_back_returns_to_the_formats() {
+    let mut page = setup(Vec::new());
+    page.press("button \"Draft\"");
+    page.still();
+    page.find("text \"Draft is coming soon.\"");
+    assert!(page.try_find(START).is_err());
+    page.nav(Nav::Cancel);
+    page.still();
+    assert_eq!(page.client_mut().handoff()["focus"], "Draft");
+    assert_eq!(
+        page.client_mut().handoff()["menu"]["route"],
+        "single-player"
+    );
+}
+
+#[test]
+fn a_given_seed_and_the_fair_deal_survive_a_refusal() {
     for fair_deal in [true, false] {
         let expected = StartRequest {
             deck: "forgetful-fish".to_owned(),
@@ -111,19 +172,14 @@ fn shared_deck_and_seed_survive_a_refusal_with_or_without_fair_dealing() {
             fair: fair_deal,
             ..fair()
         };
-        let mut page = setup(vec![FixtureMessage::asked(START_GAME, &expected, &())]);
-        page.press(OPPONENT_DECK);
-        page.still();
-        for name in ["Dandân", "Urza"] {
-            assert!(page.try_find(&format!("menuitem \"{name}\"")).is_err());
-        }
-        page.nav(Nav::Cancel);
-        page.still();
-        pick(&mut page, OWN_DECK, "Dandân");
-        assert!(page.try_find(OPPONENT_DECK).is_err());
-        page.press(ADVANCED);
-        page.still();
-        page.type_text(SEED, "1234");
+        let mut page = deck_screen(
+            vec![FixtureMessage::asked(START_GAME, &expected, &())],
+            "Dandân",
+        );
+        // The screen shows no seed: a test or an agent gives it as the command line would.
+        page.client_mut()
+            .dispatch(&Action::new(Message::Seed("1234".to_owned())));
+        assert!(page.try_find(SEED).is_err());
         if !fair_deal {
             page.press("toggle \"Fair deal\"");
         }
@@ -137,8 +193,8 @@ fn shared_deck_and_seed_survive_a_refusal_with_or_without_fair_dealing() {
         page.still();
         assert!(page.tree().contains("The game could not start."));
         assert!(!page.find(START).states().has(StateBits::DISABLED));
-        assert_eq!(page.field("seed").text, "1234");
-        assert!(page.try_find(OPPONENT_DECK).is_err());
+        assert_eq!(page.client_mut().handoff()["start"]["seed"], "1234");
+        assert_eq!(page.client_mut().handoff()["menu"]["route"], "dandan");
         assert_eq!(
             page.find("toggle \"Fair deal\"")
                 .states()
@@ -149,43 +205,40 @@ fn shared_deck_and_seed_survive_a_refusal_with_or_without_fair_dealing() {
 }
 
 #[test]
-fn a_restored_invalid_seed_stays_exposed_until_repaired() {
-    let mut page = home(Vec::new());
+fn a_restored_seed_that_is_not_a_number_deals_from_the_clock() {
+    let mut page = home(vec![FixtureMessage::asked(START_GAME, &fair(), &())]);
     page.client_mut()
         .apply_handoff(&serde_json::json!({"start":{
             "seed":"4294967296", "deck":"commander-urza", "opponentDeck":"forgetful-fish"
         }}));
     page.still();
-    page.find(SEED);
-    assert!(page.find(ADVANCED).states().has(StateBits::SELECTED));
-    assert!(page.find(START).states().has(StateBits::DISABLED));
     assert_eq!(page.client_mut().handoff()["start"]["deck"], "random");
     assert_eq!(
         page.client_mut().handoff()["start"]["opponentDeck"],
         "random"
     );
-    assert_eq!(replies(&page), 0);
-    page.press(SEED);
-    page.key(KeyCode::End);
-    page.key(KeyCode::Backspace);
-    page.still();
-    page.find(SEED);
     assert!(!page.find(START).states().has(StateBits::DISABLED));
+    page.press(START);
+    page.still();
+    assert_eq!(replies(&page), 1);
 }
 
 #[test]
 fn cancelling_replacement_requires_a_new_confirmation_before_conceding() {
-    let mut page = setup(vec![
-        FixtureMessage::asked(START_GAME, &fair(), &()),
-        FixtureMessage::asked(
-            CONCEDE,
-            &ConcedeRequest {
-                session: SessionId(1),
-            },
-            &(),
-        ),
-        FixtureMessage::asked(START_GAME, &fair(), &()),
-    ]);
+    let mut page = deck_screen(
+        vec![
+            FixtureMessage::asked(START_GAME, &fair(), &()),
+            FixtureMessage::asked(
+                CONCEDE,
+                &ConcedeRequest {
+                    session: SessionId(1),
+                },
+                &(),
+            ),
+            FixtureMessage::asked(START_GAME, &fair(), &()),
+        ],
+        "Constructed",
+    );
     page.press(START);
     let mut view = ViewBuilder::sample();
     view.script(ScriptBuilder::reset().build());
@@ -197,6 +250,9 @@ fn cancelling_replacement_requires_a_new_confirmation_before_conceding() {
         assert_eq!(page.client_mut().screen(), Screen::Game);
         page.client_mut()
             .dispatch(&Action::new(Message::Open(Screen::Start)));
+        page.still();
+        // A game in progress reopens the format selector.
+        page.press("button \"Constructed\"");
         page.still();
         page.press("button \"New Game\"");
         page.still();
@@ -212,6 +268,8 @@ fn cancelling_replacement_requires_a_new_confirmation_before_conceding() {
     }
     page.client_mut()
         .dispatch(&Action::new(Message::Open(Screen::Start)));
+    page.still();
+    page.press("button \"Constructed\"");
     page.still();
     page.press("button \"New Game\"");
     page.still();
@@ -240,7 +298,9 @@ fn large_text_in_a_short_window_leaves_start_within_reach_after_the_commander_co
     page.still();
     page.nav(Nav::Confirm);
     page.still();
-    page.nav(Nav::Right);
+    for _ in 0..3 {
+        page.nav(Nav::Down);
+    }
     page.nav(Nav::Confirm);
     page.still();
     assert_eq!(page.client_mut().handoff()["start"]["commanderGame"], true);

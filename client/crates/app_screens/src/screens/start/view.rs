@@ -1,6 +1,6 @@
 //! The start screen, where a person sets the AI's effort and starts a game, as the web
 //! interface's `StartScreen` (`ui/src/screens/StartScreen.tsx`, `start-panel.css`) laid it out:
-//! one panel in the middle of the window with the deck dropdowns, the effort slider, the seed, the
+//! one panel in the middle of the window with the deck dropdowns, the effort slider, the
 //! fair-deal box and the buttons and the export of bug reports, and the sound button in the corner.
 
 mod menu;
@@ -11,26 +11,17 @@ use vellum_protocol::{COMMANDER_FORMAT, DECKS};
 
 use super::super::bug_report;
 use super::super::settings::Message as SettingsMessage;
-use super::{
-    DeckPick, FormatPick, Inputs, Message, OPPONENTS, Screen, Side, State, effort_label, seed,
-};
+use super::{DeckPick, FormatPick, Inputs, Message, OPPONENTS, Screen, Side, State, effort_label};
 use game_table::words::Words;
 use kit_base::tokens::{color, size, space, type_style};
 use kit_text::text::TypeStyle;
 use kit_ui::element::Action;
-use kit_ui::element::{
-    Align, Border, Display, Element, Justify, Position, Track, column, row, text,
-};
+use kit_ui::element::{Align, Display, Element, Justify, Position, Track, column, row, text};
 use kit_ui::widgets::screen::{ScreenColumn, whole_window};
 use kit_ui::widgets::start_panel::{
     PANEL_GAP, PANEL_PADDING, PANEL_WIDTH, checkbox, panel_look, small,
 };
-use kit_ui::widgets::{
-    self, FieldState, MenuRow, button, dropdown, field, icon_button, primary, slider, tooltip,
-};
-
-/// The seed field's width (`.start-seed input`).
-const SEED_WIDTH: f32 = size::START_SEED_WIDTH;
+use kit_ui::widgets::{self, MenuRow, button, dropdown, icon_button, primary, slider, tooltip};
 
 /// How far the sound button stands from the window's right and bottom edges (`.sound-corner`).
 const CORNER: f32 = size::START_CORNER;
@@ -55,8 +46,6 @@ pub(super) fn start(state: &State, input: &Inputs) -> Element {
     }
     let Chosen {
         going_on,
-        seed_state,
-        seed_ok,
         startable,
     } = Chosen::of(state, input);
 
@@ -89,7 +78,6 @@ pub(super) fn start(state: &State, input: &Inputs) -> Element {
             .margin([-subtitle_pull, 0.0, 0.0, 0.0]),
     ];
     let decks = deck_pickers(words, state, None, None);
-    let seed_row = seed_row(words, &seed_state, seed_ok);
     let buttons = buttons(words, going_on, state, startable, input.session);
     let export_label = words.format(&Msg::screen_export_bug_reports());
     let export = small(button(&export_label)).on_press(bug_report::Message::Export);
@@ -110,7 +98,6 @@ pub(super) fn start(state: &State, input: &Inputs) -> Element {
         .child(decks)
         .children(opponents_row(words, state, LABEL, None))
         .child(effort_row(words, state.effort(), LABEL))
-        .child(seed_row)
         .child(fair_box(words, state.fair))
         .child(buttons)
         .child(export)
@@ -135,37 +122,22 @@ pub(super) fn start(state: &State, input: &Inputs) -> Element {
 struct Chosen {
     /// Whether an engine game goes on, which a new game concedes first.
     going_on: bool,
-    /// The seed field, with its placeholder.
-    seed_state: FieldState,
-    /// Whether the seed field holds a seed or nothing.
-    seed_ok: bool,
-    /// Whether the start button can be pressed: the host has offered an opponent and the seed is
-    /// good.
+    /// Whether the start button can be pressed: the host has offered an opponent.
     startable: bool,
 }
 
 impl Chosen {
     fn of(state: &State, input: &Inputs) -> Self {
-        let words = input.words;
-        let going_on = input.in_progress;
-        let mut seed_state = input.fields.get(super::SEED);
-        words
-            .format(&Msg::screen_random())
-            .clone_into(&mut seed_state.placeholder);
-        let seed_ok = seed(&seed_state.text).is_ok();
-        let startable = state.agent.is_some() && seed_ok;
         Self {
-            going_on,
-            seed_state,
-            seed_ok,
-            startable,
+            going_on: input.in_progress,
+            startable: state.agent.is_some(),
         }
     }
 }
 
 /// The start screen on a phone, as the web's `.phone-start-screen` laid it out: one column
 /// over the safe area with the decks and the sound button at its top and the effort slider
-/// under them, then at its foot the seed, the fair-deal box, the start buttons one above the
+/// under them, then at its foot the fair-deal box, the start buttons one above the
 /// other and the export of bug reports. There is no title, as on the web's
 /// phone. When the window is too short for all of it (the system keyboard is up), the whole
 /// column scrolls, so every action stays in reach.
@@ -173,8 +145,6 @@ fn start_column(state: &State, input: &Inputs, layout: ScreenColumn) -> Element 
     let metrics = layout.metrics.start;
     let Chosen {
         going_on,
-        seed_state,
-        seed_ok,
         startable,
     } = Chosen::of(state, input);
     let words = input.words;
@@ -202,14 +172,6 @@ fn start_column(state: &State, input: &Inputs, layout: ScreenColumn) -> Element 
     let effort = effort_row(words, state.effort(), label)
         .min_height(metrics.field)
         .shrink(0.0);
-    let mut seed_row = seed_row(words, &seed_state, seed_ok);
-    seed_row.style.height = Some(metrics.field);
-    seed_row.style.shrink = 0.0;
-    if let Some(field) = seed_row.children.last_mut() {
-        field.style.width = None;
-        field.style.grow = 1.0;
-        field.style.align_self = Some(Align::Stretch);
-    }
     let fair = fair_box(words, state.fair)
         .min_height(metrics.field)
         .shrink(0.0);
@@ -225,7 +187,6 @@ fn start_column(state: &State, input: &Inputs, layout: ScreenColumn) -> Element 
         .child(effort)
         // The rest stands at the foot of the column, as the web's `margin-top: auto` puts it.
         .child(row().name("space").grow(1.0))
-        .child(seed_row)
         .child(fair)
         .child(layout.action(start))
         .children(back.map(|back| layout.action(back)))
@@ -249,29 +210,6 @@ fn effort_row(words: &Words, level: u8, style: TypeStyle) -> Element {
         .child(text(&label).style(style).color(color::TEXT_DIM))
         .child(slider(&label, level, Message::Effort(level)))
         .child(text(&effort_label(level)).style(style).color(color::TYPE))
-}
-
-/// The seed's label and text field, holding `state`, drawn in ember unless `ok`.
-fn seed_row(words: &Words, state: &FieldState, ok: bool) -> Element {
-    let label = words.format(&Msg::screen_seed());
-    let mut seed_field = field(super::SEED, state);
-    seed_field.style.width = Some(SEED_WIDTH);
-    seed_field.style.padding = [
-        size::START_SEED_PADDING_Y,
-        size::START_SEED_PADDING_X,
-        size::START_SEED_PADDING_Y,
-        size::START_SEED_PADDING_X,
-    ];
-    if !ok {
-        seed_field.style.border = Some(Border::uniform(color::EMBER, size::BORDER));
-        seed_field.style.color = Some(color::EMBER);
-    }
-    row()
-        .name(&label)
-        .align_items(Align::Center)
-        .gap(size::START_SEED_GAP)
-        .child(text(&label).style(LABEL).color(color::TEXT_DIM))
-        .child(seed_field)
 }
 
 /// The start button, enabled if `startable`, and with a game `going_on`, the button back to it
@@ -347,18 +285,17 @@ fn fair_box(words: &Words, on: bool) -> Element {
     checkbox(&words.format(&Msg::screen_fair_deal()), on).on_press(Message::FairDeal)
 }
 
-/// The subtitle under "New Game": a shared deck's own, or the player's deck and then the
-/// opponent's, as "Dimir Hogaak vs. Random".
+/// The subtitle under "New Game": the Commander deck's or the shared deck's own, or the
+/// player's deck and then the opponent's, as "Dimir Hogaak vs. Random".
 fn subtitle(words: &Words, state: &State) -> String {
-    if state.commander_game() {
-        return state
-            .commander
-            .deck()
-            .map_or_else(String::new, |deck| deck.subtitle.to_owned());
-    }
-    match state.deck.deck() {
-        Some(deck) if deck.shared => deck.subtitle.to_owned(),
-        _ => words.format(&Msg::screen_decks_versus(
+    let own = |pick: DeckPick| {
+        pick.deck()
+            .map_or_else(String::new, |deck| deck.subtitle.to_owned())
+    };
+    match state.format {
+        FormatPick::Commander => own(state.commander),
+        FormatPick::Dandan => own(DeckPick::first_shared()),
+        FormatPick::Constructed => words.format(&Msg::screen_decks_versus(
             deck_title(words, state.deck),
             deck_title(words, state.opponent_deck),
         )),
@@ -392,8 +329,7 @@ fn format_row(words: &Words, state: &State, style: TypeStyle, touch: Option<f32>
         .align_items(Align::Center)
         .gap(size::START_SEED_GAP)
         .child(text(&label).style(style).color(color::TEXT_DIM))
-        .child(choice(FormatPick::Constructed, Msg::screen_constructed()))
-        .child(choice(FormatPick::Commander, Msg::screen_commander()))
+        .children(FormatPick::ALL.map(|format| choice(format, format.title())))
 }
 
 /// The opponent count of a Commander game, one button for each count of `OPPONENTS` with the
@@ -455,9 +391,9 @@ fn deck_title(words: &Words, pick: DeckPick) -> String {
     )
 }
 
-/// The deck dropdowns side by side: the player's, and the opponent's unless the player's deck
-/// is the one library both players draw from, which leaves its place empty so that the
-/// player's dropdown keeps its width. A fitted column passes its touch target, the least height of
+/// The deck dropdowns side by side: the player's and the opponent's for a constructed game, the
+/// player's alone for Commander, and none for Dandân, whose players share one deck. A fitted
+/// column passes its touch target, the least height of
 /// each dropdown and each row of its list, and the size of the deck names on the dropdowns.
 fn deck_pickers(
     words: &Words,
@@ -481,16 +417,18 @@ fn deck_pickers(
         }
     };
     // A Commander deck plays only its own format, against the other decks of it, which the
-    // session picks, so the constructed lists leave them out.
-    let every = (DECKS.iter().enumerate())
-        .filter(|(_, deck)| deck.format.is_none())
-        .map(|(at, deck)| (DeckPick::At(at), deck.shared));
-    let own: Vec<DeckPick> = std::iter::once(DeckPick::Random)
-        .chain(every.clone().map(|(pick, _)| pick))
-        .collect();
+    // session picks, and the shared deck is the Dandân format, so the constructed lists leave
+    // both out.
     let constructed: Vec<DeckPick> = std::iter::once(DeckPick::Random)
-        .chain(every.filter(|(_, shared)| !shared).map(|(pick, _)| pick))
+        .chain(
+            (DECKS.iter().enumerate())
+                .filter(|(_, deck)| deck.format.is_none() && !deck.shared)
+                .map(|(at, _)| DeckPick::At(at)),
+        )
         .collect();
+    if state.format == FormatPick::Dandan {
+        return decks(1);
+    }
     if state.commander_game() {
         let commanders: Vec<DeckPick> = (DECKS.iter().enumerate())
             .filter(|(_, deck)| deck.format == Some(COMMANDER_FORMAT))
@@ -514,25 +452,23 @@ fn deck_pickers(
                 card,
             )
         };
-    let theirs = (!state.deck.deck().is_some_and(|deck| deck.shared)).then(|| {
-        picker(
-            Side::Opponent,
-            Msg::screen_opponent_deck_legend(),
-            state.opponent_deck,
-            &constructed,
-            Message::OpponentDeck,
-        )
-    });
+    let theirs = picker(
+        Side::Opponent,
+        Msg::screen_opponent_deck_legend(),
+        state.opponent_deck,
+        &constructed,
+        Message::OpponentDeck,
+    );
     decks(2)
         .child(picker(
             Side::Own,
             Msg::screen_deck_legend(),
             state.deck,
-            &own,
+            &constructed,
             Message::Deck,
         ))
-        .children((card.is_some() && theirs.is_some()).then(widgets::amethyst::preferences::rule))
-        .children(theirs)
+        .children(card.is_some().then(widgets::amethyst::preferences::rule))
+        .child(theirs)
 }
 
 /// One deck dropdown under its `legend`: `chosen` among `offered`, whose rows send `press`.

@@ -175,9 +175,11 @@ fn only_an_unoccupied_menu_can_swap_while_the_particles_move() {
     page.pad(PadEvent::Up(PadButton::South));
     page.still();
     assert!(page.client_mut().ready_for_swap());
-    page.press("button \"Advanced\"");
+    page.press("button \"Constructed\"");
     page.still();
-    page.press("field \"seed\"");
+    assert!(page.client_mut().ready_for_swap());
+    page.press("button \"YOUR DECK\"");
+    page.still();
     assert!(!page.client_mut().ready_for_swap());
     page.key(KeyCode::Escape);
     page.still();

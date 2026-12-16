@@ -5,8 +5,7 @@ action still
 action nav confirm
 action still
 // Choose Commander and reveal Start past the opponent controls.
-action nav right
-action nav confirm
+action press button "Commander"
 action still
 action nav down
 action nav down

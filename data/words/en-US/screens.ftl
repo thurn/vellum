@@ -265,23 +265,11 @@ screen-export-bug-reports = Export Bug Reports
 # Composed.
 screen-export-bug-reports-tip = Includes screenshots, replays, and logs
 
-# Composed: the seed field's placeholder.
-screen-random = random
-
 # Composed.
 screen-sound = Sound
 
 # Composed.
 screen-ai-effort = AI effort
-
-# Composed: the disclosure for Seed and Fair deal.
-screen-advanced = Advanced
-
-# Composed.
-screen-seed = Seed
-
-# Composed: blank means random. The largest accepted seed is a 32-bit unsigned integer.
-screen-invalid-seed = Enter a whole number from 0 to 4294967295, or leave blank.
 
 # Composed.
 screen-dealing = Dealing…
@@ -306,6 +294,15 @@ screen-constructed = Constructed
 
 # Composed: the free-for-all format with a commander.
 screen-commander = Commander
+
+# Composed: the two-player format in which both players draw from one shared library.
+screen-dandan = Dandân
+
+# Composed: the format of building a deck from packs opened at the table.
+screen-draft = Draft
+
+# Composed: the whole page that Draft opens while it has no game.
+screen-draft-coming = Draft is coming soon.
 
 # Composed: the label of the opponent count of a Commander game.
 screen-opponents = Opponents

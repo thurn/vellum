@@ -410,7 +410,7 @@ fn a_second_client_started_with_the_first_ones_handoff_hands_off_the_same_form()
     let path = CString::new(dir.to_string_lossy().as_bytes()).expect("no NUL in the path");
     // A handoff from some later version, with a field this one does not know.
     let given = serde_json::json!({
-        "start": {"deck": "forgetful-fish", "effort": 40, "fair": false, "seed": "1234"},
+        "start": {"deck": "dimir-hogaak", "effort": 40, "fair": false, "seed": "1234"},
         "from_a_later_version": {"anything": [1, 2, 3]},
     })
     .to_string();
@@ -426,9 +426,9 @@ fn a_second_client_started_with_the_first_ones_handoff_hands_off_the_same_form()
     assert_eq!(
         read["start"],
         // The given form had no opponent deck, format or opponent count, so the handoff names
-        // the defaults: a "random" opponent deck, a game that is not Commander, three Commander
+        // the defaults: a "random" opponent deck, the Constructed format, three Commander
         // opponents and the first Commander deck.
-        serde_json::json!({"deck": "forgetful-fish", "effort": 40, "fair": false, "seed": "1234", "opponentDeck": "random", "commanderGame": false, "opponents": 3, "commander": "commander-adeline"}),
+        serde_json::json!({"deck": "dimir-hogaak", "effort": 40, "fair": false, "seed": "1234", "opponentDeck": "random", "format": "constructed", "commanderGame": false, "opponents": 3, "commander": "commander-adeline"}),
         "the first app took the given form over"
     );
     assert_eq!(read["tier"], "baseline", "the feed's tier is added");
@@ -598,26 +598,29 @@ unsafe fn request_kinds(app: *mut VellumClient) -> Vec<u32> {
     kinds
 }
 
-/// The start screen's seed field's text, as the app holds it.
+/// The gallery's story search field's text, as the app holds it.
 ///
 /// # Safety
 ///
 /// `app` must come from `vellum_client_new` and not be closed.
 #[allow(unsafe_code)]
-unsafe fn seed(app: *mut VellumClient) -> String {
+unsafe fn search(app: *mut VellumClient) -> String {
     // SAFETY: the caller's promise.
-    unsafe { field(app, "seed") }
+    unsafe { field(app, SEARCH) }
         .expect("the app has not failed")
         .text
 }
 
+/// The gallery's search field, which takes typing as soon as the gallery opens.
+const SEARCH: &str = app_screens::screens::gallery::SEARCH;
+
 #[test]
 #[allow(unsafe_code)]
-fn a_computer_host_types_composes_and_pastes_into_the_start_screens_seed_field() {
-    // An older library handed off a flat form with its seed editor focused.
+fn a_computer_host_types_composes_and_pastes_into_the_gallerys_search_field() {
+    // An older library handed off the gallery, whose search takes typing as soon as it opens.
     // Only a live host can verify that the restored field requests text input.
     let _hook = super::write_failures::hook_lock();
-    let legacy = br#"{"screen":"start","start":{"seed":""},"focus":"seed"}"#;
+    let legacy = br#"{"screen":"gallery"}"#;
     let dir = tempfile::tempdir().expect("a temporary home");
     let path = CString::new(dir.path().to_string_lossy().as_bytes()).expect("no NUL in the path");
     let (sender, woke) = channel::<u64>();
@@ -647,22 +650,21 @@ fn a_computer_host_types_composes_and_pastes_into_the_start_screens_seed_field()
             vellum_client_frame(app, now);
         };
         frame();
-        while !shows(app, "seed") {
+        while !shows(app, SEARCH) {
             woke.recv_timeout(Duration::from_secs(120))
                 .expect("the session wakes the host");
             frame();
         }
         assert!(request_kinds(app).contains(&VELLUM_REQUEST_BEGIN_TEXT_ENTRY));
         let restored: serde_json::Value = serde_json::from_slice(&handoff_of(app)).unwrap();
-        assert_eq!(restored["menu"]["route"], "single-player");
-        assert_eq!(restored["menu"]["control"], "seed");
+        assert_eq!(restored["screen"], "gallery");
 
         assert_eq!(
             vellum_client_text_insert(app, c"12".as_ptr()),
             VELLUM_STATUS_OK
         );
         frame();
-        assert_eq!(seed(app), "12", "typed text is inserted at the caret");
+        assert_eq!(search(app), "12", "typed text is inserted at the caret");
 
         assert_eq!(
             vellum_client_text_preedit(app, c"3".as_ptr()),
@@ -670,14 +672,14 @@ fn a_computer_host_types_composes_and_pastes_into_the_start_screens_seed_field()
         );
         frame();
         assert_eq!(
-            seed(app),
+            search(app),
             "12",
             "composing text is not yet part of the field's text"
         );
         press(app, key_value(KeyCode::Backspace));
         frame();
         assert_eq!(
-            seed(app),
+            search(app),
             "12",
             "while an input method composes, its keys are its own"
         );
@@ -688,14 +690,14 @@ fn a_computer_host_types_composes_and_pastes_into_the_start_screens_seed_field()
         press(app, key_value(KeyCode::Backspace));
         frame();
         assert_eq!(
-            seed(app),
+            search(app),
             "1",
             "an empty preedit ends composing, so Backspace deletes again"
         );
 
         assert_eq!(vellum_client_paste(app, c"45".as_ptr()), VELLUM_STATUS_OK);
         frame();
-        assert_eq!(seed(app), "145", "pasted text is inserted at the caret");
+        assert_eq!(search(app), "145", "pasted text is inserted at the caret");
 
         let wheel = VellumPointer {
             kind: VELLUM_POINTER_MOUSE,
@@ -712,7 +714,7 @@ fn a_computer_host_types_composes_and_pastes_into_the_start_screens_seed_field()
         );
         frame();
         assert_eq!(
-            seed(app),
+            search(app),
             "145",
             "a wheel turn leaves the field's text alone"
         );

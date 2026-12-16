@@ -5,13 +5,15 @@ mod about;
 
 use kit_base::tokens::{color, gradient, ratio, shadow, size, space, type_style};
 use kit_frame::frame::Role;
-use kit_ui::element::{Action, Align, Element, Position, TipPlacement, TipSide, column, row, text};
+use kit_ui::element::{
+    Action, Align, Element, Justify, Position, TextAlign, TipPlacement, TipSide, column, row, text,
+};
 use kit_ui::widgets::amethyst::{self, Card, preferences};
 use kit_ui::widgets::{hover_tip, icon_button, icons};
 use vellum_messages::Msg;
 
 use super::super::menu::{MenuAction, Page};
-use super::{Chosen, Inputs, Message, Screen, SettingsMessage, State};
+use super::{Chosen, FormatPick, Inputs, Message, Screen, SettingsMessage, State};
 
 pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
     let words = input.words;
@@ -21,7 +23,7 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
             .on_press(Message::Menu(MenuAction::Visit(page)))
     };
     let title = words.format(&page.title());
-    if page == Page::SinglePlayer {
+    if let Page::Format(_) = page {
         if state.dealing() {
             return card.progress(&title, &words.format(&Msg::screen_dealing()));
         }
@@ -67,7 +69,9 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
                 with_exit(home, input)
             };
         }
-        Page::SinglePlayer => setup(card, state, input),
+        Page::SinglePlayer => formats(card, link),
+        Page::Format(_) => setup(card, state, input),
+        Page::Draft => draft(card, input),
         Page::About => about::view(card, input),
         Page::DeveloperTools | Page::Tool(_) => about::tools(card, input),
     };
@@ -128,6 +132,29 @@ fn with_exit(home: Element, input: &Inputs) -> Element {
     home.child(exit).child(tip)
 }
 
+/// The format selector: one button for each format, Draft first, each opening its own page.
+fn formats(card: Card, link: impl Fn(Page) -> Element) -> Element {
+    let links = std::iter::once(Page::Draft).chain(FormatPick::ALL.map(Page::Format));
+    card.body()
+        .gap(space::M)
+        .child(column().grow(1.0))
+        .children(links.map(link))
+        .child(column().grow(1.0))
+}
+
+/// The page Draft opens while Draft has no game: a sentence saying it is coming.
+fn draft(card: Card, input: &Inputs) -> Element {
+    card.body().justify_content(Justify::Center).child(
+        text(&input.words.format(&Msg::screen_draft_coming()))
+            .style(type_style::AMETHYST_CAPTION)
+            .text_align(TextAlign::Center)
+            .color(color::AMETHYST_TEXT)
+            .shrink(0.0),
+    )
+}
+
+/// The deck screen of the chosen format: its decks, the Commander opponent count, the AI's
+/// effort and the fair deal, with Start at the foot of the card.
 fn setup(card: Card, state: &State, input: &Inputs) -> Element {
     let chosen = Chosen::of(state, input);
     let words = input.words;
@@ -143,22 +170,6 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
         button.press = original.press;
         button
     };
-    let choice = |format, name| {
-        option(card, &words.format(&name), state.format == format).on_press(Message::Format(format))
-    };
-    let formats = row()
-        .name(&words.format(&Msg::screen_format()))
-        .gap(space::M)
-        .margin([space::S, 0.0, space::L, 0.0])
-        .shrink(0.0)
-        .child(choice(
-            super::FormatPick::Constructed,
-            Msg::screen_constructed(),
-        ))
-        .child(choice(
-            super::FormatPick::Commander,
-            Msg::screen_commander(),
-        ));
     let label = words.format(&Msg::screen_ai_effort());
     let level = state.effort();
     let effort = card.volume(
@@ -167,17 +178,25 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
         &super::effort_label(level),
         Action::new(Message::Effort(level)),
     );
-    let advanced = state.advanced || !chosen.seed_ok;
-    let disclosure = preferences::group(&words.format(&Msg::screen_advanced()), advanced)
-        .enabled(chosen.seed_ok)
-        .on_press(Message::Advanced);
-    // Keep Start in the same scroll and focus order as the fields. Even a
-    // keyboard-sized window can then reveal the active control in full.
+    let fair = card.preference_toggle(
+        &words.format(&Msg::screen_fair_deal()),
+        state.fair,
+        None,
+        Action::new(Message::FairDeal),
+    );
+    // Dandân's players share one deck, so there is no deck to choose.
+    let decks = (state.format != FormatPick::Dandan).then(|| {
+        [
+            super::deck_pickers(words, state, None, Some(card)),
+            preferences::rule(),
+        ]
+    });
+    // Keep Start in the same scroll and focus order as the fields, so that even a
+    // keyboard-sized window can reveal the active control in full. The space above Start
+    // takes what the rows leave, which puts Start at the foot of the card.
     let body = card.body().gap(0.0);
     let width = card.width - 2.0 * (body.style.padding[1] + size::AMETHYST_HAIRLINE);
-    body.child(formats)
-        .child(super::deck_pickers(words, state, None, Some(card)))
-        .child(preferences::rule())
+    body.children(decks.into_iter().flatten())
         .children(
             state
                 .commander_game()
@@ -185,12 +204,10 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
         )
         .child(effort)
         .child(preferences::rule())
-        .child(disclosure)
-        .children(advanced.then(|| details(card, state, input, &chosen)))
+        .child(fair)
         .child(row().grow(1.0).min_height(space::L))
         .children(back.map(|button| action(button).margin([0.0, 0.0, space::M, 0.0])))
         .child(action(start))
-        .child(row().grow(1.0).min_height(space::S))
 }
 
 fn option(card: Card, name: &str, selected: bool) -> Element {
@@ -253,33 +270,4 @@ fn opponents(card: Card, state: &State, input: &Inputs, width: f32) -> Element {
     let mut group = column().shrink(0.0).child(line).child(preferences::rule());
     group.role = Role::Custom("setting");
     group
-}
-
-fn details(card: Card, state: &State, input: &Inputs, chosen: &Chosen) -> Element {
-    let words = input.words;
-    let mut seed = amethyst::text_field(super::super::SEED, &chosen.seed_state);
-    if !chosen.seed_ok {
-        seed = seed
-            .border((color::EMBER, size::BORDER))
-            .color(color::EMBER);
-    }
-    // Keep the error outside the row that scrolls into view on focus.
-    // Otherwise an invalid edit moves the field between clicks.
-    column()
-        .shrink(0.0)
-        .child(preferences::rule())
-        .child(card.row(&words.format(&Msg::screen_seed()), seed))
-        .children((!chosen.seed_ok).then(|| {
-            text(&words.format(&Msg::screen_invalid_seed()))
-                .style(type_style::AMETHYST_HELP)
-                .color(color::EMBER)
-                .margin([0.0, 0.0, space::M, 0.0])
-        }))
-        .child(preferences::rule())
-        .child(card.preference_toggle(
-            &words.format(&Msg::screen_fair_deal()),
-            state.fair,
-            None,
-            Action::new(Message::FairDeal),
-        ))
 }

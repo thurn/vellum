@@ -1,6 +1,10 @@
-//! The start screen's new-game controls (the format and, for Commander, the opponent count; each player's deck, the AI's effort, the seed and the
-//! fair deal) and navigation. The opponent is always the agent the host offers first: the
-//! ladder's champion.
+//! The start screen's new-game controls (the format and, for Commander, the opponent count;
+//! each player's deck, the AI's effort and the fair deal) and navigation. The opponent is always
+//! the agent the host offers first: the ladder's champion.
+//!
+//! The screen shows no seed. A game's seed comes from the command line (`--seed`) or from the
+//! form an earlier version of the library handed over (`Form::seed`), and is otherwise dealt from
+//! the clock.
 
 mod keys;
 pub mod menu;
@@ -12,8 +16,8 @@ use game_table::table::Window;
 use game_table::words::Words;
 use kit_scene::{Context, Feature};
 use kit_ui::element::{Action, Element};
+use kit_ui::widgets::Fields;
 use kit_ui::widgets::screen::ScreenColumn;
-use kit_ui::widgets::{FieldState, Fields};
 use vellum_protocol::protocol::Status;
 use vellum_protocol::{
     AgentView, COMMANDER_FORMAT, DECKS, DeckChoice, RANDOM_DECK, SessionId, StartRequest,
@@ -21,6 +25,8 @@ use vellum_protocol::{
 
 use super::Screen;
 
+/// The name of the seed field that earlier versions of the screen showed, which the focus an
+/// earlier version handed over can still name.
 pub const SEED: &str = "seed";
 
 /// The engine steps a decision the opponent searches for each level of the effort slider:
@@ -43,14 +49,33 @@ pub const OPPONENTS: std::ops::RangeInclusive<u8> = 1..=5;
 
 pub struct StartScreen;
 
-/// The format of the game the screen starts.
+/// The format of the game the screen starts. Draft has no game yet, so it is a page of the
+/// menu (`menu::Page::Draft`) rather than a format.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum FormatPick {
-    /// A game of fixed decklists between two players, or of the shared deck.
+    /// The two-player game in which both players draw from one shared library.
+    Dandan,
+    /// A game of fixed decklists between two players.
     #[default]
     Constructed,
     /// A game of the human against one to five AI seats, each with a Commander deck.
     Commander,
+}
+
+impl FormatPick {
+    /// The formats in the order the format selector lists them, after Draft.
+    pub const ALL: [Self; 3] = [Self::Dandan, Self::Constructed, Self::Commander];
+
+    /// What the format selector and the deck screen's title call this format.
+    #[must_use]
+    pub fn title(self) -> vellum_messages::Msg {
+        use vellum_messages::Msg;
+        match self {
+            Self::Dandan => Msg::screen_dandan(),
+            Self::Constructed => Msg::screen_constructed(),
+            Self::Commander => Msg::screen_commander(),
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -67,16 +92,17 @@ pub struct State {
     opponents: u8,
     /// The player's Commander deck, which the Commander format plays instead of `deck`.
     commander: DeckPick,
-    /// The player's deck.
+    /// The player's constructed deck. The shared deck is a format of its own (`FormatPick::Dandan`).
     deck: DeckPick,
     /// The opponent's deck, which a shared deck ignores.
     opponent_deck: DeckPick,
     /// The deck dropdown whose list is open, if any.
     open: Option<Side>,
     fair: bool,
-    advanced: bool,
     /// Only another press for this same session can concede it.
     confirming: Option<SessionId>,
+    /// The seed the next game is dealt from, as text, which only a handoff or a test sets: blank,
+    /// or text that is not a seed, deals from the clock.
     seed: String,
     /// What a view from a new session should do while the start screen is up.
     waiting: Waiting,
@@ -125,6 +151,14 @@ impl DeckPick {
     pub fn is_commander(self) -> bool {
         self.deck()
             .is_some_and(|deck| deck.format == Some(COMMANDER_FORMAT))
+    }
+
+    /// The shared deck of `DECKS`, which the Dandân format plays.
+    fn first_shared() -> Self {
+        DECKS
+            .iter()
+            .position(|deck| deck.shared)
+            .map_or(Self::Random, Self::At)
     }
 
     /// The first Commander deck of `DECKS`, which the Commander format opens with.
@@ -198,7 +232,8 @@ pub enum Message {
     /// Choose how many AI opponents a Commander game seats, from `OPPONENTS`.
     Opponents(u8),
     /// Choose the player's deck, and close its dropdown. A Commander deck sets the deck the
-    /// Commander format plays, and any other deck the constructed one.
+    /// Commander format plays, and a constructed deck the constructed one. The shared deck is
+    /// not offered: it is the Dandân format.
     Deck(DeckPick),
     /// Choose the opponent's deck, and close its dropdown. A shared deck is not offered.
     OpponentDeck(DeckPick),
@@ -206,8 +241,8 @@ pub enum Message {
     Dropdown(Side),
     /// Close the open deck dropdown, as a press outside its list or Escape does.
     CloseDropdown,
-    Advanced,
     FairDeal,
+    /// Set the seed the next game is dealt from, as text (`State::seed`).
     Seed(String),
     /// Set every control of the new-game form at once, as when a new version of the library
     /// takes over the form the previous version showed.
@@ -229,7 +264,7 @@ pub struct Form {
     /// The effort slider's level.
     pub effort: u8,
     pub fair: bool,
-    /// What the seed field holds.
+    /// The seed's text (`State::seed`).
     pub seed: String,
 }
 
@@ -284,7 +319,6 @@ pub struct ViewKey {
     session: Option<SessionId>,
     has_recordings: bool,
     words: Words,
-    seed: FieldState,
 }
 
 impl Feature for StartScreen {
@@ -305,13 +339,7 @@ impl Feature for StartScreen {
         // Leaving or changing the setup requires a fresh confirmation.
         let reset = !matches!(message, Message::Start(_)) && state.confirming.take().is_some();
         match message {
-            Message::Menu(action) => {
-                if state.dealing() {
-                    return reset;
-                }
-                context.request(Request::Menu(*action));
-                return reset;
-            }
+            Message::Menu(action) => return navigate(state, *action, context, reset),
             Message::Agents(agents, before_view) => {
                 state.agent = agents.first().map(|agent| agent.name.clone());
                 if *before_view && !state.resuming() {
@@ -374,7 +402,7 @@ impl Feature for StartScreen {
                 state.open = None;
                 if pick.is_commander() {
                     state.commander = *pick;
-                } else if pick.deck().is_some() || *pick == DeckPick::Random {
+                } else if !pick.shared() && (pick.deck().is_some() || *pick == DeckPick::Random) {
                     state.deck = *pick;
                 }
             }
@@ -395,7 +423,6 @@ impl Feature for StartScreen {
                     return reset;
                 }
             }
-            Message::Advanced => state.advanced = !state.advanced,
             Message::FairDeal => state.fair = !state.fair,
             Message::Seed(text) => state.seed.clone_from(text),
             Message::Restore(form) => restore(state, form),
@@ -415,7 +442,6 @@ impl Feature for StartScreen {
             session: inputs.session,
             has_recordings: inputs.has_recordings,
             words: inputs.words.clone(),
-            seed: inputs.fields.get(SEED),
         }
     }
 
@@ -437,7 +463,6 @@ impl Default for State {
             opponent_deck: DeckPick::Random,
             open: None,
             fair: true,
-            advanced: false,
             confirming: None,
             seed: String::new(),
             waiting: Waiting::Nothing,
@@ -471,12 +496,6 @@ impl State {
             .unwrap_or(DEFAULT_EFFORT)
     }
 
-    /// Whether the extra form controls are visible.
-    #[must_use]
-    pub fn advanced(&self) -> bool {
-        self.advanced
-    }
-
     /// Whether the screen starts a Commander game.
     #[must_use]
     pub fn commander_game(&self) -> bool {
@@ -502,6 +521,34 @@ impl State {
     }
 }
 
+/// Asks the client to go to another page of the menu, unless a fair deal is being judged. The
+/// format selector's buttons also choose the format the deck screen they open sets up. Back
+/// from the question whether to concede the game in progress (`reset`) returns to that game, as
+/// its safe answer does. Returns `reset`, as `update` does.
+fn navigate(
+    state: &mut State,
+    action: menu::MenuAction,
+    context: &mut Context<'_, Command, Request>,
+    reset: bool,
+) -> bool {
+    if state.dealing() {
+        return reset;
+    }
+    match action {
+        menu::MenuAction::Back if reset => {
+            context.request(Request::Open(Screen::Game));
+            return reset;
+        }
+        menu::MenuAction::Visit(menu::Page::Format(format)) => {
+            state.open = None;
+            state.format = format;
+        }
+        _ => {}
+    }
+    context.request(Request::Menu(action));
+    reset
+}
+
 /// Asks the session to resume the saved game the main menu offers. Its first view takes the
 /// player to it (`Message::NewSession`). Returns `reset`, as `update` does.
 fn continue_saved(
@@ -516,14 +563,21 @@ fn continue_saved(
 
 /// Sets every control of the form to `form`'s values, as a new version of the library does.
 fn restore(state: &mut State, form: &Form) {
-    // A deck this version does not offer keeps the deck chosen now.
-    if let Some(pick) = DeckPick::of_key(&form.deck).filter(|pick| !pick.is_commander()) {
-        state.deck = pick;
+    state.format = form.format;
+    // A deck this version does not offer keeps the deck chosen now. A version that offered the
+    // shared deck as a constructed deck meant the Dandân format.
+    match DeckPick::of_key(&form.deck).filter(|pick| !pick.is_commander()) {
+        Some(pick) if pick.shared() => {
+            if form.format == FormatPick::Constructed {
+                state.format = FormatPick::Dandan;
+            }
+        }
+        Some(pick) => state.deck = pick,
+        None => {}
     }
     if let Some(pick) = DeckPick::of_key(&form.commander).filter(|p| p.is_commander()) {
         state.commander = pick;
     }
-    state.format = form.format;
     if OPPONENTS.contains(&form.opponents) {
         state.opponents = form.opponents;
     }
@@ -540,7 +594,6 @@ fn restore(state: &mut State, form: &Form) {
     }
     state.fair = form.fair;
     state.seed.clone_from(&form.seed);
-    state.advanced |= seed(&form.seed).is_err();
 }
 
 /// Starts the game the form asks for, after asking to confirm when a game `going_on` would be
@@ -553,9 +606,8 @@ fn start(
     let Some(agent) = state.agent.clone() else {
         return false;
     };
-    let Ok(seed) = seed(&state.seed) else {
-        return false;
-    };
+    // Nothing shows the seed, so text that is not one deals from the clock.
+    let seed = seed(&state.seed).unwrap_or(None);
     if let Some(session) = going_on {
         if state.confirming != Some(session) {
             state.confirming = Some(session);
@@ -565,9 +617,9 @@ fn start(
         context.command(Command::Concede(session));
     }
     let fair = state.fair;
-    let request = if state.commander_game() {
+    let request = match state.format {
         // The session seats the other Commander decks in the AI seats.
-        StartRequest {
+        FormatPick::Commander => StartRequest {
             format: Some(COMMANDER_FORMAT.to_owned()),
             opponents: Some(state.opponents),
             agent,
@@ -576,18 +628,28 @@ fn start(
             deck: state.commander.key().to_owned(),
             opponent_deck: None,
             work: Some(work(state.effort())),
-        }
-    } else {
-        StartRequest {
+        },
+        // Both players draw from the shared deck, so the opponent names no deck of their own.
+        FormatPick::Dandan => StartRequest {
+            format: None,
+            opponents: None,
+            agent,
+            seed,
+            fair,
+            deck: DeckPick::first_shared().key().to_owned(),
+            opponent_deck: None,
+            work: Some(work(state.effort())),
+        },
+        FormatPick::Constructed => StartRequest {
             format: None,
             opponents: None,
             agent,
             seed,
             fair,
             deck: state.deck.key().to_owned(),
-            opponent_deck: (!state.deck.shared()).then(|| state.opponent_deck.key().to_owned()),
+            opponent_deck: Some(state.opponent_deck.key().to_owned()),
             work: Some(work(state.effort())),
-        }
+        },
     };
     context.command(Command::Start(request));
     state.confirming = None;
@@ -623,11 +685,11 @@ pub fn effort_level(action: &Action) -> Option<u8> {
     }
 }
 
-/// What the seed field holds when it is neither blank nor a seed.
+/// Seed text that is neither blank nor a seed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NotASeed;
 
-/// The seed a seed field holding `words` asks for: `Ok(None)` while it is blank, which deals
+/// The seed the text `words` asks for: `Ok(None)` while it is blank, which deals
 /// from the clock, and an error unless it is a whole number from 0 to 2^32 - 1.
 ///
 /// # Errors

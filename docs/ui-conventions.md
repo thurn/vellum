@@ -1878,14 +1878,12 @@ recordings do not show them.
   dropdown: Your Deck on the left and Opponent's Deck on the right, each a
   button showing the chosen deck that opens the list of decks under it, with the
   menu's look and a check mark on the chosen one. Both lists start with Random,
-  a constructed deck the game's seed picks, so a seed replays the same decks.
-  The opponent's list has only constructed decks and starts on Random. The
-  Dandân deck is one library both players draw from, so choosing it hides the
-  opponent's dropdown and leaves its place empty. The subtitle names the decks,
-  as "Dimir Hogaak vs. Random", or the shared deck's own subtitle. On a phone
-  the dropdowns stand side by side in the row of the sound button. A press
-  outside an open list, or Escape, closes it. Arena's play screen has no
-  equivalent.
+  a constructed deck the game's seed picks, so a seed replays the same decks,
+  and both list only constructed decks. Dandân, whose players draw from one
+  shared library, is a format of its own, so neither list offers it. The
+  subtitle names the decks, as "Dimir Hogaak vs. Random". On a phone the
+  dropdowns stand side by side in the row of the sound button. A press outside
+  an open list, or Escape, closes it. Arena's play screen has no equivalent.
 - **Choosing what an entering attacker attacks.** A creature that enters
   attacking a player or planeswalker its controller chooses gets an explicit
   choice of what it attacks, and its line stays drawn throughout (by-l26,
@@ -1927,12 +1925,6 @@ recordings do not show them.
   commander's card. On the phone the opponents' totals are on their pager
   badges, so the plates are the viewer's own. Arena has no free-for-all
   multiplayer and no commander damage.
-- **Commander format and opponent count in Single Player.** Single Player offers
-  Constructed and Commander. Commander lists the available decks in one
-  dropdown. The Opponents buttons let you choose one to five opponents, with
-  three selected by default. Start seats you and that many AI players, each
-  playing another Commander deck. Arena has no free-for-all multiplayer, so the
-  recordings show no such controls.
 - **Commander keywords.** Partner, partner with, choose a Background, Doctor's
   companion and friends forever are text only. No recording shows them in play.
 - **Commander tax.** A commander in the command zone whose next cast costs more
@@ -1993,11 +1985,12 @@ recordings do not show them.
 - **Day and night.** Once a card makes it day or night, a single game-wide badge
   reading "Day" or "Night" stands at the end of the viewer's designation badges'
   row. No recording shows day or night in gameplay.
-- **Dealing a fair game.** In Single Player, Advanced shows Seed and Fair deal.
-  If the seed is invalid, Advanced stays open and Start stays disabled until the
-  player corrects or clears the field. With Fair deal checked, Single Player
-  shows "Dealing…" while the session judges candidate deals. The game opens when
-  its first view arrives. Arena has no fair deal.
+- **Dealing a fair game.** Each deck screen of Single Player has Fair deal as an
+  ordinary row and shows no seed: a game's seed comes from the command line or
+  from an earlier version's handoff, and is otherwise dealt from the clock. With
+  Fair deal checked, Single Player shows "Dealing…" while the session judges
+  candidate deals. The game opens when its first view arrives. Arena has no fair
+  deal.
 - **Debug console.** Pressing the Backquote key, or typing \` or ~, opens the
   debug console from any screen, sheet or text field without sending the
   character to the field beneath. On desktop it drops down from the top over 40%
@@ -2297,6 +2290,16 @@ recordings do not show them.
   right edge, placed like a stun counter, with a shield before its count. Damage
   it prevents uses the prevention motion, and the counter leaving uses the
   counter-removed motion. No recording has one.
+- **Single Player's format selector and Commander's opponent count.** Single
+  Player opens a format selector with Draft, Dandân, Constructed and Commander,
+  each a button that opens its own page. Draft has no game yet, so its page says
+  it is coming. The deck screen of Dandân, Constructed or Commander holds its
+  decks, the AI effort, Fair deal and, at its foot, Start, and Back returns to
+  the format selector. Dandân offers no deck to choose. Commander lists the
+  available decks in one dropdown. The Opponents buttons let you choose one to
+  five opponents, with three selected by default. Start seats you and that many
+  AI players, each playing another Commander deck. Arena has no free-for-all
+  multiplayer, so the recordings show no such controls.
 - **Sneak in the declare blockers step.** Sneak is offered during the declare
   blockers step the way ninjutsu is, and the permanent arrives tapped and
   attacking with the existing attacker placement.
@@ -2437,43 +2440,43 @@ recordings do not show them.
   to fit narrower screens. Sounds follow the same steps. What the desktop shows
   around its table is composed for the phone from the same pieces. On a phone,
   Home and its pages fit the same upright card within the safe area. Single
-  Player keeps the deck choices, AI effort and Start in one scrolling column.
-  Advanced reveals Seed and Fair deal. When the keyboard opens, the focused
-  field stays visible. The game result shows over the board with its reason and
-  any culprit card centered, and the full-width result buttons stay above the
-  bottom safe area when the result is shown or put aside. The opening shows the
-  coin above two centered rows of cards, with bottom picks in slots beneath the
-  hand and full-width actions above the bottom safe area. The menu button opens
-  the settings with the log and the bug report in them. Full control's mark
-  stands at the end of the middle band. The phase icon stands under the menu
-  button, unlit; a touch on it opens both players' stops in a panel under it. A
-  touch outside the panel or on the phase icon closes it. Unspent mana lies
-  beside its player's life total, and the combat damage on its way on the
-  total's rim. A touch on a graveyard, or on a library with a known card, lists
-  its cards; a touch on a card shows it whole, and a touch beside it puts it
-  away. A finger resting on any card shows it whole until the finger lifts or
-  carries the card away. The turn's banner crosses the middle band, a combat
-  step's lies under the opponent's strip and stands down while it would cover
-  what a prompt asks, and a scry's pill beside its player's lands, past the end
-  of their row; a coin is tossed just above the middle band. A prompt picked on
-  the table is the desktop's: the button it puts forward stands in the player's
-  strip where the turn button is, with the one that passes on beside it; what it
-  asks is a pill on the middle band's line, as Arena writes it across the middle
-  of the table, or at the nearest height clear of every card where the stack
-  lies on that line, and over the strip while the table is shaded under cards
-  the prompt holds up; its other buttons are stacked over the turn button. A
-  touch on a card the prompt can use uses it, and one it has no use for shows
-  the card whole; a card in your hand is read by a touch and played by carrying
-  it out of the hand. The Revealed Cards lie in the opponent's strip beside
-  their graveyard, at a pile's size with no pill, and a touch opens them as it
-  opens a pile. The bug reporter freezes the whole page and saves both that
-  frame and the region the player selects. On a phone, the reporter opens from
-  the menu, a touch selects the whole screen or a drag selects a region, the
-  description stays above the keyboard, and a saved report offers Share and
-  Done. Android's Back closes the open sheet or bug reporter and otherwise
-  leaves a game in place. The phone keeps dark system chrome in either system
-  appearance. The bottom actions clear the gesture bar, and the seed and game
-  buttons rise above the numeric keyboard.
+  Player's deck screens keep the deck choices, AI effort, Fair deal and Start in
+  one scrolling column. When the keyboard opens, the focused field stays
+  visible. The game result shows over the board with its reason and any culprit
+  card centered, and the full-width result buttons stay above the bottom safe
+  area when the result is shown or put aside. The opening shows the coin above
+  two centered rows of cards, with bottom picks in slots beneath the hand and
+  full-width actions above the bottom safe area. The menu button opens the
+  settings with the log and the bug report in them. Full control's mark stands
+  at the end of the middle band. The phase icon stands under the menu button,
+  unlit; a touch on it opens both players' stops in a panel under it. A touch
+  outside the panel or on the phase icon closes it. Unspent mana lies beside its
+  player's life total, and the combat damage on its way on the total's rim. A
+  touch on a graveyard, or on a library with a known card, lists its cards; a
+  touch on a card shows it whole, and a touch beside it puts it away. A finger
+  resting on any card shows it whole until the finger lifts or carries the card
+  away. The turn's banner crosses the middle band, a combat step's lies under
+  the opponent's strip and stands down while it would cover what a prompt asks,
+  and a scry's pill beside its player's lands, past the end of their row; a coin
+  is tossed just above the middle band. A prompt picked on the table is the
+  desktop's: the button it puts forward stands in the player's strip where the
+  turn button is, with the one that passes on beside it; what it asks is a pill
+  on the middle band's line, as Arena writes it across the middle of the table,
+  or at the nearest height clear of every card where the stack lies on that
+  line, and over the strip while the table is shaded under cards the prompt
+  holds up; its other buttons are stacked over the turn button. A touch on a
+  card the prompt can use uses it, and one it has no use for shows the card
+  whole; a card in your hand is read by a touch and played by carrying it out of
+  the hand. The Revealed Cards lie in the opponent's strip beside their
+  graveyard, at a pile's size with no pill, and a touch opens them as it opens a
+  pile. The bug reporter freezes the whole page and saves both that frame and
+  the region the player selects. On a phone, the reporter opens from the menu, a
+  touch selects the whole screen or a drag selects a region, the description
+  stays above the keyboard, and a saved report offers Share and Done. Android's
+  Back closes the open sheet or bug reporter and otherwise leaves a game in
+  place. The phone keeps dark system chrome in either system appearance. The
+  bottom actions clear the gesture bar, and the game buttons rise above the
+  keyboard.
 - **Tiered modes.** Fire Magic uses the modal card chooser, as Spree does in
   Arena (see Costed modes). The heading reads Tiered and the player selects
   exactly one tier, so choosing another tier replaces the first. The player can

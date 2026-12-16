@@ -45,6 +45,18 @@ pub(super) fn home() -> Page {
     page
 }
 
+/// Opens Single Player from the main menu and then Constructed's deck screen, by keyboard.
+pub(super) fn constructed(page: &mut Page) {
+    page.nav(Nav::Confirm);
+    page.still();
+    focused(page, "Draft");
+    page.nav(Nav::Down);
+    page.nav(Nav::Down);
+    focused(page, "Constructed");
+    page.nav(Nav::Confirm);
+    page.still();
+}
+
 fn focused(page: &mut Page, name: &str) {
     page.still();
     assert_eq!(page.client_mut().handoff()["focus"], name);
@@ -133,7 +145,7 @@ fn unplug_blur_rotation_and_late_releases_do_not_confirm() {
     focused(&mut page, "Single Player");
     page.nav(Nav::Confirm);
     page.still();
-    page.find("button \"Start\"");
+    page.find("button \"Constructed\"");
 }
 
 #[test]
@@ -155,13 +167,13 @@ fn home_uses_rebound_actions_and_ignores_the_legacy_play_shortcut() {
     focused(&mut page, "Single Player");
     page.key(KeyCode::G);
     page.still();
-    page.find("button \"Start\"");
+    page.find("button \"Constructed\"");
     page.nav(Nav::Cancel);
     page.still();
     page.pad(PadEvent::Down(PadButton::West));
     page.pad(PadEvent::Up(PadButton::West));
     page.still();
-    page.find("button \"Start\"");
+    page.find("button \"Constructed\"");
 }
 
 #[test]
@@ -204,13 +216,15 @@ fn a_parked_mouse_and_a_released_touch_leave_only_the_active_source_highlighted(
 #[test]
 fn a_popup_consumes_one_cancel_and_returns_to_its_field() {
     let mut page = home();
-    page.nav(Nav::Confirm);
-    page.still();
+    constructed(&mut page);
     page.press("button \"YOUR DECK\"");
     page.still();
     page.nav(Nav::Down);
     page.nav(Nav::Cancel);
     focused(&mut page, "YOUR DECK");
+    // Back from the deck screen returns to the format selector, and then to the main menu.
+    page.nav(Nav::Cancel);
+    focused(&mut page, "Constructed");
     page.nav(Nav::Cancel);
     focused(&mut page, "Single Player");
 }
@@ -218,8 +232,7 @@ fn a_popup_consumes_one_cancel_and_returns_to_its_field() {
 #[test]
 fn short_pages_reveal_each_target_and_preserve_group_and_scroll_on_a_return() {
     let mut page = home();
-    page.nav(Nav::Confirm);
-    page.still();
+    constructed(&mut page);
     rotate(&mut page);
     for _ in 0..16 {
         let before = page.focus().0.unwrap().id;
@@ -388,10 +401,8 @@ fn a_help_target_never_toggles_its_neighbor() {
 #[test]
 fn a_compact_deck_list_reveals_every_row_and_returns_to_the_scrolled_field() {
     let mut page = home();
-    page.nav(Nav::Confirm);
-    page.still();
+    constructed(&mut page);
     rotate(&mut page);
-    page.nav(Nav::Down);
     focused(&mut page, "YOUR DECK");
     page.nav(Nav::Down);
     focused(&mut page, "OPPONENT'S DECK");
@@ -435,10 +446,9 @@ fn a_compact_deck_list_reveals_every_row_and_returns_to_the_scrolled_field() {
 #[test]
 fn a_vertical_swipe_on_effort_scrolls_without_changing_the_level() {
     let mut page = home();
-    page.nav(Nav::Confirm);
-    page.still();
+    constructed(&mut page);
     rotate(&mut page);
-    for _ in 0..3 {
+    for _ in 0..2 {
         page.nav(Nav::Down);
     }
     focused(&mut page, "AI effort");
@@ -482,8 +492,7 @@ fn a_vertical_swipe_on_effort_scrolls_without_changing_the_level() {
 #[test]
 fn dragging_the_scrollbar_exposes_start_without_activating_a_control() {
     let mut page = home();
-    page.nav(Nav::Confirm);
-    page.still();
+    constructed(&mut page);
     rotate(&mut page);
     let body = page.find("region \"menu body\"").rect();
     let start = Vec2::new(body.x + body.width - 8.0, body.y + 11.0);
@@ -499,26 +508,6 @@ fn dragging_the_scrollbar_exposes_start_without_activating_a_control() {
     let button = page.find("button \"Start\"").rect();
     assert!(button.y >= body.y && button.y + button.height <= body.y + body.height + 1.0);
     assert_eq!(page.client_mut().handoff()["start"]["fair"], true);
-}
-
-#[test]
-fn reflow_preserves_the_active_seed_edit_and_reveals_the_field() {
-    let mut page = home();
-    page.nav(Nav::Confirm);
-    page.still();
-    page.press("button \"Advanced\"");
-    page.still();
-    page.type_text("field \"seed\"", "123");
-    page.key(KeyCode::ArrowLeft);
-    rotate(&mut page);
-    focused(&mut page, "seed");
-    let body = page.find("region \"menu body\"").rect();
-    let field = page.find("field \"seed\"").rect();
-    assert!(field.y >= body.y && field.y + field.height <= body.y + body.height + 1.0);
-    page.key(KeyCode::Backspace);
-    page.still();
-    assert_eq!(page.field("seed").text, "13");
-    assert_eq!(page.client_mut().handoff()["start"]["seed"], "13");
 }
 
 #[test]
@@ -574,7 +563,7 @@ fn interrupted_pressure_keeps_the_velocity_and_hit_rectangle() {
     assert!((elevation(&mut page) - (high - 2.0)).abs() < 0.01);
     pointer(&mut page, PointerKind::Mouse, PointerPhase::Up, first.press);
     page.still();
-    page.find("button \"Start\"");
+    page.find("button \"Constructed\"");
 }
 
 #[test]

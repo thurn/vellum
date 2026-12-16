@@ -7,7 +7,6 @@
 use app_client::Input;
 use app_client::command::Request;
 use app_client::driver::{Page, Recording};
-use kit_frame::frame::StateBits;
 use kit_probe::agent::Rule;
 use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::{Insets, Rect, Size};
@@ -48,12 +47,6 @@ const SAFE: Insets = Insets {
 
 /// How much of the window the system keyboard takes, about an iPhone's.
 const KEYBOARD: f32 = 336.0;
-
-/// The safe area with the keyboard up, which covers the home indicator.
-const KEYBOARD_SAFE: Insets = Insets {
-    bottom: 0.0,
-    ..SAFE
-};
 
 /// `size` with the keyboard up: as tall as what the keyboard leaves.
 fn with_keyboard(size: Size) -> Size {
@@ -151,6 +144,8 @@ fn start_in(size: Size, safe: Insets, agent: &str, seed: Option<u32>) -> Page {
     );
     page.press("button \"Single Player\"");
     page.still();
+    page.press("button \"Constructed\"");
+    page.still();
     page
 }
 
@@ -177,15 +172,10 @@ fn reveal(page: &mut Page, locator: &str) {
     panic!("could not reach {locator} in {}", page.tree());
 }
 
-fn advanced(page: &mut Page) {
-    reveal(page, "button \"Advanced\"");
-    page.press("button \"Advanced\"");
-    page.still();
-    reveal(page, "field \"seed\"");
-}
-
 #[test]
-fn the_start_screen_fits_each_compact_and_starts_with_the_first_agent_and_the_seed() {
+fn the_start_screen_fits_each_compact_and_starts_with_the_first_agent_and_a_given_seed() {
+    use app_screens::screens::start::Message;
+    use kit_ui::element::Action;
     for size in PHONES.into_iter().chain([Size {
         width: 393.0,
         height: 852.0,
@@ -200,26 +190,17 @@ fn the_start_screen_fits_each_compact_and_starts_with_the_first_agent_and_the_se
             Vec::<String>::new(),
             "open list {size:?}"
         );
-        page.press("menuitem \"Dandân\"");
+        assert!(page.try_find("menuitem \"Dandân\"").is_err());
+        page.press("menuitem \"Dimir Hogaak\"");
         page.still();
         assert_eq!(layout_faults(&mut page), Vec::<String>::new(), "{size:?}");
         page.press("button \"YOUR DECK\"");
         page.still();
         page.press("menuitem \"Random\"");
         page.still();
-        advanced(&mut page);
-        page.type_text("field \"seed\"", "12x");
-        page.still();
-        assert!(
-            page.find("button \"Start\"")
-                .states()
-                .has(StateBits::DISABLED),
-            "a seed that is not a number disables Start"
-        );
-        reveal(&mut page, "field \"seed\"");
-        page.type_text("field \"seed\"", "1234");
-        page.still();
-        assert_eq!(page.field("seed").text, "1234");
+        // The screen shows no seed: a test or an agent gives it as the command line would.
+        page.client_mut()
+            .dispatch(&Action::new(Message::Seed("1234".to_owned())));
         reveal(&mut page, "toggle \"Fair deal\"");
         page.press("toggle \"Fair deal\"");
         page.still();
@@ -231,34 +212,6 @@ fn the_start_screen_fits_each_compact_and_starts_with_the_first_agent_and_the_se
             page.try_find("button \"Start\"").is_err(),
             "the game screen replaced the start screen at {size:?}"
         );
-    }
-}
-
-#[test]
-fn with_the_keyboard_up_the_seed_stays_in_view_and_the_rest_scrolls_into_reach() {
-    for full in PHONES {
-        // A player taps the seed on the whole screen and the keyboard then rises over its
-        // lower part, so the window shrinks after the field has focus. Opening the screen
-        // already shrunk would press a field the layout can have scrolled out of reach.
-        let size = with_keyboard(full);
-        let mut page = start_in(full, SAFE, "random", None);
-        advanced(&mut page);
-        page.press("field \"seed\"");
-        page.still();
-        page.resize(game_table::table::Window {
-            size_class: None,
-            size,
-            scale: 1.0,
-            safe_area: KEYBOARD_SAFE,
-        });
-        page.still();
-        let seed = page.find("field \"seed\"").rect();
-        assert!(inside_of(seed, size, KEYBOARD_SAFE), "{seed:?} in {size:?}");
-        for locator in ["toggle \"Fair deal\"", "button \"Start\""] {
-            reveal(&mut page, locator);
-            assert!(inside_of(page.find(locator).rect(), size, KEYBOARD_SAFE));
-        }
-        assert!(!page.frame().menu_faces.is_empty());
     }
 }
 

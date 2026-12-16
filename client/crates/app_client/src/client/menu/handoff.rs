@@ -9,9 +9,13 @@ use app_screens::screens::{
 };
 use serde_json::{Map, Value, json};
 
-const PAGES: [(Page, &str); 4] = [
+const PAGES: [(Page, &str); 8] = [
     (Page::Home, "home"),
     (Page::SinglePlayer, "single-player"),
+    (Page::Draft, "draft"),
+    (Page::Format(FormatPick::Dandan), "dandan"),
+    (Page::Format(FormatPick::Constructed), "constructed"),
+    (Page::Format(FormatPick::Commander), "commander"),
     (Page::About, "about"),
     (Page::DeveloperTools, "developer-tools"),
 ];
@@ -35,6 +39,7 @@ pub(super) fn control(layer: &Layer, id: ElementId) -> Option<&'static str> {
             Message::Menu(MenuAction::Quit) => "quit",
             Message::Open(Screen::Gallery) => "gallery",
             Message::Open(Screen::Testing) => "testing",
+            Message::Format(FormatPick::Dandan) => "dandan",
             Message::Format(FormatPick::Constructed) => "constructed",
             Message::Format(FormatPick::Commander) => "commander",
             Message::Opponents(1) => "one-opponent",
@@ -45,7 +50,6 @@ pub(super) fn control(layer: &Layer, id: ElementId) -> Option<&'static str> {
             Message::Dropdown(start::Side::Own) => "deck",
             Message::Dropdown(start::Side::Opponent) => "opponent-deck",
             Message::Effort(_) => "effort",
-            Message::Advanced => "advanced",
             Message::FairDeal => "fair",
             Message::Start(_) => "start",
             _ => return None,
@@ -83,6 +87,9 @@ impl Menu {
                     },
                 ));
             }
+        } else if matches!(page, Page::Format(_) | Page::Draft) {
+            self.parent(Page::Home, Page::SinglePlayer);
+            self.parent(Page::SinglePlayer, page);
         } else if page != Page::Home {
             self.parent(Page::Home, page);
         }
@@ -104,7 +111,7 @@ impl Client {
     pub(in crate::client) fn menu_handoff(&self) -> Option<Value> {
         let menu = self.features.menu.as_ref()?;
         let page = route(self.menu_page()?)?;
-        let mut saved = json!({"route":page, "advanced":self.features.start_advanced()});
+        let mut saved = json!({"route":page});
         let focus = menu.position(&self.layer);
         if let Some(key) = focus.id.and_then(|id| control(&self.layer, id)) {
             saved["control"] = json!(key);
@@ -132,24 +139,15 @@ impl Client {
             .find(|(_, name)| Some(*name) == key)
             .map_or_else(
                 || {
+                    // A form the player had set up reopens on its format's deck screen.
                     if saved.is_none() && configured {
-                        Page::SinglePlayer
+                        Page::Format(self.features.start_form().format)
                     } else {
                         Page::Home
                     }
                 },
                 |(p, _)| p,
             );
-        let advanced = saved
-            .and_then(|v| v.get("advanced"))
-            .and_then(Value::as_bool)
-            .unwrap_or_else(|| {
-                !self.features.start_form().seed.is_empty()
-                    || self.features.handoff_focus.as_deref() == Some(start::SEED)
-            });
-        if advanced && !self.features.start_advanced() {
-            self.update_start(&Message::Advanced);
-        }
         let Some(menu) = self.features.menu.as_mut() else {
             return;
         };

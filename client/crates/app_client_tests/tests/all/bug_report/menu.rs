@@ -123,11 +123,14 @@ fn a_report_from_the_settings_sheet_in_a_game_closes_back_to_it() {
 #[test]
 fn cmd_b_reports_while_a_menu_field_is_being_edited() {
     let mut page = home();
-    page.nav(Nav::Confirm);
+    page.press("button \"About\"");
     page.still();
-    page.press("button \"Advanced\"");
+    page.press("button \"Developer Tools\"");
     page.still();
-    page.type_text("field \"seed\"", "123");
+    page.give_input(Input::Recordings(vec!["sample".to_owned()]));
+    page.key(KeyCode::T);
+    page.still();
+    page.type_text("field \"filter\"", "123");
     space_describes_and_escape_closes(&mut page);
-    assert_eq!(page.field("seed").text, "123");
+    assert_eq!(page.field("filter").text, "123");
 }

@@ -51,7 +51,7 @@ fn start_screen(work: u64) -> Page {
     page.still();
     page.press("button \"Single Player\"");
     page.still();
-    page.press("button \"Advanced\"");
+    page.press("button \"Constructed\"");
     page.still();
     page
 }

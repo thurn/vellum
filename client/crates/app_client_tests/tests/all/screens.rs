@@ -83,16 +83,26 @@ fn page_at(messages: Vec<FixtureMessage>, size: Size) -> Page {
     page
 }
 
+/// Constructed's deck screen, reached through the main menu and the format selector.
 fn setup(messages: Vec<FixtureMessage>) -> Page {
+    format_screen(messages, "Constructed")
+}
+
+/// The deck screen of the format whose button on the format selector is named `format`.
+fn format_screen(messages: Vec<FixtureMessage>, format: &str) -> Page {
     let mut page = page(messages);
-    open_setup(&mut page);
+    open_format(&mut page, format);
     page
 }
 
 fn open_setup(page: &mut Page) {
+    open_format(page, "Constructed");
+}
+
+fn open_format(page: &mut Page, format: &str) {
     page.press("button \"Single Player\"");
     page.still();
-    page.press("button \"Advanced\"");
+    page.press(&format!("button \"{format}\""));
     page.still();
 }
 
@@ -157,7 +167,7 @@ fn pressing_start_plays_the_first_agent_at_the_effort_the_slider_sets() {
 }
 
 #[test]
-fn choosing_the_shared_deck_sends_its_key_and_keeps_the_fair_deal() {
+fn the_dandan_format_sends_the_shared_decks_key_and_keeps_the_fair_deal() {
     let dandan = StartRequest {
         format: None,
         opponents: None,
@@ -166,24 +176,17 @@ fn choosing_the_shared_deck_sends_its_key_and_keeps_the_fair_deal() {
         fair: true,
         ..request("random")
     };
-    let mut page = setup(vec![
-        FixtureMessage::response(LIST_AGENTS, &agents()),
-        FixtureMessage::asked(START_GAME, &dandan, &()),
-    ]);
-    assert_eq!(page.client_mut().handoff()["start"]["deck"], "random");
-    assert!(
-        page.find("toggle \"Fair deal\"")
-            .states()
-            .has(StateBits::SELECTED)
+    let mut page = format_screen(
+        vec![
+            FixtureMessage::response(LIST_AGENTS, &agents()),
+            FixtureMessage::asked(START_GAME, &dandan, &()),
+        ],
+        "Dandân",
     );
-    pick(&mut page, OWN_DECK, "Dandân");
-    assert_eq!(
-        page.client_mut().handoff()["start"]["deck"],
-        "forgetful-fish"
-    );
+    assert_eq!(page.client_mut().handoff()["start"]["format"], "dandan");
     assert!(
-        page.try_find(OPPONENT_DECK).is_err(),
-        "a shared deck has no opponent's deck: {}",
+        page.try_find(OWN_DECK).is_err() && page.try_find(OPPONENT_DECK).is_err(),
+        "both players draw from the shared deck, so there is no deck to choose: {}",
         page.tree()
     );
     assert!(
@@ -207,12 +210,13 @@ fn a_commander_game_sends_its_format_deck_and_opponent_count() {
         fair: true,
         ..request("random")
     };
-    let mut page = setup(vec![
-        FixtureMessage::response(LIST_AGENTS, &agents()),
-        FixtureMessage::asked(START_GAME, &expected, &()),
-    ]);
-    page.press("button \"Commander\"");
-    page.still();
+    let mut page = format_screen(
+        vec![
+            FixtureMessage::response(LIST_AGENTS, &agents()),
+            FixtureMessage::asked(START_GAME, &expected, &()),
+        ],
+        "Commander",
+    );
     // The opponent count opens at 3, and the deck's own opponents are the session's to pick.
     assert!(
         page.try_find(OPPONENT_DECK).is_err(),
@@ -280,9 +284,9 @@ fn each_player_can_play_a_deck_of_their_own_or_a_random_one() {
 }
 
 #[test]
-fn fresh_games_default_to_fair_and_can_opt_out_for_either_deck() {
+fn fresh_games_default_to_fair_and_can_opt_out_in_either_two_player_format() {
     for (deck, key) in [
-        ("Random", vellum_protocol::RANDOM_DECK.to_owned()),
+        ("Constructed", vellum_protocol::RANDOM_DECK.to_owned()),
         ("Dandân", "forgetful-fish".to_owned()),
     ] {
         for fair in [true, false] {
@@ -294,16 +298,13 @@ fn fresh_games_default_to_fair_and_can_opt_out_for_either_deck() {
                 fair,
                 ..request("random")
             };
-            let mut page = setup(vec![
-                FixtureMessage::response(LIST_AGENTS, &agents()),
-                FixtureMessage::asked(START_GAME, &expected, &()),
-            ]);
-            assert!(
-                page.find("toggle \"Fair deal\"")
-                    .states()
-                    .has(StateBits::SELECTED)
+            let mut page = format_screen(
+                vec![
+                    FixtureMessage::response(LIST_AGENTS, &agents()),
+                    FixtureMessage::asked(START_GAME, &expected, &()),
+                ],
+                deck,
             );
-            pick(&mut page, OWN_DECK, deck);
             assert!(
                 page.find("toggle \"Fair deal\"")
                     .states()
@@ -348,7 +349,7 @@ fn with_a_game_in_progress_the_start_button_concedes_it_first() {
         app_screens::screens::start::Message::Open(Screen::Start),
     ));
     page.still();
-    page.press("button \"Advanced\"");
+    page.press("button \"Constructed\"");
     page.still();
     page.find("button \"Return to Game\"");
     page.press("toggle \"Fair deal\"");
@@ -392,6 +393,8 @@ fn a_fair_start_keeps_the_start_screen_until_the_new_game_sends_a_view() {
     page.press("button \"New Game\"");
     page.still();
     page.press("button \"Single Player\"");
+    page.still();
+    page.press("button \"Constructed\"");
     page.still();
     page.press(START);
     page.still();
@@ -494,15 +497,6 @@ fn a_start_that_stops_the_session_brings_back_the_start_screen() {
 }
 
 #[test]
-fn a_seed_that_is_not_a_number_disables_start() {
-    let mut page = no_game("random");
-    open_setup(&mut page);
-    page.type_text("field \"seed\"", "abc");
-    page.still();
-    assert!(page.find(START).states().has(StateBits::DISABLED));
-}
-
-#[test]
 fn the_export_button_asks_the_host_to_export_bug_reports() {
     let mut page = no_game("random");
     open_tools(&mut page);
@@ -559,8 +553,8 @@ fn the_first_confirm_after_launch_only_opens_setup() {
     assert!(page.try_find(START).is_err());
     page.key(kit_ui::input::KeyCode::Enter);
     page.still();
-    page.find(START);
-    assert!(page.try_find("field \"seed\"").is_err());
+    page.find("button \"Constructed\"");
+    assert!(page.try_find(START).is_err());
     assert_eq!(
         page.client_mut().handoff()["menu"]["route"],
         "single-player"
@@ -598,15 +592,14 @@ fn the_menu_restores_nested_openers_and_keeps_the_form_draft() {
     page.press("button \"close\"");
     page.still();
     assert_eq!(page.client_mut().handoff()["focus"], "About");
-    page.press("button \"Single Player\"");
-    page.still();
-    page.press("button \"Advanced\"");
-    page.still();
+    open_setup(&mut page);
     page.press("toggle \"Fair deal\"");
     page.press("button \"close\"");
     page.still();
-    page.press("button \"Single Player\"");
+    assert_eq!(page.client_mut().handoff()["focus"], "Constructed");
+    page.press("button \"close\"");
     page.still();
+    open_setup(&mut page);
     assert_eq!(page.client_mut().handoff()["start"]["fair"], false);
     assert_eq!(replies(&page), 0);
 }
