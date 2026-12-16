@@ -25,8 +25,12 @@ swap on the start screen; the offscreen loop carries out the swap.
    with nothing pending and nothing bad.
 2. A quit during the trial: from the same starting folder, a run that ends `QUIT_AFTER_SWAP_MS`
    after the swap (run 1's log says when the swap was requested; the run is lengthened until
-   the swap comes first), then a relaunch of `RELAUNCH_MS`. The new commit must not be in `bad`,
-   and the relaunch's log must have no "refused a manifest" line from the updater.
+   the new version has drawn before it ends), then a relaunch of `RELAUNCH_MS`. The new version
+   must still be on trial when the run quits, so `current.json` must still name the previous
+   version as current. The host's clean exit clears `pending` (`guard::clean_exit`), so the
+   next launch starts the trial again rather than marking the version bad. After the relaunch
+   the new commit must not be in `bad`, and the relaunch's log must have no "refused a
+   manifest" line from the updater.
 
 A failure is reported with `current.json` and the end of the app log. The release is already live
 by then, so the canary rolls nothing back: the fix is to publish a corrected build.
@@ -138,6 +142,22 @@ def updated_failures(current: dict[str, Any] | None, sha: str) -> list[str]:
     if current.get("bad"):
         failures.append(f"current.json marks {current.get('bad')} bad")
     return failures
+
+
+def quit_failures(current: dict[str, Any] | None, previous: str, sha: str) -> list[str]:
+    """Why the quitting run did not quit while `sha` was on trial; empty when it did. `previous`
+    is the version the install started with."""
+    if current is None:
+        return ["update/current.json is missing or not JSON after the quit"]
+    if current.get("current") == sha:
+        return [
+            f"{sha} was already current when the run quit: its trial ended before the quit"
+        ]
+    if current.get("current") != previous:
+        return [
+            f"current.json names {current.get('current')} as current after the quit"
+        ]
+    return []
 
 
 def kept_failures(
@@ -364,15 +384,16 @@ def build_host(tree: Path, target_dir: Path) -> Path:
     raise CanaryError("cargo built no vellum_desktop executable")
 
 
-def launch(install: Install, for_ms: int) -> swap_run.RunResult:
-    """Runs the install's host offscreen for `for_ms` with the temporary home folder."""
+def launch(install: Install, for_ms: int) -> tuple[int, ...]:
+    """Runs the install's host offscreen for `for_ms` with the temporary home folder, and returns
+    the milliseconds from each swap's request to the new version's first frame."""
     try:
         return swap_run.run_host(
             install.executable,
             install.home,
             ["--data-dir", str(install.data), "--offscreen", "--for", str(for_ms)],
             timeout_s=for_ms // 1000 + swap_run.PROCESS_TIMEOUT_S,
-        )
+        ).swap_mss
     except swap_run.SwapCheckError as e:
         raise CanaryError(str(e)) from None
 
@@ -380,8 +401,9 @@ def launch(install: Install, for_ms: int) -> swap_run.RunResult:
 # ---------------------------------------------------------------------------------------------
 # The two runs.
 
-# Runs the install for a number of milliseconds.
-Launch = Callable[[Install, int], object]
+# Runs the install for a number of milliseconds and returns, for each swap the run made, the
+# milliseconds from the request to the new version's first frame.
+Launch = Callable[[Install, int], tuple[int, ...]]
 
 
 @dataclass
@@ -430,23 +452,25 @@ class Canary:
         """Run 2: a quit `QUIT_AFTER_SWAP_MS` after the swap, then a relaunch."""
         for_ms = swapped + QUIT_AFTER_SWAP_MS
         at: int | None = None
+        drew: tuple[int, ...] = ()
         for _ in range(QUIT_ATTEMPTS):
             self.reset()
-            self.launch(self.install, for_ms)
+            drew = self.launch(self.install, for_ms)
             at = swap_uptime(read_log(self.install.log_text()), self.sha)
-            if at is not None and at < for_ms:
+            if at is not None and at < for_ms and drew:
                 break
             for_ms += LENGTHEN_MS
         else:
             raise self.fail(
                 [
-                    f"no swap to {self.sha} was requested before the run ended, "
-                    f"{QUIT_ATTEMPTS} times, the last at {for_ms - LENGTHEN_MS} ms"
+                    f"{self.sha} did not draw before the run ended, {QUIT_ATTEMPTS} times, "
+                    f"the last at {for_ms - LENGTHEN_MS} ms"
                 ]
             )
         assert at is not None
-        quit_state = self.install.current() or {}
-        pending = quit_state.get("pending")
+        failures = quit_failures(self.install.current(), self.previous.sha, self.sha)
+        if failures:
+            raise self.fail(failures)
         self.install.clear_logs()
         self.install.restore_host()
         self.launch(self.install, RELAUNCH_MS)
@@ -455,15 +479,10 @@ class Canary:
         )
         if failures:
             raise self.fail(failures)
-        trial = (
-            f"{pending} was on trial"
-            if pending
-            else "the trial had already ended (nothing was pending)"
-        )
         self.step(
-            f"run 2, a quit during the trial: the run ended at {for_ms} ms, {for_ms - at} ms "
-            f"after the swap was requested, and {trial}; the relaunch kept {self.sha[:12]} "
-            f"and refused no manifest"
+            f"run 2, a quit during the trial: {self.sha[:12]} drew {drew[0]} ms after the swap "
+            f"was requested, and the run quit {for_ms - at} ms after the request, inside its "
+            f"trial; the relaunch kept {self.sha[:12]} and refused no manifest"
         )
 
     def run(self) -> None:

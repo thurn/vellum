@@ -156,23 +156,29 @@ def test_a_file_comes_from_its_compressed_copy_and_is_checked() -> None:
         canary.fetch(store, e)
 
 
+# How long the fake host's new version takes from the swap's request to its first frame.
+DRAWS_AFTER: int = 500
+
+
 class FakeHost:
-    """Writes what the host would: `current.json` and a log line for the swap at `swap_at`. A run
-    that ends before the trial's end leaves the commit pending, and `marks_bad` makes the next
-    launch mark it bad as the broken builds did."""
+    """Writes what the host would: `current.json` and a log line for the swap at `swap_at`, and
+    returns when the new version drew. A run that quits during the trial clears `pending`, as the
+    host's clean exit does, unless `marks_bad`, which leaves it pending so that the next launch
+    marks it bad, as the broken builds did."""
 
     def __init__(self, swap_at: int, marks_bad: bool = False) -> None:
         self.swap_at = swap_at
         self.marks_bad = marks_bad
         self.runs: list[int] = []
 
-    def __call__(self, install: canary.Install, for_ms: int) -> None:
+    def __call__(self, install: canary.Install, for_ms: int) -> tuple[int, ...]:
         self.runs.append(for_ms)
         assert install.executable.read_bytes() == b"test host"
         state = json.loads(install.current_file.read_text())
         log = install.home / "Library" / "Logs" / "com.playvellum" / canary.LOG_NAME
         log.parent.mkdir(parents=True, exist_ok=True)
         lines = []
+        drew: tuple[int, ...] = ()
         if state["pending"] == NEW:
             if self.marks_bad:
                 state.update(pending=None, bad=[NEW])
@@ -183,15 +189,18 @@ class FakeHost:
                 state.update(pending=None, current=NEW, previous=OLD)
         elif state["current"] == OLD and for_ms > self.swap_at:
             lines.append(swap_line(self.swap_at))
-            if for_ms > self.swap_at + 10000:
+            if for_ms > self.swap_at + DRAWS_AFTER:
+                drew = (DRAWS_AFTER,)
+            if for_ms > self.swap_at + DRAWS_AFTER + 10000:
                 state.update(current=NEW, previous=OLD)
-            else:
+            elif self.marks_bad:
                 state.update(pending=NEW)
         with log.open("a") as f:
             f.writelines(line + "\n" for line in lines)
         install.current_file.write_text(json.dumps(state))
         # The updater may replace the app's host with the release host.
         install.executable.write_bytes(b"release host")
+        return drew
 
 
 def make_canary(tmp_path: Path, host: FakeHost) -> canary.Canary:
@@ -256,7 +265,8 @@ def test_a_good_release_passes_both_runs_and_the_quit_lands_inside_the_trial(
         6000 + canary.QUIT_AFTER_SWAP_MS,
         canary.RELAUNCH_MS,
     ]
-    assert f"{NEW} was on trial" in c.lines[-1]
+    assert f"{NEW[:12]} drew {DRAWS_AFTER} ms after the swap" in c.lines[-1]
+    assert "inside its trial" in c.lines[-1]
 
 
 def test_the_quitting_run_is_lengthened_until_the_swap_comes_first(
@@ -275,6 +285,23 @@ def test_a_release_marked_bad_after_a_quit_in_its_trial_fails(tmp_path: Path) ->
     text = str(failed.value)
     assert f"marked {NEW} bad" in text and "refused a manifest" in text
     assert "already live" in text
+
+
+def test_a_quit_after_the_trial_ended_fails(tmp_path: Path) -> None:
+    host = FakeHost(swap_at=6000)
+    c = make_canary(tmp_path, host)
+    with pytest.raises(canary.CanaryError) as failed:
+        c.quit_in_trial(
+            swapped=6000 + DRAWS_AFTER + 10000 - canary.QUIT_AFTER_SWAP_MS + 1
+        )
+    assert "trial ended before the quit" in str(failed.value)
+
+
+def test_a_quit_before_the_new_version_drew_is_lengthened(tmp_path: Path) -> None:
+    host = FakeHost(swap_at=6000)
+    c = make_canary(tmp_path, host)
+    c.quit_in_trial(swapped=6000 - canary.QUIT_AFTER_SWAP_MS + 100)
+    assert host.runs == [6100, 6100 + canary.LENGTHEN_MS, canary.RELAUNCH_MS]
 
 
 def test_a_release_that_never_arrives_fails_the_full_update(tmp_path: Path) -> None:
