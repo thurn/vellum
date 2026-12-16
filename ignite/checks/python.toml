@@ -33,9 +33,13 @@ inputs = [
 
 # Types: one check per project. Windows runs the locked Linux tool through WSL.
 # Linux runs it natively, and the cloud containers' landing gates run it. `pyre-check`
-# publishes Linux wheels for x86_64 only, which is what WSL and the containers run. Windows is
-# deferred because no fleet machine runs Windows, and Linux because cygnus, the only Linux
-# fleet machine, is not yet trusted to hold `master` back.
+# publishes Linux wheels for x86_64 only, which is what WSL and the containers run.
+#
+# Portable: the type check reads the Python sources and the locked packages, which are the same
+# on every system. The two packages only macOS installs (`ds-store` and `mac-alias`) are imported
+# under `pyre-ignore[21]`, so pyre treats them alike everywhere. In the hub's run records for
+# 2026-11-30 to 2026-12-15 it failed none of 3,832 runs on Linux hosts and 3,604 on the Macs.
+# Before, it was listed per system and tied tip verification to cygnus.
 [family.pyre]
 stage = "gate"
 cpu_minutes = 0.2
@@ -43,8 +47,7 @@ cpu_minutes = 0.2
 list_inputs = ["tools/src/vellum_tools/ignite/python.py"]
 kind = "regression"
 adapter = "jsonl"
-platforms = ["macos", "windows", "linux"]
-defer_platforms = ["windows", "linux"]
+platforms = "any"
 needs = ["python-env"]
 always = true
 # A build check: a failure means the code does not type-check, so `green` does not move.

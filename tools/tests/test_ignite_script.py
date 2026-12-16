@@ -48,7 +48,7 @@ def test_the_manifest_declares_the_families_and_their_products() -> None:
             f"vellum_tools.ignite.{module} run {name} {{checks}}"
         )
         assert family["inputs"]
-    assert families["native-app"]["platforms"] == ["macos", "windows", "linux"]
+    assert families["native-app"]["platforms"] == ["macos", "windows"]
     assert families["client-windows-smoke"]["platforms"] == ["linux"]
     assert families["client-windows-smoke"]["defer_platforms"] == ["linux"]
     assert families["client-windows-smoke"]["needs"] == [
@@ -56,7 +56,7 @@ def test_the_manifest_declares_the_families_and_their_products() -> None:
         "client-windows-build",
     ]
     assert families["native-ios"]["platforms"] == ["macos"]
-    assert families["native-android"]["platforms"] == ["macos", "windows", "linux"]
+    assert families["native-android"]["platforms"] == {"any_of": ["macos", "linux"]}
     # A moment's check reads the engine only through its digest.
     assert not any(p.startswith("engine/") for p in script["inputs"])
 

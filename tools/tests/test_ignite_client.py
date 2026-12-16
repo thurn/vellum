@@ -709,9 +709,13 @@ def test_client_test_keys_hash_runtime_only_data_in_its_readers_alone() -> None:
     Neither is a compile-time read, so observed reads do not cover them: each package that reads
     one declares it in `package_inputs`, and the family's own `inputs` leave both out.
     """
-    family = manifest()["family"]["client-test"]
+    families = manifest()["family"]
+    family = families["client-test"]
     inputs = cast(list[str], family["inputs"])
-    package_inputs = cast(dict[str, list[str]], family["package_inputs"])
+    package_inputs = {
+        **cast(dict[str, list[str]], family["package_inputs"]),
+        **cast(dict[str, list[str]], families["client-platform-test"]["package_inputs"]),
+    }
     assert "data/client/corpus.txt" not in inputs
     assert "data/client/conventions/**" not in inputs
     readers = {
@@ -792,8 +796,9 @@ def test_only_rust_packages_reading_the_pack_prepare_it(
 ) -> None:
     readers = {
         name
+        for family in ("client-test", "client-platform-test")
         for name, inputs in cast(
-            dict[str, list[str]], manifest()["family"]["client-test"]["package_inputs"]
+            dict[str, list[str]], manifest()["family"][family]["package_inputs"]
         ).items()
         if "crate:vellum_record" in inputs
     }

@@ -29,7 +29,10 @@
 # where `bench-vm`, which a container does not declare, has the scheduler's default capacity of
 # one. The cloud pack holds the gate's build, so a container counts without compiling. Linux is
 # deferred like cygnus's other Linux families until tip rounds on cygnus have passed it, and
-# Windows because no machine runs it.
+# Windows because no machine runs it. It stays per system because the count is compared with
+# each verifier's own calibration (`machine_relative`): the Lima guest on macOS, WSL on Windows
+# and the host's own tools on Linux each count a different number of instructions for the same
+# code, so one system's pass says nothing about another's limit.
 [family.counts]
 stage = "nightly"
 cpu_minutes = 40.0
@@ -322,6 +325,11 @@ ignite_hub = ["ignite.toml", "ignite/.config/**"]
 # verification on Windows does not compile and link the other 25+ test binaries in `ignite/`.
 # The listing's filterset is written without spaces, since Ignite splits the command on
 # whitespace; the run command names no tests (see the `rust` family).
+#
+# Each listed system runs its own half of `ignite_os` and its own process, path and service
+# code: macOS on jarvis and multivac, Linux on cygnus and in the cloud containers (systemd units,
+# `/proc`, the containers' certificate authority), and Windows (named pipes, job objects,
+# scheduled tasks), which is deferred because no fleet machine runs it.
 [family.ignite-platform]
 stage = "candidate"
 cpu_minutes = 6.0

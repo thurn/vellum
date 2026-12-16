@@ -137,9 +137,14 @@ check_inputs = [
 # Launch the native desktop executable headlessly to check its start screen, library reload,
 # and watchdog relaunch.
 # The new family name gives it its own result history.
-# On Linux the desktop host runs headlessly on Vulkan, as `just client` does: cygnus passed it.
-# Windows is deferred because no fleet machine runs Windows, and Linux like cygnus's other
-# Linux families.
+# It runs on each shipped desktop system, because the host it starts is that system's: AppKit
+# windows, Metal and the macOS library and watchdog paths on macOS, and Win32 windows and the
+# Windows paths on Windows (deferred, as no fleet machine runs Windows; `client-windows-smoke`
+# starts the Windows host under Wine meanwhile). Linux ships no desktop client, so it is not
+# listed: cygnus ran it 1,305 times from 2026-11-30 to 2026-12-15, deferred until after `master`
+# moved, and it never failed there. The family is a candidate check, which no landing gate runs,
+# so an empty `dispatch_paths` lets a Linux worker take a ticket that touches its inputs, and the
+# Macs verify it on the candidate.
 # Smoke tests and packaging can invoke a compiler even when Python is current.
 [family.native-app]
 stage = "candidate"
@@ -151,8 +156,9 @@ list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
 native_tier = "candidate"
 kind = "regression"
 adapter = "jsonl"
-platforms = ["macos", "windows", "linux"]
-defer_platforms = ["windows", "linux"]
+platforms = ["macos", "windows"]
+defer_platforms = ["windows"]
+dispatch_paths = []
 needs = ["python-env"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.native_app list native-app"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.native_app run native-app {checks}"
@@ -226,7 +232,7 @@ inputs = [
 # for its start screen. Uses the `client-windows-build` product so the cross-build is shared
 # across trees, and runs on Vulkan through Wine's Vulkan driver on cygnus's GPU.
 # Linux only, and deferred like the other Linux families, because cygnus is the only Linux
-# fleet machine.
+# fleet machine. Linux stands in for Windows, the shipped system whose host it starts.
 [family.client-windows-smoke]
 stage = "nightly"
 cpu_minutes = 30.0
@@ -312,8 +318,11 @@ inputs = [
 # Build the desktop host with test-hooks and two game libraries with different commits, then
 # swap between them headlessly (offscreen, and with a standalone CAMetalLayer on macOS) and
 # exercise the startup-failure and abort recovery paths of the launch guard.
-# Windows is deferred because no fleet machine runs Windows, and Linux like cygnus's other
-# Linux families.
+# It runs on each shipped desktop system, because the swap loads the library and hands over the
+# window with that system's loader and surface: a CAMetalLayer on macOS, and Win32 on Windows
+# (deferred, as no fleet machine runs Windows; `client-windows-swap` runs the same cases under
+# Wine meanwhile). Linux ships no desktop client or updater, so it is not listed: cygnus ran it
+# 1,006 times from 2026-11-30 to 2026-12-15 and it never failed there.
 [family.native-swap]
 stage = "candidate"
 cpu_minutes = 8.0
@@ -323,21 +332,14 @@ compiles_in_adapter = true
 list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
 kind = "regression"
 adapter = "jsonl"
-platforms = ["macos", "windows", "linux"]
-defer_platforms = ["windows", "linux"]
-# Only desktop host, update, and library handoff work needs a worker that can run the swap.
-# Shared client and engine changes still invalidate the check through its inputs below.
-dispatch_paths = [
-  "client/crates/vellum_desktop/**",
-  "client/crates/vellum_update/**",
-  "client/crates/vellum_client/include/**",
-  "client/crates/vellum_client/src/app/swap.rs",
-  "client/crates/vellum_client/src/ffi/exports.rs",
-  "client/crates/vellum_client/src/ffi/mod.rs",
-  "client/crates/vellum_client/src/ffi/new.rs",
-  "client/crates/vellum_client/src/ffi/types.rs",
-  "tools/src/vellum_tools/client/swap_check.py",
-]
+platforms = ["macos", "windows"]
+defer_platforms = ["windows"]
+# Only a change to the swap check itself needs a worker that can run it. The family is a
+# candidate check, which no landing gate runs, so a desktop host or updater change can land from
+# Linux and the Macs verify it on the candidate; naming those crates here would keep every such
+# ticket off Linux machines. Shared client and engine changes still invalidate the check through
+# its inputs below.
+dispatch_paths = ["tools/src/vellum_tools/client/swap_check.py"]
 needs = ["python-env"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.native_app list native-swap"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.native_app run native-swap {checks}"
@@ -515,7 +517,8 @@ inputs = [
 # Rosetta 2), `wine` and the installer ran, but the installed host exited 1 in all
 # three runs, because MoltenVK (Wine's Vulkan driver there) failed to compile a fragment shader
 # ("Shader library compile failed (Error code 3)", from SPIRV-Cross's `spvUnsafeArray` constant
-# array) and wgpu lost the device. That is Wine on macOS, not the product.
+# array) and wgpu lost the device. That is Wine on macOS, not the product. Linux stands in for
+# Windows, the shipped system whose installer it runs.
 [family.client-windows-package]
 stage = "nightly"
 cpu_minutes = 45.0
@@ -610,6 +613,7 @@ inputs = [
 # the first library to the second with its thread shutdown, and the failed start that returns to
 # the first and marks the second bad. Linux only and deferred, as `client-windows-package` is,
 # because cygnus is the only Linux fleet machine with the Windows cross-build tools and Wine.
+# Linux stands in for Windows, the shipped system whose library swap it runs.
 [family.client-windows-swap]
 stage = "nightly"
 cpu_minutes = 30.0
@@ -794,8 +798,12 @@ inputs = [
 ]
 
 # Build the native arm64 debug APK with Gradle and the pinned Android NDK.
-# On Linux `just mobile-setup` installs the SDK and NDK from Google's archives. Windows is
-# deferred because no fleet machine runs Windows, and Linux like cygnus's other Linux families.
+# On Linux `just mobile-setup` installs the SDK and NDK from Google's archives. The APK is the
+# same whichever system builds it: only the NDK's host tools differ, and the build compiles for
+# Android's target. So one pass on macOS or Linux is enough (`any_of`), and tip verification runs
+# it on the Macs, which have the NDK. Windows was listed, but no fleet machine runs it and no one
+# builds the APK there. In the hub's run records for 2026-11-30 to 2026-12-15 it failed none of
+# 1,270 runs on Linux hosts and 3,207 on the Macs.
 [family.native-android]
 stage = "nightly"
 cpu_minutes = 90.0
@@ -813,8 +821,7 @@ schedule_hours = 24
 schedule_reserved = true
 kind = "regression"
 adapter = "jsonl"
-platforms = ["macos", "windows", "linux"]
-defer_platforms = ["windows", "linux"]
+platforms = { any_of = ["macos", "linux"] }
 needs = ["python-env"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.native_app list native-android"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.native_app run native-android {checks}"

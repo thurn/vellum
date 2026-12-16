@@ -49,7 +49,7 @@ def test_nextest_reads_dep_info_from_the_shared_build_directory() -> None:
     # Only the shared build directory holds the dep-info and build scripts for these tests.
     products = tables("product")
     checks = families()
-    for name in ("rust", "client-test"):
+    for name in ("rust", "client-test", "client-platform-test"):
         product = products[checks[name]["needs"][0]]
         assert product["outputs"] == ["target", f"{product['dir']}/target"], name
 

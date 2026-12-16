@@ -1970,7 +1970,7 @@ the inputs, build products, platforms and commands for the family.
 `ignite/checks/script.toml` declares the shared script checks and the app
 families. `native-app` starts the desktop client headlessly. `native-ios` builds
 an unsigned Simulator app on macOS, and `native-android` builds an Android APK
-on macOS and Windows. `ignite/checks/client.toml` declares the native
+once, on macOS or Linux. `ignite/checks/client.toml` declares the native
 workspace's build, source, replay, corpus, interface and frame checks.
 
 ```toml
@@ -6422,12 +6422,13 @@ stays on the fleet.
 **Which families a container runs.** A container runs every check family whose
 `platforms` include Linux unless `[pool.cloud] skips` names it. It runs the
 client families `client-clippy`, `client-validation`, `client-test`,
-`client-interface`, `client-corpus`, `client-gate` and `client-autoplay`, and
-`refuse_paths` names no client path. The pack includes `client/target/clippy` so
-a client change can reuse Clippy's dependencies while the tests use the shared
-build directory. A container skips the three frame families,
-`client-startup-counts`, `native-app`, `native-swap`, `native-android` and the
-Windows families, which tip verification runs on the fleet.
+`client-platform-test`, `client-interface`, `client-corpus`, `client-gate` and
+`client-autoplay`, and `refuse_paths` names no client path. The pack includes
+`client/target/clippy` so a client change can reuse Clippy's dependencies while
+the tests use the shared build directory. A container skips the three frame
+families, `client-startup-counts`, `native-android` and the Windows families,
+which tip verification runs on the fleet. `native-app` and `native-swap` do not
+list Linux, which ships no desktop client.
 
 The client families were skipped from 2026-12-06 to 2026-12-09. The first cloud
 landing that ran them had a 57-minute gate (2,870 s building 5 products and 568
@@ -7512,6 +7513,22 @@ How the machines divide verification:
   cross-builds the desktop client for Windows on Linux (`just windows-setup`
   installs the tools), so a Windows compile or link error is found, but nothing
   runs on Windows.
+- A family is portable unless what it checks depends on the system it runs on,
+  and each family that keeps a platform list says in its comment what differs
+  on each system it lists. What keeps a list: the compile and clippy of
+  `cfg(target_os)` code (`client-clippy`, `client-phone-clippy`,
+  `ignite-clippy`), the tests of the client packages that open windows, GPUs,
+  crash handlers and system folders (`client-platform-test`) and of Ignite's
+  system code (`ignite-platform`), the native desktop smoke and swap on the
+  shipped desktop systems (`native-app`, `native-swap`), the Apple-only builds
+  (`native-package`, `native-ios`), the Windows families that Linux runs under
+  Wine in Windows's place, and the counts and frame families, whose limits are
+  calibrated per verifier. The interface replays, autoplay, validation, the
+  other client tests and `pyre` run on the CPU with nothing that differs by
+  system, so they are portable: in the three days to 2026-12-15, none of the
+  136 Linux results that failed had a macOS pass for the same check and inputs.
+  Linux ships no desktop client, so a family lists it only where it stands in
+  for a shipped target or covers the Linux machines' own builds.
 - A daemon prefers the checks only it can run, then claims portable ones. Fleet
   policy controls which machines can take tickets and verify tips. See
   [Fleet settings](#fleet-settings).
@@ -7557,7 +7574,7 @@ a family it cannot build is not tried again on every tip round.
 Cygnus runs every family whose `platforms` are `"any"` or name `linux`: the
 engine, client, Python, Ignite and oracle families, and the count gate, which it
 runs natively against the calibration it made in WSL, as a sharer with the same
-package versions, the native desktop smoke and the Android build. The native
+package versions, and the Android build. The native
 frame families run with cygnus's own calibration in
 `data/client/frame-calibration.json`, and `client-frame-counts` counts on the
 host under Callgrind against its own profile, and the iOS Simulator build

@@ -403,6 +403,14 @@ inputs = [
 # that touched only the game's crates. The client build also checks the API
 # that it calls. The candidate checks Clippy on macOS. Linux
 # and Windows coverage can finish after master moves.
+#
+# Each system compiles code the others do not: the client has about 300 `cfg(target_os)` items,
+# and the workspace denies warnings, so a lint under one system's `cfg` breaks that system's
+# build alone. macOS covers the shipped desktop host's AppKit and Metal code, and Windows its
+# Win32 code (deferred, as no fleet machine runs Windows; `client-windows-build` still compiles
+# it). Linux is not shipped, but it is the system of cygnus and the cloud containers, which
+# build the client for every client family; the one Linux-only regression in the
+# family's history (a dead import under a Linux `cfg`, 2026-12) would have broken those builds.
 [family.client-clippy]
 stage = "candidate"
 cpu_minutes = 20.0
@@ -520,8 +528,10 @@ inputs = [
 # a Windows-only compile or link error that `cargo check` would not. It does not run anything on
 # Windows. Without `cargo-xwin` or the SDK it fails with a message that names `just
 # windows-setup`.
-# Linux and macOS can cross-build. With candidate verification and
-# `zero_extra_builds` enabled, the daily job tests a fixed master revision.
+# Linux and macOS can cross-build, and the result does not depend on which one did, so one pass
+# on either is enough (`any_of`); Linux is home because cygnus has the Windows SDK. With
+# candidate verification and `zero_extra_builds` enabled, the daily job tests a fixed master
+# revision.
 # A ticket repairing a regression or a recent catch can still require a named
 # check in the gate. An edit on its own does not run the scheduled suite there.
 [family.client-windows-build]
@@ -685,7 +695,8 @@ inputs = [
 # Rosetta 2), `wine` and the installer ran, but `client-windows-package`'s installed host exited 1 in all
 # three runs, because MoltenVK (Wine's Vulkan driver there) failed to compile a fragment shader
 # ("Shader library compile failed (Error code 3)", from SPIRV-Cross's `spvUnsafeArray` constant
-# array) and wgpu lost the device. That is Wine on macOS, not the product.
+# array) and wgpu lost the device. That is Wine on macOS, not the product. Linux stands in for
+# Windows here, the shipped system whose test binaries it runs.
 [family.client-windows-test]
 stage = "nightly"
 cpu_minutes = 90.0
@@ -826,7 +837,12 @@ inputs = [
 # The inspector validates the checkout's tuning files, and the recordings pack shows which
 # corpus names the recorder found. Both use the shared build so a cold Cargo build
 # cannot hold up the source checks.
-# Linux and Windows are eligible for local runs and deferred verification.
+#
+# Portable: the inspector parses JSON tuning files and the recorder names corpus entries, and
+# neither reads a path, font or renderer that differs by system. In the hub's run records for
+# 2026-11-30 to 2026-12-15 the family failed 8 of 3,952 runs on Linux hosts and 18 of 6,427 on
+# the Macs, and no regression ever filed against it was specific to one system, so one pass
+# anywhere is enough. Before, it ran once per system and tied tip verification to cygnus.
 [family.client-validation]
 stage = "gate"
 cpu_minutes = 0.35
@@ -858,8 +874,7 @@ zero_extra_builds_always_when = [
 ]
 kind = "regression"
 adapter = "jsonl"
-platforms = ["macos", "windows", "linux"]
-defer_platforms = ["windows", "linux"]
+platforms = "any"
 needs = ["python-env", "client-headless"]
 always = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-validation list"
@@ -897,14 +912,25 @@ inputs = [
 # card edits only invalidate and rebuild the client packages that actually depend on them. As for
 # the `rust` family (rust.toml), Ignite appends the filterset of the tests to run and reads their
 # outcomes from the libtest JSON.
-# Linux and Windows are eligible for local runs and deferred verification.
+#
+# Portable: every package here except the ones `client-platform-test` below runs. These are the
+# packages whose code has no `cfg(target_os)` branch and opens no window, GPU, system font,
+# crash handler or per-system folder: the `kit_*`, `game_*` and `app_*` packages, the inspector,
+# the recorder and their test packages. On 2026-12-16 they held about 1,440 of the client's
+# 2,300 test functions and nearly all of its cost, the replay tests of `vellum_inspect_tests`
+# and `app_client_tests`. In
+# the hub's run records for 2026-11-30 to 2026-12-15 the family failed 4 of 3,570 runs on Linux
+# hosts and 36 of 42,444 on the Macs; on 2026-12-15 none of the Linux failures in the previous
+# three days had a pass on macOS for the same check and inputs. One pass anywhere is enough, so
+# tip verification no longer runs these tests once per system.
 [family.client-test]
 stage = "gate"
-cpu_minutes = 1.35
+# The family's share of the gate's 12 CPU-minute budget, split with `client-platform-test` from
+# the 1.35 minutes the whole family had before.
+cpu_minutes = 0.85
 kind = "regression"
 adapter = "nextest"
-platforms = ["macos", "windows", "linux"]
-defer_platforms = ["windows", "linux"]
+platforms = "any"
 needs = ["client-tests", "python-env", "client-headless"]
 list_needs = ["client-tests"]
 # The native tests also assert which windows the profiles name and replay at those sizes.
@@ -922,7 +948,9 @@ test_limit = 600
 # `--cargo-message-format` forwards Cargo's messages, which name the build scripts this build
 # used, so Ignite reads no build-script output an older build left in the target directory
 # (docs/ignite.md, "Observed inputs").
-list = "cargo nextest list --locked --cargo-quiet {packages} --cargo-message-format json-render-diagnostics --message-format json"
+# The filterset leaves out the packages of `client-platform-test`. It is written without spaces,
+# since Ignite splits the command on whitespace.
+list = "cargo nextest list --locked --cargo-quiet {packages} --cargo-message-format json-render-diagnostics --message-format json -E !(package(vellum_client)|package(vellum_desktop)|package(vellum_host)|package(vellum_render)|package(vellum_pictures)|package(vellum_telemetry)|package(vellum_update))"
 # Runtime tuning and recording inputs affect test results. Re-list only packages whose
 # source, Cargo configuration or observed compile inputs can change their test names.
 listing_uses_compile_inputs = true
@@ -964,32 +992,10 @@ inputs = [
 #   `client/drive` (`options.rs`).
 #
 # Every other package's tests hash only their `crate-closure`, their observed reads and the
-# files they opened, so a data edit re-runs only the tests that read the file.
+# files they opened, so a data edit re-runs only the tests that read the file. The entries for
+# `vellum_client`, `vellum_pictures` and `vellum_host` are in `client-platform-test`, which runs
+# those packages' tests.
 [family.client-test.package_inputs]
-vellum_client = [
-  "crate:vellum_record",
-  "data/client/corpus.txt",
-  "docs/sample-decks/**",
-  "tools/src/vellum_tools/ignite/client.py",
-  "tools/src/vellum_tools/ignite/client_build.py",
-  "tools/src/vellum_tools/ignite/client_validation.py",
-  "tools/src/vellum_tools/ignite/client_windows.py",
-  "tools/src/vellum_tools/windows_cross.py",
-  "data/client/*.json",
-  "data/client/effects/**",
-  "data/client/profiles/**",
-  "data/design-tokens.json",
-  "data/card-store.tsv",
-  "data/catalogs.json",
-  "data/set-groups.json",
-  "data/save-breaks.json",
-  "data/ui-conventions.json",
-  "data/words/**",
-  "data/cards-*.bin",
-  "data/fonts.json",
-  "data/audio/**",
-  "client/drive/**",
-]
 vellum_inspect = [
   "crate:vellum_record",
   "data/client/corpus.txt",
@@ -1037,6 +1043,84 @@ vellum_inspect_tests = [
   "data/client/conventions/**",
   "data/client/test-faults/**",
 ]
+
+# The tests of the client packages whose behavior depends on the system they run on, split from
+# `client-test` so that only these run once per system. Each listed system covers:
+#
+# - macOS: the shipped desktop host and its AppKit and Metal paths. `vellum_desktop` (windows,
+#   offscreen frames, the uninstaller, memory), `vellum_host` (the winit host, system dialogs,
+#   language), `vellum_telemetry` (minidumps and hang reports), `vellum_update` (the confined
+#   install folder and signature checks), `vellum_render` and `vellum_pictures` (wgpu on Metal),
+#   and `vellum_client`, whose `native_crash` and `surface_window` tests compile only on macOS
+#   and Windows and whose keyboard tests expect the Command key on a Mac.
+# - Windows: the same packages' Windows branches (`LOCALAPPDATA`, the Control key, Win32 windows).
+#   No fleet machine runs Windows, so it is deferred; `client-windows-test` runs the Windows test
+#   binaries of `vellum_client` and `vellum_host` under Wine meanwhile.
+# - Linux: it ships no desktop client, but it is the system of cygnus and the cloud containers,
+#   whose landing gates are the only run these packages get before `staging` when a Linux
+#   machine lands a change to them. It runs the packages' Linux branches (`XDG_CACHE_HOME`,
+#   Vulkan) and their portable tests, and is deferred in tip verification like cygnus's other
+#   Linux families.
+#
+# These packages held about 870 of the client's 2,300 test functions on 2026-12-16.
+[family.client-platform-test]
+stage = "gate"
+cpu_minutes = 0.5
+kind = "regression"
+adapter = "nextest"
+platforms = ["macos", "windows", "linux"]
+defer_platforms = ["windows", "linux"]
+needs = ["client-tests", "python-env", "client-headless"]
+list_needs = ["client-tests"]
+# The native tests also assert which windows the profiles name and replay at those sizes.
+always = true
+always_when = ["data/client/profiles/*.json"]
+# The full-pack picture tests use the inspector runner's growing grant.
+grows = true
+# As for `client-test`: `ignite test` refuses names that select more than this many checks
+# unless given `--all`.
+test_limit = 600
+# The filterset selects the packages that `client-test` leaves out, written without spaces, since
+# Ignite splits the command on whitespace.
+list = "cargo nextest list --locked --cargo-quiet {packages} --cargo-message-format json-render-diagnostics --message-format json -E package(vellum_client)|package(vellum_desktop)|package(vellum_host)|package(vellum_render)|package(vellum_pictures)|package(vellum_telemetry)|package(vellum_update)"
+listing_uses_compile_inputs = true
+listing_ignores_comments = true
+run = "uv run --quiet --project ../tools python -m vellum_tools.ignite.client tests cargo nextest run --locked --cargo-quiet {packages} --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
+# As for `client-test`, only what every test reads; see the comments there.
+inputs = [
+  ".cargo/config.toml",
+  "client/.cargo/config.toml",
+  "crate-closure",
+  ".config/nextest.toml",
+]
+
+# What these packages' tests read at run time through library code, for the reasons given above
+# `[family.client-test.package_inputs]`.
+[family.client-platform-test.package_inputs]
+vellum_client = [
+  "crate:vellum_record",
+  "data/client/corpus.txt",
+  "docs/sample-decks/**",
+  "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
+  "tools/src/vellum_tools/ignite/client_validation.py",
+  "tools/src/vellum_tools/ignite/client_windows.py",
+  "tools/src/vellum_tools/windows_cross.py",
+  "data/client/*.json",
+  "data/client/effects/**",
+  "data/client/profiles/**",
+  "data/design-tokens.json",
+  "data/card-store.tsv",
+  "data/catalogs.json",
+  "data/set-groups.json",
+  "data/save-breaks.json",
+  "data/ui-conventions.json",
+  "data/words/**",
+  "data/cards-*.bin",
+  "data/fonts.json",
+  "data/audio/**",
+  "client/drive/**",
+]
 vellum_pictures = [
   "crate:vellum_record",
   "data/client/corpus.txt",
@@ -1077,9 +1161,12 @@ vellum_host = [
 #
 # This is the only CI family for individual interface replays and retains their failure
 # history for tip scoring. Use `just client test --every-tick` to diagnose a replay locally.
-# Linux runs it in its own landing gates and is deferred only in tip verification, like Windows.
-# A Linux landing, including one whose profile or allowance edit forces checks into the gate,
-# needs only its own run; tip verification then runs it on macOS before `master` moves.
+#
+# Portable: the inspector draws each frame on the CPU and checks its layout, so no renderer,
+# system font or path enters a result. In the hub's run records for 2026-11-30 to 2026-12-15 the
+# family failed 0 of 8,973 runs on Linux hosts and 47 of 42,014 on the Macs, and no regression
+# filed against a Linux result was specific to Linux. Before, tip verification ran its 112,000
+# checks once per system, and on cygnus after `master` moved.
 [family.client-interface]
 stage = "gate"
 cpu_minutes = 2.0
@@ -1091,8 +1178,7 @@ kind = "regression"
 # figures are a little above what its check commands alone spent.
 budget = { landing_seconds = 120, landing_billions = 1000 }
 adapter = "jsonl"
-platforms = ["macos", "windows", "linux"]
-defer_platforms = ["windows", "linux"]
+platforms = "any"
 needs = ["python-env", "client-headless"]
 # A check whose allowance in `data/client/test-faults/` or whose profile changes runs in the
 # landing gate, outside the budget, because its record was earned on other limits or another
@@ -1248,14 +1334,19 @@ inputs = [
 # `legacy-omni-aluren` and `legacy-eldrazi-aggro` games) and were dropped, because a pin must pass. The
 # 325 left cost about 2,000 CPU-seconds in total (the measured total fell, so the seed count
 # was kept).
+#
+# Portable: `vellum --autoplay` plays the real client against a session with stub glyphs and
+# icons and checks each frame's layout on the CPU (`vellum_client/src/autoplay/host.rs`), and
+# opens no window or GPU, so a seed plays the same game on every system. In the hub's run records
+# for 2026-11-30 to 2026-12-15 it failed 4 of 2,959 runs on Linux hosts and 16 of 5,024 on the
+# Macs.
 [family.client-autoplay]
 stage = "candidate"
 cpu_minutes = 25.0
 legacy_stage = "gate"
 kind = "regression"
 adapter = "jsonl"
-platforms = ["macos", "windows", "linux"]
-defer_platforms = ["windows", "linux"]
+platforms = "any"
 needs = ["python-env", "client"]
 list_needs = ["python-env"]
 grows = true
@@ -1291,14 +1382,16 @@ inputs = [
 # moment's first decision is an `Order`: the only `Order` purpose is the trigger order, and no card
 # spec moment starts at one. An order on the library, such as Doomsday's, is a one-row `split` with
 # the `arrange` purpose, so the `split/arrange` groups' `/reorder` checks drag one.
+#
+# Portable for the same reason as `client-autoplay`, whose runs these are. It failed none of
+# 736 runs on Linux hosts and 840 on the Macs from 2026-11-30 to 2026-12-15.
 [family.client-completion]
 stage = "candidate"
 cpu_minutes = 16.0
 legacy_stage = "gate"
 kind = "regression"
 adapter = "jsonl"
-platforms = ["macos", "windows", "linux"]
-defer_platforms = ["windows", "linux"]
+platforms = "any"
 needs = ["python-env", "client"]
 list_needs = ["python-env", "client"]
 grows = true
@@ -1330,15 +1423,15 @@ inputs = [
   "tools/src/vellum_tools/system.py",
 ]
 
-# Exploration reserves fresh seeds; only passing seeds become regression checks.
+# Exploration reserves fresh seeds; only passing seeds become regression checks. Portable for the
+# same reason as `client-autoplay`, whose runs these are.
 [family.client-autoplay-explore]
 stage = "nightly"
 cpu_minutes = 260.0
 legacy_stage = "gate"
 kind = "exploration"
 adapter = "jsonl"
-platforms = ["macos", "windows", "linux"]
-defer_platforms = ["windows", "linux"]
+platforms = "any"
 needs = ["python-env", "client"]
 list_needs = ["python-env"]
 grows = true
@@ -1428,6 +1521,9 @@ inputs = [
 # The full native replay matrix measures the corpus limits in data/client/gates.json.
 # Idle work samples commits. The daily sweep checks the full matrix on one verifier.
 # Linux runs it with the native profile registered for cygnus's verifier (data/client/frame-calibration.json).
+# Per system, because the limits are measured on the native renderer of each verifier: Metal on
+# macOS, the backend wgpu picks on Windows and Vulkan on Linux, which stands in for Android's
+# renderer. A pass on one system says nothing about another's counters.
 [family.client-interface-frame-limits]
 stage = "nightly"
 cpu_minutes = 35.0
@@ -1531,7 +1627,8 @@ inputs = [
 ]
 
 # Sweep all card recordings and report interface faults or signatures missing from the corpus.
-# Linux and Windows are eligible for local runs and deferred verification.
+# Portable, as `client-interface` is: the sweep records and inspects on the CPU. It failed none
+# of 219 runs on Linux hosts and 365 on the Macs from 2026-11-30 to 2026-12-15.
 [family.client-corpus]
 stage = "nightly"
 cpu_minutes = 30.0
@@ -1543,8 +1640,7 @@ kind = "exploration"
 # The adapter reports one result per card crate as soon as its sweep finishes.
 adapter = "jsonl"
 # The sweep uses the native client recorder and inspector.
-platforms = ["macos", "windows", "linux"]
-defer_platforms = ["windows", "linux"]
+platforms = "any"
 # The sweep needs both native binaries and starts from the corpus pack made by `client`.
 needs = ["python-env", "client-headless"]
 # Listing needs the Python environment before either native binary is built.
@@ -1604,7 +1700,9 @@ inputs = [
 # draw load and allocations to the limits under `boards.<board>` in data/client/budgets.json,
 # in Baseline and Enhanced, using the registered native verifier's calibration.
 # Idle work samples the boards together. Intentional layout changes can move blended area.
-# Linux and Windows are eligible for local runs and deferred verification.
+# Per system, because the work counters and draw load come from each verifier's native renderer
+# (Metal on macOS, the backend wgpu picks on Windows, Vulkan on Linux, which stands in for
+# Android's), each with its own calibration. Linux and Windows are deferred.
 [family.client-gate]
 stage = "nightly"
 cpu_minutes = 30.0
@@ -1690,7 +1788,8 @@ inputs = [
 # On macOS and Windows it runs in a Linux guest (Lima or WSL) and each verifier's limits are
 # calibrated per verifier. A Linux host counts on itself with no guest, as the engine count gate
 # does: cygnus has its own profile in `frame-calibration.json`, measured on the host with its
-# Ubuntu 24.04 tools. Linux is deferred like cygnus's other Linux families.
+# Ubuntu 24.04 tools. Linux is deferred like cygnus's other Linux families. The count depends on
+# the guest's tool versions and calibration, so each verifier's system keeps its own result.
 [family.client-frame-counts]
 stage = "nightly"
 cpu_minutes = 45.0
@@ -1787,6 +1886,9 @@ inputs = [
 # The instructions the app's main thread executes from process start to its first shown frame,
 # counted under Callgrind on the frame counts' calibrated guest (`client/startup.py`). A family of
 # its own because it reads the whole app, `vellum_client`, which the frame counts do not.
+# Per system for the same reason as the frame counts. The count also depends on the graphics
+# driver the guest starts with: the family's one Linux-only regression (2026-12) came from
+# Linux's software GPU driver, so Linux keeps its own limit.
 [family.client-startup-counts]
 stage = "nightly"
 cpu_minutes = 45.0
@@ -1900,7 +2002,8 @@ inputs = [
 ]
 
 # Frame work trends across verified commits, using the same boards as the native frame gate.
-# Linux samples it with the native profile registered for cygnus's verifier.
+# Linux samples it with the native profile registered for cygnus's verifier. Per system, as
+# `client-gate` is, because it measures the same native counters.
 [family.client-frame-trend]
 stage = "nightly"
 cpu_minutes = 30.0
@@ -1986,7 +2089,8 @@ inputs = [
 ]
 
 # The full matrix runs once a day on the promoted commit. It shares all
-# verdict inputs with the smaller gate and candidate lists.
+# verdict inputs with the smaller gate and candidate lists. Portable for the same reason as
+# `client-interface`, whose checks these are.
 [family.client-interface-nightly]
 stage = "nightly"
 cpu_minutes = 1100.0
@@ -1995,8 +2099,7 @@ native_tier = "scheduled"
 schedule_hours = 24
 kind = "regression"
 adapter = "jsonl"
-platforms = ["macos", "windows", "linux"]
-defer_platforms = ["windows", "linux"]
+platforms = "any"
 needs = ["python-env", "client-headless"]
 digest_inputs = [
   "data/client/test-faults/*.json",
