@@ -27,6 +27,10 @@ pub const HANDOFF: &str = "vellum-client-handoff";
 /// `Input::Updated(412)`. `{"version": 7}` is `Input::Version(7)`, the number shown alone.
 pub const UPDATE: &str = "vellum-client-update";
 
+/// The event that a story holds to tell the client that a quit game can be continued
+/// (`Input::SavedGame`), so that the main menu shows Continue. Its payload is ignored.
+pub const SAVED_GAME: &str = "vellum-client-saved-game";
+
 /// A story's startup value for Colourblind indicators, as a JSON boolean.
 pub const COLOURBLIND: &str = "vellum-client-colourblind";
 

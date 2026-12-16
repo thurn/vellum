@@ -112,20 +112,38 @@ impl Card {
         button
     }
 
-    /// A shorter header on small screens leaves space for four touch targets.
+    /// The main menu: the wordmark and divider above a list of actions, all
+    /// inside the card's fixed outer size. The list keeps a margin of two gaps
+    /// above and below it. The wordmark takes what the list leaves, up to its
+    /// masthead share, and a shorter list centers in the rest. On a short card
+    /// the gaps shrink first, then the actions down to a touch target, before
+    /// the wordmark goes below its short-header share and the list scrolls.
     #[must_use]
     pub fn home<const N: usize>(self, title: &str, actions: [Element; N]) -> Element {
         let count = actions.len() as f32;
-        let free = (self.height - count * size::AMETHYST_TARGET).max(0.0);
-        let spaces = count + 1.0;
-        let gap = (self.height * ratio::AMETHYST_ACTION_GAP).min(free / (2.0 * spaces));
-        let top = (self.height * ratio::AMETHYST_MASTHEAD)
-            .min((free - spaces * gap).max(self.height * ratio::AMETHYST_SHORT_HEADER));
+        // The gaps between actions, plus two above the first and two below the last.
+        let spaces = (count - 1.0).max(0.0) + 4.0;
+        let room = self.height - 2.0 * size::AMETHYST_HAIRLINE;
+        let list_room = room - self.height * ratio::AMETHYST_SHORT_HEADER;
+        let mut action = (self.height * ratio::AMETHYST_ACTION_HEIGHT).max(size::AMETHYST_TARGET);
+        let mut gap = self.height * ratio::AMETHYST_ACTION_GAP;
+        if count * action + spaces * gap > list_room {
+            gap = ((list_room - count * action) / spaces).clamp(space::S.min(gap), gap);
+            action = ((list_room - spaces * gap) / count.max(1.0))
+                .clamp(size::AMETHYST_TARGET, action);
+        }
+        let list = count * action + (count - 1.0).max(0.0) * gap;
+        let top = (room - list - 4.0 * gap).clamp(
+            self.height * ratio::AMETHYST_SHORT_HEADER,
+            self.height * ratio::AMETHYST_MASTHEAD,
+        );
+        let margin = ((room - top - list) / 2.0).max(gap);
         let inset = (self.width * (1.0 - ratio::AMETHYST_ACTION_WIDTH) / 2.0
             - size::AMETHYST_HAIRLINE)
             .max(0.0);
+        let actions = actions.map(|element| element.height(action));
         let header = column()
-            .height(top - gap)
+            .height(top)
             .justify_content(Justify::Center)
             .padding(inset)
             .child(
@@ -138,9 +156,9 @@ impl Card {
                     .fit(true)
                     .min_width(0.0),
             )
-            .child(divider(self.inset(), gap).height(2.0 * size::AMETHYST_HAIRLINE));
+            .child(divider(self.inset(), 0.0).height(2.0 * size::AMETHYST_HAIRLINE));
         let mut body = column().gap(gap).children(actions);
-        body.style.padding = [gap, inset, gap, inset];
+        body.style.padding = [margin, inset, margin, inset];
         self.assemble(header, body, None)
     }
 
