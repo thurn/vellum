@@ -5991,13 +5991,15 @@ or a daemon that asks only for those, still excludes it.
    allocation of its own, so the finished work of a heavier epic lands before
    standalone tickets.
 
-   The dashboard shows such an open ticket with a teal "Ready to land" dot instead of
-   the orange "Open" dot, and its title says what a hold waits for: the freeze, another
-   ticket or a time.
+   The dashboard shows such an open ticket with a teal "Ready to land" dot
+   instead of the orange "Open" dot, and its title says what a hold waits for:
+   the freeze, another ticket or a time.
+
 4. An eligible improvement ticket when improvements are under their default
    share of recent hand-offs. This applies to improvements outside the
    explicitly weighted Efficiency improvements pool. See
    [Improvement tickets](#improvement-tickets).
+
 5. A ready ticket from the pool furthest below its allocation. Within that pool,
    saved work that never reached a landing gate goes first, then the highest
    ticket allocation, then the longest chain of tickets waiting behind it, then
