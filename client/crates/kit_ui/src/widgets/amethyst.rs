@@ -113,16 +113,18 @@ impl Card {
     }
 
     /// The main menu: the wordmark and divider above a list of actions, all
-    /// inside the card's fixed outer size. The list keeps a margin of two gaps
-    /// above and below it. The wordmark takes what the list leaves, up to its
-    /// masthead share, and a shorter list centers in the rest. On a short card
+    /// inside the card's fixed outer size. The list keeps a margin of
+    /// `AMETHYST_LIST_MARGIN` gaps above and below it. The wordmark takes what
+    /// the list leaves, up to its masthead share, and a shorter list centers in
+    /// the rest. On a short card
     /// the gaps shrink first, then the actions down to a touch target, before
     /// the wordmark goes below its short-header share and the list scrolls.
     #[must_use]
     pub fn home<const N: usize>(self, title: &str, actions: [Element; N]) -> Element {
         let count = actions.len() as f32;
-        // The gaps between actions, plus two above the first and two below the last.
-        let spaces = (count - 1.0).max(0.0) + 4.0;
+        // The gaps between actions, plus the margins above the first and below the last.
+        let margins = 2.0 * ratio::AMETHYST_LIST_MARGIN;
+        let spaces = (count - 1.0).max(0.0) + margins;
         let room = self.height - 2.0 * size::AMETHYST_HAIRLINE;
         let list_room = room - self.height * ratio::AMETHYST_SHORT_HEADER;
         let mut action = (self.height * ratio::AMETHYST_ACTION_HEIGHT).max(size::AMETHYST_TARGET);
@@ -133,7 +135,7 @@ impl Card {
                 ((list_room - spaces * gap) / count.max(1.0)).clamp(size::AMETHYST_TARGET, action);
         }
         let list = count * action + (count - 1.0).max(0.0) * gap;
-        let top = (room - list - 4.0 * gap).clamp(
+        let top = (room - list - margins * gap).clamp(
             self.height * ratio::AMETHYST_SHORT_HEADER,
             self.height * ratio::AMETHYST_MASTHEAD,
         );

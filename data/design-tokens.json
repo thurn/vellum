@@ -2119,7 +2119,11 @@
       },
       "AMETHYST_ACTION_GAP": {
         "value": 0.028,
-        "note": "The gap between actions relative to the card height. The main menu leaves twice this above and below its list."
+        "note": "The gap between actions relative to the card height."
+      },
+      "AMETHYST_LIST_MARGIN": {
+        "value": 2,
+        "note": "The main menu's space above its first action and below its last, in action gaps."
       },
       "AMETHYST_MASTHEAD": {
         "value": 0.375,
