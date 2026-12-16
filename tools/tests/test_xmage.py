@@ -2267,3 +2267,34 @@ def test_a_setup_discard_replacement_with_a_hand_is_unsupported() -> None:
     with pytest.raises(card_facts.Unsupported, match="Mox Diamond"):
         xmage_guards.refuse_setup_discard_replacement(writer, mox, ["Island"])
     xmage_guards.refuse_setup_discard_replacement(writer, mox, [])
+||||||| parent of 2c6f9cf066 (fix: skip mana paragraphs when matching a tap ability)
+
+
+
+def test_a_tap_ability_is_not_confused_with_the_same_cost_mana_ability() -> None:
+    # Both paragraphs start "{T}:", but only the second is the nonmana ability.
+    tap = {"parts": [{"action": "Tap", "of": "This"}]}
+    described = {
+        "Made-Up Land": {
+            "faces": [
+                {
+                    "name": "Made-Up Land",
+                    "abilities": [
+                        {
+                            "index": "Own 0",
+                            "kind": "Mana",
+                            "cost": tap,
+                            "produces": {"colors": ["White"], "amount": 1},
+                        },
+                        {"index": "Own 1", "kind": "Activated", "cost": tap},
+                    ],
+                }
+            ]
+        }
+    }
+    oracle = {
+        "Made-Up Land": "{T}: Add {W}.\n{T}: Return target legendary creature to its "
+        "owner's hand."
+    }
+    cards = card_facts.Cards(described, oracle)
+    assert cards.ability_text("Made-Up Land", "Own", 1) == "{T}: Return target legendary"

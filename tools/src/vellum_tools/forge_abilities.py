@@ -75,23 +75,24 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
         raise Unsupported("an activated ability of a cost the exporter cannot write")
     # A boast, exhaust or power-up ability's paragraph starts with its keyword.
     keyword = limit_prefix(ability)
+    paragraphs = cards.nonmana_paragraphs(card, how)
     written = (
         [
             p[len(keyword) :]
-            for p in cards.paragraphs(cards.written_on(card, how))
+            for p in paragraphs
             if p.startswith(keyword + text)
         ]
         + [
             # A flavor or ability word before the cost, as "Search the Room — {5}{U}:".
             p[len(word) + len(" \u2014 ") :]
-            for p in cards.paragraphs(cards.written_on(card, how))
+            for p in paragraphs
             if not keyword and (word := word_prefix(p, text))
         ]
         + [
             # An ability a permanent grants, written in quotation marks: All Slivers have
             # "{2}, Sacrifice this permanent: ...".
             p.partition('"')[2]
-            for p in cards.paragraphs(cards.written_on(card, how))
+            for p in paragraphs
             if not keyword and how == "Granted" and f'"{text}' in p
         ]
     )

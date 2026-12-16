@@ -1598,3 +1598,39 @@ def test_mana_floating_from_an_earlier_payment_is_forges_to_spend() -> None:
     )
     assert floating_mana(actions, same_step, 1) is True
     assert floating_mana(actions, earlier_step, 1) is False
+
+
+TAP_COST = {"parts": [{"action": "Tap", "of": "This"}]}
+TAP_LAND: Json = {
+    "Made-Up Land": {
+        "faces": [
+            {
+                "name": "Made-Up Land",
+                "abilities": [
+                    {
+                        "index": "Own 0",
+                        "kind": "Mana",
+                        "cost": TAP_COST,
+                        "produces": {"colors": ["White"], "amount": 1},
+                    },
+                    {
+                        "index": "Own 1",
+                        "kind": "Activated",
+                        "cost": TAP_COST,
+                    },
+                ],
+            }
+        ]
+    }
+}
+TAP_LAND_ORACLE = {
+    "Made-Up Land": "{T}: Add {W}.\n{T}: Return target legendary creature to its "
+    "owner's hand."
+}
+
+
+def test_a_tap_ability_is_not_confused_with_the_same_cost_mana_ability() -> None:
+    # Both paragraphs start "{T}:", but only the second is the nonmana ability.
+    cards = Cards(TAP_LAND, TAP_LAND_ORACLE)
+    assert forge.ability_selector(cards, "Made-Up Land", "Own", 1) == "Return target legendary"
+    assert forge.ability_selector(cards, "Made-Up Land", "Own", 0) == "{T}: Add {W}"
