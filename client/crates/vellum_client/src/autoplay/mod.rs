@@ -70,7 +70,7 @@ use vellum_protocol::protocol::{PlayerView, Status};
 use vellum_session::Seat;
 
 use actions::is_settings;
-use actions::{Action, Rng, choose, deliver};
+use actions::{Action, Rng, TURN_PATIENCE, choose, deliver};
 use complete::{Handing, hand_over, keep_prompt};
 use host::{client, draw, fill_faces};
 use recording::Messages;
@@ -110,12 +110,6 @@ const SETTINGS_OPEN: u32 = 30;
 /// animations walk a run backwards until `MOST_TICKS`.
 const UNDO_COOLDOWN: u32 = 600;
 
-/// How many ticks one turn may last before random play hurries it along (`actions::choose`).
-/// Random play that casts a creature for free over and over, as Aluren allows, returns it to
-/// hand with a mandatory trigger and recasts it each time it happens to press that card, so a
-/// game of `legacy-omni-aluren` stayed in one turn for the rest of `MOST_TICKS`. The ticks of
-/// a turn that ends are far fewer.
-const TURN_PATIENCE: u32 = 1500;
 
 /// One run: what the seed, start, seat and window make a pure function of.
 #[derive(Clone, Debug, PartialEq)]

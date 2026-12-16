@@ -87,6 +87,13 @@ impl Rng {
     }
 }
 
+/// How many ticks one turn may last before random play hurries it along (`actions::choose`).
+/// Random play that casts a creature for free over and over, as Aluren allows, returns it to
+/// hand with a mandatory trigger and recasts it each time it happens to press that card, so a
+/// game of `legacy-omni-aluren` stayed in one turn for the rest of `MOST_TICKS`. The ticks of
+/// a turn that ends are far fewer.
+pub(super) const TURN_PATIENCE: u32 = 1500;
+
 /// One action from the seed. The orange button, when there is one, is pressed often enough
 /// that games end; the rest share what is left. When `hurry` is set, because the turn has gone
 /// on for `TURN_PATIENCE` ticks, the orange button takes nine in ten of the choices instead.
@@ -104,7 +111,10 @@ pub(super) fn choose(rng: &mut Rng, targets: &[Target], hurry: bool) -> Action {
         .collect();
     let roll = rng.below(100);
     if hurry && roll < 90 {
-        return rng.pick(&primary).cloned().map_or(Action::Wait, Action::Press);
+        return rng
+            .pick(&primary)
+            .cloned()
+            .map_or(Action::Wait, Action::Press);
     }
     let chosen = match roll {
         0..40 => rng.pick(&primary).cloned().map(Action::Press),
