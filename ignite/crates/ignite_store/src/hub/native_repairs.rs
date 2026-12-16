@@ -3,6 +3,7 @@
 use crate::{Result, StoreError};
 use ignite_core::config::Os;
 use ignite_core::ids::{Commit, TicketId};
+use ignite_core::time::Timestamp;
 use ignite_core::tipround::native::{Coverage, Failure};
 use rusqlite::Connection;
 
@@ -32,6 +33,30 @@ pub fn repairs(conn: &Connection) -> Result<Vec<Repair>> {
 
 pub fn save_repairs(conn: &Connection, rows: &[Repair]) -> Result<()> {
     crate::hub::meta::put(conn, REPAIRS, &rows)
+}
+
+/// Makes the `family` sweep on `platform` due at `now`, so that it verifies the `master` a
+/// fix was just promoted to instead of waiting for its next scheduled run, which can be a day
+/// away. A sweep that is running, or waiting to retry, at an earlier pin is left alone: it
+/// returns `false`, and the caller asks again once that attempt reports. A sweep that is already
+/// due, or that has no active schedule, returns `true`, since there is nothing to bring forward.
+pub fn hasten(conn: &Connection, family: &str, platform: Os, now: Timestamp) -> Result<bool> {
+    let Some(mut row) = super::active(conn)?
+        .into_iter()
+        .find(|r| r.schedule.family == family && r.schedule.platform == platform)
+    else {
+        return Ok(true);
+    };
+    if row.target.is_some() {
+        return Ok(false);
+    }
+    if row.due <= now && row.next_try <= now {
+        return Ok(true);
+    }
+    row.due = row.due.min(now);
+    row.next_try = row.next_try.min(now);
+    super::save(conn, &row)?;
+    Ok(true)
 }
 
 pub(super) fn record(

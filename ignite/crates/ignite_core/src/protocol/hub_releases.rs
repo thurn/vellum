@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::ids::{MachineId, Seq, SessionId, TicketId, TreeId};
+use crate::ids::{Commit, MachineId, Seq, SessionId, TicketId, TreeId};
 use crate::protocol::tickets::{Status, Ticket};
 use crate::time::Timestamp;
 
@@ -61,21 +61,39 @@ pub enum ReleaseHold {
     /// within seconds, and the next cloud session ran the same 152-check gate into the same
     /// failure.
     Ticket(TicketId),
+    /// Defer a native sweep's repair ticket until the next sweep of a `master` that contains
+    /// this landed fix. Workers once closed such a ticket because the fix was already landed and
+    /// waiting in a release train; upkeep reopened it within minutes because the held-back
+    /// `master` still failed, and the next worker spent its time proving the same thing. The
+    /// ticket stays open and keeps its failures while it waits (see the hub's
+    /// `upkeep::regressions::native_wait`).
+    Sweep(Commit),
 }
 
+/// The prefix of `--hold-until sweep:<commit>`.
+pub const SWEEP_HOLD: &str = "sweep:";
+
 impl ReleaseHold {
-    /// Reads `--hold-until`: `freeze`, an RFC 3339 time such as 2026-12-06T09:00:00Z, or a
-    /// ticket ID such as `APCTH`.
+    /// Reads `--hold-until`: `freeze`, an RFC 3339 time such as 2026-12-06T09:00:00Z,
+    /// `sweep:<commit>` naming a landed fix, or a ticket ID such as `APCTH`.
     pub fn parse(text: &str) -> Result<Self, String> {
         let text = text.trim();
         if text == "freeze" {
             return Ok(ReleaseHold::Freeze);
         }
+        if let Some(commit) = text.strip_prefix(SWEEP_HOLD) {
+            return commit
+                .trim()
+                .parse()
+                .map(ReleaseHold::Sweep)
+                .map_err(|error| format!("--hold-until sweep:<commit> takes a commit: {error}"));
+        }
         match Timestamp::parse(text) {
             Ok(until) => Ok(ReleaseHold::Until(until)),
             // A time starts with its year; a ticket ID never holds a colon.
             Err(error) if text.contains(':') => Err(format!(
-                "--hold-until takes `freeze`, an RFC 3339 time or a ticket ID: {error}"
+                "--hold-until takes `freeze`, an RFC 3339 time, `sweep:<commit>` or a ticket \
+                 ID: {error}"
             )),
             Err(_) => TicketId::new(text)
                 .map(ReleaseHold::Ticket)
@@ -241,7 +259,10 @@ mod tests {
         );
         assert!(ReleaseHold::parse("2026-13-06T09:00:00Z").is_err());
         assert!(ReleaseHold::parse("next week").is_err());
-        for hold in [ReleaseHold::Freeze, until, ticket] {
+        let sweep = ReleaseHold::parse("sweep:ea1abad56").unwrap();
+        assert_eq!(sweep, ReleaseHold::Sweep("ea1abad56".parse().unwrap()));
+        assert!(ReleaseHold::parse("sweep:XYZ").is_err());
+        for hold in [ReleaseHold::Freeze, until, ticket, sweep] {
             let text = serde_json::to_string(&hold).unwrap();
             assert_eq!(serde_json::from_str::<ReleaseHold>(&text).unwrap(), hold);
         }

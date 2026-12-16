@@ -3,6 +3,7 @@
 //! Only the owning ticket's gate needs the additional obligation.
 
 use super::super::filing::{CHECKS_KEY, Change, Filed, HUB_LABEL, UPKEEP};
+use super::native_wait::HOLD_SWEEP;
 use super::routing::{AUTO_OS, explicit_os};
 use super::{apply, set_columns};
 use crate::routes::dispatch::{FindingRoute, finding_routes};
@@ -20,9 +21,9 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-const LABEL: &str = "native-repair";
+pub(super) const LABEL: &str = "native-repair";
 
-fn dedicated(ticket: &Ticket) -> bool {
+pub(super) fn dedicated(ticket: &Ticket) -> bool {
     ticket.labels.iter().any(|label| label == LABEL)
 }
 
@@ -239,18 +240,12 @@ fn own(
                 checks.push(name);
             }
         }
-        let title = title(first, &checks);
-        let update = Operation::Update {
-            id: id.clone(),
-            set: (ticket.title != title).then(|| TicketFields {
-                title: Some(title),
-                ..TicketFields::default()
-            }),
-            add_labels: Vec::new(),
-            remove_labels: Vec::new(),
-            set_meta: [(CHECKS_KEY.into(), serde_json::json!(checks))].into(),
-            unset_meta: Vec::new(),
-        };
+        let update = joined(
+            &ticket,
+            title(first, &checks),
+            &checks,
+            sweep.open.is_none(),
+        );
         let comment = Operation::Comment {
             id: id.clone(),
             text: body,
@@ -314,6 +309,30 @@ fn own(
     Ok(Some(Filed { ticket, change }))
 }
 
+/// Updates an existing owner's title and check list for the checks that join it. A closed
+/// ticket that comes back (`reopening`) starts with no wait for a sweep: the wait belonged to
+/// the failures it was closed for.
+fn joined(ticket: &Ticket, title: String, checks: &[String], reopening: bool) -> Operation {
+    let waited = reopening && ticket.metadata.contains_key(HOLD_SWEEP);
+    let set = TicketFields {
+        title: (ticket.title != title).then_some(title),
+        defer_until: waited.then_some(None),
+        ..TicketFields::default()
+    };
+    Operation::Update {
+        id: ticket.id.to_string(),
+        set: (set != TicketFields::default()).then_some(set),
+        add_labels: Vec::new(),
+        remove_labels: Vec::new(),
+        set_meta: [(CHECKS_KEY.into(), serde_json::json!(checks))].into(),
+        unset_meta: if waited {
+            vec![HOLD_SWEEP.to_owned()]
+        } else {
+            Vec::new()
+        },
+    }
+}
+
 fn strings(ticket: &Ticket, key: &str) -> Vec<String> {
     ticket
         .metadata
@@ -359,12 +378,17 @@ fn evidence(rows: &[&Repair], routes: &BTreeMap<String, FindingRoute>) -> String
     };
     // A result key that names a platform is proven repaired only by a pass on
     // that platform, wherever the worker runs.
-    let proof = match first.failure.key.platform {
+    let mut proof = match first.failure.key.platform {
         Some(os) if required_os(routes, rows).is_none() => {
             format!(" Only a pass on {} proves it repaired.", os.as_str())
         }
         _ => String::new(),
     };
+    proof.push_str(
+        " If a fix has already landed but `master` does not contain it yet, do not close this \
+         ticket: run `ignite release --hold-until sweep:<commit> -m \"<note>\"` with the fix's \
+         commit, and the ticket waits for a sweep of the `master` that contains it.",
+    );
     if let [row] = rows {
         return format!(
             "The native sweep failed `{check}` on {platform} at master `{target}`. {rerun}{proof} Repair or revert the cause and verify {outcome}.\n\n{}",
