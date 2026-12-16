@@ -162,25 +162,50 @@ pub(super) fn report(
 
 pub(super) fn validate(state: &State, os: Os, evidence: &Evidence) -> Result<()> {
     let policy = &state.status.policy;
-    if evidence.platform != os
-        || evidence.policy_hash != policy.train_hash()
-        || evidence
-            .required
-            .iter()
-            .any(|k| k.platform.is_some_and(|p| p != os))
-        || evidence
-            .required
-            .iter()
-            .map(|k| (&k.check, k.platform))
-            .collect::<HashSet<_>>()
-            .len()
-            != evidence.required.len()
-        || evidence.passed.iter().collect::<HashSet<_>>().len() != evidence.passed.len()
-        || evidence.failed.iter().collect::<HashSet<_>>().len() != evidence.failed.len()
-    {
-        return Err(reject(
-            "train evidence does not match the current policy or verifier",
+    let refuse = |why: String| {
+        Err(reject(&format!(
+            "train evidence does not match the current policy or verifier: {why}"
+        )))
+    };
+    if evidence.platform != os {
+        return refuse(format!(
+            "it is for {} but the lease verifies {os}",
+            evidence.platform
         ));
+    }
+    if evidence.policy_hash != policy.train_hash() {
+        return refuse("it was listed under another train policy".into());
+    }
+    if let Some(key) = evidence
+        .required
+        .iter()
+        .find(|k| k.platform.is_some_and(|p| p != os))
+    {
+        return refuse(format!("it requires {} on another platform", key.check));
+    }
+    let mut seen = HashSet::new();
+    if let Some(key) = evidence
+        .required
+        .iter()
+        .find(|k| !seen.insert((&k.check, k.platform)))
+    {
+        return refuse(format!(
+            "it requires {} more than once ({} of {} required checks are distinct)",
+            key.check,
+            evidence
+                .required
+                .iter()
+                .map(|k| (&k.check, k.platform))
+                .collect::<HashSet<_>>()
+                .len(),
+            evidence.required.len()
+        ));
+    }
+    for (list, keys) in [("passed", &evidence.passed), ("failed", &evidence.failed)] {
+        let mut seen = HashSet::new();
+        if let Some(key) = keys.iter().find(|k| !seen.insert(*k)) {
+            return refuse(format!("its {list} list holds {} twice", key.check));
+        }
     }
     Ok(())
 }
