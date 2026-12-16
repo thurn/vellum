@@ -15,10 +15,11 @@ The shipped state is described in `docs/ignite.md`, "The four stages". Where
 this plan differs, the shipped defaults are: the gate and candidate budgets, the
 12-landing or 90-minute cut, the 2% audit reserve and the 60 CPU-hour nightly
 allowance are as written here; the candidate cut does not tune up to 16 landings
-or 120 minutes; `[rules] auto_freeze = true` with `freeze_after_hours = 6` keeps
-the 6-hour automatic landings freeze permanently enabled as a backstop alongside
-candidate incidents and revert-first; and `pool.adaptive_dispatch` is off until
-every reader supports it.
+or 120 minutes; `[rules] auto_freeze = true` keeps the automatic landings freeze
+permanently enabled as a backstop alongside candidate incidents and
+revert-first, and `freeze_after_hours = 12` sets when it fires: 12 hours from
+receipt acceptance in train mode, which is the shipped mode, and 6 hours with
+trains off; and `pool.adaptive_dispatch` is off until every reader supports it.
 
 > Superseded where `[train] enabled = true`: the 12-landing or 90-minute
 > candidate cut, the 6-hour freeze backstop and the forecast below that
@@ -86,16 +87,16 @@ rounds, and automatic 6-hour landing freezes destabilized delivery:
    immediately for a repair, revert, broken `green`, or urgent release; never
    queues obsolete snapshots while busy; enforces **exact per-prefix evidence**
    before moving `master`.
-4. **Revert-first with strict preflights, keeping the 6-hour automatic freeze as
-   a backstop.** A confirmed single-culprit regression in a candidate round
-   either switches off an unproven/change-detector check or **reverts the
-   culprit immediately** (after clean revert, compile, and corpus preflights),
-   falling back to fix-forward only on conflict or ambiguity. Once candidate
-   rounds and revert-first are live, remove timer-driven "master has not moved"
-   babysitting tickets; keep the 6-hour automatic landings freeze
-   (`[rules] auto_freeze = true`, `freeze_after_hours = 6`) permanently enabled
-   as a backstop alongside the manual operator stop and narrow broken-`green` /
-   conflicting-input guards.
+4. **Revert-first with strict preflights, keeping the automatic freeze as a
+   backstop.** A confirmed single-culprit regression in a candidate round either
+   switches off an unproven/change-detector check or **reverts the culprit
+   immediately** (after clean revert, compile, and corpus preflights), falling
+   back to fix-forward only on conflict or ambiguity. Once candidate rounds and
+   revert-first are live, remove timer-driven "master has not moved" babysitting
+   tickets; keep the automatic landings freeze (`[rules] auto_freeze = true`,
+   `freeze_after_hours = 12`: 12 hours from receipt acceptance in train mode, 6
+   hours with trains off) permanently enabled as a backstop alongside the manual
+   operator stop and narrow broken-`green` / conflicting-input guards.
 5. **Split native coverage cleanly.** Fast macOS/Linux build and smoke contracts
    (`client-clippy`, `native-app` build/smoke) stay candidate-blocking on one
    canonical host per required OS; heavy mobile, Windows, and exhaustive matrix
@@ -427,6 +428,7 @@ of handing a change-detector ticket to a stranger.
 
 ### 4.5 Cause-Driven Recovery with the Automatic Freeze Backstop
 
+<<<<<<< HEAD
 With release trains enabled, two independent safeguards apply. Upkeep allows 30
 minutes for a cut to start after its scheduled Pacific boundary or the previous
 train’s reconciliation, whichever comes later. A missed cut and a train still
@@ -446,6 +448,22 @@ below applies with trains off.
    manual operator emergency stop (`ignite emergency`). Replace timer-driven
    `master-lag` and `regression-stall` babysitting tickets once candidate rounds
    and revert-first are active.
+||||||| parent of 745cbb5438 (docs: the train-mode landings freeze is 12 hours)
+1. **Keep the automatic 6-hour landing freeze permanently enabled as a
+   backstop** (`[rules] auto_freeze = true`, `freeze_after_hours = 6`, and its
+   `master-freeze` ticket) alongside candidate incidents, revert-first, and the
+   manual operator emergency stop (`ignite emergency`). Replace timer-driven
+   `master-lag` and `regression-stall` babysitting tickets once candidate rounds
+   and revert-first are active.
+=======
+1. **Keep the automatic landing freeze permanently enabled as a backstop**
+   (`[rules] auto_freeze = true`, `freeze_after_hours = 12` in train mode and 6
+   with trains off, and its `master-freeze` ticket) alongside candidate
+   incidents, revert-first, and the manual operator emergency stop
+   (`ignite emergency`). Replace timer-driven `master-lag` and
+   `regression-stall` babysitting tickets once candidate rounds and revert-first
+   are active.
+>>>>>>> 745cbb5438 (docs: the train-mode landings freeze is 12 hours)
 2. **Scoped safety guards instead of global stops:**
    - **Broken-`green` circuit breaker:** If `refs/ignite/green` itself fails to
      compile for >45 minutes and auto-revert cannot clear it, pause landings
@@ -795,9 +813,9 @@ verified by explicit metrics before advancing:
      canonical build per OS, batched culprit search, exact prefix soundness)
      beside tip verification for 48 hours; then switch over.
    - Turn on revert-first with strict preflights + unproven check switch-off,
-     while **keeping the automatic 6-hour landing freeze permanently enabled as
-     a backstop** (alongside manual operator stop + broken-`green` / 4h scoped
-     input guards).
+     while **keeping the automatic landing freeze (12 hours in train mode, 6
+     with trains off) permanently enabled as a backstop** (alongside manual
+     operator stop + broken-`green` / 4h scoped input guards).
    - Advance `refs/ignite/green` directly on push via `recheck_builds = true`.
    - *Gate:* Tip build CPU `< 150 core-h/wk`, mean `master` lag `< 2.5h`,
      `p90 < 4h`, `< 5` regression tickets/day, `0` claims released by freezes.
