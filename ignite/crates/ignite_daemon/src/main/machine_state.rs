@@ -212,18 +212,7 @@ impl Parts {
                             || Ok(headless_dispatch.pressure(ctx.clock.now())),
                         );
                     });
-                    if let Err(error) =
-                        crate::loop_health::phase("release polling", || update.poll_release())
-                    {
-                        eprintln!("ignite: the release branch was not checked: {error}");
-                    }
-                    restart_if_ready(
-                        &update,
-                        hub_version.borrow().as_deref(),
-                        &server,
-                        &db,
-                        &emergencies,
-                    );
+                    poll_and_restart(&update, &hub_version, &server, &db, &emergencies);
                     sent
                 });
                 // Between rounds, transcript lines go out as soon as they are queued, so someone
@@ -322,6 +311,26 @@ fn flush_transcripts(
             crate::hubclient::HUB_WRITES.failed("outbox not sent", &error);
             format!("outbox not sent: {error}")
         })
+}
+
+/// Checks the release branch for a new release, then for an automatic restart.
+fn poll_and_restart(
+    update: &SelfUpdate,
+    hub_version: &RefCell<Option<String>>,
+    server: &Server,
+    db: &Connection,
+    emergencies: &crate::emergency::Emergencies,
+) {
+    if let Err(error) = crate::loop_health::phase("release polling", || update.poll_release()) {
+        eprintln!("ignite: the release branch was not checked: {error}");
+    }
+    restart_if_ready(
+        update,
+        hub_version.borrow().as_deref(),
+        server,
+        db,
+        emergencies,
+    );
 }
 
 /// Checks for an automatic restart, with the work running on this daemon.
