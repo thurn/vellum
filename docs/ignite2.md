@@ -264,7 +264,7 @@ ______________________________________________________________________
 ```mermaid
 flowchart LR
     A["Author Warm Tree\n(2-4 Coherent Tasks or Single Ticket)\nignite test <family>:"] --> B["Stage 2: Gate (<=12 CPU-min)\nTouched Workspace Type-Check + Edited Package Tests\nZero Extra Builds for Optional Checks\nStream 1st Fault -> Cancel Heavy Builds -> Drain Family"]
-    B -->|"Pass + recheck_builds (~3%)"| C["staging & refs/ignite/green\n(6h Freeze Backstop)"]
+    B -->|"Pass + recheck_builds (~3%)"| C["staging & refs/ignite/green\n(12h Train Freeze Backstop)"]
     B -->|"Fail (streamed immediately)"| A
     C -->|"Coalescing Cut:\n12-16 Landings OR 90-120 min\n(Immediate on Repair/Revert)"| D["Stage 3: Candidate Round (<=180 CPU-min)\n1 Canonical Build per Required OS\nExact Prefix Evidence + Batched Bisect"]
     D -->|"Clean"| E["Promote to master"]

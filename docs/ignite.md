@@ -7263,10 +7263,12 @@ overnight. While landings continue, every landing moves the tip, so tip rounds
 are overtaken before they reach a verdict, culprit searches do not finish,
 reverts have to be rebuilt on newer tips, and new breakages pile onto the ones
 already failing. So upkeep stops landings by itself once `master` is six hours
-behind:
+behind, or 12 hours behind in the live configuration, where release trains are
+on (the delay is `[rules] freeze_after_hours`, described below):
 
 - When the oldest landing on `staging` that `master` lacks has waited six hours
-  (`FREEZE_SECONDS` in the hub's `upkeep::freeze`), upkeep files a P0 justiciar
+  (`FREEZE_SECONDS` in the hub's `upkeep::freeze`; in train mode, the oldest
+  accepted receipt that has not shipped, for `freeze_after_hours`), upkeep files a P0 justiciar
   ticket, the freeze's recovery ticket, and declares a landings-only emergency
   on it, as the session `ignite-upkeep`. Each declaration files a new recovery
   ticket under a `master-freeze` signature that includes the time it froze. On
@@ -7338,7 +7340,8 @@ behind:
 
 `[rules] freeze_after_hours` in `ignite.toml` tunes how long `master` may lag
 behind `staging` before upkeep freezes landings, from above zero up to a hard
-ceiling of 24 hours (default 6). Config parsing rejects zero, negative values,
+ceiling of 24 hours (default 6; the live `ignite.toml` sets 12, which is two
+missed six-hour trains). Config parsing rejects zero, negative values,
 and values above 24. Switching the freeze off altogether is an operator-only
 fleet setting (`ignite fleet freeze --off`, on by default) that refuses `cli-*`
 worker sessions and records who changed it in the fleet change log. With it off,
