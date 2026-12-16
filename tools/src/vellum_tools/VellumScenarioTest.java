@@ -856,6 +856,34 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         }
 
         /**
+         * Before it asks for blockers, XMage declares each block that a requirement such as Lure
+         * forces, and with two forcing attackers it picks either one in no fixed order. A scripted
+         * block then failed TestPlayer's check that the blocker is already blocking its maximum.
+         * A creature the script names as a blocker first gives up its automatic block, as a player
+         * can in XMage's client, and XMage still checks the declared blocks against the
+         * requirements.
+         */
+        @Override
+        public void selectBlockers(Ability source, Game game, UUID defendingPlayerId) {
+            for (PlayerAction action : getActions()) {
+                String command = action.getAction();
+                if (action.getTurnNum() != game.getTurnNum() || !command.startsWith("block:")
+                        || command.startsWith("block:" + BLOCK_SKIP)) {
+                    continue;
+                }
+                String name = command.substring("block:".length()).split("\\$", 2)[0];
+                for (UUID id : new ArrayList<>(game.getCombat().getBlockers())) {
+                    Permanent blocker = game.getPermanent(id);
+                    if (blocker != null && getId().equals(blocker.getControllerId())
+                            && hasObjectTargetNameOrAlias(blocker, name)) {
+                        game.getCombat().removeBlocker(id, game);
+                    }
+                }
+            }
+            super.selectBlockers(source, game, defendingPlayerId);
+        }
+
+        /**
          * XMage declares required attackers before asking the test player for optional
          * attacks. If there are none to choose, priority is the first callback. Consume a
          * command once its creature and defender match a declaration already made.
