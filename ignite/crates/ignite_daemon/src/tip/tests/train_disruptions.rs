@@ -118,8 +118,9 @@ fn a_failed_check_that_leaves_the_listing_still_holds_the_train() {
     assert!(matches!(first, TipOutcome::Waiting { .. }), "{first:?}");
     fleet.world.work.set_checks(tip, vec![b.clone()]);
     fleet.world.work.set_outcome(tip, &b.check, Outcome::Pass);
-    // The failure is not erased: the host reports a conflict and the train does not promote.
-    assert!(fleet.local().verify(&fleet.linux, tip).is_err());
+    // The failure is not erased: the relisting keeps it as an obligation and the train holds.
+    let held = fleet.local().verify(&fleet.linux, tip);
+    assert!(!matches!(held, Ok(TipOutcome::TrainChecked)), "{held:?}");
     assert_eq!(phase(&fleet), Phase::Verifying);
     let saved = journal::evidence(&fleet.db.lock().unwrap(), &pin).unwrap();
     assert_eq!(saved[0].failed, [a.key]);
