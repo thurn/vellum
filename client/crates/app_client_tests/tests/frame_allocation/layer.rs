@@ -85,7 +85,7 @@ pub(super) fn menu_frames_allocate_nothing() {
         page.still();
         page.nav(Nav::Confirm);
         page.still();
-        page.find("menuitem \"85%\"");
+        page.find("menuitem \"1360 x 765\"");
         measure(&mut page, "Resolution");
         for _ in 0..3 {
             page.nav(Nav::Down);

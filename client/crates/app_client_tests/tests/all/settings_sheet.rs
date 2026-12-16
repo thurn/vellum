@@ -97,7 +97,7 @@ const WIDE_TABS: [(&str, &[&str]); 3] = [
             "Quality Level: Enhanced",
             "FPS Limit: Display",
             "Full Screen: Windowed",
-            "Resolution: 100%",
+            "Resolution: 2880 x 1800",
             "Font Scale: 150%",
             "Reduce Motion: System",
             "Colorblind indicators",
@@ -173,7 +173,7 @@ fn a_compact_window_omits_the_settings_its_system_decides() {
     for absent in [
         "FPS Limit: Display",
         "Full Screen: Windowed",
-        "Resolution: 100%",
+        "Resolution: 2880 x 1800",
     ] {
         assert!(!names.contains(&absent.to_owned()), "{absent}: {names:?}");
     }

@@ -166,7 +166,7 @@ screen-font-scale = Font Scale
 # Composed: a share of the display, or a text size, in percent.
 screen-percent = { $percent }%
 
-# Composed: a window's size in points.
+# Composed: a window's size in points, or the pixels drawn in full screen.
 screen-window-size = { $width } x { $height }
 
 # Composed.

@@ -231,7 +231,7 @@ fn the_settings_viewport_limits_paint_and_preserves_targets_across_tiers() {
     assert_eq!(page.client_mut().handoff()["focus"], "Resolution");
     page.nav(Nav::Confirm);
     page.still();
-    page.find("menuitem \"85%\"");
+    page.find("menuitem \"1360 x 765\"");
     let mut previous = None;
     for tier in [Tier::Baseline, Tier::Enhanced] {
         page.give_input(Input::Device(DeviceInput::Tier(tier)));

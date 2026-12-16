@@ -132,8 +132,8 @@ fn quality(words: &Words, state: &State, chosen: Graphics) -> Vec<Element> {
     rows
 }
 
-/// The resolution's values, which depend on the window mode: in full screen, the share of the
-/// display's pixels drawn; in a window, the listed sizes and the window's size now when it is
+/// The resolution's values, which depend on the window mode: in full screen, the pixel sizes
+/// that the render scale draws from the display; in a window, the listed sizes and the window's size now when it is
 /// none of them. Each is a field of its own, so changing the mode loses neither.
 fn resolution(input: &Inputs) -> Element {
     let words = &input.words;
@@ -143,7 +143,7 @@ fn resolution(input: &Inputs) -> Element {
         return choices(
             label,
             RenderScale::ALL.iter().map(|&scale| {
-                let value = percent(words, scale.percent());
+                let value = words.format(&render_size_label(input, scale));
                 choice(
                     label,
                     &value,
@@ -165,6 +165,23 @@ fn resolution(input: &Inputs) -> Element {
             )
         }),
     )
+}
+
+/// The size in pixels that a render scale draws in full screen, from the display's size (the
+/// window fills the display then) in physical pixels.
+pub(super) fn render_size_label(input: &Inputs, scale: RenderScale) -> Msg {
+    let window = input.window;
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a display's size in pixels is a small positive number"
+    )]
+    let pixels = |points: f32| {
+        let display = (points * window.scale).round() as u32;
+        (display * scale.percent() + 50) / 100
+    };
+    let (width, height) = (pixels(window.size.width), pixels(window.size.height));
+    Msg::screen_window_size(Arg::Text(width.to_string()), Arg::Text(height.to_string()))
 }
 
 /// A share written as `100%`. The number is passed as text so that it is not given a

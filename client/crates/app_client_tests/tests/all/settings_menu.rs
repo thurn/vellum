@@ -131,7 +131,7 @@ fn resolution_switches_between_independent_render_scale_and_window_size_choices(
     page.still();
     let frame = page.frame();
     assert!(
-        frame.resolved[find(frame, Role::MenuItem, "85%")]
+        frame.resolved[find(frame, Role::MenuItem, "1360 x 765")]
             .state
             .has(StateBits::SELECTED)
     );
@@ -206,7 +206,7 @@ fn the_controller_backs_out_of_the_resolution_list_before_leaving_settings() {
     }
     press(&mut page, PadButton::South);
     down(&mut page);
-    focused(&mut page, "85%");
+    focused(&mut page, "1360 x 765");
     press(&mut page, PadButton::East);
     focused(&mut page, "Resolution");
     assert!(saved(&mut page).is_none());

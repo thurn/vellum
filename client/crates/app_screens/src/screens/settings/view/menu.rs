@@ -210,7 +210,7 @@ impl Page<'_> {
                     RenderScale::ALL.iter().map(|&value| {
                         (
                             Setting::RenderScale(value),
-                            graphics::percent(words, value.percent()),
+                            words.format(&graphics::render_size_label(self.input, value)),
                         )
                     }),
                 )

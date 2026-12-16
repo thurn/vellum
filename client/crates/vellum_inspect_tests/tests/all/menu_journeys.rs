@@ -107,7 +107,7 @@ fn keyboard_cancels_the_resolution_list_then_restores_settings_on_home() {
         page.key(KeyCode::Enter);
         check(&mut page);
         down(&mut page);
-        assert_eq!(focus(&mut page), "85%");
+        assert_eq!(focus(&mut page), "1224 x 765");
 
         page.key(KeyCode::Escape);
         check(&mut page);
