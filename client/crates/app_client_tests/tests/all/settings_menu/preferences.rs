@@ -42,6 +42,8 @@ fn five_point_adjustments_survive_mute_reload_and_unmute() {
     );
     let mut reloaded = home();
     reloaded.give_input(Input::Settings(settings));
+    // Single Player, then Multiplayer, then Settings.
+    reloaded.nav(Nav::Down);
     reloaded.nav(Nav::Down);
     reloaded.nav(Nav::Confirm);
     focused(&mut reloaded, "Auto Tap");

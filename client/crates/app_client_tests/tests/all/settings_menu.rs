@@ -16,6 +16,8 @@ use kit_ui::input::{KeyCode, Nav};
 
 fn page() -> Page {
     let mut page = home();
+    // Single Player, then Multiplayer, then Settings.
+    page.nav(Nav::Down);
     page.nav(Nav::Down);
     page.nav(Nav::Confirm);
     focused(&mut page, "Auto Tap");
@@ -203,6 +205,8 @@ fn the_controller_backs_out_of_the_resolution_list_before_leaving_settings() {
             }));
         }
     };
+    // Single Player, then Multiplayer, then Settings.
+    down(&mut page);
     down(&mut page);
     press(&mut page, PadButton::South);
     focused(&mut page, "Auto Tap");

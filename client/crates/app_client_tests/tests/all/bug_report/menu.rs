@@ -15,6 +15,8 @@ const HINT: &str = "text \"Drag to select\"";
 /// The menu's Settings page, opened from Home.
 fn menu_settings() -> Page {
     let mut page = home();
+    // Single Player, then Multiplayer, then Settings.
+    page.nav(Nav::Down);
     page.nav(Nav::Down);
     page.nav(Nav::Confirm);
     page.still();
