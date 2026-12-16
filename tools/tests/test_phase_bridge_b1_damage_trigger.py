@@ -135,8 +135,12 @@ def test_a_parent_target_of_an_object_that_moved_is_a_gap_of_its_own() -> None:
     assert parent_kind("blur") == "target:ParentTarget@Moved"
 
 
+def test_a_parent_target_of_a_destroyed_object_is_moved() -> None:
+    assert parent_kind("consign to the pit") == "target:ParentTarget@Moved"
+
+
 def test_a_parent_target_of_a_controller_is_a_gap_of_its_own() -> None:
-    assert parent_kind("consign to the pit") == "target:ParentTarget@Controller"
+    assert parent_kind("blur of blades") == "target:ParentTarget@Controller"
 
 
 def test_a_parent_target_under_a_replacement_is_a_gap_of_its_own() -> None:

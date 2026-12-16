@@ -1127,5 +1127,61 @@
     "forward_result": false
    }
   ]
+ },
+ "blur of blades": {
+  "oracle_text": "Put a -1/-1 counter on target creature. Blur of Blades deals 2 damage to that creature's controller.",
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "PutCounter",
+     "counter_type": "M1M1",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "ParentTarget"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "Put a -1/-1 counter on target creature. Blur of Blades deals 2 damage to that creature's controller.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
  }
 }
