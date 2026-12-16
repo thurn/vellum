@@ -51,7 +51,7 @@ pub(crate) use add::{
     add_of_one_color_instruction, add_product_instruction, add_until_end_of_combat_instruction,
 };
 pub(crate) use changes::Product as ManaProduct;
-pub(crate) use hand::activate as activate_in_hand;
+pub(crate) use hand::{activate as activate_in_hand, offered as offered_in_hand};
 pub use manual::manual_options;
 pub use manual::manual_pay;
 pub(crate) use manual::{each_kind, manual_candidates, manual_float};

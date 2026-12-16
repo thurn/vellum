@@ -11,9 +11,8 @@ use crate::fixed::Full;
 use crate::game::start;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::observation::Observation;
 use crate::profile::{self, Stops};
-use crate::replacement::event::{Cause, Sink, StackIx, Tagged};
+use crate::replacement::event::{Cause, Sink, StackIx};
 #[cfg(debug_assertions)]
 use crate::scratch::assert_sound;
 pub use crate::scratch::{Counts, Scratch};
@@ -29,21 +28,16 @@ use crate::{
 
 pub(crate) mod library_top;
 mod mana_action;
+mod paused;
 mod questions;
 
 pub use crate::decision::interchangeable;
 pub(crate) use crate::decision::{collapse, collapse_in_order};
+pub use paused::{observe, paused_events, view};
 pub use questions::decision;
 pub use questions::refusal;
 pub(crate) use questions::{controlled, land_face, playable_lands, priority_decision};
 use questions::{only_idle, perform_machine};
-
-/// The position a player sees the open decision in. That is the state itself, except while
-/// a resolution or a step's turn-based actions are paused (§7.3): the committed state is then
-/// the one before they began, so they are replayed into scratch up to their question.
-pub fn view<'a, L: Layout>(s: &'a State<L>, t: &GameTable, x: &'a mut Scratch<L>) -> &'a State<L> {
-    replay_paused(s, t, x, None).unwrap_or(s)
-}
 
 /// `player` concedes, ending the game, unless it is over already
 /// (see [CR 104.3a](https://yawgatog.com/resources/magic-rules/#R1043a)): "A player can concede the
@@ -66,70 +60,6 @@ pub fn concede<L: Layout>(s: &mut State<L>, t: &GameTable, x: &mut Scratch<L>, p
         );
         x.events.leave();
     }
-}
-
-/// The events a paused resolution's body executes on its way to its question (§7.3), which
-/// [`view`]'s position shows done: the card a loot draws before it asks for the discard, the
-/// card an explore reveals before it asks where it goes. None while no resolution is paused.
-/// They are executed again, and emitted with their tags, once the answers let the body finish.
-pub fn paused_events<L: Layout>(s: &State<L>, t: &GameTable, x: &mut Scratch<L>) -> Vec<Tagged<L>> {
-    let mut seen = Vec::new();
-    let _ = replay_paused(s, t, x, Some(&mut seen));
-    seen
-}
-
-/// The replayed state at the open question, with the replay's events when requested.
-fn replay_paused<'a, L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    x: &'a mut Scratch<L>,
-    seen: Option<&mut Vec<Tagged<L>>>,
-) -> Option<&'a State<L>> {
-    match s.pending() {
-        Pending::Resolving(_) => resolve::replay_to_question(s, t, x, seen).ok(),
-        Pending::ManaAction(action) => mana_action::replay(s, t, x, action, seen).ok(),
-        Pending::StepActions(_) | Pending::TurnStart(_) => {
-            paused_step::replay_to_question(s, t, x, seen).ok()
-        }
-        Pending::None
-        | Pending::PlayOrDraw { .. }
-        | Pending::Mulligans
-        | Pending::Discard(_)
-        | Pending::LegendRule { .. }
-        | Pending::EnterPayingLife { .. }
-        | Pending::DeclareAttackers { .. }
-        | Pending::DeclareBlockers { .. }
-        | Pending::CombatDamage { .. }
-        | Pending::ExactCombatDamage(_)
-        | Pending::Casting(_)
-        | Pending::TurningFaceUp { .. }
-        | Pending::OrderEntered { .. }
-        | Pending::EnterChoosing { .. }
-        | Pending::EnterPaying { .. }
-        | Pending::ManaColor { .. }
-        | Pending::Outlet { .. }
-        | Pending::ManaType(_)
-        | Pending::ManaPrice { .. }
-        | Pending::Companion { .. }
-        | Pending::CompanionPayment { .. }
-        | Pending::PayingToAttack { .. }
-        | Pending::ArrangePiles { .. }
-        | Pending::CommandZone { .. }
-        | Pending::Exert { .. }
-        | Pending::Enlist { .. }
-        | Pending::KeepTapped { .. } => None,
-    }
-}
-
-/// What `viewer` sees of the open decision: [`view`]'s position, rooted at the committed
-/// state `s` so a search can play on from it.
-pub fn observe<'a, L: Layout>(
-    s: &'a State<L>,
-    t: &GameTable,
-    x: &'a mut Scratch<L>,
-    viewer: Seat,
-) -> Observation<'a, L> {
-    Observation::paused(view(s, t, x), s, viewer)
 }
 
 /// Advances the game until a player must decide or the game is over.
@@ -424,6 +354,7 @@ pub fn apply<L: Layout>(
         }
         Err(full) => stall_full(s, x, full),
     }
+    refresh_after_answer(s, t, x);
     x.settle_counts();
 }
 
@@ -452,7 +383,25 @@ pub fn apply_decided<L: Layout>(
     }
     debug_assert!(d.accepts(c), "choice out of range");
     stall_if_full(perform(s, t, x, a, d, c), s, x);
+    refresh_after_answer(s, t, x);
     x.settle_counts();
+}
+
+/// Stores the layer results again if the answer just applied changed a layer input, so that
+/// a caller that reads the position before the next [`next`] reads current values: a
+/// session draws its view of a game it stops right after an answer, and the view reads each
+/// player's rule changes ([`State::rules_for`]), which panics on stale results in debug
+/// builds. The engine's loop would refresh first thing anyway, so this moves that work
+/// rather than adding to it. A game the answer ended is refreshed too, for its final view;
+/// one with no room for an effect then stays over as it ended.
+#[inline]
+fn refresh_after_answer<L: Layout>(s: &mut State<L>, t: &GameTable, x: &mut Scratch<L>) {
+    if s.is_derived_stale()
+        && let Err(full) = layers::refresh(s, t, &mut x.events)
+        && s.outcome().is_none()
+    {
+        stall_full(s, x, full);
+    }
 }
 
 #[cold]
