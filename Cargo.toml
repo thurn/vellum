@@ -115,7 +115,6 @@ game_table = { path = "client/crates/game_table" }
 game_play = { path = "client/crates/game_play" }
 # The game screen's features: prompts, life totals, the log, the inspector, the pile viewer, the opening hand, the result.
 game_hud = { path = "client/crates/game_hud" }
-# The manual table and its lobby.
 # Replaying recordings, table and feature stories, the checks that read scripts.
 game_probe = { path = "client/crates/game_probe" }
 # The screens with no game: start, settings, bug report, the story browser, testing.
