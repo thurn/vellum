@@ -76,7 +76,7 @@ def test_discarded_all_referring_to_those_cards_is_rejected() -> None:
     node, build = trigger("toluz, clever conductor", 1)
     with pytest.raises(Unsupported) as raised:
         triggers.abilities(node, build)
-    assert raised.value.node_kind == "target:ParentTarget"
+    assert raised.value.node_kind == "target:ParentTarget@NoTarget"
 
     # TriggeredCards is likewise rejected.
     node2, build2 = trigger("toluz, clever conductor", 1)
