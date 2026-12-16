@@ -113,6 +113,11 @@ impl Split {
             .d
             .is_some_and(|d| d.prompt.purpose == Purpose::Arrange);
         let skipping = !at_bottom && in_library && arranging && count > 0;
+        // Cards put back from the hand are asked one at a time too, and a card already picked
+        // still lies in the hand (it moves to the library when the last pick is made), so it
+        // is not offered again but must not end the list: those the engine offers are listed
+        // wherever they lie in the hand.
+        let in_hand = lies.zone == ZoneName::Hand;
         let laid = if at_bottom {
             table.laid_at_bottom(lies, count)
         } else if skipping {
@@ -125,6 +130,8 @@ impl Split {
             (laid.into_iter().filter(offered_here))
                 .take(usize::from(count))
                 .collect()
+        } else if in_hand {
+            laid.into_iter().filter(offered_here).collect()
         } else {
             laid.into_iter().take_while(offered_here).collect()
         };
