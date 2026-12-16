@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use app_client::Input;
-use app_client::command::SessionCommand;
+use app_client::command::{Reply, SessionCommand};
 use app_client::settings::Settings;
 use kit_frame::frame::{ElementId, Frame, NameRef, Place, Resolved, Role, StateBits};
 use kit_ui::input::{
@@ -15,7 +15,7 @@ use vellum_client::app::telemetry::{Hooks, overlay_shown};
 use vellum_host::Ticked;
 use vellum_protocol::GameUpdate;
 use vellum_protocol::ipc::ChooseRequest;
-use vellum_protocol::prompt::{ButtonId, Click, ClickRequest, Purpose, ShapeBody};
+use vellum_protocol::prompt::{ButtonId, Click, ClickReply, ClickRequest, Purpose, ShapeBody};
 use vellum_session::SessionId;
 use vellum_session::protocol::{
     CandidateIndex, DecisionId, DecisionView, Kind as DecisionKind, OutcomeView, Status,
@@ -427,14 +427,28 @@ fn sentry_warnings(hooks: &Hooks) -> Vec<(serde_json::Value, bool)> {
         .collect()
 }
 
-fn press(decision: DecisionId) -> SessionCommand {
-    SessionCommand::Click(ClickRequest {
+/// A click on the confirm button of decision `decision`, made on its prompt's `revision`, and
+/// the session's reply: the prompt of `purpose` at revision `reply`.
+fn click(hooks: &mut Hooks, decision: DecisionId, purpose: Purpose, revision: u32, reply: u32) {
+    hooks.command(&SessionCommand::Click(ClickRequest {
         decision,
-        revision: 0,
+        revision,
         click: Click::Button {
             button: ButtonId::Confirm,
         },
-    })
+    }));
+    let mut prompt =
+        vellum_protocol::testing::prompt(purpose, "", Vec::new(), ShapeBody::Candidates);
+    prompt.revision = reply;
+    hooks.input(&Input::Reply(Reply::Click(Ok(ClickReply::Open {
+        prompt: Box::new(prompt),
+    }))));
+}
+
+/// A click on a target prompt that did nothing: the session's reply is the state it was made
+/// on.
+fn press(hooks: &mut Hooks, decision: DecisionId) {
+    click(hooks, decision, Purpose::Target, 0, 0);
 }
 
 #[test]
@@ -470,7 +484,7 @@ fn a_decision_open_two_minutes_with_eight_presses_writes_one_stuck_warning() {
     // Seven presses, however long, and eight presses in a short time, are not stuck.
     for _ in 0..7 {
         clock.advance(Duration::from_secs(10));
-        hooks.command(&press(id));
+        press(&mut hooks, id);
     }
     clock.advance(Duration::from_secs(10));
     hooks.frame(Tier::Baseline, &dummy_tick());
@@ -479,12 +493,12 @@ fn a_decision_open_two_minutes_with_eight_presses_writes_one_stuck_warning() {
     hooks.set_overlay(true);
     clock.advance(Duration::from_secs(600));
     hooks.set_overlay(false);
-    hooks.command(&press(id));
+    press(&mut hooks, id);
     assert!(sentry_warnings(&hooks).is_empty(), "80 seconds shown");
     clock.advance(Duration::from_secs(45));
     hooks.frame(Tier::Baseline, &dummy_tick());
     // Further presses and time on the same decision do not write another.
-    hooks.command(&press(id));
+    press(&mut hooks, id);
     clock.advance(Duration::from_secs(300));
     hooks.frame(Tier::Baseline, &dummy_tick());
     let events = sentry_warnings(&hooks);
@@ -507,7 +521,7 @@ fn eight_quick_presses_or_a_long_wait_alone_are_not_stuck() {
     };
     hooks.input(&deciding_view(SessionId(1), 1, Purpose::Target));
     for _ in 0..9 {
-        hooks.command(&press(id));
+        press(&mut hooks, id);
     }
     let id2 = DecisionId {
         session: SessionId(1),
@@ -515,9 +529,51 @@ fn eight_quick_presses_or_a_long_wait_alone_are_not_stuck() {
     };
     hooks.input(&deciding_view(SessionId(1), 2, Purpose::Target));
     clock.advance(Duration::from_secs(500));
-    hooks.command(&press(id2));
+    press(&mut hooks, id2);
     hooks.frame(Tier::Baseline, &dummy_tick());
     assert!(sentry_warnings(&hooks).is_empty());
+}
+
+/// A library search pick held open for minutes while the player picks and unpicks cards is not
+/// stuck: each click the session answers with a new state of the prompt is progress. Clicks that
+/// leave the prompt as it was, or that the session refuses, are presses.
+#[test]
+fn clicks_that_change_a_search_pick_are_not_presses() {
+    let _guard = super::write_failures::hook_lock();
+    let (mut hooks, clock, _data) = warning_hooks("stuck-search", true, false);
+    let id = DecisionId {
+        session: SessionId(1),
+        seq: 1,
+    };
+    hooks.input(&deciding_view(SessionId(1), 1, Purpose::Search));
+    for revision in 0..12 {
+        clock.advance(Duration::from_secs(15));
+        click(&mut hooks, id, Purpose::Search, revision, revision + 1);
+    }
+    hooks.frame(Tier::Baseline, &dummy_tick());
+    assert!(sentry_warnings(&hooks).is_empty(), "twelve picks");
+    for _ in 0..4 {
+        click(&mut hooks, id, Purpose::Search, 12, 12);
+    }
+    for _ in 0..4 {
+        hooks.command(&SessionCommand::Click(ClickRequest {
+            decision: id,
+            revision: 3,
+            click: Click::Button {
+                button: ButtonId::Confirm,
+            },
+        }));
+        hooks.input(&Input::Reply(Reply::Click(Err(
+            vellum_protocol::SessionError::StalePrompt {
+                revision: 3,
+                open: 12,
+            },
+        ))));
+    }
+    hooks.frame(Tier::Baseline, &dummy_tick());
+    let events = sentry_warnings(&hooks);
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].0["tags"]["purpose"], "search");
 }
 
 #[test]
@@ -536,7 +592,7 @@ fn the_decision_warnings_obey_crash_report_consent() {
         hooks.input(&deciding_view(SessionId(1), 1, Purpose::Target));
         hooks.command(&SessionCommand::Delegate(id));
         for _ in 0..8 {
-            hooks.command(&press(id));
+            press(&mut hooks, id);
         }
         clock.advance(Duration::from_secs(121));
         hooks.frame(Tier::Baseline, &dummy_tick());

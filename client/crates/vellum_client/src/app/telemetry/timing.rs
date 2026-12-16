@@ -3,14 +3,20 @@
 //! decision" when the player sends `Delegate`, and "Vellum decision looks stuck" for a viewer
 //! decision that stayed open for [`STUCK_AFTER`] of foreground time through [`STUCK_PRESSES`] or
 //! more presses that did not close it.
+//!
+//! A press is an answer sent for the decision (`Choose` or `PassOn`), or a click that did not move
+//! the prompt on: one the session refused, one whose reply is the state it was made on, or one
+//! that answered the prompt. A click that changed the prompt's state, such as picking or unpicking
+//! a card while searching a library, is progress and not a press: counting those made a player who
+//! read a library for two minutes and picked eight cards look stuck.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use app_client::command::SessionCommand;
+use app_client::command::{Reply, SessionCommand};
 use kit_frame::frame::Frame;
-use vellum_protocol::prompt::shape_name;
+use vellum_protocol::prompt::{ClickReply, shape_name};
 use vellum_session::protocol::{DecisionId, Status};
 use vellum_telemetry::{Clock, Event, Telemetry};
 
@@ -68,9 +74,14 @@ struct OpenPrompt {
     /// When the decision last became visible and unpaused, or `None` while an overlay or a
     /// suspension hides it. Unlike `shown_at`, a press does not stop this.
     foreground_since: Option<Duration>,
-    /// Answers sent for this decision. The decision closing replaces the prompt, so each is one
-    /// that did not close it.
+    /// Presses on this decision (see the module comment). The decision closing replaces the
+    /// prompt, so each is one that did not close it.
     presses: u32,
+    /// The prompt state the player sees: its revision and purpose name. A click opening another
+    /// prompt over this one changes it to that prompt's.
+    state: (u32, &'static str),
+    /// The state the click awaiting its reply was made on, or `None` when no click awaits one.
+    clicked: Option<(u32, &'static str)>,
     /// Whether the stuck warning has been written for this decision.
     stuck_sent: bool,
     /// When timing began (or restarted after an overlay or suspend closed), or `None` while
@@ -163,9 +174,10 @@ impl Timing {
                 self.ensure_match_running(now, telemetry, may_save);
                 if self.prompt.as_ref().map(|open| open.id) != Some(decision.id) {
                     let shown_at = (!self.overlay_open && !self.suspended).then_some(now);
+                    let purpose = decision.prompt.purpose.name();
                     self.prompt = Some(OpenPrompt {
                         id: decision.id,
-                        purpose: decision.prompt.purpose.name(),
+                        purpose,
                         shape: decision
                             .prompt
                             .body
@@ -174,6 +186,8 @@ impl Timing {
                         foreground: Duration::ZERO,
                         foreground_since: shown_at,
                         presses: 0,
+                        state: (decision.prompt.revision, purpose),
+                        clicked: None,
                         stuck_sent: false,
                         shown_at,
                         answered: false,
@@ -281,8 +295,32 @@ impl Timing {
         }
     }
 
+    /// Notes the session's reply to a click on the open decision, and counts the click as a press
+    /// unless the reply is a new state of the prompt.
+    pub(super) fn reply(&mut self, reply: &Reply, telemetry: Option<&Telemetry>) {
+        let Reply::Click(result) = reply else {
+            return;
+        };
+        let Some(prompt) = &mut self.prompt else {
+            return;
+        };
+        let Some(clicked) = prompt.clicked.take() else {
+            return;
+        };
+        if let Ok(ClickReply::Open { prompt: next }) = result {
+            let state = (next.revision, next.purpose.name());
+            prompt.state = state;
+            if state != clicked {
+                return;
+            }
+        }
+        prompt.presses = prompt.presses.saturating_add(1);
+        self.check_stuck(self.clock.now(), telemetry);
+    }
+
     /// Notes a command sent to the live session: when `Choose`, `Click` or `PassOn` answers the
-    /// open decision, sends `prompt_answered` with the elapsed time and input kind.
+    /// open decision, sends `prompt_answered` with the elapsed time and input kind. `Choose` and
+    /// `PassOn` count as presses here; a `Click` counts when its reply comes ([`Self::reply`]).
     pub(super) fn command(
         &mut self,
         command: &SessionCommand,
@@ -307,6 +345,8 @@ impl Timing {
                 if let Some(telemetry) = telemetry {
                     telemetry.report_warning(DELEGATED, prompt.tags());
                 }
+            } else if let SessionCommand::Click(request) = command {
+                prompt.clicked = Some((request.revision, prompt.state.1));
             } else {
                 prompt.presses = prompt.presses.saturating_add(1);
             }
