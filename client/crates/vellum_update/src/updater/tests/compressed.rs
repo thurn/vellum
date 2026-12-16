@@ -201,7 +201,7 @@ fn asked_with_mark(zst: Option<bool>) -> Vec<String> {
 #[test]
 fn a_file_marked_without_a_copy_is_fetched_without_asking_for_one() {
     let asked = asked_with_mark(Some(false));
-    assert!(!asked.iter().any(|url| url.ends_with(".zst")), "{asked:?}");
+    assert_eq!(asked[2..], [file_url(&library())]);
 }
 
 #[test]

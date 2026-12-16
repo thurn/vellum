@@ -459,12 +459,12 @@ fn a_revoked_running_version_waits_for_the_latest_accepted_replacement() {
     let signals = Signals(Arc::clone(&poller.shared));
     assert_eq!(poller.poll(), Outcome::Built(SHA.to_owned()));
 
-    poller.shared.flags().stop = true;
+    poller.shared.flags().stop = Some(Stop::Updater);
     assert_eq!(poller.poll(), Outcome::Stopped);
     assert!(signals.running_revoked());
     assert_eq!(signals.ready(), None);
 
-    poller.shared.flags().stop = false;
+    poller.shared.flags().stop = None;
     stub.manifest(&next)
         .file(b"replacement", ok(b"replacement"));
     assert_eq!(poller.poll(), Outcome::Built(REPLACEMENT.to_owned()));

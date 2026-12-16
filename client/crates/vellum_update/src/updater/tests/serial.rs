@@ -49,7 +49,7 @@ fn an_interrupted_download_of_the_accepted_manifest_resumes_after_a_restart() {
     // The app closes after the manifest is accepted and before the file arrives.
     stub.manifest(&bytes);
     let (mut first, _) = poller(dir.path(), &stub);
-    first.shared.flags().stop = true;
+    first.shared.flags().stop = Some(Stop::Updater);
     assert_eq!(first.poll(), Outcome::Stopped);
     assert_eq!(read(dir.path()).accepted.unwrap().serial, 12);
 

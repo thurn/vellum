@@ -58,11 +58,10 @@ pub(crate) fn store_base(poller: &Poller, sha: &str, base: &[&Listed]) -> Result
     for (index, result) in done {
         match result {
             Ok(true) => stored.push(base[index]),
-            Ok(false) => {}
             // A mismatch requires cleanup even when another worker stopped first.
             Err(error @ Outcome::Mismatch(_)) => failure = Some(error),
             Err(error) if matches!(failure, None | Some(Outcome::Stopped)) => failure = Some(error),
-            Err(_) => {}
+            Ok(false) | Err(_) => {}
         }
     }
     if let Some(outcome) = failure {

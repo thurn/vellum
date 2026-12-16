@@ -15,7 +15,7 @@ struct Gathering {
 
 impl Http for Gathering {
     fn get(&self, request: &Request<'_>) -> io::Result<Response> {
-        if request.url.contains("/files/") && !request.url.ends_with(".zst") {
+        if request.url.rsplit('/').next().is_some_and(is_sha256) {
             let mut asked = self.asked.lock().unwrap();
             *asked += 1;
             self.all_asked.notify_all();

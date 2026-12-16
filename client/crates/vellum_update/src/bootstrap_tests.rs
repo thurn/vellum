@@ -233,11 +233,11 @@ fn respects_cancel_flag() {
     assert_eq!(err, BootstrapError::Cancelled);
 }
 
-/// Answers as `http` does and records every address, but holds each answer to a file until
+/// Answers as `stub` does and records every address, but holds each answer to a file until
 /// `want` file requests are under way at once, so that a download one file at a time never
 /// finishes.
 struct Gathering {
-    http: StubHttp,
+    stub: StubHttp,
     want: usize,
     asked: Mutex<(usize, Vec<String>)>,
     all_asked: std::sync::Condvar,
@@ -259,7 +259,7 @@ impl Http for Gathering {
                 .unwrap();
             assert!(!waited.timed_out(), "only {} files asked for", asked.0);
         }
-        self.http.get(request)
+        self.stub.get(request)
     }
 }
 
@@ -306,7 +306,7 @@ fn a_first_launch_downloads_its_files_at_once_and_skips_absent_copies() {
         (200, sig),
     );
     let http = Gathering {
-        http: StubHttp { routes },
+        stub: StubHttp { routes },
         want: PARALLEL,
         asked: Mutex::new((0, Vec::new())),
         all_asked: std::sync::Condvar::new(),
@@ -333,7 +333,10 @@ fn a_first_launch_downloads_its_files_at_once_and_skips_absent_copies() {
         );
     }
     let asked = &http.asked.lock().unwrap().1;
-    assert!(!asked.iter().any(|url| url.ends_with(".zst")), "{asked:?}");
+    assert_eq!(asked.len(), http.stub.routes.len());
+    for url in http.stub.routes.keys() {
+        assert!(asked.contains(url), "{url} missing from {asked:?}");
+    }
     assert!(stages.contains(&BootstrapStage::Downloading {
         downloaded_bytes: 1200,
         total_bytes: 1200,

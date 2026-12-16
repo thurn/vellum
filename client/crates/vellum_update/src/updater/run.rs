@@ -21,11 +21,7 @@ impl Clock for SystemClock {
     fn wait(&self, shared: &Shared, duration: Duration) {
         let flags = shared.flags();
         let _ = shared.wake.wait_timeout_while(flags, duration, |flags| {
-            !flags.stop
-                && !flags.download_failed
-                && !flags.check
-                && flags.groups.is_none()
-                && !flags.install_host
+            flags.stop.is_none() && !flags.check && flags.groups.is_none() && !flags.install_host
         });
     }
 }

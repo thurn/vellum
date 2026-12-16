@@ -130,13 +130,17 @@ impl Config {
     }
 }
 
+/// A failed file stops the current download. Closing the app stops the updater for good.
+#[derive(PartialEq, Eq)]
+enum Stop {
+    Download,
+    Updater,
+}
+
 /// The flags the thread waits on.
 #[derive(Default)]
 struct Flags {
-    /// The updater is closing: the thread ends at its next look.
-    stop: bool,
-    /// A base file failed, so the other downloads in this poll must stop retrying.
-    download_failed: bool,
+    stop: Option<Stop>,
     /// Something asked for a poll before the next half hour.
     check: bool,
     /// A locale change, which can interrupt a download at its next piece.
@@ -178,19 +182,22 @@ impl Shared {
     }
 
     pub(crate) fn stopped(&self) -> bool {
-        self.flags().stop
+        self.flags().stop == Some(Stop::Updater)
     }
 
     pub(crate) fn interrupted(&self, optional: bool) -> bool {
         let flags = self.flags();
-        flags.stop || flags.download_failed || flags.groups.is_some() || (optional && flags.check)
+        flags.stop.is_some() || flags.groups.is_some() || (optional && flags.check)
     }
 
     /// Wake any workers waiting to retry. The poll clears the flag after they all finish.
     pub(crate) fn set_download_failed(&self, failed: bool) {
-        self.flags().download_failed = failed;
+        let mut flags = self.flags();
         if failed {
+            flags.stop.get_or_insert(Stop::Download);
             self.wake.notify_all();
+        } else if flags.stop == Some(Stop::Download) {
+            flags.stop = None;
         }
     }
 
@@ -400,7 +407,7 @@ impl Updater {
 
 impl Drop for Updater {
     fn drop(&mut self) {
-        self.shared.flags().stop = true;
+        self.shared.flags().stop = Some(Stop::Updater);
         self.shared.wake.notify_all();
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
