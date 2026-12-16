@@ -15,6 +15,11 @@
     "expect": "down"
   },
   {
+    "label": "Phone builds recover free space from disposable cache entries before starting, avoiding retries when the cache volume is just below 20 GB free.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Ignite schedules four daily client explorations on the fleet so agents can see which checks passed without investigating each inventory by hand.",
     "metric": "bead.agent-minutes",
     "expect": "down"
