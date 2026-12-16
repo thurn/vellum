@@ -199,7 +199,7 @@ fn train_policy_uses_full_deterministic_listings_and_keeps_scheduled_families_se
     }
     assert_eq!(
         train.families["replay"].family.required_platforms(),
-        [Os::Macos, Os::Linux]
+        [Os::Macos]
     );
     assert_eq!(
         candidate.families["replay"].family.required_platforms(),

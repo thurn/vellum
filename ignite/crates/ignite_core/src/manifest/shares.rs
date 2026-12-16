@@ -148,7 +148,6 @@ impl Manifest {
         self.apply_gate_policy(config.gate.zero_extra_builds);
         let enabled = config.family_shares();
         let train = config.effective_train().is_some() && stage == RunStage::TipBefore;
-        let hosts = train.then(|| config.candidate_hosts());
         // Scoped adapters expose their complete inventory for author requests.
         // A candidate's sampled listing cannot stand for that inventory.
         let name = if train {
@@ -175,10 +174,11 @@ impl Manifest {
                 && !train
                 && scoped
                 && matches!(stage, RunStage::Gate | RunStage::TipBefore);
-            if let Some(hosts) = &hosts {
-                // An explicitly deferred platform with no canonical host remains
-                // outside the train. A configured host being offline leaves a gap.
-                f.defer_platforms.retain(|os| !hosts.contains_key(os));
+            if train {
+                // A train keeps `defer_platforms` as declared, as a candidate does: a family
+                // that defers Linux runs on macOS alone, even though Linux has a canonical
+                // host. Dropping the deferral made every train wait for that host's evidence,
+                // and for nothing at all while it was offline.
                 f.harness_advisories = false;
             }
             if enabled || train {
