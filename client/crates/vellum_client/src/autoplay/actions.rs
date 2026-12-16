@@ -11,6 +11,8 @@ use kit_ui::input::{
     PadButton, PadDirection, PadEvent, PadMove, PadStick, Pointer, PointerKind, PointerPhase,
 };
 
+use vellum_protocol::protocol::PlayerView;
+
 use super::Target;
 
 /// An action the autoplayer takes in one tick.
@@ -92,7 +94,25 @@ impl Rng {
 /// hand with a mandatory trigger and recasts it each time it happens to press that card, so a
 /// game of `legacy-omni-aluren` stayed in one turn for the rest of `MOST_TICKS`. The ticks of
 /// a turn that ends are far fewer.
-pub(super) const TURN_PATIENCE: u32 = 1500;
+const TURN_PATIENCE: u32 = 1500;
+
+/// The turn the game is in and the tick it began at, for `TURN_PATIENCE`.
+#[derive(Default)]
+pub(super) struct Patience {
+    turn: Option<u16>,
+    began: u32,
+}
+
+impl Patience {
+    /// Whether the turn `view` shows has lasted `TURN_PATIENCE` ticks at `tick`.
+    pub(super) fn ran_out(&mut self, view: Option<&PlayerView>, tick: u32) -> bool {
+        let turn = view.map(|view| view.turn.number);
+        if self.turn != turn {
+            (self.turn, self.began) = (turn, tick);
+        }
+        tick - self.began >= TURN_PATIENCE
+    }
+}
 
 /// One action from the seed. The orange button, when there is one, is pressed often enough
 /// that games end; the rest share what is left. When `hurry` is set, because the turn has gone
