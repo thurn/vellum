@@ -119,6 +119,20 @@ pub(super) fn summarize(tx: &Connection, report: &Evidence) -> Result<()> {
             json(&report.failed)?
         ],
     )?;
+    // The deferred counts are written apart, only when there are some, because the migration
+    // that summarized older evidence ran before their columns existed.
+    if !report.deferred.is_empty() {
+        tx.execute(
+            "UPDATE train_evidence_counts SET deferred=?4
+             WHERE train=?1 AND generation=?2 AND platform=?3",
+            params![
+                sql_id(pin.train.0)?,
+                sql_id(pin.generation)?,
+                report.platform.as_str(),
+                report.deferred.len() as i64
+            ],
+        )?;
+    }
     tx.execute(
         "DELETE FROM train_family_verdicts WHERE train=?1 AND generation=?2 AND platform=?3",
         key,
@@ -137,6 +151,9 @@ pub(super) fn summarize(tx: &Connection, report: &Evidence) -> Result<()> {
             family.missing.push(key.check.as_str().to_owned());
         }
     }
+    for key in &report.deferred {
+        families.entry(key.check.family()).or_default().deferred += 1;
+    }
     let mut insert = tx.prepare(
         "INSERT INTO train_family_verdicts
          (train,generation,platform,family,required,passed,failed,missing_json)
@@ -153,6 +170,19 @@ pub(super) fn summarize(tx: &Connection, report: &Evidence) -> Result<()> {
             count.failed,
             json(&count.missing)?
         ])?;
+        if count.deferred > 0 {
+            tx.execute(
+                "UPDATE train_family_verdicts SET deferred=?5
+                 WHERE train=?1 AND generation=?2 AND platform=?3 AND family=?4",
+                params![
+                    sql_id(pin.train.0)?,
+                    sql_id(pin.generation)?,
+                    report.platform.as_str(),
+                    family,
+                    count.deferred
+                ],
+            )?;
+        }
     }
     Ok(())
 }
@@ -162,6 +192,7 @@ struct FamilyCount {
     required: i64,
     passed: i64,
     failed: i64,
+    deferred: i64,
     missing: Vec<String>,
 }
 
@@ -368,6 +399,8 @@ pub struct EvidenceCounts {
     pub required: u64,
     pub passed: u64,
     pub failed: Vec<ResultKey>,
+    /// Listed checks past the `[train] verify_minutes` budget, which run after `master` moves.
+    pub deferred: u64,
     pub families: Vec<FamilyVerdicts>,
 }
 
@@ -378,6 +411,8 @@ pub struct FamilyVerdicts {
     pub required: u64,
     pub passed: u64,
     pub failed: u64,
+    /// The family's listed checks that are not obligations (see [`EvidenceCounts::deferred`]).
+    pub deferred: u64,
     /// Up to 20 of the family's checks that have no verdict.
     pub missing: Vec<String>,
 }
@@ -392,7 +427,8 @@ impl FamilyVerdicts {
 pub fn evidence_counts(conn: &Connection, train: TrainId) -> Result<Vec<EvidenceCounts>> {
     let id = sql_id(train.0)?;
     let mut query = conn.prepare(
-        "SELECT generation, platform, head, listing_complete, required, passed, failed_json
+        "SELECT generation, platform, head, listing_complete, required, passed, failed_json,
+                deferred
          FROM train_evidence_counts WHERE train=?1 ORDER BY generation DESC, platform",
     )?;
     let rows = query
@@ -405,15 +441,16 @@ pub fn evidence_counts(conn: &Connection, train: TrainId) -> Result<Vec<Evidence
                 row.get::<_, i64>(4)?,
                 row.get::<_, i64>(5)?,
                 row.get::<_, String>(6)?,
+                row.get::<_, i64>(7)?,
             ))
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
     let mut families = conn.prepare(
-        "SELECT family, required, passed, failed, missing_json FROM train_family_verdicts
+        "SELECT family, required, passed, failed, missing_json, deferred FROM train_family_verdicts
          WHERE train=?1 AND generation=?2 AND platform=?3 ORDER BY family",
     )?;
     let mut out = Vec::new();
-    for (generation, platform, head, listing_complete, required, passed, failed) in rows {
+    for (generation, platform, head, listing_complete, required, passed, failed, deferred) in rows {
         let Some(os) = [Os::Macos, Os::Linux, Os::Windows]
             .into_iter()
             .find(|os| os.as_str() == platform)
@@ -428,6 +465,7 @@ pub fn evidence_counts(conn: &Connection, train: TrainId) -> Result<Vec<Evidence
                     row.get::<_, i64>(2)?,
                     row.get::<_, i64>(3)?,
                     row.get::<_, String>(4)?,
+                    row.get::<_, i64>(5)?,
                 ))
             })?
             .collect::<std::result::Result<Vec<_>, _>>()?;
@@ -439,14 +477,16 @@ pub fn evidence_counts(conn: &Connection, train: TrainId) -> Result<Vec<Evidence
             required: required as u64,
             passed: passed as u64,
             failed: decode(&failed)?,
+            deferred: deferred as u64,
             families: family_rows
                 .into_iter()
-                .map(|(family, required, passed, failed, missing)| {
+                .map(|(family, required, passed, failed, missing, deferred)| {
                     Ok(FamilyVerdicts {
                         family,
                         required: required as u64,
                         passed: passed as u64,
                         failed: failed as u64,
+                        deferred: deferred as u64,
                         missing: decode(&missing)?,
                     })
                 })

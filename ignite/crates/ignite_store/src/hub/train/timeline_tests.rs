@@ -95,6 +95,7 @@ fn evidence(pin: &Pin) -> Evidence {
         passed: vec![key("unit:a")],
         failed: vec![key("lint:x")],
         dropped_witnesses: vec![],
+        deferred: Vec::new(),
     }
 }
 

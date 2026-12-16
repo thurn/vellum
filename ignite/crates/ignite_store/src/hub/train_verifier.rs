@@ -220,6 +220,10 @@ pub(super) fn validate(
             evidence.required.len()
         ));
     }
+    let required: HashSet<_> = evidence.required.iter().collect();
+    if let Some(key) = evidence.deferred.iter().find(|k| required.contains(k)) {
+        return refuse(format!("it both requires and defers {}", key.check));
+    }
     for (list, keys) in [("passed", &evidence.passed), ("failed", &evidence.failed)] {
         let mut seen = HashSet::new();
         if let Some(key) = keys.iter().find(|k| !seen.insert(*k)) {

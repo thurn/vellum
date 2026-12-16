@@ -229,6 +229,9 @@ fn require_claim(
                 return Err(reject("resolve the train exclusions before verification"));
             }
             response.rechecks = plan.rechecks();
+            if let Operation::Verify(os) = operation {
+                response.obligations = train::earlier_obligations(tx, &record.pin, *os)?;
+            }
         } else {
             if plan.pending_staging || plan.operation().as_ref() != Some(operation) {
                 return Err(reject("this exclusion is not pending"));
@@ -301,6 +304,7 @@ fn response_for(policy: &Policy) -> Response {
         groups: Vec::new(),
         exclusions: Vec::new(),
         rechecks: Vec::new(),
+        obligations: Vec::new(),
         dispositions: Vec::new(),
         evidence: Vec::new(),
         evidence_counts: Vec::new(),

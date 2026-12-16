@@ -1,0 +1,174 @@
+//! A train generation requires its forced checks and the best-valued others that fit in
+//! `[train] verify_minutes`, and defers the rest, which the hub records but never waits for.
+
+use super::*;
+use crate::checks::Scoring;
+use ignite_core::budget::DEFAULT_TIP_RATE;
+use ignite_core::gate::{GateCheck, History};
+use ignite_core::score::shares::Share;
+use ignite_core::score::{BILLIONS_PER_CPU_SECOND, Cost};
+
+/// A record for `check` with the given value, costing `seconds` CPU seconds.
+fn scored(check: &TipCheck, value: f64, seconds: f64) -> GateCheck {
+    GateCheck {
+        check: check.check.clone(),
+        always: false,
+        edited: false,
+        inputs_changed: false,
+        digest_changed: false,
+        cached: false,
+        history: Some(History {
+            areas: std::collections::BTreeMap::new(),
+            median_cost: Cost::Billions(seconds * BILLIONS_PER_CPU_SECOND),
+        }),
+        family_rate: 0.01,
+        family_median_cost: Cost::Billions(100.0),
+        family_startup: Cost::Billions(0.0),
+        share: Some(Share {
+            value,
+            seconds,
+            limit: seconds,
+        }),
+        needs: Vec::new(),
+        group: None,
+        regression: None,
+        held: false,
+        last_result: None,
+    }
+}
+
+/// A fleet whose train is verified on Linux alone, selecting within `minutes`, with three
+/// checks: a cheap one of high value, an expensive one of low value, and an expensive one
+/// whose own file the train edits.
+fn fleet(minutes: u32) -> (Fleet, [TipCheck; 3]) {
+    let mut fleet = Fleet::new();
+    fleet.linux.config.candidate.budget_cpu_minutes = 180;
+    fleet.linux.config.train.verify_minutes = minutes;
+    let mut policy = Policy::from_config(&fleet.linux.config);
+    policy.train_platforms = [Os::Linux].into();
+    candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
+    let checks = [
+        check("cheap", 'a'),
+        check("expensive", 'b'),
+        check("edited", 'c'),
+    ];
+    // One minute at the default rate is 2,370 billion: the cheap check (17 billion) fits, and
+    // either expensive one (3,400 billion) would pass it.
+    const { assert!(60.0 * DEFAULT_TIP_RATE < 200.0 * BILLIONS_PER_CPU_SECOND) };
+    let mut edited = scored(&checks[2], 0.0, 200.0);
+    edited.edited = true;
+    *fleet.world.work.scoring.lock().unwrap() = Some(Scoring {
+        areas: vec!["src".to_owned()],
+        checks: vec![
+            scored(&checks[0], 5.0, 1.0),
+            scored(&checks[1], 0.1, 200.0),
+            edited,
+        ],
+    });
+    (fleet, checks)
+}
+
+fn evidence(fleet: &Fleet) -> ignite_core::tipround::shared::train::Evidence {
+    let pin = fleet.active().pin;
+    journal::evidence(&fleet.db.lock().unwrap(), &pin)
+        .unwrap()
+        .into_iter()
+        .find(|e| e.platform == Os::Linux)
+        .unwrap()
+}
+
+/// Runs one train round on Linux, and returns its exit code. A round that records a failed
+/// check still succeeds.
+fn verify(fleet: &Fleet) -> Exit {
+    let selected = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    let request = TipRoundVerb::selected_request(&selected, Seq(0), &fleet.linux.repo);
+    let verb = TipRoundVerb::new(fleet.world.work.clone(), "test", "local", None);
+    verb.run(&fleet.linux, &request).exit
+}
+
+fn ran(fleet: &Fleet) -> Vec<CheckName> {
+    let mut names: Vec<_> = fleet
+        .world
+        .work
+        .runs()
+        .into_iter()
+        .flat_map(|run| run.2)
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
+#[test]
+fn a_train_promotes_on_its_forced_and_top_valued_checks_and_records_the_rest_as_deferred() {
+    let (fleet, [cheap, expensive, edited]) = fleet(1);
+    let cut = commit(CUT);
+    fleet
+        .world
+        .work
+        .set_checks(&cut, vec![cheap.clone(), expensive.clone(), edited.clone()]);
+    assert_eq!(verify(&fleet), Exit::Success);
+    assert_eq!(fleet.active().phase, Phase::Promoting);
+    assert_eq!(ran(&fleet), [cheap.check.clone(), edited.check.clone()]);
+    let evidence = evidence(&fleet);
+    let mut required = evidence.required.clone();
+    required.sort_by(|a, b| a.check.cmp(&b.check));
+    assert_eq!(required, [cheap.key, edited.key]);
+    assert_eq!(evidence.deferred, [expensive.key]);
+    let report = journal::report(&fleet.db.lock().unwrap(), None, NOW)
+        .unwrap()
+        .unwrap();
+    let progress = &report.progress[0];
+    assert_eq!(
+        (progress.required, progress.passed, progress.deferred),
+        (2, 2, 1)
+    );
+}
+
+#[test]
+fn without_a_verification_budget_every_listed_check_is_required() {
+    let (fleet, checks) = fleet(0);
+    fleet.world.work.set_checks(&commit(CUT), checks.to_vec());
+    assert_eq!(verify(&fleet), Exit::Success);
+    assert_eq!(fleet.active().phase, Phase::Promoting);
+    let evidence = evidence(&fleet);
+    assert_eq!(evidence.required.len(), 3);
+    assert!(evidence.deferred.is_empty());
+}
+
+/// The expensive check fails in generation 1, which a larger budget selected. Generation 2,
+/// after the repair, has a budget that would drop it, but it stays an obligation and runs.
+#[test]
+fn a_check_that_failed_in_an_earlier_generation_stays_required() {
+    let (mut fleet, [cheap, expensive, _]) = fleet(600);
+    let cut = commit(CUT);
+    fleet
+        .world
+        .work
+        .set_checks(&cut, vec![cheap.clone(), expensive.clone()]);
+    fleet
+        .world
+        .work
+        .set_outcome(&cut, &expensive.check, Outcome::Fail);
+    verify(&fleet);
+    assert_eq!(
+        evidence(&fleet).failed,
+        std::slice::from_ref(&expensive.key)
+    );
+
+    assert_eq!(fleet.active().phase, Phase::Repairing);
+    let head = replace_pin(&fleet.db, &fleet.world.git, &fleet.linux, NOW);
+    fleet.linux.config.train.verify_minutes = 1;
+    let mut repaired = expensive.clone();
+    repaired.key.hash = InputHash::new("d".repeat(64)).unwrap();
+    fleet
+        .world
+        .work
+        .set_checks(&head, vec![cheap.clone(), repaired.clone()]);
+    assert_eq!(verify(&fleet), Exit::Success);
+    let evidence = evidence(&fleet);
+    assert_eq!(evidence.pin.generation, 2);
+    assert!(evidence.required.contains(&repaired.key), "{evidence:?}");
+    assert!(evidence.deferred.is_empty());
+    assert_eq!(fleet.active().phase, Phase::Promoting);
+}

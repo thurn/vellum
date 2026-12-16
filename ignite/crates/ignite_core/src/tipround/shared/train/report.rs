@@ -41,6 +41,22 @@ pub struct PlatformProgress {
     pub verdicts_at: Option<Timestamp>,
     pub verdicts_per_hour: usize,
     pub estimated_finish: Option<Timestamp>,
+    /// The platform's evidence for the generation: its obligations, their verdicts, and the
+    /// listed checks deferred until after `master` moves. Zero before it reports.
+    #[serde(default)]
+    pub required: usize,
+    #[serde(default)]
+    pub passed: usize,
+    #[serde(default)]
+    pub failed: usize,
+    #[serde(default)]
+    pub deferred: usize,
+}
+
+impl PlatformProgress {
+    pub fn without_verdict(&self) -> usize {
+        self.required.saturating_sub(self.passed + self.failed)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -75,6 +91,17 @@ impl Report {
             );
         } else {
             line.push_str("No round reported. ");
+        }
+        if progress.required + progress.deferred > 0 {
+            let _ = write!(
+                line,
+                "{} required, {} passed, {} failed, {} without a verdict, {} deferred. ",
+                progress.required,
+                progress.passed,
+                progress.failed,
+                progress.without_verdict(),
+                progress.deferred
+            );
         }
         if let Some(at) = progress.verdicts_at {
             let _ = write!(line, "Last progress {}. ", pacific(at));

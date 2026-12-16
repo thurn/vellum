@@ -393,6 +393,13 @@ enabled = true
 interval_hours = 6
 defer_after_minutes = 30
 switch_off_unattributed = true
+# A generation must pass its forced checks (builds, protected checks, checks whose own file the
+# train edits, earlier failures, displaced gate catches and witnesses, and checks whose regression
+# a landing in the train fixes) and the best-valued other checks that fit in this many minutes of
+# the roster's wall time. The rest are deferred and run after `master` moves. Train 3's first
+# generation took 140 minutes; with 60, plus builds and one repair generation, a train fits in
+# about 2.5 hours. 0 requires every listed check.
+verify_minutes = 60
 
 # Improvement rules (docs/ignite.md, "Improvement tickets"). A report-only rule files nothing.
 # Set the Efficiency improvements allocation on the dashboard's Pool page to manage dispatch.

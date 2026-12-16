@@ -180,6 +180,7 @@ fn seed_current_train(conn: &mut Connection) {
             passed: vec![],
             failed: vec![],
             dropped_witnesses: vec![],
+            deferred: Vec::new(),
         },
         changed,
     )

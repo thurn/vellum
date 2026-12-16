@@ -160,6 +160,7 @@ fn report(conn: &Connection, lease: &Lease, platform: Os, pass: bool) -> Action 
             passed: if pass { vec![key.clone()] } else { vec![] },
             failed: if pass { vec![] } else { vec![key] },
             dropped_witnesses: vec![],
+            deferred: Vec::new(),
         },
         relisted: false,
     }

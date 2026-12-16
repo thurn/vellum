@@ -43,7 +43,8 @@ fn write(conn: &mut Connection, f: impl FnOnce(&Transaction<'_>) -> ignite_store
 }
 
 /// Train 1, cut at 8:00 AM UTC with one landing of ticket T1, verifying from 8:05 and repairing
-/// from 9:00 after `lint:x` failed on Linux. Two rounds ran; `unit:b` has no verdict.
+/// from 9:00 after `lint:x` failed on Linux. Two rounds ran; `unit:b` has no verdict, and
+/// `unit:c` and `unit:d` were deferred past the verification budget.
 fn seeded() -> Connection {
     let mut conn = hub::open_in_memory().unwrap();
     conn.execute_batch(
@@ -98,6 +99,7 @@ fn seeded() -> Connection {
                 passed: vec![key("unit:a")],
                 failed: vec![key("lint:x")],
                 dropped_witnesses: vec![],
+                deferred: vec![key("unit:c"), key("unit:d")],
             },
             at(30.),
         )?;
@@ -170,6 +172,10 @@ fn a_train_page_shows_its_phases_rounds_and_checks_by_family() {
     );
     assert!(body.contains("lint:x"), "the failed check is named");
     assert!(
+        body.contains("3 required · 1 passed · 1 failed · 1 without a verdict · 2 deferred"),
+        "the platform's counts include the deferred checks"
+    );
+    assert!(
         body.contains("href=\"/trains/1/1/linux/unit\""),
         "each family links to its checks"
     );
@@ -224,6 +230,14 @@ fn a_family_page_lists_every_check_with_its_verdict() {
     );
     assert!(body.contains("No verdict") && body.contains("Passed"));
     assert!(!body.contains("lint:x"), "other families are left out");
+    assert!(
+        body.contains("2 deferred checks of this family"),
+        "the family's deferred checks are counted"
+    );
+    assert!(
+        !body.contains("unit:c"),
+        "a deferred check is not an obligation"
+    );
 }
 
 #[test]

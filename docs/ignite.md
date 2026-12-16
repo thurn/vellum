@@ -4583,10 +4583,23 @@ pass: the train keeps its generation, its evidence and any round in progress.
 
 ### What can ship
 
-The train runs every enabled deterministic gate and candidate obligation, with
-the sampled cases and displaced witnesses the candidate would have run.
+The train lists every enabled deterministic gate and candidate obligation, with
+the sampled cases and displaced witnesses the candidate would have run, but
+requires only part of that listing. A generation's obligations are its forced
+checks plus the best-valued other checks that fit in `[train] verify_minutes` of
+the roster's wall time, converted to billions of instructions at the day's
+`tip`-class rate as `[tip] billions` is. The forced checks are build checks,
+protected checks, checks whose own file the train's commits edit, displaced gate
+catches and witnesses, the checks whose open regression a landing in the train
+fixes, and every check that was an obligation in an earlier round or generation
+of the same train, so a repair can never select a failure away. The others are
+taken by score (the probability of a product catch over the areas the train
+touches, per cost), ties by name, until the next would pass the budget; a check
+without a recorded cost counts as its family's median. Every other listed check
+is deferred: the verifier sends its key with the evidence, the hub counts it,
+and it never holds the train. `verify_minutes = 0` requires every listed check.
 Scheduled native sweeps, nightly matrices, fuzzing, generated exploration and
-audits keep their own schedules. Protected and forced checks stay.
+audits keep their own schedules.
 
 A train requires a family on the platforms its `platforms` names minus its
 `defer_platforms`, as a candidate does; a deferred platform is verified after

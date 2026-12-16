@@ -1,0 +1,229 @@
+//! Which listed checks a train generation must pass. Its obligations are the forced checks plus
+//! the best-valued other checks that fit in `[train] verify_minutes` of the roster's wall time.
+//! Every other listed check is deferred: it never holds the train, the hub records it, and it
+//! runs after `master` moves.
+
+use std::collections::{HashMap, HashSet};
+
+use ignite_core::ids::{CheckName, Commit};
+use ignite_core::protocol::hub::{CachedResult, ResultKey};
+use ignite_core::score::BILLIONS_PER_CPU_SECOND;
+use ignite_core::tipround::shared::train::Evidence;
+
+use super::super::admission::Scores;
+use super::super::{TipCheck, TipVerifier};
+use crate::checks::plan::class_rates;
+use crate::server::Context;
+
+/// One listed check as the selection sees it.
+#[derive(Clone, Debug, PartialEq)]
+pub(in crate::tip) struct Candidate<'a> {
+    pub check: &'a CheckName,
+    /// Required whatever the budget.
+    pub forced: bool,
+    pub value: f64,
+    /// Its cost in billions of instructions.
+    pub billions: f64,
+}
+
+/// Whether each candidate is an obligation. The forced ones are; the others are taken in
+/// descending value, ties by check name, until the next one would pass `budget` billions.
+pub(in crate::tip) fn obligations(candidates: &[Candidate<'_>], budget: f64) -> Vec<bool> {
+    let mut keep: Vec<bool> = candidates.iter().map(|c| c.forced).collect();
+    let mut order: Vec<usize> = (0..candidates.len())
+        .filter(|&i| !candidates[i].forced)
+        .collect();
+    order.sort_by(|&a, &b| {
+        let (a, b) = (&candidates[a], &candidates[b]);
+        b.value
+            .total_cmp(&a.value)
+            .then_with(|| a.check.cmp(b.check))
+    });
+    let mut spent = 0.0;
+    for i in order {
+        let cost = candidates[i].billions;
+        if spent + cost > budget {
+            break;
+        }
+        spent += cost;
+        keep[i] = true;
+    }
+    keep
+}
+
+/// A check's cost in billions of instructions: its share, its own median, or, with no record
+/// of its own, its family's median. A check the hub knows nothing of costs one CPU second.
+fn billions(scores: &Scores, check: &TipCheck, family_medians: &HashMap<&str, f64>) -> f64 {
+    let rate = BILLIONS_PER_CPU_SECOND;
+    let cost = scores.record(&check.check).map(|record| {
+        record.share.map_or_else(
+            || {
+                record
+                    .history
+                    .as_ref()
+                    .map_or(record.family_median_cost, |h| h.median_cost)
+                    .billions(rate)
+            },
+            |share| share.seconds * rate,
+        )
+    });
+    let cost = cost.or_else(|| family_medians.get(check.family.as_str()).copied());
+    cost.filter(|c| *c > 0.0).unwrap_or(rate)
+}
+
+/// The listed checks a generation requires, with their cached results, and the keys it defers.
+struct Selected {
+    checks: Vec<TipCheck>,
+    cached: Vec<Option<CachedResult>>,
+    deferred: Vec<ResultKey>,
+}
+
+impl TipVerifier {
+    /// Returns the generation's obligations, with their cached results, and records the other
+    /// listed keys in `evidence.deferred`. With `verify_minutes = 0`, or without scores, every
+    /// listed check is an obligation.
+    pub(in crate::tip) fn select_train(
+        &self,
+        ctx: &Context,
+        base: &Commit,
+        evidence: &mut Evidence,
+        checks: Vec<TipCheck>,
+        cached: Vec<Option<CachedResult>>,
+    ) -> (Vec<TipCheck>, Vec<Option<CachedResult>>) {
+        let selected = self.split_train(ctx, base, evidence, checks, cached);
+        evidence.deferred = selected.deferred;
+        (selected.checks, selected.cached)
+    }
+
+    fn split_train(
+        &self,
+        ctx: &Context,
+        base: &Commit,
+        evidence: &Evidence,
+        checks: Vec<TipCheck>,
+        cached: Vec<Option<CachedResult>>,
+    ) -> Selected {
+        let all = |checks, cached| Selected {
+            checks,
+            cached,
+            deferred: Vec::new(),
+        };
+        let minutes = ctx.config.train.verify_minutes;
+        let Some(attempt) = self.train.as_ref().filter(|_| minutes > 0) else {
+            return all(checks, cached);
+        };
+        let tip = &evidence.pin.head;
+        let refs: Vec<&TipCheck> = checks.iter().collect();
+        let Some(scores) = self.score(ctx, base, tip, &refs) else {
+            eprintln!(
+                "ignite: train {} generation {}: no check scores, so every listed check is required",
+                evidence.pin.train.0, evidence.pin.generation
+            );
+            return all(checks, cached);
+        };
+        // A check that was an obligation earlier in this train stays one, so neither a later
+        // round nor a repair generation can select a failure away.
+        let kept: HashSet<&CheckName> = evidence
+            .required
+            .iter()
+            .chain(&evidence.passed)
+            .chain(&evidence.failed)
+            .chain(&attempt.rechecks)
+            .map(|key| &key.check)
+            .chain(&attempt.obligations)
+            .collect();
+        let mut family_medians = HashMap::new();
+        for record in &scores.scoring.checks {
+            family_medians
+                .entry(record.check.family())
+                .or_insert_with(|| record.family_median_cost.billions(BILLIONS_PER_CPU_SECOND));
+        }
+        let forced = |check: &TipCheck| {
+            let record = scores.record(&check.check);
+            check.is_build()
+                || check.witness()
+                || ctx.config.rules.is_protected(check.check.as_str())
+                || self.displaced_catches.contains(&check.check)
+                || kept.contains(&check.check)
+                || record.is_some_and(|r| r.edited)
+                || record
+                    .and_then(|r| r.regression.as_ref())
+                    .is_some_and(|ticket| attempt.tickets.contains(ticket))
+        };
+        let candidates: Vec<Candidate<'_>> = checks
+            .iter()
+            .map(|check| Candidate {
+                check: &check.check,
+                forced: forced(check),
+                value: scores.value(check),
+                billions: billions(&scores, check, &family_medians),
+            })
+            .collect();
+        let budget = f64::from(minutes) * 60.0 * class_rates(ctx).tip();
+        let keep = obligations(&candidates, budget);
+        let forced = candidates.iter().filter(|c| c.forced).count();
+        drop(candidates);
+        let mut selected = Selected {
+            checks: Vec::new(),
+            cached: Vec::new(),
+            deferred: Vec::new(),
+        };
+        for ((check, cached), keep) in checks.into_iter().zip(cached).zip(keep) {
+            if keep {
+                selected.checks.push(check);
+                selected.cached.push(cached);
+            } else {
+                selected.deferred.push(check.key);
+            }
+        }
+        eprintln!(
+            "ignite: train {} generation {} on {} requires {} checks ({forced} forced, the rest \
+             within {minutes} minutes) and defers {}",
+            evidence.pin.train.0,
+            evidence.pin.generation,
+            evidence.platform,
+            selected.checks.len(),
+            selected.deferred.len()
+        );
+        selected
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn name(text: &str) -> CheckName {
+        CheckName::new(text).unwrap()
+    }
+
+    #[test]
+    fn takes_forced_checks_then_the_best_valued_until_the_next_one_would_pass_the_budget() {
+        let names = [
+            name("unit:a"),
+            name("unit:b"),
+            name("unit:c"),
+            name("unit:d"),
+        ];
+        let candidate = |i: usize, forced, value, billions| Candidate {
+            check: &names[i],
+            forced,
+            value,
+            billions,
+        };
+        let candidates = [
+            candidate(0, false, 1.0, 50.0),
+            candidate(1, true, 0.0, 500.0),
+            candidate(2, false, 2.0, 60.0),
+            candidate(3, false, 3.0, 10.0),
+        ];
+        // `d` (value 3) and `c` (value 2) fit in 80; `a` would pass it, so it stops there.
+        assert_eq!(obligations(&candidates, 80.0), [false, true, true, true]);
+        assert_eq!(obligations(&candidates, 0.0), [false, true, false, false]);
+        let ties = [
+            candidate(2, false, 1.0, 10.0),
+            candidate(0, false, 1.0, 10.0),
+        ];
+        assert_eq!(obligations(&ties, 10.0), [false, true]);
+    }
+}

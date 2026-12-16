@@ -87,6 +87,7 @@ fn report(
                 passed: passed.clone(),
                 failed: failed.clone(),
                 dropped_witnesses: Vec::new(),
+                deferred: Vec::new(),
             },
             clock.now(),
         )?;

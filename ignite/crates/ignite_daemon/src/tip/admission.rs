@@ -4,6 +4,7 @@
 
 use super::{TipCheck, TipRun, TipVerifier, Unlisted, run_plan::RunPlan, verdict, verify::count};
 use crate::server::Context;
+use ignite_core::gate::GateCheck;
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::{Outcome, hub::ResultKey};
 use ignite_core::tipround::{
@@ -332,22 +333,12 @@ impl TipVerifier {
         if asked.is_empty() {
             return Ok((Some(report), None));
         }
-        let scoring = self.work.scoring(ctx, last, tip, &asked).ok_or_else(|| {
+        let scores = self.score(ctx, last, tip, &asked).ok_or_else(|| {
             Error::Conflict(format!(
                 "cannot estimate the candidate check costs at {tip}"
             ))
         })?;
-        let records: HashMap<_, _> = scoring
-            .checks
-            .iter()
-            .map(|record| (&record.check, record))
-            .collect();
-        let value = |c: &&TipCheck| {
-            records
-                .get(&c.check)
-                .and_then(|r| r.share)
-                .map_or(0., |s| s.value)
-        };
+        let value = |c: &&TipCheck| scores.value(c);
         // Under a tight budget, cover displaced gate catches first, then failure retries and
         // cache-disabled checks, then stage-history witnesses ranked by value.
         plan.recheck.sort_by(|a, b| {
@@ -379,7 +370,8 @@ impl TipVerifier {
                 .chain(&plan.recheck)
                 .map(|c| &c.check)
                 .collect();
-            let overflow = ignite_core::tipround::nightly_overflow(&scoring.checks, &required);
+            let overflow =
+                ignite_core::tipround::nightly_overflow(&scores.scoring.checks, &required);
             let proposed: Vec<_> = plan
                 .queued
                 .iter()
@@ -408,7 +400,7 @@ impl TipVerifier {
             report.after_billions = plan
                 .nightly
                 .iter()
-                .filter_map(|c| records.get(&c.check)?.share)
+                .filter_map(|c| scores.record(&c.check)?.share)
                 .map(|s| s.seconds * budget.rate)
                 .sum();
         }
@@ -418,7 +410,7 @@ impl TipVerifier {
         for (index, check) in asked.iter().enumerate() {
             // A newly listed check without a history row still has to consume
             // capacity. Estimate one CPU second until the hub measures its cost.
-            let cost = records.get(&check.check).map_or(budget.rate, |record| {
+            let cost = scores.record(&check.check).map_or(budget.rate, |record| {
                 if let Some(share) = record.share {
                     return share.seconds * budget.rate;
                 }
@@ -474,6 +466,47 @@ impl TipVerifier {
         report.after += count(costs.len() - keep);
         report.after_billions += costs[keep..].iter().sum::<f64>();
         Ok((Some(report), Some(reason)))
+    }
+}
+
+/// The hub's scores of one round's checks: the product-catch probability over the areas the
+/// round's commits touch, per cost.
+pub(super) struct Scores {
+    pub(super) scoring: crate::checks::Scoring,
+    index: HashMap<CheckName, usize>,
+}
+
+impl Scores {
+    pub(super) fn record(&self, check: &CheckName) -> Option<&GateCheck> {
+        self.index.get(check).map(|&i| &self.scoring.checks[i])
+    }
+
+    /// The check's value, or zero while it has no share (family budgets are off).
+    pub(super) fn value(&self, check: &TipCheck) -> f64 {
+        self.record(&check.check)
+            .and_then(|r| r.share)
+            .map_or(0., |s| s.value)
+    }
+}
+
+impl TipVerifier {
+    /// Scores `checks` over the commits from `from` to `to`, or `None` when the hub's records
+    /// cannot be read.
+    pub(super) fn score(
+        &self,
+        ctx: &Context,
+        from: &Commit,
+        to: &Commit,
+        checks: &[&TipCheck],
+    ) -> Option<Scores> {
+        let scoring = self.work.scoring(ctx, from, to, checks)?;
+        let index = scoring
+            .checks
+            .iter()
+            .enumerate()
+            .map(|(i, record)| (record.check.clone(), i))
+            .collect();
+        Some(Scores { scoring, index })
     }
 }
 

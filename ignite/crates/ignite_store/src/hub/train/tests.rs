@@ -359,6 +359,7 @@ fn only_new_verdicts_advance_train_progress_even_when_rounds_retry_or_relist() {
         passed: vec![key()],
         failed: vec![],
         dropped_witnesses: Vec::new(),
+        deferred: Vec::new(),
     };
     let pass = RoundOutcome {
         started_at: at(2.),
@@ -413,6 +414,7 @@ fn a_repair_invalidates_old_evidence_but_keeps_the_original_deadline() {
         passed: vec![],
         failed: vec![],
         dropped_witnesses: vec![],
+        deferred: Vec::new(),
     };
     write(&mut conn, |tx| save_evidence(tx, &lease, &report, NOW)).unwrap();
     let incomplete = report.clone();

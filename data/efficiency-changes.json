@@ -2380,5 +2380,10 @@
     "label": "An edit to an interface fault allowance file forces only the client-interface checks at that file's window or variant, not every check whose digest a profile edit in the same change also moved.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A release train generation requires only its forced checks and the best-valued others that fit in [train] verify_minutes (60) of the roster's wall time, and defers the rest until after master moves. Train 3's first generation required 336,037 checks and took 2 h 20 min on jarvis.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

@@ -28,6 +28,7 @@ mod delivery;
 mod lease;
 mod propagate;
 mod refused;
+mod select;
 mod undo;
 mod witnesses;
 
@@ -394,6 +395,8 @@ impl TipVerifier {
                     progress: None,
                     resumed: false,
                     rechecks: vec![],
+                    obligations: HashSet::new(),
+                    tickets: HashSet::new(),
                     claim: Arc::new(Claim::new(lease, notice)),
                     relisted: false,
                 });
@@ -421,6 +424,7 @@ impl TipVerifier {
                     passed: vec![],
                     failed: vec![],
                     dropped_witnesses: vec![],
+                    deferred: Vec::new(),
                 });
                 if evidence.pin != *pin || evidence.policy_hash != policy_hash {
                     return Err(Error::Conflict("stale train evidence".into()));
@@ -428,6 +432,12 @@ impl TipVerifier {
                 attempt.progress = Some(evidence);
                 attempt.resumed = resumed;
                 attempt.rechecks = response.rechecks;
+                attempt.obligations = response.obligations.into_iter().collect();
+                attempt.tickets = response
+                    .groups
+                    .iter()
+                    .flat_map(|group| group.tickets.iter().map(|(ticket, _)| ticket.clone()))
+                    .collect();
                 Ok(())
             }
             _ => Err(Error::Conflict(
@@ -536,6 +546,11 @@ pub(super) struct Attempt {
     /// platform.
     resumed: bool,
     rechecks: Vec<ignite_core::protocol::hub::ResultKey>,
+    /// The checks that were obligations of this platform in an earlier generation of the train.
+    obligations: HashSet<CheckName>,
+    /// The tickets whose landings the train carries. A check whose open regression one of them
+    /// fixes is an obligation.
+    tickets: HashSet<ignite_core::ids::TicketId>,
     claim: Arc<Claim>,
     /// This attempt's listing replaced obligations the hub recorded earlier for this head.
     relisted: bool,
@@ -704,6 +719,7 @@ impl TipVerifier {
         self.report_unlisted(ctx, tip, &unlisted);
         self.report_still_unlisted(ctx, tip, &unlisted, waited);
         evidence.listing_complete = waiting.is_empty();
+        let (checks, cached) = self.select_train(ctx, base, evidence, checks, cached);
         relist(
             evidence,
             &checks,

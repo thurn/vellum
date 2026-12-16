@@ -10,7 +10,7 @@ use ignite_core::tipround::shared::{
         Phase, Pin, PlatformProgress, Record, Report, RoundOutcome, TrainId,
     },
 };
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use super::{decode, evidence, latest, list, sql_id};
@@ -201,8 +201,33 @@ fn progress(
             ))
         },
     )?;
+    let counts = conn
+        .query_row(
+            "SELECT required, passed, json_array_length(failed_json), deferred
+             FROM train_evidence_counts WHERE train=?1 AND generation=?2 AND platform=?3",
+            params![
+                sql_id(pin.train.0)?,
+                sql_id(pin.generation)?,
+                platform.as_str()
+            ],
+            |row| {
+                Ok([
+                    row.get::<_, i64>(0)? as usize,
+                    row.get::<_, i64>(1)? as usize,
+                    row.get::<_, i64>(2)? as usize,
+                    row.get::<_, i64>(3)? as usize,
+                ])
+            },
+        )
+        .optional()?
+        .unwrap_or_default();
+    let [required, passed, failed, deferred] = counts;
     Ok(PlatformProgress {
         platform,
+        required,
+        passed,
+        failed,
+        deferred,
         last_round,
         verdicts_at: last
             .map(|at| super::parse("last train verdict", &at))

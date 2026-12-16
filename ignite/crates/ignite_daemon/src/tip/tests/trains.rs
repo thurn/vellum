@@ -550,6 +550,9 @@ mod delivery;
 #[path = "train_journey.rs"]
 mod journey;
 
+#[path = "train_selection.rs"]
+mod selection;
+
 #[test]
 fn a_check_listed_twice_with_the_same_key_is_one_train_obligation() {
     let first = check("twice", 'a');

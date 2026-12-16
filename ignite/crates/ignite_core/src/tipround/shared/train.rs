@@ -239,6 +239,11 @@ pub struct Evidence {
     /// were dropped from the obligation rather than waited for.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dropped_witnesses: Vec<CheckName>,
+    /// Listed keys that are not obligations: past the `[train] verify_minutes` budget and not
+    /// forced. They never hold the train, and run after `master` moves. Disjoint from
+    /// `required`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub deferred: Vec<ResultKey>,
 }
 
 /// One host's [`Evidence`] reduced to its counts and failures, for `ignite train show`. The
@@ -457,6 +462,12 @@ pub struct Response {
     /// The original failing checks of repairs in this cut must run again.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rechecks: Vec<ResultKey>,
+    /// With a verification lease: the checks that were obligations of this platform in an
+    /// earlier generation of the same train, which stay obligations in every later one so that
+    /// a repair can never select a failure away. Only generations that deferred checks list all
+    /// their obligations here; any other generation lists its failures.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub obligations: Vec<CheckName>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dispositions: Vec<Disposition>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

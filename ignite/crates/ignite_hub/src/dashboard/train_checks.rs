@@ -164,11 +164,12 @@ fn platform_block(
         )
     };
     let line = format!(
-        "{listing} {} required · {} passed · {} failed · {} without a verdict",
+        "{listing} {} required · {} passed · {} failed · {} without a verdict · {} deferred",
         count(counts.required),
         count(counts.passed),
         count(failed),
-        count(without)
+        count(without),
+        count(counts.deferred)
     );
     let mut failures = String::new();
     for key in &counts.failed {
@@ -205,6 +206,7 @@ fn platform_block(
                 count(family.passed),
                 count(family.failed),
                 count(family.without_verdict()),
+                count(family.deferred),
                 run.to_string(),
                 cached.to_string(),
                 esc(&duration(wall)),
@@ -218,11 +220,12 @@ fn platform_block(
             "Passed",
             "Failed",
             "No verdict",
+            "Deferred",
             "Batches run",
             "Batches cached",
             "Run time",
         ],
-        &[1, 2, 3, 4, 5, 6],
+        &[1, 2, 3, 4, 5, 6, 7],
         &rows,
     );
     let failures = if failures.is_empty() {
@@ -326,10 +329,27 @@ pub(crate) fn family_options(
     } else {
         String::new()
     };
-    let body = if checks.is_empty() {
-        c::empty("This family has no required check here.")
+    let deferred = counts
+        .families
+        .iter()
+        .find(|f| f.family == family)
+        .map_or(0, |f| f.deferred);
+    let deferred = if deferred > 0 {
+        format!(
+            "<p class=\"c-muted\">{} deferred check{} of this family run after master \
+             moves instead: they did not fit in the train's verification budget.</p>",
+            count(deferred),
+            if deferred == 1 { "" } else { "s" }
+        )
     } else {
-        shown + &open_table(&["Check", "Verdict", "Inputs", "Stored result"], &[], &rows)
+        String::new()
+    };
+    let body = if checks.is_empty() {
+        deferred + &c::empty("This family has no required check here.")
+    } else {
+        deferred
+            + &shown
+            + &open_table(&["Check", "Verdict", "Inputs", "Stored result"], &[], &rows)
     };
     let heading = format!("{family} on {platform}");
     let train_heading = format!("Train {id}");

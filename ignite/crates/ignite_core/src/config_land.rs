@@ -149,6 +149,12 @@ pub struct Train {
     /// one that has a product catch or is protected. Off, such a failure holds the train until
     /// it is repaired or the train is escalated after six hours.
     pub switch_off_unattributed: bool,
+    /// The wall time, in minutes on the verifier roster, that the checks a train generation
+    /// selects by value may take. It converts to billions of instructions at the day's rate
+    /// for `tip`-class commands, as `[tip] billions` does. Forced checks are outside it, and
+    /// every other listed check is deferred until after `master` moves. Zero requires every
+    /// listed check.
+    pub verify_minutes: u32,
 }
 
 impl Default for Train {
@@ -158,6 +164,7 @@ impl Default for Train {
             interval_hours: 6,
             defer_after_minutes: 120,
             switch_off_unattributed: false,
+            verify_minutes: 0,
         }
     }
 }

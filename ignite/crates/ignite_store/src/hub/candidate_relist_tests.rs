@@ -19,6 +19,7 @@ fn evidence(conn: &Connection, lease: &Lease, required: &[&ResultKey]) -> Eviden
         passed: vec![],
         failed: vec![],
         dropped_witnesses: Vec::new(),
+        deferred: Vec::new(),
     }
 }
 

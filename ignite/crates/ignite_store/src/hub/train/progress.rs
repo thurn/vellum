@@ -4,6 +4,7 @@
 use std::collections::HashSet;
 
 use ignite_core::config::Os;
+use ignite_core::ids::CheckName;
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
@@ -73,6 +74,41 @@ pub fn evidence_counts(conn: &Connection, pin: &Pin) -> Result<Vec<EvidenceCount
         counts.push(count);
     }
     Ok(counts)
+}
+
+/// The checks that were obligations of `platform` in a generation of `pin`'s train before
+/// `pin`'s, which stay obligations in every later generation. A generation that deferred no
+/// check required everything it listed, which can be hundreds of thousands of checks, so only
+/// its failures are read.
+pub fn earlier_obligations(conn: &Connection, pin: &Pin, platform: Os) -> Result<Vec<CheckName>> {
+    let names: Vec<String> = conn
+        .prepare(
+            "SELECT json_extract(k.value,'$.check') FROM train_evidence e,
+                 json_each(e.evidence_json,'$.required') k
+             WHERE e.train=?1 AND e.generation<?2 AND e.platform=?3
+               AND json_array_length(e.evidence_json,'$.deferred')>0
+             UNION
+             SELECT json_extract(k.value,'$.check') FROM train_evidence e,
+                 json_each(e.evidence_json,'$.failed') k
+             WHERE e.train=?1 AND e.generation<?2 AND e.platform=?3
+             ORDER BY 1",
+        )?
+        .query_map(
+            params![
+                sql_id(pin.train.0)?,
+                sql_id(pin.generation)?,
+                platform.as_str()
+            ],
+            |row| row.get(0),
+        )?
+        .collect::<std::result::Result<_, _>>()?;
+    names
+        .iter()
+        .map(|name| {
+            CheckName::new(name)
+                .map_err(|_| reject("an earlier train obligation has an invalid check name"))
+        })
+        .collect()
 }
 
 /// An attempt can fail before claiming a lease, or finish after evidence

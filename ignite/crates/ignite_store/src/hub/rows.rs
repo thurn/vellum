@@ -28,11 +28,11 @@ crate::tables! {
     }
     TrainEvidenceCount = "train_evidence_counts" {
         train: i64, generation: i64, platform: String, head: String, listing_complete: bool,
-        required: i64, passed: i64, failed_json: String,
+        required: i64, passed: i64, failed_json: String, deferred: i64,
     }
     TrainFamilyVerdict = "train_family_verdicts" {
         train: i64, generation: i64, platform: String, family: String, required: i64,
-        passed: i64, failed: i64, missing_json: String,
+        passed: i64, failed: i64, missing_json: String, deferred: i64,
     }
     TrainVerdictGain = "train_verdict_gains" {
         train: i64, generation: i64, platform: String, at: String, gained: i64,
