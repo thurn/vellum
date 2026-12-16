@@ -103,6 +103,8 @@ pub(super) struct PointerScene<'a> {
     open: bool,
     screen: Screen,
     sheet: bool,
+    /// Whether the opening screen is shown over the table.
+    opening: bool,
 }
 
 impl PointerScene<'_> {
@@ -223,6 +225,7 @@ impl Client {
             open: self.features.layer_open || self.console_open(),
             screen: self.features.screen,
             sheet: self.features.sheet.is_some() || self.console_open(),
+            opening: self.features.opening.shown,
         }
     }
 
@@ -238,6 +241,7 @@ impl Client {
             open: self.features.layer_open || self.console_open(),
             screen,
             sheet: self.features.sheet.is_some() || self.console_open(),
+            opening: self.features.opening.shown,
         };
         let mut flat = None;
         let routed = self

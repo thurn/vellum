@@ -23,6 +23,10 @@ pub(in crate::client) struct TableScene<'a> {
     pub screen: Screen,
     /// Whether a sheet is open over the screen.
     pub sheet: bool,
+    /// Whether the opening screen is shown over the table. The table behind its scrim is not
+    /// pressed, so a pile does not open its viewer then, as a press cannot reach it with a
+    /// pointer.
+    pub opening: bool,
 }
 
 impl TableScene<'_> {
@@ -65,7 +69,11 @@ impl TableScene<'_> {
     /// The node a press on the table element `element` reaches.
     pub(in crate::client) fn table_node(&self, element: &Resolved) -> Node {
         // The top card and its pile share an input target.
-        let pile = super::super::viewing::pointer_pile(element.place, self.screen, !self.sheet);
+        let pile = super::super::viewing::pointer_pile(
+            element.place,
+            self.screen,
+            !self.sheet && !self.opening,
+        );
         match (element.role, pile) {
             (Role::Card, _) if let Some(row) = self.collapsed_row(element.place) => Node::Pile(row),
             (Role::Card, _) if let Some(group) = self.attachment_group(element) => {
@@ -164,6 +172,7 @@ impl PointerScene<'_> {
             view: self.view,
             screen: self.screen,
             sheet: self.sheet,
+            opening: self.opening,
         }
     }
 }
