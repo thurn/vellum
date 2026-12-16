@@ -410,9 +410,9 @@ const fn improvise() -> Scenario {
         .library(P1, LANDS)
 }
 
-const fn graveyard_cast(name: &'static str) -> Scenario {
+const fn graveyard_cast(name: &'static str, battlefield: &'static [&'static str]) -> Scenario {
     Scenario::new(name)
-        .battlefield(P0, &[BLOOD_ARTIST, GRIZZLY_BEARS, SWAMP, FOREST])
+        .battlefield(P0, battlefield)
         .hand(P0, &[FOREST])
         .graveyard(
             P0,
@@ -431,12 +431,27 @@ const fn graveyard_cast(name: &'static str) -> Scenario {
 }
 
 pub(super) const SHAPES: &[Scenario] = &[
-    graveyard_cast("graveyard-delve-convoke").at(3, P0, TurnStep::PrecombatMain),
+    graveyard_cast(
+        "graveyard-delve-convoke",
+        &[BLOOD_ARTIST, GRIZZLY_BEARS, SWAMP, FOREST],
+    )
+    .at(3, P0, TurnStep::PrecombatMain),
     // Inspecting the opponent's creature during convoke makes the heading fill the gap
-    // between the inspector and the stack at 1728 by 1117 points.
-    graveyard_cast("graveyard-delve-convoke-inspect")
-        .at(10, P0, TurnStep::PostcombatMain)
-        .actions(&[Action::cast(P0, HOGAAK_ARISEN_NECROPOLIS)]),
+    // between the inspector and the stack at 1728 by 1117 points. A third creature that can
+    // convoke keeps the choice open: the session taps the creatures itself when exactly as
+    // many can convoke as the cost needs.
+    graveyard_cast(
+        "graveyard-delve-convoke-inspect",
+        &[
+            BLOOD_ARTIST,
+            GRIZZLY_BEARS,
+            TROLL_OF_KHAZAD_DUM,
+            SWAMP,
+            FOREST,
+        ],
+    )
+    .at(10, P0, TurnStep::PostcombatMain)
+    .actions(&[Action::cast(P0, HOGAAK_ARISEN_NECROPOLIS)]),
     // The fixtures' clicks play these.
     yes("shape-yes"),
     number("shape-number"),

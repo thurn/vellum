@@ -670,9 +670,17 @@
     {
       "name": "graveyard-delve-convoke-inspect",
       "board": "graveyard-delve-convoke-inspect",
-      "until": "first manaPayment decision for seat 0",
-      "where": ["prompt convoke", "2 candidates"],
-      "clicks": ["Thundertrap Trainer"]
+      "until": "first chooseUpTo decision for seat 0",
+      "where": ["prompt delve"],
+      "clicks": [
+        "Island",
+        "Plains",
+        "Swamp",
+        "Oust",
+        "Stock Up",
+        "press confirm",
+        "Thundertrap Trainer"
+      ]
     },
     {
       "name": "exile-cast",

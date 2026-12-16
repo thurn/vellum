@@ -18,8 +18,10 @@ use super::{Camera, Layout, RowArea};
 /// also present when the stack is empty, so casting a spell does not move the row. A row
 /// keeps its whole area if it has room above or below the stack, or if the cut would leave
 /// too little room for a tapped card. On the desktop a row below the stack ends left of the
-/// column the prompt dock rises in, by the same rule. The two parts of the back row also end clear of their
-/// player's life total, and on a shared-deck table every row starts clear of the shared piles.
+/// column the prompt dock rises in, by the same rule. The two parts of the back row also end
+/// clear of their player's life total and its step stops, and a back row that those cuts leave no
+/// room to do so keeps the room the stack and dock cut instead. On a shared-deck table every row
+/// starts clear of the shared piles.
 pub fn row_area((layout, camera): (&Layout, &Camera), side: Side, row: RowName) -> (RowArea, f32) {
     // The desktop layout fitted to a window has each side's rows where the web interface draws
     // them, already clear of the stack's column and the life orbs (`ROOM` and `ROWS` in
@@ -28,9 +30,20 @@ pub fn row_area((layout, camera): (&Layout, &Camera), side: Side, row: RowName) 
         let area = fitted.rows[super::place::row_index(row)].area;
         return (area, area.y);
     }
-    let (area, y) = left_of_stack((layout, camera), side, row);
-    let area = inside_battlefield((layout, camera), row, (area, y));
-    let area = clear_of_life((layout, camera), side, row, (area, y));
+    // A row the stack's cut leaves no room to start clear of the life orb and its step stops
+    // keeps the room the stack's reservation takes instead: the reservation reaches only a few
+    // points into the row's band, and a card standing on the stops has no press that reaches it.
+    let mut cleared = None;
+    for cut in [true, false] {
+        let (area, y) = left_of_stack((layout, camera), side, row, cut);
+        let area = inside_battlefield((layout, camera), row, (area, y));
+        let (area, fits) = clear_of_life((layout, camera), side, row, (area, y));
+        cleared = Some((area, y));
+        if fits {
+            break;
+        }
+    }
+    let (area, y) = cleared.expect("the loop runs at least once");
     (right_of_shared_piles((layout, camera), (area, y)), y)
 }
 
@@ -129,16 +142,17 @@ fn right_of_shared_piles(
 /// other permanents right of them (`ROWS` in `ui/src/game/tableRows.ts`). The orb and stops
 /// stand at a fixed place on the screen while the table's rows scale with the window, so on a
 /// window the rows' table limits alone would run the lands and a planeswalker under the orb.
-/// The creatures' row and a row clear of the orb's height keep their area.
+/// The creatures' row and a row clear of the orb's height keep their area. The second value is
+/// false where the row's area left no room for one card clear of the orb.
 fn clear_of_life(
     (layout, camera): (&Layout, &Camera),
     side: Side,
     row: RowName,
     (area, y): (RowArea, f32),
-) -> RowArea {
+) -> (RowArea, bool) {
     let banded = layout.bands.is_some();
     if row == RowName::Creatures || (banded && side == Side::OPPONENT) {
-        return area;
+        return (area, true);
     }
     let anchor = layout.region(side).anchor.life;
     let life = camera.window.size.screen(anchor);
@@ -168,7 +182,7 @@ fn clear_of_life(
     let height = |along: f32| camera.to_screen(Vec3::new(0.0, y + along, 0.0)).y;
     let (near, far) = (height(-extent), height(extent));
     if near.max(far) < life.y - half_height || near.min(far) > life.y + half_height {
-        return area;
+        return (area, true);
     }
     // Of the two ends of the card's edge, the one nearer the orb meets it first.
     let table_x = |screen_x: f32| {
@@ -178,26 +192,31 @@ fn clear_of_life(
         })
     };
     let mut area = area;
+    // Whether the row keeps room for one card clear of the orb.
+    let fits;
     if row == RowName::Lands {
         let [a, b] = table_x(life.x - half_width - layout.life_clearance);
-        area.right = area
-            .right
-            .min(a.min(b))
-            .max(area.left + camera.data.card.height);
+        let end = area.right.min(a.min(b));
+        fits = end >= area.left + camera.data.card.height;
+        area.right = end.max(area.left + camera.data.card.height);
     } else {
         let [a, b] = table_x(life.x + half_width + layout.life_clearance);
-        area.left = area
-            .left
-            .max(a.max(b))
-            .min(area.right - camera.data.card.height);
+        let start = area.left.max(a.max(b));
+        fits = start <= area.right - camera.data.card.height;
+        area.left = start.min(area.right - camera.data.card.height);
     }
-    area
+    (area, fits)
 }
 
 /// The area of `side`'s `row` and its height on the table, ended left of the stack as
 /// `row_area` says, and then left of the desktop prompt dock's column (`dock_column`) in the
-/// same way.
-fn left_of_stack((layout, camera): (&Layout, &Camera), side: Side, row: RowName) -> (RowArea, f32) {
+/// same way, unless `cut` is false, which keeps the row's whole area.
+fn left_of_stack(
+    (layout, camera): (&Layout, &Camera),
+    side: Side,
+    row: RowName,
+    cut: bool,
+) -> (RowArea, f32) {
     let region = layout.region(side);
     let area = region.row_area(match row {
         RowName::Creatures => layout.creatures,
@@ -205,6 +224,9 @@ fn left_of_stack((layout, camera): (&Layout, &Camera), side: Side, row: RowName)
         RowName::Others => layout.others,
     });
     let y = region.row_y(area.y);
+    if !cut {
+        return (area, y);
+    }
     let reservations = [
         layout.stack_reservation(camera),
         dock_column(layout, camera),

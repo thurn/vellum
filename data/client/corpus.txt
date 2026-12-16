@@ -205,6 +205,17 @@ akroan-skyguard/giant-growth-on-akroan-skyguard-gives-a-11-counter-before-33
 akroan-skyguard/opponents-spell-targeting-akroan-skyguard-does-not-trigger-heroic
 akroan-skyguard/opponents-spell-targeting-akroan-skyguard-does-not-trigger-heroic-0
 akroan-skyguard/spell-targeting-akroan-skyguard-and-another-creature-triggers-heroic
+alaborn-veteran/ability-0
+alaborn-veteran/bounced
+alaborn-veteran/stops-main
+alaborn-veteran/stops-their-end
+alaborn-veteran/the-first-declaration-of-attackers-ends-the-veterans-window
+alaborn-veteran/the-veteran-cannot-activate-during-the-opponents-precombat-main-phase
+alaborn-veteran/the-veteran-cannot-tap-for-its-ability-on-the-turn-it-enters
+alaborn-veteran/the-veteran-cannot-tap-for-its-ability-on-the-turn-it-enters-next-turn
+alaborn-veteran/the-veteran-cannot-tap-for-its-ability-on-the-turn-it-enters-pass
+alaborn-veteran/the-veteran-pumps-a-creature-before-it-attacks
+alaborn-veteran/the-veteran-pumps-a-creature-before-it-attacks-bounced-0
 allosaurus-shepherd/a-nongreen-spell-can-still-be-countered
 allosaurus-shepherd/dissolve-still-scries-when-it-targets-a-protected-green-spell
 allosaurus-shepherd/keeps-natural-order-from-being-countered
@@ -270,6 +281,7 @@ ancient-cornucopia/declining-the-first-colored-spell-lets-the-second-trigger-yes
 ancient-cornucopia/two-color-spell-gives-2-life-and-a-second-colored-spell-that-turn-does-not-trigger
 ancient-cornucopia/two-color-spell-gives-2-life-and-a-second-colored-spell-that-turn-does-not-trigger-no-1
 ancient-tomb/an-automatic-payment-taps-it-for-a-spell-and-it-deals-2-damage
+ancient-tomb/s-two-mana-completes-a-payment-of-four-under-yavimaya
 ancient-tomb/s-two-mana-pays-for-an-eldrazi-under-yavimaya
 ancient-tomb/tapped-at-2-life-makes-its-controller-lose
 ancient-tomb/under-blood-moon-is-a-mountain-that-deals-no-damage
@@ -293,6 +305,14 @@ angels-feather/generated-6-cast-a-matching-spell-on-the-battlefield
 angels-feather/generated-7-cast-a-matching-spell-on-the-battlefield
 angels-feather/generated-8-cast-a-matching-spell-on-the-battlefield
 angels-feather/generated-9-cast-a-matching-spell-on-the-battlefield
+angry-rabble/a-spell-with-mana-value-four-triggers-angry-rabble
+angry-rabble/a-spell-with-mana-value-four-triggers-angry-rabble-next-turn
+angry-rabble/a-spell-with-mana-value-four-triggers-angry-rabble-pass
+angry-rabble/a-spell-with-mana-value-three-does-not-trigger-angry-rabble
+angry-rabble/can-put-two-counters-on-itself-in-the-main-phase
+angry-rabble/can-put-two-counters-on-itself-in-the-main-phase-bounced-0
+angry-rabble/cannot-activate-its-ability-in-the-end-step
+angry-rabble/counts-the-chosen-x-of-a-spell-on-the-stack
 animate-dead/aura-finesse-cant-move-animate-dead-to-another-creature
 animate-dead/cant-attach-to-a-creature-with-protection-from-black
 animate-dead/destroyed-before-its-enters-ability-resolves
@@ -552,6 +572,7 @@ azorius-signet/a-signet-and-an-island-pay-wu
 azorius-signet/and-cavern-of-souls-together-pay-for-an-elemental
 azorius-signet/mana-left-floating-by-a-priced-payment-stays-in-the-pool
 azorius-signet/s-mana-pays-for-a-spell-in-a-game-with-restricted-mana
+azorius-signet/simian-spirit-guide-pays-for-azorius-signets-mana-ability
 azorius-signet/trinisphere-raises-a-spell-but-not-the-signet-activation
 azorius-signet/two-signets-and-one-land-pay-1ww-only-by-spending-u-into-the-second
 badgermole-cub/an-earthbent-land-exiled-by-unmake-returns-tapped
@@ -882,6 +903,11 @@ brutal-cathar/the-exiled-creature-returns-when-brutal-cathar-leaves
 builders-blessing/generated-1-cast-from-hand
 builders-blessing/generated-2-cast-from-hand-with-a-creature-of-ones-own
 builders-blessing/generated-3-cast-from-hand-with-filter-partners
+burn-trail/conspired-deals-3-to-opponent-and-3-to-a-creature
+burn-trail/conspired-deals-3-to-opponent-and-3-to-a-creature-0
+burn-trail/conspired-deals-3-to-opponent-and-3-to-a-creature-ask-2
+burn-trail/conspired-deals-3-to-opponent-and-3-to-a-creature-ways-0
+burn-trail/with-one-red-and-one-green-creature-is-not-conspired
 burning-earth/deals-1-when-tundra-is-tapped-for-swords-to-plowshares
 burning-earth/generated-1-cast-from-hand
 burning-earth/generated-2-cast-from-hand-with-a-shield-counter
@@ -1032,6 +1058,7 @@ chart-a-course/does-not-discard-after-attacking-with-dandn-in-a-shared-game
 chart-a-course/does-not-discard-even-if-the-attacker-died-in-combat
 chart-a-course/does-not-discard-if-you-attacked-this-turn
 chemisters-insight/cast-from-the-graveyard-with-jump-start-draws-two-then-exiled
+chemisters-insight/cast-from-the-graveyard-with-jump-start-draws-two-then-exiled-ways-0
 chemisters-insight/countered-while-jump-started-it-is-exiled
 chemisters-insight/countered-while-jump-started-it-is-exiled-0
 chemisters-insight/in-the-graveyard-on-the-opponents-turn-cast-at-instant-speed
@@ -1522,6 +1549,7 @@ dauthi-voidwalker/voidwalker-lets-its-controller-play-a-milled-misty-rainforest-
 dauthi-voidwalker/voidwalker-waives-village-rites-mana-cost-and-still-requires-a-sacrifice
 dauthi-voidwalker/voidwalker-waives-village-rites-mana-cost-and-still-requires-a-sacrifice-bounced-2
 daxos-blessed-by-the-sun/daxos-defines-its-toughness-in-hand-and-alone-and-does-not-trigger-for-itself
+daxos-blessed-by-the-sun/daxos-does-not-trigger-when-another-creature-is-exiled
 daxos-blessed-by-the-sun/daxos-gains-life-when-another-creature-enters-or-dies-including-tokens
 daxos-blessed-by-the-sun/hybrid-and-phyrexian-white-symbols-count-toward-daxoss-devotion
 daxos-blessed-by-the-sun/marked-damage-becomes-lethal-when-daxoss-devotion-drops
@@ -1648,6 +1676,10 @@ dimir-spybug/generated-2-surveil-on-the-battlefield
 dimir-spybug/generated-3-surveil-on-the-battlefield
 dimir-spybug/gets-a-counter-for-a-surveil-that-keeps-the-card-on-top
 dimir-spybug/hedge-mazes-surveil-puts-a-11-counter-on-dimir-spybug
+disdainful-stroke/cannot-target-a-face-down-exalted-angel
+disdainful-stroke/cannot-target-a-spell-with-mana-value-three
+disdainful-stroke/counters-a-spell-with-mana-value-four
+disdainful-stroke/counts-the-chosen-x-of-a-spell-on-the-stack
 dismember/paid-with-mana
 dismember/paid-with-mana-0
 dismember/under-thalia-costs-one-more-with-both-symbols-paid-with-life
@@ -1677,6 +1709,9 @@ dnedain-blade/stays-attached-when-the-equipped-human-loses-human-bounced-0
 dnedain-rangers/a-land-entering-with-a-ring-bearer-does-nothing
 dnedain-rangers/a-land-entering-with-no-ring-bearer-tempts
 donatellos-technique/generated-1-cast-from-hand
+donatellos-technique/generated-2-cast-with-an-unblocked-attacker-from-hand
+donatellos-technique/is-cast-for-its-sneak-cost-returning-an-unblocked-attacker
+donatellos-technique/is-cast-for-its-sneak-cost-returning-an-unblocked-attacker-ways-3
 doomsday/keeps-five-cards-from-library-and-graveyard-and-exiles-the-rest
 doomsday/keeps-five-cards-from-library-and-graveyard-and-exiles-the-rest-0
 doomsday/keeps-five-cards-from-library-and-graveyard-and-exiles-the-rest-ask-6
@@ -1772,6 +1807,7 @@ duress/can-choose-an-artifact
 duress/can-choose-an-enchantment
 duress/can-choose-an-instant
 duress/can-choose-an-instant-0
+duress/can-choose-an-instant-ask-1
 duress/leaves-a-hand-of-creatures-and-lands-intact
 duskwielder/a-boast-ability-works-after-its-creature-attacks-and-only-once-each-turn
 duskwielder/a-boast-ability-works-after-its-creature-attacks-and-only-once-each-turn-bounced-3
@@ -2250,7 +2286,10 @@ flusterstorm/s-original-taxes-a-sorcery-after-the-storm-trigger-is-countered-1
 fogwalker/cant-be-blocked-by-a-creature-with-greater-power
 fogwalker/keeps-a-tapped-creature-tapped-through-its-next-untap-step
 fogwalker/leaves-an-untapped-creature-untapped
+foot-ninjas/attacks-the-planeswalker-the-returned-attacker-attacked
 foot-ninjas/cannot-sneak-during-the-opponents-declare-blockers-step
+foot-ninjas/hits-the-defending-player-without-triggering-exalted-again
+foot-ninjas/hits-the-defending-player-without-triggering-exalted-again-ways-4
 force-of-negation/costs-mana-on-your-turn-and-cannot-exile-an-uncounterable-spell
 force-of-negation/costs-mana-on-your-turn-and-cannot-exile-an-uncounterable-spell-2
 force-of-negation/pitches-a-blue-card-and-exiles-an-opposing-spell
@@ -2762,6 +2801,15 @@ haunted-fengraf/returns-a-creature-card-from-your-graveyard-to-your-hand
 haunted-fengraf/returns-a-creature-card-from-your-graveyard-to-your-hand-pass
 haunted-fengraf/stops-main
 haunted-fengraf/stops-their-end
+healing-technique/a-counterspell-cast-in-response-to-healing-technique-does-not-demonstrate
+healing-technique/demonstrated-opponent-copy-resolves-first-then-caster-copy-then-original
+healing-technique/demonstrated-opponent-copy-resolves-first-then-caster-copy-then-original-0
+healing-technique/demonstrated-opponent-copy-resolves-first-then-caster-copy-then-original-ask-2
+healing-technique/demonstrated-opponent-copy-resolves-first-then-caster-copy-then-original-ask-3
+healing-technique/demonstrated-opponent-copy-resolves-first-then-caster-copy-then-original-ask-4
+healing-technique/demonstrated-opponent-copy-resolves-first-then-caster-copy-then-original-no-2
+healing-technique/not-demonstrated-makes-no-copies-and-exiles-itself
+healing-technique/not-demonstrated-makes-no-copies-and-exiles-itself-yes-2
 heartfire-hero/dies-with-two-counters-and-deals-3-damage-to-opponent
 heartfire-hero/equipping-heartfire-hero-triggers-valiant-from-an-ability
 heartfire-hero/valiant-resolves-before-the-spell-and-only-triggers-once-per-turn
@@ -2814,6 +2862,10 @@ hermit-druid/with-no-basic-land-puts-every-card-into-the-graveyard
 hermit-druid/with-no-basic-land-puts-every-card-into-the-graveyard-bounced-0
 hero-of-bladehold/battle-cry-gives-other-attacking-creatures-10
 hero-of-bladehold/battle-cry-resolving-first-leaves-the-soldiers-11
+hewed-stone-retainers/an-opponents-spell-does-not-let-you-cast-the-retainers
+hewed-stone-retainers/bloodbraid-elf-is-still-on-the-stack-when-cascade-casts-the-retainers
+hewed-stone-retainers/the-retainers-require-another-spell-on-your-next-turn
+hewed-stone-retainers/your-countered-spell-still-lets-you-cast-the-retainers
 hexing-squelcher/an-opponent-at-1-life-cannot-pay-hexing-squelchers-ward
 hexing-squelcher/counters-an-opponents-planeswalker-ability-unless-2-life-is-paid
 hexing-squelcher/counterspell-cannot-counter-hexing-squelcher
@@ -2945,6 +2997,7 @@ inti-seneschal-of-the-sun/declining-the-discard-creates-no-reflexive-trigger
 inti-seneschal-of-the-sun/declining-the-discard-creates-no-reflexive-trigger-yes-3
 inti-seneschal-of-the-sun/exiled-land-cant-be-played-during-the-end-step
 inti-seneschal-of-the-sun/the-exiled-creature-is-available-in-the-second-main-phase
+inti-seneschal-of-the-sun/the-trample-from-intis-counter-trigger-is-gone-on-a-later-turn
 invasion-of-zendikar/a-sieges-controller-attacks-it-defeats-it-and-casts-its-back-face
 invasion-of-zendikar/burn-removes-its-defense-counters
 invasion-of-zendikar/burn-removes-its-defense-counters-ask-2
@@ -3965,6 +4018,7 @@ murktide-regent/grows-as-instants-and-sorceries-leave-your-graveyard
 murktide-regent/grows-for-each-instant-and-sorcery-tormods-crypt-exiles
 muscle-sliver/a-damaged-sliver-dies-when-muscle-slivers-bonus-ends
 mutavault/ability-1
+mutavault/activated-twice-pays-for-the-second-with-itself
 mutavault/animated-attacks-and-is-a-land-again-next-turn
 mutavault/animated-the-turn-it-enters-cant-attack
 mutavault/animated-the-turn-it-enters-cant-attack-0
@@ -4181,6 +4235,9 @@ ophidian/that-draws-nothing-deals-its-damage-ask-3
 ophidian/that-draws-nothing-deals-its-damage-yes-3
 opponent-turn
 oracle-of-mul-daya/lands-from-the-top-can-only-be-played-in-a-main-phase-with-an-empty-stack
+oracle-of-mul-daya/oracle-allows-only-one-additional-land-play-and-only-the-first-two
+oracle-of-mul-daya/oracle-does-not-let-an-opponent-play-lands-from-their-library
+oracle-of-mul-daya/oracle-gives-an-opponent-no-additional-land-play
 oracle-of-mul-daya/play-two-lands-from-the-top-of-the-library-but-not-a-nonland
 orcish-bowmasters/an-opponents-brainstorm-triggers-three-times-and-grows-the-same-army
 orcish-bowmasters/flash-in-bowmasters-and-target-your-own-creature
@@ -4325,6 +4382,7 @@ path-of-peril/cleaved-path-of-peril-destroys-all-creatures
 path-of-peril/cleaved-path-of-peril-destroys-all-creatures-ways-0
 path-of-peril/for-its-mana-cost-destroys-creatures-of-mana-value-two-or-less
 pay-candidates
+pay-candidates-tall
 pay-default
 pay-life
 pay-other
@@ -4634,6 +4692,12 @@ relentless-assault/two-casts-after-the-same-main-phase-give-two-more-combats
 relentless-assault/two-casts-after-the-same-main-phase-give-two-more-combats-3
 remote-isle/cycling-remote-isle-puts-it-into-the-shared-graveyard-and-draws-from-the-shared-library
 remote-isle/cycling-remote-isle-puts-it-into-the-shared-graveyard-and-draws-from-the-shared-library-ways-0
+repeal/draws-no-card-if-its-target-leaves-in-response
+repeal/for-x-0-returns-an-eldrazi-spawn-token
+repeal/for-x-0-returns-an-endless-one-cast-for-four
+repeal/for-x-2-returns-a-two-mana-creature-and-draws
+repeal/for-x-2-returns-a-two-mana-creature-and-draws-0
+repeal/uses-the-mana-cost-of-the-creature-a-token-copied
 reprieve-target
 reprieve/on-a-counterspell-saves-the-spell-it-targets
 reprieve/on-a-counterspell-saves-the-spell-it-targets-2
@@ -4697,7 +4761,6 @@ rolling-thunder/splits-four-damage-among-three-targets
 rolling-thunder/splits-four-damage-among-three-targets-0
 rolling-thunder/splits-four-damage-among-three-targets-ask-4
 rolling-thunder/splits-four-damage-among-three-targets-ask-6
-rubinia-soulsinger/ability-1
 rubinia-soulsinger/bounced
 rubinia-soulsinger/kept-tapped-holds-the-creature-until-it-untaps
 rubinia-soulsinger/kept-tapped-keeps-the-creature
@@ -4797,7 +4860,9 @@ shadowspear/bounced
 shadowspear/equipped-creature-gets-11-trample-and-lifelink-in-combat
 shadowspear/equipped-creature-gets-11-trample-and-lifelink-in-combat-bounced-0
 shadowspear/equipped-creature-gets-11-trample-and-lifelink-in-combat-pass
+shadowspear/leaves-the-activators-own-indestructible-permanent-alone
 shadowspear/lets-a-spell-target-a-creature-that-had-hexproof
+shadowspear/s-effect-has-ended-by-the-opponents-next-turn
 shadowspear/stops-main
 shadowspear/stops-their-end
 shadowspear/unattached-shadowspear-removes-indestructible-so-a-destroy-effect-works
@@ -5042,6 +5107,7 @@ skateboard/taps-a-blocker-and-its-new-rider-attacks-immediately-bounced-3
 skateboard/taps-a-blocker-and-its-new-rider-attacks-immediately-pass
 skewer-the-critics/cast-for-its-spectacle-cost-after-the-opponent-lost-life-it-deals-3
 skewer-the-critics/cast-for-its-spectacle-cost-after-the-opponent-lost-life-it-deals-3-2
+skewer-the-critics/cast-for-its-spectacle-cost-after-the-opponent-lost-life-it-deals-3-ways-2
 skewer-the-critics/spectacle-is-offered-after-the-opponent-lost-life-and-gained-it-back
 skewer-the-critics/with-no-life-lost-only-its-mana-cost-is-offered
 skullclamp/does-not-trigger-when-its-creature-is-exiled
@@ -5182,6 +5248,7 @@ spellskite/takes-a-spells-target-and-is-paid-with-2-life-bounced-2
 sphinx-of-false-conclusions/sphinx-dies-as-a-card-then-as-a-token
 spider-man-web-slinger/a-tapped-token-returned-for-web-slinging-ceases-to-exist
 spider-man-web-slinger/cast-for-w-returning-a-tapped-creature-to-hand
+spider-man-web-slinger/cast-for-w-returning-a-tapped-creature-to-hand-ways-0
 spider-man-web-slinger/with-no-tapped-creature-web-slinging-is-not-offered
 springheart-nantuko/bestowed-springheart-nantuko-buffs-the-enchanted-creature-and-becomes-a-creature-when-it-dies
 springheart-nantuko/bestowed-springheart-nantuko-copies-the-enchanted-creature-on-landfall
@@ -5749,6 +5816,8 @@ thought-knot-seer/exiling-thought-knot-seer-gives-the-opponent-a-card
 thought-knot-seer/returning-thought-knot-seer-to-hand-gives-the-opponent-a-card
 thought-monitor/costs-one-less-for-each-artifact-its-controller-controls
 thought-monitor/in-hand-costs-less-as-an-artifact-enters
+thought-monitor/keeps-its-discount-when-the-ironworks-sacrifices-itself
+thought-monitor/keeps-its-discount-when-the-ironworks-sacrifices-itself-0
 thought-monitor/with-four-artifacts-under-trinisphere-costs-three
 thoughtseize/an-opponent-casts-thoughtseize
 thoughtseize/an-opponent-casts-thoughtseize-1
@@ -6579,6 +6648,7 @@ zhentarim-bandit/attacks-and-pays-1-life-for-an-untapped-treasure
 zhentarim-bandit/attacks-and-pays-1-life-for-an-untapped-treasure-ask-2
 zhentarim-bandit/attacks-and-pays-1-life-for-an-untapped-treasure-no-2
 zhentarim-bandit/paying-1-life-at-1-life-makes-its-controller-lose
+zhentarim-bandit/the-treasure-pays-for-a-white-spell
 zhentarim-bandit/two-zhentarim-bandits-attacking-ask-twice
 zuko-exiled-prince/ability-1
 zuko-exiled-prince/bounced
