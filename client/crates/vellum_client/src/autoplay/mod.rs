@@ -70,7 +70,7 @@ use vellum_protocol::protocol::{PlayerView, Status};
 use vellum_session::Seat;
 
 use actions::is_settings;
-use actions::{Action, Rng, TURN_PATIENCE, choose, deliver};
+use actions::{Action, Patience, Rng, choose, deliver};
 use complete::{Handing, hand_over, keep_prompt};
 use host::{client, draw, fill_faces};
 use recording::Messages;
@@ -109,7 +109,6 @@ const SETTINGS_OPEN: u32 = 30;
 /// of the client's clock, so Undo is exercised without letting repeated undos during
 /// animations walk a run backwards until `MOST_TICKS`.
 const UNDO_COOLDOWN: u32 = 600;
-
 
 /// One run: what the seed, start, seat and window make a pure function of.
 #[derive(Clone, Debug, PartialEq)]
@@ -473,8 +472,7 @@ impl Autoplay {
         let mut undo_after: u32 = 0;
         let (mut navigator, mut pad) = (nav::Navigator::default(), pad::Pad::new(&data.input));
         let mut now = 0;
-        // The turn the game is in and the tick it began at, for `TURN_PATIENCE`.
-        let mut turn_began: (Option<u16>, u32) = (None, 0);
+        let mut patience = Patience::default();
         let mut handing: Option<Handing> = None;
         let mut progress = Progress::default();
         let ended = 'run: {
@@ -538,11 +536,7 @@ impl Autoplay {
                     Some(Ok(action)) => action,
                     None if self.scenario() => Action::Wait,
                     None => {
-                        let turn = latest.as_ref().map(|view| view.turn.number);
-                        if turn_began.0 != turn {
-                            turn_began = (turn, tick);
-                        }
-                        let hurry = tick - turn_began.1 >= TURN_PATIENCE;
+                        let hurry = patience.ran_out(latest.as_ref(), tick);
                         let action = next_action(
                             self.padding,
                             self.navigating,
