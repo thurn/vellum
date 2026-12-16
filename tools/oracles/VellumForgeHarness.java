@@ -3250,8 +3250,11 @@ public final class VellumForgeHarness {
                 }
                 for (int i = 0; i < olds.size(); i++) {
                     JsonObject each = i == 0 ? pick : run.take(player, Set.of("Target"), "new target");
-                    List<GameObject> choices = new ArrayList<>(options);
+                    // The old target comes first, so that naming it keeps it even when another
+                    // legal object (such as a trigger on the stack) has the same name.
+                    List<GameObject> choices = new ArrayList<>();
                     choices.add(olds.get(i));
+                    choices.addAll(options);
                     keptOrNew.add(run.resolvePick(each, choices));
                 }
                 sa.resetTargets();
