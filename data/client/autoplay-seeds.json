@@ -1703,5 +1703,25 @@
     "seed": 37354473034615997,
     "deck": "legacy-omni-aluren",
     "seat": 1
+  },
+  {
+    "seed": 64238423371679502,
+    "deck": "legacy-deadguy-ale",
+    "seat": 0
+  },
+  {
+    "seed": 64238423371681011,
+    "deck": "legacy-omni-aluren",
+    "seat": 1
+  },
+  {
+    "seed": 37354473034612902,
+    "deck": "legacy-jeskai-control",
+    "seat": 0
+  },
+  {
+    "seed": 64238423371685652,
+    "deck": "dimir-hogaak",
+    "seat": 0
   }
 ]
