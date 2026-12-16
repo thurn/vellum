@@ -283,10 +283,11 @@ impl Scripted {
                 return self.answer(obs, d);
             }
         }
-        // A target its script names that was the only one, chosen without asking: the seat is
-        // back at priority with the spell or ability cast.
+        // A target its script names that was the only one, chosen without asking, or a mana
+        // payment the session made itself (convoke that must tap every creature able to): the
+        // seat is back at priority with the spell or ability cast.
         if let Some(Action::Answer {
-            kind: DecisionKind::Target,
+            kind: DecisionKind::Target | DecisionKind::ManaPayment,
             ..
         }) = next.filter(|_| due)
             && d.kind == DecisionKind::Priority
