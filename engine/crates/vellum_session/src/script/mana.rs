@@ -49,7 +49,13 @@ impl Builder<'_> {
         color: Mana,
         amount: u64,
     ) {
-        let cause = said.subject();
+        // A source that was made and sacrificed for its mana between two views, such as an
+        // Eldrazi Spawn token, is on the table in neither view, so a step naming it as its
+        // cause would break the rule that a cause is on the table or leaves in its beat.
+        let cause = said.subject().filter(|cause| match *cause {
+            Subject::Object { slot } => self.table.objects.contains_key(&slot) || self.leaving(slot),
+            _ => true,
+        });
         // A source sacrificed for its mana has no place left on the table: its streak leaves
         // where it lay while it is going from there in the open beat, and comes from nowhere
         // otherwise.
