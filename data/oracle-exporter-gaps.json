@@ -1594,5 +1594,11 @@
     "card": "Archon of Cruelty",
     "scenario": "generated 21: face an opponent attack on the battlefield",
     "gap": "XMage asks which permanent to sacrifice when the defender has only one eligible permanent. Vellum sacrifices it automatically, so the next exported choice is a hand card for the discard."
+  },
+  {
+    "oracle": "forge",
+    "card": "Azorius Signet",
+    "scenario": "Simian Spirit Guide pays for Azorius Signet's mana ability",
+    "gap": "The Forge exporter has no recorded mana for a Signet activation paid by exiling Simian Spirit Guide from hand, so it reports that it lacks the recorded mana for {1}, {T}: Add {W}{U}."
   }
 ]
