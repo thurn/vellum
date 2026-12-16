@@ -154,6 +154,7 @@ fixed in the same session. Newest first.
   panicked on the assertion that re-checks the bound). The bound now adds what
   such a source makes beyond its one counted unit. A scenario in `ancient_tomb`
   casts a four-mana spell that only the Tomb's two mana can pay for.
+
 - **The smart stops asked how to pay a payment whose taps the table had already
   marked.** After a player tapped Haunted Fengraf for {C}, casting Chart a
   Course with five Islands marked one Island beforehand. The cast then stopped
