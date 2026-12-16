@@ -32,6 +32,7 @@ fixed in the same session. Newest first.
   slots and the number of tokens split off so the script can show them before
   the tap. A kernel test checks both references and counts. Two session replays
   cover mana added to a pool and mana spent on an ability.
+
 - **A session game slowed down without bound once a dozen mana floated.** A
   card-shape fuzz game ran for over 40 minutes without finishing. Its player had
   floated over a dozen mana of five kinds and had priority with Illusionary
