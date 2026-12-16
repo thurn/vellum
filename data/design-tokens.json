@@ -1609,8 +1609,8 @@
         "note": "The room for the compact FPS monitor above the table: two lines of labels, for the target and the display link's rate."
       },
       "FPS_MONITOR_TOGGLE": {
-        "value": 68,
-        "note": "The width of the FPS monitor's On and Off control."
+        "value": 100,
+        "note": "The least width of a settings On and Off switch. It is wider than the label \"Off\" at the default text size, so On and Off draw the same width and pressing a switch does not resize its row."
       },
       "SETTINGS_GEAR_INSET": {
         "value": 14,

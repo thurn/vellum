@@ -689,26 +689,20 @@ fn the_back_button_closes_the_sheet_as_escape_does() {
     assert!(!controls(&mut client).contains(&"Gameplay".to_owned()));
 }
 
+/// Pressing a switch must not resize it. A resized row is drawn at its new place at once while
+/// the rows beside it finish sliding, as they do after the language list closes, and a switch
+/// that gets narrower when it turns on makes its row do that.
 #[test]
-fn pressing_send_gameplay_logs_keeps_it_clear_of_send_crash_reports() {
+fn a_switch_keeps_its_width_when_it_turns_on() {
     let mut client = in_game();
     click(&mut client, Role::Button, "Settings");
-    click(&mut client, Role::Toggle, "Send gameplay logs");
-    let frame = client.frame(1);
-    let crash = edges(frame, find(frame, Role::Toggle, "Send crash reports"));
-    let logs = edges(frame, find(frame, Role::Toggle, "Send gameplay logs"));
-    assert!(
-        crash.3 <= logs.1 + 0.01,
-        "the crash toggle {crash:?} overlaps the logs toggle {logs:?}"
-    );
-    let text = |name: &str| {
-        let at = frame
-            .resolved
-            .iter()
-            .position(|e| e.role == Role::Text && frame.name(e.name) == name)
-            .unwrap_or_else(|| panic!("no text {name}"));
-        edges(frame, at)
+    let width = |client: &mut Client| {
+        let frame = client.frame(1);
+        let (left, _, right, _) = edges(frame, find(frame, Role::Toggle, "Send gameplay logs"));
+        right - left
     };
-    let (crash, logs) = (text("Send crash reports"), text("Send gameplay logs"));
-    assert!(crash.3 <= logs.1 + 0.01, "texts overlap: {crash:?} {logs:?}");
+    let off = width(&mut client);
+    click(&mut client, Role::Toggle, "Send gameplay logs");
+    let on = width(&mut client);
+    assert!((off - on).abs() < 0.01, "off {off}, on {on}");
 }
