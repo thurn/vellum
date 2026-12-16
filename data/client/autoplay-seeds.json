@@ -1738,5 +1738,30 @@
     "seed": 37354473034615997,
     "deck": "legacy-omni-aluren",
     "seat": 1
+  },
+  {
+    "seed": 37354473034614388,
+    "deck": "legacy-doomsday",
+    "seat": 0
+  },
+  {
+    "seed": 64238423371678394,
+    "deck": "legacy-doomsday",
+    "seat": 0
+  },
+  {
+    "seed": 64238423371680959,
+    "deck": "legacy-jeskai-control",
+    "seat": 1
+  },
+  {
+    "seed": 64238423371683471,
+    "deck": "legacy-doomsday",
+    "seat": 1
+  },
+  {
+    "seed": 64238423371684281,
+    "deck": "legacy-doomsday",
+    "seat": 1
   }
 ]
