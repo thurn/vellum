@@ -472,6 +472,11 @@ impl Hooks {
                 self.note(Kind::SaveMovedAside, 1, 1);
             }
             Input::Reply(Reply::Started(Err(_))) => self.pending_start = None,
+            Input::Reply(reply) => {
+                if let Some(telemetry) = &self.telemetry {
+                    self.timing.reply(reply, Some(telemetry));
+                }
+            }
             Input::GameStarted {
                 session,
                 game,
