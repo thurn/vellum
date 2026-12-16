@@ -96,7 +96,9 @@ impl TipVerifier {
                 let Some(at) = landings[search.candidates[mid - 1]].last() else {
                     continue;
                 };
-                let outcomes = search.probe(at, &names, false)?;
+                let Some(outcomes) = search.probe(at, &names, false)? else {
+                    return Ok(found);
+                };
                 let mut stopped = Vec::new();
                 for name in names {
                     match outcomes.get(&name) {
@@ -119,18 +121,24 @@ impl TipVerifier {
 }
 
 impl Search<'_> {
-    fn probe(&self, at: &Commit, names: &[CheckName], fresh: bool) -> Result<Outcomes> {
+    /// None means the train has no time for another probe. An incomplete
+    /// check still has an outcome and can narrow the range for other checks.
+    fn probe(&self, at: &Commit, names: &[CheckName], fresh: bool) -> Result<Option<Outcomes>> {
         self.verifier.require_search(self.ctx)?;
+        if self.verifier.train_search_expired(self.ctx) {
+            return Ok(None);
+        }
         self.verifier.require_machine_on()?;
-        Ok(self
-            .verifier
-            .probe(self.ctx, at, names, fresh)
-            .into_iter()
-            .map(|run| {
-                let outcome = super::culprit::probe_outcome(&run);
-                (run.check, outcome)
-            })
-            .collect())
+        Ok(Some(
+            self.verifier
+                .probe(self.ctx, at, names, fresh)
+                .into_iter()
+                .map(|run| {
+                    let outcome = super::culprit::probe_outcome(&run);
+                    (run.check, outcome)
+                })
+                .collect(),
+        ))
     }
 
     fn confirm_range(
@@ -158,10 +166,17 @@ impl Search<'_> {
         let original = if bad == self.tip {
             None
         } else {
-            Some(self.probe(bad, names, false)?)
+            let Some(results) = self.probe(bad, names, false)? else {
+                return Ok(());
+            };
+            Some(results)
         };
-        let prior = self.probe(before, names, true)?;
-        let fresh = self.probe(bad, names, true)?;
+        let Some(prior) = self.probe(before, names, true)? else {
+            return Ok(());
+        };
+        let Some(fresh) = self.probe(bad, names, true)? else {
+            return Ok(());
+        };
         let runs = depth + 2 + u32::from(original.is_some());
         let suspects = self.landings[first..=last].to_vec();
         let search = match stopped {

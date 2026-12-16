@@ -612,6 +612,9 @@ pub(super) const SEARCH_SECONDS: f64 = 15.0 * 60.0;
 pub(super) struct CandidateSearch {
     failures: TipCheckFailures,
     deadline: Timestamp,
+    // The supervising daemon may have reloaded its policy since this round began.
+    #[serde(default)]
+    train: bool,
     round: Option<Handle>,
 }
 
@@ -629,6 +632,7 @@ impl TipVerifier {
         ctx: &Context,
         tip: &Commit,
         checks: Vec<ResultKey>,
+        deadline: Timestamp,
         search: impl FnOnce(&Self) -> Result<T>,
     ) -> Result<T> {
         self.search = Some(CandidateSearch {
@@ -636,7 +640,8 @@ impl TipVerifier {
                 commit: tip.clone(),
                 checks,
             },
-            deadline: ctx.clock.now().plus_seconds(SEARCH_SECONDS),
+            deadline,
+            train: ctx.config.effective_train().is_some(),
             round: crate::steps::current().and_then(|activity| activity.handle()),
         });
         self.save(ctx);
@@ -649,20 +654,29 @@ impl TipVerifier {
         result
     }
 
-    /// The verb checks between probes. The loop checks the same condition during a
-    /// long build. A failed read is not evidence of a replacement.
+    pub(super) fn train_search_expired(&self, ctx: &Context) -> bool {
+        self.search
+            .as_ref()
+            .is_some_and(|s| s.train && ctx.clock.now() >= s.deadline)
+    }
+
+    /// The verb and the supervising loop both enforce a candidate's deadline.
+    /// A train owns its cut under a renewable lease. Only its bisection stops
+    /// at the deadline so the verb can report the boundaries it confirmed.
     pub(super) fn require_search(&self, ctx: &Context) -> Result<()> {
         require_running()?;
         let Some(search) = &self.search else {
             return Ok(());
         };
+        if search.train {
+            return Ok(());
+        }
         if ctx.clock.now() >= search.deadline {
             return Err(Error::Conflict(
                 "candidate bisection reached its time limit".into(),
             ));
         }
-        if ctx.config.effective_train().is_none()
-            && let Ok(staging) = ctx.git.tip(&ctx.config.repository.staging)
+        if let Ok(staging) = ctx.git.tip(&ctx.config.repository.staging)
             && staging != search.failures.commit
         {
             if let Some(platform) = self.canonical_platform(ctx)

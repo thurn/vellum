@@ -663,7 +663,8 @@ impl TipVerifier {
         }
         let filed = self.file_candidate_failures(ctx, master, tip, &open, entries);
         let keys = entries.iter().map(|e| e.check.key.clone()).collect();
-        let result = self.during_search(ctx, tip, keys, |verifier| {
+        let deadline = ctx.clock.now().plus_seconds(super::round::SEARCH_SECONDS);
+        let result = self.during_search(ctx, tip, keys, deadline, |verifier| {
             let plans = verifier.plan_blame(ctx, master, tip, &open, entries)?;
             let found = verifier.batch_plans(ctx, &plans)?;
             Ok((plans, CandidateBlame { filed, found }))

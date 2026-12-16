@@ -4522,6 +4522,9 @@ refuses it. The hub queues each train fix for a gated cherry-pick onto current
 already exists. A conflict becomes a durable P0 adaptation task for the author,
 and shipment does not wait for it.
 
+The verifier gives each train three hours per culprit search and reports the
+checks it has attributed even if time runs out before it finishes the rest.
+
 A confirmed broken build is reverted at once. Otherwise the repair window starts
 at the first confirmed failure, and later failures or retries never reset it.
 When `defer_after_minutes` ends, the hub defers each unresolved landing group

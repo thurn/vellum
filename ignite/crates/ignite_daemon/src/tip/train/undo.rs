@@ -21,6 +21,9 @@ use crate::tip::{
     ListingPhase, TipCheck, TipLanding, TipOutcome, TipVerifier, candidate, revert, work,
 };
 
+/// A train can bisect every failing check across a full six-hour cut.
+const TRAIN_SEARCH_SECONDS: f64 = 3.0 * 60.0 * 60.0;
+
 /// Bound speculative combinations. Exhaustion leaves the P0 repair in place.
 const MAX_TRIALS: usize = 32;
 
@@ -239,7 +242,8 @@ impl TipVerifier {
             .last()
             .and_then(TipLanding::last)
             .expect("checked cut");
-        let found = self.during_search(ctx, &pin.head, failures.to_vec(), |v| {
+        let deadline = ctx.clock.now().plus_seconds(TRAIN_SEARCH_SECONDS);
+        let found = self.during_search(ctx, &pin.head, failures.to_vec(), deadline, |v| {
             v.bisect_landings(ctx, &record.expected_master, cut, &checks, groups)
         })?;
         for check in checks {

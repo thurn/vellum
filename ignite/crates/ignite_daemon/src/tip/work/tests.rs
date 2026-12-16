@@ -352,3 +352,70 @@ fn shared_portable_families_use_the_owners_listing_without_a_second_build() {
     );
     assert_eq!(builds.requests().len(), prior);
 }
+
+#[test]
+fn a_restarted_train_search_reuses_its_midpoint_and_runs_fresh_boundaries() {
+    use crate::tip::TipVerifier;
+    use ignite_core::traits::{CommandSpec, Launcher, RunResult};
+
+    // The first command consumes the search budget. Count only actual
+    // check commands, since the runner still receives cache lookups.
+    struct TimedRunner {
+        inner: Arc<dyn Launcher>,
+        clock: Arc<FakeClock>,
+        runs: std::sync::Mutex<usize>,
+    }
+    impl Launcher for TimedRunner {
+        fn run(&self, spec: &CommandSpec) -> RunResult {
+            if spec.args[0] == "runner" {
+                let mut runs = self.runs.lock().unwrap();
+                *runs += 1;
+                if *runs == 1 {
+                    self.clock.advance(60.);
+                }
+            }
+            self.inner.run(spec)
+        }
+    }
+
+    let (mut ctx, work) = tip_work(1);
+    ctx.config.train.enabled = true;
+    let runner = Arc::new(TimedRunner {
+        inner: ctx.launcher.clone(),
+        clock: Arc::new(FakeClock::new(Timestamp::EPOCH)),
+        runs: std::sync::Mutex::new(0),
+    });
+    ctx.clock = runner.clock.clone();
+    ctx.launcher = runner.clone();
+    let tip = ctx.git.tip("staging").unwrap();
+    let listing = work.checks(&ctx, &tip, ListingPhase::All).unwrap();
+    let check = listing
+        .checks
+        .iter()
+        .find(|c| c.check.as_str() == "unit:a")
+        .unwrap();
+    let groups = ["bbbb001".parse().unwrap(), tip.clone()].map(|at| TipLanding {
+        ticket: None,
+        commits: vec![at],
+        paths: vec![],
+        gated_base: None,
+    });
+    let work = Arc::new(work);
+    let attempt = || {
+        let mut verifier = TipVerifier::new(work.clone(), "test");
+        let deadline = ctx.clock.now().plus_seconds(60.);
+        verifier
+            .during_search(&ctx, &tip, vec![check.key.clone()], deadline, |v| {
+                v.bisect_landings(&ctx, &"aaaa000".parse().unwrap(), &tip, &[check], &groups)
+            })
+            .unwrap();
+    };
+    attempt();
+    assert_eq!(*runner.runs.lock().unwrap(), 1);
+    attempt();
+    assert_eq!(
+        *runner.runs.lock().unwrap(),
+        3,
+        "the retry should launch only the two fresh boundary checks"
+    );
+}

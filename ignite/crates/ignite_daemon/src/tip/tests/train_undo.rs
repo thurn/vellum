@@ -152,6 +152,104 @@ fn attribution_and_retries_keep_the_first_deadline_and_stage_only_a_gated_undo()
     }
 }
 
+/// Advance only the verifier while a probe runs. The hub keeps a valid
+/// lease, as it would with the renewal thread running throughout the build.
+fn slow_probe(fleet: &mut Fleet, at: Commit, seconds: f64) {
+    let clock = Arc::new(FakeClock::new(
+        fleet.linux.clock.now().plus_seconds(-seconds),
+    ));
+    fleet.linux.clock = clock.clone();
+    fleet
+        .world
+        .work
+        .on_run
+        .lock()
+        .unwrap()
+        .insert(at, Arc::new(move || clock.advance(seconds)));
+}
+
+#[test]
+fn a_train_can_revert_after_a_search_longer_than_fifteen_minutes() {
+    let mut fleet = Fleet::new();
+    fleet.receipts();
+    let tip = commit(CUT);
+    let failed = check("a", 'a');
+    fleet.world.work.set_checks(&tip, vec![failed.clone()]);
+    fleet
+        .world
+        .work
+        .set_outcome(&tip, &failed.check, Outcome::Fail);
+    assert!(matches!(fleet.recover(), TipOutcome::Failed { .. }));
+    fleet.peer().verify(&fleet.windows, &tip).unwrap();
+    fleet.world.clock.advance(7200.);
+    let master = fleet.world.master();
+    slow_probe(&mut fleet, master, 16. * 60.);
+    fleet.clean(UNDO);
+
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    let decision = fleet.decisions().remove(0);
+    assert_eq!(decision.source, tip);
+    assert_eq!(decision.evidence, [failed.key]);
+    assert_eq!(decision.train, BranchDisposition::Removed(commit(UNDO)));
+}
+
+#[test]
+fn a_train_reports_only_the_boundary_confirmed_at_the_three_hour_limit() {
+    let mut fleet = Fleet::new();
+    let tip = commit("cccc002");
+    fleet.land(tip.as_str(), false);
+    fleet.receipts();
+    let a = check("a", 'a');
+    let b = check("b", 'b');
+    let work = fleet.world.work.clone();
+    work.set_checks(&tip, vec![a.clone(), b.clone()]);
+    for check in [&a, &b] {
+        work.set_outcome(&tip, &check.check, Outcome::Fail);
+    }
+    // The first landing breaks a, the second breaks b. The fresh run
+    // immediately after the passing predecessor completes a's boundary.
+    work.set_outcome(&commit(CUT), &a.check, Outcome::Fail);
+    assert!(matches!(fleet.recover(), TipOutcome::Failed { .. }));
+    fleet.peer().verify(&fleet.windows, &tip).unwrap();
+    let master = fleet.world.master();
+    let clock = Arc::new(FakeClock::new(NOW.plus_seconds(-3. * 3600.)));
+    fleet.linux.clock = clock.clone();
+    let probe = Arc::downgrade(&work);
+    work.on_run.lock().unwrap().insert(
+        master,
+        Arc::new(move || {
+            let clock = clock.clone();
+            probe
+                .upgrade()
+                .unwrap()
+                .on_run
+                .lock()
+                .unwrap()
+                .insert(commit(CUT), Arc::new(move || clock.advance(3. * 3600.)));
+        }),
+    );
+    let start = work.runs().len();
+    assert!(matches!(fleet.recover(), TipOutcome::Failed { .. }));
+
+    let pin = fleet.active().pin;
+    let owners = journal::repairs::owners(&fleet.db.lock().unwrap(), pin.train).unwrap();
+    let reports: Vec<_> = owners
+        .iter()
+        .flat_map(|(_, repair)| &repair.evidence)
+        .filter_map(|s| s.attribution.as_ref())
+        .collect();
+    assert_eq!(reports.len(), 1);
+    assert_eq!(reports[0].check, a.check);
+    assert_eq!(reports[0].first_bad, commit(CUT));
+    assert_eq!(reports[0].caused_by, Some(ticket("TK.1")));
+    assert!(
+        !work.runs()[start..]
+            .iter()
+            .any(|(_, _, names, fresh)| *fresh && names.contains(&b.check))
+    );
+    assert_eq!(fleet.local().next_target(&fleet.linux).unwrap(), Some(tip));
+}
+
 #[test]
 fn a_conflict_adds_only_the_dependent_group_that_restores_the_build() {
     let fleet = Fleet::new();
