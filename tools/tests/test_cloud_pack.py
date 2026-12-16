@@ -535,7 +535,10 @@ def test_pack_cargo_home_falls_back_when_primary_parent_is_unwritable(
 
 def test_session_start_uses_the_pack_cargo_home() -> None:
     script = (REPO / "tools/cloud/session_start.sh").read_text()
-    assert f"cargo_alias=${{VELLUM_CLOUD_CARGO_ALIAS:-{cloud_pack.PACK_CARGO_HOME}}}" in script
+    assert (
+        f"cargo_alias=${{VELLUM_CLOUD_CARGO_ALIAS:-{cloud_pack.PACK_CARGO_HOME}}}"
+        in script
+    )
     assert 'mkdir -p "$(dirname "$cargo_alias")"' in script
     assert "export CARGO_HOME=$cargo_alias" in script
 
@@ -1003,7 +1006,9 @@ class Container:
         # The release ref is the oldest commit; the checkout is two commits ahead of it.
         git(origin, "update-ref", "refs/ignite/release", self.commits[0])
         self.checkout = root / "checkout"
-        subprocess.run(["git", "clone", "-q", str(origin), str(self.checkout)], check=True)
+        subprocess.run(
+            ["git", "clone", "-q", str(origin), str(self.checkout)], check=True
+        )
         self.script = self.checkout / "tools/cloud/setup.sh"
         self.hook = self.checkout / "tools/cloud/session_start.sh"
         self.requests = root / "requests"
@@ -1044,11 +1049,16 @@ class Container:
         stage = self.root / f"stage-{commit}"
         stage.mkdir()
         ignite = stage / "ignite"
-        ignite.write_text("#!/bin/sh\n" + ("echo ignite 1\n" if working else "exit 1\n"))
+        ignite.write_text(
+            "#!/bin/sh\n" + ("echo ignite 1\n" if working else "exit 1\n")
+        )
         ignite.chmod(0o755)
         mirror = self.root / "mirror"
         name = f"ignite-linux-{commit}.tar.zst"
-        subprocess.run(["tar", "-cf", str(mirror / f"{commit}.part"), "-C", str(stage), "ignite"], check=True)
+        subprocess.run(
+            ["tar", "-cf", str(mirror / f"{commit}.part"), "-C", str(stage), "ignite"],
+            check=True,
+        )
         (mirror / f"{name}.parts").write_text(f"{commit}.part 0\n")
 
     def env(self, *, session: bool) -> dict[str, str]:
@@ -1091,7 +1101,9 @@ class Container:
         script = subprocess.run(
             ["sha256sum", str(self.script)], capture_output=True, text=True
         ).stdout.split()[0]
-        entries = ",".join(f'{{"name":"{n}","outcome":"ok","seconds":1}}' for n in steps)
+        entries = ",".join(
+            f'{{"name":"{n}","outcome":"ok","seconds":1}}' for n in steps
+        )
         self.record.write_text(
             f'{{"script":"{script}","budget":300,"seconds":9,"steps":[{entries}]}}\n'
         )
@@ -1156,22 +1168,31 @@ def test_an_interrupted_build_is_retried_and_reported_when_it_stays_incomplete(
     assert not container.installed() and container.source_built()
 
 
-def test_the_release_pin_is_tried_before_the_checkouts_ancestors(container: Container) -> None:
+def test_the_release_pin_is_tried_before_the_checkouts_ancestors(
+    container: Container,
+) -> None:
     container.serve(container.commits[0])
     done = container.run_setup()
     assert container.installed(), done.stdout
-    assert f"ignite-linux-{container.commits[0]}" in container.requests.read_text().splitlines()[0]
+    assert (
+        f"ignite-linux-{container.commits[0]}"
+        in container.requests.read_text().splitlines()[0]
+    )
     assert not container.source_built()
 
 
-def test_mirror_misses_are_bounded_before_the_source_build(container: Container) -> None:
+def test_mirror_misses_are_bounded_before_the_source_build(
+    container: Container,
+) -> None:
     done = container.run_setup()
     indexes = [r for r in container.requests.read_text().splitlines() if ".parts" in r]
     assert len(indexes) == 3, done.stdout
     assert container.source_built()
 
 
-def test_an_archive_whose_ignite_does_not_run_is_discarded(container: Container) -> None:
+def test_an_archive_whose_ignite_does_not_run_is_discarded(
+    container: Container,
+) -> None:
     container.serve(container.commits[0], working=False)
     container.run_setup()
     assert not container.installed()
