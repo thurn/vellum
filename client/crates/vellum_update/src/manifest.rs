@@ -73,6 +73,11 @@ pub struct File {
     /// `base` for a file every install needs; another group (`cards-ja`, `font-ja`, ...) is
     /// downloaded only when a setting needs it.
     pub group: String,
+    /// Whether the server holds a zstd-compressed copy, `files/<sha256>.zst`, which the
+    /// publisher uploads only when it is at least 5% smaller. `None`, in a manifest from before
+    /// the publisher wrote this, means the copy may exist, so the updater asks for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zst: Option<bool>,
 }
 
 /// Why a manifest or its signature was refused.

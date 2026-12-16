@@ -30,7 +30,7 @@ pub struct Response {
 }
 
 /// Something that makes GET requests: [`Ureq`] in a build, a stub in tests.
-pub trait Http: Send {
+pub trait Http: Send + Sync {
     /// Sends `request` and returns the answer once its headers have arrived. An error status
     /// is an answer, not an error.
     ///

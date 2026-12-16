@@ -4,16 +4,22 @@
 //! running version's file at the same path ([`crate::patch`]), then its compressed copy
 //! ([`crate::compressed`]), and downloads the file itself only when neither is usable.
 
+use std::collections::HashSet;
+use std::convert::Infallible;
 use std::io::{self, Read, Write};
 use std::path::Path;
+use std::sync::mpsc::Sender;
 use std::time::Instant;
 
 use crate::compressed::{self, Fetched, Form};
 use crate::fetch::Request;
 use crate::manifest::File as Listed;
+use crate::parallel;
 use crate::patch;
 use crate::paths::Layout;
-use crate::updater::{FIRST_RETRY, MAX_RETRY, Outcome, PIECE, PLAYING_PAUSE, Poller, report};
+use crate::updater::{
+    FIRST_RETRY, MAX_RETRY, Outcome, PARALLEL, PIECE, PLAYING_PAUSE, Poller, report,
+};
 pub(crate) use crate::verify::{hash_bytes, hash_confined, hash_open, verify_confined};
 
 /// How a download ended.
@@ -38,52 +44,87 @@ pub(crate) enum Try {
 }
 
 /// Puts every file of `base`, the base group of version `sha`, into the store, downloading
-/// those that are not there or fail their check, and reports the version's size and how long
-/// its download took. A file that proves wrong removes every file this call stored, so a version
-/// with one bad file leaves nothing of itself behind.
+/// those that are not there or fail their check, up to [`PARALLEL`] at a time, and reports the
+/// version's size and how long its download took. A file that proves wrong removes every file
+/// this call stored, so a version with one bad file leaves nothing of itself behind.
 pub(crate) fn store_base(poller: &Poller, sha: &str, base: &[&Listed]) -> Result<(), Outcome> {
     let layout = &poller.config.layout;
     report::found(poller.config.report, sha, base);
     let started = Instant::now();
-    let mut fetched_bytes = 0;
-    let mut stored = Vec::new();
-    for file in base {
-        let stored_rel = Layout::stored_rel(&file.sha256);
-        match verify_confined(layout, &stored_rel, file.size, &file.sha256) {
-            Ok(true) => continue,
-            Ok(false) => {
-                if let Err(error) = layout.remove_file_confined(&stored_rel) {
-                    return Err(Outcome::Failed(format!(
-                        "removing corrupt store entry for {}: {error}",
-                        file.path
-                    )));
+    let base = distinct(base);
+    let done = parallel::each(
+        &base,
+        PARALLEL,
+        poller.start,
+        |file, _: &Sender<Infallible>| store_one(poller, file),
+        |result| !matches!(result, Ok(None | Some(Got::Stored))),
+        |never| match never {},
+    );
+    let stored: Vec<&Listed> = done
+        .iter()
+        .filter(|(_, result)| matches!(result, Ok(Some(Got::Stored))))
+        .map(|&(index, _)| base[index])
+        .collect();
+    let mut failure = None;
+    for (_, result) in done {
+        let outcome = match result {
+            Ok(None | Some(Got::Stored)) => continue,
+            Ok(Some(Got::Mismatch(why))) => {
+                for file in &stored {
+                    let _ = layout.remove_file_confined(&Layout::stored_rel(&file.sha256));
                 }
+                return Err(Outcome::Mismatch(why));
             }
-            Err(error) => {
+            Ok(Some(Got::Failed(why))) => Outcome::Failed(why),
+            Ok(Some(Got::Stopped)) => Outcome::Stopped,
+            Err(outcome) => outcome,
+        };
+        failure.get_or_insert(outcome);
+    }
+    if let Some(outcome) = failure {
+        return Err(outcome);
+    }
+    let fetched_bytes = stored.iter().map(|file| file.size).sum();
+    let took = started.elapsed();
+    report::downloaded(poller.config.report, sha, stored.len(), fetched_bytes, took);
+    Ok(())
+}
+
+/// The files of `files` with distinct contents, the first listed of each. Two paths with the same
+/// contents are one file in the store, and two threads downloading it would write the same
+/// partial file.
+pub(crate) fn distinct<'a>(files: &[&'a Listed]) -> Vec<&'a Listed> {
+    let mut seen = HashSet::new();
+    files
+        .iter()
+        .copied()
+        .filter(|file| seen.insert(file.sha256.as_str()))
+        .collect()
+}
+
+/// Puts one file of a version's base group into the store: `None` when the store already held
+/// it, else how its download ended.
+fn store_one(poller: &Poller, file: &Listed) -> Result<Option<Got>, Outcome> {
+    let layout = &poller.config.layout;
+    let stored_rel = Layout::stored_rel(&file.sha256);
+    match verify_confined(layout, &stored_rel, file.size, &file.sha256) {
+        Ok(true) => return Ok(None),
+        Ok(false) => {
+            if let Err(error) = layout.remove_file_confined(&stored_rel) {
                 return Err(Outcome::Failed(format!(
-                    "checking store entry for {}: {error}",
+                    "removing corrupt store entry for {}: {error}",
                     file.path
                 )));
             }
         }
-        match download(poller, file) {
-            Got::Stored => {
-                stored.push(file.sha256.as_str());
-                fetched_bytes += file.size;
-            }
-            Got::Mismatch(why) => {
-                for sha256 in stored {
-                    let _ = layout.remove_file_confined(&Layout::stored_rel(sha256));
-                }
-                return Err(Outcome::Mismatch(why));
-            }
-            Got::Failed(why) => return Err(Outcome::Failed(why)),
-            Got::Stopped => return Err(Outcome::Stopped),
+        Err(error) => {
+            return Err(Outcome::Failed(format!(
+                "checking store entry for {}: {error}",
+                file.path
+            )));
         }
     }
-    let took = started.elapsed();
-    report::downloaded(poller.config.report, sha, stored.len(), fetched_bytes, took);
-    Ok(())
+    Ok(Some(download(poller, file)))
 }
 
 /// Downloads `file` into the store, trying again after a failure that may pass (the network, a
@@ -145,7 +186,10 @@ pub(crate) fn try_once(poller: &Poller, file: &Listed, optional: bool) -> Result
             compressed::discard_partial(layout, &file.sha256, form);
         }
     } else if file.size > 0 {
-        for form in forms {
+        // A manifest marks a file the server holds no compressed copy of, which saves asking
+        // for it. One from before the mark says nothing, and the copy may exist.
+        let copy = file.zst != Some(false);
+        for form in forms.filter(|form| copy || !matches!(form, Form::Copy)) {
             match compressed::fetch(poller, file, form, optional)? {
                 Fetched::Ready => {
                     have = file.size;

@@ -79,6 +79,7 @@ fn published(install: &Install, files: &[(&str, &[u8])]) -> Vec<File> {
                 sha256,
                 size: contents.len() as u64,
                 group: GROUP.to_owned(),
+                zst: None,
             }
         })
         .collect()
@@ -202,6 +203,7 @@ fn host_files_must_make_one_host_of_the_platform_kind() {
         sha256: "00".repeat(32),
         size: 1,
         group: GROUP.to_owned(),
+        zst: None,
     };
     let plan = |files: &[File]| install.host.plan(files).map(|planned| planned.len());
     assert_eq!(plan(&[file("host/vellum_desktop")]), Ok(1));

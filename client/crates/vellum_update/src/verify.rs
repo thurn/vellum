@@ -442,6 +442,7 @@ mod tests {
                 sha256: hex(&Sha256::digest(contents)),
                 size: contents.len() as u64,
                 group: group.to_owned(),
+                zst: None,
             });
         }
         let manifest = Manifest {

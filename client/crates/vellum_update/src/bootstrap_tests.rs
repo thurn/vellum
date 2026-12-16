@@ -1,8 +1,9 @@
 //! Unit tests for first-launch bootstrap downloads.
 
-use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::io::Cursor;
+use std::sync::Mutex;
+use std::sync::atomic::AtomicBool;
 
 use ed25519_dalek::{Signer, SigningKey};
 
@@ -56,20 +57,20 @@ impl Http for StubHttp {
 struct InterruptedDownload {
     http: StubHttp,
     raw_url: String,
-    copy_requested: Cell<bool>,
-    raw_offsets: RefCell<Vec<u64>>,
+    copy_requested: AtomicBool,
+    raw_offsets: Mutex<Vec<u64>>,
 }
 
 impl Http for InterruptedDownload {
     fn get(&self, request: &Request<'_>) -> io::Result<Response> {
         if request.url.strip_suffix(".zst") == Some(self.raw_url.as_str())
-            && !self.copy_requested.replace(true)
+            && !self.copy_requested.swap(true, Ordering::Relaxed)
         {
             return Err(io::ErrorKind::TimedOut.into());
         }
         let mut response = self.http.get(request)?;
         if request.url == self.raw_url {
-            self.raw_offsets.borrow_mut().push(request.from);
+            self.raw_offsets.lock().unwrap().push(request.from);
             if request.from == 0 {
                 response.body = Box::new(response.body.take(8).chain(Timeout));
             }
@@ -173,8 +174,8 @@ fn retries_and_resumes_a_first_launch_download() {
     let http = InterruptedDownload {
         http: StubHttp { routes },
         raw_url,
-        copy_requested: Cell::new(false),
-        raw_offsets: RefCell::new(Vec::new()),
+        copy_requested: AtomicBool::new(false),
+        raw_offsets: Mutex::new(Vec::new()),
     };
 
     let config = BootstrapConfig {
@@ -193,7 +194,7 @@ fn retries_and_resumes_a_first_launch_download() {
     .expect("bootstrap should succeed");
 
     assert_eq!(installed, commit);
-    assert_eq!(*http.raw_offsets.borrow(), [0, 8]);
+    assert_eq!(*http.raw_offsets.lock().unwrap(), [0, 8]);
     assert!(matches!(stages.first(), Some(BootstrapStage::Checking)));
     assert!(matches!(stages.last(), Some(BootstrapStage::Installing)));
     let current = Current::read(&layout.current_file())
@@ -230,4 +231,113 @@ fn respects_cancel_flag() {
     )
     .unwrap_err();
     assert_eq!(err, BootstrapError::Cancelled);
+}
+
+/// Answers as `http` does and records every address, but holds each answer to a file until
+/// `want` file requests are under way at once, so that a download one file at a time never
+/// finishes.
+struct Gathering {
+    http: StubHttp,
+    want: usize,
+    asked: Mutex<(usize, Vec<String>)>,
+    all_asked: std::sync::Condvar,
+}
+
+impl Http for Gathering {
+    fn get(&self, request: &Request<'_>) -> io::Result<Response> {
+        let mut asked = self.asked.lock().unwrap();
+        asked.1.push(request.url.to_owned());
+        if request.url.contains("/files/") {
+            asked.0 += 1;
+            self.all_asked.notify_all();
+            // A timeout here only catches a hang.
+            let (asked, waited) = self
+                .all_asked
+                .wait_timeout_while(asked, std::time::Duration::from_secs(60), |asked| {
+                    asked.0 < self.want
+                })
+                .unwrap();
+            assert!(!waited.timed_out(), "only {} files asked for", asked.0);
+        }
+        self.http.get(request)
+    }
+}
+
+#[test]
+fn a_first_launch_downloads_its_files_at_once_and_skips_absent_copies() {
+    let dir = tempfile::tempdir().unwrap();
+    let layout = Layout::new(dir.path());
+    let signing = SigningKey::from_bytes(&[7u8; 32]);
+    let origin = "https://updates.example";
+    let commit = "1111111111111111111111111111111111111111";
+    let files: Vec<(String, Vec<u8>)> = (0..4u8)
+        .map(|i| {
+            let path = if i == 0 {
+                "libvellum_game.dylib".to_owned()
+            } else {
+                format!("assets/{i}.bin")
+            };
+            (path, vec![i; 300])
+        })
+        .collect();
+    let mut routes = HashMap::new();
+    let listed: Vec<String> = files
+        .iter()
+        .map(|(path, contents)| {
+            let sha256 = hash_bytes(contents);
+            routes.insert(format!("{origin}/files/{sha256}"), (200, contents.clone()));
+            format!(
+                r#"{{"path":"{path}","size":{},"sha256":"{sha256}","group":"base","zst":false}}"#,
+                contents.len()
+            )
+        })
+        .collect();
+    let manifest_json = format!(
+        r#"{{"format":1,"serial":5,"sha":"{commit}","built_at":"2026-12-14T00:00:00Z","platform":"macos-arm64","interface":[2,7],"save_format":1,"bad":[],"files":[{}]}}"#,
+        listed.join(",")
+    );
+    let (pubkey, sig) = sign_manifest(&signing, [1, 2, 3, 4, 5, 6, 7, 8], manifest_json.as_bytes());
+    routes.insert(
+        format!("{origin}/channel/public/macos-arm64.json"),
+        (200, manifest_json.into_bytes()),
+    );
+    routes.insert(
+        format!("{origin}/channel/public/macos-arm64.json.sig"),
+        (200, sig),
+    );
+    let http = Gathering {
+        http: StubHttp { routes },
+        want: PARALLEL,
+        asked: Mutex::new((0, Vec::new())),
+        all_asked: std::sync::Condvar::new(),
+    };
+    let config = BootstrapConfig {
+        origin: origin.to_owned(),
+        channel: "public".to_owned(),
+        platform: "macos-arm64".to_owned(),
+        interface_major: 2,
+        keys: Keys::one(pubkey),
+        layout: layout.clone(),
+    };
+    let mut stages = Vec::new();
+    let installed = bootstrap(&config, &http, &AtomicBool::new(false), &mut |stage| {
+        stages.push(stage);
+    })
+    .expect("bootstrap should succeed");
+
+    assert_eq!(installed, commit);
+    for (path, contents) in &files {
+        assert_eq!(
+            std::fs::read(layout.version(commit).join(path)).unwrap(),
+            *contents
+        );
+    }
+    let asked = &http.asked.lock().unwrap().1;
+    assert!(!asked.iter().any(|url| url.ends_with(".zst")), "{asked:?}");
+    assert!(stages.contains(&BootstrapStage::Downloading {
+        downloaded_bytes: 1200,
+        total_bytes: 1200,
+        files_done: 4,
+        files_total: 4,
+    }));
 }

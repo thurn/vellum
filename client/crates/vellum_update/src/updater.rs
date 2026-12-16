@@ -68,6 +68,11 @@ pub const PIECE: usize = 256 << 10;
 /// 1 MiB a second so that it never competes with the game for the disk.
 pub const PLAYING_PAUSE: Duration = Duration::from_millis(250);
 
+/// How many files a download fetches at once. Fetched one at a time, an update of 85 files (115
+/// MB) took 41 to 57 s, of which decoding and hashing took under half a second: the time goes to
+/// round trips, and its `.zst` copies alone came in 2.9 s fetched eight at a time.
+pub const PARALLEL: usize = 4;
+
 /// The largest manifest or signature the updater reads. A real manifest is a few kilobytes.
 const MAX_MANIFEST_BYTES: u64 = crate::verify::MAX_MANIFEST_BYTES;
 
@@ -354,7 +359,7 @@ impl Updater {
             .host
             .clone()
             .map(|host| HostWork::new(host, crate::host_replace::codesign_verify));
-        let mut poller = Poller::new(config, http, Arc::clone(&clock), Arc::clone(&shared));
+        let mut poller = Poller::new(config, http, Arc::clone(&clock), Arc::clone(&shared), start);
         let thread = spawn_named("vellum-updater", move || {
             start();
             run::run(&mut poller, &*clock, groups, host);
@@ -457,6 +462,8 @@ pub(crate) struct Poller {
     pub(crate) http: Box<dyn Http>,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) shared: Arc<Shared>,
+    /// Puts a thread in the updater thread's scheduling class, for each download thread.
+    pub(crate) start: fn(),
     /// The manifest URL and public `ETag` validator from the last signature-verified manifest.
     validator: Option<(String, String)>,
     /// The serial floor also lives here while an older host runs and can rewrite the file.
@@ -471,12 +478,14 @@ impl Poller {
         http: Box<dyn Http>,
         clock: Arc<dyn Clock>,
         shared: Arc<Shared>,
+        start: fn(),
     ) -> Poller {
         Poller {
             config,
             http,
             clock,
             shared,
+            start,
             validator: None,
             accepted: None,
             host_offer: None,

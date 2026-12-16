@@ -160,3 +160,57 @@ fn a_partial_file_resumes_the_file_and_discards_a_partial_copy() {
     assert_built(dir.path(), &library);
     assert_eq!(stub.seen()[2..], [(file_url(&library), None, 1000)]);
 }
+
+/// Answers as `stub` does, and records every address asked for, a `.zst` that 404s included.
+struct Asked {
+    stub: Stub,
+    urls: Arc<Mutex<Vec<String>>>,
+}
+
+impl Http for Asked {
+    fn get(&self, request: &Request<'_>) -> io::Result<Response> {
+        self.urls.lock().unwrap().push(request.url.to_owned());
+        self.stub.get(request)
+    }
+}
+
+/// Builds a version of one file whose manifest entry has `zst` set when it is `Some`, from a
+/// server that holds only the file itself, and returns every address asked for.
+fn asked_with_mark(zst: Option<bool>) -> Vec<String> {
+    let dir = tempfile::tempdir().unwrap();
+    let library = library();
+    let mut value: serde_json::Value =
+        serde_json::from_slice(&manifest(11, &[("libvellum.dylib", &library)])).unwrap();
+    if let Some(zst) = zst {
+        value["files"][0]["zst"] = zst.into();
+    }
+    let stub = Stub::default();
+    stub.manifest(&serde_json::to_vec(&value).unwrap())
+        .file(&library, ok(&library));
+    let urls = Arc::new(Mutex::new(Vec::new()));
+    let (mut poller, _) = poller(dir.path(), &stub);
+    poller.http = Box::new(Asked {
+        stub,
+        urls: Arc::clone(&urls),
+    });
+    assert_eq!(poller.poll(), Outcome::Built(SHA.to_owned()));
+    assert_built(dir.path(), &library);
+    urls.lock().unwrap().clone()
+}
+
+#[test]
+fn a_file_marked_without_a_copy_is_fetched_without_asking_for_one() {
+    let asked = asked_with_mark(Some(false));
+    assert!(!asked.iter().any(|url| url.ends_with(".zst")), "{asked:?}");
+}
+
+#[test]
+fn a_file_with_no_mark_or_marked_with_a_copy_asks_for_the_copy_first() {
+    for zst in [None, Some(true)] {
+        let asked = asked_with_mark(zst);
+        let copy = copy_url(&library());
+        let file = file_url(&library());
+        let at = |url: &str| asked.iter().position(|asked| asked == url);
+        assert!(at(&copy).unwrap() < at(&file).unwrap(), "{asked:?}");
+    }
+}

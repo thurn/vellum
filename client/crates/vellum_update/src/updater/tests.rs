@@ -93,6 +93,7 @@ mod compressed;
 mod host;
 mod integrity;
 mod optional;
+mod parallel;
 mod patch;
 mod report;
 mod serial;
@@ -250,6 +251,7 @@ fn poller(dir: &Path, stub: &Stub) -> (Poller, Arc<FakeClock>) {
         Box::new(stub.clone()),
         Arc::clone(&clock) as Arc<dyn Clock>,
         Arc::new(Shared::default()),
+        || {},
     );
     (poller, clock)
 }

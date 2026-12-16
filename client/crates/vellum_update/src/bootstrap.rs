@@ -2,6 +2,7 @@
 //! `update/` when no usable version is installed locally (for thin installers that do not bundle
 //! a seed).
 
+use std::collections::HashMap;
 use std::fmt;
 use std::io::{self, BufReader, Read, Write};
 use std::path::Path;
@@ -13,10 +14,13 @@ use sha2::{Digest, Sha256};
 use crate::assemble::assemble_checked;
 use crate::compressed::MAX_WINDOW;
 use crate::current::{Accepted, Current};
+use crate::download;
 use crate::fetch::{Http, Request};
 use crate::key::Keys;
 use crate::manifest::{self, File as Listed, Manifest};
+use crate::parallel;
 use crate::paths::{Layout, is_name};
+use crate::updater::PARALLEL;
 use crate::verify::{
     MAX_MANIFEST_BYTES, hash_bytes, hex, is_sha256, verify_confined, verify_installed_version,
 };
@@ -157,10 +161,9 @@ fn download_and_install_base(
         .iter()
         .filter(|file| file.group == "base")
         .collect();
-    let total_bytes: u64 = base.iter().map(|file| file.size).sum();
-    let files_total = base.len();
-    let mut completed_bytes: u64 = 0;
-
+    let distinct = download::distinct(&base);
+    let total_bytes: u64 = distinct.iter().map(|file| file.size).sum();
+    let files_total = distinct.len();
     on_progress(BootstrapStage::Downloading {
         downloaded_bytes: 0,
         total_bytes,
@@ -168,61 +171,83 @@ fn download_and_install_base(
         files_total,
     });
 
-    for (files_done, file) in base.iter().enumerate() {
-        check_cancel(cancel)?;
-        let stored_rel = Layout::stored_rel(&file.sha256);
-        match verify_confined(&config.layout, &stored_rel, file.size, &file.sha256) {
-            Ok(true) => {
-                completed_bytes += file.size;
-                on_progress(BootstrapStage::Downloading {
-                    downloaded_bytes: completed_bytes,
-                    total_bytes,
-                    files_done: files_done + 1,
-                    files_total,
-                });
-                continue;
+    // The files download as the updater's do, `PARALLEL` at a time. This runs on the thread the
+    // host chose for its first launch, which a player waits on, so the threads keep the class
+    // they are started in.
+    let mut completed_bytes: u64 = 0;
+    let mut files_done = 0;
+    let mut under_way: HashMap<&str, u64> = HashMap::new();
+    let done = parallel::each(
+        &distinct,
+        PARALLEL,
+        || {},
+        |file, sender| {
+            let result = store_file(config, http, file, cancel, &mut |bytes| {
+                let _ = sender.send((file.sha256.as_str(), bytes.min(file.size), false));
+            });
+            if result.is_ok() {
+                let _ = sender.send((file.sha256.as_str(), file.size, true));
             }
-            Ok(false) => {
-                config
-                    .layout
-                    .remove_file_confined(&stored_rel)
-                    .map_err(|error| {
-                        BootstrapError::Failed(format!(
-                            "removing corrupt store entry for {}: {error}",
-                            file.path
-                        ))
-                    })?;
+            result
+        },
+        Result::is_err,
+        |(sha256, bytes, finished)| {
+            if finished {
+                under_way.remove(sha256);
+                completed_bytes += bytes;
+                files_done += 1;
+            } else {
+                under_way.insert(sha256, bytes);
             }
-            Err(error) => {
-                return Err(BootstrapError::Failed(format!(
-                    "checking store entry for {}: {error}",
-                    file.path
-                )));
-            }
-        }
-
-        let mut file_progress = |in_file_bytes: u64| {
-            let capped = in_file_bytes.min(file.size);
             on_progress(BootstrapStage::Downloading {
-                downloaded_bytes: completed_bytes + capped,
+                downloaded_bytes: completed_bytes + under_way.values().sum::<u64>(),
                 total_bytes,
                 files_done,
                 files_total,
             });
-        };
-        retry_transfer(|| download_file(config, http, file, cancel, &mut file_progress))?;
-        completed_bytes += file.size;
-        on_progress(BootstrapStage::Downloading {
-            downloaded_bytes: completed_bytes,
-            total_bytes,
-            files_done: files_done + 1,
-            files_total,
-        });
+        },
+    );
+    for (_, result) in done {
+        result?;
     }
 
     check_cancel(cancel)?;
     on_progress(BootstrapStage::Installing);
     assemble_version(&config.layout, parsed, &base, manifest_bytes, sig_bytes)
+}
+
+/// Puts one base file into the store unless it is there already, reporting the bytes of it that
+/// have arrived to `on_bytes`.
+fn store_file(
+    config: &BootstrapConfig,
+    http: &dyn Http,
+    file: &Listed,
+    cancel: &AtomicBool,
+    on_bytes: &mut dyn FnMut(u64),
+) -> Result<(), BootstrapError> {
+    check_cancel(cancel)?;
+    let stored_rel = Layout::stored_rel(&file.sha256);
+    match verify_confined(&config.layout, &stored_rel, file.size, &file.sha256) {
+        Ok(true) => return Ok(()),
+        Ok(false) => {
+            config
+                .layout
+                .remove_file_confined(&stored_rel)
+                .map_err(|error| {
+                    BootstrapError::Failed(format!(
+                        "removing corrupt store entry for {}: {error}",
+                        file.path
+                    ))
+                })?;
+        }
+        Err(error) => {
+            return Err(BootstrapError::Failed(format!(
+                "checking store entry for {}: {error}",
+                file.path
+            )));
+        }
+    }
+    retry_transfer(|| download_file(config, http, file, cancel, on_bytes))
 }
 
 fn check_cancel(cancel: &AtomicBool) -> Result<(), BootstrapError> {
@@ -373,7 +398,9 @@ fn download_file(
 
     // Try the zstd-compressed copy first when starting fresh.
     let mut ready_in_part = false;
-    if !exists {
+    // A manifest marks a file the server holds no compressed copy of; one from before the mark
+    // says nothing, and the copy may exist.
+    if !exists && file.zst != Some(false) {
         match fetch_compressed(config, http, file, cancel, on_bytes)? {
             CompressedResult::Ready => ready_in_part = true,
             CompressedResult::Absent => {}

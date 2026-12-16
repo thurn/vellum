@@ -6,8 +6,9 @@
 //!
 //! A form downloads into `staging/<sha256>.<zst | from-<base>>.part`, resuming what an earlier
 //! try left there, and then decodes into `staging/<sha256>.part`, where [`crate::download`]
-//! checks and stores it as if the file itself had been downloaded. The manifest lists neither
-//! form, so installed builds from before this module keep downloading the files themselves. A
+//! checks and stores it as if the file itself had been downloaded. The manifest lists no patch,
+//! and marks only whether a copy exists (`File::zst`), so installed builds from before this
+//! module keep downloading the files themselves. A
 //! missing form, one that does not decode, or one that decodes to bytes other than the manifest's
 //! leaves nothing behind, and the caller tries the next form and then the file itself.
 
