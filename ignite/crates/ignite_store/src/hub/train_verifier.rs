@@ -144,9 +144,18 @@ pub(super) fn report(
     }
     let required = super::super::witnesses::for_attempt(tx, state)?;
     if !required.is_empty() {
+        // A witness is named as it was when its landing was gated. A later commit in the train
+        // can rename or delete it, and a verifier whose complete listing of the family no longer
+        // names it reports it in `dropped_witnesses` instead of listing it. Counting only the
+        // listed names refused release train 3 for good on December 16, after every check passed.
         let listed: HashSet<_> = all
             .iter()
-            .flat_map(|e| e.required.iter().map(|k| &k.check))
+            .flat_map(|e| {
+                e.required
+                    .iter()
+                    .map(|k| &k.check)
+                    .chain(&e.dropped_witnesses)
+            })
             .collect();
         if required.iter().any(|name| !listed.contains(name)) {
             return Err(reject("the train listing is missing a displaced check"));

@@ -572,6 +572,31 @@ fn a_late_witness_invalidates_the_current_generation_only_for_a_member() {
 }
 
 #[test]
+fn a_witness_a_verifier_dropped_does_not_hold_promotion() {
+    let mut conn = hub::open_in_memory().unwrap();
+    setup(&conn);
+    let renamed = "unit:renamed".parse().unwrap();
+    super::super::accept_catches(&conn, &sha("bbbb"), &[renamed], NOW).unwrap();
+    let train = send(&mut conn, &linux(), poll(Os::Linux, "aaaa", &["bbbb"]), NOW).unwrap();
+    let pin = train.status.active.unwrap().pin;
+    let cut = intent(&mut conn, &pin, Operation::Cut, None, "bbbb", NOW);
+    send(&mut conn, &linux(), observe(&cut), NOW).unwrap();
+    let lease = claim(&mut conn, &linux(), &pin, Operation::Verify(Os::Linux), NOW);
+    let linux_pass = report(&conn, &lease, Os::Linux, true);
+    send(&mut conn, &linux(), linux_pass, NOW).unwrap();
+    let lease = claim(&mut conn, &mac(), &pin, Operation::Verify(Os::Macos), NOW);
+    let silent = report(&conn, &lease, Os::Macos, true);
+    let refused = send(&mut conn, &mac(), silent, NOW).unwrap_err();
+    assert!(refused.to_string().contains("missing a displaced check"));
+    let mut dropped = report(&conn, &lease, Os::Macos, true);
+    if let Action::Evidence { evidence, .. } = &mut dropped {
+        evidence.dropped_witnesses = vec!["unit:renamed".parse().unwrap()];
+    }
+    let train = send(&mut conn, &mac(), dropped, NOW).unwrap();
+    assert_eq!(train.status.active.unwrap().phase, Phase::Promoting);
+}
+
+#[test]
 fn a_build_and_probes_spend_only_the_current_verifiers_slice() {
     let mut conn = hub::open_in_memory().unwrap();
     let mut pin = start(&mut conn);
