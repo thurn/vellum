@@ -97,7 +97,8 @@ impl Sessions {
     /// in place and passed over. A replay runs inside `catch_unwind`, so a save that sets off an
     /// engine bug cannot kill the calling thread, which at launch is the session thread.
     ///
-    /// The first game found over, or left by the human, ends the search. Starting a game concedes
+    /// The first game found over, or left by the human, ends the search; a save that says its
+    /// game ended ([`ReplayFile::ended`]) is over without replaying. Starting a game concedes
     /// the one in progress, so a game older than an ended one is unfinished only if the app
     /// crashed, and looking for one would mean replaying every game ever played. Pending ledger
     /// records are reconciled before this search, including records for games older than the
@@ -274,6 +275,12 @@ impl Sessions {
         let unfinished = contained(|| {
             // The oldest format migrations replay the game as part of loading it.
             let file = ReplayFile::load(path, self.cards)?;
+            // A save that says its game ended is over, whatever its log now replays to: a
+            // newer build that replays it differently rebuilds it from a turn's beginning,
+            // before its end.
+            if file.ended {
+                return Ok(None);
+            }
             // Check whether it ended before starting a session that could rewrite it.
             let (_, view) = Game::from_replay_with_combos(
                 self.cards,

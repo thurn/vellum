@@ -39,6 +39,9 @@ pub(super) fn publish_view(
         && matches!(view.status, Status::Thinking | Status::Stopped)
         && !shared.left_saved.replace(true);
     let decides = open.is_some() || over || leaving;
+    if over || leaving {
+        game.mark_ended();
+    }
     let mut completion = shared.ledger.as_ref().and_then(|ledger| {
         let finished = FinishedGame::new(replay, game.replay(), &view)?;
         Some((Arc::clone(ledger), finished))

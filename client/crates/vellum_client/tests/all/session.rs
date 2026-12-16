@@ -18,6 +18,7 @@ use vellum_protocol::StartRequest;
 use vellum_session::{SessionError, SessionId};
 
 mod calibration;
+mod ended;
 mod recovery;
 
 /// A stand-in for `Sessions` whose every call takes as long as the test holds it: it returns

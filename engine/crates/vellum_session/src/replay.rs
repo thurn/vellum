@@ -81,6 +81,14 @@ pub struct ReplayFile {
     /// since version 19.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub edited: bool,
+    /// Whether the game had ended for the human when the file was saved: it was over, or the
+    /// human had left a game of more than two, which goes on without them. A launch never
+    /// resumes such a game ([`crate::Sessions::resume_latest`]), even when a newer build
+    /// replays the log differently and rebuilds the game from a turn's beginning, where it is
+    /// not over yet. A file without the field, as every file before it was, leaves that to
+    /// its replay, so the field needs no format version.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ended: bool,
 }
 
 /// A budget a player's game passed: one of the budgets of [`vellum_engine::Limits::DEFAULT`]
@@ -334,6 +342,7 @@ impl ReplayFile {
             commit: None,
             stalls: Vec::new(),
             edited: false,
+            ended: false,
         }
     }
 
