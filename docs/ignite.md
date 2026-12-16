@@ -4677,17 +4677,18 @@ with who asked and why.
 
 The dashboard's Trains page (`/trains`) lists every train the hub has kept, with
 its state, cut time, time to ship, landings, tickets, generations, failed
-checks, repairs and deferrals, under a chart of the hours the newest trains spent
-in each phase. A train's page (`/trains/<id>`) shows its times, a timeline of its
-phases and every verification round on each platform, each generation's evidence
-by platform and check family (with every failed check, its stored output and the
-batches run and cached at that head), the rounds, the journal and the landings.
-A family's page (`/trains/<id>/<generation>/<platform>/<family>`) lists that
-family's checks one by one with their verdicts. The hub logs each phase change
-and every round in `train_phases` and `train_round_log`, and summarizes each
-platform's evidence when it is saved, because the evidence of one platform lists
-every required check and is too large to read for a page. A train that ran
-before the log existed shows phase times read from its Git journal.
+checks, repairs and deferrals, under a chart of the hours the newest trains
+spent in each phase. A train's page (`/trains/<id>`) shows its times, a timeline
+of its phases and every verification round on each platform, each generation's
+evidence by platform and check family (with every failed check, its stored
+output and the batches run and cached at that head), the rounds, the journal and
+the landings. A family's page (`/trains/<id>/<generation>/<platform>/<family>`)
+lists that family's checks one by one with their verdicts. The hub logs each
+phase change and every round in `train_phases` and `train_round_log`, and
+summarizes each platform's evidence when it is saved, because the evidence of
+one platform lists every required check and is too large to read for a page. A
+train that ran before the log existed shows phase times read from its Git
+journal.
 
 ### Unsticking a train
 
