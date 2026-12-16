@@ -268,7 +268,7 @@ def test_session_fuzz_reports_before_cargo_finishes(
 def test_a_failed_engine_search_is_reported_before_the_rest_of_its_tests(
     tmp_path: Path,
 ) -> None:
-    results = tmp_path / "results.jsonl"
+    results: Path = tmp_path / "results.jsonl"
     written: list[str] = []
 
     def slow_after_a_failure() -> Iterator[str]:
