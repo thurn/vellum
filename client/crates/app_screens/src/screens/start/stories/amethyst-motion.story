@@ -4,6 +4,7 @@ message {"kind":"event","event":"vellum-client-open","payload":"amethyst"}
 action still
 action nav down
 action nav down
+action nav down
 action step 120ms
 action pad south down
 action step 72ms
