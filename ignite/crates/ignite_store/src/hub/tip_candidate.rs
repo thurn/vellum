@@ -14,6 +14,9 @@ pub(super) const CANDIDATE_KEY: &str = "tip_candidate";
 
 /// Place an ancestor before its descendant in tip history. If the two had the same first-seen
 /// time, recording the ancestor as verified would hide the descendant's failure from upkeep.
+///
+/// Every change of candidate passes through here, so it also deletes the budget plans of
+/// other commits, which nothing reads again.
 pub(super) fn see_candidate(
     conn: &Connection,
     commit: &Commit,
@@ -41,7 +44,7 @@ pub(super) fn see_candidate(
     } else {
         seen(conn, commit.as_str(), now)?;
     }
-    Ok(())
+    super::tip_coverage::forget_other_budgets(conn, commit)
 }
 
 pub fn candidate(conn: &Connection) -> Result<Option<TipCandidate>> {

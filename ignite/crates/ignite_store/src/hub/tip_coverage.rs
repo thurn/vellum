@@ -79,9 +79,41 @@ pub fn update(conn: &mut Connection, update: &TipCoverageUpdate, now: Timestamp)
 
 /// The budget plan for one platform at this candidate. An older candidate's plan cannot
 /// exempt a check even if its key did not change.
+///
+/// The commit is compared in SQL, so another commit's plan is never decoded. A plan lists every
+/// native result key its platform left until after promotion, and on 2026-12-15 the macOS plan
+/// was 40 MB: decoding it whole to find that it named an older commit cost each read as much as
+/// a real plan.
 pub fn budget(conn: &Connection, commit: &Commit, platform: Os) -> Result<Option<TipBudgetPlan>> {
-    let plan: Option<TipBudgetPlan> = meta::get(conn, &format!("tip_budget.{platform}"))?;
-    Ok(plan.filter(|plan| plan.commit == *commit))
+    let key = format!("tip_budget.{platform}");
+    let json: Option<String> = conn
+        .query_row(
+            "SELECT value FROM meta WHERE key = ?1 AND value ->> '$.commit' = ?2",
+            params![key, commit.as_str()],
+            |row| row.get(0),
+        )
+        .optional()?;
+    json.map(|json| {
+        serde_json::from_str(&json).map_err(|e| StoreError::Invalid(format!("meta {key}: {e}")))
+    })
+    .transpose()
+}
+
+/// Deletes every platform's budget plan for a commit other than `commit`, the new candidate.
+///
+/// A plan is written only by a verifier whose fleet does not share families
+/// (`gate.family_shares` off), and [`budget`] and [`put_budget`] accept only the current
+/// candidate's plan, so a plan for another commit is never used again. Each platform's plan
+/// used to stay in its slot until that platform published the next one. Once family shares
+/// were switched on, no plan was published again, and the last macOS plan, 40 MB of result
+/// keys, stayed in the hub database for good.
+pub(super) fn forget_other_budgets(conn: &Connection, commit: &Commit) -> Result<()> {
+    conn.execute(
+        "DELETE FROM meta WHERE key LIKE 'tip\\_budget.%' ESCAPE '\\'
+           AND coalesce(value ->> '$.commit', '') != ?1",
+        [commit.as_str()],
+    )?;
+    Ok(())
 }
 
 /// One slot per platform, so publishing a plan costs no storage once its candidate moves on.
@@ -252,6 +284,7 @@ pub fn update_selection(conn: &mut Connection, update: &TipSelectionUpdate) -> R
 mod tests {
     use ignite_core::time::Timestamp;
     use ignite_core::tipround::{PortableTipBudget, TipCandidate, TipCandidateUpdate};
+    use rusqlite::Connection;
 
     use super::*;
 
@@ -297,5 +330,60 @@ mod tests {
         );
         assert!(!update_selection(&mut conn, &proposal).unwrap());
         assert!(selection(&conn, &newer).unwrap().is_none());
+    }
+
+    /// Bytes of every platform's stored budget plan.
+    fn budget_bytes(conn: &Connection) -> i64 {
+        conn.query_row(
+            "SELECT coalesce(sum(length(value)), 0) FROM meta WHERE key LIKE 'tip_budget.%'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn budget_plans_of_earlier_candidates_do_not_pile_up() {
+        let mut conn = super::super::open_in_memory().unwrap();
+        let keys: Vec<ResultKey> = (0..500)
+            .map(|n| ResultKey {
+                check: format!("rust:case-{n}").parse().unwrap(),
+                hash: format!("{n:064x}").parse().unwrap(),
+                platform: Some(Os::Macos),
+            })
+            .collect();
+        let mut largest = 0;
+        let mut previous: Option<TipCandidate> = None;
+        for round in 0..20 {
+            let commit = Commit::new(format!("{round:040x}")).unwrap();
+            assert!(
+                tips::update_candidate(
+                    &mut conn,
+                    &TipCandidateUpdate {
+                        superseding: false,
+                        expected: previous.clone(),
+                        replacement: TipCandidate::staging(commit.clone()),
+                    },
+                    Timestamp::EPOCH
+                )
+                .unwrap()
+            );
+            previous = Some(TipCandidate::staging(commit.clone()));
+            // Only an older daemon publishes a plan, and it may stop publishing at any round.
+            if round < 10 {
+                let plan = TipBudgetPlan {
+                    commit: commit.clone(),
+                    platform: Os::Macos,
+                    after: keys.clone(),
+                };
+                assert!(put_budget(&mut conn, &plan).unwrap());
+                assert_eq!(budget(&conn, &commit, Os::Macos).unwrap(), Some(plan));
+            }
+            largest = largest.max(budget_bytes(&conn));
+        }
+        // One plan at most is ever stored, and none once the daemons stop publishing.
+        assert!(largest > 0);
+        assert!(largest < 2 * i64::try_from(serde_json::to_string(&keys).unwrap().len()).unwrap());
+        assert_eq!(budget_bytes(&conn), 0);
     }
 }
