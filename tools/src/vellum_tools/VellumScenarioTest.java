@@ -263,32 +263,6 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             return new VellumTestPlayer(this);
         }
 
-        /**
-         * XMage declares a block for each creature that must block a particular attacker before
-         * asking the player (`Combat.retrieveMustBlockAttackerRequirements`), onto the first such
-         * attacker. When several attackers must be blocked, a creature may satisfy the
-         * requirement by blocking any of them (rule 509.1c), and Vellum's scenario chose which.
-         * A creature the scenario scripts a block for starts unblocked, so the scripted block is
-         * the one declared rather than a second, refused block on top of XMage's.
-         */
-        @Override
-        public void selectBlockers(Ability source, Game game, UUID defendingPlayerId) {
-            for (PlayerAction action : getActions()) {
-                String command = action.getAction();
-                if (action.getTurnNum() != game.getTurnNum() || !command.startsWith("block:")
-                        || command.startsWith("block:" + BLOCK_SKIP)) {
-                    continue;
-                }
-                String blockerName = command.substring("block:".length()).split("\\$")[0];
-                for (Permanent blocker : game.getBattlefield().getAllActivePermanents(getId())) {
-                    if (blocker.getName().equals(blockerName)) {
-                        game.getCombat().removeBlocker(blocker.getId(), game);
-                    }
-                }
-            }
-            super.selectBlockers(source, game, defendingPlayerId);
-        }
-
         /** A replay can name the source before the tab when several abilities share a prefix. */
         @Override
         public boolean hasAbilityTargetNameOrAlias(Game game, Ability ability, String selector) {
@@ -328,41 +302,6 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             return source != null
                     && super.hasObjectTargetNameOrAlias(source, selector.substring(0, separator))
                     && super.hasObjectTargetNameOrAlias(ability, selector.substring(separator + 1));
-        }
-
-        /**
-         * Before it asks for blockers, XMage declares each block that a requirement forces, such
-         * as Lure's "All creatures able to block enchanted creature do so", and picks the first
-         * forcing attacker in no fixed order (`Combat.retrieveMustBlockAttackerRequirements`).
-         * When two Lured creatures attack, the creature it picked varies from run to run, and a
-         * scripted block by the same blocker then failed as a second block. In XMage's client a
-         * player undoes that automatic block by declaring their own, so a scripted block takes
-         * its place here too. XMage still checks the declaration against the requirements.
-         */
-        @Override
-        public void selectBlockers(Ability source, Game game, UUID defendingPlayerId) {
-            for (PlayerAction action : getActions()) {
-                String command = action.getAction();
-                if (action.getTurnNum() != game.getTurnNum() || !command.startsWith("block:")
-                        || command.startsWith("block:" + BLOCK_SKIP)) {
-                    continue;
-                }
-                Permanent blocker = scriptedBlocker(command.substring(6).split("\\$")[0], game);
-                if (blocker != null && blocker.getBlocking() > 0) {
-                    game.getCombat().removeBlocker(blocker.getId(), game);
-                }
-            }
-            super.selectBlockers(source, game, defendingPlayerId);
-        }
-
-        /** The permanent a block command names, found as `TestPlayer.findPermanent` finds it. */
-        private Permanent scriptedBlocker(String name, Game game) {
-            Matcher indexed = Pattern.compile("^([\\w| ]+):(\\d+)$").matcher(name);
-            int index = indexed.matches() ? Integer.parseInt(indexed.group(2)) : 0;
-            FilterControlledPermanent filter = new FilterControlledPermanent();
-            filter.add(new NamePredicate(indexed.matches() ? indexed.group(1) : name, true));
-            List<Permanent> named = game.getBattlefield().getAllActivePermanents(filter, getId(), game);
-            return index < named.size() ? named.get(index) : null;
         }
 
         /**
@@ -938,104 +877,6 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             acceptDeclaredAttacks(game);
             super.selectAttackers(game, attackingPlayerId);
             declaredAttackers.addAll(game.getCombat().getAttackers());
-        }
-
-        @Override
-        public void selectBlockers(Ability source, Game game, UUID defendingPlayerId) {
-            releaseRequiredBlocks(game);
-            super.selectBlockers(source, game, defendingPlayerId);
-        }
-
-        /**
-         * Before XMage asks for blocks, it declares one block for each creature that must
-         * block an attacker, as Lure's "All creatures able to block enchanted creature do so"
-         * requires. It picks the first forcing attacker it finds
-         * (`Combat.retrieveMustBlockAttackerRequirements`). With two Lured attackers, Vellum's
-         * defender chooses which one to block, and the scripted block then fails because the
-         * creature already blocks as many attackers as it can. Undo such a block when a
-         * scripted block names its creature, so the script's choice is the one declared.
-         * XMage still checks the result against the requirements afterwards. A block the
-         * script does not name, such as provoke's, stays as XMage declared it.
-         */
-        private void releaseRequiredBlocks(Game game) {
-            for (PlayerAction action : getActions()) {
-                if (action.getTurnNum() != game.getTurnNum() || !action.getAction().startsWith("block:")) {
-                    continue;
-                }
-                String blockerName = action.getAction().substring("block:".length()).split("\\$", 2)[0];
-                for (UUID blockerId : new ArrayList<>(game.getCombat().getBlockers())) {
-                    Permanent blocker = game.getPermanent(blockerId);
-                    if (blocker != null && getId().equals(blocker.getControllerId())
-                            && hasObjectTargetNameOrAlias(blocker, blockerName)
-                            && blocker.getMaxBlocks() > 0
-                            && blocker.getBlocking() >= blocker.getMaxBlocks()) {
-                        game.getCombat().removeBlocker(blockerId, game);
-                    }
-                }
-            }
-        }
-
-        /**
-         * Before it asks for blockers, XMage declares each block that a requirement such as
-         * Lure's forces, picking the forcing attacker in no fixed order. TestPlayer then counts that
-         * automatic block against the blocker's limit, so a scripted block of another forcing
-         * attacker fails as "already blocking the maximum amount of creatures". A scripted block
-         * therefore first removes the automatic blocks of its blocker, as a player can in XMage's
-         * client. XMage still checks the declaration against the requirements afterwards.
-         */
-        @Override
-        public void selectBlockers(Ability source, Game game, UUID defendingPlayerId) {
-            for (PlayerAction action : getActions()) {
-                String command = action.getAction();
-                if (action.getTurnNum() != game.getTurnNum() || !command.startsWith("block:")
-                        || command.startsWith("block:" + BLOCK_SKIP)) {
-                    continue;
-                }
-                Permanent blocker = scriptedBlocker(command.substring("block:".length()).split("\\$")[0], game);
-                if (blocker != null && blocker.getBlocking() > 0) {
-                    game.getCombat().removeBlocker(blocker.getId(), game);
-                }
-            }
-            super.selectBlockers(source, game, defendingPlayerId);
-        }
-
-        /** The permanent TestPlayer takes for a block command's `name` or `name:index`. */
-        private Permanent scriptedBlocker(String name, Game game) {
-            Matcher indexed = Pattern.compile("^([\\w| ]+):(\\d+)$").matcher(name);
-            String card = indexed.matches() ? indexed.group(1) : name;
-            int index = indexed.matches() ? Integer.parseInt(indexed.group(2)) : 0;
-            List<Permanent> named = game.getBattlefield().getAllActivePermanents(getId()).stream()
-                    .filter(permanent -> permanent.getName().equals(card))
-                    .collect(Collectors.toList());
-            return index < named.size() ? named.get(index) : null;
-        }
-
-        /**
-         * Before it asks for blockers, XMage declares each block that a requirement such as Lure
-         * forces, and with two forcing attackers it picks either one in no fixed order. A scripted
-         * block then failed TestPlayer's check that the blocker is already blocking its maximum.
-         * A creature the script names as a blocker first gives up its automatic block, as a player
-         * can in XMage's client, and XMage still checks the declared blocks against the
-         * requirements.
-         */
-        @Override
-        public void selectBlockers(Ability source, Game game, UUID defendingPlayerId) {
-            for (PlayerAction action : getActions()) {
-                String command = action.getAction();
-                if (action.getTurnNum() != game.getTurnNum() || !command.startsWith("block:")
-                        || command.startsWith("block:" + BLOCK_SKIP)) {
-                    continue;
-                }
-                String name = command.substring("block:".length()).split("\\$", 2)[0];
-                for (UUID id : new ArrayList<>(game.getCombat().getBlockers())) {
-                    Permanent blocker = game.getPermanent(id);
-                    if (blocker != null && getId().equals(blocker.getControllerId())
-                            && hasObjectTargetNameOrAlias(blocker, name)) {
-                        game.getCombat().removeBlocker(id, game);
-                    }
-                }
-            }
-            super.selectBlockers(source, game, defendingPlayerId);
         }
 
         /**
