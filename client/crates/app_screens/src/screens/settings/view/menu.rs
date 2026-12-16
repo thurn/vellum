@@ -49,7 +49,7 @@ pub(super) fn view(state: &State, input: &Inputs) -> Element {
         heading(
             icons::KEYBOARD,
             &title(Msg::screen_tab_input()),
-            input::rows(state, input),
+            input::rows(input),
         ),
     ];
     card.preferences(

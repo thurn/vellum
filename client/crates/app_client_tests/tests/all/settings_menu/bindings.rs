@@ -6,17 +6,18 @@ use app_client::driver::Page;
 use kit_ui::input::{KeyCode, Nav, PadButton, PadEvent};
 
 fn input(page: &mut Page) {
-    for _ in 0..5 {
+    for _ in 0..40 {
         page.key(KeyCode::Tab);
+        page.still();
+        if page.client_mut().handoff()["focus"] == "Move up (Keyboard)" {
+            break;
+        }
     }
-    focused(page, "Global");
+    focused(page, "Move up (Keyboard)");
 }
 
 fn keyboard(page: &mut Page) {
     input(page);
-    page.nav(Nav::Confirm);
-    page.nav(Nav::Down);
-    focused(page, "Move up (Keyboard)");
 }
 
 fn cell(page: &mut Page, action: &str, value: &str) {
@@ -25,7 +26,7 @@ fn cell(page: &mut Page, action: &str, value: &str) {
 }
 
 #[test]
-fn the_input_group_remembers_a_new_binding_after_settings_reopens() {
+fn the_input_list_remembers_a_new_binding_after_settings_reopens() {
     let mut page = page();
     keyboard(&mut page);
     page.nav(Nav::Confirm);
@@ -46,8 +47,9 @@ fn the_input_group_remembers_a_new_binding_after_settings_reopens() {
     focused(&mut page, "Auto Tap");
     keyboard(&mut page);
     cell(&mut page, "Move up (Keyboard)", "K");
+    // The saved K now moves the focus up one row, to the row above the bindings.
     page.key(KeyCode::K);
-    focused(&mut page, "Global");
+    focused(&mut page, "Send gameplay logs");
 }
 
 #[test]
@@ -78,11 +80,12 @@ fn a_binding_conflict_can_be_cancelled_then_confirmed_and_reset() {
     page.still();
     assert_eq!(page.client_mut().handoff()["focus"], "close");
     page.nav(Nav::PreviousGroup);
-    focused(&mut page, "Global");
-    page.nav(Nav::Confirm);
-    focused(&mut page, "Global");
-    assert!(page.try_find("button \"Move up (Keyboard)\"").is_err());
-    for _ in 0..8 {
+    focused(&mut page, "Move up (Keyboard)");
+    for _ in 0..400 {
+        page.still();
+        if page.client_mut().handoff()["focus"] == "Reset" {
+            break;
+        }
         page.nav(Nav::Down);
     }
     focused(&mut page, "Reset");
