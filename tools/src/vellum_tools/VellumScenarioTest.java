@@ -940,6 +940,41 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             declaredAttackers.addAll(game.getCombat().getAttackers());
         }
 
+        @Override
+        public void selectBlockers(Ability source, Game game, UUID defendingPlayerId) {
+            releaseRequiredBlocks(game);
+            super.selectBlockers(source, game, defendingPlayerId);
+        }
+
+        /**
+         * Before XMage asks for blocks, it declares one block for each creature that must
+         * block an attacker, as Lure's "All creatures able to block enchanted creature do so"
+         * requires. It picks the first forcing attacker it finds
+         * (`Combat.retrieveMustBlockAttackerRequirements`). With two Lured attackers, Vellum's
+         * defender chooses which one to block, and the scripted block then fails because the
+         * creature already blocks as many attackers as it can. Undo such a block when a
+         * scripted block names its creature, so the script's choice is the one declared.
+         * XMage still checks the result against the requirements afterwards. A block the
+         * script does not name, such as provoke's, stays as XMage declared it.
+         */
+        private void releaseRequiredBlocks(Game game) {
+            for (PlayerAction action : getActions()) {
+                if (action.getTurnNum() != game.getTurnNum() || !action.getAction().startsWith("block:")) {
+                    continue;
+                }
+                String blockerName = action.getAction().substring("block:".length()).split("\\$", 2)[0];
+                for (UUID blockerId : new ArrayList<>(game.getCombat().getBlockers())) {
+                    Permanent blocker = game.getPermanent(blockerId);
+                    if (blocker != null && getId().equals(blocker.getControllerId())
+                            && hasObjectTargetNameOrAlias(blocker, blockerName)
+                            && blocker.getMaxBlocks() > 0
+                            && blocker.getBlocking() >= blocker.getMaxBlocks()) {
+                        game.getCombat().removeBlocker(blockerId, game);
+                    }
+                }
+            }
+        }
+
         /**
          * Before it asks for blockers, XMage declares each block that a requirement such as
          * Lure's forces, picking the forcing attacker in no fixed order. TestPlayer then counts that
