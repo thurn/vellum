@@ -427,18 +427,18 @@ of handing a change-detector ticket to a stranger.
 
 ### 4.5 Cause-Driven Recovery with the Automatic Freeze Backstop
 
-With release trains enabled, two independent safeguards apply. Upkeep allows
-30 minutes for a cut to start after its scheduled Pacific boundary or the
-previous train’s reconciliation, whichever comes later. A missed cut and a train
-still active six hours after it starts share one recovery ticket. The hub uses
-its saved schedule and eligible receipts across restarts. It leaves recovery to
-an existing repair owner and waits for reconciliation before clearing the train
+With release trains enabled, two independent safeguards apply. Upkeep allows 30
+minutes for a cut to start after its scheduled Pacific boundary or the previous
+train’s reconciliation, whichever comes later. A missed cut and a train still
+active six hours after it starts share one recovery ticket. The hub uses its
+saved schedule and eligible receipts across restarts. It leaves recovery to an
+existing repair owner and waits for reconciliation before clearing the train
 alert.
 
-The automatic freeze stays enabled at twelve hours from receipt acceptance
-in train mode. It preserves manual stops. See
-[Release train recovery](ignite.md#release-train-recovery). The candidate
-policy below applies with trains off.
+The automatic freeze stays enabled at twelve hours from receipt acceptance in
+train mode. It preserves manual stops. See
+[Release train recovery](ignite.md#release-train-recovery). The candidate policy
+below applies with trains off.
 
 1. **Keep the automatic 6-hour landing freeze permanently enabled as a
    backstop** (`[rules] auto_freeze = true`, `freeze_after_hours = 6`, and its
