@@ -1,10 +1,19 @@
-//! Restores repair ownership for switched-off regression checks that the latest verified listing
-//! still requires, when no active ticket owns them.
+//! Restores repair ownership for switched-off regression checks that their family's listings
+//! still require, when no active ticket owns them.
 //!
 //! A check switched off by upkeep or flaky triage runs in no tip round, so once its ticket
 //! closes (for example with `--allow-off-checks` or an erroneous close), nothing can fail the
 //! check to reopen it. Only checks still present in their family's latest listing regain
 //! ownership, so deleted or renamed historical check names never cause a flood of tickets.
+//!
+//! The hub does not know which commit a stored listing came from: any tree on any base stores
+//! one when its family's inputs change. On 2026-12-15 a landing deleted `markdown:markdown-format`
+//! while tips had failed for six hours, and a worker tree started before the deletion then
+//! stored a newer `markdown` listing that still named it. Upkeep filed a ticket to restore a
+//! check that no longer existed and held the main branch on it. So when listings were stored
+//! after the latest verified tip was first seen, a check counts as required only if every one
+//! of them names it: a listing that leaves it out may come from a tree that contains its
+//! deletion, which a later verified tip settles. With no such listing, the newest one decides.
 //!
 //! - Preserves retirements (`regressions.state = 'retired'`, unconfirmed `check_retirements`,
 //!   and `retired_names`).
@@ -67,6 +76,7 @@ struct Candidate {
 }
 
 struct LatestListing {
+    /// The checks every listing considered names.
     checks: BTreeSet<String>,
     os: Option<Os>,
 }
@@ -74,17 +84,17 @@ struct LatestListing {
 type ListingCache = BTreeMap<(String, Option<Os>), Option<LatestListing>>;
 
 /// Restores ownership for existing orphaned switched-off regression checks that the latest
-/// verified listing still requires, returning any newly filed ticket IDs.
+/// listings still require, returning any newly filed ticket IDs.
 pub(crate) fn restore(conn: &mut Connection, now: Timestamp) -> Result<Vec<String>> {
     if emergency::in_force(conn, now)?.is_some() {
         return Ok(Vec::new());
     }
-    let Some(verified_tip) = latest_verified_tip(conn)? else {
+    let Some((verified_tip, verified_seen)) = latest_verified_tip(conn)? else {
         return Ok(Vec::new());
     };
     let settings = fleet_settings::settings(conn)?;
     let unavailable = fleet_settings::unavailable_platforms(conn, &settings, now)?;
-    let candidates = find_orphans(conn, &unavailable)?;
+    let candidates = find_orphans(conn, &unavailable, &verified_seen)?;
     if candidates.is_empty() {
         return Ok(Vec::new());
     }
@@ -121,18 +131,23 @@ pub(crate) fn restore(conn: &mut Connection, now: Timestamp) -> Result<Vec<Strin
     Ok(filed)
 }
 
-fn latest_verified_tip(conn: &Connection) -> Result<Option<String>> {
+/// The latest verified tip and when the hub first saw it.
+fn latest_verified_tip(conn: &Connection) -> Result<Option<(String, String)>> {
     Ok(conn
         .query_row(
-            "SELECT commit_sha FROM tips WHERE state = 'verified'
+            "SELECT commit_sha, seen FROM tips WHERE state = 'verified'
              ORDER BY seen DESC, commit_sha DESC LIMIT 1",
             [],
-            |row| row.get(0),
+            |row| Ok((row.get(0)?, row.get(1)?)),
         )
         .optional()?)
 }
 
-fn find_orphans(conn: &Connection, unavailable: &BTreeSet<Os>) -> Result<Vec<Candidate>> {
+fn find_orphans(
+    conn: &Connection,
+    unavailable: &BTreeSet<Os>,
+    verified_seen: &str,
+) -> Result<Vec<Candidate>> {
     let mut select = conn.prepare(
         "SELECT c.name, c.family, r.platform, r.check_name IS NOT NULL
          FROM checks c
@@ -196,7 +211,11 @@ fn find_orphans(conn: &Connection, unavailable: &BTreeSet<Os>) -> Result<Vec<Can
             .or_else(|| declared.and_then(Platforms::only));
         let entry = listing_cache
             .entry((family.clone(), preferred_os))
-            .or_insert_with(|| latest_listing(conn, &family, preferred_os).ok().flatten());
+            .or_insert_with(|| {
+                required_listing(conn, &family, preferred_os, verified_seen)
+                    .ok()
+                    .flatten()
+            });
         let Some(latest) = entry.as_ref() else {
             continue;
         };
@@ -280,15 +299,19 @@ fn is_manual_override(conn: &Connection, check: &str) -> Result<bool> {
     ))
 }
 
-/// Loads the newest listing for `family` (preferring a machine on `preferred_os` when known),
-/// reassembling chunked listings if needed.
-fn latest_listing(
+/// The checks of `family` that its listings still require, on one operating system (a machine
+/// on `preferred_os` when one listed the family, else the newest listing's). These are the
+/// checks every listing of that operating system stored at or after `verified_seen` names, or,
+/// when none was stored since, the checks of the newest listing. Chunked listings are
+/// reassembled. `None` when the family has no listing that can be read.
+fn required_listing(
     conn: &Connection,
     family: &str,
     preferred_os: Option<Os>,
+    verified_seen: &str,
 ) -> Result<Option<LatestListing>> {
     let mut select = conn.prepare(
-        "SELECT l.hash, coalesce(m.os, '')
+        "SELECT l.hash, coalesce(m.os, ''), l.at
          FROM listings l
          LEFT JOIN machines m ON m.id = l.machine
          WHERE l.family = ?1
@@ -296,29 +319,45 @@ fn latest_listing(
     )?;
     let rows = select
         .query_map([family], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+            ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    if rows.is_empty() {
-        return Ok(None);
-    }
     let chosen = preferred_os
         .and_then(|os| {
             rows.iter()
-                .find(|(_, machine_os)| machine_os == os.as_str())
+                .find(|(_, machine_os, _)| machine_os == os.as_str())
         })
         .or_else(|| rows.first());
-    let Some((hash, machine_os)) = chosen else {
+    let Some((newest, machine_os, _)) = chosen else {
         return Ok(None);
     };
-    let Some(text) = load_listing_text(conn, family, hash)? else {
-        return Ok(None);
-    };
-    let Ok(parsed) = serde_json::from_str::<StoredListing>(&text) else {
-        return Ok(None);
-    };
-    let checks = parsed.checks.into_iter().map(|item| item.check).collect();
-    Ok(Some(LatestListing {
+    let mut recent: Vec<&str> = rows
+        .iter()
+        .filter(|(_, os, at)| os == machine_os && at.as_str() >= verified_seen)
+        .map(|(hash, _, _)| hash.as_str())
+        .collect();
+    if recent.is_empty() {
+        recent.push(newest);
+    }
+    let mut required: Option<BTreeSet<String>> = None;
+    for hash in recent {
+        let Some(text) = load_listing_text(conn, family, hash)? else {
+            return Ok(None);
+        };
+        let Ok(parsed) = serde_json::from_str::<StoredListing>(&text) else {
+            return Ok(None);
+        };
+        let listed: BTreeSet<String> = parsed.checks.into_iter().map(|item| item.check).collect();
+        required = Some(match required {
+            None => listed,
+            Some(so_far) => so_far.intersection(&listed).cloned().collect(),
+        });
+    }
+    Ok(required.map(|checks| LatestListing {
         checks,
         os: parse_os(machine_os),
     }))
