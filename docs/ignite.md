@@ -3940,8 +3940,11 @@ single listing and the families run at once above, prevent it:
   so only the covering check's history affects the tip budget. The landing gate
   scores both families independently.
 - **A round reports where its time went.** Its record holds the minutes spent
-  running checks, listing, building and waiting for cores, each summed over the
-  families that ran at once, and the minutes during which a family was being
+  running checks, listing and waiting for cores, each summed over the families that
+  ran at once, the minutes during which at least one build was in flight (builds
+  that overlap count once, so building never exceeds the round's own length, and
+  it includes time a build spent queued behind another command that held the
+  tree's products), and the minutes during which a family was being
   listed and nothing else of the round ran. It also records any time the host
   was asleep. Sleep is measured once for the round and excluded from build time,
   listing time that delayed the round, and the overhead calculation. When more

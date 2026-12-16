@@ -7,8 +7,9 @@
 //! - a command that is given a results file (`IGNITE_RESULTS`) or nextest's JSON output runs
 //!   checks, and any other command the round launches lists a family;
 //! - the time a command waited for cores is its `queued_s`, apart from the time it ran;
-//! - a build counts the time the host was awake from when it was asked for until it is current,
-//!   so a build joined while another command runs it counts too;
+//! - building is the wall time during which at least one build was asked for and not yet
+//!   current, so builds that overlap, and a build joined while another command runs it, count
+//!   the time once;
 //! - host sleep is the difference between elapsed and awake time, measured once per round;
 //! - listing alone is the wall time during which some `list` command was running and no check
 //!   command and no build was. Only that part counts towards a slow round, because a listing
@@ -46,7 +47,6 @@ use crate::server::Context;
 struct Parts {
     checks_s: f64,
     listing_s: f64,
-    building_s: f64,
     waiting_s: f64,
 }
 
@@ -79,10 +79,14 @@ struct Running {
     listing: u32,
     /// Check commands and builds.
     other: u32,
+    /// Builds, which are also counted in `other`.
+    building: u32,
     /// When either count last changed.
     since: Timestamp,
     /// Seconds during which `listing` was above zero and `other` was zero.
     listing_alone_s: f64,
+    /// Seconds during which `building` was above zero, so that builds that overlap count once.
+    building_s: f64,
 }
 
 /// What started or ended.
@@ -90,6 +94,8 @@ struct Running {
 enum Activity {
     Listing,
     Other,
+    /// A build: counted as `Other`, and also as building.
+    Build,
 }
 
 /// Clocks that measure the awake portion and the elapsed duration of a round.
@@ -174,8 +180,10 @@ impl Meter {
             running: Mutex::new(Running {
                 listing: 0,
                 other: 0,
+                building: 0,
                 since: awake_start,
                 listing_alone_s: 0.0,
+                building_s: 0.0,
             }),
             spent: Mutex::new(BTreeMap::new()),
             spans: Mutex::new(Vec::new()),
@@ -204,11 +212,18 @@ impl Meter {
         if running.listing > 0 && running.other == 0 {
             running.listing_alone_s += now.seconds_since(running.since).max(0.0);
         }
-        let count = match activity {
-            Activity::Listing => &mut running.listing,
-            Activity::Other => &mut running.other,
+        if running.building > 0 {
+            running.building_s += now.seconds_since(running.since).max(0.0);
+        }
+        let running = &mut *running;
+        let counts = match activity {
+            Activity::Listing => [Some(&mut running.listing), None],
+            Activity::Other => [Some(&mut running.other), None],
+            Activity::Build => [Some(&mut running.other), Some(&mut running.building)],
         };
-        *count = count.saturating_add_signed(step);
+        for count in counts.into_iter().flatten() {
+            *count = count.saturating_add_signed(step);
+        }
         running.since = now;
     }
 
@@ -297,11 +312,10 @@ impl Meter {
             .master_at
             .map(|moved| moved.seconds_since(self.start).max(0.0));
         let spans = std::mem::take(&mut *self.spans.lock().unwrap_or_else(PoisonError::into_inner));
-        let listing_alone_s = self
-            .running
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .listing_alone_s;
+        let (listing_alone_s, building_s) = {
+            let running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
+            (running.listing_alone_s, running.building_s)
+        };
         TipRound {
             commit: tip.clone(),
             machine: ctx.machine.clone(),
@@ -313,7 +327,7 @@ impl Meter {
             checks_s: parts.checks_s,
             listing_s: parts.listing_s,
             listing_alone_s: Some(listing_alone_s),
-            building_s: parts.building_s,
+            building_s,
             waiting_s: parts.waiting_s,
             decisions: tally.decisions.clone(),
             spans: merge_spans(after_master(spans, master_s)),
@@ -429,12 +443,8 @@ impl MeteredBuilds {
     /// Runs `build`, charging its time to the round and to `row`: the family that asked for
     /// it, or its product.
     fn timed(&self, row: &str, build: impl FnOnce() -> BuildResult) -> BuildResult {
-        let clock = &self.meter.time.clocks.awake;
-        let start = clock.now();
         let start_s = self.meter.offset();
-        let result = self.meter.during(Activity::Other, build);
-        let seconds = clock.now().seconds_since(start).max(0.0);
-        self.meter.add(|parts| parts.building_s += seconds);
+        let result = self.meter.during(Activity::Build, build);
         self.meter
             .span(row, SpanPhase::Building, start_s, self.meter.offset());
         result
@@ -497,8 +507,10 @@ mod tests {
             running: Mutex::new(Running {
                 listing: 0,
                 other: 0,
+                building: 0,
                 since: start,
                 listing_alone_s: 0.0,
+                building_s: 0.0,
             }),
             spent: Mutex::new(BTreeMap::new()),
             spans: Mutex::new(Vec::new()),
@@ -738,7 +750,25 @@ mod tests {
             builds.inner.ensure(&tree, "tests", &[])
         });
         assert_eq!(builds.meter.time.elapsed(), (910.0, 900.0));
-        assert!((builds.meter.parts.lock().unwrap().building_s - 10.0).abs() < 1e-9);
+        builds.meter.shift(Activity::Listing, 0);
+        assert!((builds.meter.running.lock().unwrap().building_s - 10.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn builds_that_overlap_count_their_wall_time_once() {
+        let awake = Arc::new(FakeClock::new(Timestamp::from_millis(0)));
+        let meter = meter(&awake);
+        meter.shift(Activity::Build, 1);
+        awake.advance(10.0);
+        meter.shift(Activity::Build, 1);
+        awake.advance(10.0);
+        meter.shift(Activity::Build, -1);
+        awake.advance(5.0);
+        meter.shift(Activity::Build, -1);
+        // Idle time between builds is not building.
+        awake.advance(100.0);
+        meter.shift(Activity::Listing, 0);
+        assert!((meter.running.lock().unwrap().building_s - 25.0).abs() < 1e-9);
     }
 
     fn alone(meter: &Meter) -> f64 {
