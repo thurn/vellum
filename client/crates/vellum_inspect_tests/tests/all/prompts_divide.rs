@@ -65,14 +65,24 @@ fn a_share_control_stands_over_each_recipient() {
 }
 
 #[test]
-fn more_on_the_first_recipient_asks_one_more_for_it() {
+fn the_buttons_adjust_the_first_recipients_share() {
     let mut page = at_divide();
-    // The driver answers the click with the reply recorded for `Click::Number { n: 2 }` on
-    // Snapcaster Mage, and fails the test on any other click.
-    page.press("region \"share 0\" > button \"More\"");
+    let more = "region \"share 0\" > button \"More\"";
+    let less = "region \"share 0\" > button \"Less\"";
+    // The driver checks each click against the recorded answer for Snapcaster Mage.
+    page.press(more);
     page.step(Duration::from_millis(300));
     assert_eq!(share(&mut page, 0), "2", "the reply gives it two");
     page.find("text \"Distribute damage. (1)\"");
+
+    page.press(more);
+    page.step(Duration::from_millis(300));
+    assert_eq!(share(&mut page, 0), "3", "the reply gives it three");
+    assert!(!page.find(more).interactive, "all the damage is assigned");
+
+    page.press(less);
+    page.step(Duration::from_millis(300));
+    assert_eq!(share(&mut page, 0), "2", "the reply takes one away");
 }
 
 #[test]
@@ -83,9 +93,9 @@ fn the_share_controls_overlap_nothing_and_can_be_pressed() {
         .collect();
     assert!(faults.is_empty(), "{faults:#?}");
     for slot in RECIPIENTS {
-        for button in ["More", "Less"] {
-            let found = page.find(&format!("region \"share {slot}\" > button \"{button}\""));
-            assert!(found.interactive, "{button} over #{slot} takes a press");
-        }
+        let more = page.find(&format!("region \"share {slot}\" > button \"More\""));
+        let less = page.find(&format!("region \"share {slot}\" > button \"Less\""));
+        assert!(more.interactive, "More over #{slot} takes a press");
+        assert!(!less.interactive, "#{slot} must keep at least one damage");
     }
 }

@@ -32,13 +32,14 @@ use kit_scene::{
     hit::{contains, intersection},
 };
 
+use kit_ui::element::{Align, Anchor, AnchorTarget, Element, TextAlign, column, row, text};
+use kit_ui::input::Rect;
+use kit_ui::widgets::{icon_button, icons};
+
 /// How far a stepper above or below a card stands from it. Neighbouring cards of a row are drawn
 /// a point or two higher or lower than the card, by perspective, so a gap of one press margin
 /// would still leave a neighbour's margin under the stepper.
 const STEP_GAP: f32 = 2.0 * PRESS_MARGIN;
-use kit_ui::element::{Align, Anchor, Element, TextAlign, column, row, text};
-use kit_ui::input::Rect;
-use kit_ui::widgets::{icon_button, icons};
 
 /// What the flat layer shows for `prompt`: the prompt bar, with how much is not yet given out
 /// after what it asks, as the web's `Asks` (`ui/src/stage/PromptBar.tsx`) writes it, and the
@@ -165,6 +166,20 @@ fn player_share_bounds(
     let rows = [Group::YourRows, Group::TheirRows]
         .into_iter()
         .flat_map(|group| layout.group(group));
+    // The space directly below an opponent's orb can be taken by card
+    // steppers. Try alongside them before moving the player's share farther
+    // toward the prompt.
+    let alongside_steppers = steppers.iter().flat_map(|stepper| {
+        let y = if player == Side::YOU {
+            stepper.y
+        } else {
+            stepper.y + stepper.height - height
+        };
+        [
+            rect(stepper.x - width - space::S, y, width, height),
+            rect(stepper.x + stepper.width + space::S, y, width, height),
+        ]
+    });
     let past_controls = layout
         .prompt_pill()
         .into_iter()
@@ -189,6 +204,7 @@ fn player_share_bounds(
     // Finding the stack edge reads the scene. Finish those reads before place mutates it.
     let boxes: Vec<_> = candidates
         .into_iter()
+        .chain(alongside_steppers)
         .chain(past_controls)
         .filter(|&bounds| {
             contains(stage, bounds)
@@ -289,50 +305,52 @@ fn edge_share(
         control.anchor = Some(Anchor::Point(Vec2::new(bounds.x, bounds.y), Vec2::ZERO));
         return Some(vec![control]);
     }
-    // A card too short for a strip that leaves a touch target free above it, as on the
-    // landscape phone or at an enlarged font scale, holds no share: the steppers then stand in
-    // a row, with the share between them at a stepper's size.
-    let line = type_style::BODY.size * type_style::BODY.line_height * input.font_scale;
-    let in_row = high < line;
-    let (mut control, control_size) = if in_row {
-        let share = shown.clone().height(target).min_width(target).width(target);
-        (
-            row()
-                .name(&name)
-                .gap(space::S)
-                .align_items(Align::Center)
-                .child(more)
-                .child(share)
-                .child(less),
-            Vec2::new(target + 2.0 * (target + space::S), target),
-        )
-    } else {
-        (
-            column().name(&name).gap(space::S).child(more).child(less),
-            Vec2::new(target, 2.0 * target + space::S),
-        )
-    };
-    let (beside, above) = edge_stepper(input, slot, safe.rect, control_size, theirs, steppers)
-        .unwrap_or((None, theirs));
-    (control.anchor, shown.anchor) = if above {
-        (
-            Some(Anchor::Above(anchor_target(share.on), STEP_GAP)),
-            Some(Anchor::Above(anchor_target(share.on), -high)),
-        )
-    } else {
-        (
-            Some(Anchor::Below(anchor_target(share.on), STEP_GAP)),
-            Some(Anchor::Below(anchor_target(share.on), -high)),
-        )
-    };
-    if let Some(bounds) = beside {
-        control.anchor = Some(Anchor::Point(Vec2::new(bounds.x, bounds.y), Vec2::ZERO));
+    let subject = anchor_target(share.on);
+    let line = (type_style::BODY.size * type_style::BODY.line_height * input.font_scale).ceil();
+    let row_size = Vec2::new(target + 2.0 * (target + space::S), target);
+    // Enlarged text may need more height than the card can spare. Try a row with
+    // the share between the buttons when there is room for it beside the card.
+    if high < line
+        && let Some(placement) =
+            edge_stepper(input, slot, safe.rect, row_size, STEP_GAP, theirs, steppers)
+    {
+        let mut control = row()
+            .name(&name)
+            .gap(space::S)
+            .align_items(Align::Center)
+            .child(more)
+            .child(shown.height(target).min_width(target).width(target))
+            .child(less);
+        control.anchor = Some(edge_anchor(subject, placement, STEP_GAP));
+        return Some(vec![control]);
     }
-    Some(if in_row {
-        vec![control]
+
+    // A wide row can cover the next card. Use the narrow column and extend the
+    // share strip outward when it needs more height for the text.
+    let label_height = high.max(line);
+    let gap = STEP_GAP.max(label_height - high);
+    let column_size = Vec2::new(target, 2.0 * target + space::S);
+    let placement = edge_stepper(input, slot, safe.rect, column_size, gap, theirs, steppers)
+        .unwrap_or((None, theirs));
+    let mut control = column().name(&name).gap(space::S).child(more).child(less);
+    control.anchor = Some(edge_anchor(subject, placement, gap));
+    shown = shown.height(label_height);
+    shown.anchor = Some(if placement.1 {
+        Anchor::Above(subject, -high)
     } else {
-        vec![control, shown]
-    })
+        Anchor::Below(subject, -high)
+    });
+    Some(vec![control, shown])
+}
+
+fn edge_anchor(subject: AnchorTarget, (beside, above): (Option<Rect>, bool), gap: f32) -> Anchor {
+    if let Some(bounds) = beside {
+        Anchor::Point(Vec2::new(bounds.x, bounds.y), Vec2::ZERO)
+    } else if above {
+        Anchor::Above(subject, gap)
+    } else {
+        Anchor::Below(subject, gap)
+    }
 }
 
 /// Tries the card's ends first, then a position beside it when the rows or the life orb
@@ -342,6 +360,7 @@ fn edge_stepper(
     slot: ObjectId,
     safe: Rect,
     control_size: Vec2,
+    gap: f32,
     theirs: bool,
     steppers: &mut Vec<Rect>,
 ) -> Option<(Option<Rect>, bool)> {
@@ -349,8 +368,8 @@ fn edge_stepper(
     let card = layout.bounds(ElementId(u32::from(slot.0)))?;
     let (width, height) = (control_size.x, control_size.y);
     let x = card.x + (card.width - width) / 2.0;
-    let above = rect(x, card.y - height - STEP_GAP, width, height);
-    let below = rect(x, card.y + card.height + STEP_GAP, width, height);
+    let above = rect(x, card.y - height - gap, width, height);
+    let below = rect(x, card.y + card.height + gap, width, height);
     let vertical = if theirs {
         [above, below]
     } else {
