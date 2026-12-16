@@ -3,8 +3,13 @@ story table 1728x1117 desktop
 // violet, with no lit rim around it.
 message {"kind":"event","event":"vellum-client-open","payload":"amethyst"}
 action still
-action nav down
-action nav down
-action nav confirm
+action press button "Settings"
 action still
-action hover button "Auto Tap info"
+action key Tab
+action key Tab
+action key Tab
+action key Tab
+action nav down
+action nav right
+action still
+action hover button "Send crash reports info"
