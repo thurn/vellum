@@ -26,10 +26,16 @@ use crate::hud::placement_scene::{Group, PlacementScene, inset, rect};
 use crate::prompts::feature::Details;
 use kit_base::tokens::{color, ratio, size, space, type_style};
 use kit_frame::frame::ElementId;
+use kit_scene::hit::PRESS_MARGIN;
 use kit_scene::{
     Slot,
     hit::{contains, intersection},
 };
+
+/// How far a stepper above or below a card stands from it. Neighbouring cards of a row are drawn
+/// a point or two higher or lower than the card, by perspective, so a gap of one press margin
+/// would still leave a neighbour's margin under the stepper.
+const STEP_GAP: f32 = 2.0 * PRESS_MARGIN;
 use kit_ui::element::{Align, Anchor, Element, TextAlign, column, row, text};
 use kit_ui::input::Rect;
 use kit_ui::widgets::{icon_button, icons};
@@ -310,12 +316,12 @@ fn edge_share(
         .unwrap_or((None, theirs));
     (control.anchor, shown.anchor) = if above {
         (
-            Some(Anchor::Above(anchor_target(share.on), 0.0)),
+            Some(Anchor::Above(anchor_target(share.on), STEP_GAP)),
             Some(Anchor::Above(anchor_target(share.on), -high)),
         )
     } else {
         (
-            Some(Anchor::Below(anchor_target(share.on), 0.0)),
+            Some(Anchor::Below(anchor_target(share.on), STEP_GAP)),
             Some(Anchor::Below(anchor_target(share.on), -high)),
         )
     };
@@ -343,8 +349,8 @@ fn edge_stepper(
     let card = layout.bounds(ElementId(u32::from(slot.0)))?;
     let (width, height) = (control_size.x, control_size.y);
     let x = card.x + (card.width - width) / 2.0;
-    let above = rect(x, card.y - height, width, height);
-    let below = rect(x, card.y + card.height, width, height);
+    let above = rect(x, card.y - height - STEP_GAP, width, height);
+    let below = rect(x, card.y + card.height + STEP_GAP, width, height);
     let vertical = if theirs {
         [above, below]
     } else {
@@ -358,12 +364,6 @@ fn edge_stepper(
     let beside = [card.x + card.width + space::S, card.x - width - space::S]
         .map(|x| rect(x, side_top, width, height));
 
-    let overlap = input
-        .profile
-        .data()
-        .hud
-        .floating_prompt
-        .map_or(0.0, |metrics| metrics.overlap);
     let candidates: Vec<_> = vertical
         .into_iter()
         .chain(beside)
@@ -375,7 +375,14 @@ fn edge_stepper(
                     .all(|&placed| intersection(placed, bounds).is_none())
         })
         .collect();
-    let boxes = || candidates.iter().map(|&(_, bounds)| inset(bounds, overlap));
+    // A card's press reaches `PRESS_MARGIN` points beyond its edge (the "reachable" check), and a
+    // card too small to be a touch target relies on that margin. A stepper therefore stands
+    // that far clear of the cards, not touching them.
+    let boxes = || {
+        candidates
+            .iter()
+            .map(|&(_, bounds)| inset(bounds, -PRESS_MARGIN))
+    };
     let (selected, placed) = layout
         .place("divide stepper", occupied(true), boxes())
         .or_else(|| layout.place("divide stepper", occupied(false), boxes()))?;
@@ -417,7 +424,7 @@ fn beside(
     Some(bounds)
 }
 
-/// What a division's steppers keep clear of: the cards, the phase icon, the viewer's life orb,
+/// What a division's steppers keep clear of: the cards, the zone piles, the phase icon, the viewer's life orb,
 /// the prompt's stacked buttons and, with `pill`, the prompt's pill. A stepper is tried clear of the pill first, and only
 /// where no place is, over it: a button drawn over the pill's words leaves them readable
 /// around it, where one over the viewer's life total would hide it.
@@ -426,6 +433,7 @@ fn occupied(pill: bool) -> Vec<kit_scene::NodeQuery> {
         Group::YourRows.children(),
         Group::TheirRows.children(),
         Group::Stack.children(),
+        Group::Piles.children(),
         PlacementScene::phase_query(),
         PlacementScene::viewer_controls_query(),
         PlacementScene::prompt_stack_query(),
