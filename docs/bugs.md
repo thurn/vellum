@@ -135,6 +135,7 @@ fixed in the same session. Newest first.
   `a_witness_a_complete_listing_no_longer_names_is_dropped_but_a_failed_listing_still_waits`
   and the tests in `ignite_daemon`'s `tip/tests/train_witnesses.rs`, added in
   f9dbb40c1.
+
 - **A `Small` game could offer a spell that the `Large` game it widens to finds
   unpayable.** With more restricted mana sources than a `Small` payment holds
   (three Caverns of Souls), the payability check answered "may be payable" so
