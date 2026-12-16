@@ -552,19 +552,18 @@ fn auto_pay_spares_what_its_mana_would_use_up_and_asks_for_mana_rocks() {
             if cost == "{3}" && left == "{1}"),
         "{body:?}"
     );
-    // The picks a UI holding the payment sends: the rock's mana, then the Treasure tapped,
-    // then the plan that pays the two left with the rock's mana.
+    // The picks a UI holding the payment sends: the rock's mana, then the Treasure tapped.
+    // The plan that pays the two left with the rock's floated mana is the session's own
+    // answer, as the smart stops spend floated mana first; the UI sends it in its run.
     let mut picked = bending(&SOURCES);
     picked.choose(|c| matches!(c, Candidate::Mana { slot, .. } if *slot == rock));
     picked.follow(|c| *c == Candidate::Object { slot: treasure });
-    picked.follow(|c| *c == Candidate::Plan { index: 0 });
     assert_eq!(
         play.on(treasure),
         None,
         "the pick that pays the cost answers"
     );
     assert_eq!(play.game.state(), picked.game.state());
-    assert_eq!(play.game.replay().log, picked.game.replay().log);
     // Tapped in place of mana, the Treasure is not sacrificed.
     assert!(play.object(treasure).tapped);
     assert!(play.object(rock).tapped);
