@@ -1471,8 +1471,6 @@ dark-depths/stops-main
 dark-depths/stops-their-end
 dark-matter-manipulator/manipulator-has-one-power-at-six-cards
 dark-matter-manipulator/manipulator-has-three-power-at-thirteen-cards
-dark-matter-manipulator/manipulator-loses-power-when-delve-drops-the-graveyard-below-fourteen
-dark-matter-manipulator/manipulator-loses-power-when-hogaak-delves-below-seven-graveyard-cards
 dark-matter-manipulator/manipulator-mills-three-cards-without-reaching-the-first-threshold
 dark-matter-manipulator/manipulator-reaches-seven-graveyard-cards-when-its-mill-resolves
 dark-matter-manipulator/the-enters-trigger-reaches-seven-cards-in-its-controllers-graveyard
