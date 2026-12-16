@@ -464,12 +464,19 @@ pub struct RegressionMoved {
 }
 
 /// `POST /regressions/retire`: explicitly retires a deleted check's regression after a
-/// successful authoritative listing at the latest verified tip confirmed its removal.
+/// successful authoritative listing at the latest verified tip confirmed its removal, or, when
+/// `listed_at` is set, after a landing's own listing did.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RegressionRetire {
     pub check: CheckName,
     /// Why the check was intentionally removed.
     pub note: String,
+    /// The commit at which a landing's gate listed the check's family and found the check
+    /// absent. The hub then takes that listing as the evidence, as it does for a landing that
+    /// pushes commits, so the check stays switched off until a verified tip that follows
+    /// confirms the deletion. `None` asks for the latest verified tip's listing instead.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listed_at: Option<Commit>,
 }
 
 /// The reply to [`RegressionRetire`].

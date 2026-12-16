@@ -190,7 +190,11 @@ impl World {
     /// Leases `tree` to `ticket` for `session_name`, with `changes` committed on its branch.
     fn hold(&self, tree: &str, ticket: &str, session_name: &str, changes: &[(&str, &str)]) {
         let path = PathBuf::from(format!("/ignite-test-trees/{tree}"));
-        self.git.start(&path, changes);
+        if changes.is_empty() {
+            self.git.start_empty(&path);
+        } else {
+            self.git.start(&path, changes);
+        }
         let held = TicketTree {
             tree: TreeId::new(tree).unwrap(),
             path,

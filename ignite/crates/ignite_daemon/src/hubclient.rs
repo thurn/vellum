@@ -19,10 +19,10 @@ use ignite_core::protocol::hub::{
     LandedReply, LandingAttribution, LandingRegression, LandingsReply, LandingsRequest, ListingKey,
     ListingLookup, ListingReply, LookupReply, LookupRequest, MAX_BODY_BYTES, MachineFree,
     MetricsImport, NewResult, OpenRegression, OpenRegressions, Pause, Record, RecordBatch,
-    RegressionAttribution, RegressionFiled, RegressionReport, ReportFiled, Reservation, ResultKey,
-    RevertFiled, Reverted, SessionTitle, StoreRequest, StoredListing, TicketBrief,
-    TipCheckFailures, TipClaim, TipClaimReply, TipUnclaimed, TipUnclaimedReply, TipVerified,
-    TipWaiting, TipWaitingFiled, Verdict, VerdictKey,
+    RegressionAttribution, RegressionFiled, RegressionReport, RegressionRetire, RegressionRetired,
+    ReportFiled, Reservation, ResultKey, RevertFiled, Reverted, SessionTitle, StoreRequest,
+    StoredListing, TicketBrief, TipCheckFailures, TipClaim, TipClaimReply, TipUnclaimed,
+    TipUnclaimedReply, TipVerified, TipWaiting, TipWaitingFiled, Verdict, VerdictKey,
     landing_move::{LandingMove, LandingMoveReply},
 };
 use ignite_core::protocol::tickets::{
@@ -541,6 +541,10 @@ impl Hub for HubClient {
         let reply: OpenRegressions =
             self.get("/regressions/open", &[("gate", ticket.to_string())])?;
         Ok(reply.regressions)
+    }
+
+    fn retire_regression(&self, retire: &RegressionRetire) -> Result<RegressionRetired> {
+        self.post("/regressions/retire", retire)
     }
 
     fn closed_regressions(&self) -> Result<Vec<CheckName>> {

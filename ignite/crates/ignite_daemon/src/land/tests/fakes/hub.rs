@@ -346,6 +346,12 @@ impl Hub for LeaseHub {
             reply => Ok(reply?.regressions),
         }
     }
+    fn retire_regression(
+        &self,
+        retire: &ignite_core::protocol::hub::RegressionRetire,
+    ) -> Result<ignite_core::protocol::hub::RegressionRetired> {
+        self.hub.retire_regression(retire)
+    }
     fn landed_commits(&self, commits: &[Commit]) -> Result<Vec<LandedCommit>> {
         self.hub.landed_commits(commits)
     }

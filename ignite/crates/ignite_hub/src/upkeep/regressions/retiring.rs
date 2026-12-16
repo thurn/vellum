@@ -33,6 +33,17 @@ pub struct Retired {
     pub already_retired: bool,
 }
 
+/// What confirmed that a retired check is gone.
+#[derive(Clone, Copy, Debug)]
+enum Evidence<'a> {
+    /// The latest verified tip's authoritative listing leaves the check out.
+    VerifiedTip,
+    /// A landing's gate listed the check's family at this commit and left the check out. Tip
+    /// verification has not yet checked that listing (see `confirm_by_tip`), so the check stays
+    /// switched off, as it does when a landing that pushes commits retires it.
+    CandidateListing(&'a Commit),
+}
+
 /// Explicitly retires `check`'s regression after verifying that the latest verified tip
 /// positively confirmed `check` absent from a successful authoritative listing.
 pub fn retire_check(
@@ -40,6 +51,33 @@ pub fn retire_check(
     author: Author,
     check: &CheckName,
     note: &str,
+    now: Timestamp,
+) -> Result<Retired> {
+    retire_with(conn, author, check, note, Evidence::VerifiedTip, now)
+}
+
+/// Retires `check`'s regression on a landing's word that its gate's listing at `listed_at` left
+/// the check out. A landing with no commit to push has no other way to say so: the landing
+/// ticket's worker had nothing to land, because staging already held the change that deleted
+/// the check, and the verified tip's listing had not yet confirmed it absent.
+pub fn retire_listed(
+    conn: &mut Connection,
+    author: Author,
+    check: &CheckName,
+    note: &str,
+    listed_at: &Commit,
+    now: Timestamp,
+) -> Result<Retired> {
+    let evidence = Evidence::CandidateListing(listed_at);
+    retire_with(conn, author, check, note, evidence, now)
+}
+
+fn retire_with(
+    conn: &mut Connection,
+    author: Author,
+    check: &CheckName,
+    note: &str,
+    evidence: Evidence<'_>,
     now: Timestamp,
 ) -> Result<Retired> {
     let note = note.trim();
@@ -80,7 +118,13 @@ pub fn retire_check(
             "{check}'s regression is already fixed"
         )));
     }
-    let commit = confirm_verified_absence(&tx, check, &first_bad)?;
+    let (commit, recorded) = match evidence {
+        Evidence::VerifiedTip => (
+            confirm_verified_absence(&tx, check, &first_bad)?,
+            "verified-tip",
+        ),
+        Evidence::CandidateListing(commit) => (commit.clone(), retirements::CANDIDATE_LISTING),
+    };
     tips::regression_retired(&tx, check.as_str())?;
     retirements::record(
         &tx,
@@ -91,11 +135,12 @@ pub fn retire_check(
             actor: author.actor,
             machine: author.machine,
             note,
-            evidence: "verified-tip",
+            evidence: recorded,
             at: now,
         },
     )?;
-    if check_state::state(&tx, check.as_str())? == Some(CheckState::Off) {
+    let verified = matches!(evidence, Evidence::VerifiedTip);
+    if verified && check_state::state(&tx, check.as_str())? == Some(CheckState::Off) {
         let switch_note = format!("retired: {note}");
         let switch = Switch {
             check: check.as_str(),
@@ -108,7 +153,9 @@ pub fn retire_check(
         };
         check_state::switch(&tx, &switch)?;
     }
-    comment_retirement(&mut tx, &ticket, author, check, &commit, note, now)?;
+    comment_retirement(
+        &mut tx, &ticket, author, check, &commit, note, evidence, now,
+    )?;
     tx.commit()?;
     Ok(Retired {
         ticket,
@@ -117,6 +164,7 @@ pub fn retire_check(
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn comment_retirement(
     tx: &mut rusqlite::Transaction<'_>,
     ticket: &TicketId,
@@ -124,6 +172,7 @@ fn comment_retirement(
     check: &CheckName,
     commit: &Commit,
     note: &str,
+    evidence: Evidence<'_>,
     now: Timestamp,
 ) -> Result<()> {
     let remaining = remaining(tx, ticket.as_str())?;
@@ -135,10 +184,18 @@ fn comment_retirement(
             remaining.join(", ")
         )
     };
+    let how = match evidence {
+        Evidence::VerifiedTip => format!("at verified tip {commit}"),
+        Evidence::CandidateListing(_) => format!(
+            "at {commit}, whose gate listing left it out. It stays switched off until a \
+             verified tip that follows lists its family: a check that tip still lists was not \
+             deleted, and its regression reopens on this ticket"
+        ),
+    };
     let ops = vec![Operation::Comment {
         id: ticket.to_string(),
         text: format!(
-            "{actor} retired the deleted check {check} at verified tip {commit} ({note}). {left}",
+            "{actor} retired the deleted check {check} {how} ({note}). {left}",
             actor = author.actor
         ),
     }];
@@ -358,5 +415,51 @@ mod tests {
         assert_eq!(reopened_ticket, ticket);
         assert_eq!(reg_state(&conn), tips::REOPENED);
         assert_eq!(tips::open_regressions(&conn).unwrap().len(), 1);
+    }
+
+    /// A landing with no commit retires a deleted check on its own listing, when no verified tip
+    /// has confirmed the deletion yet. The check stays off until one does.
+    #[test]
+    fn a_landings_listing_retires_a_check_that_stays_off_until_a_tip_confirms_it() {
+        let mut conn = open_in_memory().unwrap();
+        let t0 = Timestamp::EPOCH;
+        let t = |secs: f64| t0.plus_seconds(secs);
+        let check: CheckName = "client-test:phone_row_counts".parse().unwrap();
+        let ticket = seed_off_regression(&mut conn, &check, t0);
+        let listed: Commit = Commit::new("5555555").unwrap();
+
+        // No verified tip exists, so the verified-tip path refuses, as the hub did before.
+        assert!(retire_check(&mut conn, author(), &check, "deleted", t(30.0)).is_err());
+
+        let retired =
+            retire_listed(&mut conn, author(), &check, "deleted", &listed, t(31.0)).unwrap();
+        assert_eq!(retired.ticket.as_str(), ticket);
+        assert_eq!(retired.commit, listed);
+        assert!(!retired.already_retired);
+        assert!(tips::open_regressions(&conn).unwrap().is_empty());
+        assert_eq!(
+            check_state::state(&conn, check.as_str()).unwrap(),
+            Some(CheckState::Off)
+        );
+        assert_eq!(retirements::unconfirmed(&conn).unwrap().len(), 1);
+
+        // A verified tip seen afterwards, whose listing leaves the check out, switches it on.
+        verify_tip(&conn, "6666666", Some(vec![check.as_str()]), t(60.0));
+        let tip = TipVerified {
+            commit: Commit::new("6666666").unwrap(),
+            machine: MachineId::new("m-1").unwrap(),
+            state: TipState::Verified,
+            regression_passes: Some(Vec::new()),
+            regression_absences: Some(vec![check.clone()]),
+            regression_listed: None,
+            failure: None,
+            failed_descendant: None,
+        };
+        let confirmed = regressions::confirm_by_tip(&mut conn, &tip, t(61.0)).unwrap();
+        assert_eq!(confirmed.absent, vec![check.to_string()]);
+        assert_eq!(
+            check_state::state(&conn, check.as_str()).unwrap(),
+            Some(CheckState::On)
+        );
     }
 }

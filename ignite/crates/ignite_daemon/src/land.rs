@@ -72,6 +72,7 @@ mod recovery;
 mod release;
 mod replies;
 mod resolve;
+mod retire_only;
 mod stack;
 mod timeline;
 mod train;
@@ -310,7 +311,7 @@ impl Landing {
             let mut rebased = Self::rebase(ctx, held, &tip)?;
             first_landed_since.get_or_insert(rebased.landed_since);
             if rebased.head == rebased.onto {
-                return Err(nothing_to_land(&staging));
+                return self.retire_without_commits(ctx, args, held, &mut off);
             }
             passes += 1;
             let mut changed = ctx.git.changed(&rebased.onto, &rebased.head).map_err(io)?;

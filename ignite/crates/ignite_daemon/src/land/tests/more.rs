@@ -453,6 +453,13 @@ fn a_landing_that_moved_the_release_names_its_deploy_handle() {
 /// whose `unit:b` still runs, with `unit:c` switched off on another ticket. `extra` are more
 /// checks `t.1` holds that the hub has switched off.
 fn regression_with_an_off_check(extra: &[&str]) -> World {
+    let world = regression_world(extra);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "partly fixed")]);
+    world
+}
+
+/// [`regression_with_an_off_check`] before any tree holds `t.1`.
+fn regression_world(extra: &[&str]) -> World {
     let world = world();
     let open = |check: &str, ticket: &str, off: bool| OpenRegression {
         check: check.parse().unwrap(),
@@ -467,7 +474,6 @@ fn regression_with_an_off_check(extra: &[&str]) -> World {
     ];
     regressions.extend(extra.iter().map(|check| open(check, "t.1", true)));
     world.hub.hub.set_open_regressions(regressions);
-    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "partly fixed")]);
     world
 }
 
@@ -569,6 +575,52 @@ fn a_landing_retires_a_deleted_switched_off_check_backed_by_an_authoritative_lis
     assert_eq!(landings.len(), 1);
     assert_eq!(landings[0].switch_on, vec!["unit:a".parse().unwrap()]);
     assert_eq!(landings[0].retire, vec!["unit:deleted".parse().unwrap()]);
+}
+
+/// A worker on a ticket to restore a deleted check had nothing to land, because `staging` already
+/// held the change that deleted it. The landing ended with "nothing to land" and never retired the
+/// check, so the ticket could not close. It now retires the check from the tip's listing.
+#[test]
+fn a_landing_with_no_commits_still_retires_a_check_the_listing_confirms_deleted() {
+    let world = regression_world(&["unit:deleted"]);
+    world.hold("tree-01", "t.1", "local_a", &[]);
+    let tip = world.git.tip_now();
+
+    let reply = land_with_args(&world, &["--retire-check", "unit:deleted"]);
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(
+        reply.text.contains("retired  unit:deleted"),
+        "{}",
+        reply.text
+    );
+    assert!(world.landings().is_empty());
+    let retirements = world.hub.hub.retirements();
+    assert_eq!(retirements.len(), 1, "{retirements:?}");
+    assert_eq!(retirements[0].check.as_str(), "unit:deleted");
+    assert_eq!(retirements[0].listed_at, Some(tip));
+}
+
+#[test]
+fn a_landing_with_no_commits_and_a_still_listed_check_retires_nothing() {
+    let world = regression_world(&[]);
+    world.hold("tree-01", "t.1", "local_a", &[]);
+
+    let reply = land_with_args(&world, &["--retire-check", "unit:a"]);
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(world.hub.hub.retirements().is_empty());
+}
+
+#[test]
+fn a_landing_with_no_commits_and_no_retirement_has_nothing_to_land() {
+    let world = regression_world(&[]);
+    world.hold("tree-01", "t.1", "local_a", &[]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert!(reply.text.contains("nothing to land"), "{}", reply.text);
+    assert!(world.hub.hub.retirements().is_empty());
 }
 
 #[test]

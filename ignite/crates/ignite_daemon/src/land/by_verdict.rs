@@ -235,7 +235,7 @@ impl Landing {
             None => {}
         }
         if start.changed.is_empty() {
-            return Err(nothing_to_land(&staging));
+            return self.retire_without_commits(ctx, args, held, &mut off);
         }
         // Landing by verdict asks about an emergency at its start and its push as a checked
         // landing does. Before it did, a cloud session, whose daemon hears no heartbeat, landed
@@ -264,7 +264,7 @@ impl Landing {
             steps::step(format!("rebasing onto {staging} {}", short(&tip)));
             at = Self::rebase(ctx, held, &tip)?;
             if at.head == at.onto {
-                return Err(nothing_to_land(&staging));
+                return self.retire_without_commits(ctx, args, held, &mut off);
             }
             changed = ctx.git.changed(&at.onto, &at.head).map_err(io)?;
         }

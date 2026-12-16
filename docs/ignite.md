@@ -4399,7 +4399,12 @@ output (last 40 lines; whole output on jarvis at ...)
   it out (`regression_absences`). The hub switches on a check the tip left out,
   and files a check the tip still names again, which reopens its regression and
   its ticket with the check still off. A tip whose listing of the family was
-  deferred or failed settles nothing, and a later tip does.
+  deferred or failed settles nothing, and a later tip does. A landing with no
+  commit to push, because the branch is empty or `staging` already holds its
+  change, does not end with "nothing to land" when it passes `--retire-check`:
+  it runs the gate's listing at the tip and retires each confirmed check on the
+  hub (`POST /regressions/retire` with `listed_at`) with the same evidence and
+  the same wait for a verified tip, then says to run `ignite close`.
 - A check the ticket holds, switched off or not, that fails in the landing's
   gate and also fails where the change began (the comparison with the tip or
   base described under "A check can fail at the tip before tip verification has

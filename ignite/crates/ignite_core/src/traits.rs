@@ -18,10 +18,10 @@ use crate::protocol::hub::{
     CulpritSearcher, ExplorationFind, FlakyReport, IncompleteReport, JusticiarCleared,
     JusticiarReport, Landed, LandedCommit, LandedReply, LandingAttribution, LandingRegression,
     ListingKey, MachineFree, MetricsImport, NewResult, OpenRegression, Pause, Record,
-    RegressionAttribution, RegressionFiled, RegressionReport, ReportFiled, Reservation, ResultKey,
-    RevertFiled, Reverted, SessionTitle, StoredListing, TicketBrief, TipCheckFailures, TipClaim,
-    TipClaimReply, TipUnclaimed, TipUnclaimedReply, TipVerified, TipWaiting, TipWaitingFiled,
-    Verdict, VerdictKey,
+    RegressionAttribution, RegressionFiled, RegressionReport, RegressionRetire, RegressionRetired,
+    ReportFiled, Reservation, ResultKey, RevertFiled, Reverted, SessionTitle, StoredListing,
+    TicketBrief, TipCheckFailures, TipClaim, TipClaimReply, TipUnclaimed, TipUnclaimedReply,
+    TipVerified, TipWaiting, TipWaitingFiled, Verdict, VerdictKey,
 };
 use crate::protocol::tickets::{
     BatchReply, BatchRequest, FeedBatch, ImportReply, ImportRequest, LeaseOp, LeaseReply, Ticket,
@@ -356,6 +356,12 @@ pub trait Hub: Send + Sync {
     /// Only the repair's own landing must run a scheduled native failure.
     fn gate_regressions(&self, _ticket: &TicketId) -> Result<Vec<OpenRegression>> {
         self.open_regressions()
+    }
+    /// Retires a deleted check's regression (`POST /regressions/retire`). With
+    /// `retire.listed_at` set, a landing's own listing is the evidence, for a landing that has no
+    /// commit of its own to push.
+    fn retire_regression(&self, _retire: &RegressionRetire) -> Result<RegressionRetired> {
+        Err(not_supported("retire a regression"))
     }
     /// Every check whose regression ticket is closed (`GET /regressions/closed`).
     fn closed_regressions(&self) -> Result<Vec<CheckName>> {

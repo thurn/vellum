@@ -16,9 +16,10 @@ use crate::protocol::hub::{
     AuditReport, CachedResult, Claim, CulpritSearcher, ExplorationFind, FlakyReport,
     IncompleteReport, JusticiarCleared, JusticiarReport, Landed, LandedCommit, LandedReply,
     LandingRegression, ListingKey, MachineFree, MetricsImport, NewResult, OpenRegression, Pause,
-    Record, RegressionFiled, RegressionReport, ReportFiled, Reservation, ResultKey, RevertFiled,
-    Reverted, SessionTitle, StoredListing, TicketBrief, TipClaim, TipClaimReply, TipUnclaimed,
-    TipUnclaimedReply, TipVerified, TipWaiting, TipWaitingFiled, Verdict,
+    Record, RegressionFiled, RegressionReport, RegressionRetire, RegressionRetired, ReportFiled,
+    Reservation, ResultKey, RevertFiled, Reverted, SessionTitle, StoredListing, TicketBrief,
+    TipClaim, TipClaimReply, TipUnclaimed, TipUnclaimedReply, TipVerified, TipWaiting,
+    TipWaitingFiled, Verdict,
 };
 use crate::protocol::tickets::{
     BatchReply, BatchRequest, Comment, FeedBatch, FeedChange, ImportReply, ImportRequest, Lease,
@@ -70,6 +71,8 @@ pub struct FakeHub {
     briefs: Mutex<HashMap<TicketId, TicketBrief>>,
     claims: Mutex<Vec<Claim>>,
     landings: Mutex<Vec<Landed>>,
+    /// Every retirement sent to `retire_regression`, in order.
+    retirements: Mutex<Vec<RegressionRetire>>,
     leases: Mutex<HashMap<String, Lease>>,
     feed: Mutex<Vec<FeedChange>>,
     records: Mutex<Vec<Record>>,
@@ -179,6 +182,11 @@ impl FakeHub {
 
     pub fn landings(&self) -> Vec<Landed> {
         lock(&self.landings).clone()
+    }
+
+    /// Every regression retirement sent so far, in order.
+    pub fn retirements(&self) -> Vec<RegressionRetire> {
+        lock(&self.retirements).clone()
     }
 
     /// Every result the daemon sent to be stored, in order.
@@ -681,6 +689,25 @@ impl Hub for FakeHub {
         lock(&self.open_regressions)
             .clone()
             .ok_or_else(|| Error::Invalid("open regressions are not supported".to_owned()))
+    }
+
+    fn retire_regression(&self, retire: &RegressionRetire) -> Result<RegressionRetired> {
+        self.reachable()?;
+        let ticket = lock(&self.open_regressions)
+            .iter()
+            .flatten()
+            .find(|open| open.check == retire.check)
+            .map(|open| open.ticket.clone())
+            .ok_or_else(|| Error::Invalid(format!("{} has no regression", retire.check)))?;
+        lock(&self.retirements).push(retire.clone());
+        Ok(RegressionRetired {
+            check: retire.check.clone(),
+            ticket,
+            commit: retire.listed_at.clone().ok_or_else(|| {
+                Error::Invalid("the fake hub has no verified tip to retire at".to_owned())
+            })?,
+            already_retired: false,
+        })
     }
 
     fn closed_regressions(&self) -> Result<Vec<CheckName>> {

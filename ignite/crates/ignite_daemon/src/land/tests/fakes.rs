@@ -76,6 +76,16 @@ impl TestGit {
         repo.checked_out.insert(path.to_path_buf(), head);
     }
 
+    /// Starts a branch at the tip with no commit of its own, as one whose change `staging`
+    /// already holds is after a rebase.
+    pub fn start_empty(&self, path: &Path) {
+        let mut repo = self.repo.lock().unwrap();
+        let tip = repo.tip();
+        repo.base.insert(path.to_path_buf(), tip.clone());
+        repo.edits.insert(path.to_path_buf(), BTreeMap::new());
+        repo.checked_out.insert(path.to_path_buf(), tip);
+    }
+
     /// Another machine lands `changes` on the integration branch.
     pub fn land_other(&self, changes: &[(&str, &str)]) {
         let mut repo = self.repo.lock().unwrap();

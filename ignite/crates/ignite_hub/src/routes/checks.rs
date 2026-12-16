@@ -529,8 +529,13 @@ fn regression(
         }
         (_, "/regressions/retire") => {
             let asked: RegressionRetire = body(request)?;
-            let retired = regressions::retire_check(conn, author, &asked.check, &asked.note, now)
-                .map_err(report_error)?;
+            let retired = match &asked.listed_at {
+                Some(listed) => {
+                    regressions::retire_listed(conn, author, &asked.check, &asked.note, listed, now)
+                }
+                None => regressions::retire_check(conn, author, &asked.check, &asked.note, now),
+            }
+            .map_err(report_error)?;
             let reply = RegressionRetired {
                 check: asked.check,
                 ticket: retired.ticket,
