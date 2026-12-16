@@ -116,12 +116,19 @@ fixed in the same session. Newest first.
   of them. `require_train_witnesses` turned each into a missing entry that was
   never reported and had no platform, so every round ended waiting with no log
   line and no report. Fixed: a witness that its family's complete local listing
+- **A release train waited almost two hours for checks that no longer existed,
+  and said nothing.** On 2026-12-16 train 2 generation 3 waited from 3:08 AM to
+  4:56 AM Pacific although every listed check had passed. The hub requires as
+  train witnesses the checks that each landing in the train displaced, and later
+  commits in the same train had renamed or deleted eleven of them.
+  `require_train_witnesses` turned each into a missing entry that was never
+  reported and had no platform, so every round ended waiting with no log line
+  and no report. Fixed: a witness that its family's complete local listing
   (every entry keyed, nothing scoped or partial) leaves out is dropped from the
-  obligation, logged, and recorded in the train evidence as
-  `dropped_witnesses`. A family whose listing failed still holds the train,
-  but each waiting train round now logs what it waits for, and a missing
-  listing that the verifier does not run is reported once when a second round
-  still waits on it. The guards are
+  obligation, logged, and recorded in the train evidence as `dropped_witnesses`.
+  A family whose listing failed still holds the train, but each waiting train
+  round now logs what it waits for, and a missing listing that the verifier does
+  not run is reported once when a second round still waits on it. The guards are
   `a_witness_a_complete_listing_no_longer_names_is_dropped_but_a_failed_listing_still_waits`
   and the tests in `ignite_daemon`'s `tip/tests/train_witnesses.rs`, added in
   f9dbb40c1.
