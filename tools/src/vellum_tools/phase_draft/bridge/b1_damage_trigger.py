@@ -159,13 +159,13 @@ SAME_PERMANENT: re.Pattern[str] = re.compile(
 GAPS: tuple[tuple[str, re.Pattern[str]], ...] = (
     # Phase names only the first of two targets, and the effect of the second clause acts
     # on the other one ("It deals damage equal to its power to target creature").
-    ("SecondTarget", re.compile(r"\btarget\b.*\btarget\b", re.DOTALL)),
-    # The controller or owner of the object, whose last known information is needed.
-    ("Controller", re.compile(r"\b(?:controller|owner)\b")),
+    ("SecondTarget", re.compile(r"\btarget\b.*\btarget\b", re.I | re.DOTALL)),
     # A replacement ("if that creature would die this turn, exile it instead").
     ("Replacement", re.compile(r"\b(?:would|instead)\b")),
     # The object moved in an earlier clause, so it is a new object now (CR 400.7).
     ("Moved", re.compile(r"\b(?:exile|return|countered|destroy|dies|sacrifice)\b", re.I)),
+    # The controller or owner of the object, whose last known information is needed.
+    ("Controller", re.compile(r"\b(?:controller|owner)\b")),
     # A condition on a later clause ("If a creature dealt damage this way ...").
     ("Conditional", re.compile(r"\bif\b", re.I)),
 )
