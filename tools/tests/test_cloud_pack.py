@@ -976,11 +976,11 @@ class Container:
     files from `mirror/` and logs each request."""
 
     def __init__(self, root: Path) -> None:
-        self.root = root
-        self.bin = root / "bin"
-        self.home = root / "home"
-        self.install = root / "install"
-        self.record = root / "setup.json"
+        self.root: Path = root
+        self.bin: Path = root / "bin"
+        self.home: Path = root / "home"
+        self.install: Path = root / "install"
+        self.record: Path = root / "setup.json"
         for folder in (self.bin, self.home, self.install, root / "mirror"):
             folder.mkdir()
         origin = root / "origin"
