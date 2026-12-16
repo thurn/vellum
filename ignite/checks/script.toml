@@ -234,10 +234,14 @@ legacy_stage = "gate"
 compiles_in_adapter = true
 # The list is the fixed name in the adapter's CHECKS table.
 list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
-# Test a fixed master revision every six hours when candidate verification
-# and `zero_extra_builds` are active. Otherwise the original input rules apply.
+# Test a fixed master revision once a day when candidate verification and
+# `zero_extra_builds` are active. Otherwise the original input rules apply. As idle
+# work on a fully loaded fleet these sweeps almost never ran, so a due sweep draws
+# one core from the tip reserve at once (`schedule_reserved`). The hub spreads a
+# host's daily sweeps over the day.
 native_tier = "scheduled"
-schedule_hours = 6
+schedule_hours = 24
+schedule_reserved = true
 kind = "regression"
 adapter = "jsonl"
 platforms = ["linux"]
@@ -519,10 +523,14 @@ legacy_stage = "gate"
 compiles_in_adapter = true
 # The list is the fixed name in the adapter's CHECKS table.
 list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
-# Test a fixed master revision every six hours when candidate verification
-# and `zero_extra_builds` are active. Otherwise the original input rules apply.
+# Test a fixed master revision once a day when candidate verification and
+# `zero_extra_builds` are active. Otherwise the original input rules apply. As idle
+# work on a fully loaded fleet these sweeps almost never ran, so a due sweep draws
+# one core from the tip reserve at once (`schedule_reserved`). The hub spreads a
+# host's daily sweeps over the day.
 native_tier = "scheduled"
-schedule_hours = 6
+schedule_hours = 24
+schedule_reserved = true
 kind = "regression"
 adapter = "jsonl"
 platforms = ["linux"]
@@ -609,10 +617,14 @@ legacy_stage = "gate"
 compiles_in_adapter = true
 # The list is the fixed name in the adapter's CHECKS table.
 list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
-# Test a fixed master revision every six hours when candidate verification
-# and `zero_extra_builds` are active. Otherwise the original input rules apply.
+# Test a fixed master revision once a day when candidate verification and
+# `zero_extra_builds` are active. Otherwise the original input rules apply. As idle
+# work on a fully loaded fleet these sweeps almost never ran, so a due sweep draws
+# one core from the tip reserve at once (`schedule_reserved`). The hub spreads a
+# host's daily sweeps over the day.
 native_tier = "scheduled"
-schedule_hours = 6
+schedule_hours = 24
+schedule_reserved = true
 kind = "regression"
 adapter = "jsonl"
 platforms = ["linux"]
@@ -791,10 +803,14 @@ legacy_stage = "gate"
 compiles_in_adapter = true
 # The list is the fixed name in the adapter's CHECKS table.
 list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
-# Test a fixed master revision every six hours when candidate verification
-# and `zero_extra_builds` are active. Otherwise the original input rules apply.
+# Test a fixed master revision once a day when candidate verification and
+# `zero_extra_builds` are active. Otherwise the original input rules apply. As idle
+# work on a fully loaded fleet these sweeps almost never ran, so a due sweep draws
+# one core from the tip reserve at once (`schedule_reserved`). The hub spreads a
+# host's daily sweeps over the day.
 native_tier = "scheduled"
-schedule_hours = 6
+schedule_hours = 24
+schedule_reserved = true
 kind = "regression"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]

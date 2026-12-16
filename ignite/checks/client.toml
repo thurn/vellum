@@ -521,16 +521,21 @@ inputs = [
 # Windows. Without `cargo-xwin` or the SDK it fails with a message that names `just
 # windows-setup`.
 # Linux and macOS can cross-build. With candidate verification and
-# `zero_extra_builds` enabled, the six-hour job tests a fixed master revision.
+# `zero_extra_builds` enabled, the daily job tests a fixed master revision.
 # A ticket repairing a regression or a recent catch can still require a named
 # check in the gate. An edit on its own does not run the scheduled suite there.
 [family.client-windows-build]
 stage = "nightly"
 cpu_minutes = 45.0
 legacy_stage = "gate"
-# Verify the entire native suite on a pinned master every six hours.
+# Test a fixed master revision once a day when candidate verification and
+# `zero_extra_builds` are active. Otherwise the original input rules apply. As idle
+# work on a fully loaded fleet these sweeps almost never ran, so a due sweep draws
+# one core from the tip reserve at once (`schedule_reserved`). The hub spreads a
+# host's daily sweeps over the day.
 native_tier = "scheduled"
-schedule_hours = 6
+schedule_hours = 24
+schedule_reserved = true
 kind = "regression"
 adapter = "jsonl"
 platforms = { any_of = ["linux", "macos"] }
@@ -686,10 +691,14 @@ stage = "nightly"
 cpu_minutes = 90.0
 legacy_stage = "gate"
 compiles_in_adapter = true
-# Test a fixed master revision every six hours when candidate verification
-# and `zero_extra_builds` are active. Otherwise the original input rules apply.
+# Test a fixed master revision once a day when candidate verification and
+# `zero_extra_builds` are active. Otherwise the original input rules apply. As idle
+# work on a fully loaded fleet these sweeps almost never ran, so a due sweep draws
+# one core from the tip reserve at once (`schedule_reserved`). The hub spreads a
+# host's daily sweeps over the day.
 native_tier = "scheduled"
-schedule_hours = 6
+schedule_hours = 24
+schedule_reserved = true
 kind = "regression"
 adapter = "jsonl"
 platforms = ["linux"]
