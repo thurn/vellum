@@ -90,6 +90,8 @@ import mage.constants.TurnPhase;
 import mage.constants.Zone;
 import mage.counters.CounterType;
 import mage.counters.Counters;
+import mage.filter.common.FilterControlledPermanent;
+import mage.filter.predicate.mageobject.NamePredicate;
 import mage.game.ExileZone;
 import mage.game.Game;
 import mage.game.combat.CombatGroup;
@@ -326,6 +328,41 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             return source != null
                     && super.hasObjectTargetNameOrAlias(source, selector.substring(0, separator))
                     && super.hasObjectTargetNameOrAlias(ability, selector.substring(separator + 1));
+        }
+
+        /**
+         * Before it asks for blockers, XMage declares each block that a requirement forces, such
+         * as Lure's "All creatures able to block enchanted creature do so", and picks the first
+         * forcing attacker in no fixed order (`Combat.retrieveMustBlockAttackerRequirements`).
+         * When two Lured creatures attack, the creature it picked varies from run to run, and a
+         * scripted block by the same blocker then failed as a second block. In XMage's client a
+         * player undoes that automatic block by declaring their own, so a scripted block takes
+         * its place here too. XMage still checks the declaration against the requirements.
+         */
+        @Override
+        public void selectBlockers(Ability source, Game game, UUID defendingPlayerId) {
+            for (PlayerAction action : getActions()) {
+                String command = action.getAction();
+                if (action.getTurnNum() != game.getTurnNum() || !command.startsWith("block:")
+                        || command.startsWith("block:" + BLOCK_SKIP)) {
+                    continue;
+                }
+                Permanent blocker = scriptedBlocker(command.substring(6).split("\\$")[0], game);
+                if (blocker != null && blocker.getBlocking() > 0) {
+                    game.getCombat().removeBlocker(blocker.getId(), game);
+                }
+            }
+            super.selectBlockers(source, game, defendingPlayerId);
+        }
+
+        /** The permanent a block command names, found as `TestPlayer.findPermanent` finds it. */
+        private Permanent scriptedBlocker(String name, Game game) {
+            Matcher indexed = Pattern.compile("^([\\w| ]+):(\\d+)$").matcher(name);
+            int index = indexed.matches() ? Integer.parseInt(indexed.group(2)) : 0;
+            FilterControlledPermanent filter = new FilterControlledPermanent();
+            filter.add(new NamePredicate(indexed.matches() ? indexed.group(1) : name, true));
+            List<Permanent> named = game.getBattlefield().getAllActivePermanents(filter, getId(), game);
+            return index < named.size() ? named.get(index) : null;
         }
 
         /**
