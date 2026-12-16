@@ -488,12 +488,19 @@ fn a_new_policy_retires_both_the_lease_and_an_incomplete_listing() {
             .unwrap()
             .granted
     );
+    // Listed before the publication, so it carries the old policy's hash, as a verifier's
+    // round that the new policy overtakes does.
+    let old = report(&conn, &renewed, os, true);
     let mut changed = policy(&conn).unwrap().unwrap();
     changed.builds.insert("compile".into());
     publish(&conn, &changed).unwrap();
     assert!(send(&mut conn, &linux(), batch, later).is_err());
-    let old = report(&conn, &renewed, os, true);
-    assert!(send(&mut conn, &linux(), old, later).is_err());
+    // The refusal says the generation changed, not that the policy differs, so the daemon
+    // follows the new generation instead of filing the refusal as a fault.
+    let refusal = send(&mut conn, &linux(), old, later)
+        .unwrap_err()
+        .to_string();
+    assert!(refusal.contains("generation changed"), "{refusal}");
     let current = train::status(&conn).unwrap().active.unwrap().pin;
     assert_eq!(current.head, pin.head);
     assert_eq!(current.generation, pin.generation + 1);

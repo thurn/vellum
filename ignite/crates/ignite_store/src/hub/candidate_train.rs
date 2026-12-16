@@ -597,6 +597,8 @@ fn execute(
             {
                 return Err(reject("the build has no failed result"));
             }
+            // The lease first, as for `Action::Evidence`: a new policy revokes it.
+            train::authorize(tx, lease, now)?;
             verifier::validate(state, verifier(platform)?, evidence)?;
             train::save_evidence(tx, lease, evidence, now)?;
             train::deferral::broken(tx, lease, build, now)?;

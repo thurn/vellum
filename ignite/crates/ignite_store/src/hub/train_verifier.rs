@@ -88,6 +88,11 @@ pub(super) fn report(
     else {
         return Err(reject("the action carries no train evidence"));
     };
+    // The lease comes first. Publishing a new policy starts a new generation and revokes the
+    // lease, so evidence listed under the old policy is the train moving on, which the
+    // verifier's next round follows. Checked after the hash, it read as a policy mismatch, and
+    // the daemon filed it as a fault in Ignite.
+    train::authorize(tx, lease, now)?;
     validate(state, os, evidence)?;
     if *relisted {
         let change = train::relist_evidence(tx, lease, evidence, now)?;
