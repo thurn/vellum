@@ -2242,3 +2242,28 @@ def test_a_setup_permanent_choosing_a_player_is_unsupported() -> None:
         "As a Siege enters, choose an opponent to protect it."
     )
     xmage_guards.refuse_setup_player_choice(writer, {"card": "Invasion"})
+
+
+def test_a_setup_discard_replacement_with_a_hand_is_unsupported() -> None:
+    # XMage applies Mox Diamond's "discard a land card instead" when setup puts it onto the
+    # battlefield and asks its controller before turn 1 ("Missing CHOICE def"), where
+    # Vellum's setup asks nothing. With an empty hand there is nothing to discard.
+    entry: card_facts.Json = {
+        "setup": {
+            "turn": 3,
+            "active": 0,
+            "step": "PrecombatMain",
+            "players": [{"battlefield": []}, {"battlefield": []}],
+        },
+        "actions": [],
+        "cards": {"Mox Diamond": {"faces": [{"name": "Mox Diamond"}]}},
+    }
+    export = xmage_java.Export(card="Mox Diamond", scenario="mox", method="mox")
+    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer.cards.oracle["Mox Diamond"] = (
+        "If this artifact would enter, you may discard a land card instead."
+    )
+    mox: card_facts.Json = {"card": "Mox Diamond"}
+    with pytest.raises(card_facts.Unsupported, match="Mox Diamond"):
+        xmage_guards.refuse_setup_discard_replacement(writer, mox, ["Island"])
+    xmage_guards.refuse_setup_discard_replacement(writer, mox, [])

@@ -360,6 +360,9 @@ class Exporter:
             for key in ("hand", "battlefield", "graveyard", "exile", "library"):
                 if key == "battlefield":
                     for index, permanent in enumerate(cast(list[Json], setup[key])):
+                        xmage_guards.refuse_setup_discard_replacement(
+                            self, permanent, cast(list[str], setup["hand"])
+                        )
                         self.permanent(who, permanent, start, index)
                     continue
                 zone = "EXILED" if key == "exile" else key.upper()

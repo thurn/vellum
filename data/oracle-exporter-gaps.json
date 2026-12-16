@@ -1032,6 +1032,12 @@
     "gap": "The random scenario casts Unyielding Gatekeeper for {1}{W} while Skycloud Expanse's mana ability, {1}, {T}: Add {W}{U}, is among the sources Vellum taps. When the harness replays that activation with the mana Vellum recorded, Forge's mana pool does not hold the recorded colorless mana, and the harness stops with \"Forge lacks the recorded mana\"."
   },
   {
+    "oracle": "forge",
+    "card": "Generated",
+    "scenario": "Generated 2134072718524874",
+    "gap": "The random scenario pays Sacred Cat's embalm {W} with Talon Gates of Madara's \"{1}, {T}: Add one mana of any color\", whose {1} Vellum pays with Ugin's Labyrinth's {C}. The exporter scripts only sources that make exactly one mana, and Ugin's Labyrinth's mana ability makes a number of mana that depends on its imprinted card, so Forge's own payment leaves no colorless mana in the pool. The harness stops with \"Forge lacks the recorded mana\"."
+  },
+  {
     "oracle": "xmage",
     "card": "Ad Nauseam",
     "scenario": "Ad Nauseam: three reveals, then the player stops",
@@ -1144,12 +1150,6 @@
     "card": "Mox Diamond",
     "scenario": "discarding a land puts Mox Diamond onto the battlefield",
     "gap": "XMage asks which land card to discard as a target when Mox Diamond would enter, and the exporter emits no target for the discard that Mox Diamond's replacement effect asks."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Generated",
-    "scenario": "Generated 2134072718524535",
-    "gap": "The random scenario seeds Mox Diamond on the battlefield while its controller holds Eldrazi Temple, a land card. XMage applies Mox Diamond's replacement effect when the harness puts it onto the battlefield, so it asks that player, before turn 1 starts, whether to discard a land (\"Missing CHOICE def\"). Vellum seeds the permanent without entering it, so it asks nothing, and the exporter has no answer to send."
   },
   {
     "oracle": "xmage",

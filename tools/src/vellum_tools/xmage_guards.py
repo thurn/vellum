@@ -4,6 +4,7 @@ test fail for a reason that is not a rules difference."""
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, cast
 
@@ -54,6 +55,24 @@ def refuse_setup_player_choice(exporter: Exporter, permanent: Json) -> None:
     ):
         raise Unsupported(
             f"{card} on the battlefield at setup, where XMage requires choosing a player"
+        )
+
+
+def refuse_setup_discard_replacement(
+    exporter: Exporter, permanent: Json, hand: Sequence[str]
+) -> None:
+    """Refuses a permanent on the battlefield at setup whose replacement effect offers a
+    discard in place of entering (Mox Diamond) while its controller holds a card. XMage's
+    setup applies the effect and asks that player, before turn 1 starts, whether to discard
+    a land card ("Missing CHOICE def"), whereas Vellum's setup puts the permanent there
+    without entering it and asks nothing. The exporter cannot see a hand card's types, so
+    any non-empty hand refuses."""
+    card = cast(str, permanent["card"])
+    oracle = exporter.cards.oracle.get(card, "")
+    if hand and re.search(r"would enter, you may discard an? \w+ card instead", oracle):
+        raise Unsupported(
+            f"{card} on the battlefield at setup, where XMage asks its controller "
+            "whether to discard"
         )
 
 
