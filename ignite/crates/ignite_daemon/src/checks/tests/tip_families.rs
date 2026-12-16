@@ -307,10 +307,26 @@ inputs=["src"]
     }
 }
 
+fn register_sweep_host(hub: &rusqlite::Connection, id: &MachineId, os: Os, host: &str) {
+    ignite_store::hub::fleet::register(
+        hub,
+        &ignite_core::protocol::hub::MachineRegister {
+            machine: id.clone(),
+            name: host.to_owned(),
+            os,
+            cores: 4,
+            memory_mb: 4096,
+            families: Vec::new(),
+            version: String::new(),
+        },
+        Timestamp::EPOCH,
+    )
+    .unwrap();
+}
+
 fn native_fixture() -> (World, rusqlite::Connection) {
-    use ignite_core::protocol::hub::MachineRegister;
     use ignite_core::tipround::{native::Schedule, shared::Policy};
-    use ignite_store::hub::{candidate_round, fleet, open_in_memory};
+    use ignite_store::hub::{candidate_round, open_in_memory};
 
     let mut world = world(
         r#"
@@ -339,20 +355,7 @@ inputs=["src"]
     let ctx = &world.ctx;
     let hub = open_in_memory().unwrap();
     let due = Timestamp::EPOCH;
-    fleet::register(
-        &hub,
-        &MachineRegister {
-            machine: ctx.machine.clone(),
-            name: "local".into(),
-            os: Os::Macos,
-            cores: 4,
-            memory_mb: 4096,
-            families: Vec::new(),
-            version: String::new(),
-        },
-        due,
-    )
-    .unwrap();
+    register_sweep_host(&hub, &ctx.machine, Os::Macos, "local");
     candidate_round::publish_schedules(
         &hub,
         &Policy::from_config(&ctx.config),
@@ -520,19 +523,13 @@ fn nightly_explorations() -> World {
 
 #[test]
 fn a_busy_day_sweeps_the_four_local_inventories_without_idle_or_cloud_work() {
-    use ignite_core::protocol::hub::MachineRegister;
-    use ignite_core::tipround::{
-        native::{self, Request as Sweep},
-        shared::Policy,
-    };
-    use ignite_store::hub::{candidate_round, fleet, open_in_memory, tip_coverage};
+    use ignite_core::tipround::{native, shared::Policy};
+    use ignite_store::hub::{candidate_round, open_in_memory, tip_coverage};
 
     let mut w = nightly_explorations();
     let config = &mut w.ctx.config;
     config.audits.nightly_cloud_cpu_hours = 0.;
-    // The repository enables release trains, and publishing a policy then requires a canonical
-    // verifier that reports the train capability. This test registers a plain machine and checks
-    // native schedules, which a train does not change.
+    // The fake machines run native schedules without advertising train support.
     config.train.enabled = false;
     let mut nightly = w.checks.settings.manifest.clone();
     nightly.select_stage(config, RunStage::TipAfter);
@@ -559,53 +556,56 @@ fn a_busy_day_sweeps_the_four_local_inventories_without_idle_or_cloud_work() {
     }
     let mut hub = open_in_memory().unwrap();
     let due = Timestamp::EPOCH;
-    let host = &w.checks.settings.hostname;
-    fleet::register(
-        &hub,
-        &MachineRegister {
-            machine: w.ctx.machine.clone(),
-            name: host.clone(),
-            os: w.checks.settings.os,
-            cores: 4,
-            memory_mb: 4096,
-            families: Vec::new(),
-            version: String::new(),
-        },
-        due,
-    )
-    .unwrap();
+    let hosts = config.candidate_hosts();
+    for (&os, host) in &hosts {
+        register_sweep_host(&hub, &MachineId::new(host).unwrap(), os, host);
+    }
     candidate_round::publish_schedules(&hub, &Policy::from_config(config), &jobs, due).unwrap();
-    // The four daily sweeps are spread over the day, six hours apart.
-    let first: std::collections::BTreeMap<_, _> = tip_coverage::native::active(&hub)
+    let first: BTreeMap<_, _> = tip_coverage::native::active(&hub)
         .unwrap()
         .into_iter()
         .map(|row| (row.schedule.family, row.due))
         .collect();
-    let offsets = first.values().map(|at| at.seconds_since(due));
-    assert!(offsets.eq([0.0, 21_600.0, 43_200.0, 64_800.0]));
-    // No unreserved worker ran. Once the last is overdue, all four borrow the
-    // existing preemptible core. The trend discovery has no new sample to offer.
-    let now = due.plus_seconds(64_800.0 + native::RESERVE_AFTER_S);
+    // No idle worker ran. Give every host time to claim its reserve.
+    let now = first
+        .values()
+        .max()
+        .unwrap()
+        .plus_seconds(native::RESERVE_AFTER_S);
     let master = Commit::new("abc1234").unwrap();
-    let claim = Sweep::Claim {
-        master: master.clone(),
-        yielding: None,
-    };
+    let claim = claim_at(master.clone());
     *w.launcher.listing.lock().unwrap() = r#"{"check":"client-corpus:first"}
 {"check":"client-corpus:last"}
 {"check":"client-interface-frame-limits:matrix"}
 {"check":"client-gate:board"}"#
         .into();
-    for _ in &jobs {
-        let reply = tip_coverage::native::apply(&mut hub, &w.ctx.machine, &claim, now).unwrap();
-        assert!(reply.reserve);
-        let job = reply.job.unwrap();
-        assert!(!job.rotation && job.selected.is_empty());
-        let report = w
-            .checks
-            .native_report(&w.ctx, &tree(), &job, reply.reserve)
-            .unwrap();
-        tip_coverage::native::apply(&mut hub, &w.ctx.machine, &report, now).unwrap();
+    // Portable sweeps can go to a different host. Each host spreads its own
+    // daily jobs evenly and must be able to claim and finish all of them.
+    for (os, host) in hosts {
+        w.ctx.machine = MachineId::new(&host).unwrap();
+        let mut checks = daemon(
+            &w,
+            ignite_store::local::open_in_memory().unwrap(),
+            FakeTrees::new(&w.dir, &[]),
+        );
+        let settings = &mut Arc::get_mut(&mut checks).unwrap().settings;
+        settings.os = os;
+        settings.hostname = host;
+        let owned: Vec<_> = jobs.iter().filter(|j| j.platform == os).collect();
+        for (i, expected) in owned.iter().enumerate() {
+            assert_eq!(
+                first[&expected.family],
+                due.plus_seconds(86_400. * i as f64 / owned.len() as f64)
+            );
+            let reply = tip_coverage::native::apply(&mut hub, &w.ctx.machine, &claim, now).unwrap();
+            assert!(reply.reserve);
+            let job = reply.job.unwrap();
+            assert!(!job.rotation && job.selected.is_empty());
+            let report = checks
+                .native_report(&w.ctx, &tree(), &job, reply.reserve)
+                .unwrap();
+            tip_coverage::native::apply(&mut hub, &w.ctx.machine, &report, now).unwrap();
+        }
     }
     for row in tip_coverage::native::active(&hub).unwrap() {
         assert_eq!(row.verified.as_ref(), Some(&master), "{row:?}");
