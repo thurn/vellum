@@ -22,9 +22,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Reason, Sink};
 use crate::state::{AbilityRef, PendingTrigger, State, TriggeredAbility, Zone, ZoneKey};
-#[cfg(doc)]
-use crate::table::Capability;
-use crate::table::{GameTable, is_hand_mana};
+use crate::table::{Capability, GameTable, is_hand_mana};
 
 use super::KINDS;
 use super::sources::{CLASS_CONSUMED, CLASS_HAND, CONSUMED_RANK, Class, NO_TWIN, Sources};
@@ -102,6 +100,15 @@ pub(super) fn options<L: Layout>(
         }
         Ok(())
     });
+}
+
+/// Whether priority offers `player` the mana ability of the card in `slot` from their hand
+/// ([`options`]): a card the client may not refuse on a click, as a click activates it. Only
+/// a player who floats mana is offered it (`mana::standalone_options`).
+pub(crate) fn offered<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L::Slot) -> bool {
+    t.can(Capability::HandMana)
+        && s.profile().floats_for(player)
+        && makes(s, t, player, slot).is_some()
 }
 
 /// The first `n` of `members`, cards in a hand of one card: any of them pays the same.
