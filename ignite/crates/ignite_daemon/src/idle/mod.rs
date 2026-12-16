@@ -65,6 +65,11 @@ pub(crate) const LANDING_HOLDER: &str = "idle work";
 /// holder. A landing or tip round can ask the owning verb to stop and release it.
 pub(crate) const AUDIT_HOLDER: &str = "idle audit";
 
+/// A native sweep a day overdue holds a spare landing tree under this holder. It is not
+/// idle work, so a landing cannot stop it: on a busy host, landings that each stopped
+/// the sweep kept a long matrix from ever finishing.
+pub(crate) const REPAIR_HOLDER: &str = "overdue native sweep";
+
 /// The holder of a landing tree leased by a manual scoped rebuild (`ignite rebuild <name>
 /// --count-crates ... --at <sha>`). Not an idle holder: it is a foreground ticket command, so
 /// it may take the last free landing tree and is not preempted mid-measurement.

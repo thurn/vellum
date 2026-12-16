@@ -396,7 +396,7 @@ inputs=["src"]
     assert_eq!(seen, [0, batch]);
 }
 
-fn native_fixture() -> (World, rusqlite::Connection) {
+pub(super) fn native_fixture() -> (World, rusqlite::Connection) {
     use ignite_core::tipround::{native::Schedule, shared::Policy};
     use ignite_store::hub::{candidate_round, open_in_memory};
 

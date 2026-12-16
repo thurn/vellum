@@ -8,7 +8,9 @@ use super::*;
 use crate::main::NativeSweep;
 use ignite_core::fakes::FakeClock;
 use ignite_core::protocol::hub::MachineRegister;
-use ignite_core::tipround::native::{Coverage, RESERVE_AFTER_S, Request, Schedule, TURN_S};
+use ignite_core::tipround::native::{
+    Coverage, REPAIR_AFTER_S, RESERVE_AFTER_S, Request, Schedule, TURN_S,
+};
 use ignite_core::tipround::shared::Policy;
 use ignite_store::hub::{candidate_round, fleet, open_in_memory, tip_coverage::native};
 
@@ -171,6 +173,13 @@ fn an_interrupted_matrix_yields_its_turn_to_a_later_deadline_and_resumes_on_its_
     let turn = start + TURN_S;
     let yielded = NativeSweep::yielding(&at(turn), running).unwrap().unwrap();
     assert!(matches!(&yielded, Request::Claim { yielding: Some(f), .. } if f == "matrix"));
+    // A day overdue, a sweep runs to its end: its turn would cost a one-check corpus run
+    // everything it had done.
+    assert!(
+        NativeSweep::yielding(&at(REPAIR_AFTER_S), running)
+            .unwrap()
+            .is_none()
+    );
     let daily = apply(&mut hub, &yielded, turn).unwrap().job.unwrap();
     assert_eq!(daily.schedule.family, "daily");
     assert_eq!(daily.due, due.plus_seconds(later));

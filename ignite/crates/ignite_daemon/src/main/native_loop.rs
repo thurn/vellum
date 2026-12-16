@@ -1,7 +1,9 @@
 //! Scheduled platform checks run on a pinned master. An overdue sweep runs as an
 //! internal verb so a landing or tip round can stop it and reclaim the last tree.
+//! A sweep past its repair deadline holds a spare tree that nothing stops, and keeps it
+//! past its turn.
 use super::{Arc, Checks, Context, Duration, Error, MachineTrees, Parts, Result, Server, thread};
-use crate::idle::{AUDIT_HOLDER, LANDING_HOLDER, ServerJobs};
+use crate::idle::{AUDIT_HOLDER, LANDING_HOLDER, REPAIR_HOLDER, ServerJobs};
 use crate::land::env::LandTrees;
 use crate::server::{Verb, error_reply};
 use ignite_core::protocol::Class;
@@ -119,9 +121,12 @@ impl NativeSweep {
     }
 
     /// The claim that asks for another due family once `running` has had its turn. A sweep
-    /// still inside its turn, or one started before turns were recorded, keeps running.
+    /// still inside its turn, or one started before turns were recorded, keeps running. So
+    /// does a sweep past its repair deadline: a stop loses the check that was running, and
+    /// on jarvis a one-check corpus run longer than a turn was stopped every time.
     pub(crate) fn yielding(ctx: &Context, running: &Coverage) -> Result<Option<native::Request>> {
-        if !running.turn_over(ctx.clock.now()) {
+        let now = ctx.clock.now();
+        if !running.turn_over(now) || running.repair(now) {
             return Ok(None);
         }
         Ok(Some(native::Request::Claim {
@@ -150,8 +155,19 @@ impl NativeSweep {
             .ok_or_else(|| Error::Invalid("missing native target".into()))?;
         // Both the remote host and the daemon fallback attach the verb's handle.
         // An untracked sweep must always leave a tree free.
-        let lease = if reserve && crate::steps::current().and_then(|a| a.handle()).is_some() {
-            self.trees.lease_landing(AUDIT_HOLDER, target)
+        let tracked = crate::steps::current().and_then(|a| a.handle()).is_some();
+        let lease = if reserve && tracked {
+            // A sweep past its repair deadline first takes a spare tree that no landing
+            // may stop, and only then the last free tree, which a landing can take back.
+            let spare = if job.repair(ctx.clock.now()) {
+                self.trees.lease_landing_keeping(REPAIR_HOLDER, target, 1)
+            } else {
+                Ok(None)
+            };
+            match spare {
+                Ok(None) => self.trees.lease_landing(AUDIT_HOLDER, target),
+                leased => leased,
+            }
         } else {
             self.trees.lease_landing_keeping(LANDING_HOLDER, target, 1)
         };
