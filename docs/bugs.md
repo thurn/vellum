@@ -6,6 +6,25 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A `Small` game could offer a spell that the `Large` game it widens to finds
+  unpayable.** With more restricted mana sources than a `Small` payment holds
+  (three Caverns of Souls), the payability check answered "may be payable" so
+  that the payment would widen the game. The AI chose such a spell, the widened
+  game listed fewer options and `apply` panicked with "choice out of range". A
+  check that answers without computing now notes it (`mana::approximate`), and
+  `decision` returns `Full` in a `Small` game, so the game widens before it
+  offers the decision. No test pins it: it needs a position that outgrows
+  `Small` only in its payability scan, which the seed
+  `client-autoplay-explore:64238423371682726/legacy-eldrazi-aggro/0` replays.
+
+- **The bound on what a player can pay ignored extra mana of a source the plain
+  funds already counted.** Under Yavimaya, Cradle of Growth the plain funds
+  count Ancient Tomb as one mana, and its priced {C}{C} ability was skipped, so
+  a cost of four looked beyond reach and the spell was hidden (a debug build
+  panicked on the assertion that re-checks the bound). The bound now adds what
+  such a source makes beyond its one counted unit. A scenario in `ancient_tomb`
+  casts a four-mana spell that only the Tomb's two mana can pay for.
+
 - **A player could choose an untap cost on an untapped mana source.** A second
   mana ability could put that permanent on the list of sources available at
   priority. The engine then offered any ability with a mana price when the

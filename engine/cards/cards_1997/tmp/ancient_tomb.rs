@@ -104,5 +104,24 @@ pub mod scenarios {
                 Resolve,
                 ME.controls(Card::GlaringFleshraker, 1),
             ]),
+        // Under Yavimaya the plain payment counts the Tomb as one mana, {G}, so the Tomb, Wastes
+        // and the Gate make three and the fourth mana comes only from the Tomb's {C}{C}, which
+        // the bound on what a player can pay (`mana::rich::reach`) has to count too.
+        Scenario::new("Ancient Tomb's two mana completes a payment of four under Yavimaya")
+            .interaction(&[
+                Card::ThoughtKnotSeer,
+                Card::TalonGatesOfMadara,
+                Card::YavimayaCradleOfGrowth,
+            ])
+            .battlefield(P0, &[TOMB, Card::Wastes, Card::TalonGatesOfMadara])
+            .battlefield(P1, &[Card::YavimayaCradleOfGrowth])
+            .hand(P0, &[Card::ThoughtKnotSeer])
+            .actions(&[
+                ME.casts(Card::ThoughtKnotSeer),
+                ME.tapped(TOMB, 1),
+                ME.life(18),
+                Resolve,
+                ME.controls(Card::ThoughtKnotSeer, 1),
+            ]),
     ];
 }
