@@ -32,9 +32,9 @@ mod undo;
 mod witnesses;
 
 pub(super) use lease::Claim;
-pub(super) use witnesses::log_waiting;
 use lease::VerifyNotice;
 pub(crate) use lease::verifying;
+pub(super) use witnesses::log_waiting;
 
 /// A check switched off, or an Ignite deployed during the train that lists a family differently,
 /// can drop a key the hub recorded for this head or change its input hash. Refusing the round
@@ -413,15 +413,15 @@ impl TipVerifier {
                     .find(|e| e.platform == platform);
                 let resumed = saved.is_some();
                 let evidence = saved.unwrap_or_else(|| Evidence {
-                        pin: pin.clone(),
-                        platform,
-                        policy_hash: policy_hash.clone(),
-                        listing_complete: false,
-                        required: vec![],
-                        passed: vec![],
-                        failed: vec![],
-                        dropped_witnesses: vec![],
-                    });
+                    pin: pin.clone(),
+                    platform,
+                    policy_hash: policy_hash.clone(),
+                    listing_complete: false,
+                    required: vec![],
+                    passed: vec![],
+                    failed: vec![],
+                    dropped_witnesses: vec![],
+                });
                 if evidence.pin != *pin || evidence.policy_hash != policy_hash {
                     return Err(Error::Conflict("stale train evidence".into()));
                 }
@@ -771,4 +771,3 @@ impl TipVerifier {
         Ok(waiting)
     }
 }
-

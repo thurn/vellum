@@ -22,7 +22,11 @@ impl TipVerifier {
     /// Records in `evidence`, and logs, the witnesses whose family's complete listing no longer
     /// names them. Returns whether the last round of this generation on this platform ended
     /// with a listing still missing.
-    pub(super) fn drop_witnesses(&self, evidence: &mut Evidence, dropped: &mut Vec<CheckName>) -> bool {
+    pub(super) fn drop_witnesses(
+        &self,
+        evidence: &mut Evidence,
+        dropped: &mut Vec<CheckName>,
+    ) -> bool {
         for witness in dropped.iter() {
             eprintln!(
                 "ignite: train {} generation {} no longer requires {witness}: the complete \
@@ -48,7 +52,10 @@ impl TipVerifier {
         unlisted: &[Unlisted],
         waited: bool,
     ) {
-        for missing in unlisted.iter().filter(|missing| waited && !missing.reportable) {
+        for missing in unlisted
+            .iter()
+            .filter(|missing| waited && !missing.reportable)
+        {
             self.report_stuck(ctx, tip, &missing.name, None, &missing.message);
         }
     }

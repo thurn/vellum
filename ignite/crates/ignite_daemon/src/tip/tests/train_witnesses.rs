@@ -24,7 +24,10 @@ fn generation() -> (Fleet, Pin) {
         Some(commit(CUT))
     );
     let pin = fleet.active().pin;
-    fleet.world.work.set_checks(&pin.head, vec![check("new", 'a')]);
+    fleet
+        .world
+        .work
+        .set_checks(&pin.head, vec![check("new", 'a')]);
     (fleet, pin)
 }
 
