@@ -1,7 +1,7 @@
 //! The start screen, where a person sets the AI's effort and starts a game, as the web
 //! interface's `StartScreen` (`ui/src/screens/StartScreen.tsx`, `start-panel.css`) laid it out:
 //! one panel in the middle of the window with the deck dropdowns, the effort slider, the
-//! fair-deal box and the buttons and the export of bug reports, and the sound button in the corner.
+//! fair-deal box and the buttons, and the sound button in the corner.
 
 mod menu;
 
@@ -9,7 +9,6 @@ use vellum_messages::Msg;
 use vellum_protocol::SessionId;
 use vellum_protocol::{COMMANDER_FORMAT, DECKS};
 
-use super::super::bug_report;
 use super::super::settings::Message as SettingsMessage;
 use super::{DeckPick, FormatPick, Inputs, Message, OPPONENTS, Screen, Side, State, effort_label};
 use game_table::words::Words;
@@ -21,7 +20,7 @@ use kit_ui::widgets::screen::{ScreenColumn, whole_window};
 use kit_ui::widgets::start_panel::{
     PANEL_GAP, PANEL_PADDING, PANEL_WIDTH, checkbox, panel_look, small,
 };
-use kit_ui::widgets::{self, MenuRow, button, dropdown, icon_button, primary, slider, tooltip};
+use kit_ui::widgets::{self, MenuRow, button, dropdown, icon_button, primary, slider};
 
 /// How far the sound button stands from the window's right and bottom edges (`.sound-corner`).
 const CORNER: f32 = size::START_CORNER;
@@ -79,13 +78,6 @@ pub(super) fn start(state: &State, input: &Inputs) -> Element {
     ];
     let decks = deck_pickers(words, state, None, None);
     let buttons = buttons(words, going_on, state, startable, input.session);
-    let export_label = words.format(&Msg::screen_export_bug_reports());
-    let export = small(button(&export_label)).on_press(bug_report::Message::Export);
-    let export_tip = tooltip(
-        &words.format(&Msg::screen_export_bug_reports_tip()),
-        &export_label,
-        input.tooltip,
-    );
 
     let panel = column()
         .name("start panel")
@@ -99,9 +91,7 @@ pub(super) fn start(state: &State, input: &Inputs) -> Element {
         .children(opponents_row(words, state, LABEL, None))
         .child(effort_row(words, state.effort(), LABEL))
         .child(fair_box(words, state.fair))
-        .child(buttons)
-        .child(export)
-        .child(export_tip);
+        .child(buttons);
     let mut panel = panel;
     panel.style.padding = padding;
 
@@ -176,8 +166,6 @@ fn start_column(state: &State, input: &Inputs, layout: ScreenColumn) -> Element 
         .min_height(metrics.field)
         .shrink(0.0);
     let (start, back) = start_buttons(words, going_on, state, startable, input.session);
-    let export = button(&words.format(&Msg::screen_export_bug_reports()))
-        .on_press(bug_report::Message::Export);
     let content = column()
         .name("start column")
         .gap(metrics.gap)
@@ -189,8 +177,7 @@ fn start_column(state: &State, input: &Inputs, layout: ScreenColumn) -> Element 
         .child(row().name("space").grow(1.0))
         .child(fair)
         .child(layout.action(start))
-        .children(back.map(|back| layout.action(back)))
-        .child(layout.action(export));
+        .children(back.map(|back| layout.action(back)));
     // The start screen can cover a game in progress. Keep the background fixed behind the
     // scrolling controls so their labels remain legible over the table.
     layout

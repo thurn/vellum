@@ -4,7 +4,7 @@
 
 use super::{Action, Client, ElementId, Layer, Menu, MenuAction, Page, Position, Screen};
 use app_screens::screens::{
-    bug_report, settings,
+    settings,
     start::{self, FormatPick, Message},
 };
 use serde_json::{Map, Value, json};
@@ -61,11 +61,7 @@ pub(super) fn control(layer: &Layer, id: ElementId) -> Option<&'static str> {
     ) {
         return Some("settings");
     }
-    matches!(
-        action.downcast_ref::<bug_report::Message>(),
-        Some(bug_report::Message::Export)
-    )
-    .then_some("export")
+    None
 }
 
 impl Menu {

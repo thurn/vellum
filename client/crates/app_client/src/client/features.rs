@@ -639,7 +639,6 @@ impl Mounted for BugReport {
                     window,
                 });
             }
-            bug_report::Request::Export => client.requests.push_back(Request::ExportBugs),
         }
         false
     }

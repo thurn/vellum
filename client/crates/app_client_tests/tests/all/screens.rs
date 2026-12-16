@@ -497,23 +497,16 @@ fn a_start_that_stops_the_session_brings_back_the_start_screen() {
 }
 
 #[test]
-fn the_export_button_asks_the_host_to_export_bug_reports() {
+fn settings_offers_no_way_to_export_bug_reports() {
+    // Reports upload by themselves, so About's Developer Tools has no Export Bug Reports button.
     let mut page = no_game("random");
     open_tools(&mut page);
-    while page.next_request().is_some() {}
-    page.press("button \"Export Bug Reports\"");
-    let requests: Vec<Request> = std::iter::from_fn(|| page.next_request()).collect();
-    assert_eq!(requests, vec![Request::ExportBugs]);
-}
-
-#[test]
-fn the_new_game_screen_lists_no_sent_bug_reports() {
-    // Players asked for the "Sent <time> · ID <id>" receipt lines under Export Bug Reports to go.
-    // The report's capture holds no replayable moment, so this builds the same screen.
-    let mut page = no_game("random");
-    open_tools(&mut page);
-    page.find("button \"Export Bug Reports\"");
-    assert!(!page.tree().contains("Sent 20"), "{}", page.tree());
+    page.find("button \"Gallery\"");
+    assert!(
+        !page.tree().contains("Export Bug Reports"),
+        "{}",
+        page.tree()
+    );
 }
 
 #[test]

@@ -28,8 +28,8 @@ fn request(request: &Request) -> HandledBy {
         Request::Reload(_) => Interface("VELLUM_REQUEST_RELOAD"),
         Request::SetCursor(_) => Interface("VELLUM_REQUEST_SET_CURSOR"),
         Request::Attention => Interface("VELLUM_REQUEST_ATTENTION"),
-        Request::ExportBugs | Request::FreezeFrame | Request::SaveBug { .. } => {
-            Library("The feed exports reports and the native surface captures frames.")
+        Request::FreezeFrame | Request::SaveBug { .. } => {
+            Library("The feed saves reports and the native surface captures frames.")
         }
         Request::SaveSettings(_) => Library(
             "The feed saves settings. The host reads window changes through vellum_client_window_settings and gives the library the actual fullscreen state through vellum_client_frame_window.",

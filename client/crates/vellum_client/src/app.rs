@@ -606,7 +606,6 @@ impl Feed for AppFeed {
             }
             Request::SaveBug { .. } => timing::save(self, request),
             #[cfg(not(any(target_os = "ios", target_os = "android")))]
-            Request::ExportBugs => self.bugs.export(),
             Request::ConsoleRun(line) => {
                 if let Some(console) = &self.console {
                     self.pending_console.push(console.submit(line.clone()));

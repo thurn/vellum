@@ -6,7 +6,6 @@
 //! thread: on the session thread in a live game, so that the replay and the latest view are the
 //! game's as of the commands sent before it, and on a thread of its own for a replayed
 //! recording. Beside the files the web's report has, it holds `tree.txt` and the frame log.
-//! `Request::ExportBugs` zips every open report into the Downloads folder.
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -32,8 +31,6 @@ use crate::session::Commands;
 
 /// The line the app prints, followed by the folder, when a report is saved.
 pub const SAVED: &str = "vellum: bug report saved in";
-/// The line the app prints, followed by the file, when the reports are exported.
-pub const EXPORTED: &str = "vellum: bug reports exported to";
 
 /// How many of the latest views a report keeps as its `fixture.json`.
 const VIEWS: usize = 20;
@@ -62,11 +59,11 @@ pub struct Bugs {
     replayed: Option<Replayed>,
     /// The host's inbox, which a report written on a thread of its own answers.
     inbox: Option<Inbox>,
-    /// The threads that write a report or export the reports, which dropping `Bugs` joins.
+    /// The threads that write a report, which dropping `Bugs` joins.
     writers: Writers,
 }
 
-/// The threads that write a report or export the reports, apart from `Bugs` so that `Bugs` can
+/// The threads that write a report, apart from `Bugs` so that `Bugs` can
 /// still be rebuilt from itself.
 #[derive(Default)]
 struct Writers(Vec<Handle<()>>);
@@ -288,27 +285,12 @@ impl Bugs {
         }
         Ok(path)
     }
-
-    /// Zips every open report into `vellum-bug-reports.zip` in the Downloads folder, on a thread
-    /// of its own, and prints its path; winit offers no save dialog.
-    pub fn export(&mut self) {
-        let folder = self.folder.clone();
-        let destination = downloads().join("vellum-bug-reports.zip");
-        self.start("bug report export", move || {
-            let saved = bugs::archive::active(&folder)
-                .and_then(|folders| bugs::archive::save(&folders, &destination));
-            match saved {
-                Ok(()) => println!("{EXPORTED} {}", destination.display()),
-                Err(error) => eprintln!("vellum: the bug reports were not exported: {error}"),
-            }
-        });
-    }
 }
 
 impl Drop for Writers {
-    /// Waits for each report being written or exported, and then for each report being filed,
+    /// Waits for each report being written, and then for each report being filed,
     /// which a writer may have queued: a closing client leaves no thread of its library running,
-    /// and a report the player saved or exported is finished first.
+    /// and a report the player saved is finished first.
     fn drop(&mut self) {
         for writer in self.0.drain(..) {
             // A panic in a writer has been printed, and the report it wrote is incomplete.
@@ -564,11 +546,4 @@ fn bundled_filing() -> Option<(&'static str, &'static str, &'static str)> {
         option_env!("VELLUM_BUNDLE_BUGS_UV")?,
         option_env!("VELLUM_BUNDLE_BUGS_PATH")?,
     ))
-}
-
-/// The Downloads folder in the home folder.
-fn downloads() -> PathBuf {
-    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
-    home.map_or_else(|| Path::new(".").to_owned(), PathBuf::from)
-        .join("Downloads")
 }

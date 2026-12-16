@@ -1690,10 +1690,10 @@ recordings do not show them.
 - **About and Developer Tools.** About shows the build, credits and licenses in
   a scrolling menu page. A wrench button beside About's close button, at the
   same size, opens Developer Tools. Developer Tools opens the Gallery, offers
-  Testing when recordings are available and exports bug reports when the player
-  asks. A story opens in a fitted preview. Testing opens a recording before
-  choosing a seat or starting playback. The playground lists examples for the
-  card a player chooses. Back restores the previous list and its filter.
+  Testing when recordings are available. A story opens in a fitted preview.
+  Testing opens a recording before choosing a seat or starting playback. The
+  playground lists examples for the card a player chooses. Back restores the
+  previous list and its filter.
 - **Aftermath halves from the graveyard.** An aftermath half is cast from the
   graveyard through the way chooser, which shows the aftermath half's face
   beside the other ways to cast the card. Aftermath is seen only in the deck

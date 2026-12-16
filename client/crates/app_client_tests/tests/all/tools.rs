@@ -40,7 +40,7 @@ fn changing_the_public_screen_retains_the_panel_and_the_departing_rows() {
     let old = frame
         .resolved
         .iter()
-        .find(|node| frame.name(node.name) == "Export Bug Reports")
+        .find(|node| frame.name(node.name) == "Gallery")
         .unwrap();
     assert!(!old.interactive && old.opacity > 0.0 && old.opacity < 1.0);
     page.find("region \"testing\"");

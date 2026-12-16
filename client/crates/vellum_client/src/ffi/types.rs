@@ -579,9 +579,8 @@ pub fn request_to_c(request: &Request, text: &mut CString) -> Option<VellumReque
             out.text = set_text(target);
         }
         // The app's feed takes the bug report's picture and saves the report, as it sees each
-        // request first; nothing exports bug reports from a phone yet.
+        // request first.
         Request::SaveSettings(_)
-        | Request::ExportBugs
         | Request::FreezeFrame
         | Request::SaveBug { .. }
         | Request::Music(_)

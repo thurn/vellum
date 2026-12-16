@@ -260,12 +260,6 @@ screen-restart-example = Restart example
 screen-new-game = New Game
 
 # Composed.
-screen-export-bug-reports = Export Bug Reports
-
-# Composed.
-screen-export-bug-reports-tip = Includes screenshots, replays, and logs
-
-# Composed.
 screen-sound = Sound
 
 # Composed.

@@ -2,7 +2,7 @@
 //! while a player scrolls past the audio credits to the other licenses.
 
 use super::Inputs;
-use crate::screens::{Screen, bug_report, settings, start::Message, tools::note};
+use crate::screens::{Screen, settings, start::Message, tools::note};
 use kit_base::tokens::{color, ratio, shadow, space, type_style};
 use kit_ui::element::{Align, Element, TextAlign, column, row};
 use kit_ui::widgets::amethyst::{Card, preferences::heading};
@@ -96,19 +96,10 @@ pub(super) fn tools(card: Card, input: &Inputs) -> Element {
         .children(input.has_recordings.then(|| {
             card.action(&words.format(&Msg::screen_testing()))
                 .on_press(Message::Open(Screen::Testing))
-        }))
-        .child(
-            card.action(&words.format(&Msg::screen_export_bug_reports()))
-                .on_press(bug_report::Message::Export),
-        );
+        }));
     card.body()
         .gap(space::M)
         .child(column().grow(1.0))
         .child(actions)
-        .child(
-            note(&words.format(&Msg::screen_export_bug_reports_tip()))
-                .text_align(TextAlign::Center)
-                .color(color::AMETHYST_HEADING),
-        )
         .child(column().grow(1.0))
 }

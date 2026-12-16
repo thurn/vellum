@@ -83,8 +83,6 @@ pub enum Request {
     Copy(String),
     /// Read the platform's clipboard and hand its text back as `Input::Paste`.
     Paste,
-    /// Save every bug report the app keeps to one file, as the web's `exportBugs` does.
-    ExportBugs,
     /// The bug report has frozen the table: read back the next frame the host draws, which
     /// shows nothing of the report, as the report's picture of the window, and keep the element
     /// tree of that frame beside it. The client keeps drawing that frame unchanged until the

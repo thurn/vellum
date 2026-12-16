@@ -100,6 +100,7 @@ fixed in the same session. Newest first.
   keeps the cost determined before activating mana abilities.
   `sacrificing_the_source_for_mana_keeps_the_power_up_discount` checks that two
   lands and the sacrifice pay for the ability and that it resolves.
+
 - **Armasaur Guide's attack trigger put its counter on a different copy when
   slots were renumbered.** The engine offered one of two identical Balduvian
   Bears as a target, keeping the one with the lowest slot number. When the slots
@@ -108,14 +109,16 @@ fixed in the same session. Newest first.
   interchangeable permanents, it now keeps the one that entered the battlefield
   first. `generated_scenarios_pass_in_every_slot_order` compares the blocker
   decision across slot orders.
-- **A release train waited almost two hours for checks that no longer
-  existed, and said nothing.** On 2026-12-16 train 2 generation 3 waited from
-  3:08 AM to 4:56 AM Pacific although every listed check had passed. The hub
-  requires as train witnesses the checks that each landing in the train
-  displaced, and later commits in the same train had renamed or deleted eleven
-  of them. `require_train_witnesses` turned each into a missing entry that was
-  never reported and had no platform, so every round ended waiting with no log
-  line and no report. Fixed: a witness that its family's complete local listing
+
+- **A release train waited almost two hours for checks that no longer existed,
+  and said nothing.** On 2026-12-16 train 2 generation 3 waited from 3:08 AM to
+  4:56 AM Pacific although every listed check had passed. The hub requires as
+  train witnesses the checks that each landing in the train displaced, and later
+  commits in the same train had renamed or deleted eleven of them.
+  `require_train_witnesses` turned each into a missing entry that was never
+  reported and had no platform, so every round ended waiting with no log line
+  and no report. Fixed: a witness that its family's complete local listing
+
 - **A release train waited almost two hours for checks that no longer existed,
   and said nothing.** On 2026-12-16 train 2 generation 3 waited from 3:08 AM to
   4:56 AM Pacific although every listed check had passed. The hub requires as

@@ -222,7 +222,6 @@ pub enum Message {
     Description(String),
     Save,
     Saved(Result<(), String>),
-    Export,
 }
 
 pub enum Request {
@@ -237,7 +236,6 @@ pub enum Request {
         region: Rect,
         window: Size,
     },
-    Export,
 }
 
 type Effects<'a> = Context<'a, std::convert::Infallible, Request>;
@@ -346,7 +344,6 @@ impl Feature for BugReport {
                 };
                 return true;
             }
-            Message::Export => context.request(Request::Export),
         }
         false
     }

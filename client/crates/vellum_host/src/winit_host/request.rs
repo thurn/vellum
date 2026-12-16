@@ -38,10 +38,9 @@ pub(super) fn carry_out(
         Request::Share { path } => reveal(&path),
         Request::OpenUrl(url) => open_url(url),
         // A desktop has no haptics. The app's feed saves the settings, plays the sound,
-        // replays a recording, takes the bug report's picture, saves the report, exports the
-        // reports and ends the run on a quit, as it sees each request first (`Feed::request`).
+        // replays a recording, takes the bug report's picture, saves the report
+        // and ends the run on a quit, as it sees each request first (`Feed::request`).
         Request::Haptic(_)
-        | Request::ExportBugs
         | Request::FreezeFrame
         | Request::SaveBug { .. }
         | Request::SaveSettings(_)

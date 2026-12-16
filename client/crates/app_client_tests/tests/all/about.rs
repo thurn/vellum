@@ -3,7 +3,6 @@
 
 use super::amethyst::home;
 use app_client::Input;
-use app_client::command::Request;
 use app_client::driver::Page;
 use app_client::settings::{FontScale, Settings};
 use glam::Vec2;
@@ -14,12 +13,6 @@ fn open_tools(page: &mut Page) {
     page.still();
     page.press("button \"Developer Tools\"");
     page.still();
-}
-
-fn exports(page: &mut Page) -> usize {
-    std::iter::from_fn(|| page.next_request())
-        .filter(|r| matches!(r, Request::ExportBugs))
-        .count()
 }
 
 #[test]
@@ -74,7 +67,7 @@ fn the_host_commit_and_release_stay_in_the_column_with_large_type() {
 }
 
 #[test]
-fn a_missing_recording_list_disables_the_shortcut_and_export_requires_a_press() {
+fn a_missing_recording_list_disables_the_shortcut() {
     let mut page = home();
     open_tools(&mut page);
     assert!(page.try_find("button \"Testing\"").is_err());
@@ -86,11 +79,6 @@ fn a_missing_recording_list_disables_the_shortcut_and_export_requires_a_press() 
     page.find("region \"gallery\"");
     page.nav(Nav::Cancel);
     page.still();
-    page.find("button \"Export Bug Reports\"");
-    assert_eq!(exports(&mut page), 0);
-    page.press("button \"Export Bug Reports\"");
-    page.still();
-    assert_eq!(exports(&mut page), 1);
     page.find("button \"Gallery\"");
     page.nav(Nav::Cancel);
     page.still();
