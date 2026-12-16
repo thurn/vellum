@@ -2,6 +2,7 @@
 //! verifier has accounted for every push and every train-only change.
 
 use ignite_core::ids::Commit;
+use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{BranchDisposition, Operation, Phase, Record, Rollback};
 use rusqlite::{Transaction, params};
 
@@ -41,6 +42,7 @@ pub(crate) fn poll(
     master: &Commit,
     staging: &Commit,
     history: &[Commit],
+    now: Timestamp,
 ) -> Result<()> {
     let pin = &record.pin;
     let block = |reason| mark(tx, &Rollback::Blocked(reason));
@@ -123,7 +125,7 @@ pub(crate) fn poll(
     // Completion releases the unique slot but creates no shipment or
     // reconciliation. Receipts still belong to the next legacy selection.
     let mut retired = record.clone();
-    transition(tx, &mut retired, Phase::Complete)?;
+    transition(tx, &mut retired, Phase::Complete, now)?;
     mark(tx, &Rollback::Draining)
 }
 

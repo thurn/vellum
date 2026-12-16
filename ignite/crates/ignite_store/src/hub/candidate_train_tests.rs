@@ -513,9 +513,9 @@ fn a_late_witness_invalidates_the_current_generation_only_for_a_member() {
     let stale = report(&conn, &lease, Os::Linux, true);
     accept(&conn, &sha("cccc"), NOW, true).unwrap();
     let checks = ["unit:displaced".parse().unwrap()];
-    super::super::accept_catches(&conn, &sha("cccc"), &checks).unwrap();
+    super::super::accept_catches(&conn, &sha("cccc"), &checks, Timestamp::EPOCH).unwrap();
     assert_eq!(train::status(&conn).unwrap().active.unwrap().pin, pin);
-    super::super::accept_catches(&conn, &pin.head, &checks).unwrap();
+    super::super::accept_catches(&conn, &pin.head, &checks, Timestamp::EPOCH).unwrap();
     assert!(send(&mut conn, &linux(), stale, NOW).is_err());
     let current = train::status(&conn).unwrap().active.unwrap().pin;
     let lease = claim(

@@ -63,7 +63,7 @@ pub fn save_round(tx: &Transaction<'_>, round: &RoundOutcome) -> Result<()> {
             json(&stored)?
         ],
     )?;
-    Ok(())
+    super::timeline::note_round(tx, &stored)
 }
 
 /// Each host submits a cumulative snapshot. An out-of-order retry cannot erase
@@ -153,7 +153,7 @@ fn store(tx: &Transaction<'_>, report: &Evidence, previous: usize, now: Timestam
             json(report)?
         ],
     )?;
-    Ok(())
+    super::timeline::summarize(tx, report)
 }
 
 /// What a relisting changed in one platform's obligations.

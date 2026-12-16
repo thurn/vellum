@@ -49,7 +49,7 @@ pub fn apply(
             // A new generation invalidates every lease and starts every platform's evidence
             // empty. The head, the cut and the repair window stay as they were.
             train.pin.generation += 1;
-            transition(tx, &mut train, Phase::Verifying)?;
+            transition(tx, &mut train, Phase::Verifying, now)?;
         }
     }
     journal::remedy(

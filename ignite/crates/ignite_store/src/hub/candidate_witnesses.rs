@@ -2,12 +2,18 @@
 //! obligations of its own commit until the promoted prefix includes it.
 
 use super::{
-    BTreeSet, CheckName, Commit, Connection, KEY, Result, State, StoreError, meta, params,
+    BTreeSet, CheckName, Commit, Connection, KEY, Result, State, StoreError, Timestamp, meta,
+    params,
 };
 
 /// Record the witnesses in the landing transaction. A duplicate report can
 /// add a witness but cannot lose an earlier one.
-pub fn accept_catches(conn: &Connection, commit: &Commit, checks: &[CheckName]) -> Result<()> {
+pub fn accept_catches(
+    conn: &Connection,
+    commit: &Commit,
+    checks: &[CheckName],
+    now: Timestamp,
+) -> Result<()> {
     if checks.is_empty() {
         return Ok(());
     }
@@ -34,7 +40,7 @@ pub fn accept_catches(conn: &Connection, commit: &Commit, checks: &[CheckName]) 
         && state.pin_history.contains(commit)
     {
         if let Some(pin) = &state.train_pin {
-            crate::hub::train::invalidate(conn, pin)?;
+            crate::hub::train::invalidate(conn, pin, now)?;
             conn.execute("DELETE FROM meta WHERE key=?1", [KEY])?;
             return Ok(());
         }

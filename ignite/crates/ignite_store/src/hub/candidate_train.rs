@@ -77,7 +77,7 @@ pub(super) fn publish(tx: &Transaction<'_>, policy: &Policy, now: Timestamp) -> 
     if let Some(active) = &status.active {
         if policy.train.is_none() {
             if status.rollback.is_none() {
-                train::change_policy(tx, &active.pin, true)?;
+                train::change_policy(tx, &active.pin, true, now)?;
             }
             return Ok(false);
         }
@@ -85,7 +85,7 @@ pub(super) fn publish(tx: &Transaction<'_>, policy: &Policy, now: Timestamp) -> 
             return Err(reject("the active train still owns its configured ref"));
         }
         if prior.as_ref() != Some(policy) || status.rollback.is_some() {
-            train::change_policy(tx, &active.pin, false)?;
+            train::change_policy(tx, &active.pin, false, now)?;
             tx.execute("DELETE FROM meta WHERE key=?1", [KEY])?;
         }
     } else if policy.train.is_some()
@@ -390,7 +390,7 @@ fn apply_operation(
         } else if matches!(action, Action::Poll { .. })
             && let Some(record) = &status.active
         {
-            train::rollback::poll(tx, record, master, staging, history)?;
+            train::rollback::poll(tx, record, master, staging, history, now)?;
         }
         status = train::status(tx)?;
     }

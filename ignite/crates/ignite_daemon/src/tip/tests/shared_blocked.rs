@@ -76,6 +76,7 @@ fn a_displaced_witness_absent_from_its_familys_authoritative_listing_does_not_bl
         &store.lock().unwrap(),
         &tip,
         &[name("unit:removed")],
+        ignite_core::time::Timestamp::EPOCH,
     )
     .unwrap();
     assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
@@ -96,6 +97,7 @@ fn a_switched_off_displaced_witness_does_not_block_promotion() {
         &store.lock().unwrap(),
         &tip,
         std::slice::from_ref(&off.check),
+        ignite_core::time::Timestamp::EPOCH,
     )
     .unwrap();
     assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));

@@ -129,7 +129,13 @@ fn a_missing_listing_cannot_finish_the_generation_and_a_changed_key_is_relisted(
     assert!(saved.listing_complete);
     assert_eq!(saved.required, std::slice::from_ref(&changed.key));
     assert_eq!(saved.passed, [changed.key]);
-    candidate_round::accept_catches(&db.lock().unwrap(), tip, &[name("unit:missing")]).unwrap();
+    candidate_round::accept_catches(
+        &db.lock().unwrap(),
+        tip,
+        &[name("unit:missing")],
+        ignite_core::time::Timestamp::EPOCH,
+    )
+    .unwrap();
     let current = fleet.active();
     assert_ne!(current.pin, pin);
     assert!(

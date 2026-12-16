@@ -252,19 +252,19 @@ pub fn observe(
         super::restoration::observed(tx, &train, &entry.intent)?;
     }
     match operation {
-        Operation::Cut => transition(tx, &mut train, Phase::Verifying)?,
+        Operation::Cut => transition(tx, &mut train, Phase::Verifying, now)?,
         Operation::Repair(_) | Operation::RevertTrain(_) | Operation::Exclude(_) => {
             train.pin.generation += 1;
             train.pin.head = entry.intent.target;
             if let Some(repair) = entry.repair.as_deref() {
                 super::repairs::enqueue(tx, &train.pin, repair)?;
             }
-            transition(tx, &mut train, Phase::Verifying)?;
+            transition(tx, &mut train, Phase::Verifying, now)?;
         }
-        Operation::Promote => transition(tx, &mut train, Phase::Reconciling)?,
+        Operation::Promote => transition(tx, &mut train, Phase::Reconciling, now)?,
         Operation::Reconcile => {
             super::safety::reconciled(tx)?;
-            transition(tx, &mut train, Phase::Complete)?;
+            transition(tx, &mut train, Phase::Complete, now)?;
         }
         Operation::Propagate(_) | Operation::RevertStaging(_) => {}
         Operation::Verify(_) | Operation::Attribute(_) => {

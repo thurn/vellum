@@ -29,6 +29,7 @@ mod reporting;
 pub mod restoration;
 pub(super) mod rollback;
 pub mod safety;
+pub mod timeline;
 pub use journal::{Completion, Intent, effect, entries, intent, observe, unfinished};
 pub use progress::{
     Relisted, dispositions, evidence, exclusions, relist_evidence, save_disposition, save_evidence,
@@ -190,6 +191,7 @@ pub fn start(
         "INSERT INTO train_records(id,record_json) VALUES(?1,?2)",
         params![sql_id(id.0)?, json(&train)?],
     )?;
+    timeline::note_phase(tx, &train, now)?;
     let mut insert = tx.prepare(
         "INSERT INTO train_groups(train,position,receipt,group_json) VALUES(?1,?2,?3,?4)",
     )?;
@@ -373,7 +375,12 @@ fn save(tx: &Connection, train: &Record) -> Result<()> {
 
 /// No verifier or repair writer may carry a claim across a phase transition,
 /// even if the head did not move.
-fn transition(tx: &Transaction<'_>, train: &mut Record, phase: Phase) -> Result<()> {
+fn transition(
+    tx: &Transaction<'_>,
+    train: &mut Record,
+    phase: Phase,
+    now: Timestamp,
+) -> Result<()> {
     if phase == Phase::Verifying {
         train.broken_build = None;
     }
@@ -384,7 +391,8 @@ fn transition(tx: &Transaction<'_>, train: &mut Record, phase: Phase) -> Result<
         "DELETE FROM train_leases WHERE train=?1",
         [sql_id(train.pin.train.0)?],
     )?;
-    save(tx, train)
+    save(tx, train)?;
+    timeline::note_phase(tx, train, now)
 }
 
 /// Only the hub decides when evidence allows promotion or a repair is needed.
@@ -404,7 +412,7 @@ pub fn set_phase(tx: &Transaction<'_>, lease: &Lease, phase: Phase, now: Timesta
             "a staging repair still needs a verdict or an adaptation owner",
         ));
     }
-    transition(tx, &mut train, phase)
+    transition(tx, &mut train, phase, now)
 }
 
 pub fn set_blocked(
@@ -533,7 +541,12 @@ pub fn set_rollback(
 
 /// Publication runs under the same write lock as a claim. Retire outstanding
 /// writers immediately, even when disabling a train with a push in flight.
-pub(super) fn change_policy(tx: &Transaction<'_>, pin: &Pin, disable: bool) -> Result<()> {
+pub(super) fn change_policy(
+    tx: &Transaction<'_>,
+    pin: &Pin,
+    disable: bool,
+    now: Timestamp,
+) -> Result<()> {
     let mut record = current(tx, pin)?;
     let rollback = if disable {
         clear_verification_blocks(&mut record);
@@ -553,7 +566,7 @@ pub(super) fn change_policy(tx: &Transaction<'_>, pin: &Pin, disable: bool) -> R
             },
         )
     } else {
-        invalidate(tx, pin)?;
+        invalidate(tx, pin, now)?;
         None
     };
     tx.execute(
@@ -568,7 +581,7 @@ pub(super) fn change_policy(tx: &Transaction<'_>, pin: &Pin, disable: bool) -> R
 
 /// Called in the publication or landing transaction when the required checks
 /// change. A writer that already received permission to push must report first.
-pub(super) fn invalidate(tx: &Connection, pin: &Pin) -> Result<()> {
+pub(super) fn invalidate(tx: &Connection, pin: &Pin, now: Timestamp) -> Result<()> {
     let mut record = current(tx, pin)?;
     if unfinished(tx, pin.train)?.is_some() {
         return Err(reject(
@@ -585,6 +598,7 @@ pub(super) fn invalidate(tx: &Connection, pin: &Pin) -> Result<()> {
         record.phase = Phase::Verifying;
         clear_verification_blocks(&mut record);
         save(tx, &record)?;
+        timeline::note_phase(tx, &record, now)?;
     }
     tx.execute(
         "DELETE FROM train_leases WHERE train=?1",

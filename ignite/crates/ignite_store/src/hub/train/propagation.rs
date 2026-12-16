@@ -194,7 +194,7 @@ pub(crate) fn finish(
     let target = &entry.intent.target;
     decision.staging = Applied(target.clone());
     candidate_round::accept(tx, target, now, true)?;
-    candidate_round::accept_catches(tx, target, &entry.displaced_catches)?;
+    candidate_round::accept_catches(tx, target, &entry.displaced_catches, now)?;
     update(tx, &decision)
 }
 

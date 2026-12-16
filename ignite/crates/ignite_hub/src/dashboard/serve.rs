@@ -23,7 +23,7 @@ use super::data::ReadError;
 use super::references::{dashboard_root, percent_encode, ticket_url};
 use super::{
     assets, available, efficiency, explore, home, landings, machines, pool, reports, session,
-    status, ticket, tips, vizier,
+    status, ticket, tips, train, train_checks, trains, vizier,
 };
 use crate::routes::{Request, Response};
 
@@ -46,6 +46,10 @@ enum Route {
     /// `/<ticket>/session` or `/<ticket>/session/<id>`: a CLI worker's transcript on a ticket,
     /// the ticket's latest when no session is named, served on the private listener only.
     Session(String, Option<String>),
+    /// `/trains/<id>`: one release train's page.
+    Train(u64),
+    /// `/trains/<id>/<generation>/<platform>/<family>`: one family's checks in a train.
+    TrainFamily(u64, (u64, ignite_core::config::Os, String)),
     /// `/<name>`, with an optional trailing slash: a ticket's page, or a redirect to it from
     /// another name for it.
     Ticket(String),
@@ -99,6 +103,21 @@ fn route(path: &str) -> Option<Route> {
     }
     if let Some(page) = fleet_page(path) {
         return Some(Route::Fleet(page));
+    }
+    if let Some(rest) = path
+        .strip_prefix('/')
+        .and_then(|path| path.strip_prefix(trains::PATH))
+        .and_then(|rest| rest.strip_prefix('/'))
+    {
+        let rest = rest.strip_suffix('/').unwrap_or(rest);
+        let (id, family) = rest
+            .split_once('/')
+            .map_or((rest, None), |(id, f)| (id, Some(f)));
+        let id = id.parse().ok()?;
+        return match family {
+            None => Some(Route::Train(id)),
+            Some(family) => train_checks::parse_family(family).map(|f| Route::TrainFamily(id, f)),
+        };
     }
     if let Some(name) = path
         .strip_prefix('/')
@@ -448,6 +467,7 @@ fn serve_pages(
                 Ok(Some(options)) => page_reply(&brand(options), if_none_match, head),
             }
         }
+        Route::Train(_) | Route::TrainFamily(..) => train_reply(conn, request, route, site, now),
         Route::PoolSession(_) | Route::Session(..) => {
             if !private {
                 return Some(not_found(&root, wordmark, head));
@@ -482,6 +502,42 @@ fn serve_pages(
     })
 }
 
+/// The reply for a train's page or one family's checks in it: 404 when the train or the
+/// evidence does not exist, its regions for the script's `fragment=all` request, and the page
+/// otherwise.
+fn train_reply(
+    conn: &Connection,
+    request: &Request,
+    route: Route,
+    site: &Site,
+    now: Timestamp,
+) -> Response {
+    let head = request.method.eq_ignore_ascii_case("HEAD");
+    let (root, seq) = (&dashboard_root(), &feed_position(conn));
+    let built = match route {
+        Route::Train(id) => train::options(conn, (root, seq), id, now),
+        Route::TrainFamily(id, (generation, platform, family)) => {
+            train_checks::family_options(conn, (root, seq), id, (generation, platform, &family))
+        }
+        _ => Ok(None),
+    };
+    match built {
+        Err(error) => failed(&error),
+        Ok(None) => not_found(root, site.wordmark, head),
+        Ok(Some(options)) => {
+            let options = PageOptions {
+                wordmark: site.wordmark.map(str::to_owned),
+                ..options
+            };
+            if request.param("fragment") == Some("all") {
+                fragment(seq, regions(&options), head)
+            } else {
+                page_reply(&options, request.header("if-none-match"), head)
+            }
+        }
+    }
+}
+
 /// The page `page` from the dashboard's navigation, for the listener `site`.
 fn fleet_options(
     conn: &Connection,
@@ -506,6 +562,7 @@ fn fleet_options(
         "epics" => pool::epics(conn, root, seq, now),
         "landings" => landings::options(conn, root, seq, now),
         "tips" => tips::options(conn, root, seq, now),
+        trains::PATH => trains::options(conn, root, seq, now),
         reports::PATH => reports::options(conn, root, seq, site.private, now),
         vizier::PATH => vizier::options(conn, root, site.project, seq, now),
         efficiency::PATH => {

@@ -17,8 +17,13 @@ fn evidence(fleet: &Fleet, pin: &Pin) -> Evidence {
 /// `unit:new`.
 fn generation() -> (Fleet, Pin) {
     let fleet = Fleet::new();
-    candidate_round::accept_catches(&fleet.db.lock().unwrap(), &commit(CUT), &[name("unit:old")])
-        .unwrap();
+    candidate_round::accept_catches(
+        &fleet.db.lock().unwrap(),
+        &commit(CUT),
+        &[name("unit:old")],
+        ignite_core::time::Timestamp::EPOCH,
+    )
+    .unwrap();
     assert_eq!(
         fleet.local().next_target(&fleet.linux).unwrap(),
         Some(commit(CUT))

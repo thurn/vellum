@@ -142,6 +142,7 @@ fn a_held_round_cannot_force_more_checks_than_the_entire_candidate_can_afford() 
         &store.lock().unwrap(),
         &tip,
         std::slice::from_ref(&required),
+        ignite_core::time::Timestamp::EPOCH,
     )
     .unwrap();
     world.work.set_checks(&tip, checks);
@@ -771,8 +772,13 @@ fn an_unlisted_displaced_witness_blocks_promotion_even_if_the_gate_has_rolled_ba
     world.work.add_landing("tk.1", &[tip.as_str()], &["src/a"]);
     let (ctx, mut verifier, store) = shared(&world);
     assert!(!ctx.config.gate.zero_extra_builds);
-    candidate_round::accept_catches(&store.lock().unwrap(), &tip, &[name("client:missing")])
-        .unwrap();
+    candidate_round::accept_catches(
+        &store.lock().unwrap(),
+        &tip,
+        &[name("client:missing")],
+        ignite_core::time::Timestamp::EPOCH,
+    )
+    .unwrap();
     assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
     world.work.set_checks(&tip, vec![check("ordinary", 'a')]);
     assert!(matches!(

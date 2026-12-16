@@ -689,7 +689,7 @@ fn a_merged_pin_keeps_every_receipts_witnesses_and_rejects_stale_attempts() {
     let three = CheckName::new("client:three").unwrap();
     for (commit, check) in [(&first, &one), (&last, &two)] {
         accept(&conn, commit, now, false).unwrap();
-        accept_catches(&conn, commit, std::slice::from_ref(check)).unwrap();
+        accept_catches(&conn, commit, std::slice::from_ref(check), now).unwrap();
     }
     assert_eq!(
         poll(&mut conn, Os::Linux, &["bbbb", "cccc"], 0.0),
@@ -705,7 +705,7 @@ fn a_merged_pin_keeps_every_receipts_witnesses_and_rejects_stale_attempts() {
         Some([one.clone(), two.clone()].into())
     );
     accept(&conn, &first, now, false).unwrap();
-    accept_catches(&conn, &first, std::slice::from_ref(&three)).unwrap();
+    accept_catches(&conn, &first, std::slice::from_ref(&three), now).unwrap();
     let finish = Command::Attempt {
         serial: initial.serial.unwrap(),
         request: Box::new(Command::Finished {
@@ -720,7 +720,7 @@ fn a_merged_pin_keeps_every_receipts_witnesses_and_rejects_stale_attempts() {
         retry.displaced_catches,
         Some([one, two, three.clone()].into())
     );
-    accept_catches(&conn, &first, &[three]).unwrap();
+    accept_catches(&conn, &first, &[three], now).unwrap();
     let finish = Command::Attempt {
         serial: retry.serial.unwrap(),
         request: Box::new(Command::Finished {

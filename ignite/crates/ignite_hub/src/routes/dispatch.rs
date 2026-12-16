@@ -532,7 +532,7 @@ pub(crate) fn landed(
             .any(|l| l == "regression" || l == ignite_core::protocol::tickets::JUSTICIAR_LABEL);
         let witnesses = &landed.work.displaced_catches;
         candidate_round::accept(&tx, commit, now, repair)
-            .and_then(|()| candidate_round::accept_catches(&tx, commit, witnesses))
+            .and_then(|()| candidate_round::accept_catches(&tx, commit, witnesses, now))
             .map_err(|e| store_failure(&e))?;
         if repair {
             ignite_store::hub::tips::allow_newer_candidate(&tx, commit.as_str())

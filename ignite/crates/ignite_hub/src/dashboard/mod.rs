@@ -32,6 +32,9 @@ pub mod spend_view;
 pub mod status;
 pub mod ticket;
 pub mod tips;
+pub mod train;
+pub mod train_checks;
+pub mod trains;
 pub mod vizier;
 
 mod fleet_actions;

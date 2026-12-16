@@ -20,6 +20,20 @@ crate::tables! {
     TrainRound = "train_rounds" {
         train: i64, generation: i64, platform: String, ended_at: String, outcome_json: String,
     }
+    TrainPhase = "train_phases" {
+        train: i64, generation: i64, phase: String, at: String,
+    }
+    TrainRoundLog = "train_round_log" {
+        train: i64, generation: i64, platform: String, ended_at: String, outcome_json: String,
+    }
+    TrainEvidenceCount = "train_evidence_counts" {
+        train: i64, generation: i64, platform: String, head: String, listing_complete: bool,
+        required: i64, passed: i64, failed_json: String,
+    }
+    TrainFamilyVerdict = "train_family_verdicts" {
+        train: i64, generation: i64, platform: String, family: String, required: i64,
+        passed: i64, failed: i64, missing_json: String,
+    }
     TrainVerdictGain = "train_verdict_gains" {
         train: i64, generation: i64, platform: String, at: String, gained: i64,
     }

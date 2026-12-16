@@ -215,7 +215,7 @@ pub(crate) fn append(
                 "resolve the train exclusions before appending a repair",
             ));
         }
-        super::transition(tx, &mut record, Phase::Repairing)?;
+        super::transition(tx, &mut record, Phase::Repairing, now)?;
     }
     let lease = super::claim(
         tx,
