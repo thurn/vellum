@@ -2272,7 +2272,7 @@ def test_a_setup_discard_replacement_with_a_hand_is_unsupported() -> None:
 def test_a_tap_ability_is_not_confused_with_the_same_cost_mana_ability() -> None:
     # Both paragraphs start "{T}:", but only the second is the nonmana ability.
     tap = {"parts": [{"action": "Tap", "of": "This"}]}
-    described = {
+    described: dict[str, object] = {
         "Made-Up Land": {
             "faces": [
                 {
