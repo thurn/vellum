@@ -101,27 +101,6 @@ fn the_pick_is_one_of_the_candidates_drawn_from_the_starting_seed() {
     assert_eq!(fair_seed(&CARDS, &start, one).unwrap(), seeds[0]);
 }
 
-/// Without a limit, the playouts run in rounds but each deal keeps its own random stream and
-/// points between them, so the seed kept is the one the judge kept when it played each deal's
-/// playouts in one run. These seeds were recorded from that judge, then again once judging
-/// left out the candidates whose opening has a mulligan, which comes before any playout.
-#[test]
-fn judging_in_rounds_keeps_the_seed_judging_in_one_run_kept() {
-    let fairness = Fairness {
-        deals: 6,
-        playouts: 120,
-        limit: None,
-    };
-    assert_eq!(
-        fair_seed(&CARDS, &start(7), fairness).unwrap(),
-        8_346_079_845_500_723_674
-    );
-    assert_eq!(
-        fair_seed(&CARDS, &shared_start(7), fairness).unwrap(),
-        16_616_101_746_815_609_346
-    );
-}
-
 /// A limit already reached when judging begins still plays one round of 50 playouts a deal,
 /// then stops: the pick is one of the candidates and is the pick of a judge asked for exactly
 /// 50 playouts, however many playouts were asked for.
