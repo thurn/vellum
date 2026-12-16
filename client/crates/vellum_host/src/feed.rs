@@ -37,6 +37,9 @@ pub trait Feed {
     /// Called after each frame the loop drew.
     fn after(&mut self, _client: &mut Client, _ticked: &Ticked) {}
 
+    /// A frame reached the display, where the surface reports when (`Draw::presentations`).
+    fn presented(&mut self, _reached: &crate::frames::Reached) {}
+
     /// Sees each of the client's requests before the host carries it out, as the sound
     /// requests that the app plays and the settings it saves.
     fn request(&mut self, _request: &Request) {}

@@ -3753,6 +3753,7 @@ dependencies = [
  "bitflags 2.13.2",
  "block2 0.6.2",
  "objc2 0.6.5",
+ "objc2-core-foundation",
  "objc2-foundation 0.3.2",
 ]
 
@@ -6281,6 +6282,7 @@ dependencies = [
 name = "vellum_render"
 version = "0.1.0"
 dependencies = [
+ "block2 0.6.2",
  "bytemuck",
  "client_workspace_hack",
  "glam",
@@ -6290,6 +6292,9 @@ dependencies = [
  "kit_space",
  "kit_text",
  "naga",
+ "objc2 0.6.5",
+ "objc2-metal 0.3.2",
+ "objc2-quartz-core 0.3.2",
  "pollster",
  "serde_json",
  "swash",

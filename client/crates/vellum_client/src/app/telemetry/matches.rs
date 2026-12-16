@@ -65,6 +65,12 @@ pub(super) fn game_finished_event(
             .and_then(|m| m.frame_ms)
             .map(|p| [p.p50, p.p95, p.p99]),
         late_frames: measures.map(|m| m.late_frames),
+        present_gap_ms: measures
+            .and_then(|m| m.present_gap_ms)
+            .map(|p| [p.p50, p.p95, p.p99, p.max]),
+        input_lag_ms: measures
+            .and_then(|m| m.input_lag_ms)
+            .map(|p| [p.p50, p.p95, p.p99, p.max]),
         decision_thinking_ms: measures
             .and_then(|m| m.ai_think_ms)
             .map(|p| [p.p50, p.p95, p.p99, p.max]),

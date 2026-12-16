@@ -1,11 +1,12 @@
 //! One game's measurements for the telemetry's `game_finished` event: frame-time and AI
-//! decision-time percentiles, the late frames, the peak resident memory and the run's first
+//! decision-time percentiles, the gaps between frames reaching the display and the input lag
+//! where the surface reports them, the late frames, the peak resident memory and the run's first
 //! frame time. The app's feed collects them as the game plays ([`Measures`]) and builds a
 //! [`GameMeasures`] when a view says the game is over.
 
 use app_client::Input;
 use serde::Serialize;
-use vellum_host::Ticked;
+use vellum_host::{Reached, Ticked};
 use vellum_session::SessionId;
 
 use crate::frame_log::FrameLog;
@@ -36,6 +37,14 @@ pub struct GameMeasures {
     pub frame_ms: Option<Percentiles>,
     /// The frames that came late against the rate the host asked for (`FrameLog::is_late`).
     pub late_frames: u64,
+    /// The time between two frames reaching the display, drawn one after the other
+    /// (`Reached::gap`). Smooth motion is every gap one refresh long. `None` where the surface
+    /// does not report presentations, or for fewer than ten frames.
+    pub present_gap_ms: Option<Percentiles>,
+    /// The time from an input's operating-system stamp to the display showing the first frame
+    /// drawn after it (`Reached::latency`): how far a dragged card trails the cursor. `None`
+    /// where the surface does not report presentations, or for fewer than ten such frames.
+    pub input_lag_ms: Option<Percentiles>,
     /// The AI's thinking time per decision, with the animation throttle's time taken out, and
     /// its wall time from the decision opening to its answer (`vellum_session::ai::AgentMove`).
     /// `None` for a game in which the AI made no decision.
@@ -133,6 +142,8 @@ pub struct Measures {
     session: Option<SessionId>,
     frames: FrameTimes,
     late_frames: u64,
+    gaps: FrameTimes,
+    lags: FrameTimes,
     /// Every AI decision's thinking and wall time, in milliseconds, kept whole however long
     /// the game, where the session keeps only its latest decisions.
     think_ms: Vec<u64>,
@@ -148,6 +159,16 @@ impl Measures {
         let drawn = ticked.shown.map_or(0, |shown| shown.waited + shown.work());
         self.frames.record(ticked.client + drawn);
         self.late_frames += u64::from(FrameLog::is_late(ticked));
+    }
+
+    /// Counts what the display did with a frame.
+    pub fn presented(&mut self, reached: &Reached) {
+        if let Some(gap) = reached.gap {
+            self.gaps.record(gap);
+        }
+        if let Some(latency) = reached.latency {
+            self.lags.record(latency);
+        }
     }
 
     /// Notes a view's session, starting the counts again for a new game, and keeps an AI
@@ -175,6 +196,8 @@ impl Measures {
         }
         self.frames.reset();
         self.late_frames = 0;
+        self.gaps.reset();
+        self.lags.reset();
         self.think_ms.clear();
         self.wall_ms.clear();
     }
@@ -190,6 +213,8 @@ impl Measures {
         self.finished.insert(GameMeasures {
             frame_ms: self.frames.percentiles(),
             late_frames: self.late_frames,
+            present_gap_ms: self.gaps.percentiles(),
+            input_lag_ms: self.lags.percentiles(),
             ai_think_ms: percentiles_of(&mut self.think_ms),
             ai_wall_ms: percentiles_of(&mut self.wall_ms),
             peak_memory_bytes,
@@ -334,8 +359,22 @@ mod tests {
         for gap in [16, 16, 40, 16, 16, 16, 16, 16, 16, 16, 16] {
             measures.frame(&ticked(4, gap * MS));
         }
+        // A drag whose frames reached the display a refresh apart, one held for a second.
+        for (gap, lag) in [(8, 20), (8, 21), (16, 30), (8, 20), (8, 20)] {
+            for _ in 0..2 {
+                measures.presented(&Reached {
+                    at: 0,
+                    gap: Some(gap * MS),
+                    latency: Some(lag * MS),
+                });
+            }
+        }
         measures.input(&ai_move(1, 100, 120));
         let game = measures.game_over(Some(1 << 30)).clone();
+        let gaps = game.present_gap_ms.unwrap();
+        assert_eq!((gaps.p50, gaps.max), (8.0, 16.0));
+        let lag = game.input_lag_ms.unwrap();
+        assert_eq!((lag.p50, lag.max), (20.0, 30.0));
         let frame = game.frame_ms.unwrap();
         assert_eq!((frame.p50, frame.max), (4.0, 4.0));
         assert_eq!(game.late_frames, 1);
@@ -359,6 +398,7 @@ mod tests {
         measures.frame(&ticked(4, 16 * MS));
         let next = measures.game_over(None).clone();
         assert_eq!(next.frame_ms, None, "one frame is too few");
+        assert_eq!((next.present_gap_ms, next.input_lag_ms), (None, None));
         assert_eq!(next.ai_think_ms.unwrap().max, 30.0);
 
         let mut quiet = Measures::default();

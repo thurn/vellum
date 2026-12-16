@@ -18,12 +18,18 @@ pub struct FpsMonitor;
 pub struct FrameRates {
     /// Throughput over the most recent sample.
     pub current: Option<u16>,
-    /// The lowest rate implied by the gap between two submitted frames in the last minute.
+    /// The lowest rate implied by the gap between two frames in the last minute.
     pub low: Option<u16>,
     /// The rate Vellum currently requests.
     pub target: Option<u16>,
     /// The cadence reported by the platform's display link, when available.
     pub cadence: Option<u16>,
+    /// The median time from an input's operating-system stamp to the display showing the first
+    /// frame drawn after it, in milliseconds, over the last half second that had input.
+    pub lag: Option<u16>,
+    /// Whether the rates count frames as they reached the display rather than as they were
+    /// submitted. Only then is `lag` measured.
+    pub presented: bool,
 }
 
 /// What the client tells the monitor beside the host's rates: its own state, which the panel
@@ -102,15 +108,7 @@ fn monitor(rates: FrameRates, view: MonitorView, words: &Words) -> Element {
             &words.format(&Msg::screens_remaining_fps()),
             color::TEXT,
         ));
-    let low = row()
-        .align_items(Align::Center)
-        .justify_content(Justify::SpaceBetween)
-        .gap(space::S)
-        .child(label(
-            &words.format(&Msg::screens_remaining_one_min_low()),
-            color::TEXT_DIM,
-        ))
-        .child(label(&number(rates.low), color::TEXT));
+    let (low, lag) = low_and_lag(rates, words);
     let target = label(
         &words.format(&Msg::screens_remaining_target(number(rates.target))),
         color::TEXT_DIM,
@@ -143,7 +141,9 @@ fn monitor(rates: FrameRates, view: MonitorView, words: &Words) -> Element {
                 .align_items(Align::Center)
                 .gap(space::M)
                 .child(current)
-                .child(low)
+                // Stacked, as the target and the display link are, so that the band keeps its
+                // two lines.
+                .child(column().child(low).children(lag))
                 // Stacked, so that the row with the tier word fits a 375-point phone.
                 .child(
                     column()
@@ -172,7 +172,36 @@ fn monitor(rates: FrameRates, view: MonitorView, words: &Words) -> Element {
                 ),
         )
         .child(holder().height(1.0).background(color::ICON_BUTTON_RIM))
-        .child(low)
+        // One line under the rule, so that the lag adds nothing to the panel's height.
+        .child(
+            row()
+                .align_items(Align::Center)
+                .justify_content(Justify::SpaceBetween)
+                .child(low)
+                .children(lag),
+        )
+}
+
+/// The lowest rate in the last minute, and the input lag where it is measured.
+fn low_and_lag(rates: FrameRates, words: &Words) -> (Element, Option<Element>) {
+    let reading = |name: Msg, value: String| {
+        row()
+            .align_items(Align::Center)
+            .gap(space::S)
+            .child(label(&words.format(&name), color::TEXT_DIM))
+            .child(label(&value, color::TEXT))
+    };
+    let low = reading(Msg::screens_remaining_one_min_low(), number(rates.low));
+    // Only a surface that reports when frames reached the display measures the lag, so the
+    // reading is left out elsewhere rather than shown empty.
+    let lag = rates.presented.then(|| {
+        let value = rates.lag.map_or_else(
+            || "—".to_owned(),
+            |ms| words.format(&Msg::screens_remaining_lag_ms(ms.to_string())),
+        );
+        reading(Msg::screens_remaining_lag(), value)
+    });
+    (low, lag)
 }
 
 fn label(words: &str, tint: [u8; 4]) -> Element {

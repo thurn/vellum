@@ -488,6 +488,18 @@ fn game_finished_sends_measures_errors_and_game_id() {
             max: 16.0,
         }),
         late_frames: 3,
+        present_gap_ms: Some(Percentiles {
+            p50: 8.3,
+            p95: 8.4,
+            p99: 16.7,
+            max: 25.0,
+        }),
+        input_lag_ms: Some(Percentiles {
+            p50: 21.0,
+            p95: 30.0,
+            p99: 41.0,
+            max: 60.0,
+        }),
         ai_think_ms: Some(Percentiles {
             p50: 100.0,
             p95: 250.0,
@@ -522,6 +534,8 @@ fn game_finished_sends_measures_errors_and_game_id() {
     assert!(finished[0]["duration_s"].as_f64().is_some());
     assert_eq!(finished[0]["frame_ms"], json!([4.1, 8.2, 12.3]));
     assert_eq!(finished[0]["late_frames"], 3);
+    assert_eq!(finished[0]["present_gap_ms"], json!([8.3, 8.4, 16.7, 25.0]));
+    assert_eq!(finished[0]["input_lag_ms"], json!([21.0, 30.0, 41.0, 60.0]));
     assert_eq!(
         finished[0]["decision_thinking_ms"],
         json!([100.0, 250.0, 400.0, 500.0])
@@ -544,6 +558,8 @@ fn game_finished_omits_missing_fields_and_reports_outcomes() {
     let sparse = GameMeasures {
         frame_ms: None,
         late_frames: 0,
+        present_gap_ms: None,
+        input_lag_ms: None,
         ai_think_ms: None,
         ai_wall_ms: None,
         peak_memory_bytes: None,
@@ -578,6 +594,8 @@ fn game_finished_omits_missing_fields_and_reports_outcomes() {
     assert_eq!(finished[0]["errors"], json!({}));
     for absent in [
         "frame_ms",
+        "present_gap_ms",
+        "input_lag_ms",
         "decision_thinking_ms",
         "decision_wall_ms",
         "peak_memory_mb",

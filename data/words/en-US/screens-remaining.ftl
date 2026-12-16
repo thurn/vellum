@@ -14,5 +14,12 @@ screens-remaining-target = { $rate } target
 # Composed: the display link cadence in the FPS monitor.
 screens-remaining-hz-link = { $rate } Hz link
 
+# Composed: the label for the input lag in the FPS monitor: the time from an input to the display
+# showing the first frame drawn after it.
+screens-remaining-lag = Lag
+
+# Composed: the input lag in milliseconds in the FPS monitor.
+screens-remaining-lag-ms = { $ms } ms
+
 # Composed: the notice shown when reloading tuning data fails.
 screens-remaining-data-reload-failed = Data reload failed

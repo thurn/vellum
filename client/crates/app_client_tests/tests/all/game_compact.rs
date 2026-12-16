@@ -402,11 +402,14 @@ fn the_compact_fps_monitor_leaves_room_for_the_table_and_settings() {
             fps_monitor: true,
             ..Settings::default()
         }));
+        // The widest readings, so that the row's room is checked with them.
         client.set_frame_rates(FrameRates {
             current: Some(118),
-            low: Some(58),
+            low: Some(120),
             target: Some(120),
             cadence: Some(120),
+            lag: Some(125),
+            presented: true,
         });
         // The widest tier word, so that the row's room is checked with it.
         client.handle(Input::Device(DeviceInput::Tier(

@@ -23,8 +23,10 @@ use crate::timing::{CpuTiming, Timing, elapsed};
 
 mod limit;
 mod pacing;
+mod presents;
 
 pub use pacing::Chosen;
+pub use presents::Reached;
 
 /// A source of display ticks: a display link on macOS, winit's redraw requests elsewhere, a
 /// timer in the windowless host, or a test's own calls.
@@ -57,6 +59,16 @@ pub trait Draw {
     fn renderer(&mut self) -> Option<&mut Renderer> {
         None
     }
+
+    /// The number of the drawable the last `draw` went to, where the surface reports when each
+    /// drawable reached the display (`presentations`). Without one, the loop counts a frame as
+    /// shown when it was submitted.
+    fn drawable(&self) -> Option<u64> {
+        None
+    }
+
+    /// Moves the presentations that have come in since the last call into `into`.
+    fn presentations(&mut self, _into: &mut Vec<vellum_render::Presentation>) {}
 }
 
 /// Which side of a frame the asset service is advancing on. The renderer's per-frame face
@@ -147,6 +159,7 @@ pub struct FrameLoop<T> {
     previous: (u64, u64),
     gpu: Option<u64>,
     monitor: Monitor,
+    presents: presents::Presents,
     timing_epoch: Option<Instant>,
     cpu: CpuTiming,
     /// How the tier is chosen, as the settings last said, and whether the renderer has the
@@ -186,6 +199,7 @@ impl<T: Ticks> FrameLoop<T> {
             previous: (0, 0),
             gpu: None,
             monitor: Monitor::default(),
+            presents: presents::Presents::default(),
             timing_epoch: None,
             cpu: CpuTiming::default(),
             graphics: Graphics::Automatic,
@@ -296,7 +310,10 @@ impl<T: Ticks> FrameLoop<T> {
             _ => {}
         }
         match stamped {
-            Some(stamped) => self.feed.stamped_input(&input, stamped),
+            Some(stamped) => {
+                self.presents.input(stamped);
+                self.feed.stamped_input(&input, stamped);
+            }
             None => self.feed.input(&input),
         }
         if let Input::Reply(
@@ -348,6 +365,7 @@ impl<T: Ticks> FrameLoop<T> {
     ) -> Option<Ticked> {
         if !self.wanted(now) {
             self.last = None;
+            self.presents.idle();
             return None;
         }
         let timed = self.timing_epoch.is_some();
@@ -366,6 +384,7 @@ impl<T: Ticks> FrameLoop<T> {
         self.play_live(now, clock);
         self.feed.before(&mut self.client, clock);
         let monitoring = self.monitoring() && !self.is_paused(now);
+        self.take_presentations(draw, monitoring);
         if monitoring
             && let Some(rates) = self
                 .monitor
@@ -401,11 +420,10 @@ impl<T: Ticks> FrameLoop<T> {
         let shown = draw.draw(frame);
         let after = timed.then(Instant::now);
         self.cpu.client_ns = client;
-        if shown.is_some()
-            && monitoring
-            && let Some(monitor) = &mut self.monitor.samples
-        {
-            monitor.shown(now);
+        if shown.is_some() {
+            // A frame whose presentation will come is counted when it reaches the display.
+            let monitor = self.monitor.samples.as_mut().filter(|_| monitoring);
+            (self.presents).drawn(draw.drawable(), now, self.last.is_some(), monitor);
         }
         // Only the first fault is told: the renderer refuses every frame after it.
         if shown.is_none()
@@ -488,6 +506,7 @@ impl<T: Ticks> FrameLoop<T> {
         self.ticks.set_running(wanted);
         if !wanted {
             self.last = None;
+            self.presents.idle();
         }
         match self.wake(now) {
             Wake::At(at) if at > now => Sleep::Until(at),

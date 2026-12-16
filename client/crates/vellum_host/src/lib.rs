@@ -62,7 +62,8 @@ pub use drive::Drive;
 #[cfg(all(feature = "winit", not(any(target_os = "ios", target_os = "android"))))]
 pub use events::{Translator, modifiers_from};
 pub use frames::{
-    Chosen, Draw, Feed, FrameLoop, NoFeed, Opened, Opening, Shown, Sleep, Ticked, Ticks, When,
+    Chosen, Draw, Feed, FrameLoop, NoFeed, Opened, Opening, Reached, Shown, Sleep, Ticked, Ticks,
+    When,
 };
 #[cfg(feature = "headless")]
 pub use headless::{Headless, HeadlessPage};

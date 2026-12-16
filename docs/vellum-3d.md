@@ -1410,23 +1410,27 @@ replays to the intake Worker. Each event uses a random installation ID as
 `display_hz`, `tier`, `locale` and `input_kind`. The table lists each event's
 additional properties from `vellum_telemetry::Event`.
 
-| Event              | Properties                                                                                                                                 | When collected                                             |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| `app_started`      | `first_frame_ms`, `launch_wait_ms`, `host_ms`, `last_run_clean`                                                                            | At the first frame                                         |
-| `consent_answered` | Common properties only                                                                                                                     | When the answer is Yes, in the first hour of matches       |
-| `tier_chosen`      | `setting`, `median_ms`, `slowest_ms`, `tier`                                                                                               | When startup chooses a graphics tier                       |
-| `tier_changed`     | `from`, `to`, `reason`                                                                                                                     | When tier or rate changes, in the first hour of matches    |
-| `calibration_done` | `steps_per_second`, `effort`                                                                                                               | When AI calibration finishes, in the first hour of matches |
-| `match_started`    | `decks` (built-in names), `effort`, `game`                                                                                                 | In the first hour of matches                               |
-| `game_finished`    | `result`, `turns`, `duration_s`, `frame_ms`, `late_frames`, `decision_thinking_ms`, `decision_wall_ms`, `peak_memory_mb`, `errors`, `game` | At game end                                                |
-| `prompt_answered`  | `purpose`, `answer_ms`, `input_kind`                                                                                                       | In the first hour of matches                               |
-| `error`            | `kind`, `code`                                                                                                                             | On a reported failure                                      |
-| `update_applied`   | `from`, `to`                                                                                                                               | After a successful swap                                    |
-| `update_failed`    | `from`, `to`, `reason`                                                                                                                     | After an update failure                                    |
+| Event              | Properties                                                                                                                                                                   | When collected                                             |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `app_started`      | `first_frame_ms`, `launch_wait_ms`, `host_ms`, `last_run_clean`                                                                                                              | At the first frame                                         |
+| `consent_answered` | Common properties only                                                                                                                                                       | When the answer is Yes, in the first hour of matches       |
+| `tier_chosen`      | `setting`, `median_ms`, `slowest_ms`, `tier`                                                                                                                                 | When startup chooses a graphics tier                       |
+| `tier_changed`     | `from`, `to`, `reason`                                                                                                                                                       | When tier or rate changes, in the first hour of matches    |
+| `calibration_done` | `steps_per_second`, `effort`                                                                                                                                                 | When AI calibration finishes, in the first hour of matches |
+| `match_started`    | `decks` (built-in names), `effort`, `game`                                                                                                                                   | In the first hour of matches                               |
+| `game_finished`    | `result`, `turns`, `duration_s`, `frame_ms`, `late_frames`, `present_gap_ms`, `input_lag_ms`, `decision_thinking_ms`, `decision_wall_ms`, `peak_memory_mb`, `errors`, `game` | At game end                                                |
+| `prompt_answered`  | `purpose`, `answer_ms`, `input_kind`                                                                                                                                         | In the first hour of matches                               |
+| `error`            | `kind`, `code`                                                                                                                                                               | On a reported failure                                      |
+| `update_applied`   | `from`, `to`                                                                                                                                                                 | After a successful swap                                    |
+| `update_failed`    | `from`, `to`, `reason`                                                                                                                                                       | After an update failure                                    |
 
 When present, `game` is the replay file's identifier without its extension or
 directory. `frame_ms` reports the 50th, 95th and 99th percentiles. Each decision
-timing array adds the slowest decision to those percentiles.
+timing array adds the slowest decision to those percentiles. `present_gap_ms` is
+the time between two frames reaching the display, and `input_lag_ms` the time
+from an input's operating-system stamp to the display showing the first frame
+drawn after it. Both add the longest to the percentiles, and both are present
+only where the surface reports when frames appeared, which Metal does.
 
 Collect crash reports allows Sentry reports. A Rust panic sends its stack trace,
 build and channel, and can attach the current replay, recent journal and

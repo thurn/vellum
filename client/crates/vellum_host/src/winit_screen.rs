@@ -33,6 +33,8 @@ pub(super) struct Screen {
     epoch: Option<Instant>,
     tick: Option<DisplayTick>,
     timing: DrawTiming,
+    /// The drawable the last frame went to (`Draw::drawable`).
+    drawable: Option<u64>,
     /// Set by the first frame the renderer refused because the GPU device failed, and taken by
     /// the host, which then closes the app (`take_device_lost`).
     device_lost: bool,
@@ -56,6 +58,7 @@ impl Screen {
             epoch,
             tick: None,
             timing: DrawTiming::default(),
+            drawable: None,
             device_lost: false,
         }
     }
@@ -112,14 +115,17 @@ impl Draw for Screen {
         );
         let total = elapsed(started);
         self.timing.total_ns = total;
+        self.drawable = None;
         match presented {
             Presented::Shown {
                 waited,
                 render_cpu,
                 present_cpu,
                 gpu_in_flight,
+                drawable,
                 ..
             } => {
+                self.drawable = drawable;
                 let waited = waited.as_nanos() as u64;
                 let present = present_cpu.as_nanos() as u64;
                 self.timing.outcome = Some(Outcome::Submitted);
@@ -151,5 +157,13 @@ impl Draw for Screen {
 
     fn renderer(&mut self) -> Option<&mut Renderer> {
         Some(&mut self.renderer)
+    }
+
+    fn drawable(&self) -> Option<u64> {
+        self.drawable
+    }
+
+    fn presentations(&mut self, into: &mut Vec<vellum_render::Presentation>) {
+        self.surface.take_presentations(into);
     }
 }

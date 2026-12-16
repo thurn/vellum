@@ -43,8 +43,11 @@ fn test_lose_device_enabled(value: Option<&std::ffi::OsStr>) -> bool {
 
 /// A window's drawing surface, `width` by `height` physical pixels.
 pub struct Surface {
-    surface: wgpu::Surface<'static>,
+    wgpu: wgpu::Surface<'static>,
     config: wgpu::SurfaceConfiguration,
+    /// The address of the layer that reports when each drawable reached the display, where
+    /// one does (`crate::presented`).
+    watched: Option<usize>,
 }
 
 /// What became of one call to `Renderer::present`.
@@ -57,6 +60,9 @@ pub enum Presented {
         render_cpu: Duration,
         present_cpu: Duration,
         gpu_in_flight: Option<u32>,
+        /// The number of the drawable the frame went to, which its `Presentation` carries
+        /// (`Surface::take_presentations`). `None` where the surface reports no presentations.
+        drawable: Option<u64>,
     },
     Skipped {
         reason: DrawFailure,
@@ -111,6 +117,14 @@ impl Surface {
     #[must_use]
     pub fn size(&self) -> [u32; 2] {
         [self.config.width, self.config.height]
+    }
+
+    /// Moves the presentations that have come in since the last call into `into`, oldest first.
+    /// Only a Metal surface has any: a host whose surface has none counts the frames it submits.
+    pub fn take_presentations(&self, into: &mut Vec<crate::Presentation>) {
+        if let Some(layer) = self.watched {
+            crate::presented::take(layer, into);
+        }
     }
 }
 
@@ -310,8 +324,9 @@ impl Renderer {
         let kept = self.write_scene(frame, size);
         let written = write.elapsed();
         let asked = Instant::now();
-        let acquire = surface.surface.get_current_texture();
+        let acquire = surface.wgpu.get_current_texture();
         let waited = asked.elapsed();
+        let number = surface.watched.and_then(crate::presented::acquired);
         let drawable = match acquire {
             Texture::Success(drawable) | Texture::Suboptimal(drawable) => Ok(drawable),
             Texture::Timeout => Err(DrawFailure::Timeout),
@@ -326,7 +341,7 @@ impl Renderer {
                 // Nothing reads the slot, so the next frame writes the same one.
                 self.slots.skip();
                 if matches!(reason, DrawFailure::Outdated | DrawFailure::Lost) {
-                    surface.surface.configure(&self.device, &surface.config);
+                    surface.wgpu.configure(&self.device, &surface.config);
                 }
                 return Presented::Skipped { reason, waited };
             }
@@ -353,6 +368,7 @@ impl Renderer {
             render_cpu,
             present_cpu: present.elapsed(),
             gpu_in_flight,
+            drawable: number,
         }
     }
 
@@ -399,7 +415,7 @@ impl Renderer {
         if (surface.config.width, surface.config.height) != (width, height) {
             surface.config.width = width;
             surface.config.height = height;
-            surface.surface.configure(&self.device, &surface.config);
+            surface.wgpu.configure(&self.device, &surface.config);
         }
     }
 }
@@ -459,7 +475,12 @@ fn configure(
     config.present_mode = wgpu::PresentMode::Fifo;
     config.desired_maximum_frame_latency = FRAMES_IN_FLIGHT;
     surface.configure(device, &config);
-    Ok(Surface { surface, config })
+    let watched = crate::presented::watch(&surface);
+    Ok(Surface {
+        wgpu: surface,
+        config,
+        watched,
+    })
 }
 
 /// The backends a native surface's renderer may use. A phone's renderer uses one: Metal on

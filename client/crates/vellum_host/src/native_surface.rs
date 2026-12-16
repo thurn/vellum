@@ -670,6 +670,8 @@ struct Screen {
     reload_requested: bool,
     /// True until `NativeSurface::next_request` hands out the single `Request::Reload`.
     pending_reload: bool,
+    /// The drawable the last frame went to (`Draw::drawable`).
+    drawable: Option<u64>,
 }
 
 impl Screen {
@@ -680,6 +682,7 @@ impl Screen {
             consecutive_lost: 0,
             reload_requested: false,
             pending_reload: false,
+            drawable: None,
         }
     }
 
@@ -718,15 +721,18 @@ impl Draw for Screen {
             return None;
         }
         let started = Instant::now();
+        self.drawable = None;
         match &mut self.output {
             Output::Surface(surface) => {
                 match self.renderer.present(frame, surface.as_mut()?, || {}) {
                     Presented::Shown {
                         waited,
                         present_cpu,
+                        drawable,
                         ..
                     } => {
                         self.record_shown();
+                        self.drawable = drawable;
                         let waited = waited.as_nanos() as u64;
                         let presented = present_cpu.as_nanos() as u64;
                         let total = started.elapsed().as_nanos() as u64;
@@ -778,5 +784,15 @@ impl Draw for Screen {
 
     fn renderer(&mut self) -> Option<&mut Renderer> {
         Some(&mut self.renderer)
+    }
+
+    fn drawable(&self) -> Option<u64> {
+        self.drawable
+    }
+
+    fn presentations(&mut self, into: &mut Vec<vellum_render::Presentation>) {
+        if let Output::Surface(Some(surface)) = &self.output {
+            surface.take_presentations(into);
+        }
     }
 }

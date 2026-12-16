@@ -168,6 +168,8 @@ fn match_started_and_game_finished_omit_none_properties() {
         duration_s: 12.5,
         frame_ms: None,
         late_frames: Some(0),
+        present_gap_ms: None,
+        input_lag_ms: None,
         decision_thinking_ms: None,
         decision_wall_ms: None,
         peak_memory_mb: None,
@@ -185,6 +187,8 @@ fn match_started_and_game_finished_omit_none_properties() {
     assert_eq!(finished["late_frames"], 0);
     for absent in [
         "frame_ms",
+        "present_gap_ms",
+        "input_lag_ms",
         "decision_thinking_ms",
         "decision_wall_ms",
         "peak_memory_mb",

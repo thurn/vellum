@@ -29,6 +29,15 @@ pollster = "1.0.1"
 # The GPU API (Metal on this Mac).
 wgpu = "30.0.2"
 
+# When each drawable reached the display (src/presented.rs): wgpu keeps the Metal drawable to
+# itself, so the surface's layer is given a subclass that adds a presented handler to each one.
+# These are the bindings wgpu itself uses, in place of hand-written Objective-C message sends.
+[target.'cfg(target_vendor = "apple")'.dependencies]
+block2 = "0.6.2"
+objc2 = "0.6.5"
+objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "block2", "MTLDrawable", "objc2-core-foundation"] }
+objc2-quartz-core = { version = "0.3.2", default-features = false, features = ["std", "CABase", "CALayer", "CAMetalLayer", "objc2-core-foundation", "objc2-metal"] }
+
 [dev-dependencies]
 # Reads data/client/lighting.json for the tests and records the read for Ignite's input hash.
 vellum_test_files = { path = "../../../engine/crates/vellum_test_files" }

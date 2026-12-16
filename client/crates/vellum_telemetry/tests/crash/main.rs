@@ -527,6 +527,8 @@ fn plant_events(telemetry: &Telemetry, game: &str, planted: &Planted) {
         duration_s: 42.0,
         frame_ms: None,
         late_frames: None,
+        present_gap_ms: None,
+        input_lag_ms: None,
         decision_thinking_ms: None,
         decision_wall_ms: None,
         peak_memory_mb: None,

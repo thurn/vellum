@@ -12,7 +12,7 @@ use app_client::Input;
 use app_client::command::Request;
 use kit_frame::frame::Wake;
 use kit_ui::input::{Lifecycle, Size};
-use vellum_host::{Feed, Inbox, Opened, Ticked};
+use vellum_host::{Feed, Inbox, Opened, Reached, Ticked};
 #[cfg(feature = "tools")]
 use vellum_session::protocol::Side;
 use vellum_session::protocol::Status;
@@ -460,6 +460,10 @@ impl Feed for AppFeed {
                 self.give(client, Input::Update(Box::new(update)));
             }
         }
+    }
+
+    fn presented(&mut self, reached: &Reached) {
+        self.measures.presented(reached);
     }
 
     fn after(&mut self, client: &mut Client, ticked: &Ticked) {

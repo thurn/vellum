@@ -497,17 +497,59 @@ fn the_fps_setting_shows_a_passive_readout_and_saves_both_states() {
     click(&mut client, Role::Toggle, "FPS monitor");
     assert!(saved(&mut client).expect("settings saved").fps_monitor);
 
-    client.set_frame_rates(app_client::FrameRates {
+    let submitted = app_client::FrameRates {
         current: Some(118),
         low: Some(60),
         target: Some(120),
         cadence: Some(120),
-    });
+        lag: None,
+        presented: false,
+    };
+    client.set_frame_rates(submitted);
     assert!(monitor(&mut client).unwrap().has(StateBits::PASSES));
     let frame = client.frame(1);
     for label in ["118", "1 min low", "60", "120 target", "120 Hz link"] {
         let text = &frame.resolved[find(frame, Role::Text, label)];
         assert!(text.state.has(StateBits::PASSES));
+    }
+    let named = |frame: &kit_frame::frame::Frame, label: &str| {
+        (frame.resolved.iter()).any(|element| frame.name(element.name) == label)
+    };
+    assert!(!named(frame, "Lag"), "no lag without presentations");
+
+    // The lag shares the low's line, so the panel keeps its size, with or without the display
+    // link's line (the installed app on macOS has none).
+    for cadence in [Some(120), None] {
+        let panel = |client: &mut Client, rates| {
+            client.set_frame_rates(rates);
+            let frame = client.frame(1);
+            edges(frame, find(frame, Role::Region, "FPS monitor"))
+        };
+        let without = panel(
+            &mut client,
+            app_client::FrameRates {
+                cadence,
+                ..submitted
+            },
+        );
+        let with = panel(
+            &mut client,
+            app_client::FrameRates {
+                cadence,
+                low: Some(120),
+                lag: Some(125),
+                presented: true,
+                ..submitted
+            },
+        );
+        assert_eq!(without, with, "cadence {cadence:?}");
+        let frame = client.frame(1);
+        let (left, _, right, _) = with;
+        let low = edges(frame, find(frame, Role::Text, "120"));
+        let lag = edges(frame, find(frame, Role::Text, "Lag"));
+        let ms = edges(frame, find(frame, Role::Text, "125 ms"));
+        assert!(low.0 >= left && ms.2 <= right, "inside the panel");
+        assert!(low.2 < lag.0, "the low and the lag apart");
     }
 
     click(&mut client, Role::Button, "close");
@@ -555,6 +597,8 @@ fn the_fps_monitor_names_the_tier_and_follows_a_drop() {
         low: Some(60),
         target: Some(120),
         cadence: Some(120),
+        lag: Some(21),
+        presented: true,
     });
     client.handle(Input::Device(DeviceInput::Tier(Tier::Enhanced)));
     assert_eq!(shown(&mut client), ["Enhanced"]);

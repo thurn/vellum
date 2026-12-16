@@ -21,6 +21,10 @@ pub const FIRST_HOUR_TENTHS: u64 = 600;
 /// properties besides the common ones.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "an event is made, recorded and dropped one at a time, never kept in bulk"
+)]
 pub enum Event {
     /// Once per launch, after the first frame was shown.
     AppStarted {
@@ -84,6 +88,14 @@ pub enum Event {
         frame_ms: Option<[f64; 3]>,
         #[serde(skip_serializing_if = "Option::is_none")]
         late_frames: Option<u64>,
+        /// The time between two frames reaching the display: 50th, 95th and 99th percentiles
+        /// and the longest, in milliseconds, where the platform reports when frames appeared.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        present_gap_ms: Option<[f64; 4]>,
+        /// The time from an input to the display showing the first frame drawn after it: the
+        /// same four numbers, in milliseconds.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        input_lag_ms: Option<[f64; 4]>,
         /// The AI's thinking time per decision: 50th, 95th and 99th percentiles and the slowest,
         /// in milliseconds.
         #[serde(skip_serializing_if = "Option::is_none")]
