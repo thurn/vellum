@@ -129,8 +129,8 @@ impl Card {
         let mut gap = self.height * ratio::AMETHYST_ACTION_GAP;
         if count * action + spaces * gap > list_room {
             gap = ((list_room - count * action) / spaces).clamp(space::S.min(gap), gap);
-            action = ((list_room - spaces * gap) / count.max(1.0))
-                .clamp(size::AMETHYST_TARGET, action);
+            action =
+                ((list_room - spaces * gap) / count.max(1.0)).clamp(size::AMETHYST_TARGET, action);
         }
         let list = count * action + (count - 1.0).max(0.0) * gap;
         let top = (room - list - 4.0 * gap).clamp(
