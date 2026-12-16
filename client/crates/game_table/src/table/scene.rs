@@ -458,7 +458,7 @@ impl Table {
         self.write_tray_library(back, builder);
         self.write_abilities(view, motion, faces, (back, dress), builder);
         self.write_revealed(faces, (back, dress.now), revealed, builder);
-        self.write_empty(dress.now, builder);
+        self.write_empty_table(dress.now, view.shared.is_some(), builder);
         self.write_tray_grids(builder);
     }
 
@@ -466,13 +466,23 @@ impl Table {
     /// The menu draws it before a game view arrives. The ambient layer carries the clock the
     /// Enhanced tier's clockwork turns by, so without it the gears would stand still.
     pub fn write_empty(&self, now: u64, builder: &mut FrameBuilder) {
-        self.write_floor(builder);
+        self.write_empty_table(now, false, builder);
+    }
+
+    /// The empty table at `now`, under a game whose players share one library when `shared`.
+    fn write_empty_table(&self, now: u64, shared: bool, builder: &mut FrameBuilder) {
+        self.write_table_floor(shared, builder);
         let ambient = &self.data().own.ambient;
         super::ambient::write(&self.camera, self.layout.cloth.depth, ambient, now, builder);
     }
 
     /// The cloth alone, which the menu draws while the window is out of sight.
     pub fn write_floor(&self, builder: &mut FrameBuilder) {
+        self.write_table_floor(false, builder);
+    }
+
+    /// The table's floor under a game whose players share one library when `shared`.
+    fn write_table_floor(&self, shared: bool, builder: &mut FrameBuilder) {
         let cloth = self.layout.cloth;
         let cloth_transform = Affine3A::from_scale_rotation_translation(
             Vec3::new(
@@ -483,7 +493,17 @@ impl Table {
             glam::Quat::IDENTITY,
             Vec3::new(0.0, 0.0, -cloth.depth),
         );
-        builder.draw(Band::Opaque, Draw::tabletop(cloth_transform, [255; 4]));
+        // A table whose players share one library tells the renderer where that library's top
+        // card is seen, so the clockwork under the glass can turn a wheel made for it beneath.
+        let floor = if shared {
+            let count = self.pile_count(PileShown::index(None, ZoneName::Library));
+            let top = self.pile_top_pose(None, ZoneName::Library, count);
+            let seen = self.camera.project(top.position).truncate();
+            Draw::cradled_tabletop(cloth_transform, [255; 4], seen)
+        } else {
+            Draw::tabletop(cloth_transform, [255; 4])
+        };
+        builder.draw(Band::Opaque, floor);
     }
 
     /// The object in `slot` as this frame draws it, its current record, and whether it is

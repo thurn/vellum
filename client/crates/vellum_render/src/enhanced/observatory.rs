@@ -81,13 +81,19 @@ pub(crate) struct Scene {
     motion: motion::Motion,
     vertices: wgpu::Buffer,
     count: u32,
+    /// The mesh rearranged for the shared library the latest frame named, made when a shared
+    /// table first appears or its library moves by a rack tooth. A table whose players each
+    /// have their own library never makes it.
+    shared: Option<(model::Cradle, wgpu::Buffer, u32)>,
+    /// Whether the latest frame's table is shared, so that `draw` and `cast` use `shared`.
+    arranged: bool,
     surface: wgpu::RenderPipeline,
     lighting: Lighting,
     crystal: wgpu::RenderPipeline,
 }
 
-fn mesh(device: &wgpu::Device) -> (wgpu::Buffer, u32) {
-    let mesh = model::instruments();
+fn mesh(device: &wgpu::Device, cradle: Option<model::Cradle>) -> (wgpu::Buffer, u32) {
+    let mesh = model::instruments(cradle);
     let vertices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
         label: Some("observatory"),
         contents: bytemuck::cast_slice(&mesh),
@@ -113,7 +119,7 @@ impl Scene {
         slots: &Slots,
         tier: Option<&Enhanced>,
     ) -> Self {
-        let (vertices, count) = mesh(device);
+        let (vertices, count) = mesh(device, None);
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("observatory"),
             source: wgpu::ShaderSource::Wgsl(
@@ -199,6 +205,8 @@ impl Scene {
             motion: motion::Motion::default(),
             vertices,
             count,
+            shared: None,
+            arranged: false,
             surface: pipeline(false, false),
             lighting: if tier.is_some() {
                 Lighting::Enhanced(pipeline(true, false))
@@ -209,22 +217,66 @@ impl Scene {
         }
     }
 
+    /// Follows `frame`'s table: on a table whose players share one library, the wheel on the
+    /// library's side holds a cradle under it (`model::Cradle`).
+    pub(crate) fn arrange(&mut self, device: &wgpu::Device, frame: &Frame) {
+        let library = frame
+            .draws
+            .iter()
+            .take(frame.opaque as usize)
+            .find_map(kit_frame::frame::Draw::cradle);
+        let [_, scale, _, z] = placement(frame, floor(frame), 0.);
+        // The platter goes where the line of sight through the library's top card meets it,
+        // so the pile stands on the platter however the camera leans.
+        let cradle = library.filter(|_| scale > 0.).map(|seen| {
+            let height = z + model::PLATTER * scale.min(1.);
+            let unproject = |depth: f32| {
+                frame
+                    .view_projection
+                    .inverse()
+                    .project_point3(seen.extend(depth))
+            };
+            let (near, far) = (unproject(0.), unproject(1.));
+            let x = near.x + (far.x - near.x) * (height - near.z) / (far.z - near.z);
+            model::Cradle::under(x / scale)
+        });
+        self.arranged = cradle.is_some();
+        if let Some(cradle) = cradle
+            && self
+                .shared
+                .as_ref()
+                .is_none_or(|(made, ..)| *made != cradle)
+        {
+            let (vertices, count) = mesh(device, Some(cradle));
+            self.shared = Some((cradle, vertices, count));
+        }
+    }
+
+    fn vertices(&self) -> (&wgpu::Buffer, u32) {
+        match &self.shared {
+            Some((_, vertices, count)) if self.arranged => (vertices, *count),
+            _ => (&self.vertices, self.count),
+        }
+    }
+
     pub(super) fn cast(&self, pass: &mut wgpu::RenderPass<'_>) {
         let Lighting::Enhanced(caster) = &self.lighting else {
             unreachable!("only Enhanced draws a shadow map");
         };
+        let (vertices, count) = self.vertices();
         pass.set_pipeline(caster);
-        pass.set_vertex_buffer(0, self.vertices.slice(..));
-        pass.draw(6..self.count, 0..1);
+        pass.set_vertex_buffer(0, vertices.slice(..));
+        pass.draw(6..count, 0..1);
     }
 
     pub(crate) fn draw(&self, pass: &mut wgpu::RenderPass<'_>, slot: usize) {
         if let Lighting::Baseline(groups) = &self.lighting {
             pass.set_bind_group(1, &groups[slot], &[]);
         }
+        let (vertices, count) = self.vertices();
         pass.set_pipeline(&self.surface);
-        pass.set_vertex_buffer(0, self.vertices.slice(..));
-        pass.draw(6..self.count, 0..1);
+        pass.set_vertex_buffer(0, vertices.slice(..));
+        pass.draw(6..count, 0..1);
         // The glass transmits light and closes the depth buffer at the table plane.
         pass.set_pipeline(&self.crystal);
         pass.draw(0..6, 0..1);

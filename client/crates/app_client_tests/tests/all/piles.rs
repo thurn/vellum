@@ -524,6 +524,66 @@ fn shared_piles_counts_browsers_castable_graveyard_and_known_top() {
     );
 }
 
+// The clockwork under the glass is drawn by the renderer, which none of the generic checks
+// read, so this checks the frame's request: a shared-deck table names where its library's top
+// card is seen, inside that card, and a table whose players each have a library names none.
+#[test]
+fn the_clockwork_cradle_follows_the_shared_library() {
+    let render = |view: &vellum_protocol::PlayerView| -> Frame {
+        let mut client = client();
+        client.handle(Input::Device(DeviceInput::Surface {
+            size: Size {
+                width: 1728.0,
+                height: 1117.0,
+            },
+            scale: 2.0,
+            safe_area: Insets::default(),
+        }));
+        client.handle(Input::Update(Box::new(GameUpdate {
+            session: vellum_protocol::SessionId(1),
+            view: view.clone(),
+        })));
+        client.frame(0).clone()
+    };
+    let library = |frame: &Frame| {
+        let mut floors = frame.draws[..frame.opaque as usize]
+            .iter()
+            .filter(|draw| draw.is_tabletop());
+        let floor = floors.next().expect("the table has a floor");
+        assert!(floors.next().is_none(), "the table has one floor");
+        floor.cradle()
+    };
+
+    let shared = shared_view(false, Side::OPPONENT, Side::OPPONENT);
+    let frame = render(&shared);
+    let seen = library(&frame).expect("a shared table names its library");
+    let top = shared.shared.as_ref().unwrap().library[1];
+    let card = frame
+        .resolved
+        .iter()
+        .find(|el| el.role == Role::Card && el.id.0 == u32::from(top.0))
+        .expect("the library's top card is drawn");
+    let point = Vec2::new(
+        f32::midpoint(seen.x, 1.0) * 1728.0,
+        f32::midpoint(1.0, -seen.y) * 1117.0,
+    );
+    let (low, high) = card.corners.iter().fold(
+        (Vec2::splat(f32::INFINITY), Vec2::splat(f32::NEG_INFINITY)),
+        |(low, high), corner| (low.min(*corner), high.max(*corner)),
+    );
+    assert!(
+        point.cmpge(low).all() && point.cmple(high).all(),
+        "the cradle at {point} lies under the library's top card, {low} to {high}"
+    );
+
+    let own = ViewBuilder::sample().update().view;
+    assert_eq!(
+        library(&render(&own)),
+        None,
+        "a two-library table keeps both trains"
+    );
+}
+
 /// Builds a view with an open `Order Cards` second-part split prompt whose first `"Top"` pile
 /// is closed and empty and whose second `"Top"` pile holds three looked-at library cards.
 fn order_cards_view() -> (ViewBuilder, vellum_protocol::PlayerView, ObjectId) {

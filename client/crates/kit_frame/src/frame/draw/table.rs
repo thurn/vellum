@@ -1,6 +1,6 @@
 //! Draw records for the ground plane.
 
-use glam::Affine3A;
+use glam::{Affine3A, Vec2};
 
 use super::{Draw, Material, Mesh, TextureArray};
 
@@ -25,6 +25,24 @@ impl Draw {
         let mut draw = Self::table(transform, tint);
         draw.params = [0.0, 0.0, -1.0, 0.0];
         draw
+    }
+
+    /// Marks the plane of the glass cover, and asks for the clockwork under it to hold a cradle
+    /// beneath `cradle`, a point on the screen in normalized device coordinates, such as where
+    /// something resting on the glass is seen.
+    #[must_use]
+    pub fn cradled_tabletop(transform: Affine3A, tint: [u8; 4], cradle: Vec2) -> Self {
+        let mut draw = Self::tabletop(transform, tint);
+        draw.params = [cradle.x, cradle.y, -1.0, 1.0];
+        draw
+    }
+
+    /// The point on the screen a tabletop record from `cradled_tabletop` holds a cradle under,
+    /// or `None` for a plain tabletop.
+    #[must_use]
+    pub fn cradle(&self) -> Option<Vec2> {
+        (self.is_tabletop() && self.params[3] > 0.0)
+            .then(|| Vec2::new(self.params[0], self.params[1]))
     }
 
     /// Whether this record locates the table surface.

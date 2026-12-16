@@ -379,6 +379,9 @@ impl Renderer {
                 tier,
             ));
         }
+        if let Some(table) = self.table.as_mut().filter(|_| floor.is_some()) {
+            table.arrange(&self.device, frame);
+        }
         let lit = (tier.is_some() || floor.is_some())
             .then(|| Lit::of(frame, &self.lighting, self.table.as_mut(), floor));
         if !frame.menu_faces.is_empty() {

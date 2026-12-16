@@ -2289,7 +2289,12 @@ recordings do not show them.
   at the table's left edge on every layout: the library on the seam between the
   two players' creature rows, the graveyard above it and the exile pile below
   it. The battlefield rows beside the column start right of it, and the phone's
-  prompt pill keeps clear of it. The per-player pile places stay empty.
+  prompt pill keeps clear of it. The per-player pile places stay empty. The
+  clockwork table rearranges for the shared library: the large wheel on the
+  column's side turns under the library, holding a brass platter with a ruby
+  toward each player in place of its clock wheel and jewel, so the library
+  stands on a mechanism made for it. A table where each player has a library
+  keeps the usual gear train on both sides (BZ551).
 - **Shield counters.** A shield counter is a grey disc down the permanent's
   right edge, placed like a stun counter, with a shield before its count. Damage
   it prevents uses the prevention motion, and the counter leaving uses the

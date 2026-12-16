@@ -24,6 +24,33 @@ const MODULE: f32 = 1.48;
 const PITCH: f32 = MODULE * PI;
 const RADIUS: f32 = WHEEL as f32 * MODULE / 2.;
 const SMALL: f32 = PINION as f32 * MODULE / 2.;
+/// The height of the cradle's platter, which a shared library stands over.
+pub(super) const PLATTER: f32 = -19.2;
+
+/// The wheel made for a shared library: whether it turns on the table's left side or its right,
+/// and how many rack teeth outward of the usual axle, so that its platter lies under
+/// the library pile. A whole number of teeth keeps the pinions meshed with the rack.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Cradle {
+    left: bool,
+    teeth: i32,
+}
+
+impl Cradle {
+    /// The cradle under a library at `x` across the table, in model units.
+    pub(super) fn under(x: f32) -> Self {
+        // The wheel keeps clear of the leaf's arch inward and of the rack's end outward.
+        let teeth = ((x.abs() - AXLE) / PITCH).round().clamp(-12., 30.);
+        Self {
+            left: x < 0.,
+            teeth: teeth as i32,
+        }
+    }
+
+    fn axle(self) -> f32 {
+        AXLE + self.teeth as f32 * PITCH
+    }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -233,12 +260,13 @@ impl Movement {
 
     fn wheel_race(&mut self, center: Vec3, inner: f32) {
         // The annular gear rides on a fixed race, leaving the clock
-        // wheel free to turn on the central staff.
+        // wheel free to turn on the central staff. The race does not
+        // turn, but its brushed finish centres on the staff.
         for i in 0..8 {
             let a = i as f32 * TAU / 8.;
             self.screw(center + ray(a) * (inner + 6.) + Vec3::Z, 2.3, a);
         }
-        self.joint = [0.; 4];
+        self.joint = [center.x, center.y, 0., 0.];
         self.turn(
             center,
             160,
@@ -367,15 +395,7 @@ impl Movement {
         self.bearing(c);
         self.gear(c, WHEEL, 0);
         self.gear(c, CLOCK, 6);
-        for sign in [-1., 1.] {
-            let axis = c + Vec3::Y * (sign * (RADIUS + SMALL));
-            self.turn(axis, 24, &[(4., -17., BRONZE), (4., 3., BED)]);
-            self.gear(axis, PINION, 5);
-            self.screw(axis + Vec3::Z * 3., 6., sign * 0.7);
-            let y = sign * 106.;
-            self.panel(side * 314., side * 720., y - 2., y + 2., -12., BRONZE);
-            self.panel(side * 314., side * 720., y - 0.8, y + 0.8, -11., BRASS);
-        }
+        self.pinions(side, c);
         // Both ends of the bearing bridge clear the underside of the leaf.
         let pivot = c + Vec3::Z * 8.;
         for sign in [-1., 1.] {
@@ -388,9 +408,64 @@ impl Movement {
         }
         self.jewel(pivot);
     }
+
+    // On a table whose players share one library, the wheel under it holds
+    // a cradle in place of the clock wheel, its bridges and the jewel: a
+    // platter for the library pile, with a ruby at each end of the line
+    // between the two players.
+    fn cradle(&mut self, side: f32, axle: f32) {
+        let c = vec3(side * axle, 0., -21.);
+        self.gear(c, WHEEL, 0);
+        self.pinions(side, c);
+        self.joint = [c.x, c.y, 0., 0.];
+        let top = PLATTER - c.z;
+        self.turn(
+            c,
+            96,
+            &[
+                (43., -5., BRONZE),
+                (43., top - 0.8, GOLD),
+                (41.5, top, BRASS),
+                (39., top, GOLD),
+                (37.5, top - 0.6, BRASS),
+                (30., top - 0.6, GOLD),
+                (29., top - 0.6, BRASS),
+                (16., top - 0.6, GOLD),
+                (15., top - 0.6, BRASS),
+                (0., top - 0.6, BRASS),
+            ],
+        );
+        for sign in [-1., 1.] {
+            self.turn(
+                c + vec3(0., sign * 40.2, top),
+                16,
+                &[
+                    (2.4, -1., GOLD),
+                    (2.4, 0.2, GOLD),
+                    (1.7, 0.8, RUBY),
+                    (0., 1.1, RUBY),
+                ],
+            );
+        }
+        self.joint = [0.; 4];
+    }
+
+    // Two pinions carry the rack's travel to the large wheel at `c`.
+    fn pinions(&mut self, side: f32, c: Vec3) {
+        for sign in [-1., 1.] {
+            let axis = c + Vec3::Y * (sign * (RADIUS + SMALL));
+            self.turn(axis, 24, &[(4., -17., BRONZE), (4., 3., BED)]);
+            self.gear(axis, PINION, 5);
+            self.screw(axis + Vec3::Z * 3., 6., sign * 0.7);
+            let y = sign * 106.;
+            self.panel(side * 314., side * 720., y - 2., y + 2., -12., BRONZE);
+            self.panel(side * 314., side * 720., y - 0.8, y + 0.8, -11., BRASS);
+        }
+    }
 }
 
-pub(super) fn instruments() -> Vec<Vertex> {
+/// The table's mesh, with the wheel made for a shared library on its side when there is one.
+pub(super) fn instruments(cradle: Option<Cradle>) -> Vec<Vertex> {
     let mut m = Movement::default();
     // The first quad is drawn last and never casts into the shadow map.
     m.panel(-1600., 1600., -5000., 5000., 0., GLASS);
@@ -403,7 +478,10 @@ pub(super) fn instruments() -> Vec<Vertex> {
         m.leaf(side);
     }
     for side in [-1., 1.] {
-        m.train(side);
+        match cradle.filter(|cradle| cradle.left == (side < 0.)) {
+            Some(cradle) => m.cradle(side, cradle.axle()),
+            None => m.train(side),
+        }
     }
     m.panel(-1600., 1600., -5000., 5000., -38., BED);
     m.vertices

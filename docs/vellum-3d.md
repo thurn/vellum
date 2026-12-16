@@ -683,7 +683,11 @@ places the glass at the table plane. Both tiers draw the enamel and gears below
 it, then the glass. The side panels make space for visible permanents at their
 resting positions, even when the pointer carries one. Cards in hand and spells
 on the stack reserve no space. Baseline draws the panels at rest. Enhanced uses
-the ambient clock to ease the panels into place and turn the inner wheels.
+the ambient clock to ease the panels into place and turn the inner wheels. On a
+table whose players share one library, the tabletop record also asks for a
+cradle where that library's top card is seen. The large wheel on that side then
+turns under the library, and a platter for the pile takes the place of its clock
+wheel and jewel.
 
 ### The Baseline tier
 
