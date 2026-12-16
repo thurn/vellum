@@ -2246,21 +2246,21 @@ fixed in the same session. Newest first.
 - **A stopped game's view read stale rule changes.** In a shared-deck fuzz game,
   the human's last answer passed priority into the cleanup step, whose
   turn-based actions changed a layer input, and the harness then stopped the
-  game. The session drew the stopped game's view straight from the state
-  `apply` left. The view counts each player's land plays through
-  `State::rules_for`, and the layer results were still stale because only the
-  next `next` would refresh them, so it hit the debug assertion "rules read
-  while dirty". `apply` and `apply_decided` now refresh the layers before they
-  return, so every state a caller holds between answers is current. Guard: the
-  replay test `the_shared_game_that_read_stale_player_rules_replays` and the
-  existing debug assertion. No lint can say it, for the same reason as the
-  reflexive trigger's stale read above.
+  game. The session drew the stopped game's view straight from the state `apply`
+  left. The view counts each player's land plays through `State::rules_for`, and
+  the layer results were still stale because only the next `next` would refresh
+  them, so it hit the debug assertion "rules read while dirty". `apply` and
+  `apply_decided` now refresh the layers before they return, so every state a
+  caller holds between answers is current. Guard: the replay test
+  `the_shared_game_that_read_stale_player_rules_replays` and the existing debug
+  assertion. No lint can say it, for the same reason as the reflexive trigger's
+  stale read above.
 
 - **A card in hand with a mana ability was refused while its ability was
   offered.** In a shared-deck fuzz game, a player who floats mana held Simian
   Spirit Guide ("Exile this card from your hand: Add {R}.") without the mana to
-  cast it. Priority offered its mana ability, but `refusal` reported the card
-  as refused for want of mana, so a click on it would have been rejected. The
+  cast it. Priority offered its mana ability, but `refusal` reported the card as
+  refused for want of mana, so a click on it would have been rejected. The
   refusal reference failed with "a card offered at priority was also refused".
   `refusal` accepted a card whose activated ability works from the hand
   (cycling), but it did not accept one whose mana ability did. It now also
