@@ -3,6 +3,7 @@
 mod fallback;
 mod serif;
 mod shaping;
+mod symbols;
 mod truncate;
 
 fn icon(name: &str) -> kit_text::text::InlineIcon<'_> {

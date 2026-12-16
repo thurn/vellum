@@ -14,7 +14,7 @@ mod symbols;
 mod truncate;
 
 pub use faces::{Faces, FontError};
-pub use symbols::{IconResolver, InlineIcon};
+pub use symbols::{IconResolver, InlineIcon, cap_height, ink};
 pub use truncate::Truncate;
 
 use std::borrow::Cow;
@@ -456,6 +456,17 @@ impl Text {
         }));
         let mut shaped_symbols = Vec::with_capacity(tokens.len());
         let mut boxes = Vec::with_capacity(tokens.len());
+        // Each disc is centered on the middle of the capital letters of the text's own style, so
+        // it sits in the middle of the line, and a count beside it in that style lines up
+        // with it. A font that gives no cap height hangs the disc a little below the baseline.
+        let cap = (!tokens.is_empty())
+            .then(|| {
+                symbols::cap_height(
+                    fonts::ALL[usize::from(style.font.face(style.weight, style.italic))].data,
+                )
+            })
+            .flatten()
+            .map(|cap| cap * style.size);
         for (index, (token, &object)) in tokens.iter().zip(&objects).enumerate() {
             let resolve = self
                 .icons
@@ -472,7 +483,7 @@ impl Text {
                 index: object,
                 width: em,
                 height: em,
-                baseline: Some(em * (1.0 - symbols::DROP)),
+                baseline: Some(cap.map_or(em * (1.0 - symbols::DROP), |cap| em.midpoint(cap))),
                 vertical_align: VerticalAlign::BASELINE,
             });
         }
@@ -516,8 +527,14 @@ impl Text {
         };
         let mut layout = self.builder_layout(&letters, glyph_style, &[]);
         layout.break_all_lines(None);
-        let left = (em - layout.width()) / 2.0;
-        let top = (em - layout.height()) / 2.0;
+        // The glyph's ink is centered on the disc. A font places a glyph within its advance and
+        // line as it likes (the symbols font draws the numbers low and to the left), so
+        // centering the line box would draw it off center.
+        let ink = symbols::layout_ink(&layout);
+        let (left, top) = ink.map_or(
+            ((em - layout.width()) / 2.0, (em - layout.height()) / 2.0),
+            |[x0, y0, x1, y1]| ((em - x0 - x1) / 2.0, (em - y0 - y1) / 2.0),
+        );
         let mut glyphs = Vec::with_capacity(1);
         for_each_glyph(&layout, &self.faces, |_, font, glyph, x, y| {
             glyphs.push(PlacedGlyph {

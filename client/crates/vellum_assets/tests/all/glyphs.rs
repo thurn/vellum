@@ -295,3 +295,25 @@ fn a_runtime_registered_font_is_rasterized() {
         cells[0]
     );
 }
+
+#[test]
+fn a_glyph_cell_keeps_its_left_side_bearing() {
+    // The symbols font's generic 2 starts 160 of its 1024 units right of its pen position, so
+    // at 42 pixels its ink starts 6.6 pixels right of the pen.
+    let font = FontRef::from_index(Font::Symbols.file().data, 0).unwrap();
+    let key = GlyphKey {
+        blur: 0,
+        font: Font::Symbols as u8,
+        weight: 400,
+        glyph: font.charmap().map('\u{e607}'),
+        size: 42,
+    };
+    let (out, results) = mpsc::channel();
+    let worker = GlyphWorker::spawn(out, || {}, || {}, IconSet::default());
+    worker.request([key]);
+    let (_, cells) = next(&results);
+    let [cell] = cells[..] else {
+        panic!("one glyph was asked for");
+    };
+    assert!((5..=7).contains(&cell.bearing[0]), "{cell:?}");
+}

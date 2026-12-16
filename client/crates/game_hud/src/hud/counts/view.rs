@@ -80,14 +80,16 @@ pub(super) fn pool_text(side: Side, pool: ManaPool, max_width: f32) -> Element {
         .passes(true)
         .children(entries(pool).map(|(count, symbol)| {
             let words = format!("{{{symbol}}}{}", compact_unsigned(count));
+            // The count is the text's own style and the symbol a span over it: a symbol is
+            // centered on the capital letters of the text's own style, so this centers it on
+            // the count's digits.
             let mut entry = text(&words)
-                .style(type_style::FLOATING_MANA)
+                .style(type_style::POOL_COUNT)
                 .color(ink)
                 .shrink(0.0);
-            #[expect(clippy::cast_possible_truncation, reason = "a short text")]
             entry.spans.push(Span {
-                range: 3..words.len() as u32,
-                style: type_style::POOL_COUNT,
+                range: 0..3,
+                style: type_style::FLOATING_MANA,
                 color: None,
             });
             entry
