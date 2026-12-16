@@ -1,5 +1,4 @@
-//! Collapsing the interchangeable: of objects that lead to the same game, one candidate each
-//! (architecture §7.2).
+//! Keeps one candidate from each group of interchangeable objects (architecture §7.2).
 //!
 //! Implements: none. Groups choices that lead to equivalent game states.
 
@@ -9,10 +8,10 @@ use crate::bitboard::Bitboard;
 use crate::layout::Layout;
 use crate::state::{State, Zone};
 
-/// Collapses interchangeable objects to one candidate each, the lowest slot (§7.2): objects
-/// that differ only in their incarnation and timestamp lead to the same game. Everything
-/// else counts: the face up, the owner (a stolen permanent goes to another graveyard than
-/// your own), copy, link and chosen value as much as card, counters and flags. An object
+/// Collapses interchangeable objects to one candidate each (§7.2). Keeps the first
+/// permanent in battlefield order or, for other objects, the lowest slot. The comparison
+/// ignores incarnation, timestamp and battlefield position. It compares the card, face,
+/// owner, counters, flags, copy, link, chosen value and other game state. An object
 /// another record of the state names ([`State::named`]: a target on the stack, a blocked
 /// attacker, what a card is exiled with) is never collapsed with another, since its
 /// signature doesn't show what refers to it.
@@ -41,8 +40,10 @@ pub fn collapse<L: Layout>(s: &State<L>, candidates: Bitboard<L::Slot>) -> Bitbo
 /// [`collapse`] of two or more candidates.
 #[inline(never)]
 fn collapse_several<L: Layout>(s: &State<L>, candidates: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
-    // Of interchangeable objects the candidate is the first in candidate order.
-    collapse_in_order(s, candidates.iter())
+    collapse_with(s, candidates.iter(), |slot, kept| {
+        // Off the battlefield both indices carry the same sentinel.
+        s.object(slot).battlefield_index < s.object(kept).battlefield_index
+    })
 }
 
 /// Whether two object slots are represented by one candidate (architecture §7.2). Read-only
@@ -51,11 +52,19 @@ pub fn interchangeable<L: Layout>(s: &State<L>, a: L::Slot, b: L::Slot) -> bool 
     collapse(s, Bitboard::single(a) | Bitboard::single(b)).count() == 1
 }
 
-/// [`collapse`] keeping the first of interchangeable objects in the order of `slots`
-/// rather than the lowest slot.
+/// Collapses interchangeable objects, keeping the first in the caller's order.
 pub fn collapse_in_order<L: Layout>(
     s: &State<L>,
     slots: impl Iterator<Item = L::Slot>,
+) -> Bitboard<L::Slot> {
+    collapse_with(s, slots, |_, _| false)
+}
+
+#[inline]
+fn collapse_with<L: Layout>(
+    s: &State<L>,
+    slots: impl Iterator<Item = L::Slot>,
+    prefer: impl Fn(L::Slot, L::Slot) -> bool,
 ) -> Bitboard<L::Slot> {
     let signature = |slot: L::Slot| s.signature(slot);
     let known = |slot: L::Slot| {
@@ -75,16 +84,20 @@ pub fn collapse_in_order<L: Layout>(
         }
         let named = *named.get_or_init(|| s.named());
         let own = OnceCell::new();
-        if named.contains(slot)
-            || !kept.any(|k| {
+        if !named.contains(slot)
+            && let Some(previous) = kept.iter().find(|&k| {
                 !named.contains(k)
                     && of_card(k)
                     && known(k) == known(slot)
                     && signature(k) == *own.get_or_init(|| signature(slot))
             })
         {
-            kept.insert(slot);
+            if !prefer(slot, previous) {
+                continue;
+            }
+            kept.remove(previous);
         }
+        kept.insert(slot);
     }
     kept
 }

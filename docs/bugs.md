@@ -84,6 +84,14 @@ fixed in the same session. Newest first.
   keeps the cost determined before activating mana abilities.
   `sacrificing_the_source_for_mana_keeps_the_power_up_discount` checks that two
   lands and the sacrifice pay for the ability and that it resolves.
+- **Armasaur Guide's attack trigger put its counter on a different copy when
+  slots were renumbered.** The engine offered one of two identical Balduvian
+  Bears as a target, keeping the one with the lowest slot number. When the slots
+  were reversed, the other copy got the counter and the blocker decision showed
+  their toughness in the opposite order. When the engine collapses
+  interchangeable permanents, it now keeps the one that entered the battlefield
+  first. `generated_scenarios_pass_in_every_slot_order` compares the blocker
+  decision across slot orders.
 
 - **A player could choose an untap cost on an untapped mana source.** A second
   mana ability could put that permanent on the list of sources available at
