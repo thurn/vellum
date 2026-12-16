@@ -5,11 +5,13 @@ from typing import cast
 
 from .card_facts import Cards, Json, Unsupported
 
-# The triggered abilities casting keywords give a permanent, by keyword, as the one thing each
-# does: CR 702.74a, evoke: "When this permanent enters, if its evoke cost was paid, its
-# controller sacrifices it"; CR 702.175a, offspring: "When this permanent enters, if its
-# offspring cost was paid, create a token that's a copy of it, except it's 1/1".
-KEYWORD_TRIGGERS: dict[str, str] = {"Evoke": "Sacrifice", "Offspring": "CreateCopies"}
+# Casting keywords that supply their own enters trigger: CR 702.74a, evoke: "When this
+# permanent enters, if its evoke cost was paid, its controller sacrifices it";
+# CR 702.175a, offspring: "When this permanent enters, if its offspring cost was paid,
+# create a token that's a copy of it, except it's 1/1";
+# CR 702.157a, squad: "When this creature enters, if its squad cost was paid, create a token
+# that’s a copy of it for each time its squad cost was paid."
+KEYWORD_TRIGGERS: frozenset[str] = frozenset({"Evoke", "Offspring", "Squad"})
 
 # Gift's enters trigger on a permanent (CR 702.174b): "When this permanent enters, if its gift
 # cost was paid, [effect]." What it does depends on the gift, so the card's description marks
@@ -37,6 +39,14 @@ def xmage_trigger_text(text: str, card: str) -> str:
     return THIS_TRIGGER.sub(r"\1 {this} ", text)
 
 
+def trigger_keyword(ability: Json) -> str | None:
+    """The keyword that provides a trigger with no printed paragraph of its own."""
+    if ability.get("gift"):
+        return GIFT
+    paid = ability.get("trigger_if_paid")
+    return paid if isinstance(paid, str) and paid in KEYWORD_TRIGGERS else None
+
+
 def first_trigger_text(cards: Cards, card: str) -> str | None:
     """Where `card` has two triggered abilities on one event, which wait together, the
     start of XMage's text of Vellum's first of them by index, which a TriggerOrder answer
@@ -53,14 +63,12 @@ def first_trigger_text(cards: Cards, card: str) -> str | None:
     repeated = [a for a in triggers if events.count(a.get("trigger")) > 1]
     if not repeated:
         return None
-    keywords = {cast(str, c["keyword"]) for c in cards.casting(card)}
-    made = {KEYWORD_TRIGGERS[k] for k in keywords if k in KEYWORD_TRIGGERS}
-    does = [i["kind"] for i in cast(list[Json], repeated[0].get("instructions", []))]
-    if any(p.startswith("Prowess") for p in cards.oracle.get(card, "").split("\n")):
-        made.add("Modify")
-    if len(does) == 1 and does[0] in made or repeated[0].get("gift"):
-        return None
     paragraphs = cards.oracle.get(card, "").split("\n")
+    does = [i["kind"] for i in cast(list[Json], repeated[0].get("instructions", []))]
+    if trigger_keyword(repeated[0]) or (
+        does == ["Modify"] and any(p.startswith("Prowess") for p in paragraphs)
+    ):
+        return None
     written = next((p for p in paragraphs if TRIGGER_START.match(p)), None)
     if written is None:
         raise Unsupported(f"ordering two triggers of {card} on one event")
@@ -81,16 +89,10 @@ def trigger_selector(cards: Cards, card: str, index: int) -> tuple[str, bool]:
     ability = next((a for a in triggers if a["index"] == f"Own {index}"), None)
     if ability is None:
         raise Unsupported(f"ordering trigger {index} of {card}")
-    paid = cast("str | None", ability.get("trigger_if_paid"))
-    if ability.get("gift"):
-        return GIFT, True
-    if paid in KEYWORD_TRIGGERS:
-        return paid, True
-    written = [
-        a
-        for a in triggers
-        if a.get("trigger_if_paid") not in KEYWORD_TRIGGERS and not a.get("gift")
-    ]
+    keyword = trigger_keyword(ability)
+    if keyword is not None:
+        return keyword, True
+    written = [a for a in triggers if trigger_keyword(a) is None]
     heads = [i for i, a in enumerate(written) if not a.get("shares_paragraph")]
     paragraphs = [
         text

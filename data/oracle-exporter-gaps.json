@@ -1526,14 +1526,8 @@
   {
     "oracle": "xmage",
     "card": "Powder Ganger",
-    "scenario": "Powder Ganger with squad paid twice is three Gangers",
-    "gap": "XMage asks to order the two token copies' identical enters triggers; Vellum puts them on the stack without asking, so the exporter has no answer to send."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Powder Ganger",
-    "scenario": "Squad paid twice makes two token copies of the creature",
-    "gap": "XMage asks to order the two token copies' identical enters triggers; Vellum puts them on the stack without asking, so the exporter has no answer to send."
+    "scenario": "generated 28: cast from hand with a regeneration shield",
+    "gap": "XMage leaves Dryad Arbor untapped when replaying the cast with four Squad payments. Vellum taps it to pay for the cast."
   },
   {
     "oracle": "xmage",

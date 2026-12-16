@@ -489,6 +489,7 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
         batched_trigger: ability.trigger().is_some_and(|trigger| trigger.batched),
         shares_paragraph: ability.shares_paragraph(),
         trigger_if_paid: match ability.condition() {
+            _ if ability.is_squad() => Some("Squad".to_owned()),
             Some(Condition::Paid(kind)) if ability.trigger().is_some() => Some(format!("{kind:?}")),
             _ => None,
         },

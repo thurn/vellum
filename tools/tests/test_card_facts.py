@@ -4,16 +4,17 @@ stands for a difference between Vellum's questions and XMage's, read from what a
 
 import pytest
 
-from vellum_tools.card_facts import Cards
 from vellum_tools.card_facts import Cards, Json, Unsupported, payment_position
-from vellum_tools.xmage_take import choose_as_targets
 from vellum_tools.trigger_facts import (
     first_trigger_text,
+    forge_trigger_pick,
     is_batched_trigger,
     trigger_selector,
     xmage_trigger_text,
 )
+from vellum_tools.xmage_java import trigger_order_choice
 from vellum_tools.xmage_payment import cast_answers
+from vellum_tools.xmage_take import choose_as_targets
 
 TAP: Json = {"action": "Tap", "of": "This"}
 SACRIFICE: Json = {"action": "Sacrifice", "of": "This"}
@@ -333,7 +334,9 @@ def test_two_triggers_on_one_event_are_told_apart_by_the_written_ones_text() -> 
     oracle = "Flying\nWhen this creature enters, tap target creature.\nEvoke {1}"
     evoke = {"bit": 0, "alternative": True, "keyword": "Evoke", "cost": {"mana": "{1}"}}
     written = ability(0, "Triggered", does("Tap"), trigger="Enters")
-    keyword = ability(1, "Triggered", does("Sacrifice"), trigger="Enters")
+    keyword = ability(
+        1, "Triggered", does("Sacrifice"), trigger="Enters", trigger_if_paid="Evoke"
+    )
     described: Json = {"Gadget": card(written, keyword, casting=[evoke])}
     cards = Cards(described, {"Gadget": oracle})
     assert first_trigger_text(cards, "Gadget") == "When {this} enters, tap"
@@ -373,6 +376,29 @@ def test_same_source_triggers_are_selected_by_ability_number() -> None:
     assert trigger_selector(cards, "Gadget", 3) == (
         "When this creature enters, tap each",
         False,
+    )
+
+
+def test_squad_and_printed_enters_triggers_are_selected_by_ability_number() -> None:
+    squad = ability(
+        0, "Triggered", does("CreateCopies"), trigger="Enters", trigger_if_paid="Squad"
+    )
+    written = ability(1, "Triggered", does("Destroy"), trigger="Enters")
+    oracle = "Squad {2}\nWhen this creature enters, destroy up to one target artifact."
+    cards = Cards({"Gadget": card(squad, written)}, {"Gadget": oracle})
+    assert trigger_selector(cards, "Gadget", 0) == ("Squad", True)
+    assert trigger_selector(cards, "Gadget", 1) == (
+        "When this creature enters, destroy",
+        False,
+    )
+    assert first_trigger_text(cards, "Gadget") is None
+    assert (
+        forge_trigger_pick(cards, {"card": "Gadget", "ability": 0})["keyword"]
+        == "Squad"
+    )
+    assert (
+        trigger_order_choice("Gadget", "Squad", keyword=True, batched=False)
+        == "vellum-trigger\tGadget\tpaid\tits squad cost was paid"
     )
 
 

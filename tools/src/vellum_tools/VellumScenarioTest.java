@@ -27,6 +27,7 @@ import mage.abilities.Ability;
 import mage.abilities.OpeningHandAction;
 import mage.abilities.SpellAbility;
 import mage.abilities.TriggeredAbility;
+import mage.abilities.common.EntersBattlefieldTriggeredAbility;
 import mage.abilities.common.SagaAbility;
 import mage.abilities.common.SimpleStaticAbility;
 import mage.abilities.costs.mana.ManaCost;
@@ -61,6 +62,7 @@ import mage.abilities.keyword.ProvokeAbility;
 import mage.abilities.keyword.ProwessAbility;
 import mage.abilities.keyword.ReachAbility;
 import mage.abilities.keyword.ShroudAbility;
+import mage.abilities.keyword.SquadAbility;
 import mage.abilities.keyword.SwampwalkAbility;
 import mage.abilities.keyword.TrampleAbility;
 import mage.abilities.keyword.VigilanceAbility;
@@ -526,7 +528,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                                     && source.getName().equals(attacker.getName())
                                     && one.toString().equals(ability.toString()));
             if (!abilities.isEmpty()
-                    && (alike || matchingProvoke
+                    && (alike || matchingProvoke || matchingSquadCopies(one, abilities, game)
                             || abilities.stream().allMatch(ProwessAbility.class::isInstance))) {
                 boolean namesTrigger = !choice.isEmpty() && abilities.stream().anyMatch(ability ->
                         ability.toString().startsWith(choice)
@@ -546,6 +548,25 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 return bySource.get(0);
             }
             return super.chooseTriggeredAbility(abilities, game);
+        }
+
+        private boolean matchingSquadCopies(TriggeredAbility first, List<TriggeredAbility> abilities, Game game) {
+            // When Squad creates multiple copies at once, Vellum can stack their identical
+            // enters triggers without asking. XMage sees separate source IDs for the copies.
+            if (!(first instanceof EntersBattlefieldTriggeredAbility)
+                    || !(first.getSourceObject(game) instanceof PermanentToken token)
+                    || token.getCopyFrom() == null
+                    || !token.getCopyFrom().getAbilities().containsClass(SquadAbility.class)) {
+                return false;
+            }
+            UUID original = token.getCopyFrom().getId();
+            return abilities.stream().allMatch(ability ->
+                    ability.getClass() == first.getClass()
+                            && ability.toString().equals(first.toString())
+                            && ability.getSourceObject(game) instanceof PermanentToken copy
+                            && copy.getCreateOrder() == token.getCreateOrder()
+                            && copy.getCopyFrom() != null
+                            && copy.getCopyFrom().getId().equals(original));
         }
 
         private String triggerRule(String text, boolean batched) {
