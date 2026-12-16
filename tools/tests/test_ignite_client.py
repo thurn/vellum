@@ -714,7 +714,9 @@ def test_client_test_keys_hash_runtime_only_data_in_its_readers_alone() -> None:
     inputs = cast(list[str], family["inputs"])
     package_inputs = {
         **cast(dict[str, list[str]], family["package_inputs"]),
-        **cast(dict[str, list[str]], families["client-platform-test"]["package_inputs"]),
+        **cast(
+            dict[str, list[str]], families["client-platform-test"]["package_inputs"]
+        ),
     }
     assert "data/client/corpus.txt" not in inputs
     assert "data/client/conventions/**" not in inputs
