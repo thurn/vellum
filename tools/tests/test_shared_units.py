@@ -240,13 +240,14 @@ def test_headless_inspection_reuses_shared_units_without_a_native_renderer() -> 
     full_units = {
         (unit["pkg_id"], unit["target"]["name"], settings(unit)) for unit in full
     }
-    assert (
-        not {
-            (unit["pkg_id"], unit["target"]["name"], settings(unit))
-            for unit in headless
-        }
-        - full_units
-    )
+    # The client product links only the binaries its consumers run, so the headless build
+    # links the inspector's `client` and `gate` itself, from libraries the client product
+    # already compiled. Every other headless unit is one the client product built.
+    extra = {
+        (unit["pkg_id"], unit["target"]["name"], settings(unit)) for unit in headless
+    } - full_units
+    assert {name for _, name, _ in extra} == {"client", "gate"}
+    assert all(package(pkg_id)[0] == "vellum_inspect" for pkg_id, _, _ in extra)
 
 
 def test_selecting_one_logic_test_package_keeps_the_renderer_out() -> None:

@@ -509,15 +509,44 @@ def test_cygnus_counts_client_frames_natively_with_its_own_profile() -> None:
 
 
 def test_shared_build_enables_dev_only_workspace_features() -> None:
-    """`[product.client]` builds all four binaries in one workspace invocation with the features
+    """`[product.client]` builds every library in one workspace invocation with the features
     that `[dev-dependencies]` activate in `[product.client-tests]`, so both products share
     identical library units in `client/target/debug`.
     """
     idx = adapter.SHARED_BUILD.index("--features")
     features = set(adapter.SHARED_BUILD[idx + 1].split(","))
     assert features == {"game_play/driver", "vellum_host/drive", "tools"}
-    assert "vellum" in adapter.SHARED_BUILD
+    assert "--lib" in adapter.SHARED_BUILD
+    assert "--workspace" in adapter.SHARED_BUILD
     assert not hasattr(adapter, "VELLUM_BUILD")
+
+
+def test_client_product_links_only_the_binaries_its_consumers_run() -> None:
+    """The families that need `[product.client]` run `vellum`, and `record` on a pack miss. The
+    inspector's `client` and `gate` come from `[product.client-headless]`."""
+    from vellum_tools.ignite import autoplay
+
+    command = adapter.SHARED_BUILD
+    linked = {command[i + 1] for i, word in enumerate(command) if word == "--bin"}
+    assert linked == {"record", "vellum"}
+    assert autoplay.BINARY.name.removesuffix(".exe") in linked
+    families = manifest()["family"]
+    consumers = {
+        name
+        for name, family in families.items()
+        if "client" in cast(list[str], family.get("needs", []))
+    }
+    assert consumers == {
+        "client-autoplay",
+        "client-completion",
+        "client-autoplay-explore",
+    }
+    headless = client_build.HEADLESS_BUILD
+    assert {headless[i + 1] for i, word in enumerate(headless) if word == "--bin"} >= {
+        "client",
+        "gate",
+        "record",
+    }
 
 
 def test_client_product_uses_crate_lib_inputs_without_broad_globs() -> None:

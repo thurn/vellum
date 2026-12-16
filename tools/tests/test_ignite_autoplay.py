@@ -1,7 +1,8 @@
-"""The autoplay family keeps pinned runs stable and never reuses reserved seeds."""
+"""The autoplay family keeps pinned runs stable, never reuses reserved seeds, and runs only the
+binaries the client product links."""
 
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from unittest.mock import patch
 
@@ -116,3 +117,97 @@ def test_order_and_arrange_groups_get_a_reorder_check() -> None:
         f"{prefix}/split/arrange/0/7": ("brainstorm/put-back", 0, False),
         f"{prefix}/split/arrange/0/7/reorder": ("brainstorm/put-back", 0, True),
     }
+
+
+def _record_then_list(
+    monkeypatch: pytest.MonkeyPatch, record: Callable[[Path], Path]
+) -> list[list[str]]:
+    """Run `completion_rows` with the recorder replaced by `record`, and return the commands it
+    started. The pack lookup is cached per process, so each case starts with an empty cache.
+    """
+    import subprocess
+
+    from vellum_tools.client import pack
+    from vellum_tools.ignite import client_build
+
+    started: list[list[str]] = []
+
+    def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        started.append(command)
+        row = '{"name": "a/b", "seat": 0, "shape": "pick", "purpose": "target", "candidates": 2}'
+        return subprocess.CompletedProcess(command, 0, row + "\n", "")
+
+    client_build.recordings.cache_clear()
+    monkeypatch.setattr(pack, "record", record)
+    monkeypatch.setattr(subprocess, "run", run)
+    try:
+        assert autoplay.completion_rows()[0]["name"] == "a/b"
+    finally:
+        client_build.recordings.cache_clear()
+    return started
+
+
+def test_completion_listing_runs_the_recorder_then_vellum_on_a_pack_hit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The recorder prints the cached pack's path without recording anything, and the listing
+    # then needs only the `vellum` binary, both of which the client product links.
+    asked: list[Path] = []
+
+    def hit(binary: Path) -> Path:
+        asked.append(binary)
+        return Path("/cache/pack")
+
+    started = _record_then_list(monkeypatch, hit)
+    assert [binary.name.removesuffix(".exe") for binary in asked] == ["record"]
+    assert asked[0].parent == autoplay.BINARY.parent
+    assert started == [[str(autoplay.BINARY), "--completion-list"]]
+
+
+def test_completion_listing_records_the_pack_with_the_products_recorder_on_a_miss(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # On a miss the same `record` binary from the client product records the pack before
+    # `vellum` reads it, so the listing needs no binary from the headless product.
+    order: list[str] = []
+
+    def miss(binary: Path) -> Path:
+        order.append(binary.name.removesuffix(".exe"))
+        return Path("/cache/new-pack")
+
+    started = _record_then_list(monkeypatch, miss)
+    order += [Path(command[0]).name.removesuffix(".exe") for command in started]
+    assert order == ["record", "vellum"]
+
+
+def test_a_failed_recording_stops_the_listing_before_vellum_runs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import subprocess
+
+    def fail(binary: Path) -> Path:
+        raise subprocess.CalledProcessError(1, [str(binary)])
+
+    with pytest.raises(subprocess.CalledProcessError):
+        _record_then_list(monkeypatch, fail)
+
+
+def test_an_autoplay_game_runs_only_vellum(monkeypatch: pytest.MonkeyPatch) -> None:
+    import subprocess
+
+    from vellum_tools.client import pack
+
+    started: list[list[str]] = []
+
+    def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        started.append(command)
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    def unexpected(binary: Path) -> Path:
+        pytest.fail(f"an autoplay game asked the recorder {binary}")
+
+    monkeypatch.setattr(pack, "record", unexpected)
+    monkeypatch.setattr(subprocess, "run", run)
+    check = autoplay.name(autoplay.REGRESSION, 7, autoplay.DECKS[0], 1)
+    assert autoplay.run(check).outcome == "pass"
+    assert [command[0] for command in started] == [str(autoplay.BINARY)]
