@@ -4,7 +4,7 @@
 use super::{Inputs, Message, State};
 use crate::screens::tools::{Tool, caption, choices, empty, entry, note};
 use kit_base::tokens::space;
-use kit_ui::element::{Action, Element, column, row};
+use kit_ui::element::{Action, Element, column};
 use kit_ui::widgets::amethyst::{self, Card};
 use vellum_messages::Msg;
 use vellum_protocol::protocol::Side;
@@ -82,25 +82,21 @@ fn scenarios(state: &State, input: &Inputs, card: Card, body: Element) -> Elemen
                 } else {
                     format!("{page} ›")
                 };
-                card.action(&caption).name(&name)
+                card.button(&caption).name(&name)
             } else {
-                card.action(&name)
+                card.button(&name)
             };
-            button
-                .on_press(Message::Offset(offset))
-                .grow(1.0)
-                .basis(0.0)
+            button.on_press(Message::Offset(offset))
         };
-        let actions = row()
-            .gap(space::M)
-            .children((state.offset > 0).then(|| {
-                jump(
-                    Msg::screen_previous_page(),
-                    state.offset.saturating_sub(PAGE),
-                )
-            }))
-            .children(more.then(|| jump(Msg::screen_next_page(), state.offset + PAGE)));
-        card.footer([actions])
+        // The footer centers its buttons, each as wide as its label.
+        let previous = (state.offset > 0).then(|| {
+            jump(
+                Msg::screen_previous_page(),
+                state.offset.saturating_sub(PAGE),
+            )
+        });
+        let next = more.then(|| jump(Msg::screen_next_page(), state.offset + PAGE));
+        card.footer(previous.into_iter().chain(next))
     });
     Tool::Scenarios.show(card, words, body, footer)
 }
