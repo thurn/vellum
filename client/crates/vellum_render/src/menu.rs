@@ -11,8 +11,9 @@ use crate::draw::Draws;
 use crate::enhanced::menu::Lighting;
 use crate::pipeline::{DEPTH, Pipelines};
 
-/// Clip bounds, face bounds, shape, state, colour, projection and contact light.
-type Instance = [[f32; 4]; 7];
+/// Clip bounds, face bounds, shape, state, colour, projection, contact light and
+/// the ripple of a press.
+type Instance = [[f32; 4]; 8];
 const STRIDE: u64 = size_of::<Instance>() as u64;
 
 pub(crate) struct Menu {
@@ -133,6 +134,7 @@ pub(crate) fn pipeline(
                 attributes: &wgpu::vertex_attr_array![
                     0 => Float32x4, 1 => Float32x4, 2 => Float32x4,
                     3 => Float32x4, 4 => Float32x4, 5 => Float32x4, 6 => Float32x4,
+                    7 => Float32x4,
                 ],
             })],
         },
@@ -202,9 +204,12 @@ fn instance(face: &MenuFace, display: [u32; 2], light: [f32; 3], seat: f32) -> I
             f32::from(u8::from(disabled)),
             compression,
         ],
-        [r, g, b, face.glint],
+        [r, g, b, 0.0],
         [2.0 / width, -2.0 / height, -1.0, 1.0],
         [light[0], light[1], light[2], seat],
+        face.ripple.map_or([0.0, 0.0, -1.0, 0.0], |ripple| {
+            [ripple.origin.x, ripple.origin.y, ripple.progress, 0.0]
+        }),
     ]
 }
 

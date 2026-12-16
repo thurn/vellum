@@ -144,7 +144,9 @@ impl Card {
             .margin([0.0, 0.0, space::L, 0.0])
     }
 
-    pub(super) fn reflect(self, panel: &mut Element) {
+    /// Tints the glass inside the rim. It carries no reflection or highlight of its own: the
+    /// pointer's light is the only light on Amethyst surfaces.
+    pub(super) fn glaze(panel: &mut Element) {
         let inset = size::AMETHYST_GLASS_INSET;
         let pane = row()
             .position(Position::Absolute)
@@ -152,34 +154,6 @@ impl Card {
             .radius(size::AMETHYST_RADIUS)
             .passes(true)
             .background(color::AMETHYST_GLASS_TINT);
-        let mut pane = pane;
-        for (upper, gradient) in [
-            (true, gradient::AMETHYST_STREAK),
-            (false, gradient::AMETHYST_BOUNCE),
-        ] {
-            let edge = upper.then_some(0.0);
-            let far = (!upper).then_some(0.0);
-            pane = pane.child(
-                row()
-                    .position(Position::Absolute)
-                    .width(self.width * ratio::AMETHYST_STREAK_WIDTH)
-                    .height(self.height * ratio::AMETHYST_STREAK_HEIGHT)
-                    .inset([edge, far, far, edge])
-                    .background_image(vec![gradient]),
-            );
-            let y = self.height * ratio::AMETHYST_CATCH_RADIUS;
-            let x = self.width * ratio::AMETHYST_CATCH_OFFSET;
-            let near = upper.then_some(-y);
-            let far = (!upper).then_some(-y);
-            pane = pane.child(
-                row()
-                    .position(Position::Absolute)
-                    .width(self.width * ratio::AMETHYST_CATCH_WIDTH)
-                    .height(y * 2.0)
-                    .inset([near, (!upper).then_some(x), far, upper.then_some(x)])
-                    .background_image(vec![gradient::AMETHYST_CATCH]),
-            );
-        }
         panel.children.insert(0, pane);
     }
 }

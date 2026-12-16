@@ -8,6 +8,7 @@ struct Face {
     @location(4) base: vec4<f32>,
     @location(5) projection: vec4<f32>,
     @location(6) light: vec4<f32>,
+    @location(7) ripple: vec4<f32>,
 }
 
 struct Surface {
@@ -20,6 +21,7 @@ struct Surface {
     @location(5) @interpolate(flat) light: vec4<f32>,
     @location(6) uv: vec2<f32>,
     @location(7) @interpolate(flat) texel: vec2<f32>,
+    @location(8) @interpolate(flat) ripple: vec4<f32>,
 }
 
 fn quad(face: Face, i: u32, offset: vec2<f32>) -> Surface {
@@ -35,8 +37,9 @@ fn quad(face: Face, i: u32, offset: vec2<f32>) -> Surface {
     let center = face.rect.xy + half_size;
     let light = vec4<f32>(face.light.xy - center, face.light.zw);
     let texel = face.projection.xy * vec2<f32>(0.5, -0.5);
+    let ripple = vec4<f32>(face.ripple.xy - center, face.ripple.zw);
     return Surface(vec4<f32>(clip, 0.0, 1.0), point - center - offset,
-        half_size, face.shape, face.state, face.base, light, point * texel, texel);
+        half_size, face.shape, face.state, face.base, light, point * texel, texel, ripple);
 }
 
 @vertex
@@ -54,13 +57,20 @@ fn spot(delta: vec2<f32>, size: vec2<f32>) -> f32 {
     return exp2(-dot(offset, offset));
 }
 
-// The animated glint travels along a short section of the upper bevel.
-// A negative phase suppresses it, including during reduced motion.
-fn glint(surface: Surface) -> f32 {
-    let phase = surface.base.w;
-    let x = (phase - 0.5) * surface.extent.x * 1.6;
-    let pulse = max(0.0, 4.0 * phase * (1.0 - phase));
-    return pulse * spot(surface.point - vec2<f32>(x, -surface.extent.y), vec2<f32>(22.0, 2.2));
+// Besides the pointer's own light, a press is the only light on a control: a
+// ring spreads from where it landed to the farthest corner of the face and
+// leaves a fading wash behind it. A negative progress draws none.
+fn ripple(s: Surface) -> f32 {
+    let progress = s.ripple.z;
+    let origin = s.ripple.xy;
+    let reach = length(abs(origin) + s.extent);
+    let eased = 1.0 - (1.0 - progress) * (1.0 - progress);
+    let width = 5.0 + 14.0 * progress;
+    let offset = (length(s.point - origin) - reach * eased) / width;
+    let ring = exp2(-offset * offset);
+    let wash = 0.4 * (1.0 - smoothstep(-1.0, 0.0, offset));
+    let fade = (1.0 - progress) * (1.0 - progress);
+    return select(0.0, (ring + wash) * fade, progress >= 0.0);
 }
 
 @fragment
@@ -84,24 +94,18 @@ fn fs(surface: Surface) -> @location(0) vec4<f32> {
     let rim = clamp(0.5 + (d + rim_width) / pixel, 0.0, 1.0);
     let inset = select(0.0, 1.0 - smoothstep(0.2, 0.95, abs(d + 7.0)), panel);
 
-    // A broad cool reflection crosses the sheet diagonally. The two soft
-    // highlights break up the straight edge without changing the letterforms.
-    let band = uv.x + 0.62 * uv.y;
-    let key = spot(vec2<f32>(band - 0.23, uv.y), vec2<f32>(0.12, 0.41));
-    let bounce = spot(vec2<f32>(band - 1.42, 1.0 - uv.y), vec2<f32>(0.15, 0.36));
-    let reflection = key + 0.65 * bounce;
+    // No light lies at a fixed place on the sheet or the rim: the pointer's
+    // light and a press's ripple, below, are the only highlights.
     let grain = fract(52.982 * fract(dot(surface.position.xy, vec2<f32>(0.06711, 0.00584))));
     let grain_gain = 0.012 * (grain - 0.5);
     let shade = select(1.03 - 0.40 * uv.y, 1.05 - 0.16 * uv.y, panel || popup);
     var ink = surface.base.rgb * (shade - select(0.0, 0.12, field));
-    ink += vec3<f32>(0.055, 0.072, 0.104) * reflection + grain_gain;
+    ink += grain_gain;
     ink += vec3<f32>(0.05, 0.04, 0.08) * exp2(-abs(d + 2.0) / 4.0);
     ink *= (1.0 - 0.34 * disabled) * (1.0 - 0.42 * compression);
     let silver = vec3<f32>(0.80, 0.80, 0.85);
     let violet = vec3<f32>(0.54, 0.37, 1.0);
-    let upper = 1.0 - smoothstep(0.0, 0.08, uv.y);
-    let specular = 0.66 + 0.29 * upper + 0.37 * reflection + 0.18 * uv.y;
-    let edge = mix(silver * specular, vec3<f32>(0.81, 0.73, 1.0), emphasis);
+    let edge = mix(silver * (0.74 + 0.18 * uv.y), vec3<f32>(0.81, 0.73, 1.0), 0.7 * emphasis);
     ink = mix(ink, silver, inset * 0.32);
     ink = mix(ink, edge, rim * (1.0 - 0.45 * disabled));
 
@@ -113,16 +117,17 @@ fn fs(surface: Surface) -> @location(0) vec4<f32> {
     let contact = 0.32 * exp2(-max(d, 0.0) / 2.0);
     let shadow = min(0.73, contact + 0.46 * exp2(-distance / (1.2 + lift)));
     let reach = (3.2 + 0.53 * lift) * (1.0 - 0.48 * compression);
-    // The pointer's light is the only fixed highlight: it brightens the rim
-    // near the pointer and a soft pool on the face of the control under it.
-    // A panel or popup behind the controls takes no pool.
+    // The pointer's light brightens the rim near the pointer and a soft pool
+    // on the face of the control under it. A panel or popup behind the
+    // controls takes no pool. The halo of a hovered or focused control stays
+    // faint, so the pointer's light reads above it.
     let local = surface.light.z * spot(p - surface.light.xy, vec2<f32>(55.0));
     let control = !(panel || popup);
     let pool = surface.light.z * spot(p - surface.light.xy, vec2<f32>(80.0)) * (1.0 - disabled);
-    ink += vec3<f32>(0.22, 0.16, 0.42) * pool * select(0.0, select(0.35, 1.0, emphasis > 0.0), control);
-    let glow = emphasis * (1.0 - 0.52 * compression) * (0.39 * exp2(-abs(d) / reach) + 0.34 * exp2(-abs(d) / 1.8));
-    let shine = 0.36 * glint(surface) * (1.0 - smoothstep(1.0, 6.0, d))
-        + 0.42 * local * exp2(-abs(d) / 2.0) * (1.0 - disabled);
+    ink += vec3<f32>(0.16, 0.12, 0.30) * pool * select(0.0, select(0.35, 1.0, emphasis > 0.0), control);
+    ink += vec3<f32>(0.36, 0.27, 0.66) * ripple(surface) * select(0.0, 1.0, control);
+    let glow = emphasis * (1.0 - 0.52 * compression) * (0.18 * exp2(-abs(d) / reach) + 0.17 * exp2(-abs(d) / 1.8));
+    let shine = 0.30 * local * exp2(-abs(d) / 2.0) * (1.0 - disabled);
     let emission = violet * (glow + shine) + vec3<f32>(shine * 0.45);
     let opacity = inside + (1.0 - inside) * shadow;
     let fade = 1.0 - smoothstep(12.0, select(20.0, 45.0, panel), d);

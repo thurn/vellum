@@ -2047,26 +2047,6 @@
         "value": 1.5,
         "note": "Scale of the downward scroll hint."
       },
-      "AMETHYST_STREAK_WIDTH": {
-        "value": 0.48,
-        "note": "Width of a reflection relative to the panel."
-      },
-      "AMETHYST_STREAK_HEIGHT": {
-        "value": 0.27,
-        "note": "Height of a reflection relative to the panel."
-      },
-      "AMETHYST_CATCH_RADIUS": {
-        "value": 0.03,
-        "note": "Radius of a rim highlight relative to panel height."
-      },
-      "AMETHYST_CATCH_OFFSET": {
-        "value": 0.14,
-        "note": "Distance of a rim highlight from its corner relative to panel width."
-      },
-      "AMETHYST_CATCH_WIDTH": {
-        "value": 0.19,
-        "note": "Width of a rim highlight relative to panel width."
-      },
       "AMETHYST_BIND_ACTION": {
         "value": 155,
         "note": "Relative width for the name of a command."
@@ -2470,18 +2450,6 @@
       "AMETHYST_GLASS": {
         "value": "linear-gradient(180deg, #2e3747, #1a202d)",
         "note": "The face of a closed preference field."
-      },
-      "AMETHYST_STREAK": {
-        "value": "linear-gradient(142.5deg, transparent 5%, rgb(164 181 255 / 4%) 17%, rgb(184 199 255 / 8%) 22%, rgb(195 215 255 / 14%) 24%, rgb(159 181 255 / 7%) 26%, transparent 46%)",
-        "note": "An oblique reflection at the top of the glass."
-      },
-      "AMETHYST_BOUNCE": {
-        "value": "linear-gradient(322.5deg, transparent 5%, rgb(164 181 255 / 4%) 17%, rgb(184 199 255 / 8%) 22%, rgb(195 215 255 / 14%) 24%, rgb(159 181 255 / 7%) 26%, transparent 46%)",
-        "note": "The lower reflection on the glass."
-      },
-      "AMETHYST_CATCH": {
-        "value": "radial-gradient(ellipse 50% 50% at 50% 50%, rgb(244 229 255 / 67%), rgb(195 168 255 / 35%) 21%, rgb(170 143 255 / 12%) 48%, transparent)",
-        "note": "A small reflection across the silver rim."
       },
       "AMETHYST_CHOICE": {
         "value": "linear-gradient(90deg, #553d92, #362560)",

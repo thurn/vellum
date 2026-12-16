@@ -178,7 +178,12 @@ fn reducing_motion_mid_exchange_finishes_the_page_and_preserves_focus_and_press(
     assert!(page.try_find("button \"Single Player\"").is_err());
     page.find("button \"Developer Tools\"");
     assert!(!page.frame().ambient_motion);
-    assert!(page.frame().menu_faces.iter().all(|face| face.glint < 0.0));
+    assert!(
+        page.frame()
+            .menu_faces
+            .iter()
+            .all(|face| face.ripple.is_none())
+    );
     assert_eq!(page.client_mut().display_wake(), Wake::Never);
     let focused = page
         .frame()
