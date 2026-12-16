@@ -2375,5 +2375,10 @@
     "label": "A landing by verdict reuses the ticket's verdict after a rebase that left the change's own files as they were, so a retry after ignite sync runs only the replay's build families instead of the whole gate.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "An edit to an interface fault allowance file forces only the client-interface checks at that file's window or variant, not every check whose digest a profile edit in the same change also moved.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -2249,8 +2249,11 @@ The fields:
   its own listing. A triggered key of `**` (every check) compares with the
   family's latest listing instead, as the default trigger does, because running
   every check of a large family would cost far more than the gate's budget.
-  Vellum's interface family uses `**` for its fault allowances and a fixed
-  sample of each profile's checks for an edit to that profile.
+  Vellum's interface family keys each fault allowance file to the checks at
+  the window or variant it is named after, and an edit to a profile to a fixed
+  sample of that profile's checks. Its single `**` key for the allowances made
+  a change that edited a profile and any allowance file force every check of
+  that profile's windows, tens of thousands of checks per gate.
 - `always = true` marks a family that blocks every landing its inputs touch. See
   [Where regression checks run](#where-regression-checks-run).
 - `always_when` narrows `always` to changes that touch one of its path patterns.

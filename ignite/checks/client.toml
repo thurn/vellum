@@ -1182,7 +1182,7 @@ platforms = "any"
 needs = ["python-env", "client-headless"]
 # A check whose allowance in `data/client/test-faults/` or whose profile changes runs in the
 # landing gate, outside the budget, because its record was earned on other limits or another
-# layout. `digest_gate_inputs` below says which checks a profile edit forces.
+# layout. `digest_gate_inputs` below says which checks a profile or allowance edit forces.
 digest_changes_run_in_gate = true
 digest_inputs = [
   "data/client/test-faults/*.json",
@@ -1309,11 +1309,42 @@ inputs = [
 # to tip verification, which still runs every scene at every window. When a profile's usual
 # window changes, move its keys with it.
 #
-# An allowance edit forces every check whose own allowance changed. Its key is `**`, so when the
-# base commit's listing is missing the gate compares with the family's latest listing instead of
-# forcing all 157,000 checks.
+# An allowance edit forces the checks whose own allowance changed. `just client test` writes each
+# check's allowance to the file named after its window and variant (`<window>.json`, or
+# `<window>-<variant>.json` for a `/doubled`, `/japanese` or `/@150` check), so each file's key
+# names only the checks that can read it. A key matches every check at its window, whatever its
+# seat and scene, and through Ignite's directory rule also that window's variants. When a profile
+# changes too, every check at that profile's windows has a new digest, and only the windows whose
+# allowance file changed are forced. When the base commit's listing is missing, every check of
+# the triggered keys runs: on average about 7,500 checks a key (157,000 checks over 15 windows
+# and 6 variant windows).
+#
+# Until 2026-12-16 one key, `**`, covered every allowance file. A change that edited a profile and
+# any allowance file then forced every check of that profile's windows, and a gate with no base
+# listing compared with the family's latest listing, which could come from a tree with other
+# profiles. In the 7 days to 10:30 AM Pacific on 2026-12-16, five landings that did one of these
+# (desktop grids, the notch and the 1728x1117 window) spent 34 of the 77 core-hours of this
+# family's gate runs. One such gate forced 66,584 checks.
+# `test_interface_fault_keys_name_each_window_and_variant` holds these keys to the profiles.
 [family.client-interface.digest_gate_inputs]
-"**" = ["data/client/test-faults/*.json"]
+"client-interface:*/**/1440x900" = ["data/client/test-faults/1440x900.json"]
+"client-interface:*/**/1600x900@2" = ["data/client/test-faults/1600x900@2.json"]
+"client-interface:*/**/1920x1080" = ["data/client/test-faults/1920x1080.json"]
+"client-interface:*/**/2560x1080" = ["data/client/test-faults/2560x1080.json"]
+"client-interface:*/**/5120x1440" = ["data/client/test-faults/5120x1440.json"]
+"client-interface:*/**/1920x1080@1.25" = ["data/client/test-faults/1920x1080@1.25.json"]
+"client-interface:*/**/1920x1080@1.5" = ["data/client/test-faults/1920x1080@1.5.json"]
+"client-interface:*/**/1180x820@2" = ["data/client/test-faults/1180x820@2.json"]
+"client-interface:*/**/1024x640" = ["data/client/test-faults/1024x640.json"]
+"client-interface:*/**/1728x1117@2" = ["data/client/test-faults/1728x1117@2.json"]
+"client-interface:*/**/393x759" = ["data/client/test-faults/393x759.json"]
+"client-interface:*/**/375x647" = ["data/client/test-faults/375x647.json"]
+"client-interface:*/**/430x932" = ["data/client/test-faults/430x932.json"]
+"client-interface:*/**/852x393@3" = ["data/client/test-faults/852x393@3.json"]
+"client-interface:*/**/667x375@2" = ["data/client/test-faults/667x375@2.json"]
+"client-interface:*/**/doubled" = ["data/client/test-faults/*-doubled.json"]
+"client-interface:*/**/japanese" = ["data/client/test-faults/*-japanese.json"]
+"client-interface:*/**/@150" = ["data/client/test-faults/*-@150.json"]
 "client-interface:*/*/1600x900@2" = ["data/client/profiles/desktop.json"]
 "client-interface:story/*/*/*/1600x900@2" = ["data/client/profiles/desktop.json"]
 "client-interface:*/*/393x759" = ["data/client/profiles/phone.json"]
