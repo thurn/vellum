@@ -645,6 +645,11 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: "ALTER TABLE machines ADD COLUMN train_version INTEGER;",
         code: None,
     },
+    Migration {
+        version: 112,
+        sql: include_str!("train_rounds.sql"),
+        code: None,
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a
@@ -661,12 +666,8 @@ pub fn open(path: &Path) -> Result<Connection> {
     Ok(conn)
 }
 
-/// Opens an existing hub database for reading only: no migration, no write-ahead log setting,
-/// nothing created. A tool run against the live hub's file, such as `ignite gate replay` built
-/// from a newer commit, must not migrate it under the running hub.
-pub fn open_read_only(path: &Path) -> Result<Connection> {
-    migrate::open_read_only(path)
-}
+/// Tools reading a live hub database must leave its schema and journal settings alone.
+pub use crate::migrate::open_read_only;
 
 /// A migrated in-memory hub database, for tests.
 pub fn open_in_memory() -> Result<Connection> {
@@ -697,10 +698,8 @@ mod tests {
         assert_eq!(breaking, [12, 73]);
     }
 
-    /// `select` names the live columns. The retired owner column stays in the schema.
-    /// The bundle and stack tables arrive in one migration appended after the container failure
-    /// table (101). Both the deployed schema and the schema the bundle work started from (98,
-    /// before the nightly rotation) upgrade to the last version with those tables.
+    /// Both the deployed schema and the schema before nightly rotation must
+    /// upgrade to the version with the bundle and stack tables.
     #[test]
     fn the_deployed_and_original_schemas_upgrade_to_the_bundle_tables() {
         assert_eq!(MIGRATIONS[101].sql, include_str!("slices.sql"));
@@ -724,6 +723,7 @@ mod tests {
         }
     }
 
+    /// The retired owner column stays in the schema.
     #[test]
     fn the_ticket_column_list_matches_the_live_columns() {
         let conn = open_in_memory().unwrap();

@@ -6,7 +6,7 @@ use ignite_core::ids::MachineId;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
     Action, BranchDisposition, Effect, EffectId, Operation, Phase, Pin, Record, Response, Rollback,
-    Status, VERSION,
+    RoundOutcome, Status, VERSION,
 };
 use ignite_core::tipround::shared::{Command, Policy, Reply};
 use rusqlite::{Connection, Transaction, params};
@@ -142,7 +142,8 @@ fn writer(
     }
     let platform = attempt::canonical(conn, machine, policy)?;
     let lease = match action {
-        Action::Poll { platform: os, .. }
+        Action::Round(RoundOutcome { platform: os, .. })
+        | Action::Poll { platform: os, .. }
         | Action::Claim {
             operation: Operation::Verify(os) | Operation::Attribute(os),
             ..
@@ -307,6 +308,30 @@ pub(super) fn apply(
     let machine = machine.ok_or_else(|| reject("a train requires an authenticated writer"))?;
     let action = &request.action;
     let platform = writer(tx, machine, &policy, action)?;
+    // A diagnostic may arrive after the last verdict advanced the train.
+    // Never run selection or change the shared verifier state for it.
+    if let Action::Round(round) = action {
+        train::save_round(tx, round)?;
+        return Ok(Reply {
+            train: Some(Box::new(Response {
+                status: train::status(tx)?,
+                ..response_for(&policy)
+            })),
+            ..Reply::default()
+        });
+    }
+    state.status.policy = policy;
+    apply_operation(tx, machine, action, platform, state, now)
+}
+
+fn apply_operation(
+    tx: &mut Transaction<'_>,
+    machine: &MachineId,
+    action: &Action,
+    platform: Option<Os>,
+    mut state: State,
+    now: Timestamp,
+) -> Result<Reply> {
     let mut status = train::status(tx)?;
     let draining = matches!(
         status.rollback,
@@ -315,7 +340,6 @@ pub(super) fn apply(
     if draining {
         drain(tx, status.active.as_ref(), action)?;
     }
-    state.status.policy = policy;
     let mut reply = Reply::default();
     let mut response = response_for(&state.status.policy);
     if let Action::Diverged { master, .. } = action {

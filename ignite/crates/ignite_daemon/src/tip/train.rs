@@ -9,7 +9,8 @@ use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{TipClaim, TipClaimReply};
 use ignite_core::tipround::shared::train::{
-    Action, Evidence, Lease, Mutation, Operation, Phase, Pin, Request, Response, VERSION,
+    Action, Evidence, Lease, Mutation, Operation, Phase, Pin, Request, Response, RoundOutcome,
+    VERSION,
 };
 use ignite_core::tipround::shared::{Command, Reply};
 use ignite_core::traits::{Error, Push, Result};
@@ -172,6 +173,41 @@ pub(crate) fn send(ctx: &Context, action: Action) -> Result<(Reply, Response)> {
             Error::Conflict("the hub did not confirm the train ref and version".into())
         })?;
     Ok((reply, *response))
+}
+
+impl TipVerifier {
+    /// Sends one canonical verifier's train round outcome to the hub. Reporting is best
+    /// effort: an older hub may reject the new action, and a reporting failure must never
+    /// replace the verifier's original result.
+    pub(super) fn report_round(
+        &self,
+        ctx: &Context,
+        selected: &Selected,
+        started_at: ignite_core::time::Timestamp,
+        tally: &meter::Tally,
+        result: &Result<TipOutcome>,
+    ) {
+        let (Some(pin), None, Some(platform)) = (
+            &selected.pin,
+            &selected.recovery,
+            self.canonical_platform(ctx),
+        ) else {
+            return;
+        };
+        let round = RoundOutcome {
+            pin: pin.clone(),
+            platform,
+            started_at,
+            ended_at: ctx.clock.now(),
+            ran: tally.ran,
+            cached: tally.cached,
+            verdicts: tally.train_verdicts,
+            error: result.as_ref().err().map(ToString::to_string),
+        };
+        if let Err(error) = send(ctx, Action::Round(round)) {
+            eprintln!("ignite: could not report train verification round: {error}");
+        }
+    }
 }
 
 fn claim(ctx: &Context, pin: &Pin, operation: Operation) -> Result<(Lease, Response)> {
@@ -533,6 +569,7 @@ impl TipVerifier {
         let attempt = self.train.as_mut().expect("claimed train");
         let claim = attempt.claim.clone();
         let mut evidence = attempt.progress.take().expect("one slice per attempt");
+        tally.train_verdicts = evidence.passed.len() + evidence.failed.len();
         self.listed.clear();
         self.own_outputs.clear();
         // Listing and fresh rechecks can take longer than the lease, before
@@ -543,6 +580,7 @@ impl TipVerifier {
         require_running()?;
         self.require_machine_on()?;
         candidate::require_current_policy(ctx)?;
+        let verdicts = evidence.passed.len() + evidence.failed.len();
         let platform = evidence.platform;
         let failed: Vec<_> = evidence
             .failed
@@ -573,6 +611,7 @@ impl TipVerifier {
                 )
                 .map_err(refusal)
             })?;
+            tally.train_verdicts = verdicts;
             return Ok(TipOutcome::Failed {
                 checks: failed,
                 promoted: None,
@@ -590,6 +629,7 @@ impl TipVerifier {
             )
             .map_err(refusal)
         })?;
+        tally.train_verdicts = verdicts;
         if !waiting.is_empty() {
             self.request(
                 ctx,
@@ -676,12 +716,13 @@ impl TipVerifier {
         } else {
             self.work.run(ctx, tip, &names, true, true)
         };
+        tally.ran = count(runs.len());
         require_running()?;
         if !plan.queued.is_empty() {
             let (_, queued, _) = self.run_families(ctx, tip, &plan.queued, RunPhase::Train)?;
             runs.extend(queued);
+            tally.ran = count(runs.len());
         }
-        tally.ran = count(runs.len());
         let admitted: HashMap<_, _> = plan
             .recheck
             .iter()

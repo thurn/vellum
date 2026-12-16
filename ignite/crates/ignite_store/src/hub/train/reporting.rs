@@ -1,12 +1,13 @@
 use std::collections::{BTreeMap, HashSet};
 
+use ignite_core::config::Os;
 use ignite_core::ids::Commit;
 use ignite_core::time::{Timestamp, next_pacific_boundary};
 use ignite_core::tipround::shared::{
     MAX_OBSTACLES, Policy,
     train::{
         BranchDecision, Disposition, Effect, HubLag, LandingGroup, MissingEvidence, Operation,
-        Phase, Report, TrainId,
+        Phase, Pin, PlatformProgress, Report, RoundOutcome, TrainId,
     },
 };
 use rusqlite::{Connection, params};
@@ -74,6 +75,7 @@ pub fn report(
             .filter(|s| s.interval_hours > 0 && 24_u32.is_multiple_of(s.interval_hours))
             .map(|s| next_pacific_boundary(now, s.interval_hours)),
         rollback,
+        progress: Vec::new(),
         missing_evidence: Vec::new(),
         dispositions: Vec::new(),
     };
@@ -89,13 +91,14 @@ pub fn report(
                 view.hub_lag = Some(lag);
             }
         }
+        let mut rounds = outcomes(conn, &record.pin)?;
         if matches!(record.phase, Phase::Verifying | Phase::Repairing) {
             let reports: BTreeMap<_, _> = evidence(conn, &record.pin)?
                 .into_iter()
                 .map(|report| (report.platform, report))
                 .collect();
             let mut hosts = policy.map_or_else(BTreeMap::new, Policy::train_verifiers);
-            for &platform in reports.keys() {
+            for &platform in reports.keys().chain(rounds.keys()) {
                 hosts.entry(platform).or_default();
             }
             for (platform, host) in hosts {
@@ -113,6 +116,14 @@ pub fn report(
                     }
                 }
                 let failed = report.map_or(0, |r| r.failed.len());
+                view.progress.push(progress(
+                    conn,
+                    &record.pin,
+                    platform,
+                    rounds.remove(&platform),
+                    without_verdict,
+                    now,
+                )?);
                 if listing_incomplete || without_verdict != 0 || failed != 0 {
                     view.missing_evidence.push(MissingEvidence {
                         platform,
@@ -124,9 +135,62 @@ pub fn report(
                     });
                 }
             }
+        } else {
+            // After verification, showing the last rounds needs no inventory of check keys.
+            for (platform, round) in rounds {
+                view.progress
+                    .push(progress(conn, &record.pin, platform, Some(round), 0, now)?);
+            }
         }
     }
     Ok(Some(view))
+}
+
+fn outcomes(conn: &Connection, pin: &Pin) -> Result<BTreeMap<Os, RoundOutcome>> {
+    let rounds: Vec<RoundOutcome> = list(
+        conn,
+        "SELECT outcome_json FROM train_rounds WHERE train=?1 AND generation=?2",
+        params![sql_id(pin.train.0)?, sql_id(pin.generation)?],
+    )?;
+    Ok(rounds.into_iter().map(|r| (r.platform, r)).collect())
+}
+
+fn progress(
+    conn: &Connection,
+    pin: &Pin,
+    platform: Os,
+    last_round: Option<RoundOutcome>,
+    remaining: usize,
+    now: Timestamp,
+) -> Result<PlatformProgress> {
+    let (last, rate) = conn.query_row(
+        "SELECT max(at), coalesce(sum(gained) FILTER (WHERE at > ?4), 0)
+         FROM train_verdict_gains
+         WHERE train=?1 AND generation=?2 AND platform=?3 AND at<=?5",
+        params![
+            sql_id(pin.train.0)?,
+            sql_id(pin.generation)?,
+            platform.as_str(),
+            now.plus_seconds(-3600.0).to_string(),
+            now.to_string()
+        ],
+        |row| {
+            Ok((
+                row.get::<_, Option<String>>(0)?,
+                row.get::<_, i64>(1)? as usize,
+            ))
+        },
+    )?;
+    Ok(PlatformProgress {
+        platform,
+        last_round,
+        verdicts_at: last
+            .map(|at| super::parse("last train verdict", &at))
+            .transpose()?,
+        verdicts_per_hour: rate,
+        estimated_finish: (remaining > 0 && rate > 0)
+            .then(|| now.plus_seconds(3600.0 * remaining as f64 / rate as f64)),
+    })
 }
 
 pub(super) fn current_decisions(conn: &Connection, id: TrainId) -> Result<Vec<BranchDecision>> {

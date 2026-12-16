@@ -8,7 +8,7 @@ use crate::protocol::hub::ResultKey;
 use crate::shutdown::local_text;
 use crate::time::{Timestamp, pacific_offset_minutes};
 
-use super::{BranchDisposition, Disposition, Phase, Record, Rollback};
+use super::{BranchDisposition, Disposition, Phase, Record, Rollback, RoundOutcome};
 
 /// An operator's view of the latest train, including decisions that still need
 /// work after that train completed.
@@ -21,6 +21,8 @@ pub struct Report {
     pub pending_boundary: Option<Timestamp>,
     pub next_boundary: Option<Timestamp>,
     pub rollback: Option<Rollback>,
+    #[serde(default)]
+    pub progress: Vec<PlatformProgress>,
     pub missing_evidence: Vec<MissingEvidence>,
     pub dispositions: Vec<BranchDecision>,
 }
@@ -30,6 +32,15 @@ pub struct HubLag {
     pub hub: Commit,
     pub release: Commit,
     pub since: Timestamp,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlatformProgress {
+    pub platform: Os,
+    pub last_round: Option<RoundOutcome>,
+    pub verdicts_at: Option<Timestamp>,
+    pub verdicts_per_hour: usize,
+    pub estimated_finish: Option<Timestamp>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -50,6 +61,43 @@ pub struct BranchDecision {
 }
 
 impl Report {
+    fn progress_line(&self, progress: &PlatformProgress) -> String {
+        let mut line = format!("  {}. ", progress.platform.as_str());
+        if let Some(round) = &progress.last_round {
+            let result = round.error.as_deref().unwrap_or("ok");
+            let _ = write!(
+                line,
+                "Last round ended {} ({result}). {} ran, {} cached, {} verdicts. ",
+                pacific(round.ended_at),
+                round.ran,
+                round.cached,
+                round.verdicts
+            );
+        } else {
+            line.push_str("No round reported. ");
+        }
+        if let Some(at) = progress.verdicts_at {
+            let _ = write!(line, "Last progress {}. ", pacific(at));
+        }
+        let _ = write!(
+            line,
+            "{} verdicts/hour over the last hour.",
+            progress.verdicts_per_hour
+        );
+        if let Some(finish) = progress.estimated_finish {
+            let _ = write!(line, " Estimated finish {}", pacific(finish));
+            if self.next_boundary.is_some_and(|boundary| finish > boundary) {
+                line.push_str(" (after the next boundary)");
+            }
+            line.push('.');
+        } else if self.missing_evidence.iter().any(|m| {
+            m.platform == progress.platform && (m.without_verdict > 0 || m.listing_incomplete)
+        }) {
+            line.push_str(" No finish estimate.");
+        }
+        line
+    }
+
     pub fn lines(&self) -> Vec<String> {
         let mut lines = Vec::new();
         if let Some(train) = &self.latest {
@@ -85,6 +133,9 @@ impl Report {
         }
         if let Some(boundary) = self.next_boundary {
             lines.push(format!("  Next scheduled boundary {}", pacific(boundary)));
+        }
+        for progress in &self.progress {
+            lines.push(self.progress_line(progress));
         }
         for missing in &self.missing_evidence {
             let host = missing.host.as_deref().unwrap_or(missing.platform.as_str());

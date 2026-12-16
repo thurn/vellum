@@ -11,7 +11,7 @@ use crate::protocol::hub::ResultKey;
 use crate::time::Timestamp;
 
 mod report;
-pub use report::{BranchDecision, HubLag, MissingEvidence, Report};
+pub use report::{BranchDecision, HubLag, MissingEvidence, PlatformProgress, Report};
 
 /// Advertise support even while cuts are disabled. An absent version identifies
 /// a writer that cannot distinguish a train from an ordinary candidate.
@@ -180,6 +180,20 @@ pub struct Observation {
     pub remote: Option<Commit>,
 }
 
+/// The verifier reports one attempt, even when it could not claim a lease.
+/// A completed round can have failed checks. Only a round that returned an error sets `error`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RoundOutcome {
+    pub pin: Pin,
+    pub platform: Os,
+    pub started_at: Timestamp,
+    pub ended_at: Timestamp,
+    pub ran: u32,
+    pub cached: u32,
+    pub verdicts: usize,
+    pub error: Option<String>,
+}
+
 /// Exact obligations and progress for one canonical host. An incomplete
 /// listing cannot prove that every required check passed.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -246,6 +260,8 @@ pub struct Request {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Action {
+    /// A diagnostic only. Older hubs reject this unknown variant without executing a command.
+    Round(RoundOutcome),
     Poll {
         platform: Os,
         master: Commit,

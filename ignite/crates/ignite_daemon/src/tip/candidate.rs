@@ -1,6 +1,7 @@
 //! Automatic tip rounds use the same candidate until it is promoted or a newer landing may
 //! fix a blocker. This lets required native checks meet at one commit during active landings.
 
+use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
@@ -389,4 +390,19 @@ pub(super) fn require_current_policy(ctx: &Context) -> Result<()> {
         ));
     }
     Ok(())
+}
+
+/// Reads the replacement grace a previous daemon saved, or none if the file is missing or
+/// unreadable.
+pub(super) fn load_grace(path: &Path) -> Option<ReplacementGrace> {
+    let bytes = std::fs::read(path).ok()?;
+    serde_json::from_slice(&bytes).ok().flatten()
+}
+
+/// Saves the replacement grace atomically, so a crash never leaves a partial file.
+pub(super) fn save_grace(path: &Path, grace: Option<&ReplacementGrace>) -> std::io::Result<()> {
+    let bytes = serde_json::to_vec(&grace)?;
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, bytes)?;
+    std::fs::rename(tmp, path)
 }

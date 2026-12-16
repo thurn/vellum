@@ -279,6 +279,41 @@ fn a_host_left_out_of_the_train_roster_neither_verifies_nor_holds_the_train() {
 }
 
 #[test]
+fn fleet_reports_a_failed_claim_and_the_next_successful_verification() {
+    let fleet = Fleet::new();
+    let mut verifier = fleet.local();
+    let selected = verifier.next_candidate(&fleet.linux).unwrap().unwrap();
+    let latest = || {
+        journal::report(&fleet.db.lock().unwrap(), None, NOW)
+            .unwrap()
+            .unwrap()
+            .progress
+            .remove(0)
+            .last_round
+            .unwrap()
+    };
+    fleet.world.git.set_tip(REF, commit("cccc002"));
+    let failure = verifier
+        .verify_selected(&fleet.linux, &selected)
+        .unwrap_err();
+    let failed = latest();
+    assert_eq!(failed.error, Some(failure.to_string()));
+    assert_eq!(failed.ran, 0);
+    assert!(train::send(&fleet.windows, Action::Round(failed)).is_err());
+
+    fleet.world.git.set_tip(REF, selected.commit.clone());
+    fleet
+        .world
+        .work
+        .set_checks(&selected.commit, vec![check("portable", 'a')]);
+    verifier.verify_selected(&fleet.linux, &selected).unwrap();
+    let passed = latest();
+    assert_eq!(passed.error, None);
+    assert_eq!(passed.platform, Os::Linux);
+    assert_eq!((passed.ran, passed.cached, passed.verdicts), (1, 0, 1));
+}
+
+#[test]
 fn a_lost_push_reply_is_recovered_by_observation_without_another_push() {
     let fleet = Fleet::new();
     let intent = fleet.interrupted_cut();

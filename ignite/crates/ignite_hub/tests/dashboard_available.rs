@@ -607,10 +607,10 @@ fn coverage_reports_the_release_train_instead_of_the_idle_candidate() {
         native::Schedule,
         shared::{
             Policy,
-            train::{Settings, VERSION},
+            train::{LandingGroup, RoundOutcome, Settings, VERSION},
         },
     };
-    use ignite_store::hub::candidate_round;
+    use ignite_store::hub::{candidate_round, train};
     let conn = seeded();
     let now = Timestamp::parse(NOW).unwrap();
     let mut policy = Policy {
@@ -645,6 +645,35 @@ fn coverage_reports_the_release_train_instead_of_the_idle_candidate() {
     assert!(tips.contains("Next scheduled boundary"), "{tips}");
     assert!(tips.contains("No recorded master promotion"), "{tips}");
     assert!(!tips.contains("no pending candidate"), "{tips}");
+
+    let tx = conn.unchecked_transaction().unwrap();
+    let cut = ignite_core::ids::Commit::new("bbbb").unwrap();
+    let group = LandingGroup {
+        receipt: cut.clone(),
+        accepted_at: now,
+        commits: vec![cut.clone()],
+        tickets: vec![],
+        dependents: vec![],
+    };
+    let record = train::start(&tx, &"aaaa".parse().unwrap(), now, &cut, &[group], now).unwrap();
+    train::save_round(
+        &tx,
+        &RoundOutcome {
+            pin: record.pin,
+            platform: Os::Macos,
+            started_at: now,
+            ended_at: now,
+            ran: 0,
+            cached: 0,
+            verdicts: 0,
+            error: Some("cannot list <family>".into()),
+        },
+    )
+    .unwrap();
+    tx.commit().unwrap();
+    let tips = page(&conn, "/tips");
+    assert!(tips.contains("cannot list &lt;family&gt;"), "{tips}");
+    assert!(tips.contains("0 verdicts/hour"), "{tips}");
 }
 
 #[test]

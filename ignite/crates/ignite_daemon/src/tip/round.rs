@@ -398,7 +398,7 @@ impl TipLoop {
             .server
             .verb_folder(handle)
             .map(|folder| folder.join("replacement-grace.json"));
-        let mut grace = grace_file.as_deref().and_then(load_grace);
+        let mut grace = grace_file.as_deref().and_then(candidate::load_grace);
         let reply = loop {
             match handles.wait_for(handle, wait, None) {
                 Waited::Running(_) => {
@@ -410,7 +410,7 @@ impl TipLoop {
                         let outcome = self.interruption(ctx, tip, handle, &mut grace);
                         if grace != previous
                             && let Some(path) = &grace_file
-                            && let Err(error) = save_grace(path, grace.as_ref())
+                            && let Err(error) = candidate::save_grace(path, grace.as_ref())
                         {
                             eprintln!(
                                 "ignite: cannot save the replacement grace of {handle}: {error}"
@@ -558,18 +558,6 @@ impl TipLoop {
     }
 }
 
-fn load_grace(path: &Path) -> Option<ReplacementGrace> {
-    let bytes = std::fs::read(path).ok()?;
-    serde_json::from_slice(&bytes).ok().flatten()
-}
-
-fn save_grace(path: &Path, grace: Option<&ReplacementGrace>) -> std::io::Result<()> {
-    let bytes = serde_json::to_vec(&grace)?;
-    let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, bytes)?;
-    std::fs::rename(tmp, path)
-}
-
 /// `master` when it has reached `target` or moved past it.
 pub(super) fn master_reached(ctx: &Context, target: &Commit) -> Option<Commit> {
     ctx.git
@@ -712,12 +700,20 @@ impl TipVerifier {
         selected: &Selected,
     ) -> Result<TipOutcome> {
         self.train = None;
-        let outcome = self.run_selected(ctx, selected);
+        let started_at = ctx.clock.now();
+        let mut tally = meter::Tally::default();
+        let outcome = self.run_selected(ctx, selected, &mut tally);
+        self.report_round(ctx, selected, started_at, &tally, &outcome);
         self.note_train_conflict(ctx, selected, &outcome);
         outcome
     }
 
-    fn run_selected(&mut self, ctx: &Context, selected: &Selected) -> Result<TipOutcome> {
+    fn run_selected(
+        &mut self,
+        ctx: &Context,
+        selected: &Selected,
+        tally: &mut meter::Tally,
+    ) -> Result<TipOutcome> {
         let tip = &selected.commit;
         let failed_descendant = selected.descendant.as_ref();
         self.search = None;
@@ -767,11 +763,10 @@ impl TipVerifier {
         // Drops any wait for a tree left over from before the round.
         self.work.take_tree_wait_s();
         let (meter, metered) = meter::Meter::start(ctx, self.clocks.clone());
-        let mut tally = meter::Tally::default();
         let outcome = if self.train.is_some() {
-            self.verify_train(&metered, &last, tip, &scope, &mut tally)
+            self.verify_train(&metered, &last, tip, &scope, tally)
         } else {
-            self.verify_round(&metered, &last, tip, &scope, &mut tally, failed_descendant)
+            self.verify_round(&metered, &last, tip, &scope, tally, failed_descendant)
         };
         self.checking = None;
         *self
@@ -781,7 +776,7 @@ impl TipVerifier {
         self.save(ctx);
         let budgets = self.work.family_budgets();
         meter.waited_for_tree(self.work.take_tree_wait_s());
-        meter::send(ctx, &meter.finish(ctx, tip, &tally, &budgets));
+        meter::send(ctx, &meter.finish(ctx, tip, tally, &budgets));
         let outcome = outcome?;
         if let Some(descendant) = failed_descendant
             && matches!(

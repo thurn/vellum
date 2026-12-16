@@ -319,6 +319,85 @@ fn key() -> ResultKey {
 }
 
 #[test]
+fn only_new_verdicts_advance_train_progress_even_when_rounds_retry_or_relist() {
+    use ignite_core::tipround::shared::train::RoundOutcome;
+
+    let mut conn = hub::open_in_memory().unwrap();
+    let pin = write(&mut conn, verifying).unwrap();
+    let lease = write(&mut conn, |tx| {
+        acquire(tx, &pin, &Operation::Verify(Os::Linux))
+    })
+    .unwrap();
+    let at = |s| NOW.plus_seconds(s);
+    let progress =
+        |conn: &Connection, now| report(conn, None, now).unwrap().unwrap().progress.remove(0);
+    let error = RoundOutcome {
+        pin: pin.clone(),
+        platform: Os::Linux,
+        started_at: NOW,
+        ended_at: at(1.),
+        ran: 0,
+        cached: 0,
+        verdicts: 0,
+        error: Some("listing failed".into()),
+    };
+    write(&mut conn, |tx| save_round(tx, &error)).unwrap();
+    let first = progress(&conn, at(1.));
+    assert_eq!(first.last_round.as_ref(), Some(&error));
+    assert_eq!(first.verdicts_at, None);
+
+    let other = ResultKey {
+        check: CheckName::new("unit:other").unwrap(),
+        ..key()
+    };
+    let mut evidence = Evidence {
+        pin,
+        platform: Os::Linux,
+        policy_hash: InputHash::new("c".repeat(64)).unwrap(),
+        listing_complete: true,
+        required: vec![key(), other.clone()],
+        passed: vec![key()],
+        failed: vec![],
+    };
+    let pass = RoundOutcome {
+        started_at: at(2.),
+        ended_at: at(4.),
+        ran: 1,
+        verdicts: 1,
+        error: None,
+        ..error.clone()
+    };
+    write(&mut conn, |tx| {
+        save_evidence(tx, &lease, &evidence, at(3.))?;
+        save_round(tx, &pass)?;
+        save_round(tx, &error)?;
+        save_evidence(tx, &lease, &evidence, at(5.))?;
+        relist_evidence(tx, &lease, &evidence, at(6.))?;
+        Ok(())
+    })
+    .unwrap();
+    let second = progress(&conn, at(7.));
+    assert_eq!(second.last_round, Some(pass));
+    assert_eq!(second.verdicts_at, Some(at(3.)));
+    assert_eq!(second.verdicts_per_hour, 1);
+    assert_eq!(second.estimated_finish, Some(at(3607.)));
+
+    evidence.failed.push(other);
+    write(&mut conn, |tx| {
+        relist_evidence(tx, &lease, &evidence, at(8.))
+    })
+    .unwrap();
+    let third = progress(&conn, at(9.));
+    assert_eq!(third.verdicts_at, Some(at(8.)));
+    assert_eq!(third.verdicts_per_hour, 2);
+    assert_eq!(third.estimated_finish, None);
+    assert_eq!(progress(&conn, at(3603.)).verdicts_per_hour, 1);
+    let idle = progress(&conn, at(3608.));
+    assert_eq!(idle.verdicts_per_hour, 0);
+    assert_eq!(idle.verdicts_at, Some(at(8.)));
+}
+
+#[test]
 fn a_repair_invalidates_old_evidence_but_keeps_the_original_deadline() {
     let mut conn = hub::open_in_memory().unwrap();
     let pin = write(&mut conn, verifying).unwrap();

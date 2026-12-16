@@ -17,6 +17,12 @@ crate::tables! {
     TrainEvidence = "train_evidence" {
         train: i64, generation: i64, platform: String, evidence_json: String,
     }
+    TrainRound = "train_rounds" {
+        train: i64, generation: i64, platform: String, ended_at: String, outcome_json: String,
+    }
+    TrainVerdictGain = "train_verdict_gains" {
+        train: i64, generation: i64, platform: String, at: String, gained: i64,
+    }
     TrainRepair = "train_repairs" {
         train: i64, cause: String, ticket: String, repair_json: String,
     }
@@ -50,14 +56,8 @@ crate::tables! {
         started: String, ended: String, failed: i64, cpu_s: f64, wait_saved_s: f64,
     }
     PlatformWaiver = "platform_waivers" {
-        id: i64,
-        platform: String,
-        scope: String,
-        grant_json: String,
-        granted_at: String,
-        expires_at: String,
-        cleared_at: Option<String>,
-        cleared_by: Option<String>,
+        id: i64, platform: String, scope: String, grant_json: String, granted_at: String,
+        expires_at: String, cleared_at: Option<String>, cleared_by: Option<String>,
     }
 
     WaiverConfirmation = "waiver_confirmations" {

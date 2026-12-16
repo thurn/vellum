@@ -56,6 +56,8 @@ struct Parts {
 pub(super) struct Tally {
     pub ran: u32,
     pub cached: u32,
+    /// The cumulative count acknowledged by the hub for this verifier.
+    pub train_verdicts: usize,
     pub budget: Option<ignite_core::tipround::RoundBudget>,
     pub decisions: Vec<ignite_core::tipround::CheckDecision>,
     /// When `master` moved to the tip, if it did.

@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
-    BranchDisposition, Disposition, Evidence, Lease, Operation, Phase, Pin, TrainId,
+    BranchDisposition, Disposition, Evidence, Lease, Operation, Phase, Pin, RoundOutcome, TrainId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
@@ -25,6 +25,44 @@ pub fn evidence(conn: &Connection, pin: &Pin) -> Result<Vec<Evidence>> {
         ));
     }
     Ok(reports)
+}
+
+/// An attempt can fail before claiming a lease, or finish after evidence
+/// has advanced the phase. The caller authenticates the canonical platform.
+/// This record grants no authority and never changes a verdict.
+pub fn save_round(tx: &Transaction<'_>, round: &RoundOutcome) -> Result<()> {
+    let pin = &round.pin;
+    if round.ended_at < round.started_at
+        || super::record(tx, pin.train)?.is_none_or(|r| r.pin != *pin)
+    {
+        return Err(reject("invalid train round times or pin"));
+    }
+    // A failed claim never supplied the daemon with the previous evidence.
+    // A lost reply may also have left it unsure whether a write succeeded.
+    let mut stored = round.clone();
+    if round.error.is_some() {
+        stored.verdicts = tx.query_row(
+            "SELECT json_array_length(evidence_json,'$.passed') + json_array_length(evidence_json,'$.failed')
+             FROM train_evidence WHERE train=?1 AND generation=?2 AND platform=?3",
+            params![sql_id(pin.train.0)?, sql_id(pin.generation)?, round.platform.as_str()],
+            |row| row.get::<_, i64>(0),
+        ).optional()?.unwrap_or(0) as usize;
+    }
+    tx.execute(
+        "INSERT INTO train_rounds(train,generation,platform,ended_at,outcome_json)
+         VALUES(?1,?2,?3,?4,?5)
+         ON CONFLICT(train,generation,platform) DO UPDATE SET
+            ended_at=excluded.ended_at, outcome_json=excluded.outcome_json
+         WHERE excluded.ended_at >= train_rounds.ended_at",
+        params![
+            sql_id(pin.train.0)?,
+            sql_id(pin.generation)?,
+            round.platform.as_str(),
+            round.ended_at.to_string(),
+            json(&stored)?
+        ],
+    )?;
+    Ok(())
 }
 
 /// Each host submits a cumulative snapshot. An out-of-order retry cannot erase
@@ -61,8 +99,10 @@ pub fn save_evidence(
             |row| row.get::<_, String>(0),
         )
         .optional()?;
+    let mut previous = 0;
     if let Some(text) = prior {
         let old: Evidence = decode(&text)?;
+        previous = old.passed.len() + old.failed.len();
         if old.policy_hash != report.policy_hash
             || (old.listing_complete && !report.listing_complete)
             || old.required.iter().any(|k| !required.contains(k))
@@ -72,7 +112,7 @@ pub fn save_evidence(
             return Err(reject("the report would replace earlier train evidence"));
         }
     }
-    store(tx, report)?;
+    store(tx, report, previous, now)?;
     if !failed.is_empty() && train.first_failure_at.is_none() {
         let minutes = crate::hub::candidate_round::policy(tx)?
             .and_then(|policy| policy.train)
@@ -85,8 +125,23 @@ pub fn save_evidence(
     Ok(())
 }
 
-fn store(tx: &Transaction<'_>, report: &Evidence) -> Result<()> {
+fn store(tx: &Transaction<'_>, report: &Evidence, previous: usize, now: Timestamp) -> Result<()> {
     let pin = &report.pin;
+    let current = report.passed.len() + report.failed.len();
+    if current > previous {
+        tx.execute(
+            "INSERT INTO train_verdict_gains(train,generation,platform,at,gained)
+             VALUES(?1,?2,?3,?4,?5)
+             ON CONFLICT(train,generation,platform,at) DO UPDATE SET gained=gained+excluded.gained",
+            params![
+                sql_id(pin.train.0)?,
+                sql_id(pin.generation)?,
+                report.platform.as_str(),
+                now.to_string(),
+                (current - previous) as i64
+            ],
+        )?;
+    }
     tx.execute(
         "INSERT INTO train_evidence(train,generation,platform,evidence_json) VALUES(?1,?2,?3,?4)
          ON CONFLICT(train,generation,platform) DO UPDATE SET evidence_json=excluded.evidence_json",
@@ -185,7 +240,7 @@ pub fn relist_evidence(
             .filter(|k| !before.contains(k))
             .count(),
     };
-    store(tx, report)?;
+    store(tx, report, old.passed.len() + old.failed.len(), now)?;
     Ok(relisted)
 }
 

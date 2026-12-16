@@ -188,3 +188,46 @@ fn pool_general_keeps_sources_and_reapplies_after_a_conflict() {
     assert_eq!(sent.sources, sources);
     assert!(result.text.contains("general pool weight 5 -> 400"));
 }
+
+#[test]
+fn fleet_prints_the_last_train_round_and_a_finish_beyond_the_boundary() {
+    let now = Timestamp::parse("2026-12-15T01:30:00Z").unwrap();
+    let view: FleetView = serde_json::from_value(json!({
+        "settings": FleetSettings::default(), "changes": [], "machines": [], "usage": [], "holds": {},
+        "train": {
+            "latest": {
+                "pin": {"train": 1, "generation": 1, "head": "abcd123"},
+                "expected_master": "abcd000", "cutoff": now, "cut": "abcd123",
+                "started_at": now, "phase": "verifying", "escalate_at": now.plus_seconds(21600.)
+            },
+            "missing_evidence": [], "dispositions": [],
+            "next_boundary": now.plus_seconds(1800.),
+            "progress": [{
+                "platform": "linux", "verdicts_at": now.plus_seconds(-900.),
+                "verdicts_per_hour": 12, "estimated_finish": now.plus_seconds(3600.),
+                "last_round": {
+                    "pin": {"train": 1, "generation": 1, "head": "abcd123"},
+                    "platform": "linux", "started_at": now.plus_seconds(-60.), "ended_at": now,
+                    "ran": 0, "cached": 0, "verdicts": 23, "error": "listing failed"
+                }
+            }]
+        }
+    })).unwrap();
+    let text = render(&view);
+    assert!(
+        text.contains("linux. Last round ended Mon Dec 14 5:30 PM Pacific (listing failed)"),
+        "{text}"
+    );
+    assert!(
+        text.contains("Last progress Mon Dec 14 5:15 PM Pacific"),
+        "{text}"
+    );
+    assert!(
+        text.contains("12 verdicts/hour over the last hour"),
+        "{text}"
+    );
+    assert!(
+        text.contains("Estimated finish Mon Dec 14 6:30 PM Pacific (after the next boundary)"),
+        "{text}"
+    );
+}

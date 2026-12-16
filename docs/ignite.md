@@ -4511,7 +4511,9 @@ are all deferred) cannot hold a train while it is off.
 
 Each host in the roster lists the required inputs from the train itself, runs
 them in batches that fit its capacity, and resumes an incomplete batch on the
-same head. CPU allowances pace the work and never drop a required result. A
+same head. If the listing changes on that head, the verifier relists the
+obligations. The hub keeps verdicts for unchanged keys and refuses to drop a
+failed check. CPU allowances pace the work and never drop a required result. A
 failure does not stop independent checks. A train promotes only when, for every
 platform in the roster, the listing is complete and every obligation has a
 passing result for its exact name, input and platform under the current policy.
@@ -4584,17 +4586,29 @@ stalled train and does not freeze healthy landings.
 as `train` beside `candidate`. The fields are `latest` (the record above, with
 `phase`, `blocked`, `cut`, `cutoff`, `first_failure_at`, `defer_at` and
 `escalate_at`), `wait_hours`, `pending_boundary`, `next_boundary`, `rollback`,
-`missing_evidence` and `dispositions`. Times print in Pacific time.
+`progress`, `missing_evidence` and `dispositions`. Times print in Pacific time.
 
 ```text
 Release train 12 is verifying. Cut 3f9a2c1 at 6:00 AM Pacific. Head 8d41b07 (generation 2). Active for 1.40 h.
   Blocked by a canonical host has not listed its checks
   Pending boundary 12:00 PM Pacific
   Next scheduled boundary 12:00 PM Pacific
+  macos. Last round ended Tue Dec 15 7:24 AM Pacific (conflict: missing listing). 0 ran, 0 cached, 16 verdicts. Last progress Tue Dec 15 7:18 AM Pacific. 8 verdicts/hour over the last hour. Estimated finish Tue Dec 15 7:54 AM Pacific.
   Evidence for macos (listing incomplete, 4 without a verdict, 0 failed). Waiting for engine-tests.
   1be44f0 (excluded), owner EMDAX.9. Train removed by 77c0de2. Staging pending.
     Verified replacement 90ab3e4
 ```
+
+Each entry in `progress` describes one platform in the current generation.
+`last_round` gives the pin, start and end times, checks run, cached results,
+verdict count and any error. A round that returned normally prints `ok` even if
+a check failed. `verdicts_at` is the last time the total of passes and failures
+increased. A retry with no new verdicts leaves that time unchanged.
+
+`verdicts_per_hour` counts increases in that total over the last hour.
+`estimated_finish` projects when the currently listed checks will have verdicts
+at that rate. It is absent when the rate is zero or no listed checks remain. The
+CLI and the dashboard's Tips page mark a finish after the next boundary.
 
 `missing_evidence` names the host, whether its listing is incomplete, how many
 obligations lack a verdict or failed, and examples. Each `dispositions` entry is
