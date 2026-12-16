@@ -2315,5 +2315,10 @@
     "label": "The landing gate checks affected recording names with the engine CLI alone and leaves the full recording checks to candidate verification.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "An edit to an interface fault allowance file forces only the client-interface checks at that file's window or variant, not every check whose digest a profile edit in the same change also moved.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -345,6 +345,42 @@ def test_interface_digest_inputs_are_required_in_the_gate() -> None:
     ]
 
 
+def test_interface_fault_keys_name_each_window_and_variant() -> None:
+    """An allowance edit forces only the checks at the window or variant its file is named
+    after, never every check: with a profile edit in the same change, a key over every check
+    forced every check of the profile."""
+    keys = cast(
+        dict[str, list[str]],
+        manifest()["family"]["client-interface"]["digest_gate_inputs"],
+    )
+    faults = "data/client/test-faults"
+    fault_keys = {
+        check: paths_
+        for check, paths_ in keys.items()
+        if any(p.startswith(f"{faults}/") for p in paths_)
+    }
+    labels: list[str] = []
+    for name in ("desktop", "phone", "landscape"):
+        profile = json.loads(
+            (paths.REPO / f"data/client/profiles/{name}.json").read_text()
+        )
+        for entry in profile["test_matrix"]["windows"]:
+            width, height, scale = entry["window"] if isinstance(entry, dict) else entry
+            labels.append(f"{width}x{height}" + ("" if scale == 1 else f"@{scale:g}"))
+    expected = {
+        f"client-interface:*/**/{label}": [f"{faults}/{label}.json"] for label in labels
+    } | {
+        f"client-interface:*/**/{variant}": [f"{faults}/*-{variant}.json"]
+        for variant in adapter.INTERFACE_VARIANTS
+    }
+    assert fault_keys == expected
+    # Every allowance file is one of those keys' files, so none is left without a trigger.
+    patterns = [p for paths_ in fault_keys.values() for p in paths_]
+    for file in (paths.REPO / faults).glob("*.json"):
+        path = file.relative_to(paths.REPO).as_posix()
+        assert any(fnmatch.fnmatchcase(path, p) for p in patterns), path
+
+
 def test_interface_shared_inputs_exclude_faults_and_cover_other_client_json() -> None:
     families = manifest()["family"]
     faults = "data/client/test-faults/1024x640.json"
