@@ -28,6 +28,14 @@ mod special;
 pub(super) mod untap;
 pub(super) use special::special_choice;
 
+/// Decisions one turn may have made before the policy stops casting spells and activating
+/// abilities, so a loop it keeps choosing (Aluren recasting a creature that returns to its hand)
+/// ends with the policy passing rather than running on. A turn of a search never gets here:
+/// search plays under 500 decisions a turn ([`vellum_engine::Limits::DEFAULT`]). A player's game
+/// reports a stall at five times that, so a loop that the policy plays for the opponent ends
+/// well before the report.
+const RUNAWAY_TURN_DECISIONS: u16 = 1000;
+
 /// One decision's view, for the rules above.
 pub(crate) struct Policy<'a, L: Layout> {
     pub(crate) values: &'a CardValues,
@@ -162,6 +170,11 @@ impl<L: Layout> Policy<'_, L> {
 
     fn action_with<const RESTRICTED: bool>(&self, o: Opt<L>) -> i32 {
         if self.rules.hold && self.held(o) {
+            return 0;
+        }
+        if self.obs.shown().budgets().decisions >= RUNAWAY_TURN_DECISIONS
+            && matches!(o, Opt::Cast { .. } | Opt::Activate { .. })
+        {
             return 0;
         }
         match o {
