@@ -2267,7 +2267,6 @@ def test_a_setup_discard_replacement_with_a_hand_is_unsupported() -> None:
     with pytest.raises(card_facts.Unsupported, match="Mox Diamond"):
         xmage_guards.refuse_setup_discard_replacement(writer, mox, ["Island"])
     xmage_guards.refuse_setup_discard_replacement(writer, mox, [])
-||||||| parent of 2c6f9cf066 (fix: skip mana paragraphs when matching a tap ability)
 
 
 
