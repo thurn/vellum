@@ -55,12 +55,10 @@ impl Client {
         // game view writes the table, as on the start screen (the "layer drawn" check).
         builder.camera(self.show.table().camera().view_projection);
         builder.sounds(refusal(&mut self.features));
-        let show_hands = self.features.sheet != Some(Sheet::Analytics);
         write_table(
             &mut self.show,
             &self.features,
-            (table_now, show_hands),
-            menu,
+            (table_now, menu),
             &mut builder,
         );
         // The frame may have played its scripts out, which opens the layer (`PromptCover`).
@@ -392,17 +390,17 @@ impl features::Features {
     }
 }
 
-/// Writes the table at `now`, with the hands unless `show_hands` is false. `menu` says whether
-/// a menu is open, and if so whether it draws over no game (`Client::menu_over_no_game`).
-/// Under an open menu with no game shown, or over no game, it writes the menu's empty table
-/// instead of the game.
+/// Writes the table at `now`, with the hands unless the analytics sheet is open. `menu` says
+/// whether a menu is open, and if so whether it draws over no game
+/// (`Client::menu_over_no_game`). Under an open menu with no game shown, or over no game, it
+/// writes the menu's empty table instead of the game.
 fn write_table(
     show: &mut Show,
     features: &features::Features,
-    (now, show_hands): (u64, bool),
-    menu: Option<bool>,
+    (now, menu): (u64, Option<bool>),
     builder: &mut FrameBuilder<'_>,
 ) {
+    let show_hands = features.sheet != Some(Sheet::Analytics);
     let bare = menu == Some(true);
     if !bare || show.shown().is_none() {
         show.frame_with_hands(now, show_hands, builder);
