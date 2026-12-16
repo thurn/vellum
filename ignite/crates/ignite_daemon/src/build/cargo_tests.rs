@@ -92,6 +92,31 @@ fn a_subset_is_current_when_the_whole_workspace_is_already_current() {
     assert_eq!(f.launcher.builds().len(), 1);
 }
 
+#[test]
+fn a_test_run_reuses_the_larger_package_build_from_listing() {
+    let f = fixture("listing-covers-subset", false);
+    let tree = tree();
+    let listed = names(&["a", "b"]);
+    let selected = names(&["a"]);
+    let build = f.manager.ensure(&tree, "tests", &listed);
+    assert!(matches!(build, BuildResult::Built { .. }), "{build:?}");
+    assert!(f.manager.current(&tree, "tests", &selected));
+    assert_eq!(
+        f.manager.ensure(&tree, "tests", &selected),
+        BuildResult::Current
+    );
+    assert_eq!(f.launcher.builds().len(), 1);
+
+    f.git.set_object("a", oid('2'));
+    assert!(!f.manager.current(&tree, "tests", &selected));
+    let build = f.manager.ensure(&tree, "tests", &selected);
+    assert!(matches!(build, BuildResult::Built { .. }), "{build:?}");
+    assert_eq!(
+        f.launcher.builds()[1],
+        names(&["cargo", "test", "--no-run", "-p", "a"])
+    );
+}
+
 /// The whole workspace's feature tree is shared by every tree at the same state of the Cargo
 /// files, and Cargo names each local package with its directory, which differs between trees.
 /// Every workspace package compared as different, so `ignite test` in any tree but the first

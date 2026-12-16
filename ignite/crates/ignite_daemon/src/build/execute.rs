@@ -46,12 +46,14 @@ impl BuildManager {
         };
         match self.differing_features(&plan) {
             Ok(differing) if differing.is_empty() => {
-                // When the whole workspace was already built for these inputs with the same
-                // features, every subset's binaries are already current in `outputs`.
+                // A test listing can build several packages before the run asks for just one.
+                // Reuse its binaries when the larger build is still current.
                 if !plan.request.packages.is_empty()
-                    && self
-                        .plan(tree, product, &[])
-                        .is_ok_and(|w| self.is_current(&w))
+                    && (self.is_current(&plan)
+                        || self
+                            .plan(tree, product, &[])
+                            .is_ok_and(|whole| self.is_current(&whole))
+                        || self.current_test_superset(&plan))
                 {
                     return BuildResult::Current;
                 }
@@ -79,6 +81,48 @@ impl BuildManager {
     /// Whether `plan`'s exact request and input hash are already held in the tree.
     pub(super) fn is_current(&self, plan: &Plan) -> bool {
         lock(&self.state).held.get(&plan.request) == Some(&plan.hash)
+    }
+
+    /// Whether a larger set of Cargo test binaries already holds the requested binaries.
+    /// Both builds must match the workspace's features so nextest can select either set
+    /// without recompiling shared dependencies.
+    pub(super) fn current_test_superset(&self, plan: &Plan) -> bool {
+        let [cargo, subcommand, ..] = plan.args.as_slice() else {
+            return false;
+        };
+        if cargo != "cargo"
+            || !matches!(subcommand.as_str(), "test" | "nextest")
+            || !plan.args.iter().any(|arg| arg == "--no-run")
+            || plan.request.packages.is_empty()
+        {
+            return false;
+        }
+        let request = &plan.request;
+        let supersets: Vec<_> = lock(&self.state)
+            .held
+            .keys()
+            .filter(|held| {
+                held.tree == request.tree
+                    && held.product == request.product
+                    && held.packages.len() > request.packages.len()
+                    && request
+                        .packages
+                        .iter()
+                        .all(|p| held.packages.binary_search(p).is_ok())
+            })
+            .map(|held| held.packages.clone())
+            .collect();
+        supersets.iter().any(|packages| {
+            self.plan(&request.tree, &request.product, packages)
+                .is_ok_and(|larger| {
+                    larger.request.packages == *packages
+                        && super::pending::compatible(plan, &larger)
+                        && self.is_current(&larger)
+                        && self
+                            .differing_features(&larger)
+                            .is_ok_and(|diff| diff.is_empty())
+                })
+        })
     }
 
     /// Runs the build, or joins or skips it, holding each output directory for one build. A

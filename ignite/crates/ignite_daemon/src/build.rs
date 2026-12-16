@@ -12,7 +12,8 @@
 //! - Before anything else, while the tree's lease copies another tree's build into it, it
 //!   waits for the copy (see `crate::trees::wait_until_seeded`).
 //! - The tree already holds the product for the same packages and the same input hash: it
-//!   answers [`BuildResult::Current`] without starting anything.
+//!   answers [`BuildResult::Current`] without starting anything. A current Cargo test build
+//!   also serves requests for fewer packages when both select the workspace's features.
 //! - A build of the same product, packages and input hash is running in the tree: it waits for
 //!   that build. Its outputs are current on success, and only one caller receives its usage.
 //! - The last build of the same product, packages and input hash in the tree exited with a
@@ -695,7 +696,7 @@ impl Builds for BuildManager {
         }
         !packages.is_empty()
             && self.plan(tree, product, packages).is_ok_and(|plan| {
-                self.is_current(&plan)
+                (self.is_current(&plan) || self.current_test_superset(&plan))
                     && self
                         .differing_features(&plan)
                         .is_ok_and(|diff| diff.is_empty())
