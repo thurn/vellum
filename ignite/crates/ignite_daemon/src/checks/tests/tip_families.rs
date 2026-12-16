@@ -324,6 +324,52 @@ fn register_sweep_host(hub: &rusqlite::Connection, id: &MachineId, os: Os, host:
     .unwrap();
 }
 
+/// The Linux client matrix ran for hours as one run, which stored no result until every check
+/// had run. Each daemon restart ended it partway and the next attempt began again, so it never
+/// finished. A sweep stores each part's results before the next part starts.
+#[test]
+fn a_native_sweep_stores_each_part_before_running_the_next() {
+    let mut world = world(
+        r#"
+[family.ios]
+kind="regression"
+adapter="jsonl"
+platforms=["macos"]
+native_tier="scheduled"
+list="lister ios"
+run="runner {checks}"
+inputs=["src"]
+"#,
+        &[],
+        FakeHistory::default(),
+    );
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\":\"ios:a\"}\n{\"check\":\"ios:b\"}\n".into();
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.gate.zero_extra_builds = true;
+    let seen = Arc::new(Mutex::new(Vec::<Vec<String>>::new()));
+    *world.launcher.on_run.lock().unwrap() = Some(Box::new({
+        let (hub, seen) = (world.hub.clone(), seen.clone());
+        move || {
+            let stored = hub
+                .stored_results()
+                .iter()
+                .map(|r| r.key.check.to_string())
+                .collect();
+            seen.lock().unwrap().push(stored);
+        }
+    }));
+    let report = world
+        .checks
+        .run_native(&world.ctx, &tree(), "ios", true)
+        .unwrap();
+    assert_eq!((report.0, report.1), (2, 2), "{report:?}");
+    assert_eq!(
+        *seen.lock().unwrap(),
+        [Vec::<String>::new(), vec!["ios:a".to_owned()]]
+    );
+}
+
 fn native_fixture() -> (World, rusqlite::Connection) {
     use ignite_core::tipround::{native::Schedule, shared::Policy};
     use ignite_store::hub::{candidate_round, open_in_memory};
