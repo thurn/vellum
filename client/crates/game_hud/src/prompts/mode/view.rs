@@ -16,7 +16,9 @@ use super::Mode;
 use crate::hud::HudIn;
 use crate::hud::placement_scene::{Group, rect};
 use crate::hud::players::face_centre;
-use crate::prompts::{bar, clear_of_log, feature::Details, modal_selection, shade, ways};
+use crate::prompts::{
+    bar, clear_of_badges, clear_of_log, feature::Details, modal_selection, shade, ways,
+};
 use game_table::faces::FaceList;
 use game_table::words::Words;
 use kit_base::tokens::{ratio, size, space, type_style};
@@ -162,7 +164,7 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
     }
     let space = input.profile.tray();
     let (mut tray, per_stage) = space.on_window(input.window.size);
-    tray = clear_of_log(tray, input.log_panel);
+    tray = clear_of_badges(clear_of_log(tray, input.log_panel), input);
     #[expect(clippy::cast_precision_loss, reason = "a card has a few ways")]
     let count = ways.len() as f32;
     let gap = space.gap * per_stage;

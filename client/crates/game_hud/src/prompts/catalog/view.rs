@@ -74,7 +74,7 @@ fn catalog_space(input: &HudIn, bottom: Option<f32>) -> Rect {
             space.width = limit - space.x;
         }
     }
-    crate::prompts::clear_of_log(space, input.log_panel)
+    crate::prompts::clear_of_badges(crate::prompts::clear_of_log(space, input.log_panel), input)
 }
 
 /// The instruction and action buttons may rise when the hand needs more room. The floating

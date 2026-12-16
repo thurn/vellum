@@ -1643,5 +1643,30 @@
     "seed": 9116132023731191,
     "deck": "legacy-deadguy-ale",
     "seat": 1
+  },
+  {
+    "seed": 37354473034614814,
+    "deck": "legacy-eldrazi-aggro",
+    "seat": 0
+  },
+  {
+    "seed": 64238423371685228,
+    "deck": "legacy-eldrazi-aggro",
+    "seat": 0
+  },
+  {
+    "seed": 64238423371685534,
+    "deck": "legacy-eldrazi-aggro",
+    "seat": 0
+  },
+  {
+    "seed": 37354473034614858,
+    "deck": "forgetful-fish",
+    "seat": 0
+  },
+  {
+    "seed": 64238423371679243,
+    "deck": "forgetful-fish",
+    "seat": 1
   }
 ]

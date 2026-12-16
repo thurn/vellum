@@ -335,6 +335,23 @@ pub fn incoming_bottom(
     orb_middle - half + top + metrics.text * line + 2.0 * metrics.padding_y
 }
 
+/// The window y range `(top, bottom)` of `side`'s incoming badge while it shows one, from the
+/// window's `safe_top`. A prompt's panel keeps out of this range so that its buttons and words
+/// are not drawn over the badge's text.
+#[must_use]
+pub fn incoming_span(side: Side, profile: Profile, (safe_top, line): (f32, f32)) -> (f32, f32) {
+    let metrics = profile.data().hud.incoming;
+    let half = orb::ART[3] * profile.data().play.life.orb_scale / 2.0;
+    let orb_top = orb_point(side, profile).y - half;
+    let rim = if side == Side::YOU {
+        metrics.top
+    } else {
+        metrics.opponent_top
+    };
+    let top = orb_top + rim.max(safe_top - orb_top);
+    (top, top + metrics.text * line + 2.0 * metrics.padding_y)
+}
+
 /// The middle of `side`'s step stops in a window, in logical points: `face_centre`, or above the
 /// orb when the player's region is too narrow to leave its back row room beside them
 /// (`Profile::stops_raise`).

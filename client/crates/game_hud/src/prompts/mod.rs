@@ -34,7 +34,7 @@ pub use yes_no::YesNo;
 use vellum_protocol::prompt::{
     ButtonId, ButtonKind, Marked, PromptButton, PromptView, Purpose, ShapeBody,
 };
-use vellum_protocol::protocol::{ObjectId, PlayerView, ZoneName};
+use vellum_protocol::protocol::{ObjectId, PlayerView, Side, ZoneName};
 use vellum_protocol::script::{Arrow, Mark, OwnStep, OwnTimings, StepTiming, Subject, Verb};
 
 pub use bar::title as prompt_title;
@@ -247,6 +247,35 @@ pub(super) fn clear_of_log(mut area: Rect, log_panel: Option<Rect>) -> Rect {
             let right = area.x + area.width;
             area.x = clear_left;
             area.width = (right - clear_left).max(0.0);
+        }
+    }
+    area
+}
+
+/// Moves `area`'s edges off the incoming combat damage badges that show, so that no button or
+/// line of a prompt's panel is drawn over a badge's text: the opponent's badge on the rim of
+/// their orb at the top of the table, and the viewer's at the bottom. Where the badge stands
+/// inside the panel's top or bottom band, that edge moves to the badge's far edge. A badge is
+/// out of the way of a panel that does not reach it.
+pub(super) fn clear_of_badges(mut area: Rect, input: &HudIn) -> Rect {
+    let Some(view) = input.view else {
+        return area;
+    };
+    let profile = input.profile;
+    let measure = (input.window.safe_area.top, input.data.hud.incoming.line);
+    if game_play::hud::counts::incoming(view, Side::OPPONENT).is_some() {
+        let (top, bottom) = crate::hud::players::incoming_span(Side::OPPONENT, profile, measure);
+        let clear = bottom + space::S;
+        if area.y < clear && area.y + area.height > top {
+            area.height = (area.y + area.height - clear).max(0.0);
+            area.y = clear;
+        }
+    }
+    if game_play::hud::counts::incoming(view, Side::YOU).is_some() {
+        let (top, _) = crate::hud::players::incoming_span(Side::YOU, profile, measure);
+        let clear = top - space::S;
+        if area.y + area.height > clear {
+            area.height = (clear - area.y).max(0.0);
         }
     }
     area
