@@ -277,6 +277,11 @@ fn combat_replays_wide_counter_replacements_after_promotion() {
 
 /// Cabal Coffers makes 248 black mana under three Mana Reflections. Eight Mana Flares
 /// add the rest, taking the pool past 255 after the activation has already paid and tapped.
+///
+/// The player's mana sources (priced mana from Coffers and the Reflections) do not fit the
+/// `Small` layout, so the payability check on Dark Ritual in hand cannot be computed there and
+/// the game widens to `Large` before the first decision is offered. The activation then
+/// runs, pays once and funds the spell in the widened game.
 #[test]
 fn priority_mana_activation_promotes_and_funds_a_spell() {
     const SCENARIO: Scenario = Scenario::new("Cabal Coffers fills the pool past 255")
@@ -308,14 +313,13 @@ fn priority_mana_activation_promotes_and_funds_a_spell() {
         }
     });
     assert!(
-        play.game.large().is_none(),
-        "the game still fits before Coffers activates"
+        play.game.large().is_some(),
+        "the game widens before offering a spell it cannot check for payability"
     );
     assert_eq!(play.view.players.you().mana.blue, 16);
     assert_eq!(play.view.players.you().mana.black, 0);
 
     play.choose(|c| matches!(c, Candidate::Activate { slot, .. } if *slot == coffers));
-    assert!(play.game.large().is_some(), "Coffers promotes the game");
     assert!(play.object(coffers).tapped);
     assert_eq!(
         play.view.players.you().mana.blue,
