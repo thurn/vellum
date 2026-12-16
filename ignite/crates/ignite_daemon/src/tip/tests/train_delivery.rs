@@ -79,6 +79,19 @@ fn repaired() -> Fleet {
 }
 
 #[test]
+fn a_promotion_moves_green_to_the_promoted_head() {
+    let mut fleet = Fleet::new();
+    fleet.linux.config.repository.green = Some("green".into());
+    fleet.seal();
+    fleet.land(LATER, false);
+    fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    assert!(fleet.world.git.tip("green").is_err());
+    assert_eq!(fleet.recover(), TipOutcome::Verified);
+    assert_eq!(fleet.world.master(), commit(CUT));
+    assert_eq!(fleet.world.git.tip("green").unwrap(), commit(CUT));
+}
+
+#[test]
 fn a_clean_cut_ships_once_without_creating_an_unnecessary_merge() {
     let fleet = Fleet::new();
     fleet.seal();

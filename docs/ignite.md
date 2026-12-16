@@ -3548,10 +3548,13 @@ How a daemon verifies a tip:
   `green` stays. A refused push is fine when `green` already holds the tip. A
   failing build check is blamed like any failure and ends the round as failed
   without running its other checks. The failed tip leaves `green` where it was.
-  With `green` unset a round has no build step. The main checkout fast-forwards
-  its local `green` with `staging` and `master`, and `ignite status` shows
-  beside the tip round which commit `green` is at and how many commits it is
-  behind the tip.
+  In train mode a round has no build step of its own: `green` moves to the train
+  head when the train promotes `master`, because every check on every platform
+  the train waits for has passed on that commit. It does not move past the train
+  head. With `green` unset a round has no build step. The main checkout
+  fast-forwards its local `green` with `staging` and `master`, and
+  `ignite status` shows beside the tip round which commit `green` is at and how
+  many commits it is behind the tip.
 
 - It claims those checks from the hub in batches, so two machines do not run the
   same ones, then runs them in the `tip` class. Each family is listed once for
