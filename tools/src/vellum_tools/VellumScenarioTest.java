@@ -941,6 +941,41 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         }
 
         /**
+         * Before it asks for blockers, XMage declares each block that a requirement such as
+         * Lure's forces, picking the forcing attacker in no fixed order. TestPlayer then counts that
+         * automatic block against the blocker's limit, so a scripted block of another forcing
+         * attacker fails as "already blocking the maximum amount of creatures". A scripted block
+         * therefore first removes the automatic blocks of its blocker, as a player can in XMage's
+         * client. XMage still checks the declaration against the requirements afterwards.
+         */
+        @Override
+        public void selectBlockers(Ability source, Game game, UUID defendingPlayerId) {
+            for (PlayerAction action : getActions()) {
+                String command = action.getAction();
+                if (action.getTurnNum() != game.getTurnNum() || !command.startsWith("block:")
+                        || command.startsWith("block:" + BLOCK_SKIP)) {
+                    continue;
+                }
+                Permanent blocker = scriptedBlocker(command.substring("block:".length()).split("\\$")[0], game);
+                if (blocker != null && blocker.getBlocking() > 0) {
+                    game.getCombat().removeBlocker(blocker.getId(), game);
+                }
+            }
+            super.selectBlockers(source, game, defendingPlayerId);
+        }
+
+        /** The permanent TestPlayer takes for a block command's `name` or `name:index`. */
+        private Permanent scriptedBlocker(String name, Game game) {
+            Matcher indexed = Pattern.compile("^([\\w| ]+):(\\d+)$").matcher(name);
+            String card = indexed.matches() ? indexed.group(1) : name;
+            int index = indexed.matches() ? Integer.parseInt(indexed.group(2)) : 0;
+            List<Permanent> named = game.getBattlefield().getAllActivePermanents(getId()).stream()
+                    .filter(permanent -> permanent.getName().equals(card))
+                    .collect(Collectors.toList());
+            return index < named.size() ? named.get(index) : null;
+        }
+
+        /**
          * XMage declares required attackers before asking the test player for optional
          * attacks. If there are none to choose, priority is the first callback. Consume a
          * command once its creature and defender match a declaration already made.
