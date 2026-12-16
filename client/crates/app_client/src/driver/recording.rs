@@ -27,7 +27,9 @@ use vellum_protocol::prompt::{Click, ClickReply};
 use vellum_protocol::{AgentView, CandidateIndex, SessionId};
 
 use game_hud::navigation::{Screen, Sheet};
-use game_probe::driver::{COLOURBLIND, EFFORT, FAILURE, HANDOFF, OPEN, RECORDINGS, UPDATE};
+use game_probe::driver::{
+    COLOURBLIND, EFFORT, FAILURE, HANDOFF, OPEN, RECORDINGS, SAVED_GAME, UPDATE,
+};
 
 /// One recording's messages for one seat: the session's views, as `game-update` events, and
 /// its responses to commands. Other events are ignored.
@@ -139,6 +141,14 @@ impl Recording {
         self.0.iter().find_map(|message| match message {
             FixtureMessage::Event { event, payload } if event == HANDOFF => Some(payload),
             _ => None,
+        })
+    }
+
+    /// Whether it holds a `SAVED_GAME` event, so the main menu offers Continue.
+    #[must_use]
+    pub fn saved_game(&self) -> bool {
+        self.0.iter().any(|message| {
+            matches!(message, FixtureMessage::Event { event, .. } if event == SAVED_GAME)
         })
     }
 

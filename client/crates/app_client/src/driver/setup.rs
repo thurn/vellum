@@ -218,6 +218,9 @@ impl Page {
         if let Ok(Some(agents)) = self.recording.agents() {
             self.give(Input::Agents(agents));
         }
+        if self.recording.saved_game() {
+            self.give(Input::SavedGame);
+        }
         for failure in self.recording.failures() {
             self.give(Input::Failure(failure));
         }

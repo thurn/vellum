@@ -2093,7 +2093,7 @@
       },
       "AMETHYST_SHORT_HEADER": {
         "value": 0.2,
-        "note": "Keep a fifth of the height for the wordmark when the body needs to scroll."
+        "note": "Keep a fifth of the height for the wordmark when the main menu's actions need to shrink or scroll."
       },
       "AMETHYST_HEIGHT_CAP": {
         "value": 0.7875,
@@ -2104,16 +2104,16 @@
         "note": "The main actions span this fraction of the card width."
       },
       "AMETHYST_ACTION_HEIGHT": {
-        "value": 0.099,
-        "note": "The main action height relative to the card height."
+        "value": 0.088,
+        "note": "The main action height relative to the card height. Five actions fit under the wordmark."
       },
       "AMETHYST_ACTION_GAP": {
-        "value": 0.034,
-        "note": "The gap between actions relative to the card height."
+        "value": 0.028,
+        "note": "The gap between actions relative to the card height. The main menu leaves twice this above and below its list."
       },
       "AMETHYST_MASTHEAD": {
         "value": 0.375,
-        "note": "The fraction of the card above the first action on the main menu."
+        "note": "The largest fraction of the card the main menu's wordmark and divider take. A shorter list centers in the rest."
       },
       "MANA_WHEEL_RADIUS": {
         "value": 1.15,
