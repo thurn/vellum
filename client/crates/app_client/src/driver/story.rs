@@ -271,7 +271,6 @@ mod playback {
         SettingsSheet::view(
             &settings::State {
                 dropdown: None,
-                input_group: None,
                 confirm_concede: input.confirm_concede,
                 enhanced_unavailable: input.enhanced_available == Some(false),
                 tab: input

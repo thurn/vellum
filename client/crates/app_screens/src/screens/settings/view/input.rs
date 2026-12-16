@@ -1,6 +1,6 @@
 //! The Input tab lists the current keyboard and controller bindings by context.
 
-use super::super::{Presentation, State};
+use super::super::Presentation;
 use super::{Inputs, Message, compact, small, small_button};
 use game_table::words::{Words, describe_key};
 use kit_base::data::input::CONTEXTS;
@@ -11,7 +11,7 @@ use kit_ui::input::PadButton;
 use kit_ui::widgets::amethyst;
 use vellum_messages::Msg;
 
-pub(super) fn rows(state: &State, input: &Inputs) -> Vec<Element> {
+pub(super) fn rows(input: &Inputs) -> Vec<Element> {
     let menu = input.presentation == Presentation::Menu;
     let keyboard = input.words.format(&Msg::screen_input_keyboard());
     let controller = input.words.format(&Msg::screen_input_controller());
@@ -21,7 +21,6 @@ pub(super) fn rows(state: &State, input: &Inputs) -> Vec<Element> {
     }
     let rebinds = Rebinds::borrow(&input.data.input.actions, &input.input);
     for &context in CONTEXTS {
-        let expanded = state.input_group == Some(context);
         let actions = rebinds
             .actions()
             .iter()
@@ -51,17 +50,16 @@ pub(super) fn rows(state: &State, input: &Inputs) -> Vec<Element> {
                 .gap(space::M - space::S)
                 .shrink(0.0)
                 .child(
-                    amethyst::preferences::group(&title, expanded)
-                        .on_press(Message::InputGroup(context)),
-                );
-            if expanded {
-                group = group.child(amethyst::preferences::rule());
-                if !stack_devices(input) {
-                    group = group.child(header(input, &keyboard, &controller));
-                }
-                group = group.children(actions);
+                    text(&title)
+                        .style(type_style::AMETHYST_LABEL)
+                        .color(color::AMETHYST_HEADING)
+                        .margin([0.0, 0.0, 0.0, space::M]),
+                )
+                .child(amethyst::preferences::rule());
+            if !stack_devices(input) {
+                group = group.child(header(input, &keyboard, &controller));
             }
-            rows.push(group);
+            rows.push(group.children(actions));
             continue;
         }
         let mut group = actions.peekable();
