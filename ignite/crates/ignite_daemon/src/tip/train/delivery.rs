@@ -86,9 +86,11 @@ impl TipVerifier {
         } else {
             response.verifiers.clone()
         };
-        if !response.policy_hash.as_ref().is_some_and(|hash| {
-            sealed(pin, hash, hosts.into_iter(), &response.evidence)
-        }) {
+        if !response
+            .policy_hash
+            .as_ref()
+            .is_some_and(|hash| sealed(pin, hash, hosts.into_iter(), &response.evidence))
+        {
             return Err(Error::Conflict(
                 "the train lacks exact canonical passes".into(),
             ));
