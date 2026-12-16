@@ -4555,6 +4555,7 @@ share a writer.
 | `[train] repair_after_verdicts`   | `false`; `true` live       | repair a generation only once it has every verdict                 |
 | `[train] verify_minutes`          | `0`; `60` live             | wall time for the checks a generation selects by value; 0 is all   |
 | `[train] sweep_deferred`          | `false`; `true` live       | run the deferred checks at the shipped `master` (see below)        |
+| `[train] helpers`                 | `[]`; two machines live    | machines besides the canonical hosts that may verify portable work |
 | `repository.train`                | unset; `refs/ignite/train` | a full ref outside `refs/heads/`, separate from every other        |
 | `[rules] freeze_after_hours`      | `6`; `12` at activation    | how long the oldest unshipped receipt may wait before the freeze   |
 
@@ -4621,6 +4622,13 @@ names, and each platform that verifies a portable family. The hub selects only
 the roster's hosts for train verification and waits only for their evidence, so
 a canonical host outside the roster (on 2026-12-15, cygnus, whose Linux checks
 are all deferred) cannot hold a train while it is off.
+
+Within a generation a host runs the checks most likely to fail first. Batches
+are ordered by the probability of a product catch per second of run time, from
+the same scores that select the checks, so fast families with many catches (such
+as `rust` and `pytest`) finish in the first minutes and slow families with few
+catches (such as `client-interface`) run last. A failure does not stop the
+generation: it reports a verdict for every obligation before the train repairs.
 
 Each host in the roster lists the required inputs from the train itself, runs
 them in batches that fit its capacity, and resumes an incomplete batch on the
@@ -4820,7 +4828,7 @@ which is true while later trains still apply it.
 `ignite train show` prints the same block, then the rest of the record (expected
 `master`, start, escalation, repair window and broken build), each platform's
 evidence for the current generation (listing complete or not, and how many
-checks are required, passed, failed and without a verdict), and the journal:
+checks are required, passed, failed, without a verdict and deferred), and the journal:
 every Git effect of the train and every operator remedy below, oldest first,
 with who asked and why.
 
