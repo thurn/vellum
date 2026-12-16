@@ -253,8 +253,8 @@ impl Game {
     /// plan where no plan sacrifices a source ([`plain_plan`]): Arena pays {1}{B} with two
     /// lands and leaves a spare mana rock untapped without asking (`WCknTZNbraE 1:18:50`). Waterbend
     /// remains a human payment choice even when mana alone could pay it. A convoke cost of a spell
-/// no mana may pay is paid without asking when every creature that can convoke must be
-/// tapped to pay it ([`crate::prompt::forced_convoke`]). The Auto Tap and
+    /// no mana may pay is paid without asking when every creature that can convoke must be
+    /// tapped to pay it ([`crate::prompt::forced_convoke`]). The Auto Tap and
     /// trigger order settings each control their matching answer.
     /// Like halts, these are the session's alone: the engine's smart stops, which the agent's
     /// search shares, are unchanged, and exact stops ask every one. A function of the position,

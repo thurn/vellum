@@ -164,8 +164,8 @@ fixed in the same session. Newest first.
   Pay does, choosing the plain plan that leaves the least mana in the pool. It
   also taps the convoke creatures itself when every creature that can convoke
   must be tapped. Prevention: `auto_pay` in `vellum_session_tests` replays both
-  reported games and asserts that each cast taps the permanents it marked with no
-  payment prompt. No type ties the cast preview, which answers every payment
+  reported games and asserts that each cast taps the permanents it marked with
+  no payment prompt. No type ties the cast preview, which answers every payment
   with the engine's first plan, to the session's own answers, so a new payment
   that the session asks about can still disagree with the preview.
 

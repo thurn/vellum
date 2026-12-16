@@ -83,6 +83,6 @@ mod yes_no;
 pub(crate) use ahead::forced;
 pub use held::{Clicked, Held, Run, add_opening_state};
 pub(crate) use open::{halt_prompt, prompt_view};
-pub(crate) use pay::forced_convoke;
 pub use order::trigger_to_stack;
+pub(crate) use pay::forced_convoke;
 pub use vellum_protocol::prompt::*;

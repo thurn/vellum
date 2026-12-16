@@ -17,9 +17,9 @@ use vellum_session::save::Kind as SavedKind;
 
 /// Whether the session answered a decision of `kind` itself in the log from `from` on.
 fn answered_itself(play: &Play, from: usize, kind: SavedKind) -> bool {
-    play.game.replay().log[from..].iter().any(|entry| {
-        matches!(entry, Entry::Auto(c) if c.what.as_ref().is_some_and(|w| w.kind == kind))
-    })
+    play.game.replay().log[from..].iter().any(
+        |entry| matches!(entry, Entry::Auto(c) if c.what.as_ref().is_some_and(|w| w.kind == kind)),
+    )
 }
 
 /// How many of the human's permanents named `name` are tapped.
