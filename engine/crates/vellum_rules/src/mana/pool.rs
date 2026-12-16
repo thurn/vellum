@@ -481,6 +481,20 @@ impl<L: Layout> Funds<L> {
         if !any_source && entries.is_empty() {
             return false;
         }
+        // A live mana change (a Damping Sphere turning a Temple's {C}{C} into one {C}) changes
+        // how much a restricted source makes, which its printed ability does not say. Say no
+        // and let the rich path, which applies the changes, answer. The rich path is always
+        // asked in such a game: a source a change matches sets `may_have_rich`.
+        if t.can(Capability::ManaChanges)
+            && s.has_mana_changes()
+            && restricted.iter().any(|r| {
+                !exclude.contains(r.slot)
+                    && paying.accepts(t, r.restriction, r.chosen_type)
+                    && super::changes::matches_any(s, t, r.slot)
+            })
+        {
+            return false;
+        }
         let mut either = Vec::new();
         let units = self.restricted_units(s, t, exclude, paying, restricted, Some(&mut either));
         if either.is_empty() {

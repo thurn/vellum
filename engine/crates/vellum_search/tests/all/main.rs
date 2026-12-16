@@ -45,6 +45,7 @@ mod omni_aluren;
 mod omni_aluren_positions;
 mod outgrow;
 mod overlay;
+mod payment_references;
 mod prove;
 mod prove_positions;
 mod random_discard;
