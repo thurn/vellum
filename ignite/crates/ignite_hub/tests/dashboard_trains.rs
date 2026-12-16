@@ -157,6 +157,42 @@ fn the_trains_page_lists_each_train_with_what_it_carried_and_what_failed() {
     );
 }
 
+/// Upkeep measured each family's oldest `master` verdict: `unit:old` last ran 30 hours before
+/// the measurement, past the day a deferred check may wait, and `lint:y` an hour before it.
+#[test]
+fn the_trains_page_marks_a_family_whose_oldest_master_verdict_is_over_a_day_old() {
+    let conn = seeded();
+    for (check, family, hours) in [("unit:old", "unit", 30.0), ("lint:y", "lint", 1.0)] {
+        conn.execute(
+            "INSERT INTO checks(name, family, kind, state, check_group)
+             VALUES (?1, ?2, 'regression', 'on', '')",
+            rusqlite::params![check, family],
+        )
+        .unwrap();
+        let ran = Timestamp::parse(NOW)
+            .unwrap()
+            .plus_seconds(-hours * 3600.0)
+            .to_string();
+        conn.execute(
+            "INSERT INTO results(check_name, hash, platform, outcome, machine, record, at,
+               last_lookup) VALUES (?1, 'a', '', 'pass', 'm-1', 1, ?2, ?2)",
+            rusqlite::params![check, ran],
+        )
+        .unwrap();
+    }
+    ignite_store::hub::verdict_ages::refresh(&conn, Timestamp::parse(NOW).unwrap()).unwrap();
+    let body = page(&conn, "/trains");
+    let section = body
+        .split("Oldest master verdict by family")
+        .nth(1)
+        .unwrap();
+    let old = section.find("unit:old").unwrap();
+    let recent = section.find("lint:y").unwrap();
+    assert!(old < recent, "the oldest family comes first");
+    assert!(section[..old].contains("Over a day"), "{section}");
+    assert!(section[old..].contains("Within a day"), "{section}");
+}
+
 #[test]
 fn a_train_page_shows_its_phases_rounds_and_checks_by_family() {
     let conn = seeded();

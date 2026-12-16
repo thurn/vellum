@@ -1,7 +1,8 @@
 use super::*;
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::tipround::shared::train::{
-    Lease, MissingEvidence, Mutation, Phase, Pin, Record, Report, TrainId,
+    FamilyVerdictAge, Lease, MissingEvidence, Mutation, Phase, Pin, Record, Report, TrainId,
+    VerdictAges,
 };
 
 fn at(text: &str) -> Timestamp {
@@ -49,6 +50,15 @@ fn report(pin: &Pin) -> Report {
         dispositions: vec![],
         hub_lag: None,
         progress: vec![],
+        verdict_ages: Some(VerdictAges {
+            measured_at: at("2026-12-16T00:00:00.000Z"),
+            families: vec![FamilyVerdictAge {
+                family: "unit".into(),
+                check: "unit:stale".parse().unwrap(),
+                newest: at("2026-12-14T21:00:00.000Z"),
+                checks: 12,
+            }],
+        }),
     }
 }
 
@@ -119,6 +129,7 @@ fn show_prints_the_record_the_evidence_counts_and_the_journal() {
         "Release train 1 is verifying. Cut {cut} at Tue Dec 15 2:00 PM Pacific. Head {head} \
          (generation 2). Active for 2.50 h.
   Evidence for cygnus (listing incomplete, 1 without a verdict, 0 failed). Waiting for unit:waiting.
+  Oldest master verdict in unit: unit:stale at Mon Dec 14 1:00 PM Pacific (27.0 h old, over the 24-hour bound; measured Tue Dec 15 4:00 PM Pacific).
   Expected master {master}. Started Tue Dec 15 2:01 PM Pacific. Escalates Tue Dec 15 8:01 PM Pacific.
   linux evidence (generation 2): listing incomplete, 2 required, 1 passed, 0 failed, 1 without a verdict.
   macos evidence (generation 2): listing complete, 2 required, 2 passed, 0 failed, 0 without a verdict.

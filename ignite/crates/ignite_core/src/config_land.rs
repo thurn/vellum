@@ -138,6 +138,9 @@ impl Config {
 
 /// `[train]`. The interval divides a local calendar day into equal wall-clock
 /// slots. The repair window runs from the first confirmed failure.
+// Each flag is a separate key of `[train]` that switches one behavior on its own; no two of them
+// form a state.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Train {
@@ -160,6 +163,12 @@ pub struct Train {
     /// before then, and the repair window starts then. A failed build check is still repaired
     /// at once. Off, the first failure a verifier reports starts the repair, as before.
     pub repair_after_verdicts: bool,
+    /// After a train promotes, and while no train needs this platform, each canonical verifier
+    /// runs the listed checks that have no verdict at the shipped `master`, the oldest newest
+    /// result first, and files a regression for each failure. A train's verification preempts
+    /// it between batches. Off, the checks a train deferred wait for the next train that
+    /// selects them.
+    pub sweep_deferred: bool,
 }
 
 impl Default for Train {
@@ -171,6 +180,7 @@ impl Default for Train {
             switch_off_unattributed: false,
             verify_minutes: 0,
             repair_after_verdicts: false,
+            sweep_deferred: false,
         }
     }
 }

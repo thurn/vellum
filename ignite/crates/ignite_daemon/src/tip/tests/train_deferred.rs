@@ -1,0 +1,174 @@
+//! After a train promotes, each canonical verifier runs the checks the train deferred at the
+//! shipped `master`, oldest newest result first, files a regression for each failure without
+//! touching a train, and yields to a new train between batches.
+
+use super::selection::{fleet as selecting, scored, verify};
+use super::*;
+use ignite_core::protocol::hub::OpenRegression;
+
+const LATER: &str = "cccc006";
+
+/// A check of `family`, which sorts after `unit`.
+fn other(text: &str, hash: char) -> TipCheck {
+    let mut check = check(text, hash);
+    check.check = name(&format!("zeta:{text}"));
+    check.key.check = check.check.clone();
+    check.family = "zeta".to_owned();
+    check
+}
+
+/// A train that verified on Linux alone within one minute, requiring `cheap` and `edited` and
+/// deferring `expensive` and `old`, and now promoting. `old`'s newest result is an hour older
+/// than `expensive`'s, so the sweep runs it first even though its family sorts last.
+fn promoting() -> (Fleet, TipCheck, TipCheck) {
+    let (mut fleet, [cheap, expensive, edited]) = selecting(1);
+    fleet.linux.config.train.sweep_deferred = true;
+    let old = other("old", 'd');
+    {
+        let mut scoring = fleet.world.work.scoring.lock().unwrap();
+        let records = &mut scoring.as_mut().unwrap().checks;
+        records[1].last_result = Some(NOW.plus_seconds(-3600.));
+        let mut record = scored(&old, 0.05, 200.0);
+        record.last_result = Some(NOW.plus_seconds(-7200.));
+        records.push(record);
+    }
+    let cut = commit(CUT);
+    fleet
+        .world
+        .work
+        .set_checks(&cut, vec![cheap, expensive.clone(), edited, old.clone()]);
+    assert_eq!(verify(&fleet), Exit::Success);
+    assert_eq!(fleet.active().phase, Phase::Promoting);
+    (fleet, expensive, old)
+}
+
+/// Promotes and reconciles the train, so that no train is active.
+fn ship(fleet: &Fleet, verifier: &mut TipVerifier) {
+    assert_eq!(round(fleet, verifier), TipOutcome::Verified);
+    assert_eq!(fleet.world.master(), commit(CUT));
+    assert_eq!(round(fleet, verifier), TipOutcome::Recovered);
+    fleet.complete();
+}
+
+fn round(fleet: &Fleet, verifier: &mut TipVerifier) -> TipOutcome {
+    verifier.round(&fleet.linux, 0).unwrap().unwrap().1
+}
+
+/// The checks run at `at` since run `from`, in order.
+fn ran_at(fleet: &Fleet, at: &str, from: usize) -> Vec<CheckName> {
+    fleet.world.work.runs()[from..]
+        .iter()
+        .filter(|run| run.1 == commit(at))
+        .flat_map(|run| run.2.clone())
+        .collect()
+}
+
+#[test]
+fn the_deferred_checks_run_at_the_promoted_master_oldest_newest_result_first() {
+    let (fleet, expensive, old) = promoting();
+    let mut verifier = fleet.local();
+    ship(&fleet, &mut verifier);
+    let before = fleet.world.work.runs().len();
+    assert_eq!(
+        round(&fleet, &mut verifier),
+        TipOutcome::Swept {
+            ran: 2,
+            failed: vec![]
+        }
+    );
+    assert_eq!(ran_at(&fleet, CUT, before), [old.check, expensive.check]);
+    // Every check at this `master` has a verdict now, so nothing is due until it moves.
+    assert!(verifier.next_candidate(&fleet.linux).unwrap().is_none());
+}
+
+#[test]
+fn a_deferred_failure_files_one_regression_and_the_next_train_still_ships() {
+    let (fleet, expensive, _) = promoting();
+    let cut = commit(CUT);
+    fleet
+        .world
+        .work
+        .set_outcome(&cut, &expensive.check, Outcome::Fail);
+    let mut verifier = fleet.local();
+    ship(&fleet, &mut verifier);
+    assert_eq!(
+        round(&fleet, &mut verifier),
+        TipOutcome::Swept {
+            ran: 2,
+            failed: vec![expensive.check.clone()]
+        }
+    );
+    let filed = fleet.world.hub.regressions();
+    assert_eq!(filed.len(), 1, "{filed:?}");
+    assert_eq!(filed[0].check, expensive.check);
+    assert_eq!(filed[0].detected_at, Some(cut.clone()));
+
+    // The hub now has the regression open. The next train, cut six hours later, defers the
+    // failing check, whose fix it does not carry, and ships.
+    let ticket = ticket("tk.1");
+    fleet.world.hub.set_open_regressions(vec![OpenRegression {
+        check: expensive.check.clone(),
+        ticket: ticket.clone(),
+        retiring: false,
+        off: false,
+    }]);
+    // It is now also cheap and valuable enough that the budget alone would require it.
+    {
+        let mut scoring = fleet.world.work.scoring.lock().unwrap();
+        let record = &mut scoring.as_mut().unwrap().checks[1];
+        record.regression = Some(ticket);
+        record.share = Some(ignite_core::score::shares::Share {
+            value: 9.0,
+            seconds: 1.0,
+            limit: 1.0,
+        });
+    }
+    fleet.land(LATER, false);
+    fleet.history(CUT, LATER, &[LATER]);
+    let listed = fleet.world.work.listed(&cut);
+    fleet.world.work.set_checks(&commit(LATER), listed);
+    fleet
+        .world
+        .work
+        .set_outcome(&commit(LATER), &expensive.check, Outcome::Fail);
+    fleet.world.clock.advance(6. * 3600.);
+    let before = fleet.world.work.runs().len();
+    assert_eq!(verify(&fleet), Exit::Success);
+    assert_eq!(fleet.active().cut, commit(LATER));
+    assert_eq!(fleet.active().phase, Phase::Promoting);
+    assert!(!ran_at(&fleet, LATER, before).contains(&expensive.check));
+    assert_eq!(fleet.world.hub.regressions().len(), 1);
+}
+
+#[test]
+fn a_sweep_yields_to_a_new_train_between_batches() {
+    let (fleet, expensive, old) = promoting();
+    let mut verifier = fleet.local();
+    ship(&fleet, &mut verifier);
+    // The `unit` family runs after `zeta`, whose checks are older. Just before its batches,
+    // a landing arrives and the next boundary passes, so the hub cuts a new train.
+    fleet.land(LATER, false);
+    fleet.history(CUT, LATER, &[LATER]);
+    let clock = fleet.world.clock.clone();
+    fleet.world.work.before_batches.lock().unwrap().insert(
+        "unit".to_owned(),
+        Arc::new(move || clock.advance(6. * 3600.)),
+    );
+    let before = fleet.world.work.runs().len();
+    assert!(matches!(
+        round(&fleet, &mut verifier),
+        TipOutcome::Superseded { .. }
+    ));
+    assert_eq!(
+        ran_at(&fleet, CUT, before),
+        std::slice::from_ref(&old.check)
+    );
+    assert_eq!(fleet.active().phase, Phase::Preparing);
+    fleet.world.work.before_batches.lock().unwrap().clear();
+
+    // The tip loop starts the new train's round next, and only after it ships does the sweep
+    // carry on, at the new `master`.
+    let selected = verifier.next_candidate(&fleet.linux).unwrap().unwrap();
+    assert!(selected.pin.is_some(), "{selected:?}");
+    assert!(!ran_at(&fleet, CUT, before).contains(&expensive.check));
+}

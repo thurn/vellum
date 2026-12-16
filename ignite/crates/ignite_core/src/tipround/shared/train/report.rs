@@ -3,7 +3,7 @@ use std::fmt::{self, Write as _};
 use serde::{Deserialize, Serialize};
 
 use crate::config::Os;
-use crate::ids::Commit;
+use crate::ids::{CheckName, Commit};
 use crate::protocol::hub::ResultKey;
 use crate::shutdown::local_text;
 use crate::time::{Timestamp, pacific_offset_minutes};
@@ -25,7 +25,36 @@ pub struct Report {
     pub progress: Vec<PlatformProgress>,
     pub missing_evidence: Vec<MissingEvidence>,
     pub dispositions: Vec<BranchDecision>,
+    /// For each check family, how long its least recently verified check has gone without a
+    /// result, which shows whether the checks trains defer still get a verdict within a day.
+    /// Absent from an older hub, or before upkeep first measures it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verdict_ages: Option<VerdictAges>,
 }
+
+/// The oldest `master` verdict of each check family, as upkeep last measured it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VerdictAges {
+    /// When upkeep measured them.
+    pub measured_at: Timestamp,
+    /// One entry per family with a check that is on, the oldest first.
+    pub families: Vec<FamilyVerdictAge>,
+}
+
+/// One family's oldest verdict: among its checks that are on and still have a cached result,
+/// the check whose newest result, at any input hash and on any platform, is oldest.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FamilyVerdictAge {
+    pub family: String,
+    pub check: CheckName,
+    /// When that check's newest result was stored.
+    pub newest: Timestamp,
+    /// How many of the family's checks that are on have a cached result.
+    pub checks: usize,
+}
+
+/// How long a check may go without a verdict at some `master` before the figure is marked.
+pub const VERDICT_BOUND_HOURS: f64 = 24.0;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HubLag {
@@ -186,6 +215,9 @@ impl Report {
             }
             lines.push(line);
         }
+        if let Some(ages) = &self.verdict_ages {
+            lines.extend(ages.lines());
+        }
         for entry in &self.dispositions {
             let d = &entry.disposition;
             let excluded = if entry.excluded { " (excluded)" } else { "" };
@@ -196,6 +228,41 @@ impl Report {
             if let Some(replacement) = &d.verified_replacement {
                 lines.push(format!("    Verified replacement {replacement}"));
             }
+        }
+        lines
+    }
+}
+
+impl VerdictAges {
+    /// The families whose oldest verdict passes [`VERDICT_BOUND_HOURS`], and the oldest family
+    /// otherwise, as of the measurement.
+    fn lines(&self) -> Vec<String> {
+        let hours = |age: &FamilyVerdictAge| self.measured_at.seconds_since(age.newest) / 3600.0;
+        let late: Vec<&FamilyVerdictAge> = self
+            .families
+            .iter()
+            .filter(|age| hours(age) > VERDICT_BOUND_HOURS)
+            .collect();
+        let shown = if late.is_empty() {
+            self.families.first().into_iter().collect()
+        } else {
+            late
+        };
+        let mut lines = Vec::new();
+        for age in shown {
+            let over = if hours(age) > VERDICT_BOUND_HOURS {
+                ", over the 24-hour bound"
+            } else {
+                ""
+            };
+            lines.push(format!(
+                "  Oldest master verdict in {}: {} at {} ({:.1} h old{over}; measured {}).",
+                age.family,
+                age.check,
+                pacific(age.newest),
+                hours(age),
+                pacific(self.measured_at)
+            ));
         }
         lines
     }

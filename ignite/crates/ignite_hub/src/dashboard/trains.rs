@@ -1,6 +1,7 @@
 //! The `trains` page: every release train the hub has kept, newest first, with what it carried,
 //! how long it took and what went wrong, above a chart of how long recent trains spent in each
-//! phase. Each train links to its own page ([`super::train`]).
+//! phase. Each train links to its own page ([`super::train`]). Below them, each check family's
+//! oldest `master` verdict shows whether the checks trains defer still run within a day.
 // Pages are built from many small fragments; building them with `format!` reads better than
 // the allocation-free forms these lints suggest.
 #![allow(clippy::format_collect, clippy::format_push_string)]
@@ -9,7 +10,7 @@ use rusqlite::Connection;
 
 use ignite_core::shutdown::local_text;
 use ignite_core::time::{Timestamp, pacific_offset_minutes};
-use ignite_core::tipround::shared::train::{Phase, Record};
+use ignite_core::tipround::shared::train::{Phase, Record, VERDICT_BOUND_HOURS, VerdictAges};
 use ignite_store::hub::train::timeline::{self, PhaseEntry, Summary};
 
 use super::attention::frame;
@@ -260,6 +261,45 @@ fn list(root: &str, summaries: &[Summary], now: Timestamp) -> String {
     )
 }
 
+/// Each family's oldest `master` verdict as upkeep last measured it, the oldest first, with any
+/// family past the 24-hour bound marked.
+fn verdict_ages(ages: &VerdictAges) -> String {
+    let rows: Vec<Vec<String>> = ages
+        .families
+        .iter()
+        .map(|age| {
+            let seconds = ages.measured_at.seconds_since(age.newest);
+            let (tone, label) = if seconds / 3600.0 > VERDICT_BOUND_HOURS {
+                (Tone::Red, "Over a day")
+            } else {
+                (Tone::Green, "Within a day")
+            };
+            vec![
+                esc(&age.family),
+                c::dot(tone, label, None),
+                esc(age.check.as_str()),
+                pacific(age.newest),
+                esc(&duration(seconds)),
+                age.checks.to_string(),
+            ]
+        })
+        .collect();
+    super::checks::card(
+        "Oldest master verdict by family",
+        &format!(
+            "For each family, the check that is on whose newest result is oldest. Checks a \
+             train defers run on master after it ships, so none should wait over a day. \
+             Measured {}.",
+            local_text(ages.measured_at, pacific_offset_minutes(ages.measured_at))
+        ),
+        &open_table(
+            &["Family", "State", "Check", "Newest result", "Age", "Checks"],
+            &[5],
+            &rows,
+        ),
+    )
+}
+
 /// The `trains` page.
 pub(crate) fn options(
     conn: &Connection,
@@ -279,6 +319,12 @@ pub(crate) fn options(
                 None,
                 3,
             )
+    };
+    let body = match ignite_store::hub::verdict_ages::stored(conn)? {
+        Some(ages) if !ages.families.is_empty() => {
+            body + &c::section("Deferred checks", &verdict_ages(&ages), None, None, 3)
+        }
+        _ => body,
     };
     Ok(frame(
         root,

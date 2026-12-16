@@ -406,6 +406,11 @@ verify_minutes = 60
 # two more Rust failures then cost a repair and a full re-verification each. A failed build check
 # is still repaired at once. Off, the first failure starts the repair.
 repair_after_verdicts = true
+# After a train promotes, each canonical verifier runs the listed checks that still have no
+# verdict at the shipped `master`, the check with the oldest newest result first, on capacity no
+# train is using, and files a regression for each failure without touching a train. A train's
+# verification preempts it between batches. false leaves the deferred checks to later trains.
+sweep_deferred = true
 
 # Improvement rules (docs/ignite.md, "Improvement tickets"). A report-only rule files nothing.
 # Set the Efficiency improvements allocation on the dashboard's Pool page to manage dispatch.

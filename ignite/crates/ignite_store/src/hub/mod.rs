@@ -71,6 +71,7 @@ pub mod tips;
 pub mod tokens;
 pub mod train;
 pub mod transcripts;
+pub mod verdict_ages;
 pub mod verdicts;
 pub mod write_queue;
 

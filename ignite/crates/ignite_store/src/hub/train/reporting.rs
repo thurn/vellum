@@ -98,6 +98,7 @@ pub fn report(
         progress: Vec::new(),
         missing_evidence: Vec::new(),
         dispositions: Vec::new(),
+        verdict_ages: super::super::verdict_ages::stored(conn)?,
     };
     if let Some(record) = &view.latest {
         view.dispositions = current_decisions(conn, record.pin.train)?;

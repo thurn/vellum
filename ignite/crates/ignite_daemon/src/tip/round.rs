@@ -721,6 +721,10 @@ impl TipVerifier {
         if let Some(operation) = &selected.recovery {
             return self.recover_train(ctx, selected, operation);
         }
+        // In train mode only a sweep of the deferred checks at `master` has no train pin.
+        if selected.pin.is_none() && ctx.config.effective_train().is_some() {
+            return self.metered_sweep(ctx, tip, tally);
+        }
         self.claim_train(ctx, selected)?;
         self.begin_attempt(ctx, tip)?;
         let last = ctx.git.tip(&ctx.config.repository.master)?;

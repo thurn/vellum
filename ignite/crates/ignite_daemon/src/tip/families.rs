@@ -120,13 +120,20 @@ pub(super) enum RunPhase {
     /// landing and never verified, while an unbounded run can pin a verifier for hours and
     /// stall `master`.
     Owed,
+    /// In train mode, after a train promotes, the listed checks with no verdict at the shipped
+    /// `master` (see `train::after`). It yields between batches once a train needs this
+    /// platform, and runs its families in the order of their checks' oldest newest result.
+    Deferred,
 }
 
 impl RunPhase {
     /// Whether the phase runs nothing that `master` waits for, so a failure stops no other
     /// family and nothing draws on the tip reserve.
     fn after_master(self) -> bool {
-        matches!(self, Self::AfterMaster | Self::Owed | Self::Sweep)
+        matches!(
+            self,
+            Self::AfterMaster | Self::Owed | Self::Sweep | Self::Deferred
+        )
     }
 }
 
@@ -310,6 +317,8 @@ impl Round<'_> {
         }
         let ended = if self.phase == RunPhase::Owed && !self.owed_cap_reached() {
             None
+        } else if self.phase == RunPhase::Deferred {
+            self.verifier.train_waiting(self.ctx).map(Ok)
         } else if self.phase == RunPhase::Sweep {
             // `master` reaches the tip only by moving from where the round found it.
             super::round::master_reached(self.ctx, self.tip)
@@ -640,6 +649,9 @@ impl TipVerifier {
             self.rank_train_queue(ctx, to_run, tip, &mut queue);
         }
         self.carried_first(&mut queue);
+        if phase == RunPhase::Deferred {
+            super::train::oldest_first(&mut queue, to_run);
+        }
         let families = queue.iter().map(|(family, _)| family.clone()).collect();
         let round = Round {
             verifier: self,

@@ -436,6 +436,9 @@ pub enum TipOutcome {
     Recovered,
     /// A newer tip arrived during the round; the next round verifies it.
     Superseded { by: Commit },
+    /// In train mode, every check without a verdict at the shipped `master` ran, and these
+    /// failed there (see `train::after`). `master` and every train are untouched.
+    Swept { ran: u32, failed: Vec<CheckName> },
 }
 
 /// Where a culprit search ended.
@@ -492,6 +495,9 @@ pub struct TipVerifier {
     /// The lease of a running train recovery. Each probe it makes checks the lease first.
     recovery: Option<Arc<train::Claim>>,
     train_conflicts: Option<train::ConflictStreak>,
+    /// The last `master` at which this verifier ran every deferred check to the end (see
+    /// `train::after`). No sweep runs there again, and the next one searches from it.
+    swept: Option<Commit>,
     attempt: Option<u64>,
     waivers: waiver::Waivers,
     exceptions: exceptions::Exceptions,
@@ -574,6 +580,7 @@ impl TipVerifier {
             train: None,
             recovery: None,
             train_conflicts: None,
+            swept: None,
             attempt: None,
             waivers: waiver::Waivers::default(),
             exceptions: exceptions::Exceptions::default(),
@@ -728,7 +735,10 @@ impl TipVerifier {
                 }
                 self.resting = Some((tip.clone(), now.plus_seconds(WAITING_RETRY_S)));
             }
-            TipOutcome::TrainChecked | TipOutcome::Recovered | TipOutcome::Superseded { .. } => {}
+            TipOutcome::TrainChecked
+            | TipOutcome::Recovered
+            | TipOutcome::Superseded { .. }
+            | TipOutcome::Swept { .. } => {}
         }
         self.save(ctx);
         Ok(outcome)

@@ -47,6 +47,8 @@
 //!   (`ignite_store::hub::machine_speeds`);
 //! - once an hour, measures each family's start-up, which requests read instead of measuring
 //!   it themselves (`ignite_store::hub::startups`);
+//! - once an hour, measures each family's oldest `master` verdict, which the train report shows
+//!   (`ignite_store::hub::verdict_ages`);
 //! - takes an hourly snapshot of the database without its caches and measurements, and a daily
 //!   export ([`backup`]). When the volume has too little space for the snapshot, it frees what
 //!   it can and records the shortfall for `ignite doctor` ([`reclaim`]).
@@ -761,6 +763,10 @@ fn delete_expired(conn: &Connection, now: Timestamp, steps: &mut Steps, report: 
     steps.keep(
         "startups::refresh",
         ignite_store::hub::startups::refresh(conn, now).map(|_| ()),
+    );
+    steps.keep(
+        "verdict_ages::refresh",
+        ignite_store::hub::verdict_ages::refresh(conn, now).map(|_| ()),
     );
     steps.keep(
         "transcripts::delete_expired",

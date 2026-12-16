@@ -24,6 +24,7 @@ use super::verify::count;
 use super::{ListingPhase, TipCheck, TipOutcome, TipVerifier, meter};
 use crate::server::Context;
 
+mod after;
 mod delivery;
 mod lease;
 mod propagate;
@@ -32,6 +33,7 @@ mod select;
 mod undo;
 mod witnesses;
 
+pub(super) use after::oldest_first;
 pub(super) use lease::Claim;
 use lease::VerifyNotice;
 pub(crate) use lease::verifying;
@@ -307,7 +309,7 @@ impl TipVerifier {
             (reply, response) = poll(&observed)?;
         }
         let Some(record) = &response.status.active else {
-            return Ok(None);
+            return Ok(self.sweep_target(ctx, &master));
         };
         // A worker can disappear after the remote accepts its repair. A
         // canonical host can take over the expired lease to report the ref,
@@ -337,8 +339,11 @@ impl TipVerifier {
                 recovery: Some(operation),
             }));
         }
-        if record.phase != Phase::Verifying || response.status.rollback.is_some() {
-            return Ok(None);
+        // A repair is written by a worker, not a verifier, so the sweep may use the time.
+        match (record.phase, &response.status.rollback) {
+            (Phase::Verifying, None) => {}
+            (Phase::Repairing, None) => return Ok(self.sweep_target(ctx, &master)),
+            _ => return Ok(None),
         }
         super::work::check_cut(ctx, &response, &master, &history)?;
         let pin = &record.pin;
@@ -348,15 +353,7 @@ impl TipVerifier {
                 pin.head
             )));
         }
-        Ok(reply
-            .selected
-            .filter(|head| head == &pin.head)
-            .map(|commit| Selected {
-                commit,
-                descendant: None,
-                pin: Some(pin.clone()),
-                recovery: None,
-            }))
+        Ok(self.verify_or_sweep(ctx, reply.selected, pin, &master))
     }
 
     pub(super) fn claim_train(&mut self, ctx: &Context, selected: &Selected) -> Result<()> {

@@ -4550,6 +4550,8 @@ share a writer.
 | `[train] defer_after_minutes`     | `120`; `30` live           | the repair window, counted from the first confirmed failure        |
 | `[train] switch_off_unattributed` | `false`; `true` live       | settle a failure no landing was attributed to when the window ends |
 | `[train] repair_after_verdicts`   | `false`; `true` live       | repair a generation only once it has every verdict                 |
+| `[train] verify_minutes`          | `0`; `60` live             | wall time for the checks a generation selects by value; 0 is all   |
+| `[train] sweep_deferred`          | `false`; `true` live       | run the deferred checks at the shipped `master` (see below)        |
 | `repository.train`                | unset; `refs/ignite/train` | a full ref outside `refs/heads/`, separate from every other        |
 | `[rules] freeze_after_hours`      | `6`; `12` at activation    | how long the oldest unshipped receipt may wait before the freeze   |
 
@@ -4593,14 +4595,19 @@ the roster's wall time, converted to billions of instructions at the day's
 protected checks, checks whose own file the train's commits edit, displaced gate
 catches and witnesses, the checks whose open regression a landing in the train
 fixes, and every check that was an obligation in an earlier round or generation
-of the same train, so a repair can never select a failure away. The others are
-taken by score (the probability of a product catch over the areas the train
-touches, per cost), ties by name, until the next would pass the budget; a check
-without a recorded cost counts as its family's median. Every other listed check
-is deferred: the verifier sends its key with the evidence, the hub counts it,
-and it never holds the train. `verify_minutes = 0` requires every listed check.
-Scheduled native sweeps, nightly matrices, fuzzing, generated exploration and
-audits keep their own schedules.
+of the same train, so a repair can never select a failure away. A check that is
+not forced and has an open regression ticket whose fix the train does not carry
+is never selected by score, so a failure already filed cannot hold the train.
+The others are taken by score (the probability of a product catch over the areas
+the train touches, per cost), ties by name, until the next would pass the
+budget; a check without a recorded cost counts as its family's median. Every
+other listed check is deferred: the verifier sends its key with the evidence,
+the hub counts it, and it never holds the train. Deferred checks run after
+`master` moves (see
+[Deferred checks after promotion](#deferred-checks-after-promotion)).
+`verify_minutes = 0` requires every listed check. Scheduled native sweeps,
+nightly matrices, fuzzing, generated exploration and audits keep their own
+schedules.
 
 A train requires a family on the platforms its `platforms` names minus its
 `defer_platforms`, as a candidate does; a deferred platform is verified after
@@ -4630,6 +4637,43 @@ last round's error, and closes it when the platform gains a verdict, the train
 starts a new generation or the train stops verifying. While a freeze covers the
 train, nothing is filed. While the train's missed-cut or six-hour alert is open,
 the stall is added to that ticket instead.
+
+### Deferred checks after promotion
+
+With `[train] sweep_deferred = true`, each canonical verifier sweeps the shipped
+`master` whenever no train needs its platform: after a promotion, while a repair
+is being written, and while other platforms finish a generation it has passed.
+
+- The sweep lists the checks at `master` as a train would and runs each of its
+  platform's checks that has no verdict at its exact key there. After a
+  promotion those are the checks the train deferred. The check whose newest
+  result, at any input hash, is oldest runs first: this replaces the six-hour
+  staleness rule (`STALE_S`) of continuous tip verification with "oldest first".
+  Families and their batches run in the order of their oldest check.
+- It runs in the `tip` class on the cores train verification leaves free. Before
+  each family and batch it asks the hub whether a train needs its platform: a
+  new cut, a generation it has not passed, or a promotion or reconciliation. If
+  one does, the sweep stops there and the tip loop starts the train's round at
+  once. The next sweep at the same `master` runs only the checks still without a
+  verdict. A verifier that swept a `master` to the end does not sweep it again
+  until `master` moves.
+- A failure files a regression ticket through the ordinary regression path. The
+  culprit search covers the commits between the last `master` the platform swept
+  to the end and the failing one, or, before its first complete sweep, the base
+  of the train that shipped it. With neither, the ticket is filed without a
+  search. A failure found by a sweep that a train interrupted is filed by the
+  next sweep, which reads it from the result cache. The sweep never holds,
+  defers or reverts a train, and later trains defer the failing check until one
+  carries its fix.
+- The scheduled native families, nightly matrices, fuzzing and audits keep their
+  own schedules.
+
+No check should go more than a day without a verdict at some `master`. Once an
+hour upkeep measures, for each check family, the check that is on whose newest
+result is oldest (a check whose cached results were all pruned is not counted).
+`GET /fleet` carries it as `train.verdict_ages`, `ignite fleet` and
+`ignite train show` print the families past 24 hours (or the oldest family when
+none is), and the Trains page lists every family with its state.
 
 ### Repairs, deferral and reverts
 
@@ -4725,7 +4769,9 @@ hub escalates a stalled train and does not freeze healthy landings.
 as `train` beside `candidate`. The fields are `latest` (the record above, with
 `phase`, `blocked`, `cut`, `cutoff`, `first_failure_at`, `defer_at` and
 `escalate_at`), `wait_hours`, `pending_boundary`, `next_boundary`, `rollback`,
-`progress`, `missing_evidence` and `dispositions`. Times print in Pacific time.
+`progress`, `missing_evidence`, `dispositions` and `verdict_ages` (see
+[Deferred checks after promotion](#deferred-checks-after-promotion)). Times
+print in Pacific time.
 
 ```text
 Release train 12 is verifying. Cut 3f9a2c1 at 6:00 AM Pacific. Head 8d41b07 (generation 2). Active for 1.40 h.

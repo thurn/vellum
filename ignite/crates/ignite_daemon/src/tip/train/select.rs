@@ -22,17 +22,22 @@ pub(in crate::tip) struct Candidate<'a> {
     pub check: &'a CheckName,
     /// Required whatever the budget.
     pub forced: bool,
+    /// Fails on `master` with an open regression ticket whose fix the train does not carry.
+    /// Unless forced, it is deferred whatever its value: a failure already filed must not hold
+    /// the train (see `after`).
+    pub failing: bool,
     pub value: f64,
     /// Its cost in billions of instructions.
     pub billions: f64,
 }
 
-/// Whether each candidate is an obligation. The forced ones are; the others are taken in
-/// descending value, ties by check name, until the next one would pass `budget` billions.
+/// Whether each candidate is an obligation. The forced ones are; the others, except the failing
+/// ones, are taken in descending value, ties by check name, until the next one would pass
+/// `budget` billions.
 pub(in crate::tip) fn obligations(candidates: &[Candidate<'_>], budget: f64) -> Vec<bool> {
     let mut keep: Vec<bool> = candidates.iter().map(|c| c.forced).collect();
     let mut order: Vec<usize> = (0..candidates.len())
-        .filter(|&i| !candidates[i].forced)
+        .filter(|&i| !candidates[i].forced && !candidates[i].failing)
         .collect();
     order.sort_by(|&a, &b| {
         let (a, b) = (&candidates[a], &candidates[b]);
@@ -149,6 +154,11 @@ impl TipVerifier {
             .chain(&attempt.obligations)
             .collect();
         let family_medians = family_medians(&scores);
+        let open = |check: &TipCheck| {
+            scores
+                .record(&check.check)
+                .and_then(|r| r.regression.as_ref())
+        };
         let forced = |check: &TipCheck| {
             let record = scores.record(&check.check);
             check.is_build()
@@ -157,15 +167,14 @@ impl TipVerifier {
                 || self.displaced_catches.contains(&check.check)
                 || kept.contains(&check.check)
                 || record.is_some_and(|r| r.edited)
-                || record
-                    .and_then(|r| r.regression.as_ref())
-                    .is_some_and(|ticket| attempt.tickets.contains(ticket))
+                || open(check).is_some_and(|ticket| attempt.tickets.contains(ticket))
         };
         let candidates: Vec<Candidate<'_>> = checks
             .iter()
             .map(|check| Candidate {
                 check: &check.check,
                 forced: forced(check),
+                failing: open(check).is_some_and(|ticket| !attempt.tickets.contains(ticket)),
                 value: scores.value(check),
                 billions: billions(&scores, check, &family_medians),
             })
@@ -266,6 +275,7 @@ mod tests {
         let candidate = |i: usize, forced, value, billions| Candidate {
             check: &names[i],
             forced,
+            failing: false,
             value,
             billions,
         };
@@ -283,5 +293,10 @@ mod tests {
             candidate(0, false, 1.0, 10.0),
         ];
         assert_eq!(obligations(&ties, 10.0), [false, true]);
+        let failing = [Candidate {
+            failing: true,
+            ..candidate(3, false, 9.0, 1.0)
+        }];
+        assert_eq!(obligations(&failing, 80.0), [false]);
     }
 }

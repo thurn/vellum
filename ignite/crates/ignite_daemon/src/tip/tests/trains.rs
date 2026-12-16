@@ -556,6 +556,9 @@ mod selection;
 #[path = "train_settled.rs"]
 mod settled;
 
+#[path = "train_deferred.rs"]
+mod deferred;
+
 #[test]
 fn a_check_listed_twice_with_the_same_key_is_one_train_obligation() {
     let first = check("twice", 'a');
