@@ -6,10 +6,18 @@
 //!
 //! A platform is stalled when the train is verifying, the platform still owes verdicts (its
 //! listing is incomplete or some required check has no verdict), and its verdict count last grew
-//! more than [`STALL_SECONDS`] ago. A platform that has gained no verdict in this generation
-//! counts from the start of the generation: the cut for the first one. Upkeep files one P0 ticket
-//! per train, generation and platform, quoting the last round's error, and
-//! [`super::clearing`] closes it once the platform gains a verdict, the train starts a new
+//! either more than [`STALL_SECONDS`] ago with a round started and ended since then, or more than
+//! [`HUNG_SECONDS`] ago whatever its rounds did. A platform that has gained no verdict in this
+//! generation counts from the start of the generation: the cut for the first one.
+//!
+//! A round reports to the hub only when it ends, and the first round after a cut builds and runs
+//! everything. On release train 3 the first macOS round was still building 31 minutes after the
+//! cut, and a ticket was filed for a platform that was working normally. First rounds on the
+//! macOS verifier took 27 to 98 minutes on Dec 15 and 16, so before [`HUNG_SECONDS`] only a round
+//! that ended without storing a verdict counts as a stall.
+//!
+//! Upkeep files one P0 ticket per train, generation and platform, quoting the last round's error,
+//! and [`super::clearing`] closes it once the platform gains a verdict, the train starts a new
 //! generation or the train stops verifying.
 //!
 //! A stall that another ticket already owns gets no second ticket. While a freeze's recovery
@@ -39,11 +47,17 @@ use super::signature::Signature;
 /// is the stalled platform.
 pub(crate) const CATEGORY: &str = "release-train-verdict-stall";
 
-/// How long a platform that owes verdicts may go without gaining one: 30 minutes. A round on a
-/// loaded verifier takes about eight minutes, so this allows three rounds that store nothing.
+/// How long a platform that owes verdicts may go without gaining one once a round that started
+/// after the last gain has ended: 30 minutes. A round on a loaded verifier takes about eight minutes once
+/// the train's products are built, so this allows three rounds that store nothing.
 pub const STALL_SECONDS: f64 = 30.0 * 60.0;
 
-/// One platform that has gained no verdict for [`STALL_SECONDS`].
+/// How long a platform that owes verdicts may go without gaining one while no round that started
+/// after the last gain has ended: two hours. The longest first round seen on a verifier took 98 minutes, and a
+/// round that never ends would otherwise wait for the train's six-hour escalation.
+pub const HUNG_SECONDS: f64 = 2.0 * 3600.0;
+
+/// One platform that has gained no verdict for [`STALL_SECONDS`] or [`HUNG_SECONDS`].
 pub(super) struct Stall {
     pin: Pin,
     platform: Os,
@@ -102,7 +116,15 @@ pub(super) fn stalls(conn: &Connection, now: Timestamp) -> Result<Vec<Stall>> {
             .as_ref()
             .and_then(|progress| progress.verdicts_at)
             .unwrap_or(began);
-        if now.seconds_since(since) > STALL_SECONDS {
+        // A round that started after the last verdict gain and has ended stored nothing. Its
+        // `verdicts` count can't say so: the hub replaces it with the platform's total when the
+        // round ended in an error.
+        let barren = progress
+            .as_ref()
+            .and_then(|progress| progress.last_round.as_ref())
+            .is_some_and(|round| round.started_at >= since);
+        let limit = if barren { STALL_SECONDS } else { HUNG_SECONDS };
+        if now.seconds_since(since) > limit {
             stalls.push(Stall {
                 pin: record.pin.clone(),
                 platform: missing.platform,
@@ -253,7 +275,10 @@ pub(super) fn verdict(
             record.pin.generation
         ),
         Some(record) if record.phase == Phase::Verifying => {
-            format!("{platform} gained a verdict or owes none in generation {generation}.")
+            format!(
+                "{platform} gained a verdict, owes none, or has no round in generation \
+                 {generation} that ended without storing one."
+            )
         }
         _ => format!("release train {id} is no longer verifying."),
     };

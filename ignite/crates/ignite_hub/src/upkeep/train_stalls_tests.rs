@@ -223,12 +223,40 @@ fn thirty_one_minutes_without_a_verdict_files_one_p0_until_verdicts_grow() {
     assert!(file(&mut conn, clock.now()).unwrap().is_empty());
 }
 
+/// A round that stored verdicts ended before the next one started, so the next round still
+/// running 31 minutes later is not a stall.
+#[test]
+fn a_round_still_running_after_a_gain_is_not_a_stall() {
+    let (mut conn, clock, pin) = verifying();
+    clock.advance(20.0 * MINUTE);
+    report(&mut conn, &pin, 1, clock.now());
+    write(&mut conn, |tx| {
+        train::save_round(
+            tx,
+            &RoundOutcome {
+                pin: pin.clone(),
+                platform: Os::Linux,
+                started_at: clock.now().plus_seconds(-20.0 * MINUTE),
+                ended_at: clock.now(),
+                ran: 1,
+                cached: 0,
+                verdicts: 1,
+                error: None,
+            },
+        )
+        .unwrap();
+    });
+    clock.advance(31.0 * MINUTE);
+    assert!(file(&mut conn, clock.now()).unwrap().is_empty());
+}
+
 /// A change in the required checks starts generation 2 without recording when. Its window
 /// starts when upkeep first sees it, not at the cut.
 #[test]
 fn a_new_generation_starts_a_fresh_window() {
     let (mut conn, clock, pin) = verifying();
     clock.advance(31.0 * MINUTE);
+    failed_round(&mut conn, &pin, clock.now());
     assert_eq!(file(&mut conn, clock.now()).unwrap().len(), 1);
 
     conn.execute(
@@ -251,6 +279,11 @@ fn a_new_generation_starts_a_fresh_window() {
     );
 
     clock.advance(30.0 * MINUTE);
+    let generation_2 = Pin {
+        generation: 2,
+        ..pin.clone()
+    };
+    failed_round(&mut conn, &generation_2, clock.now());
     assert!(file(&mut conn, clock.now()).unwrap().is_empty());
     clock.advance(MINUTE);
     assert_eq!(file(&mut conn, clock.now()).unwrap().len(), 1);
@@ -259,12 +292,15 @@ fn a_new_generation_starts_a_fresh_window() {
     assert_eq!(subject(&stalled[1]), format!("{}/2", pin.train.0));
 }
 
+/// On release train 3 the first macOS round was still building 31 minutes after the cut, and a
+/// ticket was filed for a platform that was working normally. A round reports only when it ends,
+/// so with no round ended the platform gets the longer limit, counted from the cut.
 #[test]
-fn a_platform_with_no_evidence_counts_from_the_cut() {
+fn a_first_round_still_running_waits_for_the_hung_limit() {
     let (mut conn, clock, _) = verifying();
-    clock.advance(30.0 * MINUTE);
+    clock.advance(HUNG_SECONDS - MINUTE);
     assert!(file(&mut conn, clock.now()).unwrap().is_empty());
-    clock.advance(MINUTE);
+    clock.advance(2.0 * MINUTE);
     assert_eq!(file(&mut conn, clock.now()).unwrap().len(), 1);
     let body = stall_tickets(&conn, clock.now())[0].body.clone();
     assert!(
