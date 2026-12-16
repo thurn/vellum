@@ -123,7 +123,9 @@ fn a_missing_listing_cannot_finish_the_generation_and_a_changed_key_is_relisted(
     let changed = check("first", 'b');
     world.work.set_checks(tip, vec![changed.clone()]);
     assert_eq!(local().unwrap(), TipOutcome::TrainChecked);
-    let saved = journal::evidence(&db.lock().unwrap(), &pin).unwrap().remove(0);
+    let saved = journal::evidence(&db.lock().unwrap(), &pin)
+        .unwrap()
+        .remove(0);
     assert!(saved.listing_complete);
     assert_eq!(saved.required, std::slice::from_ref(&changed.key));
     assert_eq!(saved.passed, [changed.key]);
