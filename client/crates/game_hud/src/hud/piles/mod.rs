@@ -14,9 +14,7 @@
 use vellum_protocol::protocol::{ObjectId, ObjectView, PlayerView, Side, ZoneName};
 
 use game_play::hud::counts::{Count, CountChange, Counts};
-use game_table::table::{
-    FIRST_STACK_COUNT, PILE_SLOTS, PileShown, Table, host_slot, in_hand_fan,
-};
+use game_table::table::{FIRST_STACK_COUNT, PILE_SLOTS, PileShown, Table, host_slot, in_hand_fan};
 use game_table::words::Words;
 use glam::Vec2;
 use kit_scene::{Context, Feature, StateUpdate};
