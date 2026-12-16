@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from vellum_tools.publish import manifest
@@ -82,3 +84,27 @@ def test_a_manifest_over_512_kib_is_refused() -> None:
     with pytest.raises(manifest.ManifestError, match="limit"):
         _build(paths)
     assert len(manifest.to_bytes(_build(paths[:100]))) < manifest.MAX_MANIFEST_BYTES
+
+
+def test_a_files_zst_mark_is_written_only_when_known_and_read_back() -> None:
+    built = manifest.build(
+        serial=1,
+        sha=SHA,
+        built_at="2026-12-02T10:00:00Z",
+        platform="linux-x64",
+        interface=(1, 0),
+        save_format=16,
+        files=[
+            manifest.FileEntry("a", HASH, 10, zst=True),
+            manifest.FileEntry("b", HASH, 10, zst=False),
+            manifest.FileEntry("c", HASH, 10),
+        ],
+        bad=[],
+    )
+    body = manifest.to_bytes(built)
+    files = json.loads(body)["files"]
+    assert [f.get("zst") for f in files] == [True, False, None]
+    # The updater reads `zst` last in an entry, after the keys every manifest has.
+    assert list(files[0]) == ["path", "sha256", "size", "group", "zst"]
+    assert list(files[2]) == ["path", "sha256", "size", "group"]
+    assert manifest.parse(body) == built

@@ -200,6 +200,21 @@ def test_each_push_takes_the_next_serial_and_uploads_only_new_files(
     assert uploaded == [f"files/{library.sha256}", f"files/{library.sha256}.zst"]
 
 
+def test_each_manifest_entry_says_whether_its_zstd_copy_was_uploaded(
+    tmp_path: Path,
+) -> None:
+    store = MemoryStore()
+    first = push(make_release(tmp_path), store)
+    # The second push finds every file in the bucket, and asks it which have a copy.
+    second = push(make_release(tmp_path, head=SHA_2), store)
+
+    for m in (first, second):
+        marks = {f.path: f.zst for f in m.files}
+        uploaded = {f.path: f"files/{f.sha256}.zst" in store.objects for f in m.files}
+        assert marks == uploaded
+        assert True in marks.values() and False in marks.values()
+
+
 def test_a_new_file_that_compresses_also_gets_a_zstd_copy() -> None:
     # Pyre's stubs predate Python 3.14's `compression` module.
     from compression import zstd  # pyre-ignore[21]
@@ -277,7 +292,13 @@ def test_a_later_push_carries_the_installers_host(tmp_path: Path) -> None:
         "commit": SHA,
         "interface": [2, 5],
         "files": [
-            {"path": "host/Vellum.app/Contents/host", "sha256": digest, "size": 11}
+            {
+                "path": "host/Vellum.app/Contents/host",
+                "sha256": digest,
+                "size": 11,
+                # 11 bytes do not compress by 5%, so the host file has no `.zst` copy.
+                "zst": False,
+            }
         ],
     }
     assert store.objects[f"files/{digest}"][0] == b"signed host"

@@ -48,6 +48,9 @@ _TOP_KEYS: tuple[str, ...] = (
     "bad",
 )
 _FILE_KEYS: tuple[str, ...] = ("path", "sha256", "size", "group")
+# A file entry may end with `zst`: whether `files/<sha256>.zst` exists. The updater asks for the
+# copy unless it is false, so an entry without it (from before the publisher wrote it) still works.
+_FILE_KEYS_ZST: tuple[str, ...] = (*_FILE_KEYS, "zst")
 # The optional `host` field sits between `save_format` and `files`.
 _HOST_KEYS: tuple[str, ...] = ("serial", "commit", "interface")
 # The group of the installed host's files, which installed hosts never download or verify.
@@ -67,6 +70,8 @@ class FileEntry:
     sha256: str
     size: int
     group: str = BASE_GROUP
+    # Whether the bucket holds the file's zstd-compressed copy, or None when not known.
+    zst: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -176,6 +181,8 @@ def validate(m: Manifest) -> None:
             raise ManifestError(f"sha256 of {f.path} must be 64 lowercase hex digits")
         if not _is_int(f.size) or f.size < 0:
             raise ManifestError(f"size of {f.path} must be a non-negative integer")
+        if f.zst is not None and not isinstance(f.zst, bool):
+            raise ManifestError(f"zst of {f.path} must be true or false")
     for sha in m.bad:
         if not _HEX40.fullmatch(sha):
             raise ManifestError("each bad commit must be 40 lowercase hex digits")
@@ -247,10 +254,10 @@ def to_bytes(m: Manifest) -> bytes:
                 "sha256": f.sha256,
                 "size": f.size,
                 "group": f.group,
+                "zst": f.zst,
             }
-            body = ",\n".join(
-                f"      {_scalar(k)}: {_scalar(values[k])}" for k in _FILE_KEYS
-            )
+            keys = _FILE_KEYS if f.zst is None else _FILE_KEYS_ZST
+            body = ",\n".join(f"      {_scalar(k)}: {_scalar(values[k])}" for k in keys)
             blocks.append("    {\n" + body + "\n    }")
         top["files"] = "[\n" + ",\n".join(blocks) + "\n  ]"
     else:
@@ -292,9 +299,13 @@ def parse(data: bytes) -> Manifest:
         raise ManifestError("interface must be [major, minor]")
     entries = []
     for f in files:
-        if not isinstance(f, dict) or tuple(f) != _FILE_KEYS:
-            raise ManifestError(f"a file's keys must be {', '.join(_FILE_KEYS)}")
-        entries.append(FileEntry(f["path"], f["sha256"], f["size"], f["group"]))
+        if not isinstance(f, dict) or tuple(f) not in (_FILE_KEYS, _FILE_KEYS_ZST):
+            raise ManifestError(
+                f"a file's keys must be {', '.join(_FILE_KEYS)}, with an optional zst last"
+            )
+        entries.append(
+            FileEntry(f["path"], f["sha256"], f["size"], f["group"], f.get("zst"))
+        )
     m = Manifest(
         serial=raw["serial"],
         sha=raw["sha"],

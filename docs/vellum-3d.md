@@ -302,29 +302,30 @@ file's zstd-compressed copy from `/files/<sha256>.zst` and decodes it, and last
 it fetches the file itself from `/files/<sha256>`. The publisher uploads a copy
 only when it is at least 5% smaller, so audio has none, and it marks each file's
 manifest entry with `"zst": true` or `"zst": false`. The updater asks for the
-copy unless the entry says `false`, so a manifest from before the mark behaves as
-it did. The updater and the first-launch bootstrapper download up to four files
-at once (`PARALLEL`), because a version's download time goes to round trips. It makes patches of
-files of at least 64 KiB from the files of the three newest versions it
-published before, which it keeps at `/manifests/<platform>/<serial>.json`, and
-uploads a patch only when it is smaller than the copy. Between two Windows
-builds five commits apart, the game library's patch was 3.9 MB, its copy 25.4 MB
-and the file 89 MB. Decoding a patch holds the base and the new file in memory,
-about 300 MB for half a second for the library. The manifest does not list
-patches. The default channel is `public`, and `current.json` can
-select `canary`. The manifest gives the build commit, release serial, platform,
-interface and save format, revoked commits, and each file's relative path, size,
-SHA-256, group and, optionally, whether it has a compressed copy. The updater verifies the Ed25519 minisign signature against
-the compiled key whose id the signature names, and checks the file sizes and
-hashes. Two keys are compiled in (`RELEASE_PUBLIC_KEYS`): the one `just publish`
-signs with, and a backup whose secret is kept offline, never on a build machine.
-If the first key is lost or leaks, releases are signed with the backup, and
-installed hosts still accept them. A key is never removed from the list while an
-installed build trusts only that key. Base files must be ready before a swap.
-Optional language assets can arrive later. A rollback uses a higher release
-serial naming an older commit. Before loading any downloaded library, the host
-independently verifies the signature, platform, interface major, directory
-commit, base files and path containment.
+copy unless the entry says `false`, so a manifest from before the mark behaves
+as it did. The updater and the first-launch bootstrapper download up to four
+files at once (`PARALLEL`), because a version's download time goes to round
+trips. It makes patches of files of at least 64 KiB from the files of the three
+newest versions it published before, which it keeps at
+`/manifests/<platform>/<serial>.json`, and uploads a patch only when it is
+smaller than the copy. Between two Windows builds five commits apart, the game
+library's patch was 3.9 MB, its copy 25.4 MB and the file 89 MB. Decoding a
+patch holds the base and the new file in memory, about 300 MB for half a second
+for the library. The manifest does not list patches. The default channel is
+`public`, and `current.json` can select `canary`. The manifest gives the build
+commit, release serial, platform, interface and save format, revoked commits,
+and each file's relative path, size, SHA-256, group and, optionally, whether it
+has a compressed copy. The updater verifies the Ed25519 minisign signature
+against the compiled key whose id the signature names, and checks the file sizes
+and hashes. Two keys are compiled in (`RELEASE_PUBLIC_KEYS`): the one
+`just publish` signs with, and a backup whose secret is kept offline, never on a
+build machine. If the first key is lost or leaks, releases are signed with the
+backup, and installed hosts still accept them. A key is never removed from the
+list while an installed build trusts only that key. Base files must be ready
+before a swap. Optional language assets can arrive later. A rollback uses a
+higher release serial naming an older commit. Before loading any downloaded
+library, the host independently verifies the signature, platform, interface
+major, directory commit, base files and path containment.
 
 ### Swapping and recovery
 

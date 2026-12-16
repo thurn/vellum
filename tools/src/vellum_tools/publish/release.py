@@ -45,7 +45,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -336,16 +336,41 @@ def compress(data: bytes) -> bytes | None:
     return packed if len(packed) <= len(data) * (1 - ZSTD_MIN_SAVING) else None
 
 
-def put_file(store: Store, sha256: str, data: bytes) -> bool:
+@dataclass(frozen=True)
+class Prepared:
+    """What `put_file` will do for one file, decided before the manifest is built so that its
+    entry can say whether the `.zst` copy exists. `present` is true when the bucket already holds
+    the file, `packed` is the compressed copy to upload with a new file, and `zst` says whether
+    `files/<sha256>.zst` exists once `put_file` has run."""
+
+    present: bool
+    packed: bytes | None
+    zst: bool
+
+
+def prepare_file(store: Store, sha256: str, data: bytes) -> Prepared:
+    """Checks whether the bucket holds `files/<sha256>` and, for a new file, compresses it. A file
+    the bucket already holds keeps the copy it has, or its lack of one."""
+    if store.exists(f"files/{sha256}"):
+        return Prepared(True, None, store.exists(f"files/{sha256}.zst"))
+    packed = compress(data)
+    return Prepared(False, packed, packed is not None)
+
+
+def put_file(
+    store: Store, sha256: str, data: bytes, prepared: Prepared | None = None
+) -> bool:
     """Uploads `data` to `files/<sha256>` unless it is there, and then also its compressed copy to
     `files/<sha256>.zst` when `compress` makes one. True when the file was uploaded. A file the
     bucket already holds is left as it is, so a file that does not compress is compressed once,
-    not at every push."""
-    if not put_absent(store, f"files/{sha256}", data):
+    not at every push. `prepared` is `prepare_file`'s answer, when the caller already has it.
+    """
+    if prepared is None:
+        prepared = prepare_file(store, sha256, data)
+    if prepared.present or not put_absent(store, f"files/{sha256}", data):
         return False
-    packed = compress(data)
-    if packed is not None:
-        store.put(f"files/{sha256}.zst", packed, "application/zstd", IMMUTABLE)
+    if prepared.packed is not None:
+        store.put(f"files/{sha256}.zst", prepared.packed, "application/zstd", IMMUTABLE)
     return True
 
 
@@ -375,7 +400,9 @@ def read_host(
             raw["serial"], raw["commit"], tuple(raw["interface"])
         )
         listed = [
-            FileEntry(f["path"], f["sha256"], f["size"], manifest.HOST_GROUP)
+            FileEntry(
+                f["path"], f["sha256"], f["size"], manifest.HOST_GROUP, f.get("zst")
+            )
             for f in raw["files"]
         ]
     except (ValueError, KeyError, TypeError) as e:
@@ -388,11 +415,12 @@ def upload_host_files(store: Store, files: list[tuple[str, Path]]) -> list[FileE
     listed = []
     for rel, path in files:
         data = path.read_bytes()
-        entry = FileEntry(
-            rel, hashlib.sha256(data).hexdigest(), len(data), manifest.HOST_GROUP
+        sha256 = hashlib.sha256(data).hexdigest()
+        prepared = prepare_file(store, sha256, data)
+        put_file(store, sha256, data, prepared)
+        listed.append(
+            FileEntry(rel, sha256, len(data), manifest.HOST_GROUP, prepared.zst)
         )
-        put_file(store, entry.sha256, data)
-        listed.append(entry)
     return listed
 
 
@@ -404,7 +432,10 @@ def write_host(
         "serial": release.serial,
         "commit": release.commit,
         "interface": list(release.interface),
-        "files": [{"path": e.path, "sha256": e.sha256, "size": e.size} for e in files],
+        "files": [
+            {"path": e.path, "sha256": e.sha256, "size": e.size, "zst": e.zst}
+            for e in files
+        ],
     }
     store.put(
         host_key(platform),
@@ -459,7 +490,15 @@ def publish(
     except pack_windows.PackError as e:
         raise Stop(f"signing the library failed: {e}") from None
     files = version_files(built)
-    listed = entries(built, files)
+    by_path = {f.relative_to(built).as_posix(): f for f in files}
+    # Each entry says whether its `.zst` copy exists, so the updater asks only for those that do.
+    # That is decided now, before the seed manifest is built, and uploaded below.
+    unmarked = entries(built, files)
+    prepared = {
+        e.sha256: prepare_file(store, e.sha256, by_path[e.path].read_bytes())
+        for e in unmarked
+    }
+    listed = [replace(e, zst=prepared[e.sha256].zst) for e in unmarked]
     served = manifest.served(store, CHANNEL, platform)
     major = max(interface[0], manifest.UNSUFFIXED_MAJOR)
     if served and major not in served and not installer:
@@ -497,9 +536,10 @@ def publish(
             signing.verify(library)
         except pack_windows.PackError as e:
             raise Stop(f"the library is not signed: {e}") from None
-    by_path = {f.relative_to(built).as_posix(): f for f in files}
+    distinct = {e.sha256: e for e in listed}.values()
     uploaded = sum(
-        put_file(store, e.sha256, by_path[e.path].read_bytes()) for e in listed
+        put_file(store, e.sha256, by_path[e.path].read_bytes(), prepared[e.sha256])
+        for e in distinct
     )
     r.step(f"uploaded {uploaded} of {len(listed)} files (the bucket held the rest)")
     bases = patches.recent(store, platform, served.values())
