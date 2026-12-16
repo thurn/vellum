@@ -2962,20 +2962,20 @@ The steps, in order:
    `ignite sync`, which rebases onto `green`, often the same old base, so
    workers released finished tickets and the pool gave them to new workers.)
    While the gate runs, the landing watches the `staging` tip (see
-   [Watching the tip during a gate](#watching-the-tip-during-a-gate)).
-   When no verdict matches the key, the landing looks for the last verdict that
-   this machine stored for the ticket. It reuses that verdict, as earned on its
-   own base, when all of these hold: the verdict is still fresh; its base is
-   no older than `max_base_age_hours`; the change touches the same files before
-   and after the rebase; the commits between the two bases touch none of them;
-   and the two heads differ only in the files those commits touch. Its `verdict`
+   [Watching the tip during a gate](#watching-the-tip-during-a-gate)). When no
+   verdict matches the key, the landing looks for the last verdict that this
+   machine stored for the ticket. It reuses that verdict, as earned on its own
+   base, when all of these hold: the verdict is still fresh; its base is no
+   older than `max_base_age_hours`; the change touches the same files before and
+   after the rebase; the commits between the two bases touch none of them; and
+   the two heads differ only in the files those commits touch. Its `verdict`
    line then ends with "before the branch was rebased". The verdict's base
-   counts as the gated base in step 4, so the replay runs the build families
-   and the overlap checks as it would have if the branch had not been rebased.
+   counts as the gated base in step 4, so the replay runs the build families and
+   the overlap checks as it would have if the branch had not been rebased.
    Before this, a rebase changed the key. In the week to 2026-12-16, 130 land
    commands ran the whole gate again after the ticket's earlier gate had passed
-   and nothing had been edited since, which cost 61 core-hours. About a third
-   of them followed only an `ignite sync` or a `git rebase`.
+   and nothing had been edited since, which cost 61 core-hours. About a third of
+   them followed only an `ignite sync` or a `git rebase`.
 4. Reuse the earlier replay if its ticket head and tip are still current.
    Otherwise rebase the commits onto the tip in Git's object database
    (`Git::replay`). If the ticket and the changes from its gated base to the tip
