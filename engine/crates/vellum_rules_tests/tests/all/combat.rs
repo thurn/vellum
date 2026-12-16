@@ -528,8 +528,9 @@ fn damage_below_lethal_goes_onto_blockers_in_the_order_they_entered() {
     g.put_slot(low);
     g.pass_to_combat();
     g.pick(DecisionKind::Attacker, Opt::attack(ogre));
-    g.pick(DecisionKind::Blocker, Opt::Block(low));
+    // The Spiders are alike: the first to enter answers for both, then the other.
     g.pick(DecisionKind::Blocker, Opt::Block(high));
+    g.pick(DecisionKind::Blocker, Opt::Block(low));
     g.finish_combat();
     assert_eq!(
         (g.s.object(high).damage(), g.s.object(low).damage()),
@@ -553,10 +554,10 @@ fn creatures_dying_together_reach_the_graveyard_in_the_order_they_entered() {
     g.pass_to_combat();
     g.pick(DecisionKind::Attacker, Opt::attack(ogre));
     g.pick(DecisionKind::Attacker, Opt::attack(bear));
-    // The defender's Bears are alike: the lower slot answers for both, then the other.
-    g.pick(DecisionKind::Blocker, Opt::Block(low));
-    g.pick_object(DecisionKind::BlockTarget, ogre);
+    // The defender's Bears are alike: the first to enter answers for both, then the other.
     g.pick(DecisionKind::Blocker, Opt::Block(high));
+    g.pick_object(DecisionKind::BlockTarget, ogre);
+    g.pick(DecisionKind::Blocker, Opt::Block(low));
     g.pick_object(DecisionKind::BlockTarget, bear);
     g.finish_combat();
     assert_eq!(g.s.graveyard(d), &[high, low]);
