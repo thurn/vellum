@@ -7,14 +7,16 @@
 //! holds a short head naming the part count. Parts are stored before the head, so a head that
 //! a lookup finds always has its parts (unless the hub has pruned them).
 
-use ignite_core::protocol::hub::{ListingKey, MAX_BODY_BYTES, StoredListing};
+use ignite_core::protocol::hub::{ListingKey, StoredListing};
 use ignite_core::traits::Result;
 
 use super::HubClient;
 
-/// The largest text of one part. Well under the body limit, to leave room for JSON escaping of
-/// quotes and newlines, which can double a part's size on the wire.
-pub(super) const PART_BYTES: usize = (MAX_BODY_BYTES / 4) as usize;
+/// The largest text of one part: a quarter of the original 100 MiB body limit, to leave room for
+/// JSON escaping of quotes and newlines, which can double a part's size on the wire. It stays
+/// fixed while the body limit rises, so that a listing is split the same way on every daemon
+/// and no reader has to accept a larger part.
+pub(super) const PART_BYTES: usize = 25 * 1024 * 1024;
 
 /// Starts the head that stands for a listing stored in parts. A listing is JSON text, which
 /// never begins with this.

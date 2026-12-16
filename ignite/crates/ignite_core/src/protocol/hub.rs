@@ -20,10 +20,15 @@ use crate::fleet::FleetNotice;
 use crate::ids::{CheckName, Commit, MachineId, RecordId, SessionId, TicketId, TreeId};
 use crate::time::Timestamp;
 
-/// The largest request body the hub reads from a machine with a token, as the ticket service
-/// allowed. The hub answers a larger one with 413 before reading it, so a client checks a body
-/// against this before sending it.
-pub const MAX_BODY_BYTES: u64 = 100 * 1024 * 1024;
+/// The largest request body the hub reads from a machine with a token, and the largest reply a
+/// daemon reads from the hub. The hub answers a larger request with 413 before reading it, so a
+/// client checks a body against this before sending it.
+///
+/// A release train host's evidence lists each required and passed check key, so it grows with
+/// the listing. With `client-interface` listed, one macOS host's evidence was 129 MB, and a
+/// 100 MiB limit kept the train from ever recording it. Machines reach the hub directly over
+/// Tailscale, so no proxy imposes a smaller limit.
+pub const MAX_BODY_BYTES: u64 = 512 * 1024 * 1024;
 
 /// History and cost pages must fit clients that use the default 10 MiB HTTP response limit.
 pub const CHECK_PAGE_BYTES: usize = 8 * 1024 * 1024;
