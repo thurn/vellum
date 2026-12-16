@@ -123,3 +123,25 @@ fn the_expert_plays_the_card_shape_keystones() {
 fn mcts_plays_the_card_shape_keystones() {
     plays("mcts-hidden", 0);
 }
+
+/// The color fuzzer's seed 52, reduced to the turn boundary. Guardian Scalelord in
+/// the deck makes the engine check for granted abilities on both transforming creatures.
+#[test]
+fn night_transforms_both_daybound_creatures() {
+    use vellum_engine::TurnStep;
+    use vellum_scenario::prelude::{ME, THEM, advance_to};
+    use vellum_scenario::{P0, P1, Scenario};
+
+    const GAME: Scenario = Scenario::new("Night falls on two daybound creatures")
+        .at(1, P0, TurnStep::End)
+        .day()
+        .battlefield(P0, &[names::OUTLAND_LIBERATOR])
+        .battlefield(P1, &[names::BRUTAL_CATHAR])
+        .library(P0, &[names::GUARDIAN_SCALELORD])
+        .actions(&[
+            advance_to(2, TurnStep::Upkeep),
+            ME.controls(names::FRENZIED_TRAPBREAKER, 1),
+            THEM.controls("Moonrage Brute", 1),
+        ]);
+    vellum_scenario::run(&CARDS, &GAME).unwrap();
+}

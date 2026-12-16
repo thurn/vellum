@@ -93,16 +93,7 @@ fn fuzz<L: Layout>(
     seed: u64,
     kinds: &mut HashMap<String, u64>,
 ) -> (Outcome, Option<Full>) {
-    /// Names the game when the engine panics during it.
-    struct Game(u64);
-    impl Drop for Game {
-        fn drop(&mut self) {
-            if std::thread::panicking() {
-                eprintln!("the panic was in game {}", self.0);
-            }
-        }
-    }
-    let _game = Game(seed);
+    let _game = crate::common::GameSeed(seed);
     let mut x = Scratch::new();
     let mut same_state = SameState::default();
     let outcome = play(t, &mut s, &mut x, &mut agents(seed), |s, d| {
@@ -650,7 +641,8 @@ fn colors_seen(t: &GameTable, obs: Observation<'_>) -> u64 {
 fn a_color_given_in_every_zone_shows_nothing_hidden() {
     let mut rng = SplitMix64::new(7);
     let mut reached = 0;
-    for seed in 0..games(20) {
+    for seed in seeds(games(20)) {
+        let _game = crate::common::GameSeed(seed);
         let deck = |seed: u64| {
             let mut deck = fuzz_deck(seed);
             deck.truncate(deck.len() - 2);

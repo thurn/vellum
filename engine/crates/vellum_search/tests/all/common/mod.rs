@@ -77,6 +77,17 @@ pub fn table_of(keys: [&str; 2]) -> GameTable {
     GameTable::new(Format::CONSTRUCTED, &CARDS, [a.list, b.list]).unwrap()
 }
 
+/// Names the game when the engine panics during it.
+pub struct GameSeed(pub u64);
+
+impl Drop for GameSeed {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            eprintln!("the panic was in the game with seed {}", self.0);
+        }
+    }
+}
+
 /// A random agent per seat, seeded from the game's seed.
 pub fn agents(seed: u64) -> [RandomAgent; 2] {
     [RandomAgent::new(seed * 2), RandomAgent::new(seed * 2 + 1)]

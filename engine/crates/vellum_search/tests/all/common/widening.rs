@@ -82,16 +82,7 @@ pub fn play_watched(
     agents: &mut [impl GameAgent; 2],
     mut watch: Option<Watch<'_>>,
 ) -> Widened {
-    /// Names the game when the engine panics during it.
-    struct Game(u64);
-    impl Drop for Game {
-        fn drop(&mut self) {
-            if std::thread::panicking() {
-                eprintln!("the panic was in game {}", self.0);
-            }
-        }
-    }
-    let _game = Game(seed);
+    let _game = super::GameSeed(seed);
     let mut comparison = compare.then(|| LayoutComparison::new(&s, t));
     let mut asked = [AgentDecision(0); 2];
     let mut decisions = 0;

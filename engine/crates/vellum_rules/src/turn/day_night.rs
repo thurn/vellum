@@ -185,6 +185,9 @@ fn transform_mismatched<L: Layout>(
         if (now == DayNight::Night && day && face == FaceIx::FRONT)
             || (now == DayNight::Day && night && face == FaceIx::BACK)
         {
+            // Coverage reads granted abilities. Record them before the first
+            // transformation makes the layer results stale for the whole battlefield.
+            exercised(s, t, slot);
             mismatched.insert(slot);
         }
     }
@@ -194,7 +197,6 @@ fn transform_mismatched<L: Layout>(
     let mut transformed = Bitboard::EMPTY;
     let mut each = s.permanents_in(mismatched);
     while let Some(permanent) = s.next_permanent(&mut each) {
-        exercised(s, t, permanent.slot());
         if crate::actions::transform::bound_transform(s, t, permanent) {
             transformed.insert(permanent.slot());
         }

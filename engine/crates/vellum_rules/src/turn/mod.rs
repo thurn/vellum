@@ -738,6 +738,9 @@ fn finish_cleanup<L: Layout>(
     if !s.delayed().is_empty() {
         crate::stack::delayed_triggers::expire(s, t, Duration::EndOfTurn);
     }
+    // A session can stop after the pass or discard that finished cleanup. Its
+    // view needs the effects of CR 514.2 to have ended before the next call to `next`.
+    layers::refresh(s, t, sink)?;
     // See CR 800.4c: a control-changing effect that ended may leave a permanent to a player
     // who has left the game.
     if s.has_departures() {
@@ -747,7 +750,6 @@ fn finish_cleanup<L: Layout>(
         && t.batches()
         && (s.has_stacks() || s.battlefield().len() > 32)
     {
-        crate::continuous::layers::refresh(s, t, sink)?;
         s.coalesce_tokens(|state, slot| {
             crate::zones::tokens::stack::merge_policy(t, &state.copiable(slot))
         });
