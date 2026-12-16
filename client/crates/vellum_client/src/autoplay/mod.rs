@@ -70,7 +70,7 @@ use vellum_protocol::protocol::{PlayerView, Status};
 use vellum_session::Seat;
 
 use actions::is_settings;
-use actions::{Action, Patience, Rng, choose, deliver, is_combo};
+use actions::{Action, Patience, Rng, choose, deliver, is_combo, is_info_card};
 use complete::{Handing, hand_over, keep_prompt};
 use host::{client, draw, fill_faces};
 use recording::Messages;
@@ -716,6 +716,7 @@ fn targets(frame: &Frame, allow_undo: bool) -> Vec<Target> {
             if element.state.has(StateBits::DISABLED)
                 || NEVER_PRESSED.contains(&name)
                 || is_combo(name)
+                || is_info_card(name)
                 || (!allow_undo && name == "Undo")
             {
                 return None;
