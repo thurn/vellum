@@ -139,10 +139,28 @@ const fn section(icon: IconId, shapes: &'static [Shape]) -> Artwork {
 }
 
 /// The count of widget icons, whose IDs precede feature-supplied icons.
-pub const COUNT: u16 = 63;
+pub const COUNT: u16 = WIDGETS.len() as u16 + super::pad::ALL.len() as u16;
 
-/// Every widget icon, in ID order.
-pub const ALL: [Artwork; COUNT as usize] = [
+/// Every widget icon, in ID order: the widgets' own, then the controller buttons'.
+pub const ALL: [Artwork; COUNT as usize] = join(&WIDGETS, &super::pad::ALL);
+
+/// `first` followed by `second`.
+const fn join<const N: usize>(first: &[Artwork], second: &[Artwork]) -> [Artwork; N] {
+    let mut out = [first[0]; N];
+    let mut i = 0;
+    while i < N {
+        out[i] = if i < first.len() {
+            first[i]
+        } else {
+            second[i - first.len()]
+        };
+        i += 1;
+    }
+    out
+}
+
+/// The widgets' icons, in ID order.
+const WIDGETS: [Artwork; 63] = [
     // `Gear`, game/Corner.tsx: filled even-odd, its hole left empty (`.gear`, table.css).
     button(
         GEAR,

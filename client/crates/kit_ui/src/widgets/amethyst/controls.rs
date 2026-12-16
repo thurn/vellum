@@ -159,6 +159,45 @@ pub fn disclosure(label: &str, open: bool) -> Element {
 /// Keep device bindings legible without widening the neighboring column.
 #[must_use]
 pub fn binding(name: &str, value: &str, active: bool) -> Element {
+    key_cap(
+        name,
+        active,
+        text(value)
+            .style(type_style::AMETHYST_BINDING)
+            .color(color::AMETHYST_TEXT)
+            .text_align(TextAlign::Center)
+            .min_width(0.0)
+            .grow(1.0)
+            .basis(0.0)
+            .fit(true),
+    )
+}
+
+/// A binding shown as the icon `icon` (a controller button), named `label` for readers that
+/// cannot see it.
+#[must_use]
+pub fn binding_icon(name: &str, icon: IconId, label: &str, active: bool) -> Element {
+    let side = f32::from(icons::atlas_size(icon));
+    let mut glyph = Element::new(Role::Icon)
+        .name(label)
+        .width(side)
+        .height(side)
+        .shrink(0.0)
+        .color(color::AMETHYST_TEXT);
+    glyph.shows = Some(Shown::Icon(icon, icons::atlas_size(icon)));
+    key_cap(
+        name,
+        active,
+        row()
+            .grow(1.0)
+            .basis(0.0)
+            .min_width(0.0)
+            .justify_content(Justify::Center)
+            .child(glyph),
+    )
+}
+
+fn key_cap(name: &str, active: bool, content: Element) -> Element {
     // Each cell accepts a full-height tap. Only the inset key cap is lit.
     let face = row()
         .min_height(size::AMETHYST_TARGET - space::S)
@@ -176,16 +215,7 @@ pub fn binding(name: &str, value: &str, active: bool) -> Element {
         }])
         .border((color::AMETHYST_RIM, size::AMETHYST_HAIRLINE))
         .parent_highlight_shadow(&shadow::AMETHYST_POINTED)
-        .child(
-            text(value)
-                .style(type_style::AMETHYST_BINDING)
-                .color(color::AMETHYST_TEXT)
-                .text_align(TextAlign::Center)
-                .min_width(0.0)
-                .grow(1.0)
-                .basis(0.0)
-                .fit(true),
-        );
+        .child(content);
     Element::new(Role::Button)
         .name(name)
         .background([0; 4])

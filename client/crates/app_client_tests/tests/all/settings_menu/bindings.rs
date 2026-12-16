@@ -25,6 +25,12 @@ fn cell(page: &mut Page, action: &str, value: &str) {
     page.find(&format!("button \"{action}\" > text \"{value}\""));
 }
 
+/// A bound controller button is drawn as its icon, named by the button.
+fn pad_cell(page: &mut Page, action: &str, value: &str) {
+    page.still();
+    page.find(&format!("button \"{action}\" > icon \"{value}\""));
+}
+
 #[test]
 fn the_input_list_remembers_a_new_binding_after_settings_reopens() {
     let mut page = page();
@@ -108,13 +114,13 @@ fn controller_capture_ignores_navigation_and_releases_on_disconnect() {
     cell(&mut page, "Move up (Controller)", "Press a button");
     page.pad(PadEvent::Disconnected);
     focused(&mut page, "Move up (Controller)");
-    cell(&mut page, "Move up (Controller)", "D-pad up");
+    pad_cell(&mut page, "Move up (Controller)", "D-pad up");
     assert!(saved(&mut page).is_none());
     page.pad(PadEvent::Connected);
     page.nav(Nav::Confirm);
     page.pad(PadEvent::Down(PadButton::Select));
     page.pad(PadEvent::Up(PadButton::Select));
-    cell(&mut page, "Move up (Controller)", "View");
+    pad_cell(&mut page, "Move up (Controller)", "View");
     assert_eq!(
         saved(&mut page).unwrap().input.controller["move_up"].as_deref(),
         Some("select")
