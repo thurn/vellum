@@ -6,7 +6,8 @@ use super::{
     sample, saves,
 };
 use crate::amethyst::home;
-use app_client::driver::Page;
+use app_client::driver::{Duration, Page};
+use kit_frame::frame::StateBits;
 use kit_ui::input::{Nav, Rect};
 
 const HINT: &str = "text \"Drag to select\"";
@@ -133,4 +134,36 @@ fn cmd_b_reports_while_a_menu_field_is_being_edited() {
     page.type_text("field \"filter\"", "123");
     space_describes_and_escape_closes(&mut page);
     assert_eq!(page.field("filter").text, "123");
+}
+
+/// Opening the report while the pointer rests on a menu button keeps the button's hover
+/// lighting in the frame the host takes its picture of: the button stays `HOVERED` and the
+/// pointer's light still shines at the pointer, so a report can show a hover bug. The report
+/// used to pause the menu's motion, which dropped the light and the rim glints.
+#[test]
+fn the_report_keeps_the_pointers_light_on_the_hovered_menu_button() {
+    let mut page = home();
+    let rect = page.find("button \"Single Player\"").rect();
+    let at = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+    page.move_to(at);
+    page.step(Duration::from_millis(200));
+    assert_eq!(
+        page.frame()
+            .menu_light
+            .expect("the pointer's light shines")
+            .position,
+        at
+    );
+    open(&mut page);
+    page.step(Duration::from_millis(200));
+    let hovered = page
+        .find("button \"Single Player\"")
+        .states()
+        .has(StateBits::HOVERED);
+    assert!(hovered, "the report cleared the button's hover");
+    let light = page
+        .frame()
+        .menu_light
+        .expect("the report dropped the pointer's light");
+    assert_eq!(light.position, at);
 }

@@ -335,7 +335,6 @@ impl features::Features {
             if (self.screen == menu.page.screen() || self.sheet == Some(Sheet::Analytics))
                 && !self.background.unfocused
                 && !self.background.suspended
-                && !reporting
             {
                 menu.motion.write(
                     now,
