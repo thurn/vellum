@@ -298,6 +298,40 @@ fn status_reports_a_failed_tip_until_a_later_verdict_and_lists_incidents() {
 }
 
 #[test]
+fn status_lists_a_filing_limit_incident_without_saying_it_holds_master() {
+    use crate::doctor::StatusSection;
+
+    let rig = rig(&[]);
+    assert_eq!(
+        rig.pool(&["pause"], Some("local_operator")).exit,
+        Exit::Success
+    );
+    hear_fleet_state(&rig);
+    let mut incident = detail("I.2", "open", None, &["incident"], "");
+    incident.ticket.title = "Ignite reached its limit on filing tickets by itself".to_owned();
+    incident.ticket.metadata.insert(
+        "ignite_fault".to_owned(),
+        serde_json::json!({"subject": "automatic-tickets", "category": "filing-limit"}),
+    );
+    rig.hub.insert_ticket(incident);
+    let status = crate::pool::PauseSection {
+        headless_dispatch: rig.headless_dispatch.clone(),
+        hub: rig.hub.clone(),
+        clock: rig.clock.clone(),
+    };
+    let lines = status.lines();
+    assert!(
+        lines.iter().any(|line| line
+            == "open incident I.2: Ignite reached its limit on filing tickets by itself"),
+        "{lines:?}"
+    );
+    assert!(
+        !lines.iter().any(|line| line.contains("held back by I.2")),
+        "{lines:?}"
+    );
+}
+
+#[test]
 fn status_reports_unowned_failed_tip_checks_alongside_open_regressions() {
     use crate::doctor::StatusSection;
     use crate::hubclient::tests::FakeHttpHub;

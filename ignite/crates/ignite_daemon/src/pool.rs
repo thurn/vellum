@@ -515,6 +515,30 @@ const HOLDING_MASTER: [&str; 3] = [
     ignite_core::protocol::tickets::INCIDENT_LABEL,
 ];
 
+/// The `category` of the fault signature (`ignite_fault` in a ticket's metadata) of each
+/// incident that is not about `master`. The filing-limit incident, for example, says that Ignite
+/// filed too many tickets by itself in an hour; `master` moves only when a train promotes, so it
+/// does not hold `master` back. `ignite status` lists such an incident by itself.
+const UNRELATED_INCIDENT_FAULTS: [&str; 1] = ["filing-limit"];
+
+/// Whether `ticket` is an incident about something other than `master`.
+fn unrelated_incident(ticket: &ignite_core::protocol::tickets::Ticket) -> bool {
+    ticket
+        .labels
+        .iter()
+        .any(|l| l == ignite_core::protocol::tickets::INCIDENT_LABEL)
+        && !ticket
+            .labels
+            .iter()
+            .any(|l| l == "regression" || l == ignite_core::dispatch::JUSTICIAR)
+        && ticket
+            .metadata
+            .get("ignite_fault")
+            .and_then(|fault| fault.get("category"))
+            .and_then(|category| category.as_str())
+            .is_some_and(|category| UNRELATED_INCIDENT_FAULTS.contains(&category))
+}
+
 /// The machine's fleet state, any hand-off pauses and usage holds, and the tickets holding
 /// `master` back while work is paused.
 pub struct PauseSection {
@@ -571,10 +595,10 @@ impl crate::doctor::StatusSection for PauseSection {
         match self.hub.tickets(&query) {
             Err(error) => lines.push(format!("the hub did not answer: {error}")),
             Ok(tickets) => {
-                let holding: Vec<_> = tickets
+                let (unrelated, holding): (Vec<_>, Vec<_>) = tickets
                     .iter()
                     .filter(|t| t.status != ignite_core::protocol::tickets::Status::Closed)
-                    .collect();
+                    .partition(|t| unrelated_incident(t));
                 if holding.is_empty() {
                     lines.push(master_status(self.hub.as_ref()));
                 }
@@ -587,6 +611,9 @@ impl crate::doctor::StatusSection for PauseSection {
                         "master held back by {}{working}: {}",
                         ticket.id, ticket.title
                     ));
+                }
+                for ticket in &unrelated {
+                    lines.push(format!("open incident {}: {}", ticket.id, ticket.title));
                 }
                 if !holding.is_empty()
                     && let Some(line) = unowned_failed_tip_line(self.hub.as_ref())
