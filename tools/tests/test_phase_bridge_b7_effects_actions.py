@@ -89,7 +89,7 @@ def test_clash_consequence_uses_the_existing_effect_reader() -> None:
     # Phase loses the controller of the damaged creature on Lash Out.
     with pytest.raises(Unsupported) as error:
         ability(spell("lash out"))
-    assert error.value.node_kind == "target:ParentTarget"
+    assert error.value.node_kind == "target:ParentTarget@Controller"
 
 
 def test_reality_shift_uses_the_exiled_creatures_controller() -> None:
