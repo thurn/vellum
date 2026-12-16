@@ -239,6 +239,12 @@ fn a_drag_preview_moves_the_carried_card_whatever_order_its_index_came_from() {
     // The player carries the Island, first in a newer order, to the left end.
     let carried = usize::from(cards[2].0);
     table.preview_tray_order(Some((0, 0)), Some(carried), (0, 0), Curve::EASE_OUT);
-    assert_eq!(pose_of(&table, cards[0]).position, rest_of(cards[1]).position);
-    assert_eq!(pose_of(&table, cards[1]).position, rest_of(cards[2]).position);
+    assert_eq!(
+        pose_of(&table, cards[0]).position,
+        rest_of(cards[1]).position
+    );
+    assert_eq!(
+        pose_of(&table, cards[1]).position,
+        rest_of(cards[2]).position
+    );
 }
