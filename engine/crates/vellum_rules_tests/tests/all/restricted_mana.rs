@@ -157,7 +157,10 @@ fn generic(n: u8) -> ManaCost {
 /// Whether `g.me` can pay `cost` for casting the card in `slot`, the layers brought up to date
 /// first.
 fn pays_casting(g: &mut Game, cost: ManaCost, slot: Slot) -> Result<bool, Full> {
-    g.current();
+    // Only the layers are refreshed, not `g.current()`: with more restricted sources than a
+    // `Small` game holds, the decision is `Full` (the game widens before offering it), and
+    // `current` unwraps it.
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
     let paying = Paying::casting(&g.s, &g.t, slot, FaceIx::FRONT);
     mana::payable(&g.s, &g.t, g.me, cost, Bitboard::EMPTY, paying)
 }
@@ -305,6 +308,9 @@ fn a_fifth_restricted_source_is_full_in_small_and_pays_in_large() {
         pays_casting(&mut g, generic(10), eldrazi),
         Err(Full::here())
     );
+    // A spell whose payability the `Small` game could not compute makes the decision `Full`, so
+    // the game widens before it offers the spell.
+    assert!(crate::facade::engine::decision(&g.s, &g.t, &mut g.x.events).is_err());
 
     let large = g.s.widen();
     let slot: <Large as Layout>::Slot = SlotId::to(eldrazi).unwrap();
