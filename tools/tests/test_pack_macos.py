@@ -427,7 +427,7 @@ def test_adhoc_package_passes_real_codesign_verify_on_macos(tmp_path: Path) -> N
     # Mount the finished, compressed image elsewhere to check the Finder alias
     # still identifies the background and that the app inside is signed.
     from ds_store import DSStore  # pyre-ignore[21]
-    from mac_alias import Alias  # pyre-ignore[21]
+    from mac_alias import ALIAS_EJECTABLE_DISK, Alias  # pyre-ignore[21]
 
     volume = tmp_path / "mounted elsewhere"
     subprocess.run(
@@ -451,10 +451,29 @@ def test_adhoc_package_passes_real_codesign_verify_on_macos(tmp_path: Path) -> N
         with DSStore.open(str(volume / ".DS_Store"), "r") as layout:
             assert layout["."]["icvl"] == (b"type", b"icnv")
             view = layout["."]["icvp"]
-            assert view["backgroundType"] == 2
-            assert view["arrangeBy"] == "none"
-            alias = Alias.from_bytes(view["backgroundImageAlias"])
+            alias = Alias.from_bytes(view.pop("backgroundImageAlias"))
+            # Finder discards an incomplete icon view record even when it can
+            # still position icons using the separate Iloc records.
+            assert view == {
+                "arrangeBy": "none",
+                "backgroundColorBlue": 1.0,
+                "backgroundColorGreen": 1.0,
+                "backgroundColorRed": 1.0,
+                "backgroundType": 2,
+                "gridOffsetX": 0.0,
+                "gridOffsetY": 0.0,
+                "gridSpacing": 100.0,
+                "iconSize": 96.0,
+                "labelOnBottom": True,
+                "scrollPositionX": 0.0,
+                "scrollPositionY": 0.0,
+                "showIconPreview": True,
+                "showItemInfo": False,
+                "textSize": 14.0,
+                "viewOptionsVersion": 1,
+            }
             assert alias.volume.name == "Vellum"
+            assert alias.volume.disk_type == ALIAS_EJECTABLE_DISK
             assert alias.target.filename == background.name
             assert alias.target.cnid == background.stat().st_ino
             assert layout["Vellum.app"]["Iloc"] == (168, 206)

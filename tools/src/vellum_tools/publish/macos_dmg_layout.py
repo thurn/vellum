@@ -7,14 +7,17 @@ from pathlib import Path
 
 # These libraries are installed on the macOS packaging host and supply no stubs.
 from ds_store import DSStore  # pyre-ignore[21]
-from mac_alias import Alias  # pyre-ignore[21]
+from mac_alias import ALIAS_EJECTABLE_DISK, Alias  # pyre-ignore[21]
 
 
 def write_layout(volume: Path, app_name: str) -> None:
     background = volume / ".background.tiff"
-    # Build the alias on the disk image, where its volume and file IDs will
+    # Build the alias on the disk image, where its volume identity and file ID will
     # still match after the image is compressed and mounted on another Mac.
-    background_alias = Alias.for_file(str(background)).to_bytes()
+    alias = Alias.for_file(str(background))
+    # A fixed-disk alias can resolve to an older installer with the same volume
+    # name. Mark the disk image as ejectable so macOS selects this volume.
+    alias.volume.disk_type = ALIAS_EJECTABLE_DISK
 
     with DSStore.open(str(volume / ".DS_Store"), "w+") as layout:
         root = layout["."]
@@ -29,14 +32,22 @@ def write_layout(volume: Path, app_name: str) -> None:
             "ShowPathbar": False,
             "ShowTabView": False,
         }
+        # Finder ignores the entire icon view record if required fields are absent.
         root["icvp"] = {
             "viewOptionsVersion": 1,
             "backgroundType": 2,
-            "backgroundImageAlias": background_alias,
+            "backgroundColorRed": 1.0,
+            "backgroundColorGreen": 1.0,
+            "backgroundColorBlue": 1.0,
+            "backgroundImageAlias": alias.to_bytes(),
             "arrangeBy": "none",
             "gridSpacing": 100.0,
             "gridOffsetX": 0.0,
             "gridOffsetY": 0.0,
+            "scrollPositionX": 0.0,
+            "scrollPositionY": 0.0,
+            "showIconPreview": True,
+            "showItemInfo": False,
             "iconSize": 96.0,
             "textSize": 14.0,
             "labelOnBottom": True,
