@@ -4482,12 +4482,23 @@ the sampled cases and displaced witnesses the candidate would have run.
 Scheduled native sweeps, nightly matrices, fuzzing, generated exploration and
 audits keep their own schedules. Protected and forced checks stay.
 
-Each canonical host lists the required inputs from the train itself, runs them
-in batches that fit its capacity, and resumes an incomplete batch on the same
-head. CPU allowances pace the work and never drop a required result. A failure
-does not stop independent checks. A train promotes only when, for every
-platform, the listing is complete and every obligation has a passing result for
-its exact name, input and platform under the current policy. The hub reuses only
+A train requires a family on the platforms its `platforms` names minus its
+`defer_platforms`, as a candidate does; a deferred platform is verified after
+`master` moves. Each portable family goes to the macOS host first, while
+scheduled portable families keep preferring Linux. The published policy names
+the train's roster in `train_platforms`: each platform that some required family
+names, and each platform that verifies a portable family. The hub selects only
+the roster's hosts for train verification and waits only for their evidence, so
+a canonical host outside the roster (on 2026-12-15, cygnus, whose Linux checks
+are all deferred) cannot hold a train while it is off.
+
+Each host in the roster lists the required inputs from the train itself, runs
+them in batches that fit its capacity, and resumes an incomplete batch on the
+same head. CPU allowances pace the work and never drop a required result. A
+failure does not stop independent checks. A train promotes only when, for every
+platform in the roster, the listing is complete and every obligation has a
+passing result for its exact name, input and platform under the current
+policy. The hub reuses only
 matching evidence and never promotes a guessed prefix. Missing results and
 infrastructure failures retry or escalate on the same head.
 
@@ -4539,7 +4550,9 @@ reconciliation merge is never counted as product work.
 ### The freeze
 
 In train mode the freeze counts from the oldest eligible receipt that has not
-shipped. While it holds, ordinary landings stop, but recovery, propagation and
+shipped. The freeze does not start while the active train is verifying and a
+host in its roster that still owes evidence is offline, since that wait says
+nothing about the train's own health. While it holds, ordinary landings stop, but recovery, propagation and
 reconciliation continue and the train drains waiting work at once. Upkeep ends
 the freeze once the frozen receipts shipped, or have verified exclusions with
 repair owners, and the train reconciled. It never clears a manual stop. After
@@ -7445,8 +7458,10 @@ selection.
 rounds to the families it names; the landing gate still runs every family in
 `families`. A family left out is never listed or built there in a tip round: its
 checks are keyed from the listing another machine kept at the hub, and other
-machines' results pass it. Cygnus names only the families that must pass on
-Linux, so that its rounds leave the portable families to the faster Macs.
+machines' results pass it. Cygnus has no `tip_families`, so a candidate gives
+it every portable family its `families` names. A release train gives the
+portable families to macOS first instead (see [Release trains](#release-trains)),
+so a train needs no Linux host while every Linux family defers Linux.
 
 What is shared, and what is not:
 

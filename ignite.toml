@@ -811,7 +811,10 @@ oracle = 1
 # `families` lists the checks the landing gate may select on cygnus. This
 # includes portable families and families that name Linux. Candidate rounds
 # assign each portable family to the first eligible canonical host, preferring
-# Linux. Cygnus therefore verifies `client-boundary` on a candidate.
+# Linux, so cygnus verifies `client-boundary` on a candidate. A release train
+# prefers macOS instead and honors `defer_platforms`, so while every Linux family
+# defers Linux, cygnus is outside the train's roster and its evening downtime
+# holds no train (docs/ignite.md, "Release trains").
 # The native frame families use cygnus's own calibration. `just mobile-setup`
 # installs the Android SDK and NDK under ~/Android/Sdk. The count gate runs
 # natively, and `bench-vm` serializes its counts as the VM lock did.
