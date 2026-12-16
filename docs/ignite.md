@@ -7277,6 +7277,21 @@ does not dispatch another worker for the stall. Promotion alone leaves the
 ticket open. Once the train reconciles, upkeep closes its unclaimed alert even
 if newer receipts are waiting.
 
+A train can also stop with nothing failing. Every platform it waits for has
+passed every check it listed, yet the train never ships, because a listing stays
+incomplete or the promote step refuses the seal. The six-hour escalation stays
+quiet while a repair or a freeze owns the train, so upkeep watches for this
+state separately. When the active train is verifying, repairing or promoting,
+and every platform's evidence for the current generation has a pass for each
+listed check and no failure, upkeep records the time. If that state holds for 30
+minutes with the same counts, upkeep files a P0 justiciar ticket, "Release train
+N passed every check but has not shipped". The ticket gives the phase, each
+platform's counts and listing state, and the hub's blocked reason. A listing
+that grows restarts the 30 minutes. The ticket closes by itself once the train
+completes or moves to a new generation. On December 16, 2026, release train 2
+stalled this way for nearly two hours. Its witnesses named checks that later
+commits had renamed, so the listing never completed and nothing reported it.
+
 The automatic landings freeze stays enabled independently. In train mode the
 configured twelve hours start when the hub accepts the oldest eligible unshipped
 receipt. The freeze waits for every receipt in its original group to ship or

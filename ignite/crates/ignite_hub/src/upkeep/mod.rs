@@ -90,6 +90,7 @@ mod open_holds;
 pub(crate) mod orphaned_off;
 mod platform_wait;
 mod regression_stalls;
+mod train_finished;
 mod train_repairs;
 #[cfg(test)]
 pub(crate) use regression_stalls::INACTIVE_SECONDS as REGRESSION_INACTIVE_SECONDS;
@@ -494,6 +495,10 @@ impl Upkeep {
             "incidents::pass",
             self.incident_pass(conn, now)
                 .map(|filed| note(report, filed)),
+        );
+        steps.keep(
+            "train_finished::file",
+            train_finished::file(conn, now).map(|filed| note(report, filed.into_iter().collect())),
         );
         steps.keep(
             "justiciar::master_lag",
