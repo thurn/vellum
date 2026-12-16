@@ -495,3 +495,18 @@ mod delivery;
 
 #[path = "train_journey.rs"]
 mod journey;
+
+#[test]
+fn a_check_listed_twice_with_the_same_key_is_one_train_obligation() {
+    let first = check("twice", 'a');
+    let other = check("other", 'b');
+    let rehashed = check("twice", 'c');
+    let kept = crate::tip::train::distinct_keys(vec![
+        first.clone(),
+        other.clone(),
+        first.clone(),
+        rehashed.clone(),
+    ]);
+    let keys: Vec<_> = kept.iter().map(|c| c.key.clone()).collect();
+    assert_eq!(keys, [first.key, other.key, rehashed.key]);
+}

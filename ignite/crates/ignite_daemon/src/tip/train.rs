@@ -31,6 +31,17 @@ mod undo;
 /// then left the platform unable to report again on this head, so the train stalled with no
 /// failure and no alert. Report the current listing instead: the hub replaces the obligations
 /// but keeps every verdict that is still required, and refuses to drop a failed check.
+/// Keeps the first of each result key. A family can list the same check twice with the same
+/// inputs, as `oracle` did when a card file and a shared library both held a scenario of the
+/// same name. That is one obligation, and the hub refuses evidence that names a check twice.
+pub(super) fn distinct_keys(checks: Vec<TipCheck>) -> Vec<TipCheck> {
+    let mut seen = HashSet::new();
+    checks
+        .into_iter()
+        .filter(|check| seen.insert(check.key.clone()))
+        .collect()
+}
+
 fn relist(evidence: &mut Evidence, checks: &[TipCheck], attempt: &mut Attempt) {
     let listed: HashSet<_> = checks.iter().map(|c| &c.key).collect();
     let missing: Vec<_> = evidence
@@ -574,6 +585,7 @@ impl TipVerifier {
             .as_ref()
             .expect("claimed train")
             .require_rechecks(&mut listing.checks);
+        listing.checks = distinct_keys(std::mem::take(&mut listing.checks));
         self.record_preflight(ctx, &listing);
         self.record_listing(&listing);
         let Required {
