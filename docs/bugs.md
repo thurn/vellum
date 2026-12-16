@@ -28,10 +28,10 @@ fixed in the same session. Newest first.
 
 - **Sacrificing one token from a stack for mana could stop a session.** The
   engine gave that token a new slot, but the script first heard of it when it
-  tapped. The kernel now requires an event sink for every split. It reports
-  both slots and the number of tokens split off so the script can show them
-  before the tap. A kernel test checks both references and counts. Two session
-  replays cover mana added to a pool and mana spent on an ability.
+  tapped. The kernel now requires an event sink for every split. It reports both
+  slots and the number of tokens split off so the script can show them before
+  the tap. A kernel test checks both references and counts. Two session replays
+  cover mana added to a pool and mana spent on an ability.
 
 - **A player could choose an untap cost on an untapped mana source.** A second
   mana ability could put that permanent on the list of sources available at
