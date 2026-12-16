@@ -226,7 +226,7 @@ pub(crate) fn forced_convoke<L: Layout>(
     let forced = due.manual_convoke
         && due.sources.values().all(tapped)
         && due.sources.len() == usize::from(due.need);
-    (forced && d.len() > 0).then_some(Choice(0))
+    (forced && !d.is_empty()).then_some(Choice(0))
 }
 
 /// How much of the `units` a counted cost still takes the pick at `i` of `first`, the open
