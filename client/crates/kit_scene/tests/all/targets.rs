@@ -127,7 +127,7 @@ fn table_card(id: u32, x: f32, y: f32, depth: f32) -> kit_frame::frame::Resolved
         parent: u32::MAX,
         role: Role::Card,
         name: NameRef::default(),
-        place: Place::named("battlefield"),
+        place: Place::named("table"),
         pose: Some(kit_base::pose::Pose::default()),
         corners: [
             glam::Vec2::new(x, bottom),
