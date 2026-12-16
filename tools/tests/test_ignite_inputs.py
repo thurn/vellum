@@ -582,7 +582,24 @@ def test_warm_python_does_not_make_a_compiling_adapter_free() -> None:
     )
 
 
-def test_the_candidate_smokes_remain_separate_from_the_six_hour_matrices() -> None:
+def test_native_verification_uses_separate_candidate_and_scheduled_tiers() -> None:
+    families = {
+        name: declaration
+        for manifest in ("client", "script")
+        for name, declaration in tomllib.loads(
+            (REPO / f"ignite/checks/{manifest}.toml").read_text()
+        )["family"].items()
+    }
+    for name in ("client-clippy", "native-app"):
+        assert families[name]["native_tier"] == "candidate", name
+    scheduled = {name for name in families if name.startswith("client-windows-")}
+    scheduled.update(("native-ios", "native-android", "native-package"))
+    # The tier selects when the check is eligible. Each manifest sets its cadence.
+    for name in sorted(scheduled):
+        assert families[name]["native_tier"] == "scheduled", name
+
+
+def test_check_families_use_list_inputs_for_fixed_listings() -> None:
     families = {
         name: declaration
         for manifest in ("client", "script", "oracle", "rust", "python")
@@ -590,16 +607,6 @@ def test_the_candidate_smokes_remain_separate_from_the_six_hour_matrices() -> No
             (REPO / f"ignite/checks/{manifest}.toml").read_text()
         )["family"].items()
     }
-    for name in ("client-clippy", "native-app"):
-        assert families[name]["native_tier"] == "candidate"
-    for name, declaration in families.items():
-        if name.startswith("client-windows-") or name in {
-            "native-ios",
-            "native-android",
-            "native-package",
-        }:
-            assert declaration["native_tier"] == "scheduled"
-            assert declaration["schedule_hours"] == 6
     for name in ("oracle", "script", "rust", "client-test", "pytest"):
         assert "list_inputs" not in families[name]
     for name in (
