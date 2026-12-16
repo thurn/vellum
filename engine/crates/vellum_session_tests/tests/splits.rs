@@ -896,3 +896,61 @@ fn an_order_goes_on_after_one_pick_was_made_for_the_player() {
         "the order is over"
     );
 }
+
+/// One pick of cards put back from the hand is made without the prompt (the player's "Choose
+/// for me", or an answer sent while the client showed the prompt). The engine goes on to ask
+/// for the second card, and the card already picked stays in the hand until both are put
+/// back, but it is no longer offered. The prompt must still list every card it is asked
+/// about, wherever the card picked lies in the hand, and wait for the last card.
+#[test]
+fn a_put_back_goes_on_after_one_pick_was_made_for_the_player() {
+    let mut play = Play::scenario(&PUT_BACK);
+    to_the_put_back(&mut play);
+    let hand: Vec<ObjectId> = (play.view.objects.iter())
+        .filter(|o| o.zone == ZoneName::Hand && o.owner == Side::YOU)
+        .map(|o| o.slot)
+        .collect();
+    // A card that is in neither pile, such as Jace, dropped or clicked, changes nothing.
+    let jace = play.named(JACE_THE_MIND_SCULPTOR, ZoneName::Battlefield, Side::YOU)[0];
+    let before = play.prompt();
+    assert_eq!(play.on(jace), Some(before.clone()));
+    assert_eq!(play.click(drop(jace, 0, 0)), Some(before));
+    // The first card of the hand is the one taken, so that every other card lies after it.
+    let taken = hand[0];
+    play.choose(|c| *c == Candidate::Object { slot: taken });
+    assert!(
+        play.decision().prompt.is(Purpose::PutBack),
+        "still putting back"
+    );
+    let rest: Vec<ObjectId> = (play.decision().candidates.iter())
+        .filter_map(|c| match c.option {
+            Candidate::Object { slot } => Some(slot),
+            _ => None,
+        })
+        .collect();
+    assert!(!rest.is_empty() && !rest.contains(&taken));
+    let listed: Vec<ObjectId> = match &play.decision().prompt.body {
+        ShapeBody::Split { piles } => piles[1].cards.clone(),
+        body => panic!("not a split: {body:?}"),
+    };
+    assert!(
+        rest.iter().all(|slot| listed.contains(slot)),
+        "every card offered is listed: {listed:?} lacks some of {rest:?}"
+    );
+    let text = play.prompt();
+    assert!(text.contains("exactly 1:"), "{text}");
+    assert!(
+        text.contains("confirm(Done)"),
+        "Done waits for the card: {text}"
+    );
+    // The card put back answers the decision.
+    assert!(play.on(rest[0]).is_some());
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    assert!(
+        !play.decision().prompt.is(Purpose::PutBack),
+        "both are back"
+    );
+    let library = &play.view.players.you().library;
+    // Each pick goes on the one before, so the card put back by the prompt is the top card.
+    assert_eq!(library[library.len() - 2..], [taken, rest[0]], "top last");
+}

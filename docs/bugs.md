@@ -4692,7 +4692,9 @@ fixed in the same session. Newest first.
   hand and comes first, so the list was empty, the first pile took exactly 0
   cards, and Done and every card press did nothing. `Split::open` in
   `engine/crates/vellum_session/src/prompt/split.rs` now lists every offered
-  card of a hand with `filter`. No cheaper guard exists: the state only arises
-  after a partly answered prompt is reopened, and the pinned autoplay check
-  `client-autoplay:2/legacy-jeskai-control/1` plays it and fails with a soft
-  lock if it returns.
+  card of a hand with `filter`. The session test
+  `a_put_back_goes_on_after_one_pick_was_made_for_the_player` makes the first
+  pick outside the prompt, as "Choose for me" does, and checks that the reopened
+  prompt lists the cards still offered and can be finished. The autoplay checks
+  `client-autoplay:2/legacy-jeskai-control/1` and
+  `client-autoplay:101/forgetful-fish/1` also reach this state.
