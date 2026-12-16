@@ -17,6 +17,8 @@ mod history;
 mod person_cards;
 #[path = "dashboard_pages/quota.rs"]
 mod quota;
+#[path = "dashboard_pages/ready_to_land.rs"]
+mod ready_to_land;
 #[path = "dashboard_pages/reports.rs"]
 mod reports;
 #[path = "dashboard_pages/work_estimates.rs"]

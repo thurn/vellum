@@ -5990,6 +5990,10 @@ or a daemon that asks only for those, still excludes it.
    pool's weight. This step mixes pools, and an epic's child rarely has an
    allocation of its own, so the finished work of a heavier epic lands before
    standalone tickets.
+
+   The dashboard shows such an open ticket with a teal "Ready to land" dot instead of
+   the orange "Open" dot, and its title says what a hold waits for: the freeze, another
+   ticket or a time.
 4. An eligible improvement ticket when improvements are under their default
    share of recent hand-offs. This applies to improvements outside the
    explicitly weighted Efficiency improvements pool. See

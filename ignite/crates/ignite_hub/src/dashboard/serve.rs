@@ -490,7 +490,7 @@ fn serve_pages(
                         .map_or_else(|error| failed(&error), |body| fragment(&seq, body, head)),
                 );
             }
-            match ticket::options(conn, &root, site, id.as_str(), &seq).map(|o| o.map(brand)) {
+            match ticket::options(conn, &root, site, id.as_str(), &seq, now).map(|o| o.map(brand)) {
                 Err(error) => failed(&error),
                 Ok(None) => not_found(&root, wordmark, head),
                 Ok(Some(options)) if fragment_kind == Some("all") => {

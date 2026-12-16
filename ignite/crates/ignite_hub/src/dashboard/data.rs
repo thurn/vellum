@@ -9,8 +9,9 @@ use std::collections::{HashMap, HashSet};
 use rusqlite::{Connection, Row, params};
 use serde_json::Value;
 
+use ignite_core::dispatch::SavedWork;
 use ignite_core::ids::Commit;
-use ignite_core::protocol::tickets::{EdgeKind, Status};
+use ignite_core::protocol::tickets::{EdgeKind, Status, Ticket};
 use ignite_core::schedule;
 use ignite_core::time::Timestamp;
 use ignite_core::work_estimate::{EstimateDefault, WorkRemaining};
@@ -18,6 +19,7 @@ use ignite_store::hub::{edges, schedules, tickets};
 
 use super::references::{mentions, ticket_paths};
 use crate::upkeep::filing::{SOURCE_FIELDS, allocation_source};
+use crate::upkeep::freeze_holds::{HOLD_FREEZE, HOLD_TICKET};
 use ignite_core::config::CLOUD_MACHINE_PREFIX;
 
 /// Why a page's data could not be read.
@@ -55,6 +57,59 @@ pub struct Card {
     pub updated_at: String,
     /// The ticket's own pins.
     pub pins: ignite_core::pins::Pins,
+    /// Set by [`mark_ready`] on an open ticket whose work is finished and waits to land.
+    pub ready: Option<Ready>,
+}
+
+/// An open ticket whose work is finished and only needs landing: it has a saved branch whose
+/// landing gate has already run, or its landing was reverted. Dispatch offers such a ticket
+/// first, so a person looking at it needs to tell it from one nobody has started.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Ready {
+    /// What the ticket's hold waits for, such as the landings freeze, when it has one.
+    pub hold: Option<String>,
+}
+
+/// Fills in [`Card::ready`] for the open tickets among `cards`, with the same test dispatch uses
+/// to offer finished saved work first.
+pub fn mark_ready<'a>(
+    conn: &Connection,
+    cards: impl IntoIterator<Item = &'a mut Card>,
+    now: Timestamp,
+) -> Result<(), ReadError> {
+    for card in cards {
+        if card.status != Status::Open {
+            continue;
+        }
+        // A row the store cannot read as a ticket is shown as it is stored, not as ready.
+        let Some(ticket) = tickets::load(conn, &card.id).ok().flatten() else {
+            continue;
+        };
+        if crate::routes::dispatch::saved_work(conn, &ticket)? != SavedWork::Finished {
+            continue;
+        }
+        card.ready = Some(Ready {
+            hold: hold_reason(&ticket, now),
+        });
+    }
+    Ok(())
+}
+
+/// What `ticket`'s hold waits for, `None` when it is not held at `now`.
+fn hold_reason(ticket: &Ticket, now: Timestamp) -> Option<String> {
+    let until = ticket.defer_until.filter(|until| *until > now)?;
+    if ticket.metadata.contains_key(HOLD_FREEZE) {
+        return Some("Held until the landings freeze ends".to_owned());
+    }
+    if let Some(blocker) = ticket.metadata.get(HOLD_TICKET).and_then(Value::as_str) {
+        return Some(format!("Held until {blocker} closes"));
+    }
+    // Times are given in Pacific time; the offset is that of the moment shown.
+    let local = Timestamp::from_millis(
+        until.millis() + i64::from(ignite_core::time::pacific_offset_minutes(until)) * 60_000,
+    );
+    let text = local.to_string();
+    Some(format!("Held until {} {} PT", &text[..10], &text[11..16]))
 }
 
 /// A card on the home page, which also needs the labels to place it.
@@ -196,6 +251,7 @@ fn card(row: &Row) -> rusqlite::Result<Card> {
         assignee: row.get(6)?,
         updated_at: row.get(7)?,
         pins: ignite_core::pins::from_labels(&labels_of(&row.get::<_, String>(8)?)),
+        ready: None,
     })
 }
 

@@ -62,6 +62,9 @@
 .c-tone-violet {
   --tone: var(--tone-violet);
 }
+.c-tone-teal {
+  --tone: var(--tone-teal);
+}
 
 /* Cards */
 

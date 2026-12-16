@@ -42,6 +42,7 @@ use crate::upkeep::regressions;
 
 #[path = "dispatch_allocation.rs"]
 mod allocation;
+pub(crate) use allocation::saved_work;
 #[path = "dispatch_held.rs"]
 pub(super) mod held;
 #[path = "dispatch_pins.rs"]

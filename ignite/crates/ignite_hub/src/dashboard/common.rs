@@ -44,6 +44,26 @@ pub fn status_dot(status: Status, label: bool) -> String {
     }
 }
 
+/// A ticket's status as [`status_dot`] shows it, except that an open ticket with finished saved
+/// work is teal and reads "Ready to land", with what its hold waits for, if it has one, in the
+/// title. Otherwise the dot reads orange "Open", which means nobody has started the ticket.
+pub fn ticket_dot(card: &Card, label: bool) -> String {
+    let Some(ready) = card.ready.as_ref().filter(|_| card.status == Status::Open) else {
+        return status_dot(card.status, label);
+    };
+    if label {
+        c::dot(Tone::Teal, READY_TO_LAND, ready.hold.as_deref())
+    } else {
+        let tip = ready.hold.as_ref().map_or_else(
+            || READY_TO_LAND.to_owned(),
+            |hold| format!("{READY_TO_LAND}. {hold}"),
+        );
+        c::dot(Tone::Teal, "", Some(&tip))
+    }
+}
+
+const READY_TO_LAND: &str = "Ready to land";
+
 /// `P0` to `P4`, red for critical, orange for high and neutral for medium.
 pub fn priority_chip(priority: i64) -> String {
     let tone = match priority {
@@ -238,12 +258,40 @@ pub fn ticket_heading(ticket: &Card) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::super::data::Ready;
     use super::*;
 
     /// A ticket's lifecycle reads as gray (pending approval), orange (approved), blue (in
     /// progress) and green (done).
     #[test]
     fn status_dots_follow_the_ticket_lifecycle_colors() {
+        let ready = |hold: Option<&str>| Card {
+            id: "T1".to_owned(),
+            parent: None,
+            title: String::new(),
+            ticket_type: "task".to_owned(),
+            status: Status::Open,
+            allocation: None,
+            assignee: None,
+            updated_at: String::new(),
+            pins: ignite_core::pins::Pins::default(),
+            ready: Some(Ready {
+                hold: hold.map(str::to_owned),
+            }),
+        };
+        let dot = ticket_dot(&ready(Some("Held until the landings freeze ends")), true);
+        assert!(
+            dot.contains("c-tone-teal") && dot.contains("Ready to land"),
+            "{dot}"
+        );
+        assert!(dot.contains("Held until the landings freeze ends"), "{dot}");
+        let mut unstarted = ready(None);
+        unstarted.ready = None;
+        assert!(ticket_dot(&unstarted, true).contains("c-tone-orange"));
+        let mut started = ready(None);
+        started.status = Status::InProgress;
+        assert!(ticket_dot(&started, true).contains("c-tone-blue"));
+
         for (status, tone) in [
             (Status::PendingApproval, "c-tone-muted"),
             (Status::Open, "c-tone-orange"),

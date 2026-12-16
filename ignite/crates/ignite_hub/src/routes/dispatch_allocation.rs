@@ -40,7 +40,7 @@ const NEEDS_PERSON: &str = "needs:person";
 /// `land` records with the ticket, so one such record means a worker judged the work complete
 /// and started to land it. A freeze can refuse a landing before any checks run. The
 /// release marker then records that the saved branch was ready to land.
-pub(super) fn saved_work(conn: &Connection, ticket: &Ticket) -> Result<SavedWork> {
+pub(crate) fn saved_work(conn: &Connection, ticket: &Ticket) -> Result<SavedWork> {
     if ticket.metadata.contains_key(REVERTED_KEY) {
         return Ok(SavedWork::Finished);
     }

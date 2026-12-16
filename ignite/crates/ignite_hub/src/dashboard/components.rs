@@ -58,6 +58,7 @@ pub enum Tone {
     Green,
     Blue,
     Violet,
+    Teal,
     Muted,
 }
 
@@ -72,6 +73,7 @@ impl Tone {
             Tone::Green => "green",
             Tone::Blue => "blue",
             Tone::Violet => "violet",
+            Tone::Teal => "teal",
             Tone::Muted => "muted",
         }
     }

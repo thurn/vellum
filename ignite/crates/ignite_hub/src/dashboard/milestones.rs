@@ -89,6 +89,7 @@ mod tests {
             assignee: None,
             updated_at: String::new(),
             pins: ignite_core::pins::Pins::default(),
+            ready: None,
         }
     }
 

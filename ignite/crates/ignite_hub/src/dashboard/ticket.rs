@@ -12,14 +12,16 @@ use serde_json::Value;
 use ignite_core::ids::CloudSessionId;
 use ignite_core::protocol::cloud::session_url;
 use ignite_core::protocol::tickets::Status;
+use ignite_core::time::Timestamp;
 use ignite_core::work_estimate::duration;
 
 use super::common::{
-    SITE_ICONS, allocation_chip, brand, person, status_dot, ticket_heading, work_progress, worker,
+    SITE_ICONS, allocation_chip, brand, person, ticket_dot, ticket_heading, work_progress, worker,
 };
 use super::components::{self as c, Feed, PageOptions, Tone, esc};
 use super::data::{
-    Card, NextCopy, ReadError, TicketData, TicketRow, by_attention, ticket_data, ticket_row,
+    Card, NextCopy, ReadError, TicketData, TicketRow, by_attention, mark_ready, ticket_data,
+    ticket_row,
 };
 use super::edit;
 use super::history::timeline;
@@ -84,7 +86,7 @@ pub fn page(
                     "{}<div class=\"c-hovercard-title\">{}</div><div class=\"c-hovercard-meta\">{}<span>{}</span>{remaining}</div>",
                     ticket_heading(card),
                     esc(&card.title),
-                    status_dot(card.status, true),
+                    ticket_dot(card, true),
                     esc(&card.ticket_type)
                 ),
             );
@@ -124,7 +126,7 @@ pub fn page(
         } else {
             String::new()
         }
-        + &status_dot(card.status, true);
+        + &ticket_dot(card, true);
     let close_reason = if card.status == Status::Closed {
         ticket.close_reason.as_deref().unwrap_or("")
     } else {
@@ -144,7 +146,7 @@ pub fn page(
     let row = |card: &Card| -> String {
         let label = format!(
             "{}<span class=\"c-row-id c-mono c-hide-narrow\">{}</span><span class=\"c-row-text\">{}</span>",
-            status_dot(card.status, false),
+            ticket_dot(card, false),
             esc(&display_id(&card.id)),
             esc(&card.title)
         );
@@ -353,7 +355,7 @@ pub fn page(
         ));
     }
 
-    let status = status_dot(card.status, true);
+    let status = ticket_dot(card, true);
     // On an editable page a value carries its pencil; a closed ticket's status changes only by
     // reopening it.
     let editable_value = |field: &str, label: &str, kind: &str, view: String, raw: &str| {
@@ -654,11 +656,19 @@ pub(crate) fn options(
     site: &Site,
     id: &str,
     seq: &str,
+    now: Timestamp,
 ) -> Result<Option<PageOptions>, ReadError> {
     let Some(row): Option<TicketRow> = ticket_row(conn, id)? else {
         return Ok(None);
     };
-    let data = ticket_data(conn, site.project, row)?;
+    let mut data = ticket_data(conn, site.project, row)?;
+    mark_ready(
+        conn,
+        std::iter::once(&mut data.ticket.card)
+            .chain(&mut data.children)
+            .chain(&mut data.references),
+        now,
+    )?;
     let [machine, provider, tier, effort] =
         pins::properties(conn, id, &data.ticket.labels, site.editable)?;
     let needs = pins::needs(conn, id)?;

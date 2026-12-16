@@ -70,6 +70,7 @@
   --tone-green: #2f8a57;
   --tone-blue: #3366d6;
   --tone-violet: #7a5bd1;
+  --tone-teal: #1d8a8a;
 
   /* Categorical series for charts, in their fixed order. Adjacent slots stay apart under
      colour-vision deficiency on both surfaces; three light slots are under 3:1 against the
@@ -109,6 +110,7 @@
     --tone-green: #5cc28a;
     --tone-blue: #6f97f2;
     --tone-violet: #a58cf0;
+    --tone-teal: #4cc0bd;
     --series-1: #3987e5;
     --series-2: #d95926;
     --series-3: #199e70;
@@ -141,6 +143,7 @@
   --tone-green: #5cc28a;
   --tone-blue: #6f97f2;
   --tone-violet: #a58cf0;
+  --tone-teal: #4cc0bd;
   --series-1: #3987e5;
   --series-2: #d95926;
   --series-3: #199e70;

@@ -17,9 +17,9 @@ use ignite_core::dispatch::Stage;
 use ignite_core::time::Timestamp;
 
 use super::attention::{age, frame};
-use super::common::{status_dot, ticket_heading};
+use super::common::{ticket_dot, ticket_heading};
 use super::components::{self as c, PageOptions, Tone, esc};
-use super::data::{Card, ReadError, cards_by_id};
+use super::data::{Card, ReadError, cards_by_id, mark_ready};
 use super::references::{display_id, ticket_url};
 use crate::routes::dispatch::placeable;
 use crate::routes::dispatch::view::{self, Available};
@@ -140,7 +140,7 @@ pub(crate) fn page(
                     Tone::Blue,
                     Some("Handed to a worker that has not started it yet."),
                 ),
-                None => found.map_or_else(String::new, |card| status_dot(card.status, true)),
+                None => found.map_or_else(String::new, |card| ticket_dot(card, true)),
             };
             card(root, found, id, &state, "")
         }))
@@ -292,7 +292,8 @@ pub(crate) fn options(
         .chain(available.waiting.iter().map(|w| w.id.as_str()))
         .chain(available.held.iter().map(|h| h.id.as_str()))
         .collect();
-    let cards = cards_by_id(conn, &ids)?;
+    let mut cards = cards_by_id(conn, &ids)?;
+    mark_ready(conn, cards.values_mut(), now)?;
     let unplaceable = unplaceable(conn, &available, now).map_err(|e| ReadError(e.to_string()))?;
     Ok(page(root, seq, &available, &cards, &unplaceable, now))
 }

@@ -18,10 +18,10 @@ use ignite_store::hub::fleet_settings;
 
 use super::attention;
 use super::common::{
-    SITE_ICONS, allocation_chip, brand, status_dot, work_progress, worker_unlinked,
+    SITE_ICONS, allocation_chip, brand, ticket_dot, work_progress, worker_unlinked,
 };
 use super::components::{self as c, Feed, PageOptions, Tone, esc};
-use super::data::{Forecasts, HomeCard, ReadError, home_data};
+use super::data::{Forecasts, HomeCard, ReadError, home_data, mark_ready};
 use super::edit;
 use super::quota;
 use super::references::{display_id, ticket_url};
@@ -211,7 +211,7 @@ fn page(
     let grid = |items: &[&HomeCard], show_kind: bool| -> String {
         c::grid(items.iter().map(|ticket| {
             let card = &ticket.card;
-            let state = status_dot(card.status, true);
+            let state = ticket_dot(card, true);
             let kind = if show_kind && card.ticket_type == "epic" {
                 c::chip("Epic", Tone::Violet, None)
             } else if show_kind && card.ticket_type == "meta" {
@@ -449,7 +449,8 @@ pub(crate) fn options(
     editable: Option<&str>,
     pool: Option<&PoolConfig>,
 ) -> Result<PageOptions, ReadError> {
-    let (cards, forecasts) = home_data(conn)?;
+    let (mut cards, forecasts) = home_data(conn)?;
+    mark_ready(conn, cards.iter_mut().map(|ticket| &mut ticket.card), now)?;
     let attention_cards = attention::cards(conn, root, now)?;
     let settings = fleet_settings::settings(conn)?;
     let quota = quota::strip(conn, root, &settings, now)?;

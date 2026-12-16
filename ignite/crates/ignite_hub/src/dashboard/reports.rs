@@ -19,9 +19,9 @@ use ignite_core::time::Timestamp;
 use ignite_store::hub::attachments;
 
 use super::attention::{age, frame};
-use super::common::status_dot;
+use super::common::{status_dot, ticket_dot};
 use super::components::{self as c, PageOptions, Tone, esc};
-use super::data::ReadError;
+use super::data::{ReadError, cards_by_id, mark_ready};
 use super::markdown::render_with_images;
 use super::references::{display_id, ticket_url};
 
@@ -216,11 +216,12 @@ fn triaged(conn: &Connection, root: &str, now: Timestamp) -> Result<Vec<String>,
             None,
             "",
         );
-        out.push(c::row(
-            &(status_dot(status, true) + " " + &label),
-            &landing,
-            None,
-        ));
+        let mut cards = cards_by_id(conn, &[id.as_str()])?;
+        mark_ready(conn, cards.values_mut(), now)?;
+        let dot = cards
+            .get(&id)
+            .map_or_else(|| status_dot(status, true), |card| ticket_dot(card, true));
+        out.push(c::row(&(dot + " " + &label), &landing, None));
     }
     Ok(out)
 }

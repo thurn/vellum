@@ -102,6 +102,7 @@ pub use cloud_work::{
 use releasing::free_worker;
 pub(crate) use releasing::is_landing_retry;
 
+pub(crate) use queue::saved_work;
 pub use queue::{
     crate_directories, edit_crates, named_files, named_files_in_repository, placeable,
     resolve_named_file, ticket_needs, view,

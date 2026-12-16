@@ -17,6 +17,7 @@ fn ticket(id: &str, labels: &[&str]) -> HomeCard {
             assignee: None,
             updated_at: "2026-11-17T00:00:00Z".to_owned(),
             pins: ignite_core::pins::Pins::default(),
+            ready: None,
         },
         labels: labels.iter().map(|label| (*label).to_owned()).collect(),
         machine: None,
