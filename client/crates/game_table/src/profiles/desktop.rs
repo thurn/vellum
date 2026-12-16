@@ -71,7 +71,8 @@ pub(super) fn reference(profile: &ProfileData, data: &Anchored) -> Layout {
         bands: None,
         fitted_piles: None,
         pager: None,
-        dock_room: 0.0,
+        // The dock's buttons are `size::BUTTON_WIDTH` wide, `DOCK_RIGHT` from the window's right.
+        dock_room: size::BUTTON_WIDTH + DOCK_RIGHT,
         pile_room: 0.0,
         phase_room: 0.0,
     }

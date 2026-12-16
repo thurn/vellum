@@ -4,19 +4,26 @@ use vellum_card_names::names::{
     AANGS_ICEBERG, ABHORRENT_OCULUS, CHROMATIC_STAR, CHROME_MOX, COUNTERSPELL, CURRENCY_CONVERTER,
     DAMN, DARK_RITUAL, ELITE_SPELLBINDER, FABLE_OF_THE_MIRROR_BREAKER, FIRE_MAGIC, FLAME_OF_ANOR,
     FLUSTERSTORM, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY, JACE_WIELDER_OF_MYSTERIES,
-    LEONIN_SCIMITAR, MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT, MANA_TITHE, MANAMORPHOSE, MOUNTAIN,
-    NIGHTS_WHISPER, NO_MORE_LIES, OUST, PLAINS, PORTABLE_HOLE, REPRIEVE, SHATTERING_SPREE,
-    SINK_INTO_STUPOR, SNAPCASTER_MAGE, SPARAS_HEADQUARTERS, SPHINX_OF_FALSE_CONCLUSIONS,
-    STAFF_OF_THE_STORYTELLER, STIFLE, STOCK_UP, SUBTLETY, SWAMP, SWIFT_RECONFIGURATION,
-    TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER, TENDRILS_OF_AGONY, THE_WANDERING_EMPEROR,
-    THIEVING_SKYDIVER, THIRST_FOR_DISCOVERY, THUNDERTRAP_TRAINER, TORMODS_CRYPT, TRINKET_MAGE,
-    TUNDRA, UNDERGROUND_SEA, VOLCANIC_ISLAND, WRATH_OF_THE_SKIES,
+    LEONIN_SCIMITAR, LIONS_EYE_DIAMOND, MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT, MANA_TITHE,
+    MANAMORPHOSE, MOUNTAIN, NIGHTS_WHISPER, NO_MORE_LIES, OUST, PITHING_NEEDLE, PLAINS,
+    PORTABLE_HOLE, REPRIEVE, SHATTERING_SPREE, SINK_INTO_STUPOR, SNAPCASTER_MAGE,
+    SPARAS_HEADQUARTERS, SPHINX_OF_FALSE_CONCLUSIONS, STAFF_OF_THE_STORYTELLER, STIFLE, STOCK_UP,
+    SUBTLETY, SWAMP, SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER,
+    TENDRILS_OF_AGONY, THE_WANDERING_EMPEROR, THIEVING_SKYDIVER, THIRST_FOR_DISCOVERY,
+    THUNDERTRAP_TRAINER, TORMODS_CRYPT, TRINKET_MAGE, TUNDRA, UNDERGROUND_SEA, VOLCANIC_ISLAND,
+    WRATH_OF_THE_SKIES,
 };
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 
 use super::shorthand::{ISLAND_, LANDS, PLAINS_, cast_with_option, choose, play_land};
 use super::tables::converter;
+
+/// The human's answer naming the color numbered `n`, in white, blue, black, red and green
+/// order, where a mana ability asks which color it makes.
+const fn color(n: u64) -> Action {
+    Action::answer(P0, DecisionKind::ChooseObject, Pick::Number { n })
+}
 
 /// Spell copies enter one at a time. Leave the last two targets for the fixture's player,
 /// with the original spell and the trigger resolving beneath the copies already made.
@@ -650,6 +657,45 @@ pub(super) const STACK: &[Scenario] = &[
             Action::cast(P0, DARK_RITUAL),
             Action::Resolve,
             Action::cast(P0, LEONIN_SCIMITAR),
+        ]),
+    // Five Lion's Eye Diamonds float three mana of each color, so Chromatic Star's {1} can
+    // leave any of five remainders floating. That is five payment plans that tap the same
+    // permanents (none), and the desktop dock stacks five candidate buttons upward from its
+    // bottom right, toward the artifacts that fill the human's back row to its right end.
+    Scenario::new("pay-candidates-tall")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                LIONS_EYE_DIAMOND,
+                LIONS_EYE_DIAMOND,
+                LIONS_EYE_DIAMOND,
+                LIONS_EYE_DIAMOND,
+                LIONS_EYE_DIAMOND,
+                CHROMATIC_STAR,
+                PITHING_NEEDLE,
+                TORMODS_CRYPT,
+                CURRENCY_CONVERTER,
+                STAFF_OF_THE_STORYTELLER,
+                PITHING_NEEDLE,
+                TORMODS_CRYPT,
+            ],
+        )
+        .library(P0, LANDS)
+        .permanents(P1, &[ISLAND_, PLAINS_])
+        .library(P1, LANDS)
+        .actions(&[
+            Action::activate(P0, LIONS_EYE_DIAMOND, 0),
+            color(0),
+            Action::activate(P0, LIONS_EYE_DIAMOND, 0),
+            color(1),
+            Action::activate(P0, LIONS_EYE_DIAMOND, 0),
+            color(2),
+            Action::activate(P0, LIONS_EYE_DIAMOND, 0),
+            color(3),
+            Action::activate(P0, LIONS_EYE_DIAMOND, 0),
+            color(4),
+            Action::activate(P0, CHROMATIC_STAR, 0),
         ]),
     // With exactly six cards in the graveyard, Oculus pays its exile cost without a choice.
     Scenario::new("cast-oculus")

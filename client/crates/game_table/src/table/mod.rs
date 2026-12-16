@@ -302,7 +302,8 @@ pub struct Layout {
     pub(crate) camera_area: Option<Rect>,
     /// The room both players' back rows keep free at the battlefield's right, in logical points,
     /// where the prompt's buttons stack upward from the viewer's strip
-    /// (`banded::Banded::dock_room`).
+    /// (`banded::Banded::dock_room`). On the desktop it is the width from the window's right
+    /// edge to the dock's left, which the rows below the stack keep free (`clearance`).
     pub(crate) dock_room: f32,
     /// The room both players' back rows keep free at the battlefield's left, in logical points,
     /// where the piles stand in the players' strips and reach down beside those rows

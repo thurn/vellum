@@ -140,3 +140,40 @@ fn back_rows_clear_the_life_orb() {
         }
     }
 }
+
+/// A prompt with five ways to pay stacks its buttons from the desktop dock's bottom right up
+/// past the viewer's other permanents, and once covered the right end of that row on a 1440
+/// by 900 window, so the card there had no square to press. On every desktop size the
+/// viewer's back row now ends, on screen, left of the dock's column, while the opponent's rows
+/// above the stack keep their right end.
+#[test]
+fn back_rows_end_left_of_the_dock() {
+    use glam::Vec3;
+    use kit_base::tokens::size;
+    use kit_ui::layout::DOCK_RIGHT;
+
+    let reference = reference();
+    for (width, height) in [
+        (1280.0, 800.0),
+        (1440.0, 900.0),
+        (1600.0, 900.0),
+        (1920.0, 1080.0),
+    ] {
+        let camera = camera(&reference, width, height);
+        let dock_left = width - DOCK_RIGHT - size::BUTTON_WIDTH;
+        let (area, y) = row_area((&reference, &camera), Side::YOU, RowName::Others);
+        for along in [
+            -reference.camera.card.height / 2.0,
+            reference.camera.card.height / 2.0,
+        ] {
+            let x = camera.to_screen(Vec3::new(area.right, y + along, 0.0)).x;
+            assert!(x < dock_left, "{width}x{height}: others end at {x}");
+        }
+        let (theirs, _) = row_area((&reference, &camera), Side::OPPONENT, RowName::Others);
+        assert!(
+            (theirs.right - reference.others.right).abs() < 0.01,
+            "{width}x{height}: the opponent's others end at {}",
+            theirs.right
+        );
+    }
+}

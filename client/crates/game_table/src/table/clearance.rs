@@ -17,7 +17,8 @@ use super::{Camera, Layout, RowArea};
 /// `layout.gap` left of the stack cascade's reserved rectangle. The reservation is
 /// also present when the stack is empty, so casting a spell does not move the row. A row
 /// keeps its whole area if it has room above or below the stack, or if the cut would leave
-/// too little room for a tapped card. The two parts of the back row also end clear of their
+/// too little room for a tapped card. On the desktop a row below the stack ends left of the
+/// column the prompt dock rises in, by the same rule. The two parts of the back row also end clear of their
 /// player's life total, and on a shared-deck table every row starts clear of the shared piles.
 pub fn row_area((layout, camera): (&Layout, &Camera), side: Side, row: RowName) -> (RowArea, f32) {
     // The desktop layout fitted to a window has each side's rows where the web interface draws
@@ -194,7 +195,8 @@ fn clear_of_life(
 }
 
 /// The area of `side`'s `row` and its height on the table, ended left of the stack as
-/// `row_area` says.
+/// `row_area` says, and then left of the desktop prompt dock's column (`dock_column`) in the
+/// same way.
 fn left_of_stack((layout, camera): (&Layout, &Camera), side: Side, row: RowName) -> (RowArea, f32) {
     let region = layout.region(side);
     let area = region.row_area(match row {
@@ -203,30 +205,70 @@ fn left_of_stack((layout, camera): (&Layout, &Camera), side: Side, row: RowName)
         RowName::Others => layout.others,
     });
     let y = region.row_y(area.y);
-    let Some((stack_min, stack_max)) = layout.stack_reservation(camera) else {
-        return (area, y);
-    };
+    let reservations = [
+        layout.stack_reservation(camera),
+        dock_column(layout, camera),
+    ];
+    let area = reservations
+        .into_iter()
+        .flatten()
+        .fold(area, |area, reserved| {
+            left_of((layout, camera), (area, y), reserved)
+        });
+    (area, y)
+}
+
+/// The column of the screen, as its top left and bottom right corners in logical points, that
+/// the desktop's prompt dock rises in: `Layout::dock_room` wide at the window's right edge, from
+/// the stack's reservation down to the window's bottom. The dock stands at the bottom right and
+/// grows upward with each button it holds, so a prompt with five ways to pay reaches the
+/// viewer's back row, which ends below the stack. A layout fitted to a camera area keeps its
+/// dock's room in `inside_battlefield` instead.
+fn dock_column(layout: &Layout, camera: &Camera) -> Option<(Vec2, Vec2)> {
+    if layout.camera_area.is_some() || layout.dock_room <= 0.0 {
+        return None;
+    }
+    let window = camera.window;
+    let right = window.size.width - window.safe_area.right;
+    let top = layout
+        .stack_reservation(camera)
+        .map_or(window.size.height / 2.0, |(_, bottom)| bottom.y);
+    Some((
+        Vec2::new(right - layout.dock_room, top),
+        Vec2::new(right, window.size.height),
+    ))
+}
+
+/// `area`, a row at height `y` on the table, ended a `layout.gap` left of `reserved`, a
+/// rectangle of the screen given by its top left and bottom right corners, where the rectangle
+/// covers so much of the row's band that its cards keep no uncovered strip the reachable
+/// check's square high above or below it.
+fn left_of(
+    (layout, camera): (&Layout, &Camera),
+    (area, y): (RowArea, f32),
+    (reserved_min, reserved_max): (Vec2, Vec2),
+) -> RowArea {
     // The band a tapped card of the row lies across, the narrower of its two.
     let height = |along: f32| camera.to_screen(Vec3::new(0.0, y + along, 0.0)).y;
     let (near, far) = (
         height(-camera.data.card.width / 2.0),
         height(camera.data.card.width / 2.0),
     );
-    let uncovered = (stack_min.y - near.min(far)).max(near.max(far) - stack_max.y);
+    let uncovered = (reserved_min.y - near.min(far)).max(near.max(far) - reserved_max.y);
     // The reachable check finds an uncovered square only in whole cells of its grid.
     if uncovered >= layout.target + 2.0 * CELL {
-        return (area, y);
+        return area;
     }
     // Along a line of the table at one height, a point's place across the screen is linear in
     // its x. A card's right edge runs the length of an untapped card, and the end of it that
-    // stands further right on screen meets the stack's reach first.
+    // stands further right on screen meets the reservation first.
     let right = [
         -camera.data.card.height / 2.0,
         camera.data.card.height / 2.0,
     ]
     .map(|along| {
         let point = Vec3::new(0.0, y + along, 0.0);
-        (stack_min.x - camera.to_screen(point).x) / camera.points_per_millimetre(point)
+        (reserved_min.x - camera.to_screen(point).x) / camera.points_per_millimetre(point)
     })
     .into_iter()
     .fold(f32::INFINITY, f32::min);
@@ -236,13 +278,12 @@ fn left_of_stack((layout, camera): (&Layout, &Camera), side: Side, row: RowName)
     // the row there would leave it no room, so the row keeps its whole area and the stack is
     // drawn over it.
     if end < area.left + camera.data.card.height {
-        return (area, y);
+        return area;
     }
-    let area = RowArea {
+    RowArea {
         right: area.right.min(end),
         ..area
-    };
-    (area, y)
+    }
 }
 
 impl Layout {

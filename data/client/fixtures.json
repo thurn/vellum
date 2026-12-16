@@ -720,6 +720,12 @@
       "until": "first paymentPlan decision for seat 0"
     },
     {
+      "name": "pay-candidates-tall",
+      "stops": { "fullControl": true },
+      "board": "pay-candidates-tall",
+      "until": "first paymentPlan decision for seat 0"
+    },
+    {
       "name": "stack-tall",
       "seed": 1,
       "decks": ["legacy-deadguy-ale", "legacy-deadguy-ale"],
