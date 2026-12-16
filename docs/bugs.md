@@ -92,6 +92,7 @@ fixed in the same session. Newest first.
   `outlet_payments_count_hand_mana_once_even_with_a_tapped_artifact` checks the
   reference, the payability prefilter and the cached funds with the artifact
   tapped and untapped.
+
 - **Drawing cards with the top of the library revealed could panic.** An earlier
   draw changed the player's hand size and invalidated continuous effects that
   depend on it. `reveal_top` then read rules before the engine recomputed those
@@ -112,10 +113,10 @@ fixed in the same session. Newest first.
   Ooze, which has Pili-Pala's "{2}, {Q}: Add one mana of any color" from a
   graveyard, was never untapped for mana. It now also reads granted abilities.
   The reference for outlets let an untapped permanent pay {Q} and untap a
-  permanent that the payment itself had tapped, which the engine's planner
-  never does; it now matches both (the second is a documented limit of the
-  planner). The guards are the four scenarios in `payment_references`, each of
-  which fails without its fix, and the fuzz searches that found them.
+  permanent that the payment itself had tapped, which the engine's planner never
+  does; it now matches both (the second is a documented limit of the planner).
+  The guards are the four scenarios in `payment_references`, each of which fails
+  without its fix, and the fuzz searches that found them.
 
 - **Sacrificing a creature for mana could make its power-up ability impossible
   to pay for.** The engine recalculated the cost after the sacrifice, when it
