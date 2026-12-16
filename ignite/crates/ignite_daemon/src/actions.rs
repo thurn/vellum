@@ -86,7 +86,7 @@ pub struct ActionRunner {
     /// The IDs of the actions with a run going on.
     running: Arc<Mutex<HashSet<String>>>,
     /// Held while a run fetches and checks out its commit, so that two runs starting together
-    /// do not change the repository's worktree list at once.
+    /// neither change the repository's worktree list at once nor fetch while it changes.
     checkouts: Arc<Mutex<()>>,
 }
 
@@ -310,11 +310,15 @@ impl ActionRunner {
     /// Checks out the integration commit that supplied the action, or fetches and checks out
     /// the newest verified commit for an action that names `master`.
     fn checkout(&self, action: &Action, staging: &Commit) -> Result<Commit> {
+        // The fetch inside `tip` reads every worktree's `HEAD` to find the objects the
+        // repository already has. Run beside another run's `worktree::add`, it can read that
+        // worktree's `HEAD` before git has written it, and fail with "bad object
+        // worktrees/<name>/HEAD". So it waits for the lock like the checkout does.
+        let _held = lock(&self.checkouts);
         let tip = match action.reference {
             ActionRef::Staging => staging.clone(),
             ActionRef::Master => self.git.tip(&self.master)?,
         };
-        let _held = lock(&self.checkouts);
         let tree = self.tree(&action.id);
         if tree.join(".git").exists() {
             worktree::checkout_detached(&tree, &tip)?;
