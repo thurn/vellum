@@ -2,7 +2,7 @@
 
 use vellum_engine::card::{
     Act, Amount, Behavior, CastingIx, CastingOption, CostKeyword, Effect, FaceAbility, Measure,
-    ReducingKeyword, RewritingKeyword, TriggerEvent,
+    ReducingKeyword, RewritingKeyword, TriggerEvent, Words,
 };
 use vellum_engine::layout::Queue;
 use vellum_engine::stacks::TriggerBatch as _;
@@ -107,10 +107,21 @@ pub(super) fn stack_item<L: Layout>(
     obs: Observation<'_, L>,
     e: &StackEntry<L>,
 ) -> StackItem {
+    stack_item_read(t, obs, e, obs.entry_words(e))
+}
+
+/// [`stack_item`] for an entry whose text reads through `words`: the text changes it read
+/// through as an event said it, which the state may have forgotten since.
+pub(super) fn stack_item_read<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    e: &StackEntry<L>,
+    words: Words,
+) -> StackItem {
     let flashback = e
         .spell()
         .is_some_and(|spell| vellum_engine::flashback_paid(obs.shown(), spell));
-    stack_item_cast(t, obs, e, flashback)
+    stack_item_cast(t, obs, e, flashback, words)
 }
 
 fn stack_targets<L: Layout>(obs: Observation<'_, L>, e: &StackEntry<L>) -> Vec<TargetRef> {
@@ -142,6 +153,7 @@ pub(super) fn stack_item_cast<L: Layout>(
     obs: Observation<'_, L>,
     e: &StackEntry<L>,
     flashback: bool,
+    words: Words,
 ) -> StackItem {
     let targets = stack_targets(obs, e);
     let source = e.object().map(|r| ObjectId(r.slot.num()));
@@ -156,7 +168,6 @@ pub(super) fn stack_item_cast<L: Layout>(
     }
     let def = t.def(e.card());
     let face = def.face(e.face());
-    let words = obs.entry_words(e);
     let id = e.ability();
     let (index, granted, (triggered, nth), ability) = if let Some(id) = id {
         let (index, list, granted) = match id {

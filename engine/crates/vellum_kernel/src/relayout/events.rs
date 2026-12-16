@@ -61,6 +61,7 @@ impl<L: Layout> Relayout for Tag<L> {
                 },
             },
             together: self.together,
+            words: self.words,
         }
     }
 }

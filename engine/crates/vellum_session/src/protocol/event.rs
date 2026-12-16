@@ -2,10 +2,11 @@
 
 use super::{
     GameEvent, ObjectId, ObjectView, StackItem, TargetRef, ZoneName, side, slots, stack_item,
-    stack_item_cast,
+    stack_item_cast, stack_item_read,
 };
 use crate::protocol::SeenCard;
 use crate::script::{AffectTone, Copied, Heard, Move, Said, Subject};
+use vellum_engine::card::Words;
 use vellum_engine::event::{Event, Impact, Recipient};
 use vellum_engine::stacks::TokenMultiplicity as _;
 use vellum_engine::state::{self, StackEntry};
@@ -23,13 +24,20 @@ pub(super) fn recipient<L: Layout>(obs: Observation<'_, L>, to: Recipient<L>) ->
     }
 }
 
-/// An [`Event::Ability`] as the viewer of `obs` is told it: as the stack showed it.
-fn ability_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -> GameEvent {
+/// An [`Event::Ability`] as the viewer of `obs` is told it: as the stack showed it, its text
+/// read through `words` when the event's tag said them.
+fn ability_event<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    e: &Event<L>,
+    words: Option<Words>,
+) -> GameEvent {
     let Event::Ability { entry } = e else {
         unreachable!("an ability's event");
     };
+    let words = words.unwrap_or_else(|| obs.entry_words(entry));
     GameEvent::Ability {
-        item: stack_item(t, obs, entry),
+        item: stack_item_read(t, obs, entry, words),
         loyalty: entry.ability_in(t).and_then(|a| a.cost().loyalty_change()),
     }
 }
@@ -71,7 +79,14 @@ fn cast_item<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) ->
         spent: Default::default(),
         batch: Default::default(),
     };
-    stack_item_cast(t, obs, &entry, flashback && obs.card(spell.slot).is_some())
+    let words = obs.entry_words(&entry);
+    stack_item_cast(
+        t,
+        obs,
+        &entry,
+        flashback && obs.card(spell.slot).is_some(),
+        words,
+    )
 }
 
 /// The [`GameEvent::CommanderDamage`] that follows the [`GameEvent::Damage`] of `e`, when `e` is
@@ -202,16 +217,20 @@ fn library_event<L: Layout>(obs: Observation<'_, L>, e: &Event<L>) -> GameEvent 
     }
 }
 
-/// Combine the individual public handles with the draw count the rules listen to.
+/// Combine the individual public handles with the draw count the rules listen to. `said`
+/// is what the engine said of each of `events` ([`crate::script::Names::follow`]), or empty
+/// where nobody followed them, as for a view built from a position alone.
 pub(super) fn game_events<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     events: &[Event<L>],
+    said: &[Said],
 ) -> Vec<GameEvent> {
     let mut drawn = Vec::new();
     events
         .iter()
-        .flat_map(|e| {
+        .enumerate()
+        .flat_map(|(i, e)| {
             let hit = commander_hit(obs, e);
             let told = (|| {
                 if let Event::DrawCard { slot } = e {
@@ -233,7 +252,10 @@ pub(super) fn game_events<L: Layout>(
                 {
                     return None;
                 }
-                let mut event = game_event(t, obs, e);
+                let mut event = match e {
+                    Event::Ability { .. } => ability_event(t, obs, e, said.get(i).map(|s| s.words)),
+                    _ => game_event(t, obs, e),
+                };
                 if let GameEvent::Draw { slots, .. } = &mut event {
                     *slots = (!drawn.is_empty()).then(|| std::mem::take(&mut drawn));
                 }
@@ -272,7 +294,7 @@ pub fn heard<L: Layout>(
         let before = heard.causes.len();
         match (event, said.moved) {
             (Event::StackArrival { entry }, Some(Subject::Ability { id })) => {
-                let item = stack_item(t, obs, entry);
+                let item = stack_item_read(t, obs, entry, said.words);
                 heard
                     .moves
                     .push((before, Move::Arrival { id, item, cause }));
@@ -503,7 +525,7 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             controller: side(controller),
             item: cast_item(t, obs, e),
         },
-        Event::Ability { .. } => ability_event(t, obs, e),
+        Event::Ability { .. } => ability_event(t, obs, e, None),
         Event::Attack { player, attackers } => GameEvent::Attack {
             player: side(player),
             attackers: slots(crate::protocol::slots_by_id(attackers)),

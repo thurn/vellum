@@ -516,6 +516,10 @@ impl<L: Layout> State<L> {
                 .cloned()
                 .expect("the entry just put")
         });
+        sink.read_through(|| {
+            let entry = self.stack.as_slice().last().expect("the entry just put");
+            self.entry_words(entry)
+        });
         Ok(())
     }
 

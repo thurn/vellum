@@ -5,6 +5,7 @@
 //! handed, beside each view, what was said of that view's events ([`Heard`]). None of it is
 //! serialized: a view carries its script, and the stage reads no tag.
 
+use vellum_engine::card::Words;
 use vellum_engine::event::{Cause as Tag, Event, StackIx, Tagged};
 use vellum_engine::state::StackEntry;
 use vellum_engine::{Layout, Seat, SlotId as _};
@@ -134,6 +135,9 @@ pub struct Said {
     /// It happened as one event of the rules with the engine event before it
     /// ([`vellum_engine::event::Tag`]'s `together`).
     pub together: bool,
+    /// The text changes the entry of an [`Event::StackArrival`] or an [`Event::Ability`] read
+    /// its text through as it happened ([`vellum_engine::event::Tag`]'s `words`).
+    pub words: Words,
 }
 
 /// The stack as the engine's events tell it, each entry by the name scripts give it: a
@@ -204,6 +208,7 @@ impl Names {
                 cause,
                 moved: arrives.or(leaves),
                 together: tagged.tag.together,
+                words: tagged.tag.words,
             });
         }
         said
@@ -278,7 +283,12 @@ mod tests {
 
     fn tagged(event: Event, cause: Tag) -> Tagged {
         let together = false;
-        let tag = vellum_engine::event::Tag { cause, together };
+        let words = Words::NONE;
+        let tag = vellum_engine::event::Tag {
+            cause,
+            together,
+            words,
+        };
         Tagged { event, tag }
     }
 

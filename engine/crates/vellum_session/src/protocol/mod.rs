@@ -23,7 +23,7 @@ pub(crate) use hand_keyword::HandKeyword;
 pub(crate) use handling::shown;
 use outcome::outcome_view;
 pub(crate) use outcome::{last_loser, loss_reason};
-use stack::{stack_item, stack_item_cast};
+use stack::{stack_item, stack_item_cast, stack_item_read};
 pub use vellum_protocol::protocol::*;
 
 #[cfg(test)]

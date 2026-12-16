@@ -317,6 +317,7 @@ pub(super) fn finish_announcing<L: Layout>(
     let event = ability_event(top(s));
     s.settle_question();
     sink.push(event);
+    sink.read_through(|| s.entry_words(top(s)));
     if t.listens_anywhere().hears(EventKind::Targeted) {
         top_targeted(s, t)?;
     }
@@ -549,6 +550,7 @@ pub(super) fn finish<L: Layout>(
         return crate::game::special::take(s, t, sink, c.player);
     } else {
         sink.push(ability_event(entry));
+        sink.read_through(|| s.entry_words(entry));
         if t.listens_anywhere().hears(EventKind::Cycled) {
             super::cycled::top_cycled(s, t)?;
         }
