@@ -1,9 +1,9 @@
 use super::*;
-use std::collections::BTreeSet;
 use crate::hub::open_in_memory;
 use ignite_core::fleet::{CloudPolicy, FleetSettings};
 use ignite_core::ids::{InputHash, TicketId};
 use ignite_core::tipround::PortableTipBudget;
+use std::collections::BTreeSet;
 
 fn pin() -> Commit {
     Commit::new("a".repeat(40)).unwrap()
@@ -279,7 +279,12 @@ fn one_nightly_budget_survives_restarts_stops_and_duplicate_completions() {
     assert_eq!(offers.len(), 4);
     let ticket = TicketId::new("W1234").unwrap();
     nightly::mark(&db, &offers[0], &ticket).unwrap();
-    assert_eq!(nightly::offers(&db, t, -480, &BTreeSet::new()).unwrap().len(), 3);
+    assert_eq!(
+        nightly::offers(&db, t, -480, &BTreeSet::new())
+            .unwrap()
+            .len(),
+        3
+    );
     let req = AuditRequest::Nightly { ticket };
     let lost = work(&mut db, "cloud-a", &req, t).unwrap().assigned.unwrap();
     assert_eq!(lost.commit, pin());
@@ -602,7 +607,11 @@ fn a_paused_fleet_gets_no_offers_but_an_unfiled_night_still_counts_as_short() {
     capacity(&db, true);
     let t = start();
     fleet::set_paused_everywhere(&db, true, t).unwrap();
-    assert!(nightly::offers(&db, t, -480, &BTreeSet::new()).unwrap().is_empty());
+    assert!(
+        nightly::offers(&db, t, -480, &BTreeSet::new())
+            .unwrap()
+            .is_empty()
+    );
     let after = t.plus_seconds(9. * 3600.);
     let short = nightly::shortfalls(&db, after).unwrap();
     assert_eq!(short.len(), 4);

@@ -4792,10 +4792,9 @@ verification, the earlier repair policy and the automatic freeze.
   `[rules] rollback_protected`) are suspended. `nightly_cloud_cpu_hours` of
   exploration (`differential_families`, `ui_families`) run on Cloud sessions at
   night. A family whose checks hold a shared resource, such as the oracle
-  engines, runs one command at a time, so its night's allowance is capped at
-  one core from an hour after the ticket is filed until 6 AM. A confirmed bug
-  files one product ticket and its minimized reproducer joins the candidate
-  stage.
+  engines, runs one command at a time, so its night's allowance is capped at one
+  core from an hour after the ticket is filed until 6 AM. A confirmed bug files
+  one product ticket and its minimized reproducer joins the candidate stage.
 - Each check keeps four counts,
   `{gate, candidate} × {product catch, test repair}`. A landing that edits the
   failing check's own file or expected output counts as a test repair. Once a
