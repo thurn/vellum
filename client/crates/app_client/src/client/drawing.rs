@@ -58,9 +58,16 @@ impl Client {
             theirs: false,
         }));
         let show_hands = self.features.sheet != Some(Sheet::Analytics);
-        self.show
-            .frame_with_hands(table_now, show_hands, &mut builder);
-        if menu_open && self.show.shown().is_none() {
+        // The menu draws over a game in progress, which the player can go back to, and over
+        // the bare floor otherwise: a game that has ended is gone once the player leaves its
+        // result for the menu.
+        let bare_menu =
+            menu_open && self.features.screen != Screen::Game && !self.game_in_progress();
+        if !bare_menu || self.show.shown().is_none() {
+            self.show
+                .frame_with_hands(table_now, show_hands, &mut builder);
+        }
+        if bare_menu || (menu_open && self.show.shown().is_none()) {
             self.show.table().write_floor(&mut builder);
         }
         // The frame may have played its scripts out, which opens the layer (`PromptCover`).
@@ -106,7 +113,9 @@ impl Client {
         self.layer
             .write_with(&mut builder, &plane, open, Some(&layers), |builder| {
                 draw_orb_effects(&self.show, &self.features, (table_now, visible), builder);
-                result::write(&self.show, &self.features, table_now, &plane, builder);
+                if !bare_menu {
+                    result::write(&self.show, &self.features, table_now, &plane, builder);
+                }
                 if visible {
                     game_hud::hud::orb_marks::write(
                         self.show.lit(),

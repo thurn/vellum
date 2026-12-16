@@ -189,6 +189,39 @@ fn a_finished_newest_game_stops_the_search() {
     );
 }
 
+/// A finished game's save says that it ended, and a launch never resumes a save that says so.
+/// A newer build can replay an old save differently: the replay then parts from the record
+/// and the game is rebuilt from the latest turn's beginning, where it is not over yet. The
+/// app once found such a finished game unfinished and offered Continue on the main menu.
+#[test]
+fn a_save_that_says_its_game_ended_is_never_resumed_whatever_its_log_replays_to() {
+    let (over, unfinished, _) = saved_games();
+    let over: ReplayFile = serde_json::from_str(&over).unwrap();
+    assert!(over.ended, "a game that ended says so in its save");
+    let mut unfinished: ReplayFile = serde_json::from_str(&unfinished).unwrap();
+    assert!(!unfinished.ended, "an unfinished game's save does not");
+
+    // The unfinished log stands for a finished game whose replay stops short of its end.
+    unfinished.ended = true;
+    let folder = tempfile::tempdir().unwrap();
+    let dir = folder.path();
+    std::fs::write(
+        dir.join("1000-1.json"),
+        serde_json::to_vec(&unfinished).unwrap(),
+    )
+    .unwrap();
+    let sessions = Sessions::new(&CARDS, Some(dir.to_owned()), |_| {});
+    assert_eq!(sessions.find_latest(), Resumed::default(), "no Continue");
+    assert_eq!(sessions.resume_latest(), Resumed::default());
+    assert_eq!(sessions.current(), None);
+    sessions.close();
+    assert_eq!(
+        files(dir),
+        [PathBuf::from("1000-1.json")],
+        "nothing is moved"
+    );
+}
+
 #[test]
 fn dropping_sessions_before_the_resumed_view_leaves_the_save_untouched() {
     const HANG: Duration = Duration::from_secs(120);

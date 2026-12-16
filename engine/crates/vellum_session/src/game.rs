@@ -398,6 +398,7 @@ impl Game {
             commit: None,
             stalls: Vec::new(),
             edited: false,
+            ended: false,
         };
         let shares_zones = state.shares_zones();
         let dealt = L::dealt(Box::new(state));
@@ -702,6 +703,12 @@ impl Game {
     /// The record of the game so far.
     pub fn replay(&self) -> &ReplayFile {
         &self.replay
+    }
+
+    /// Records that the game has ended for the human ([`ReplayFile::ended`]), so that no
+    /// later launch resumes its save.
+    pub(crate) fn mark_ended(&mut self) {
+        self.replay.ended = true;
     }
 
     /// Records that the build at `commit` writes the game's replay from here on.
