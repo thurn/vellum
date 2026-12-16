@@ -2370,5 +2370,10 @@
     "label": "A train verifier whose lease the hub refuses, because a repair replaced the pin or another writer took over, now stops its attribution search before the next historical probe. On 2026-12-15 an obsolete search kept probing for over an hour after train 1 moved to a repaired head, spending 626 build CPU seconds on the old head alone.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing by verdict reuses the ticket's verdict after a rebase that left the change's own files as they were, so a retry after ignite sync runs only the replay's build families instead of the whole gate.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

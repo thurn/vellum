@@ -80,6 +80,12 @@ impl Records {
         Self { dir: dir.into() }
     }
 
+    /// The folder, beside the records, where each ticket's last stored verdict is noted (see
+    /// `by_verdict::rebased`). `all` reads only the records' own files, so it never sees it.
+    pub(super) fn verdicts_dir(&self) -> PathBuf {
+        self.dir.join("verdicts")
+    }
+
     fn path(&self, ticket: &TicketId) -> PathBuf {
         self.dir.join(format!("{ticket}.json"))
     }

@@ -25,8 +25,8 @@ use crate::server::Verb;
 mod builds;
 mod fixed;
 mod held;
+mod rebased;
 mod recheck;
-
 const TREE: &str = "/ignite-test-trees/tree-01";
 
 fn in_verdict_mode(mut world: World) -> World {

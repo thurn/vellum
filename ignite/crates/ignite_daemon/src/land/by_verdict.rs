@@ -41,7 +41,6 @@
 
 use ignite_core::protocol::hub::RunStage;
 use std::collections::HashSet;
-use std::path::Path;
 
 use serde_json::json;
 
@@ -56,7 +55,6 @@ use ignite_core::traits::{Error, Push, Rebase};
 use super::args::LandArgs;
 use super::base::{MovedTip, partial_passed, without_failed_families};
 use super::env::{GateTree, TicketTree};
-use super::express::section_in;
 use super::lease::HeldLease;
 use super::passes::Passed;
 use super::records::{LandingRecord, RecordState};
@@ -68,9 +66,13 @@ use crate::checks::{Excused, GateRun, RunOptions};
 
 use crate::server::{Context, error_reply};
 use crate::steps;
-use crate::update::scope::{Source, checks_dir, ignite_change};
 
+mod mixed;
+mod rebased;
 mod recheck;
+
+pub(crate) use mixed::refuse_mixed;
+use mixed::touches_ignite;
 
 /// The passes after which a landing by verdict gives up. Most passes reuse the gate, so a
 /// verdict landing can retry more often than a strict landing before giving up.
@@ -90,6 +92,9 @@ pub(super) enum Judged {
     /// A stored verdict: how long ago it passed, in seconds, and the families its gate judged.
     Reused {
         age_s: f64,
+        /// The base the verdict was earned on, when the ticket was rebased since without
+        /// changing the change (see [`rebased`]); `None` when it is the branch's base now.
+        on: Option<Commit>,
         families: Vec<String>,
         verified_builds: Vec<String>,
         deferred_builds: Vec<String>,
@@ -97,58 +102,6 @@ pub(super) enum Judged {
     },
     /// The gate ran in the ticket tree; the `verdict` line says whether it was stored.
     Ran { gated: Box<GateRun>, stored: String },
-}
-
-/// Whether any of `files` is Ignite's own source (see [`ignite_change`]).
-fn touches_ignite(ctx: &Context, files: &[String]) -> bool {
-    let checks = checks_dir(&ctx.config);
-    files
-        .iter()
-        .any(|file| ignite_change(Source::ignite(&checks), file))
-}
-
-/// The refusal of a change that mixes Ignite's own source with files outside the `[express]
-/// paths` of the `ignite.toml` in `tree`, in verdict mode; `None` for any other change, and for
-/// every change in strict mode or with no `[express]` section. `changed` reads the change's
-/// files, and is called only in verdict mode.
-pub(crate) fn refuse_mixed(
-    ctx: &Context,
-    tree: &Path,
-    changed: impl FnOnce() -> ignite_core::traits::Result<Vec<String>>,
-) -> Option<Reply> {
-    if ctx.config.land.mode != LandMode::Verdict {
-        return None;
-    }
-    let express = section_in(tree, ctx.config.express.as_ref())?;
-    let changed = changed().ok()?;
-    if !touches_ignite(ctx, &changed) {
-        return None;
-    }
-    let outside: Vec<&String> = changed
-        .iter()
-        .filter(|path| !express.covers(std::slice::from_ref(*path)))
-        .collect();
-    if outside.is_empty() {
-        return None;
-    }
-    let mut lines = vec![line(
-        "refused",
-        "this change mixes Ignite's own source with other files",
-    )];
-    lines.extend(
-        outside
-            .iter()
-            .take(10)
-            .map(|path| line("", (*path).clone())),
-    );
-    if outside.len() > 10 {
-        lines.push(line("", format!("and {} more", outside.len() - 10)));
-    }
-    lines.push(line(
-        "next",
-        "land the files under ignite/ and the other files as two tickets",
-    ));
-    Some(Reply::text(Exit::Usage, render(&lines)))
 }
 
 impl Landing {
@@ -302,10 +255,13 @@ impl Landing {
                 self.gate
                     .verdict(ctx, &key)
                     .filter(|v| crate::verdicts::fresh(ctx, v))
+                    .map(|v| (v, None))
+                    .or_else(|| self.rebased_verdict(ctx, &ticket, &held.path, &at, &changed))
             };
-            if let Some(verdict) = found {
+            if let Some((verdict, on)) = found {
                 break Judged::Reused {
                     age_s: ctx.clock.now().seconds_since(verdict.passed_at).max(0.0),
+                    on,
                     families: verdict.families,
                     deferred_builds: verdict.deferred_builds,
                     verified_builds: if ctx.config.gate.zero_extra_builds
@@ -412,8 +368,12 @@ impl Landing {
             self.require_repairs(ctx, &tree, &options, &repairs, &gated)?;
             off.note(&gated.run);
             off.note_known(&gated, &ticket);
+            let noted = key.clone();
             let stored = match self.gate.remember(ctx, &tree, key, at.head.clone(), &gated) {
-                Ok(()) => "stored for this tree".to_owned(),
+                Ok(()) => {
+                    self.note_verdict(ctx, &ticket, &noted, &at.head);
+                    "stored for this tree".to_owned()
+                }
                 Err(error) => format!("not stored: {error}"),
             };
             break Judged::Ran {
@@ -433,6 +393,8 @@ impl Landing {
             changed.iter().map(String::as_str).collect()
         };
         let replay_builds = self.replay_builds(ctx, &judged);
+        // The base the change was judged on: the branch's own, or a reused verdict's earlier one.
+        let gated_on = judged.gated_on(&at.onto).clone();
         // Step 4: replay, check overlapping edits, then take the lease and push.
         let mut passes = 0;
         let mut last_cause = String::new();
@@ -470,11 +432,11 @@ impl Landing {
                 landed_since,
             } = candidate;
             let mut replay_lines = Vec::new();
-            let overlaps = at.onto != onto
+            let overlaps = gated_on != onto
                 && !ticket_paths.is_empty()
                 && ctx
                     .git
-                    .changed(&at.onto, &onto)
+                    .changed(&gated_on, &onto)
                     .map_err(io)?
                     .iter()
                     .any(|path| ticket_paths.contains(path.as_str()));
@@ -506,7 +468,11 @@ impl Landing {
                 checks: &named,
                 // The gate never compiled the change together with the commits landed since
                 // its base, so a build family it judged runs again on the replay.
-                families: if at.onto == onto { &[] } else { &replay_builds },
+                families: if gated_on == onto {
+                    &[]
+                } else {
+                    &replay_builds
+                },
             };
             if !recheck.is_empty() {
                 let candidate = Rebased {
@@ -565,10 +531,10 @@ impl Landing {
                     .map_err(io)?,
                 files,
                 note: note.clone(),
-                // The full gate passed on `at.onto`. A tip round may revert the combination
+                // The full gate passed on `gated_on`. A tip round may revert the combination
                 // with newer commits for a check that was not run on the replay
                 // (`[revert] replayed`).
-                gated_base: (at.onto != onto).then(|| at.onto.clone()),
+                gated_base: (gated_on != onto).then(|| gated_on.clone()),
                 displaced_catches: judged.displaced_catches().to_vec(),
                 repair_passes: match &judged {
                     Judged::Ran { gated, .. } => off.repair_passes(&gated.run),
@@ -631,7 +597,7 @@ impl Landing {
             Self::publish_green(ctx, &replayed, Some(&lease), green);
             drop(lease);
             let settled = self.settle_parked(ctx, req, held, &record, &at.head);
-            let mut lines = judged_lines(&judged, &at.onto);
+            let mut lines = judged_lines(&judged, &gated_on);
             lines.push(line(
                 "rebased",
                 format!(
@@ -716,12 +682,18 @@ fn replay_candidate(
 /// own lines and whether its verdict was stored.
 fn judged_lines(judged: &Judged, base: &Commit) -> Vec<(String, String)> {
     match judged {
-        Judged::Reused { age_s, .. } => vec![line(
+        Judged::Reused { age_s, on, .. } => vec![line(
             "verdict",
             format!(
-                "passed for this tree {:.0} min ago on {}",
+                "passed for this {} {:.0} min ago on {}{}",
+                if on.is_some() { "change" } else { "tree" },
                 age_s / 60.0,
-                short(base)
+                short(base),
+                if on.is_some() {
+                    ", before the branch was rebased"
+                } else {
+                    ""
+                }
             ),
         )],
         Judged::Ran { gated, stored } => {
