@@ -659,6 +659,7 @@ pub(crate) fn target_trigger<L: Layout>(
         // (see [CR 603.3](https://yawgatog.com/resources/magic-rules/#R6033)):
         // "its controller puts it on the stack as an object that's not a card".
         sink.note(ability_event(entry));
+        sink.read_through(|| s.entry_words(entry));
         return Ok(());
     }
     if !targetable_through(

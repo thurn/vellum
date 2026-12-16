@@ -12,9 +12,10 @@ use vellum_engine::{
     Choice, DecisionKind, Observation, Opt, Replay, Scratch, Seat, Step, apply, next,
 };
 use vellum_scenario::Action;
+use vellum_scenario::prelude::{ME, P0, P1, Resolve, Scenario};
 use vellum_session::StopsSetting;
 use vellum_session::protocol::ObjectId;
-use vellum_session::protocol::{GameEvent, Moment, Side, StackItem, TargetRef, player_view};
+use vellum_session::protocol::{GameEvent, Moment, Side, StackItem, TargetRef, player_view_said};
 
 /// The events of the scenario as its first `actions` actions play out, and
 /// the decisions with one answer after them, as `viewer` is told them; and the slot of each
@@ -40,7 +41,9 @@ fn events(
             let Some(&top) = s.stack().last() else {
                 continue;
             };
-            while s.stack().last() == Some(&top) {
+            // A spell that asks a question as it resolves (Crystal Spray's words) stops
+            // here, for the next action to answer.
+            while s.stack().last() == Some(&top) && d.kind == DecisionKind::Priority {
                 assert_eq!(d.candidates.option(Choice(0)), Some(Opt::Pass));
                 apply(&mut s, &t, &mut x, &mut Replay, Choice(0));
                 d = decide(&mut s, &mut x);
@@ -64,7 +67,15 @@ fn events(
         }
         apply(&mut s, &t, &mut x, &mut Replay, Choice(0));
     }
-    let view = player_view(
+    // What the engine said of each event as it happened, as the game session follows it.
+    let tagged: Vec<_> = (x.events.events().iter().zip(x.events.tags()))
+        .map(|(event, tag)| vellum_engine::event::Tagged {
+            event: *event,
+            tag: *tag,
+        })
+        .collect();
+    let said = vellum_session::script::Names::default().follow(&tagged);
+    let view = player_view_said(
         &t,
         Observation::new(&s, viewer),
         Moment::Thinking {
@@ -73,6 +84,7 @@ fn events(
         },
         StopsSetting::SMART,
         x.events.events(),
+        &said,
     );
     let slots: Vec<(String, ObjectId)> = view
         .objects
@@ -246,4 +258,155 @@ fn a_granted_ability_carries_its_rules_text() {
     assert!(granted);
     assert_eq!(*crew, Some(5));
     assert_eq!(text.as_deref(), Some("Crew 5"));
+}
+
+/// Crystal Spray changes "Island" to "Plains" on Dandân, whose controller has only Islands, so
+/// its sacrifice trigger goes on the stack and resolves ([CR 612.1]: "Some continuous effects
+/// change an object's text"). The ability reads its text through its source's words as they
+/// were when it triggered ([CR 113.7a]), and the log and the trigger's popup say it so, after
+/// the trigger has resolved and Dandân has left the battlefield.
+///
+/// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
+/// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
+const SPRAYED_DANDAN: &Scenario = &Scenario::new("Crystal Spray makes Dandân need Plains")
+    .battlefield(
+        P0,
+        &[names::DANDAN, names::ISLAND, names::ISLAND, names::ISLAND],
+    )
+    .hand(P0, &[names::CRYSTAL_SPRAY])
+    .library(P0, &[names::ISLAND, names::ISLAND])
+    .library(P1, &[names::ISLAND, names::ISLAND])
+    .actions(&[
+        ME.casts(names::CRYSTAL_SPRAY),
+        ME.targets(names::DANDAN),
+        Resolve,
+        ME.chooses_word(vellum_card::TextWord::LandType(
+            vellum_engine::card::Subtype::Island,
+        )),
+        ME.chooses_word(vellum_card::TextWord::LandType(
+            vellum_engine::card::Subtype::Plains,
+        )),
+        Resolve,
+        Resolve,
+    ]);
+
+/// The text of the one Dandân trigger among `events`.
+fn dandan_trigger_text(events: &[GameEvent]) -> Option<String> {
+    let seen = abilities(events);
+    let texts: Vec<_> = seen
+        .iter()
+        .filter_map(|(item, _)| match item {
+            StackItem::Ability {
+                name,
+                triggered: true,
+                text,
+                ..
+            } if name == names::DANDAN => Some(text.clone()),
+            _ => None,
+        })
+        .collect();
+    let [text] = texts.as_slice() else {
+        panic!("one Dandân trigger: {events:?}");
+    };
+    text.clone()
+}
+
+#[test]
+fn a_triggers_text_follows_a_land_word_change_on_the_stack() {
+    let (events, _) = events(SPRAYED_DANDAN, 6, Seat::new(0));
+    assert_eq!(
+        dandan_trigger_text(&events).as_deref(),
+        Some("When you control no Plains, sacrifice this creature."),
+    );
+}
+
+#[test]
+fn a_triggers_text_follows_a_land_word_change_after_it_resolves() {
+    let (events, _) = events(SPRAYED_DANDAN, 7, Seat::new(0));
+    assert_eq!(
+        dandan_trigger_text(&events).as_deref(),
+        Some("When you control no Plains, sacrifice this creature."),
+    );
+}
+
+/// Magical Hack changes "Island" to "Swamp" in both of Dandân's abilities, and the card's
+/// rules text says so, its attack restriction included ([CR 612.1]: "Some continuous effects
+/// change an object's text").
+///
+/// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
+#[test]
+fn a_cards_text_follows_a_land_word_change() {
+    const HACKED_DANDAN: &Scenario = &Scenario::new("Magical Hack makes Dandân need Swamps")
+        .battlefield(
+            P0,
+            &[
+                names::DANDAN,
+                names::SWAMP,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .hand(P0, &[names::MAGICAL_HACK])
+        .library(P0, &[names::ISLAND, names::ISLAND])
+        .library(P1, &[names::ISLAND, names::ISLAND])
+        .actions(&[
+            ME.casts(names::MAGICAL_HACK),
+            ME.targets(names::DANDAN),
+            Resolve,
+            ME.chooses_word(vellum_card::TextWord::LandType(
+                vellum_engine::card::Subtype::Island,
+            )),
+            ME.chooses_word(vellum_card::TextWord::LandType(
+                vellum_engine::card::Subtype::Swamp,
+            )),
+            Resolve,
+        ]);
+    let (t, mut s) =
+        vellum_scenario::position(&CARDS, HACKED_DANDAN).unwrap_or_else(|e| panic!("{e}"));
+    let mut x = Scratch::recording();
+    for action in HACKED_DANDAN.actions {
+        loop {
+            let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+                panic!("the game ended");
+            };
+            if matches!(action, Action::Resolve) {
+                // Pass until the spell resolves or asks a question of its own.
+                if s.stack().is_empty() || d.kind != DecisionKind::Priority {
+                    break;
+                }
+                assert_eq!(d.candidates.option(Choice(0)), Some(Opt::Pass));
+                apply(&mut s, &t, &mut x, &mut Replay, Choice(0));
+                continue;
+            }
+            if let Some(c) = vellum_scenario::answer(&t, &s, &d, action) {
+                apply(&mut s, &t, &mut x, &mut Replay, c);
+                break;
+            }
+            apply(&mut s, &t, &mut x, &mut Replay, Choice(0));
+        }
+    }
+    let view = player_view_said(
+        &t,
+        Observation::new(&s, Seat::new(0)),
+        Moment::Thinking {
+            resolving: None,
+            decision: None,
+        },
+        StopsSetting::SMART,
+        &[],
+        &[],
+    );
+    let dandan = view
+        .objects
+        .iter()
+        .find(|o| o.name.as_deref() == Some(names::DANDAN))
+        .expect("Dandân is seen");
+    assert_eq!(
+        dandan.text.as_deref(),
+        Some(
+            "This creature can't attack unless defending player controls a Swamp.\n\
+             When you control no Swamps, sacrifice this creature."
+        ),
+    );
 }

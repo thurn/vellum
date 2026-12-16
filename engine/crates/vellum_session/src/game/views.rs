@@ -6,7 +6,7 @@ use vellum_engine::{Large, Outcome, Relayout, Seat, SlotId as _, Zone, observe, 
 use crate::preview;
 use crate::protocol::{
     LossReason, Moment, ObjectId, PlayerView, Status, ZoneName, heard,
-    hold_back_activation_being_paid, last_loser, loss_reason, player_view, side,
+    hold_back_activation_being_paid, last_loser, loss_reason, player_view_said, side,
 };
 use crate::script::Subject;
 
@@ -230,7 +230,8 @@ impl Game {
             // picks have picked (`ObjectView::hidden_pick`).
             let obs = observe(&b.state, &self.table, &mut b.scratch, viewer);
             let shown = obs.shown();
-            let mut view = player_view(&self.table, obs, moment, self.stops, &events);
+            let mut view =
+                player_view_said(&self.table, obs, moment, self.stops, &events, &self.said);
             view.turn.flip_winner = self.flip_winner.map(|p| side(obs, p));
             // Each player who left the game, with why: a game rebuilt from a turn's board
             // has no record of the events of one who left before that turn.

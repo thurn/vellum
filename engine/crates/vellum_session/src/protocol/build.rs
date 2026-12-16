@@ -112,6 +112,21 @@ pub fn player_view<L: Layout>(
     stops: StopsSetting,
     events: &[Event<L>],
 ) -> PlayerView {
+    player_view_said(t, obs, moment, stops, events, &[])
+}
+
+/// [`player_view`] with `said`, what the engine said of each of `events` as they happened
+/// ([`crate::script::Names::follow`]). An ability's text reads through the text changes its
+/// event's tag kept, which the state forgets once the stack is empty, so an ability that
+/// triggered and resolved since the previous view still says the words it read then.
+pub fn player_view_said<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    moment: Moment<'_, L>,
+    stops: StopsSetting,
+    events: &[Event<L>],
+    said: &[crate::script::Said],
+) -> PlayerView {
     let turn = obs.turn();
     let mut objects = Vec::new();
     let piles = |objects: &mut Vec<ObjectView>, lists: [&[ObjectId]; 3]| {
@@ -214,7 +229,7 @@ pub fn player_view<L: Layout>(
         objects,
         stack,
         stops,
-        events: game_events(t, obs, events),
+        events: game_events(t, obs, events, said),
         undone: false,
         script: None,
     }

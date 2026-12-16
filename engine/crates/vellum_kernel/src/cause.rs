@@ -7,6 +7,7 @@
 use crate::ids::Seat;
 use crate::layout::{Layout, Small};
 use crate::object::ObjectRef;
+use vellum_card::Words;
 
 /// A spell or ability on the stack, by its place among those the events have said arrived
 /// and have not yet said left, the first to arrive being 0
@@ -133,6 +134,18 @@ pub struct Tag<L: Layout = Small> {
     /// [`Sink::together`]: crate::event::Sink::together
     /// [`Sink::push_joined`]: crate::event::Sink::push_joined
     pub together: bool,
+    /// For an [`Event::StackArrival`] or an [`Event::Ability`], the text changes its entry
+    /// read its text through as the event was kept ([`State::entry_words`]); none for any
+    /// other event. An ability's entry names a set of words the state captured as it
+    /// triggered or was activated (see [CR 113.7a]: "Once activated or triggered, an ability
+    /// exists on the stack independently of its source"), and the state forgets that set once
+    /// the stack is empty, so the entry alone no longer says them by the time a view reads it.
+    ///
+    /// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
+    /// [`Event::StackArrival`]: crate::event::Event::StackArrival
+    /// [`Event::Ability`]: crate::event::Event::Ability
+    /// [`State::entry_words`]: crate::state::State::entry_words
+    pub words: Words,
 }
 
 impl<L: Layout> Tag<L> {
@@ -192,6 +205,7 @@ impl<L: Layout> Scopes<L> {
         Tag {
             cause: self.cause(),
             together,
+            words: Words::NONE,
         }
     }
 

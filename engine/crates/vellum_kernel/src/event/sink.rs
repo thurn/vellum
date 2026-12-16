@@ -323,6 +323,18 @@ impl<L: Layout> Sink<L> {
         }
     }
 
+    /// Notes on the event just kept, an [`Event::StackArrival`] or an [`Event::Ability`], the
+    /// words its entry reads its text through now ([`Tag::words`]). Nothing on a sink that is
+    /// off, which kept no event and never asks `words`.
+    #[inline]
+    pub fn read_through(&mut self, words: impl FnOnce() -> vellum_card::Words) {
+        if self.on
+            && let Some(tag) = self.tags.last_mut()
+        {
+            tag.words = words();
+        }
+    }
+
     /// Notes that the entry the state has just taken from `index` of its stack left it.
     #[inline]
     pub fn departed(&mut self, index: impl FnOnce() -> usize) {
