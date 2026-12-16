@@ -168,13 +168,19 @@ impl Judge {
         playouts: u32,
     ) {
         let mut x = Scratch::new();
+        self.play_with(playouts, |soft| {
+            soft_rollout(&mut state.clone(), table, &mut x, policy, soft)
+        });
+    }
+
+    /// Plays `playouts` more playouts with `rollout`, each drawing from this deal's stream.
+    fn play_with(&mut self, playouts: u32, mut rollout: impl FnMut(&mut Softmax<'_>) -> Outcome) {
         for _ in 0..playouts {
-            let mut s = state.clone();
             let mut soft = Softmax {
                 rng: &mut self.rng,
                 temperature: TEMPERATURE,
             };
-            self.points += match soft_rollout(&mut s, table, &mut x, policy, &mut soft) {
+            self.points += match rollout(&mut soft) {
                 Outcome::Win(Seat::P0) => 2,
                 Outcome::Win(_) => 0,
                 Outcome::Draw | Outcome::Stalled(_) => 1,
@@ -195,19 +201,34 @@ fn win_rates(
     out_of_time: &dyn Fn() -> bool,
 ) -> Vec<f64> {
     let mut judges: Vec<Judge> = seeds.iter().map(|&seed| Judge::new(seed)).collect();
+    let played = in_rounds(&mut judges, playouts, out_of_time, |judges, round| {
+        play_round(table, policy, states, judges, round);
+    });
+    judges
+        .iter()
+        .map(|judge| f64::from(judge.points) / f64::from(2 * played.max(1)))
+        .collect()
+}
+
+/// Plays up to `playouts` playouts of every judge with `play_round`, in rounds of [`ROUND`],
+/// stopping after the first round that ends with `out_of_time` true. Returns the playouts each
+/// judge played.
+fn in_rounds(
+    judges: &mut [Judge],
+    playouts: u32,
+    out_of_time: &dyn Fn() -> bool,
+    mut play_round: impl FnMut(&mut [Judge], u32),
+) -> u32 {
     let mut played = 0u32;
     while played < playouts {
         let round = ROUND.min(playouts - played);
-        play_round(table, policy, states, &mut judges, round);
+        play_round(judges, round);
         played += round;
         if out_of_time() {
             break;
         }
     }
-    judges
-        .iter()
-        .map(|judge| f64::from(judge.points) / f64::from(2 * played.max(1)))
-        .collect()
+    played
 }
 
 /// Plays `playouts` more rollouts of every deal, the deals split among the machine's cores.
@@ -232,4 +253,42 @@ fn play_round(
             });
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A stand-in for a softmax rollout: the outcome is drawn from the deal's stream, as the
+    /// real playouts' choices are, so any change to which numbers a playout sees changes the
+    /// points.
+    fn coin(soft: &mut Softmax<'_>) -> Outcome {
+        match soft.rng.next_u64() % 3 {
+            0 => Outcome::Win(Seat::P0),
+            1 => Outcome::Win(Seat::P1),
+            _ => Outcome::Draw,
+        }
+    }
+
+    /// Without a limit, judging in rounds of [`ROUND`] gives each deal the points it gets from
+    /// playing all its playouts in one run: each deal keeps its own stream between rounds, so the
+    /// seed kept never depends on the round size. 120 playouts are rounds of 50, 50 and 20.
+    #[test]
+    fn judging_in_rounds_gives_each_deal_its_points_from_one_run() {
+        let seeds = [7, 11, 13_311_631_893_818_503_597];
+        let mut rounds: Vec<Judge> = seeds.iter().map(|&seed| Judge::new(seed)).collect();
+        let mut sizes = Vec::new();
+        let played = in_rounds(&mut rounds, 120, &|| false, |judges, round| {
+            sizes.push(round);
+            for judge in judges {
+                judge.play_with(round, coin);
+            }
+        });
+        assert_eq!((played, sizes), (120, vec![50, 50, 20]));
+        for (seed, judged) in seeds.iter().zip(&rounds) {
+            let mut once = Judge::new(*seed);
+            once.play_with(120, coin);
+            assert_eq!(judged.points, once.points, "seed {seed}");
+        }
+    }
 }
