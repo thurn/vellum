@@ -1511,9 +1511,12 @@ work lost at release has to be done again from nothing.
   [Machine and provider pins](#machine-and-provider-pins)). `--needs person`
   sets it aside for the person: no worker is handed it, the dashboard lists it,
   and the note must state the exact need and what was tried.
-- `ignite release --hold-until <time | freeze | ticket>` keeps the ticket from
-  the pool: until an RFC 3339 time, until no emergency refuses the ticket's
-  landing, or until the named ticket closes. A worker told to stop or pause
+- `ignite release --hold-until <time | freeze | ticket | sweep:commit>` keeps
+  the ticket from the pool: until an RFC 3339 time, until no emergency refuses
+  the ticket's landing, until the named ticket closes, or, for a
+  `native-repair` ticket, until a native sweep checks a `master` that contains
+  the named landed fix (see `native_tier = "scheduled"` in
+  [Declaring a family](#declaring-a-family)). A worker told to stop or pause
   releases this way, and so does one whose landing was refused only by checks
   failing on `staging` that an open ticket verifies or repairs: `ignite land`
   prints that release command with the ticket named. A plain release returns the
@@ -2105,6 +2108,25 @@ The fields:
   brings older automatic requirements up to date but keeps one set by hand. A
   failure whose result names a platform is still proven repaired only by a pass
   on that platform.
+- A `native-repair` ticket whose
+  fix has already landed but has not reached `master` waits for the sweep
+  instead of being closed. Two workers once spent about 27 minutes between them
+  proving that a commit already waiting in the release train fixed a sweep's
+  failures; each closed its ticket, and upkeep reopened both within minutes
+  because the held-back `master` still failed. The worker runs
+  `ignite release --hold-until sweep:<commit> -m "<note>"` with the fix's
+  commit, which the ticket's text also says. The hub refuses it unless a
+  landing that was not reverted holds the commit and the failing `master` does
+  not contain it yet. The ticket stays open with its failures and its gate, but
+  is deferred for up to 48 hours, so dispatch offers it to nobody and upkeep
+  files no second ticket. Once the fix is promoted, upkeep makes the sweeps of
+  the ticket's failures due at once rather than at their next scheduled run.
+  Only a sweep that passes every check closes the ticket. The hold ends, with a
+  comment, and the ticket is offered again when a sweep still fails one of its
+  checks at a `master` that contains the fix, when a check the ticket did not
+  list fails, when the fix is reverted, or after 48 hours. Promotion never waits
+  for this sweep. A ticket closed without a landing still reopens for a failure
+  at another `master`, as above, and a reopened ticket drops any earlier wait.
 - `list_needs` names the products `list` reads, when that is fewer than `needs`.
   A family whose `list` reads no build output says `list_needs = []` or names
   only its Python environment, so listing it never waits for a build: Vellum's

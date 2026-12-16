@@ -537,3 +537,6 @@ fn an_unlanded_close_of_a_sweep_owner_stays_closed_until_a_new_check_fails() {
 
 #[path = "resource_stalls_shed_native_routing_tests.rs"]
 mod routing;
+
+#[path = "resource_stalls_shed_native_wait_tests.rs"]
+mod wait;

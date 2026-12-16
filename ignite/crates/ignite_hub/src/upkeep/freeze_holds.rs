@@ -24,6 +24,11 @@
 //!   blocker that nobody works on does not hide the held ticket for ever: the next worker meets
 //!   the blocker again and holds the ticket again.
 //!
+//! - A hold until a native sweep sets `defer_until` [`SWEEP_HOLD_LASTS_S`] ahead and marks the
+//!   ticket with [`HOLD_SWEEP`], naming the landed fix. [`sync`] ends it early when the fix
+//!   fails, is reverted, or a new check joins the ticket, and comments when it lapses (see
+//!   `super::regressions::native_wait`). A sweep that passes closes the ticket instead.
+//!
 //! A release with `--hold-until freeze` while no emergency refuses the ticket's landing, or
 //! with `--hold-until <ticket>` naming a ticket already closed, holds nothing, and its comment
 //! says so.
@@ -42,6 +47,8 @@ use ignite_store::Result;
 use ignite_store::hub::{batch, emergency, tickets};
 
 use super::filing::UPKEEP;
+use super::regressions::native_wait::{self, SweepWait, Verdict};
+pub use super::regressions::native_wait::{HOLD_SWEEP, SWEEP_HOLD_LASTS_S};
 
 /// The ticket metadata key that marks a `defer_until` as a hold until the freeze ends.
 pub const HOLD_FREEZE: &str = "hold_freeze";
@@ -63,6 +70,8 @@ pub enum Until {
     Freeze,
     /// This ticket to close.
     Ticket(TicketId),
+    /// A native sweep of a `master` that contains this fix.
+    Sweep(SweepWait),
 }
 
 /// The hold a release starts.
@@ -92,6 +101,18 @@ impl Held {
                 _,
             ) => Some(format!(
                 "Held until {blocker} closes, or until {until} if it is still open then."
+            )),
+            (
+                Some(Held {
+                    on: Until::Sweep(wait),
+                    until,
+                }),
+                _,
+            ) => Some(format!(
+                "Held until a native sweep of a `master` that contains {} passes this ticket's \
+                 checks, or until {until}. The ticket is offered again sooner if the sweep still \
+                 fails with the fix, a new check fails, or the fix is reverted.",
+                wait.fix
             )),
             (Some(Held { until, .. }), _) => Some(format!("Held until {until}.")),
             (None, Some(ReleaseHold::Freeze)) => Some(
@@ -155,6 +176,10 @@ pub fn begin(
                 })),
             }
         }
+        Some(ReleaseHold::Sweep(fix)) => Ok(Some(Held {
+            until: now.plus_seconds(SWEEP_HOLD_LASTS_S),
+            on: Until::Sweep(native_wait::begin(conn, ticket, fix)?),
+        })),
     }
 }
 
@@ -166,7 +191,8 @@ pub fn sync(conn: &mut Connection, now: Timestamp) -> Result<usize> {
         .prepare(
             "SELECT id FROM tickets WHERE status = 'open' \
              AND (json_extract(metadata, '$.hold_freeze') IS NOT NULL \
-             OR json_extract(metadata, '$.hold_ticket') IS NOT NULL) ORDER BY id",
+             OR json_extract(metadata, '$.hold_ticket') IS NOT NULL \
+             OR json_extract(metadata, '$.hold_sweep') IS NOT NULL) ORDER BY id",
         )?
         .query_map([], |row| row.get(0))?
         .collect::<rusqlite::Result<_>>()?;
@@ -181,6 +207,10 @@ pub fn sync(conn: &mut Connection, now: Timestamp) -> Result<usize> {
             continue;
         };
         let holding = ticket.defer_until.is_some_and(|until| until >= now);
+        if ticket.metadata.contains_key(HOLD_SWEEP) {
+            ended += sweep(conn, &ticket, holding, now, &mut ops)?;
+            continue;
+        }
         if let Some(blocker) = ticket.metadata.get(HOLD_TICKET).and_then(Value::as_str) {
             let ended_now = holding && closed(conn, blocker)?;
             if holding && !ended_now {
@@ -242,6 +272,60 @@ pub fn sync(conn: &mut Connection, now: Timestamp) -> Result<usize> {
     Ok(ended)
 }
 
+/// Ends, renews or keeps the wait of `ticket` for a native sweep, adding the operations to
+/// `ops`. Returns 1 when the hold ended early.
+fn sweep(
+    conn: &Connection,
+    ticket: &Ticket,
+    holding: bool,
+    now: Timestamp,
+    ops: &mut Vec<Operation>,
+) -> Result<usize> {
+    let id = ticket.id.to_string();
+    let Some(wait) = SweepWait::of(ticket) else {
+        ops.push(unhold(id, false, HOLD_SWEEP));
+        return Ok(0);
+    };
+    if !holding {
+        // Someone cleared the deferral, or it lapsed. Say so only when it lapsed.
+        if ticket.defer_until.is_some() {
+            ops.push(Operation::Comment {
+                id: id.clone(),
+                text: format!(
+                    "No native sweep proved {} repaired this ticket's checks in time, so the \
+                     hold from `ignite release --hold-until sweep:{}` lapsed and the ticket is \
+                     offered again.",
+                    wait.fix, wait.fix
+                ),
+            });
+        }
+        ops.push(unhold(id, false, HOLD_SWEEP));
+        return Ok(0);
+    }
+    match native_wait::check(conn, ticket, &wait, now)? {
+        Verdict::Wait(None) => Ok(0),
+        Verdict::Wait(Some(renewed)) => {
+            ops.push(Operation::Update {
+                id,
+                set: None,
+                add_labels: Vec::new(),
+                remove_labels: Vec::new(),
+                set_meta: [(HOLD_SWEEP.to_owned(), renewed.to_value())].into(),
+                unset_meta: Vec::new(),
+            });
+            Ok(0)
+        }
+        Verdict::Wake(reason) => {
+            ops.push(Operation::Comment {
+                id: id.clone(),
+                text: reason,
+            });
+            ops.push(unhold(id, true, HOLD_SWEEP));
+            Ok(1)
+        }
+    }
+}
+
 /// Removes the hold's `mark`, and its `defer_until` when `clear` says the hold ended rather
 /// than lapsed or was changed by someone.
 fn unhold(id: String, clear: bool, mark: &str) -> Operation {
@@ -266,9 +350,10 @@ pub fn metadata(ticket: &Ticket, held: Option<&Held>) -> (Vec<(String, Value)>, 
         Some(Until::Ticket(blocker)) => {
             Some((HOLD_TICKET, Value::String(blocker.as_str().to_owned())))
         }
+        Some(Until::Sweep(wait)) => Some((HOLD_SWEEP, wait.to_value())),
         Some(Until::Time) | None => None,
     };
-    let unmark = [HOLD_FREEZE, HOLD_TICKET]
+    let unmark = [HOLD_FREEZE, HOLD_TICKET, HOLD_SWEEP]
         .into_iter()
         .filter(|key| mark.as_ref().is_none_or(|(kept, _)| kept != key))
         .filter(|key| ticket.metadata.contains_key(*key))

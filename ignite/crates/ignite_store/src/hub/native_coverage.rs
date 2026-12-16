@@ -10,7 +10,7 @@ use rusqlite::{Connection, TransactionBehavior, params};
 
 #[path = "native_repairs.rs"]
 mod native_repairs;
-pub use native_repairs::{Repair, repairs, save_repairs};
+pub use native_repairs::{Repair, hasten, repairs, save_repairs};
 
 pub fn active(conn: &Connection) -> Result<Vec<Coverage>> {
     // A dashboard may be reading a snapshot taken by an older hub.
