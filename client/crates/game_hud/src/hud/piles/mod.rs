@@ -14,7 +14,9 @@
 use vellum_protocol::protocol::{ObjectId, ObjectView, PlayerView, Side, ZoneName};
 
 use game_play::hud::counts::{Count, CountChange, Counts};
-use game_table::table::{FIRST_STACK_COUNT, PILE_SLOTS, PileShown, Table, host_slot};
+use game_table::table::{
+    FIRST_STACK_COUNT, PILE_SLOTS, PileShown, Table, host_slot, in_hand_fan,
+};
 use game_table::words::Words;
 use glam::Vec2;
 use kit_scene::{Context, Feature, StateUpdate};
@@ -331,7 +333,20 @@ fn count_in(view: &PlayerView, index: usize) -> usize {
         return 0;
     }
     match zone {
-        ZoneName::Library | ZoneName::Graveyard => view.ordered_pile(side, zone).len(),
+        ZoneName::Library => view.ordered_pile(side, zone).len(),
+        // The table lays a graveyard card its owner may cast out in their hand row, not on the
+        // pile (`in_hand_fan`), so the pile's count leaves those cards out.
+        ZoneName::Graveyard => view
+            .ordered_pile(side, zone)
+            .iter()
+            .filter(|slot| {
+                !view
+                    .objects
+                    .iter()
+                    .find(|object| object.slot == **slot)
+                    .is_some_and(in_hand_fan)
+            })
+            .count(),
         _ => exiled(view, side).count(),
     }
 }
