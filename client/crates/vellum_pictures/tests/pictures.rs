@@ -9,7 +9,7 @@ use std::process::{Command, Output};
 
 use game_probe::driver::Moment;
 use kit_base::data::profiles::SizeClass;
-use kit_base::tokens::shadow;
+use kit_base::tokens::{badge, shadow};
 use kit_frame::frame::{StateBits, box_shadow_reach};
 use kit_scene::hit::{self, uncovered};
 use kit_ui::input::Size;
@@ -494,7 +494,11 @@ fn a_tapped_creature_shows_every_digit_of_its_plaque() {
     let mut head = Headless::new(*page, WINDOW.width, WINDOW.height, &scans).expect("a GPU");
     head.seek(&"start".parse::<Moment>().expect("a moment"))
         .expect("a moment of the story");
-    // `badge::PLAQUE_INK` is a dark navy; the drawn faces and the plaque's fill are warm or grey.
+    // `badge::PLAQUE_INK` is a dark navy. Count only pixels close to it in every channel: the
+    // table cloth behind a card's corners is dark teal and a card's face is warm, and a looser
+    // test of "dark and bluish" counts the cloth, which a tapped card's box shows more of.
+    let [ink_red, ink_green, ink_blue, _] = badge::PLAQUE_INK;
+    let near = |pixel: u8, ink: u8| pixel.abs_diff(ink) <= 18;
     let ink = |head: &mut Headless, locator: &str| {
         let card = head.page().find(locator).rect();
         let pixels = head.pixels();
@@ -508,8 +512,9 @@ fn a_tapped_creature_shows_every_digit_of_its_plaque() {
             .flat_map(|y| (left..right).map(move |x| (x, y)))
             .filter(|&(x, y)| {
                 let at = ((y * width + x) * 4) as usize;
-                let [red, _, blue] = [pixels[at], pixels[at + 1], pixels[at + 2]];
-                red < 120 && blue >= red.saturating_add(12)
+                near(pixels[at], ink_red)
+                    && near(pixels[at + 1], ink_green)
+                    && near(pixels[at + 2], ink_blue)
             })
             .count()
     };

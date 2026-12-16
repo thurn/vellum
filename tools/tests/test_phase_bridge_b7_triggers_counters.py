@@ -148,9 +148,10 @@ def test_other_counter_removed_wording_is_rejected() -> None:
 
 
 def test_only_once_each_turn() -> None:
-    with pytest.raises(Unsupported) as raised:
-        triggers.triggered(trigger("vadmir, new blood"))
-    assert raised.value.node_kind == "trigger:CommitCrime"
+    assert triggers.triggered(trigger("vadmir, new blood")).expression() == (
+        "Ability::triggered(&Trigger::YOU_COMMIT_A_CRIME).triggers_once_each_turn()"
+        ".effect(&add_counters(this(), CounterKind::PlusOne, 1))"
+    )
     assert triggers.triggered(trigger("chance-met elves")).expression() == (
         "Ability::triggered(&Trigger::scries(Players::You)).triggers_once_each_turn()"
         ".effect(&add_counters(this(), CounterKind::PlusOne, 1))"

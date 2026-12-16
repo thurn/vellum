@@ -31,7 +31,7 @@ fn life_changes_and_pile_counts_leave_other_text_readable() {
             "1369ms",
         ),
         (
-            "furnace-of-rath/doubles-trample-damage-after-assignment",
+            "fiery-emancipation/triples-trample-damage-after-assignment",
             Side::YOU,
             "930ms",
         ),
