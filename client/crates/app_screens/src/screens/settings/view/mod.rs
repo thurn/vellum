@@ -22,6 +22,7 @@ use kit_scene::SizeClass;
 use kit_ui::element::{
     Action, Align, Element, Justify, LayerDepth, Overflow, Position, column, row, text,
 };
+use kit_ui::widgets::amethyst::preferences::{NOTE_WIDTH, note};
 use kit_ui::widgets::{button, icon_button, icons, primary, slider};
 use vellum_messages::Msg;
 
@@ -270,24 +271,28 @@ fn small(words: &str) -> Element {
         .color(color::TEXT_DIM)
 }
 
-/// Adds a focusable explanation button and its open text to a setting.
-fn explained(state: &State, info: Info, label: &str, setting: Element) -> Element {
-    column()
+/// Adds a focusable information button to a setting. A press pins its card open until a
+/// second press or a press elsewhere.
+fn explained(state: &State, words: &Words, info: Info, label: &str, setting: Element) -> Element {
+    let name = format!("{label} info");
+    let open = state.info == Some(info);
+    let card = open.then(|| {
+        let words = words.format(&info.explanation());
+        note(&name, &words, Action::new(Message::Info(info)), NOTE_WIDTH)
+    });
+    row()
         .gap(space::S)
+        .align_items(Align::Center)
+        .child(setting.grow(1.0).shrink(1.0))
         .child(
-            row()
-                .gap(space::S)
-                .align_items(Align::Center)
-                .child(setting.grow(1.0).shrink(1.0))
-                .child(
-                    // Without `shrink(0.0)` a long setting squeezes the button narrower
-                    // than the 40-point touch target.
-                    icon_button(icons::INFO, &format!("{label} info"))
-                        .shrink(0.0)
-                        .on_press(Message::Info(info)),
-                ),
+            // Without `shrink(0.0)` a long setting squeezes the button narrower
+            // than the 40-point touch target.
+            icon_button(icons::INFO, &name)
+                .shrink(0.0)
+                .selected(open)
+                .children(card)
+                .on_press(Message::Info(info)),
         )
-        .children((state.info == Some(info)).then(|| small(info.explanation())))
 }
 
 /// A setting's row: its label, and its control at the row's end.

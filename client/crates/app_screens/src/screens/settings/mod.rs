@@ -64,42 +64,19 @@ impl State {
     }
 }
 
-/// A setting whose explanation can be opened.
+/// A setting with an information button, whose card says what the setting sends off the
+/// machine and why. Other settings say enough in their names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Info {
-    AutoTap,
-    AutoOrder,
-    AutoReplacement,
-    Quality,
-    Resolution,
-    ReduceMotion,
-    Colourblind,
     CrashReports,
     GameplayLogs,
 }
 
 impl Info {
-    pub const ALL: [Self; 9] = [
-        Self::AutoTap,
-        Self::AutoOrder,
-        Self::AutoReplacement,
-        Self::Quality,
-        Self::Resolution,
-        Self::ReduceMotion,
-        Self::Colourblind,
-        Self::CrashReports,
-        Self::GameplayLogs,
-    ];
+    pub const ALL: [Self; 2] = [Self::CrashReports, Self::GameplayLogs];
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::AutoTap => "auto-tap",
-            Self::AutoOrder => "auto-order",
-            Self::AutoReplacement => "auto-replacement",
-            Self::Quality => "quality",
-            Self::Resolution => "resolution",
-            Self::ReduceMotion => "reduce-motion",
-            Self::Colourblind => "colourblind",
             Self::CrashReports => "crash-reports",
             Self::GameplayLogs => "gameplay-logs",
         }
@@ -108,17 +85,11 @@ impl Info {
     pub fn from_name(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|info| info.name() == name)
     }
-    const fn explanation(self) -> &'static str {
+    /// The card's words. They describe what `vellum_telemetry` sends under each switch.
+    fn explanation(self) -> Msg {
         match self {
-            Self::AutoTap => "Pays mana costs for you.",
-            Self::AutoOrder => "Orders your simultaneous triggers.",
-            Self::AutoReplacement => "Applies replacement effects in order.",
-            Self::Quality => "Automatic picks what runs well.",
-            Self::Resolution => "Lower draws faster and softer.",
-            Self::ReduceMotion => "Shortens movement, removes effects.",
-            Self::Colourblind => "Adds shapes to color cues.",
-            Self::CrashReports => "Sends anonymous crash details.",
-            Self::GameplayLogs => "Sends anonymous play and performance data.",
+            Self::CrashReports => Msg::screen_crash_reports_info(),
+            Self::GameplayLogs => Msg::screen_gameplay_logs_info(),
         }
     }
 }

@@ -1,8 +1,8 @@
 //! The Graphics tab: the quality level, the frame limit, the window, the text's size, motion,
 //! the colourblind marks and the frame rate monitor.
 
-use super::super::{Info, Inputs, State};
-use super::{choice, choices, compact, explained, small, switch};
+use super::super::{Inputs, State};
+use super::{choice, choices, compact, small, switch};
 use crate::settings::{FontScale, FpsLimit, Graphics, ReduceMotion, RenderScale, Setting};
 use crate::settings::{WindowMode, WindowSize};
 use game_table::words::Words;
@@ -46,12 +46,7 @@ pub(super) fn rows(state: &State, input: &Inputs) -> Vec<Element> {
                 )
             }),
         ));
-        rows.push(explained(
-            state,
-            Info::Resolution,
-            &said(Msg::screen_resolution()),
-            resolution(input),
-        ));
+        rows.push(resolution(input));
     }
     let label = &said(Msg::screen_font_scale());
     rows.push(choices(
@@ -67,29 +62,19 @@ pub(super) fn rows(state: &State, input: &Inputs) -> Vec<Element> {
         }),
     ));
     let label = &said(Msg::screen_reduce_motion());
-    rows.push(explained(
-        state,
-        Info::ReduceMotion,
+    rows.push(choices(
         label,
-        choices(
-            label,
-            ReduceMotion::ALL.iter().map(|&motion| {
-                let value = said(motion_label(motion));
-                let chosen = motion == settings.reduce_motion;
-                choice(label, &value, chosen, Setting::ReduceMotion(motion))
-            }),
-        ),
+        ReduceMotion::ALL.iter().map(|&motion| {
+            let value = said(motion_label(motion));
+            let chosen = motion == settings.reduce_motion;
+            choice(label, &value, chosen, Setting::ReduceMotion(motion))
+        }),
     ));
-    rows.push(explained(
-        state,
-        Info::Colourblind,
+    rows.push(switch(
+        words,
         &said(Msg::screen_colorblind_indicators()),
-        switch(
-            words,
-            &said(Msg::screen_colorblind_indicators()),
-            settings.colourblind,
-            Setting::Colourblind,
-        ),
+        settings.colourblind,
+        Setting::Colourblind,
     ));
     rows.push(switch(
         words,
@@ -120,12 +105,7 @@ fn quality(words: &Words, state: &State, chosen: Graphics) -> Vec<Element> {
             element
         }
     });
-    let mut rows = vec![explained(
-        state,
-        Info::Quality,
-        label,
-        choices(label, options),
-    )];
+    let mut rows = vec![choices(label, options)];
     if !available {
         rows.push(small(&said(Msg::screen_enhanced_unavailable())));
     }

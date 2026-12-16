@@ -3,37 +3,76 @@
 
 use super::Card;
 use super::controls::{chevron, label, setting};
-use crate::element::{Action, Align, Element, Justify, Position, Shown, column, row, text};
+use crate::element::{Action, Align, Anchor, Element, Justify, Position, Shown, column, row, text};
 use crate::widgets::{IconId, icons};
 use kit_base::paint::MenuSurface;
 use kit_base::tokens::{color, gradient, ratio, shadow, size, space, type_style};
 use kit_frame::frame::Role;
 
-/// The label and the info target share a column. The target follows the
-/// last line after shaping. Its full rectangle is reserved before wrapping.
+/// A setting's information button and the card it shows. The label and the
+/// button share a column. The button follows the last line after shaping. Its
+/// full rectangle is reserved before wrapping.
 pub struct Help {
     pub action: Action,
-    pub explanation: Option<String>,
+    /// What the card says.
+    pub words: String,
+    /// Whether a press has pinned the card open.
+    pub open: bool,
 }
 
-fn annotation(name: &str, help: &Help) -> Element {
+/// The width of an information card outside the menu page's rows: room for a few short lines.
+pub const NOTE_WIDTH: f32 = 2.0 * size::SLIDER_WIDTH;
+
+/// The information card of the button named `of`, `width` points wide, which
+/// a press on the button pins open. It covers the rows under the button
+/// instead of adding a row to the list. It is a popup that a second press, a
+/// press elsewhere or Escape closes, as a dropdown's list is
+/// (`layout::menu`). A press on the card runs `close`, the button's action,
+/// too, since a short window can put the card over its button. The card is
+/// one element, words and panel together, so that it takes that press itself.
+#[must_use]
+pub fn note(of: &str, words: &str, close: Action, width: f32) -> Element {
+    let mut card = text(words)
+        .name(&format!("{of} card"))
+        .style(type_style::AMETHYST_HELP)
+        .color(color::AMETHYST_TEXT)
+        .width(width)
+        .shrink(0.0)
+        .padding(space::M)
+        .surface(MenuSurface::Popup)
+        .background(color::AMETHYST_PANEL)
+        .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
+        .radius(size::AMETHYST_FIELD_RADIUS)
+        .box_shadow(shadow::AMETHYST_FACE.to_vec());
+    card.anchor = Some(Anchor::Dropdown);
+    card.press = Some(close);
+    card
+}
+
+/// The information button of the row named `name`, whose card is the row's `width`.
+fn annotation(name: &str, help: &Help, width: f32) -> Element {
+    let name = format!("{name} info");
     // The target has no face of its own: under the pointer or the focus
     // only the glyph turns violet, with no lit rim around it.
     let mut info = Element::new(Role::Button)
-        .name(&format!("{name} info"))
+        .name(&name)
         .width(size::AMETHYST_TARGET)
         .height(size::AMETHYST_TARGET)
         .shrink(0.0)
         .background([0; 4])
         .border(([0; 4], 0.0))
-        .color(if help.explanation.is_some() {
+        .color(if help.open {
             color::AMETHYST_TEXT
         } else {
             color::AMETHYST_SILVER
         })
         .hover_color(color::AMETHYST_GLOW)
-        .selected(help.explanation.is_some())
-        .position(Position::Absolute);
+        .selected(help.open)
+        .position(Position::Absolute)
+        .children(
+            help.open
+                .then(|| note(&name, &help.words, help.action.clone(), width)),
+        );
     info.shows = Some(Shown::Icon(icons::INFO, icons::BUTTON_SIDE));
     info.press = Some(help.action.clone());
     info
@@ -44,17 +83,6 @@ pub(super) fn caption(name: &str) -> Element {
         .style(type_style::AMETHYST_CAPTION)
         .color(color::AMETHYST_TEXT)
         .min_width(0.0)
-}
-
-fn explain(line: Element, help: Option<Help>) -> Element {
-    setting()
-        .child(line)
-        .children(help.and_then(|h| h.explanation).map(|words| {
-            text(&words)
-                .style(type_style::AMETHYST_HELP)
-                .color(color::AMETHYST_HEADING)
-                .margin([0.0, 0.0, space::M, 0.0])
-        }))
 }
 
 pub(super) fn caret(open: bool) -> Element {
@@ -200,9 +228,9 @@ impl Card {
                 0.0,
             ]))
             .child(square(checked).margin([0.0, space::S, 0.0, 0.0]))
-            .children(help.as_ref().map(|h| annotation(name, h)));
+            .children(help.as_ref().map(|h| annotation(name, h, width)));
         toggle.press = Some(action);
-        explain(toggle, help)
+        setting().child(toggle)
     }
 
     /// Preserve the selected value at the requested text scale. Stack the
@@ -255,9 +283,9 @@ impl Card {
         };
         let mut line = row
             .min_height(height - size::AMETHYST_HAIRLINE)
-            .children(help.as_ref().map(|h| annotation(name, h)));
+            .children(help.as_ref().map(|h| annotation(name, h, width)));
         line.role = Role::Custom("preference");
-        explain(line, help)
+        setting().child(line)
     }
 
     pub fn preferences(

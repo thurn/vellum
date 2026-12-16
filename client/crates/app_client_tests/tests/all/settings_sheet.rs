@@ -261,23 +261,24 @@ fn tab_reaches_every_binding_cell_in_order_across_window_sizes() {
 }
 
 #[test]
-fn explanation_toggles_with_pointer_and_keyboard() {
+fn info_card_toggles_with_pointer_and_keyboard() {
     let mut client = in_game();
     click(&mut client, Role::Button, "Settings");
     let visible = |client: &mut Client| {
         let frame = client.frame(1);
-        frame.resolved.iter().any(|element| {
-            element.role == Role::Text && frame.name(element.name) == "Pays mana costs for you."
-        })
+        frame
+            .resolved
+            .iter()
+            .any(|element| frame.name(element.name) == "Send crash reports info card")
     };
     assert!(!visible(&mut client));
-    click(&mut client, Role::Button, "Auto Tap info");
+    click(&mut client, Role::Button, "Send crash reports info");
     assert!(visible(&mut client));
-    click(&mut client, Role::Button, "Auto Tap info");
+    click(&mut client, Role::Button, "Send crash reports info");
     assert!(!visible(&mut client));
     for _ in 0..30 {
         let frame = client.frame(1);
-        let info = &frame.resolved[find(frame, Role::Button, "Auto Tap info")];
+        let info = &frame.resolved[find(frame, Role::Button, "Send crash reports info")];
         if info.state.has(StateBits::FOCUSED) {
             break;
         }
@@ -285,7 +286,7 @@ fn explanation_toggles_with_pointer_and_keyboard() {
     }
     let frame = client.frame(1);
     assert!(
-        frame.resolved[find(frame, Role::Button, "Auto Tap info")]
+        frame.resolved[find(frame, Role::Button, "Send crash reports info")]
             .state
             .has(StateBits::FOCUSED)
     );

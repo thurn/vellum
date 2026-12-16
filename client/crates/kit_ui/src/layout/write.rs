@@ -87,8 +87,9 @@ struct Drawing<'camera, 'node, Preview> {
     camera: &'camera ScreenPlane,
     preview: Preview,
     tip: &'node Cell<Option<TipDraw<'node>>>,
-    /// The open dropdown's list (`Anchor::Dropdown`), written after the rest of the screen.
-    dropdown: &'node Cell<Option<TipDraw<'node>>>,
+    /// The open dropdown's list (`Anchor::Dropdown`), written after the rest of the screen in
+    /// the paint band of the subtree it is in, so that a list in a raised sheet stays over it.
+    dropdown: &'node Cell<Option<(TipDraw<'node>, Band)>>,
 }
 
 #[derive(Clone, Copy)]
@@ -278,11 +279,15 @@ impl Layer {
                     if !departing {
                         look.point = corner;
                         look.clip = None;
-                        drawing.dropdown.set(Some(TipDraw {
-                            node: child,
-                            parent: index,
-                            look,
-                        }));
+                        let band = builder.layer_band();
+                        drawing.dropdown.set(Some((
+                            TipDraw {
+                                node: child,
+                                parent: index,
+                                look,
+                            },
+                            band,
+                        )));
                     }
                     continue;
                 }

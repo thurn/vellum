@@ -244,7 +244,7 @@ impl Layer {
         self.tuning = tuning;
         if edge_changed && let Some(node) = &mut self.screen {
             let tree = node.corner().unwrap_or(glam::Vec2::ZERO);
-            menu::place_menus(node, tree, None, self.window.size, tuning.menu_edge);
+            menu::place_menus(node, tree, None, self.window, tuning.menu_edge);
         }
     }
 
@@ -428,13 +428,7 @@ impl Layer {
                 compute_anchored(&mut self.taffy, &mut self.text, &node);
                 self.place(&mut node, glam::Vec2::ZERO, false, false);
                 let tree = node.corner().unwrap_or(glam::Vec2::ZERO);
-                menu::place_menus(
-                    &mut node,
-                    tree,
-                    None,
-                    self.window.size,
-                    self.tuning.menu_edge,
-                );
+                menu::place_menus(&mut node, tree, None, self.window, self.tuning.menu_edge);
                 self.screen = Some(node);
             }
         }

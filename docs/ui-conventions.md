@@ -2259,21 +2259,25 @@ recordings do not show them.
   the known top card after the library is shuffled.
 - **Riot, unleash and tribute choices.** Riot and unleash ask "Put a +1/+1
   counter?" as the permanent resolves; tribute asks the chosen opponent.
-- **Settings explanations.** A settings row with an explanation has an
-  information button. Pressing it shows or hides a short line beneath the row;
-  the button accepts pointer, touch and keyboard input.
+- **Settings explanations.** Only Send crash reports and Send gameplay logs have
+  an information button. Its card says what the setting sends, where it goes and
+  what it is used for. A press on the button opens the card over the rows
+  beneath, without adding a row, until a second press, a press elsewhere or
+  Escape. Hovering does not open it, because a card shown on hover would cover
+  the controls of the rows beneath while presses still reach them. The button
+  accepts pointer, touch and keyboard input.
 - **Settings input bindings.** The Input tab groups actions by where they apply
   and shows each action's current keyboard and controller bindings in a
   scrolling list. Each binding has its own button, and Reset is at the end.
 - **Settings sheet.** The tab row (Gameplay, Graphics, Audio, Input), the (i)
-  explanation line under a setting and the Input tab are Vellum's own. Arena's
-  Graphics, Audio and Account screens are never opened in the recordings, so the
-  remaining settings and their defaults are composed from Vellum's controls:
-  Card Language, Send crash reports and Send gameplay logs on Gameplay; Quality
-  Level (Automatic, Baseline, Enhanced), FPS Limit (Display, 60, 30), Full
-  Screen (Full screen, Windowed), Resolution, Font Scale, Reduce Motion,
-  Colorblind indicators and FPS monitor on Graphics; Master, Music, Effects,
-  Mute and Mute in background on Audio.
+  information cards on the two reporting settings and the Input tab are Vellum's
+  own. Arena's Graphics, Audio and Account screens are never opened in the
+  recordings, so the remaining settings and their defaults are composed from
+  Vellum's controls: Card Language, Send crash reports and Send gameplay logs on
+  Gameplay; Quality Level (Automatic, Baseline, Enhanced), FPS Limit (Display,
+  60, 30), Full Screen (Full screen, Windowed), Resolution, Font Scale, Reduce
+  Motion, Colorblind indicators and FPS monitor on Graphics; Master, Music,
+  Effects, Mute and Mute in background on Audio.
 - **Shadow in combat.** When a creature with shadow attacks, the blocker prompt
   highlights eligible creatures with shadow. Inspecting a creature with shadow
   shows its reminder text in the card inspector. Arena shows the Shadow reminder

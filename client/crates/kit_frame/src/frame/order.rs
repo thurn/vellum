@@ -462,6 +462,12 @@ impl FrameBuilder<'_> {
         self.owner = u32::MAX;
     }
 
+    /// The band the flat layer's elements are written in now.
+    #[must_use]
+    pub fn layer_band(&self) -> Band {
+        self.layer_band
+    }
+
     /// Assigns a flat subtree's nodes and draw records to the requested layer band.
     pub fn with_layer_band<T>(&mut self, band: Band, write: impl FnOnce(&mut Self) -> T) -> T {
         let previous = self.layer_band;

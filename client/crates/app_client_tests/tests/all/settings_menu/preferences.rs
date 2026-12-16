@@ -86,12 +86,17 @@ fn language_remains_in_view_after_a_choice_overrides_the_system_language() {
     focused(&mut page, "Italiano");
 }
 
+/// Focuses the crash reports row, which scrolls it into view.
+pub(super) fn reporting(page: &mut Page) {
+    language(page);
+    page.nav(Nav::Down);
+    focused(page, "Send crash reports");
+}
+
 #[test]
 fn reporting_choices_are_independent_and_do_not_choose_a_locale() {
     let mut page = page();
-    language(&mut page);
-    page.nav(Nav::Down);
-    focused(&mut page, "Send crash reports");
+    reporting(&mut page);
     page.nav(Nav::Confirm);
     let crashes = saved(&mut page).unwrap();
     assert!(crashes.collect_crash_reports && !crashes.collect_gameplay_logs);

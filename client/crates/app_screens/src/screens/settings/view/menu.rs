@@ -70,7 +70,8 @@ impl Page<'_> {
     fn help(&self, info: Info) -> Help {
         Help {
             action: Action::new(Message::Info(info)),
-            explanation: (self.state.info == Some(info)).then(|| info.explanation().to_owned()),
+            words: self.input.words.format(&info.explanation()),
+            open: self.state.info == Some(info),
         }
     }
 
@@ -96,13 +97,13 @@ impl Page<'_> {
         chosen: Setting,
         options: impl IntoIterator<Item = (Setting, String)>,
     ) -> Element {
-        let (name, info) = match field {
-            Dropdown::Language => (Msg::screen_language(), None),
-            Dropdown::Quality => (Msg::screen_quality_level(), Some(Info::Quality)),
-            Dropdown::FpsLimit => (Msg::screen_fps_limit(), None),
-            Dropdown::Resolution => (Msg::screen_resolution(), Some(Info::Resolution)),
-            Dropdown::FontScale => (Msg::screen_font_scale(), None),
-            Dropdown::ReduceMotion => (Msg::screen_reduce_motion(), Some(Info::ReduceMotion)),
+        let name = match field {
+            Dropdown::Language => Msg::screen_language(),
+            Dropdown::Quality => Msg::screen_quality_level(),
+            Dropdown::FpsLimit => Msg::screen_fps_limit(),
+            Dropdown::Resolution => Msg::screen_resolution(),
+            Dropdown::FontScale => Msg::screen_font_scale(),
+            Dropdown::ReduceMotion => Msg::screen_reduce_motion(),
         };
         let label = self.input.words.format(&name);
         let rows: Vec<_> = options
@@ -125,7 +126,7 @@ impl Page<'_> {
             &selected.label,
             (self.state.dropdown == Some(field)).then_some(&rows),
             Action::new(Message::Dropdown(field)),
-            info.map(|id| self.help(id)),
+            None,
             self.input.settings.font_scale.factor(),
         )
     }
@@ -137,19 +138,19 @@ impl Page<'_> {
                 &Msg::screen_auto_tap(),
                 s.auto_tap,
                 Setting::AutoTap(!s.auto_tap),
-                Some(Info::AutoTap),
+                None,
             ),
             self.checkbox(
                 &Msg::screen_auto_order_triggers(),
                 s.auto_order,
                 Setting::AutoOrder(!s.auto_order),
-                Some(Info::AutoOrder),
+                None,
             ),
             self.checkbox(
                 &Msg::screen_auto_choose_replacements(),
                 s.auto_replacement,
                 Setting::AutoReplacement(!s.auto_replacement),
-                Some(Info::AutoReplacement),
+                None,
             ),
             self.checkbox(
                 &Msg::screen_full_control(),
@@ -264,7 +265,7 @@ impl Page<'_> {
                 &Msg::screen_colorblind_indicators(),
                 s.colourblind,
                 Setting::Colourblind(!s.colourblind),
-                Some(Info::Colourblind),
+                None,
             ),
         ]
     }

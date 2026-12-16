@@ -40,9 +40,11 @@ fn saved(page: &mut Page) -> Option<Settings> {
 }
 
 // The frame checks sample centers. Only a real touch can distinguish
-// opening help from changing the setting on opposite sides of this edge.
+// opening help from changing the setting on opposite sides of this edge, or
+// show that the card closes on a second tap or a tap elsewhere without
+// changing what is under that tap.
 #[test]
-fn a_tap_at_the_edge_of_help_does_not_change_the_setting() {
+fn a_touch_pins_the_info_card_until_a_second_tap_or_a_tap_elsewhere() {
     use kit_ui::input::{Size, Window};
     let mut page = page();
     page.resize(Window {
@@ -52,33 +54,39 @@ fn a_tap_at_the_edge_of_help_does_not_change_the_setting() {
         },
         ..Window::default()
     });
-    page.still();
-    let tap = |page: &mut Page, dx| {
-        let info = page.find("button \"Auto Tap info\"").rect();
-        assert!(info.width >= 40.0 && info.height >= 40.0);
-        let at = glam::Vec2::new(info.x + dx, info.y + info.height / 2.0);
+    preferences::reporting(&mut page);
+    let card = |page: &mut Page| page.try_find(CRASH_CARD).is_ok();
+    let tap = |page: &mut Page, at: glam::Vec2| {
         super::touch::tap(page.client_mut(), 0, at);
         page.still();
     };
-    tap(&mut page, 2.0);
-    page.find("text \"Pays mana costs for you.\"");
+    let info = page.find("button \"Send crash reports info\"").rect();
+    assert!(info.width >= 40.0 && info.height >= 40.0);
+    let middle = info.y + info.height / 2.0;
+    tap(&mut page, glam::Vec2::new(info.x + 2.0, middle));
+    assert!(card(&mut page));
     assert!(saved(&mut page).is_none());
-    tap(&mut page, -2.0);
-    assert!(!saved(&mut page).unwrap().stops.auto_tap);
+    tap(&mut page, glam::Vec2::new(info.x + 2.0, middle));
+    assert!(!card(&mut page));
+    tap(&mut page, glam::Vec2::new(info.x + 2.0, middle));
+    assert!(card(&mut page));
+    // A tap on the setting's own label, outside the card, only closes the card.
+    tap(&mut page, glam::Vec2::new(info.x - 2.0, middle));
+    assert!(!card(&mut page));
+    assert!(saved(&mut page).is_none());
+    tap(&mut page, glam::Vec2::new(info.x - 2.0, middle));
+    assert!(saved(&mut page).unwrap().collect_crash_reports);
 }
 
+/// The card that a press on the crash reports row's information button pins open.
+const CRASH_CARD: &str = "text \"Send crash reports info card\"";
+
 #[test]
-fn section_navigation_and_help_keep_gameplay_and_graphics_on_one_page() {
+fn section_navigation_keeps_gameplay_and_graphics_on_one_page() {
     let mut page = page();
     assert!(page.try_find("button \"Gameplay\"").is_err());
+    assert!(page.try_find("button \"Auto Tap info\"").is_err());
     let top = page.find("button \"close\"").rect();
-    page.nav(Nav::Right);
-    focused(&mut page, "Auto Tap info");
-    page.nav(Nav::Confirm);
-    page.still();
-    page.find("text \"Pays mana costs for you.\"");
-    assert!(saved(&mut page).is_none());
-    page.nav(Nav::Left);
     page.nav(Nav::Confirm);
     assert!(!saved(&mut page).unwrap().stops.auto_tap);
     page.key(KeyCode::Tab);

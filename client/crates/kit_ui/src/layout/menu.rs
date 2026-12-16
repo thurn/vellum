@@ -10,7 +10,7 @@ use glam::Vec2;
 
 use super::{Layer, Node};
 use crate::element::{Action, Anchor, Display};
-use crate::input::{Key, KeyCode, KeyPhase, Rect, Size};
+use crate::input::{Key, KeyCode, KeyPhase, Rect, Window};
 use kit_base::paint::MenuSurface;
 use kit_base::tokens::size;
 use kit_frame::frame::{ElementId, Role};
@@ -305,7 +305,20 @@ pub(super) fn place_menus(
     node: &mut Node,
     tree: Vec2,
     panel: Option<Rect>,
-    window: Size,
+    window: Window,
+    edge: f32,
+) {
+    place_in(node, tree, panel, None, window, edge);
+}
+
+/// `place_menus`, where `holder` is the left edge on the window of the element that holds
+/// `node` in the flow, such as the settings row that holds an information button.
+fn place_in(
+    node: &mut Node,
+    tree: Vec2,
+    panel: Option<Rect>,
+    holder: Option<f32>,
+    window: Window,
     edge: f32,
 ) {
     let mut panel = panel;
@@ -325,9 +338,21 @@ pub(super) fn place_menus(
         let size = Vec2::new(child.rect.width, child.rect.height);
         let corner = match child.element.anchor {
             Some(Anchor::Menu(at)) => Some(Vec2::new(
-                open_at(at.x, size.x, window.width, edge),
-                open_at(at.y, size.y, window.height, edge),
+                open_at(at.x, size.x, window.size.width, edge),
+                open_at(at.y, size.y, window.size.height, edge),
             )),
+            Some(Anchor::Dropdown) if child.note() => {
+                // A note is kept inside the menu's body, or inside the window's safe area
+                // without one.
+                let safe = window.safe_area;
+                let inside = panel.unwrap_or(Rect {
+                    x: safe.left + edge,
+                    y: safe.top + edge,
+                    width: window.size.width - safe.left - safe.right - 2.0 * edge,
+                    height: window.size.height - safe.top - safe.bottom - 2.0 * edge,
+                });
+                Some(child.place_note(node.rect, tree, holder, inside))
+            }
             Some(Anchor::Dropdown) if child.card_popup() && panel.is_some() => {
                 panel.map(|body| child.place_popup(node.rect, tree, body))
             }
@@ -336,39 +361,40 @@ pub(super) fn place_menus(
                 let left = tree.x + node.rect.x;
                 let top = tree.y + node.rect.y;
                 let below = top + node.rect.height;
-                let y = if below + size.y + edge <= window.height {
+                let y = if below + size.y + edge <= window.size.height {
                     below
                 } else {
                     top - size.y
                 };
                 Some(Vec2::new(
-                    fit(left, size.x, window.width, edge),
-                    fit(y, size.y, window.height, edge),
+                    fit(left, size.x, window.size.width, edge),
+                    fit(y, size.y, window.size.height, edge),
                 ))
             }
             Some(Anchor::Submenu) => panel.map(|panel| {
                 let right = panel.x + panel.width;
-                let x = if right + size.x + edge <= window.width {
+                let x = if right + size.x + edge <= window.size.width {
                     right
                 } else {
                     panel.x - size.x
                 };
                 Vec2::new(
-                    fit(x, size.x, window.width, edge),
-                    fit(row_top, size.y, window.height, edge),
+                    fit(x, size.x, window.size.width, edge),
+                    fit(row_top, size.y, window.size.height, edge),
                 )
             }),
             Some(
                 Anchor::Point(..) | Anchor::Object(..) | Anchor::Above(..) | Anchor::Below(..),
             ) => {
                 if let Some(corner) = child.corner() {
-                    place_menus(child, corner, panel, window, edge);
+                    place_in(child, corner, panel, None, window, edge);
                 }
                 continue;
             }
             Some(Anchor::Tip(_)) => continue,
             None => {
-                place_menus(child, tree, panel, window, edge);
+                let left = tree.x + node.rect.x;
+                place_in(child, tree, panel, Some(left), window, edge);
                 continue;
             }
         };
@@ -380,7 +406,7 @@ pub(super) fn place_menus(
                 width: size.x,
                 height: size.y,
             };
-            place_menus(child, corner, Some(rect), window, edge);
+            place_in(child, corner, Some(rect), None, window, edge);
         }
     }
 }
@@ -388,6 +414,15 @@ pub(super) fn place_menus(
 impl Node {
     pub(super) fn card_popup(&self) -> bool {
         self.element.style.surface == Some(MenuSurface::Popup)
+    }
+
+    /// A popup with no choices is a card of words, such as a setting's information card.
+    fn note(&self) -> bool {
+        self.card_popup()
+            && !self
+                .children
+                .iter()
+                .any(|row| row.element.role == Role::MenuItem)
     }
 
     /// The list has its own layout tree. Crop the heading above its clip
@@ -440,6 +475,29 @@ impl Node {
             self.position_bar();
             Vec2::new(left, body.y)
         }
+    }
+
+    /// A note stands under the button that opened it, or over the button where `body` has no
+    /// room below, and is kept inside `body`. Its left edge lines up with `holder`, the row
+    /// that holds the button, so that it covers the lines of the rows under it whole or not at
+    /// all, rather than cutting one in two. Without a holder it lines up with the button.
+    fn place_note(&self, field: Rect, origin: Vec2, holder: Option<f32>, body: Rect) -> Vec2 {
+        let height = self.rect.height;
+        let top = origin.y + field.y;
+        let below = top + field.height + size::AMETHYST_POPUP_GAP;
+        let above = top - size::AMETHYST_POPUP_GAP - height;
+        let bottom = body.y + body.height;
+        let left = holder
+            .unwrap_or(origin.x + field.x)
+            .min(body.x + body.width - self.rect.width)
+            .max(body.x);
+        let y = if below + height > bottom && above >= body.y {
+            above
+        } else {
+            below
+        };
+        // A button scrolled out of its list can leave neither side inside `body`.
+        Vec2::new(left, y.min(bottom - height).max(body.y))
     }
 }
 

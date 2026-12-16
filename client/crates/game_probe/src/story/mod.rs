@@ -555,23 +555,10 @@ impl SettingsStory {
             "game-over" => self.game_over = boolean()?,
             "deciding" => self.deciding = boolean()?,
             "languages-open" => self.languages_open = boolean()?,
-            "info"
-                if matches!(
-                    value,
-                    "auto-tap"
-                        | "auto-order"
-                        | "auto-replacement"
-                        | "quality"
-                        | "resolution"
-                        | "reduce-motion"
-                        | "colourblind"
-                        | "crash-reports"
-                        | "gameplay-logs"
-                ) =>
-            {
+            "info" if matches!(value, "crash-reports" | "gameplay-logs") => {
                 self.info = Some(value.to_owned());
             }
-            "info" => return Err("unknown settings explanation".to_owned()),
+            "info" => return Err("info takes crash-reports or gameplay-logs".to_owned()),
             "music" => self.music = Some(level()?),
             "effects" => self.effects = Some(level()?),
             "muted" => self.muted = Some(boolean()?),

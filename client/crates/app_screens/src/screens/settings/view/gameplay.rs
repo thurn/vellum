@@ -16,38 +16,23 @@ pub(super) fn rows(state: &State, input: &Inputs) -> Vec<Element> {
     let words = &input.words;
     let said = |message: Msg| words.format(&message);
     let mut rows = vec![
-        explained(
-            state,
-            Info::AutoTap,
+        switch(
+            words,
             &said(Msg::screen_auto_tap()),
-            switch(
-                words,
-                &said(Msg::screen_auto_tap()),
-                settings.auto_tap,
-                Setting::AutoTap,
-            ),
+            settings.auto_tap,
+            Setting::AutoTap,
         ),
-        explained(
-            state,
-            Info::AutoOrder,
+        switch(
+            words,
             &said(Msg::screen_auto_order_triggers()),
-            switch(
-                words,
-                &said(Msg::screen_auto_order_triggers()),
-                settings.auto_order,
-                Setting::AutoOrder,
-            ),
+            settings.auto_order,
+            Setting::AutoOrder,
         ),
-        explained(
-            state,
-            Info::AutoReplacement,
+        switch(
+            words,
             &said(Msg::screen_auto_choose_replacements()),
-            switch(
-                words,
-                &said(Msg::screen_auto_choose_replacements()),
-                settings.auto_replacement,
-                Setting::AutoReplacement,
-            ),
+            settings.auto_replacement,
+            Setting::AutoReplacement,
         ),
         switch(
             words,
@@ -59,6 +44,7 @@ pub(super) fn rows(state: &State, input: &Inputs) -> Vec<Element> {
     rows.extend(language(words, state.languages_open, settings.locale));
     rows.push(explained(
         state,
+        words,
         Info::CrashReports,
         &said(Msg::screen_send_crash_reports()),
         switch(
@@ -70,6 +56,7 @@ pub(super) fn rows(state: &State, input: &Inputs) -> Vec<Element> {
     ));
     rows.push(explained(
         state,
+        words,
         Info::GameplayLogs,
         &said(Msg::screen_send_gameplay_logs()),
         switch(

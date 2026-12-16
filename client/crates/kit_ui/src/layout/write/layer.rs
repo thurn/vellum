@@ -125,9 +125,12 @@ impl Layer {
             self.write_float(float, builder, drawing, open, faces);
         }
         let mut modal = None;
+        // The subtree that holds input, such as a modal sheet.
+        let mut holder = None;
         if let Some((node, index)) = screen {
             if node.element.modal && node.accepts_input(open) {
                 modal = Some(index);
+                holder = Some(node);
             }
             for (child, departing) in children(node, false)
                 .filter(|(child, _)| above_floats(child) && (open || !child.element.waits))
@@ -163,15 +166,20 @@ impl Layer {
                 let written = self.write_node(child, index, false, look, builder, drawing);
                 if takes_input {
                     modal = written;
+                    holder = Some(child);
                 }
             }
         }
-        if let Some(open) = dropdown.take() {
-            let written =
-                self.write_node(open.node, open.parent, false, open.look, builder, drawing);
+        if let Some((open, band)) = dropdown.take() {
+            let written = builder.with_layer_band(band, |builder| {
+                self.write_node(open.node, open.parent, false, open.look, builder, drawing)
+            });
             // A press outside an open list closes it and does nothing else, so nothing else
-            // takes input, unless a modal over the screen holds it.
-            modal = modal.or(written);
+            // takes input, unless a modal over the screen holds it. A list opened inside the
+            // modal, as an information card is inside the settings sheet, holds input itself.
+            if holder.is_none_or(|holder: &Node| holder.find(open.node.id).is_some()) {
+                modal = written.or(modal);
+            }
         }
         if let Some(tip) = tip.take() {
             self.write_tip(tip, builder, drawing);
