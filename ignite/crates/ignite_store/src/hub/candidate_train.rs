@@ -441,6 +441,18 @@ fn recovery(
 
 /// A changed generation invalidates every attempt, even on a return to the same SHA.
 fn sync(tx: &Transaction<'_>, state: &mut State, record: Option<&Record>) -> Result<()> {
+    // A platform counts as completed only while the hub still holds its finished evidence. If
+    // the row was lost, the platform must verify again, or the generation could never finish.
+    if let Some(record) = record.filter(|r| r.phase == Phase::Verifying) {
+        let rows = train::evidence(tx, &record.pin)?;
+        state.status.completed.retain(|platform| {
+            rows.iter().any(|e| {
+                e.platform == *platform
+                    && e.listing_complete
+                    && e.passed.len() + e.failed.len() == e.required.len()
+            })
+        });
+    }
     if state.train_pin.as_ref() == record.map(|r| &r.pin) {
         return Ok(());
     }

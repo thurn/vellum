@@ -510,3 +510,6 @@ fn a_check_listed_twice_with_the_same_key_is_one_train_obligation() {
     let keys: Vec<_> = kept.iter().map(|c| c.key.clone()).collect();
     assert_eq!(keys, [first.key, other.key, rehashed.key]);
 }
+
+#[path = "train_disruptions.rs"]
+mod disruptions;
