@@ -27,6 +27,10 @@ use crate::{migrate, perturb};
 /// A recorded game: how it was set up, and every entry of its choice log.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each is an independent fact about the file, saved as its own optional field"
+)]
 pub struct ReplayFile {
     /// The file's format: 1 recorded each choice as its index alone, 2 by what it does, 3
     /// also what chance produced, and 4 also the board as each turn begins. A file without one
