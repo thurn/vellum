@@ -133,6 +133,7 @@ impl Layer {
             pending_tip_text,
             followed: None,
             location: None,
+            reshaped: false,
             scroll_room: glam::Vec2::ZERO,
             scroll: glam::Vec2::ZERO,
             fitted: None,
