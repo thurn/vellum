@@ -17,6 +17,7 @@
 //! sacrificing more, when it keeps more later costs payable (§10).
 
 mod add;
+pub(crate) mod approximate;
 mod big_pool;
 mod changes;
 mod colors;
@@ -31,6 +32,7 @@ mod printed;
 mod priority;
 mod production;
 mod remembered;
+pub(crate) use approximate::assumed_payable;
 pub(crate) use remembered::{chosen_type, may_pay_for};
 pub use vellum_kernel::memos::chosen_color;
 mod rich;

@@ -33,7 +33,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
             .any(|r| mana::may_pay_for(r.cast, face_ref))
     {
         let Some(restricted) = now.restricted(s, t) else {
-            return true;
+            return mana::assumed_payable();
         };
         let has_pool = !s.player(now.player).remembered_mana().is_empty();
         if has_pool
