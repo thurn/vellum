@@ -4828,9 +4828,9 @@ which is true while later trains still apply it.
 `ignite train show` prints the same block, then the rest of the record (expected
 `master`, start, escalation, repair window and broken build), each platform's
 evidence for the current generation (listing complete or not, and how many
-checks are required, passed, failed, without a verdict and deferred), and the journal:
-every Git effect of the train and every operator remedy below, oldest first,
-with who asked and why.
+checks are required, passed, failed, without a verdict and deferred), and the
+journal: every Git effect of the train and every operator remedy below, oldest
+first, with who asked and why.
 
 The dashboard's Trains page (`/trains`) lists every train the hub has kept, with
 its state, cut time, time to ship, landings, tickets, generations, failed
