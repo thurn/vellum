@@ -92,6 +92,14 @@ fixed in the same session. Newest first.
   `outlet_payments_count_hand_mana_once_even_with_a_tapped_artifact` checks the
   reference, the payability prefilter and the cached funds with the artifact
   tapped and untapped.
+- **Drawing cards with the top of the library revealed could panic.** An earlier
+  draw changed the player's hand size and invalidated continuous effects that
+  depend on it. `reveal_top` then read rules before the engine recomputed those
+  effects. The draw loop now recomputes the effects before each `reveal_top`.
+  `the_game_that_drew_with_stale_layers_replays` replays the failing game and
+  exercises the assertion in `rules_for` that catches reads of stale rules in
+  debug builds.
+  [Fix](https://github.com/thurn/vellum/commit/a0e0d411b153a072025bef5ec8d99487efb31635).
 
 - **Sacrificing a creature for mana could make its power-up ability impossible
   to pay for.** The engine recalculated the cost after the sacrifice, when it

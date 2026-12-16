@@ -573,6 +573,26 @@ fn the_game_that_forked_a_time_stop_replays() {
     replay(&game);
 }
 
+/// A game the fuzzer once panicked in with `rules read while dirty`: a player drew a card
+/// from a library whose top card a rule change reveals, in an instruction that had already
+/// changed the game, and the draw read the rule changes before the layer results were
+/// brought up to date.
+#[test]
+fn the_game_that_drew_with_stale_layers_replays() {
+    let game = Fuzz {
+        seed: 2_301_711_776,
+        deck: fuzz_deck,
+        shared: false,
+        choices: vec![
+            0, 0, 1, 0, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 3, 0, 0, 4, 0, 0, 2, 1, 0, 0, 0,
+            3, 0, 1, 0, 0, 1, 4, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0,
+            2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 6, 3, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0,
+            0, 0, 2, 0, 0, 0, 1, 0, 1, 3, 3, 3, 0, 5, 0, 0, 4, 3, 1, 1, 0, 0, 2, 0, 3, 0,
+        ],
+    };
+    replay(&game);
+}
+
 #[test]
 fn the_shared_game_that_read_stale_player_rules_replays() {
     let game = Fuzz {
