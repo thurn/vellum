@@ -98,9 +98,8 @@ impl Games<'_> {
                         let p = self.playing.swap_remove(i);
                         if let Some(record) = self.ended(p.g, status)? {
                             let log = files::read::<Line>(&game::log_path(&self.m.out, p.g))?;
-                            if sh.finish(self.m, self.sprt, &record, &log)? {
-                                progress(sh.pairs, self.sprt);
-                            }
+                            sh.finish(self.m, self.sprt, &record, &log)?;
+                            progress(sh.pairs, sh.halves.len(), self.sprt);
                         }
                     }
                     None => i += 1,

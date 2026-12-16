@@ -146,9 +146,9 @@ pub fn main(catalog: &'static Catalog, args: &[String]) -> Result<(), String> {
     if let Err(error) = disable_execution_speed_throttling() {
         eprintln!("ladder: could not disable Windows execution speed throttling: {error}");
     }
-    let report = run(catalog, &m, |pairs, sprt| {
+    let report = run(catalog, &m, |pairs, games, sprt| {
         let line = format!(
-            "pairs {}: {} swept, {} split, {} lost",
+            "games {games}, pairs {}: {} swept, {} split, {} lost",
             pairs.total(),
             pairs.swept,
             pairs.split,
@@ -317,14 +317,14 @@ impl Shared {
     }
 
     /// Records finished game `record`, whose log is `lines`: appends its searched decisions
-    /// and its record, and counts the pairs it completes. Returns whether any was counted.
+    /// and its record, and counts the pairs it completes.
     fn finish(
         &mut self,
         m: &Match,
         sprt: Option<Sprt>,
         record: &GameRecord,
         lines: &[Line],
-    ) -> Result<bool, String> {
+    ) -> Result<(), String> {
         for (i, line) in lines.iter().enumerate() {
             let Some(s) = &line.search else { continue };
             self.decisions
@@ -333,19 +333,23 @@ impl Shared {
         self.decisions.sync()?;
         self.games.append(record)?;
         self.note(record);
-        Ok(count_pairs(self, m, sprt))
+        count_pairs(self, m, sprt);
+        Ok(())
     }
 }
 
-/// Reports the pairs counted and the optional sequential test.
-type Progress<'a> = dyn FnMut(Pairs, Option<Sprt>) + Send + 'a;
+/// Reports the pairs counted, the games finished and the optional sequential test. It is called
+/// after every finished game, not only when a pair is counted: pairs are counted in order, so
+/// one long game holds back the count of every pair after it, and Ignite stops a run whose
+/// progress line stays the same for too long.
+type Progress<'a> = dyn FnMut(Pairs, usize, Option<Sprt>) + Send + 'a;
 
-/// Plays match `m`, reporting the pairs and the optional sequential test as pairs are counted,
-/// and writes its games and `match.json` to `m.out`.
+/// Plays match `m`, reporting the pairs counted, the games finished and the optional sequential
+/// test after each game, and writes its games and `match.json` to `m.out`.
 pub fn run(
     catalog: &'static Catalog,
     m: &Match,
-    mut progress: impl FnMut(Pairs, Option<Sprt>) + Send,
+    mut progress: impl FnMut(Pairs, usize, Option<Sprt>) + Send,
 ) -> Result<Report, String> {
     if m.bar == Bar::Audit && !m.cap.is_multiple_of(2) {
         return Err("--cap: an audit needs an even number of games".to_owned());
@@ -358,7 +362,7 @@ pub fn run(
     let games = m.cap - m.cap % 2;
     let mut sh = Shared::open(&m.out)?;
     if count_pairs(&mut sh, m, sprt) {
-        progress(sh.pairs, sprt);
+        progress(sh.pairs, sh.halves.len(), sprt);
     }
     if sh.next > games {
         return Err(format!(
@@ -405,10 +409,8 @@ fn on_threads(
                     let played = game::play_one(catalog, m, entrants, g, None);
                     let mut sh = shared.lock().unwrap();
                     match played.and_then(|(r, played)| sh.finish(m, sprt, &r, &played.lines)) {
-                        Ok(new) => {
-                            if new {
-                                (progress.lock().unwrap())(sh.pairs, sprt);
-                            }
+                        Ok(()) => {
+                            (progress.lock().unwrap())(sh.pairs, sh.halves.len(), sprt);
                             if sh.verdict.is_some() {
                                 stop.store(true, Ordering::Relaxed);
                             }

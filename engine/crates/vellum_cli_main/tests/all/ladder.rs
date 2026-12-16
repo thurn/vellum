@@ -65,7 +65,7 @@ fn on_threads(out: PathBuf) -> PathBuf {
         positions: Vec::new(),
         runner: Runner::Threads,
     };
-    run(&CATALOG, &m, |_, _| {}).unwrap();
+    run(&CATALOG, &m, |_, _, _| {}).unwrap();
     out
 }
 

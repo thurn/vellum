@@ -24,7 +24,7 @@ fn match_dir(name: &str) -> PathBuf {
         positions: Vec::new(),
         runner: Runner::Threads,
     };
-    run(&TEST, &m, |_, _| {}).unwrap();
+    run(&TEST, &m, |_, _, _| {}).unwrap();
     out
 }
 

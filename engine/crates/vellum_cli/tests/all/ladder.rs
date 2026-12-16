@@ -51,7 +51,7 @@ fn a_pair_shares_its_seed_and_swaps_seats() {
         positions: Vec::new(),
         runner: Runner::Threads,
     };
-    let r = run(&TEST, &m, |_, _| {}).unwrap();
+    let r = run(&TEST, &m, |_, _, _| {}).unwrap();
     assert_eq!(
         (r.games, r.pairs.total(), r.verdict),
         (6, 3, Verdict::Undecided)
@@ -83,7 +83,7 @@ fn a_pair_shares_its_seed_and_swaps_seats() {
             out: scratch("again"),
             ..m.clone()
         },
-        |_, _| {},
+        |_, _, _| {},
     )
     .unwrap();
     assert_eq!(
@@ -92,7 +92,7 @@ fn a_pair_shares_its_seed_and_swaps_seats() {
     );
     // Run again, the finished match plays no game and reaches the same result.
     let finished = games_in(&out);
-    let rerun = run(&TEST, &m, |_, _| {}).unwrap();
+    let rerun = run(&TEST, &m, |_, _, _| {}).unwrap();
     assert_eq!((rerun.wins, rerun.pairs), (r.wins, r.pairs));
     assert_eq!(games_in(&out), finished);
     let _ = fs::remove_dir_all(&out);
@@ -139,7 +139,7 @@ fn positions_start_four_pairs_in_five() {
         .collect();
     let name = |k: usize| Some(set[k % set.len()].0.as_str());
     assert_eq!(names, [name(0), name(1), name(2), name(3), None, name(4)]);
-    let r = run(&TEST, &m, |_, _| {}).unwrap();
+    let r = run(&TEST, &m, |_, _, _| {}).unwrap();
     assert_eq!((r.from_positions.total(), r.from_shuffle.total()), (5, 1));
     assert!(r.text().contains("from positions 5"));
     let games: Vec<GameRecord> = files::read(&out.join("games.jsonl")).unwrap();
@@ -174,7 +174,7 @@ fn a_pair_with_the_lands_deck_plays_and_its_records_read_back() {
         positions: Vec::new(),
         runner: Runner::Threads,
     };
-    let r = run(&TEST, &m, |_, _| {}).unwrap();
+    let r = run(&TEST, &m, |_, _, _| {}).unwrap();
     assert_eq!(r.games, 2, "{r:?}");
     let games: Vec<GameRecord> = files::read(&out.join("games.jsonl")).unwrap();
     assert_eq!(games.len(), 2);
@@ -254,9 +254,9 @@ fn result_in(out: &Path) -> serde_json::Value {
 fn a_match_extended_to_a_higher_cap_equals_one_played_at_once() {
     for (i, (challenger, champion)) in matchups().iter().enumerate() {
         let whole = small(challenger, champion, 4, scratch(&format!("whole{i}")));
-        run(&TEST, &whole, |_, _| {}).unwrap();
+        run(&TEST, &whole, |_, _, _| {}).unwrap();
         let part = small(challenger, champion, 2, scratch(&format!("part{i}")));
-        let first = run(&TEST, &part, |_, _| {}).unwrap();
+        let first = run(&TEST, &part, |_, _, _| {}).unwrap();
         assert_eq!(first.games, 2, "{challenger}");
         run(
             &TEST,
@@ -264,7 +264,7 @@ fn a_match_extended_to_a_higher_cap_equals_one_played_at_once() {
                 cap: 4,
                 ..part.clone()
             },
-            |_, _| {},
+            |_, _, _| {},
         )
         .unwrap();
         assert_eq!(games_in(&part.out), games_in(&whole.out), "{challenger}");
@@ -306,7 +306,7 @@ fn drop_game(out: &Path, file: &str, game: &str) {
 fn a_half_logged_game_finishes_to_the_same_record() {
     for (i, (challenger, champion)) in matchups().iter().enumerate() {
         let m = small(challenger, champion, 2, scratch(&format!("half{i}")));
-        run(&TEST, &m, |_, _| {}).unwrap();
+        run(&TEST, &m, |_, _, _| {}).unwrap();
         let finished = games_in(&m.out);
         let decisions = lines_in(&m.out, "decisions.jsonl");
         let (whole, half) = ("pair0000-seat0", "pair0000-seat1");
@@ -324,7 +324,7 @@ fn a_half_logged_game_finishes_to_the_same_record() {
         drop_game(&m.out, "games.jsonl", whole);
         let left = files::read::<GameRecord>(&m.out.join("games.jsonl"));
         assert!(left.unwrap().is_empty());
-        run(&TEST, &m, |_, _| {}).unwrap();
+        run(&TEST, &m, |_, _, _| {}).unwrap();
         assert_eq!(games_in(&m.out), finished, "{challenger}");
         assert_eq!(
             lines_in(&m.out, "decisions.jsonl"),
@@ -341,11 +341,16 @@ fn a_half_logged_game_finishes_to_the_same_record() {
 #[test]
 fn another_challenger_is_refused_by_name() {
     let out = scratch("other");
-    run(&TEST, &small("greedy", "random", 2, out.clone()), |_, _| {}).unwrap();
+    run(
+        &TEST,
+        &small("greedy", "random", 2, out.clone()),
+        |_, _, _| {},
+    )
+    .unwrap();
     let e = run(
         &TEST,
         &small("greedy+hold", "random", 2, out.clone()),
-        |_, _| {},
+        |_, _, _| {},
     )
     .unwrap_err();
     assert!(
@@ -361,7 +366,7 @@ fn another_challenger_is_refused_by_name() {
 fn a_decided_match_plays_nothing_when_run_again() {
     let out = scratch("decided");
     let m = small("greedy", "random", 2, out.clone());
-    run(&TEST, &m, |_, _| {}).unwrap();
+    run(&TEST, &m, |_, _, _| {}).unwrap();
     // Thirty swept pairs after the first, more than the test needs to pass.
     let first: GameRecord = files::read::<GameRecord>(&out.join("games.jsonl")).unwrap()[0].clone();
     let mut games = files::Log::open(&out.join("games.jsonl")).unwrap();
@@ -380,7 +385,7 @@ fn a_decided_match_plays_nothing_when_run_again() {
     }
     drop(games);
     let before = games_in(&out);
-    let r = run(&TEST, &Match { cap: 200, ..m }, |_, _| {}).unwrap();
+    let r = run(&TEST, &Match { cap: 200, ..m }, |_, _, _| {}).unwrap();
     assert_eq!(r.verdict, Verdict::Pass);
     assert!(r.games <= 62, "{}", r.games);
     assert_eq!(games_in(&out), before);

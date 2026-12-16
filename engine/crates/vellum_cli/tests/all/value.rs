@@ -75,7 +75,7 @@ fn value_test_runs_over_a_match_and_repeats() {
         positions: Vec::new(),
         runner: Runner::Threads,
     };
-    run(&TEST, &m, |_, _| {}).unwrap();
+    run(&TEST, &m, |_, _, _| {}).unwrap();
     let written = |name: &str| -> serde_json::Value {
         let out: PathBuf = base.join(name);
         let args = [
