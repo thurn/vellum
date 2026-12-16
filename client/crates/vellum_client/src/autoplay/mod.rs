@@ -70,7 +70,7 @@ use vellum_protocol::protocol::{PlayerView, Status};
 use vellum_session::Seat;
 
 use actions::is_settings;
-use actions::{Action, Patience, Rng, choose, deliver};
+use actions::{Action, Patience, Rng, choose, deliver, is_combo};
 use complete::{Handing, hand_over, keep_prompt};
 use host::{client, draw, fill_faces};
 use recording::Messages;
@@ -705,15 +705,6 @@ fn illegal(input: &Input) -> Option<String> {
         ) => refused(error),
         _ => None,
     }
-}
-
-/// Whether a button's name is a combo shortcut ("Combo: <card>"). Random play never presses
-/// one: it asks the engine to repeat a loop, and a player who answers the count prompts at
-/// random keeps the loop going for the whole run. In a game of `legacy-omni-aluren` that
-/// recast Acererak the Archlich with Aluren over and over, so the game had not ended after
-/// `MOST_TICKS`. The combo buttons have their own tests (`app_client_tests`, `combo`).
-fn is_combo(name: &str) -> bool {
-    name.starts_with("Combo: ")
 }
 
 /// What the frame lists as pressable and a press reaches, in drawing order.
