@@ -398,3 +398,40 @@ fn a_restarted_manager_requires_an_exact_stamp_for_each_merged_request() {
     assert!(!again.manager.current(&tree(), "tests", &names(&["b"])));
     assert!(!again.manager.current(&tree(), "tests", &names(&["a", "b"])));
 }
+
+/// A verb process that outlived a daemon restart, such as a tip round running checks, still
+/// read the tree's published products when the restarted daemon adopted a build the old one had
+/// started. The adopted build could not take the product writer lock, and every waiter got a
+/// build failure, so the round left a family unlisted. The build is now interrupted: its outputs
+/// are marked as ended partway, the waiters hear that the change is not at fault, no failure is
+/// remembered, and the next request builds again.
+#[test]
+fn an_adopted_build_that_cannot_publish_is_interrupted_not_failed() {
+    let first = fixture("restart-reader", false);
+    let (runs, run, supervisor) = left_running(&first);
+    let target = first.dir.join("target");
+    fs::create_dir_all(&target).unwrap();
+    let db = first.dir.join("restarted.db");
+    let again = restarted(&first, &db);
+
+    let reader = product_lock(&first.dir).unwrap();
+    reader.lock_shared().unwrap();
+    let unfinished = SupervisedLauncher::new(Path::new("ignite"), runs).unfinished();
+    assert_eq!(again.manager.rejoin(unfinished, &[]), 1);
+    let request = {
+        let manager = Arc::clone(&again.manager);
+        thread::spawn(move || manager.ensure(&tree(), "tests", &names(&["b"])))
+    };
+    until_waiting(&again.manager, (1, 0));
+    finish(&run, supervisor, Some(0));
+
+    let joined = request.join().unwrap();
+    assert!(crate::build::repair::not_at_fault(&joined), "{joined:?}");
+    assert!(target.join(crate::build::repair::SUSPECT_FILE).exists());
+    assert!(rows(&db).iter().all(|row| row.outcome != builds::FAILED));
+
+    drop(reader);
+    let next = again.manager.ensure(&tree(), "tests", &names(&["b"]));
+    assert!(matches!(next, BuildResult::Built { .. }), "{next:?}");
+    assert_eq!(again.launcher.builds().len(), 1, "built once more");
+}

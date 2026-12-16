@@ -162,6 +162,30 @@ impl BuildManager {
         }
     }
 
+    /// The result of an adopted build whose outputs cannot be published because `error` kept
+    /// it from the tree's locks: cleanup holds the tree, or a verb process that outlived the
+    /// restart still reads the published products. The outputs the run wrote are marked as
+    /// ended partway for the next build to repair, and the waiters hear that the build did not
+    /// start, which they may try again, rather than a failure of the product.
+    fn interrupted(
+        &self,
+        spec: &SpecFile,
+        tree: &TreeId,
+        product: &str,
+        error: &io::Error,
+    ) -> ignite_core::traits::BuildResult {
+        if let Some(path) = self.trees.path(tree) {
+            repair::mark_ended(spec, &path);
+        }
+        self.failure(
+            product,
+            &format!(
+                "{}a build the previous daemon started could not be published: {error}",
+                super::NOT_STARTED
+            ),
+        )
+    }
+
     /// Makes each build run in `runs` (the unfinished runs a previous daemon left) a running
     /// build again, and returns how many it made. Runs inside `reset_trees` are skipped: the
     /// restarted daemon ends them, since their tree is reset under them.
@@ -239,8 +263,8 @@ impl BuildManager {
                     return;
                 }
                 if let Err(error) = &command_lock {
-                    let failed = manager.failure(&key.product, &error.to_string());
-                    guard.finish(&failed, false);
+                    let interrupted = manager.interrupted(&spec, &tree, &key.product, error);
+                    guard.finish(&interrupted, false);
                     return;
                 }
                 if let Some(trees) = manager

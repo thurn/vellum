@@ -35,6 +35,14 @@ pub(super) fn build_for(options: &RunOptions, family: Option<&str>) -> BuildRequ
     }
 }
 
+/// Whether a tip-class build that ended with `result` is asked for once more: it failed with a
+/// record that says the change is not at fault, and the work was not asked to stop.
+fn retries_not_at_fault(who: &BuildFor, result: &BuildResult) -> bool {
+    who.class == Class::Tip
+        && crate::build::repair::not_at_fault(result)
+        && !crate::steps::current().is_some_and(|activity| activity.cancelled())
+}
+
 impl Checks {
     /// Run the same product path for a scheduled exploration as for a named check.
     /// A cache hit emits no build record.
@@ -178,7 +186,17 @@ impl Checks {
     ) -> std::result::Result<(), (String, PathBuf)> {
         for product in products {
             let asked = super::time_lines::Stopwatch::start(ctx);
-            let result = ctx.builds.ensure_for(&tree.id, product, packages, &who.who);
+            let mut result = ctx.builds.ensure_for(&tree.id, product, packages, &who.who);
+            if retries_not_at_fault(&who.who, &result) {
+                // A tip or train round that left the family unlisted would hold back the whole
+                // round, though nothing says the inputs fail: a daemon restart left a build it
+                // could not publish, for one. Build once more, queueing behind the reader.
+                let again = BuildFor {
+                    retry_failure: true,
+                    ..who.who.clone()
+                };
+                result = ctx.builds.ensure_for(&tree.id, product, packages, &again);
+            }
             match result {
                 // Hashing the product's inputs, or waiting for another build that writes its
                 // outputs, which then left it current.

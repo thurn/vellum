@@ -13,6 +13,7 @@ use super::lock;
 #[derive(Debug, Default)]
 pub struct FakeBuilds {
     scripted: Mutex<HashMap<(TreeId, String), BuildResult>>,
+    once: Mutex<HashMap<(TreeId, String), BuildResult>>,
     built: Mutex<Vec<(TreeId, String, Vec<String>)>>,
     whom: Mutex<Vec<(String, BuildFor)>>,
     never_built: Mutex<Vec<(TreeId, String)>>,
@@ -42,6 +43,11 @@ impl FakeBuilds {
     /// Answers every later request for `product` in `tree` with `result`.
     pub fn script(&self, tree: &TreeId, product: &str, result: BuildResult) {
         lock(&self.scripted).insert((tree.clone(), product.to_owned()), result);
+    }
+
+    /// Answers only the next request for `product` in `tree` with `result`.
+    pub fn script_once(&self, tree: &TreeId, product: &str, result: BuildResult) {
+        lock(&self.once).insert((tree.clone(), product.to_owned()), result);
     }
 
     /// Makes [`Builds::selected`] answer `packages` for every later ask about `product` in
@@ -126,6 +132,10 @@ impl Builds for FakeBuilds {
     fn ensure(&self, tree: &TreeId, product: &str, packages: &[String]) -> BuildResult {
         let mut built = lock(&self.built);
         let key = (tree.clone(), product.to_owned());
+        if let Some(result) = lock(&self.once).remove(&key) {
+            built.push((key.0, key.1, packages.to_vec()));
+            return result;
+        }
         if let Some(result) = lock(&self.scripted).get(&key) {
             built.push((key.0, key.1, packages.to_vec()));
             return result.clone();

@@ -1586,6 +1586,12 @@ The daemon runs builds so that sessions do not compete inside one tree:
   directories were deleted or emptied is forgotten, at start and whenever the
   disk sweep clears a tree. A build command still running across a restart is
   rejoined: requests for the same build wait for it instead of starting Cargo.
+  When a verb process that outlived the restart still reads the tree's products,
+  the rejoined build cannot publish its outputs. It is then interrupted, not
+  failed: its outputs are marked as ended partway, and its waiters hear that the
+  build did not start and the change is not at fault. A tip or train round that
+  gets such a result builds the product once more before it leaves a family
+  unlisted.
 - A build that exited with a failing code is not run again for the same inputs:
   later requests get the same failure and its output until an input changes or
   the tree is leased again. A build that a signal ended, or that hung, is tried

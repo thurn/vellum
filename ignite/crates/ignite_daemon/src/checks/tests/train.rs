@@ -173,3 +173,71 @@ fn train_reads_each_native_inventory_from_its_own_verifier() {
     );
     assert!(after.unlisted.is_empty(), "{:?}", after.unlisted);
 }
+
+/// After a daemon restart, a build the previous daemon started could not be published while a
+/// verb process still read the tree's products, and every tip round that waited on it got a
+/// build failure. The round left the family unlisted, so a release train could not finish its
+/// listing. A build whose record says the change is not at fault is now built once more; a
+/// build that fails for its source is not.
+#[test]
+fn a_tip_listing_builds_again_once_after_a_build_that_is_not_at_fault() {
+    let manifest = r#"
+[product.binary]
+build = "builder"
+inputs = ["src"]
+outputs = ["out"]
+
+[family.frames]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["binary"]
+list = "lister frames"
+run = "runner {checks}"
+inputs = ["src"]
+"#;
+    let world = world(manifest, &[], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() = "{\"check\": \"frames:a\"}\n".to_owned();
+    let tree = TreeId::new("tree-01").unwrap();
+    let failed = |name: &str, text: &str| {
+        let output = temp_dir().join(format!("{name}.txt"));
+        fs::write(&output, text).unwrap();
+        ignite_core::traits::BuildResult::Failed {
+            output,
+            usage: Usage::default(),
+        }
+    };
+    let binary_requests = || {
+        world
+            .builds
+            .requests_for()
+            .into_iter()
+            .filter(|(product, _)| product == "binary")
+            .map(|(_, who)| who.retry_failure)
+            .collect::<Vec<_>>()
+    };
+
+    let interrupted = format!(
+        "{}a build the previous daemon started could not be published: published products in use\n",
+        crate::build::NOT_STARTED
+    );
+    world
+        .builds
+        .script_once(&tree, "binary", failed("interrupted", &interrupted));
+    let set = world.checks.regression_checks(&world.ctx, &tree).unwrap();
+    assert!(set.unlisted.is_empty(), "{:?}", set.unlisted);
+    assert!(set.checks.iter().any(|c| c.check == name("frames:a")));
+    assert_eq!(binary_requests(), [false, true], "built once more");
+
+    world
+        .git
+        .set_object("src", Oid::new("b".repeat(40)).unwrap());
+    world.builds.script_once(
+        &tree,
+        "binary",
+        failed("broken", "error[E0308]: mismatched types\n"),
+    );
+    let set = world.checks.regression_checks(&world.ctx, &tree).unwrap();
+    assert_eq!(set.unlisted.len(), 1, "{:?}", set.unlisted);
+    assert_eq!(binary_requests(), [false, true, false], "not built again");
+}

@@ -639,6 +639,22 @@ const MACHINE_FAULT: &[&str] = &[
     "signal: 9",
 ];
 
+/// Whether `result` is a failure whose record starts with [`super::NOT_STARTED`]: the build
+/// did not start or could not be published, so building the same inputs again may succeed.
+pub fn not_at_fault(result: &BuildResult) -> bool {
+    use std::io::Read;
+    let BuildResult::Failed { output, .. } = result else {
+        return false;
+    };
+    let mut start = Vec::new();
+    fs::File::open(output)
+        .and_then(|file| {
+            file.take(super::NOT_STARTED.len() as u64)
+                .read_to_end(&mut start)
+        })
+        .is_ok_and(|_| start == super::NOT_STARTED.as_bytes())
+}
+
 /// Whether a failed build's output says the source does not compile: Cargo reports a crate it
 /// could not compile, the compiler printed an error of its own, and nothing says the tree's
 /// build products were damaged (see [`DAMAGE`]) or the machine failed (see [`MACHINE_FAULT`]).
