@@ -245,30 +245,31 @@ fn reused_listings_match_fresh_ones_over_overlapping_lifted_and_covered_cards() 
     use kit_scene::hit::covered;
     use kit_scene::targets::{Listing, MOSTLY_COVERED, focus_targets_into};
 
-    let frames = [
-        crowded_table(160.0, false),
-        crowded_table(220.0, false),
-        crowded_table(220.0, true),
-        crowded_table(100.0, true),
-        crowded_table(160.0, false),
+    let cases = [
+        (160.0, false),
+        (220.0, false),
+        (220.0, true),
+        (100.0, true),
+        (160.0, false),
     ];
     let mut reused = Listing::default();
     let mut cached = Listing::with_cache();
     let (mut targets, mut from_cache) = (Vec::new(), Vec::new());
     let mut measured_on_grid = 0;
-    for (at, frame) in frames.iter().enumerate() {
-        focus_targets_into(frame, Scope::Screen, &on_table, &mut targets, &mut reused);
+    for (at, (blocker_x, lift)) in cases.into_iter().enumerate() {
+        let frame = crowded_table(blocker_x, lift);
+        focus_targets_into(&frame, Scope::Screen, &on_table, &mut targets, &mut reused);
         focus_targets_into(
-            frame,
+            &frame,
             Scope::Screen,
             &on_table,
             &mut from_cache,
             &mut cached,
         );
-        let fresh = focus_targets(frame, Scope::Screen, &on_table);
+        let fresh = focus_targets(&frame, Scope::Screen, &on_table);
         assert_eq!(targets, fresh, "frame {at}, reused buffers");
         assert_eq!(from_cache, fresh, "frame {at}, cached listing");
-        let mut resting = frame.clone();
+        let mut resting = frame;
         resting.swap_lifted();
         for index in 0..resting.resolved.len() as u32 {
             let element = &resting.resolved[index as usize];

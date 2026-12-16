@@ -11,8 +11,10 @@ use kit_scene::hit::{bounds, contains, free_rect};
 use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::{Insets, PointerKind, Size};
 use vellum_messages::Msg;
-use vellum_protocol::prompt::{Click, ClickRequest, Marked, Pile, PlaceName, Purpose, ShapeBody};
-use vellum_protocol::protocol::{Side, ZoneName};
+use vellum_protocol::prompt::{
+    Click, ClickRequest, Marked, Pile, PlaceName, PromptView, Purpose, ShapeBody,
+};
+use vellum_protocol::protocol::{ObjectId, Side, ZoneName};
 use vellum_protocol::script::{Mark, Subject};
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 
@@ -34,6 +36,40 @@ fn inset(left: f32, right: f32) -> Insets {
     }
 }
 
+fn surveil_prompt(builder: &mut ViewBuilder, cards: usize) -> (PromptView, Vec<ObjectId>) {
+    let dealt: Vec<_> = (0..cards)
+        .map(|_| {
+            // A surveilled card is face up to the viewer, so it has a name in the library.
+            let card = builder.card(ZoneName::Library, Side::YOU, "Island");
+            card.name = Some("Island".to_owned());
+            card.slot
+        })
+        .collect();
+    let (graveyard, library) = dealt.split_at(1);
+    let pile = |label: &str, place, cards: &[ObjectId]| Pile {
+        label: Msg::literal(label.to_owned()),
+        place: Some(place),
+        cards: cards.to_vec(),
+        exactly: None,
+        closed: false,
+    };
+    let body = ShapeBody::Split {
+        piles: vec![
+            pile("Graveyard", PlaceName::Graveyard, graveyard),
+            pile("Library", PlaceName::Top, library),
+        ],
+    };
+    let mut surveil = prompt(Purpose::Surveil, "Surveil 2.", Vec::new(), body);
+    surveil.marks = dealt
+        .iter()
+        .map(|&slot| Marked {
+            on: Subject::Object { slot },
+            mark: Mark::Eligible,
+        })
+        .collect();
+    (surveil, dealt)
+}
+
 #[test]
 fn a_surveil_keeps_its_graveyard_inside_the_safe_area() {
     for (insets, cards) in [
@@ -45,35 +81,8 @@ fn a_surveil_keeps_its_graveyard_inside_the_safe_area() {
     ] {
         let mut builder = ViewBuilder::sample();
         builder.script(ScriptBuilder::reset().build());
-        let dealt: Vec<_> = (0..cards)
-            .map(|_| {
-                // A surveilled card is face up to the viewer, so it has a name in the library.
-                let card = builder.card(ZoneName::Library, Side::YOU, "Island");
-                card.name = Some("Island".to_owned());
-                card.slot
-            })
-            .collect();
-        let (graveyard, library) = dealt.split_at(1);
-        let pile = |label: &str, place, cards: &[_]| Pile {
-            label: Msg::literal(label.to_owned()),
-            place: Some(place),
-            cards: cards.to_vec(),
-            exactly: None,
-            closed: false,
-        };
-        let body = ShapeBody::Split {
-            piles: vec![
-                pile("Graveyard", PlaceName::Graveyard, graveyard),
-                pile("Library", PlaceName::Top, library),
-            ],
-        };
-        let mut surveil = prompt(Purpose::Surveil, "Surveil 2.", Vec::new(), body);
-        surveil.marks = (dealt.iter())
-            .map(|&slot| Marked {
-                on: Subject::Object { slot },
-                mark: Mark::Eligible,
-            })
-            .collect();
+        let (surveil, dealt) = surveil_prompt(&mut builder, cards);
+        let top = dealt[1];
         let mut client = client();
         client.handle(Input::Device(DeviceInput::Surface {
             size: SIZE,
@@ -107,7 +116,7 @@ fn a_surveil_keeps_its_graveyard_inside_the_safe_area() {
                 "{name} rim {rim:?} leaves {safe:?} with {case}"
             );
         }
-        let card = |slot: vellum_protocol::protocol::ObjectId| {
+        let card = |slot: ObjectId| {
             (frame.resolved.iter())
                 .position(|item| item.role == Role::Card && item.id.0 == u32::from(slot.0))
                 .unwrap_or_else(|| panic!("card {slot:?} is drawn with {case}"))
@@ -121,7 +130,7 @@ fn a_surveil_keeps_its_graveyard_inside_the_safe_area() {
         }
         let source = free_rect(
             frame,
-            card(library[0]) as u32,
+            card(top) as u32,
             Size {
                 width: side,
                 height: side,
@@ -149,7 +158,7 @@ fn a_surveil_keeps_its_graveyard_inside_the_safe_area() {
             matches!(command, Some(SessionCommand::Click(ClickRequest {
                 click: Click::Drop { on: Subject::Object { slot }, pile: 0, .. },
                 ..
-            })) if slot == library[0]),
+            })) if slot == top),
             "the drop queued {command:?} with {case}"
         );
     }
