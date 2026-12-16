@@ -111,7 +111,7 @@ pub fn seconds_since(now: Timestamp, iso: Option<&str>) -> Option<f64> {
 /// or one of an ancestor's), or when an ancestor epic is still `pending_approval`, which the
 /// dashboard shows as parked. Recovered machine alerts also stay out while upkeep confirms
 /// that the recovery holds.
-fn person_cards(conn: &Connection, root: &str, now: Timestamp) -> Result<Vec<String>, ReadError> {
+fn person_cards(conn: &Connection, root: &str) -> Result<Vec<String>, ReadError> {
     let mut person = conn.prepare(
         "SELECT id, title, notes FROM tickets
          WHERE status != 'closed' AND EXISTS
@@ -150,17 +150,12 @@ fn person_cards(conn: &Connection, root: &str, now: Timestamp) -> Result<Vec<Str
             None => candidates.push((None, id, title, notes)),
         }
     }
-    // One readiness pass for every candidate: each pass reads every live ticket.
+    // One pass for every candidate, reading only their edges and ancestors.
     let loaded: Vec<_> = candidates
         .iter()
         .filter_map(|(ticket, ..)| ticket.clone())
         .collect();
-    let mut blockers = if loaded.is_empty() {
-        Vec::new()
-    } else {
-        tickets::readiness(conn, &loaded, now)?
-    }
-    .into_iter();
+    let mut blockers = tickets::dependency_blockers(conn, &loaded)?.into_iter();
     let mut ready = Vec::new();
     for (ticket, id, title, notes) in candidates {
         let blocked = ticket.is_some()
@@ -506,7 +501,7 @@ pub(super) fn cards(
     root: &str,
     now: Timestamp,
 ) -> Result<Vec<String>, ReadError> {
-    let mut cards = person_cards(conn, root, now)?;
+    let mut cards = person_cards(conn, root)?;
     cards.extend(warning_items(conn, root, now)?.into_iter().map(|(tone, text)| {
         format!(
             "<div class=\"c-card c-card-static\"><div class=\"c-card-top\">{}</div><div>{text}</div></div>",

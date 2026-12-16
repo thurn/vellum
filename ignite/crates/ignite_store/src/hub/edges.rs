@@ -106,7 +106,7 @@ pub fn kind_name(kind: EdgeKind) -> &'static str {
     }
 }
 
-fn parse_kind(text: &str) -> Result<EdgeKind> {
+pub(crate) fn parse_kind(text: &str) -> Result<EdgeKind> {
     serde_json::from_value(serde_json::Value::String(text.to_owned()))
         .map_err(|_| StoreError::Invalid(format!("unknown edge kind {text:?}")))
 }

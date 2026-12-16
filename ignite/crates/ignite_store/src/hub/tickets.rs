@@ -175,6 +175,70 @@ pub fn readiness(
     Ok(tickets.iter().map(|ticket| readiness.of(ticket)).collect())
 }
 
+/// What holds each of `tickets` back through a dependency, in order: only readiness rules 2 (a
+/// blocking edge of the ticket) and 3 (a blocking edge of one of its ancestors), sorted by rule
+/// and then by ticket ID, as [`readiness`] reports them. It reads the edges and ancestors of
+/// `tickets` and the state of each edge's target instead of every live ticket, so a caller
+/// that asks about a few tickets does not pay for the whole graph.
+pub fn dependency_blockers(conn: &Connection, tickets: &[Ticket]) -> Result<Vec<Vec<Blocker>>> {
+    let mut parents = conn.prepare("SELECT parent FROM tickets WHERE id = ?1")?;
+    let mut outgoing = conn.prepare("SELECT dst, kind FROM edges WHERE src = ?1 ORDER BY dst")?;
+    // A dependency on a ticket holds back while that ticket is live or has a live descendant.
+    let mut holds = conn.prepare(
+        "WITH RECURSIVE below(id) AS ( \
+           SELECT ?1 UNION SELECT tickets.id FROM below JOIN tickets ON tickets.parent = below.id) \
+         SELECT EXISTS (SELECT 1 FROM below JOIN tickets USING (id) WHERE tickets.status != 'closed')",
+    )?;
+    let mut results = Vec::with_capacity(tickets.len());
+    for ticket in tickets {
+        let mut blockers = Vec::new();
+        let mut source = Some(ticket.id.clone());
+        let mut rule = 2;
+        let mut seen = HashSet::new();
+        while let Some(current) = source {
+            if !seen.insert(current.clone()) {
+                // A broken parent chain cannot loop forever.
+                break;
+            }
+            let targets = outgoing
+                .query_map([current.as_str()], |row| {
+                    Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            for (dst, kind) in targets {
+                let kind = edges::parse_kind(&kind)?;
+                if dst != current.as_str()
+                    && kind.blocks()
+                    && holds.query_row([dst.as_str()], |row| row.get::<_, bool>(0))?
+                {
+                    blockers.push(Blocker {
+                        id: dst
+                            .parse()
+                            .map_err(|e| StoreError::Invalid(format!("edge: {e}")))?,
+                        rule,
+                    });
+                }
+            }
+            rule = 3;
+            let parent = if current == ticket.id {
+                ticket.parent.as_ref().map(ToString::to_string)
+            } else {
+                parents
+                    .query_row([current.as_str()], |row| row.get::<_, Option<String>>(0))
+                    .optional()?
+                    .flatten()
+            };
+            source = parent
+                .map(|p| p.parse())
+                .transpose()
+                .map_err(|e| StoreError::Invalid(format!("parent: {e}")))?;
+        }
+        blockers.sort_by(|a, b| a.rule.cmp(&b.rule).then_with(|| a.id.cmp(&b.id)));
+        results.push(blockers);
+    }
+    Ok(results)
+}
+
 /// The ready tickets, sorted by ID.
 pub fn ready(conn: &Connection, now: Timestamp) -> Result<Vec<TicketId>> {
     let (known, known_edges) = snapshot(conn, &[])?;
