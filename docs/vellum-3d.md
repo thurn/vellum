@@ -217,16 +217,15 @@ would only keep the app at 60 Hz for 600 frames after the hold ended. The GPU
 gets the whole interval, not half, because it draws one frame while the CPU
 prepares the next. A host with no GPU samples counts every long wait as
 explained. When 60 of the last 240 animation frames were explained misses, the
-rate steps down to the next divisor of the display rate. Automatic graphics
-mode first switches to Baseline instead, but only when 60 of those misses waited
-on the GPU while the frame's own work had room: the tier changes what the GPU
+rate steps down to the next divisor of the display rate. Automatic graphics mode
+first switches to Baseline instead, but only when 60 of those misses waited on
+the GPU while the frame's own work had room: the tier changes what the GPU
 draws, so a burst of slow encoding, such as a screen uploading many card images
-at once, steps the rate down for a while and keeps Enhanced. The rate steps
-back up after a run of 600 frames in which at most 30 were late or had too much
-work for the higher rate. A step down within 600 frames of a step up doubles the
-run the next step up needs. The thresholds are in `data/client/frame-rate.json`.
-The frame log records the selected rate and tier alongside the presentation
-gaps.
+at once, steps the rate down for a while and keeps Enhanced. The rate steps back
+up after a run of 600 frames in which at most 30 were late or had too much work
+for the higher rate. A step down within 600 frames of a step up doubles the run
+the next step up needs. The thresholds are in `data/client/frame-rate.json`. The
+frame log records the selected rate and tier alongside the presentation gaps.
 
 **Low memory.** The client drops the full-size face cache and the renderer
 releases its full-size texture array. Board-size faces can still be drawn, and
@@ -736,10 +735,11 @@ draw in 30 reflects the load, not the GPU, and a wrong choice of Enhanced
 corrects itself when the rate rule drops the tier. The warmup draw is excluded
 because it creates resources and first uses the pipelines. The result is logged
 with the median and the slowest draw. Repeated animation frames that are late
-because they wait on the GPU step down to Baseline for the rest of the run. The iOS and Android hosts skip the probe
-and start Automatic in Baseline. Choosing Baseline or Enhanced explicitly fixes
-the tier when the renderer supports it. Settings disables Enhanced when the
-renderer cannot draw it, and the FPS monitor reports Baseline.
+because they wait on the GPU step down to Baseline for the rest of the run. The
+iOS and Android hosts skip the probe and start Automatic in Baseline. Choosing
+Baseline or Enhanced explicitly fixes the tier when the renderer supports it.
+Settings disables Enhanced when the renderer cannot draw it, and the FPS monitor
+reports Baseline.
 
 ### Supported hardware
 

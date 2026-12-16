@@ -61,7 +61,12 @@ impl Client {
         self.show
             .frame_with_hands(table_now, show_hands, &mut builder);
         if menu_open && self.show.shown().is_none() {
-            write_menu_table(&self.show, &self.features.background, table_now, &mut builder);
+            write_menu_table(
+                &self.show,
+                &self.features.background,
+                table_now,
+                &mut builder,
+            );
         }
         // The frame may have played its scripts out, which opens the layer (`PromptCover`).
         let covers = self.show.table().prompt_covers();
