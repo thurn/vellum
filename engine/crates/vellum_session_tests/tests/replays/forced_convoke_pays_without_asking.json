@@ -1,0 +1,3133 @@
+{
+  "formatVersion": 19,
+  "seed": 9058370182896149556,
+  "format": "constructed",
+  "decks": [
+    [
+      [
+        4,
+        "Dark Matter Manipulator"
+      ],
+      [
+        4,
+        "Hogaak, Arisen Necropolis"
+      ],
+      [
+        4,
+        "Moonshadow"
+      ],
+      [
+        4,
+        "Stitcher's Supplier"
+      ],
+      [
+        3,
+        "Mockingbird"
+      ],
+      [
+        3,
+        "Orcish Bowmasters"
+      ],
+      [
+        1,
+        "Brazen Borrower"
+      ],
+      [
+        4,
+        "Brainstorm"
+      ],
+      [
+        4,
+        "Daze"
+      ],
+      [
+        4,
+        "Force of Will"
+      ],
+      [
+        2,
+        "Ponder"
+      ],
+      [
+        2,
+        "Thoughtseize"
+      ],
+      [
+        2,
+        "Kaito, Bane of Nightmares"
+      ],
+      [
+        1,
+        "Dryad Arbor"
+      ],
+      [
+        4,
+        "Misty Rainforest"
+      ],
+      [
+        4,
+        "Underground Sea"
+      ],
+      [
+        4,
+        "Verdant Catacombs"
+      ],
+      [
+        4,
+        "Wasteland"
+      ],
+      [
+        1,
+        "Swamp"
+      ],
+      [
+        1,
+        "Undercity Sewers"
+      ]
+    ],
+    [
+      [
+        4,
+        "Dark Matter Manipulator"
+      ],
+      [
+        4,
+        "Hogaak, Arisen Necropolis"
+      ],
+      [
+        4,
+        "Moonshadow"
+      ],
+      [
+        4,
+        "Stitcher's Supplier"
+      ],
+      [
+        3,
+        "Mockingbird"
+      ],
+      [
+        3,
+        "Orcish Bowmasters"
+      ],
+      [
+        1,
+        "Brazen Borrower"
+      ],
+      [
+        4,
+        "Brainstorm"
+      ],
+      [
+        4,
+        "Daze"
+      ],
+      [
+        4,
+        "Force of Will"
+      ],
+      [
+        2,
+        "Ponder"
+      ],
+      [
+        2,
+        "Thoughtseize"
+      ],
+      [
+        2,
+        "Kaito, Bane of Nightmares"
+      ],
+      [
+        1,
+        "Dryad Arbor"
+      ],
+      [
+        4,
+        "Misty Rainforest"
+      ],
+      [
+        4,
+        "Underground Sea"
+      ],
+      [
+        4,
+        "Verdant Catacombs"
+      ],
+      [
+        4,
+        "Wasteland"
+      ],
+      [
+        1,
+        "Swamp"
+      ],
+      [
+        1,
+        "Undercity Sewers"
+      ]
+    ]
+  ],
+  "sideboards": [
+    [
+      [
+        1,
+        "Orcish Bowmasters"
+      ],
+      [
+        1,
+        "Brazen Borrower"
+      ],
+      [
+        1,
+        "Thoughtseize"
+      ],
+      [
+        1,
+        "Kaito, Bane of Nightmares"
+      ],
+      [
+        4,
+        "Fatal Push"
+      ],
+      [
+        3,
+        "Dauthi Voidwalker"
+      ],
+      [
+        1,
+        "Consign to Memory"
+      ],
+      [
+        1,
+        "Force of Negation"
+      ],
+      [
+        1,
+        "Karakas"
+      ],
+      [
+        1,
+        "Snuff Out"
+      ]
+    ],
+    [
+      [
+        1,
+        "Orcish Bowmasters"
+      ],
+      [
+        1,
+        "Brazen Borrower"
+      ],
+      [
+        1,
+        "Thoughtseize"
+      ],
+      [
+        1,
+        "Kaito, Bane of Nightmares"
+      ],
+      [
+        4,
+        "Fatal Push"
+      ],
+      [
+        3,
+        "Dauthi Voidwalker"
+      ],
+      [
+        1,
+        "Consign to Memory"
+      ],
+      [
+        1,
+        "Force of Negation"
+      ],
+      [
+        1,
+        "Karakas"
+      ],
+      [
+        1,
+        "Snuff Out"
+      ]
+    ]
+  ],
+  "human": 0,
+  "agents": [
+    [
+      1,
+      "adaptive-v1"
+    ]
+  ],
+  "stops": {
+    "fullControl": false,
+    "yours": [
+      "precombatMain",
+      "declareAttackers",
+      "declareBlockers",
+      "postcombatMain"
+    ],
+    "theirs": [
+      "declareAttackers",
+      "declareBlockers",
+      "end"
+    ],
+    "autoTap": true,
+    "autoOrder": true,
+    "autoReplacement": true
+  },
+  "chooser": 1,
+  "log": [
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 0,
+        "step": "untap",
+        "kind": "playOrDraw",
+        "act": {
+          "act": "play"
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Moonshadow"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Verdant Catacombs"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Thoughtseize"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Moonshadow"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Thoughtseize"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Verdant Catacombs"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Orcish Bowmasters"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Swamp"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Verdant Catacombs"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 0,
+        "step": "untap",
+        "kind": "keepOrMulligan",
+        "act": {
+          "act": "mulligan"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 0,
+        "step": "untap",
+        "kind": "keepOrMulligan",
+        "act": {
+          "act": "keep"
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Kaito, Bane of Nightmares"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Thoughtseize"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dryad Arbor"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Daze"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 0,
+        "step": "untap",
+        "kind": "keepOrMulligan",
+        "act": {
+          "act": "mulligan"
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Swamp"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 0,
+        "step": "untap",
+        "kind": "keepOrMulligan",
+        "act": {
+          "act": "mulligan"
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Moonshadow"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brazen Borrower"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Verdant Catacombs"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dark Matter Manipulator"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 0,
+        "step": "untap",
+        "kind": "keepOrMulligan",
+        "act": {
+          "act": "keep"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 6,
+        "player": 1,
+        "turn": 0,
+        "step": "untap",
+        "kind": "chooseObject",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Brainstorm",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 5,
+        "player": 1,
+        "turn": 0,
+        "step": "untap",
+        "kind": "chooseObject",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Brazen Borrower",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 0,
+        "step": "untap",
+        "kind": "chooseObject",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Hogaak, Arisen Necropolis",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 1,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Hogaak, Arisen Necropolis",
+              "Orcish Bowmasters",
+              "Stitcher's Supplier",
+              "Swamp",
+              "Thoughtseize",
+              "Verdant Catacombs",
+              "Verdant Catacombs"
+            ],
+            "graveyard": [],
+            "library": 53
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Dark Matter Manipulator",
+              "Misty Rainforest",
+              "Moonshadow",
+              "Verdant Catacombs"
+            ],
+            "graveyard": [],
+            "library": 56,
+            "known": [
+              {
+                "depth": 53,
+                "card": "Brainstorm",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 54,
+                "card": "Brazen Borrower",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 55,
+                "card": "Hogaak, Arisen Necropolis",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": []
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 1,
+        "turn": 1,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Misty Rainforest",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 1,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "activate",
+          "card": {
+            "name": "Misty Rainforest",
+            "zone": "battlefield",
+            "controller": 1
+          },
+          "ability": {
+            "n": 0
+          }
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Thoughtseize"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Orcish Bowmasters"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Underground Sea"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Moonshadow"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Underground Sea"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Orcish Bowmasters"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Mockingbird"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Kaito, Bane of Nightmares"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Thoughtseize"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Verdant Catacombs"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dark Matter Manipulator"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Moonshadow"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dark Matter Manipulator"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dryad Arbor"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Verdant Catacombs"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dark Matter Manipulator"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Orcish Bowmasters"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Moonshadow"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Ponder"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Verdant Catacombs"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Swamp"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Ponder"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Underground Sea"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Kaito, Bane of Nightmares"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Mockingbird"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Undercity Sewers"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Mockingbird"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Underground Sea"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 1,
+        "step": "precombatMain",
+        "kind": "chooseUpTo",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Underground Sea",
+            "zone": "library",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 1,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Moonshadow",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 2,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Hogaak, Arisen Necropolis",
+              "Orcish Bowmasters",
+              "Stitcher's Supplier",
+              "Swamp",
+              "Thoughtseize",
+              "Verdant Catacombs",
+              "Verdant Catacombs"
+            ],
+            "graveyard": [],
+            "library": 53
+          },
+          {
+            "life": 19,
+            "hand": [
+              "Dark Matter Manipulator",
+              "Verdant Catacombs"
+            ],
+            "graveyard": [
+              "Misty Rainforest"
+            ],
+            "library": 55
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Moonshadow",
+            "owner": 1,
+            "controller": 1,
+            "sick": true,
+            "counters": [
+              {
+                "kind": "-1/-1",
+                "count": 6
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Dark Matter Manipulator"
+      }
+    },
+    {
+      "stops": {
+        "fullControl": true,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": true,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "stops": {
+        "fullControl": false,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": true,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 2,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Verdant Catacombs",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 2,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "activate",
+          "card": {
+            "name": "Verdant Catacombs",
+            "zone": "battlefield",
+            "controller": 0
+          },
+          "ability": {
+            "n": 0
+          }
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Underground Sea"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Moonshadow"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Underground Sea"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Moonshadow"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Mockingbird"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Mockingbird"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Mockingbird"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Verdant Catacombs"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Dark Matter Manipulator"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Kaito, Bane of Nightmares"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Ponder"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Undercity Sewers"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Orcish Bowmasters"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Moonshadow"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Underground Sea"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Orcish Bowmasters"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Dryad Arbor"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Underground Sea"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Kaito, Bane of Nightmares"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Dark Matter Manipulator"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Dark Matter Manipulator"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Verdant Catacombs"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Brazen Borrower"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Moonshadow"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Thoughtseize"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Ponder"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 2,
+        "step": "precombatMain",
+        "kind": "chooseUpTo",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Underground Sea",
+            "zone": "library",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 0,
+        "turn": 2,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Stitcher's Supplier",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 3,
+        "active": 1,
+        "players": [
+          {
+            "life": 19,
+            "hand": [
+              "Dark Matter Manipulator",
+              "Hogaak, Arisen Necropolis",
+              "Orcish Bowmasters",
+              "Swamp",
+              "Thoughtseize",
+              "Verdant Catacombs"
+            ],
+            "graveyard": [
+              "Hogaak, Arisen Necropolis",
+              "Brainstorm",
+              "Misty Rainforest",
+              "Verdant Catacombs"
+            ],
+            "library": 48
+          },
+          {
+            "life": 19,
+            "hand": [
+              "Dark Matter Manipulator",
+              "Verdant Catacombs"
+            ],
+            "graveyard": [
+              "Misty Rainforest"
+            ],
+            "library": 55
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Moonshadow",
+            "owner": 1,
+            "controller": 1,
+            "counters": [
+              {
+                "kind": "-1/-1",
+                "count": 6
+              }
+            ]
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Stitcher's Supplier",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 1,
+        "turn": 3,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Dark Matter Manipulator",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Undercity Sewers"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 3,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Verdant Catacombs",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 3,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "activate",
+          "card": {
+            "name": "Verdant Catacombs",
+            "zone": "battlefield",
+            "controller": 1
+          },
+          "ability": {
+            "n": 0
+          }
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Ponder"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dryad Arbor"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Verdant Catacombs"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dark Matter Manipulator"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Orcish Bowmasters"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Mockingbird"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Mockingbird"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brazen Borrower"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Verdant Catacombs"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Kaito, Bane of Nightmares"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Underground Sea"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dark Matter Manipulator"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dark Matter Manipulator"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Orcish Bowmasters"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Mockingbird"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Moonshadow"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Thoughtseize"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Swamp"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Underground Sea"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Verdant Catacombs"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Orcish Bowmasters"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Ponder"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Kaito, Bane of Nightmares"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Underground Sea"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Moonshadow"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Moonshadow"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Thoughtseize"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 3,
+        "step": "precombatMain",
+        "kind": "chooseUpTo",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Dryad Arbor",
+            "zone": "library",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 3,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Hogaak, Arisen Necropolis",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 3,
+        "step": "precombatMain",
+        "kind": "chooseUpTo",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Wasteland",
+            "zone": "graveyard",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 1,
+        "turn": 3,
+        "step": "precombatMain",
+        "kind": "manaPayment",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Dark Matter Manipulator",
+            "zone": "battlefield",
+            "controller": 1,
+            "sick": true
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 3,
+        "step": "precombatMain",
+        "kind": "manaPayment",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Moonshadow",
+            "zone": "battlefield",
+            "controller": 1,
+            "counters": [
+              {
+                "kind": "-1/-1",
+                "count": 4
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 19,
+            "hand": [
+              "Dark Matter Manipulator",
+              "Hogaak, Arisen Necropolis",
+              "Orcish Bowmasters",
+              "Swamp",
+              "Thoughtseize",
+              "Verdant Catacombs"
+            ],
+            "graveyard": [
+              "Hogaak, Arisen Necropolis",
+              "Brainstorm",
+              "Misty Rainforest",
+              "Verdant Catacombs"
+            ],
+            "library": 48
+          },
+          {
+            "life": 18,
+            "hand": [],
+            "graveyard": [
+              "Misty Rainforest"
+            ],
+            "exile": [
+              {
+                "card": "Force of Will"
+              },
+              {
+                "card": "Undercity Sewers"
+              },
+              {
+                "card": "Verdant Catacombs"
+              },
+              {
+                "card": "Wasteland"
+              }
+            ],
+            "library": 50
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Moonshadow",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "counters": [
+              {
+                "kind": "-1/-1",
+                "count": 4
+              }
+            ]
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Stitcher's Supplier",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Dark Matter Manipulator",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Dryad Arbor",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Hogaak, Arisen Necropolis",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Daze"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 4,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Swamp",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 4,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Dark Matter Manipulator",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "auto": {
+        "index": 0,
+        "player": 0,
+        "turn": 4,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Dryad Arbor"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    "undo",
+    "undo",
+    "undo",
+    {
+      "choice": {
+        "index": 2,
+        "player": 0,
+        "turn": 2,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Stitcher's Supplier",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 3,
+        "active": 1,
+        "players": [
+          {
+            "life": 19,
+            "hand": [
+              "Dark Matter Manipulator",
+              "Hogaak, Arisen Necropolis",
+              "Orcish Bowmasters",
+              "Swamp",
+              "Thoughtseize",
+              "Verdant Catacombs"
+            ],
+            "graveyard": [
+              "Hogaak, Arisen Necropolis",
+              "Brainstorm",
+              "Misty Rainforest",
+              "Verdant Catacombs"
+            ],
+            "library": 48
+          },
+          {
+            "life": 19,
+            "hand": [
+              "Dark Matter Manipulator",
+              "Verdant Catacombs"
+            ],
+            "graveyard": [
+              "Misty Rainforest"
+            ],
+            "library": 55
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Moonshadow",
+            "owner": 1,
+            "controller": 1,
+            "counters": [
+              {
+                "kind": "-1/-1",
+                "count": 6
+              }
+            ]
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Stitcher's Supplier",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 1,
+        "turn": 3,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Dark Matter Manipulator",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Undercity Sewers"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 3,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Verdant Catacombs",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 3,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "activate",
+          "card": {
+            "name": "Verdant Catacombs",
+            "zone": "battlefield",
+            "controller": 1
+          },
+          "ability": {
+            "n": 0
+          }
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Ponder"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dryad Arbor"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Verdant Catacombs"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dark Matter Manipulator"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Orcish Bowmasters"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Mockingbird"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Mockingbird"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brazen Borrower"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Verdant Catacombs"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Kaito, Bane of Nightmares"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Underground Sea"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dark Matter Manipulator"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dark Matter Manipulator"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Orcish Bowmasters"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Mockingbird"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Moonshadow"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Thoughtseize"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Daze"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Swamp"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Wasteland"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Underground Sea"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Verdant Catacombs"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Orcish Bowmasters"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Ponder"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Hogaak, Arisen Necropolis"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Kaito, Bane of Nightmares"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Underground Sea"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Moonshadow"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Moonshadow"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Thoughtseize"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 3,
+        "step": "precombatMain",
+        "kind": "chooseUpTo",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Dryad Arbor",
+            "zone": "library",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 3,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Hogaak, Arisen Necropolis",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 3,
+        "step": "precombatMain",
+        "kind": "chooseUpTo",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Wasteland",
+            "zone": "graveyard",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 1,
+        "turn": 3,
+        "step": "precombatMain",
+        "kind": "manaPayment",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Dark Matter Manipulator",
+            "zone": "battlefield",
+            "controller": 1,
+            "sick": true
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 3,
+        "step": "precombatMain",
+        "kind": "manaPayment",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Moonshadow",
+            "zone": "battlefield",
+            "controller": 1,
+            "counters": [
+              {
+                "kind": "-1/-1",
+                "count": 4
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 19,
+            "hand": [
+              "Dark Matter Manipulator",
+              "Hogaak, Arisen Necropolis",
+              "Orcish Bowmasters",
+              "Swamp",
+              "Thoughtseize",
+              "Verdant Catacombs"
+            ],
+            "graveyard": [
+              "Hogaak, Arisen Necropolis",
+              "Brainstorm",
+              "Misty Rainforest",
+              "Verdant Catacombs"
+            ],
+            "library": 48
+          },
+          {
+            "life": 18,
+            "hand": [],
+            "graveyard": [
+              "Misty Rainforest"
+            ],
+            "exile": [
+              {
+                "card": "Force of Will"
+              },
+              {
+                "card": "Undercity Sewers"
+              },
+              {
+                "card": "Verdant Catacombs"
+              },
+              {
+                "card": "Wasteland"
+              }
+            ],
+            "library": 50
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Moonshadow",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "counters": [
+              {
+                "kind": "-1/-1",
+                "count": 4
+              }
+            ]
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Stitcher's Supplier",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Dark Matter Manipulator",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Dryad Arbor",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Hogaak, Arisen Necropolis",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Daze"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 4,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Swamp",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 4,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Dark Matter Manipulator",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "auto": {
+        "index": 0,
+        "player": 0,
+        "turn": 4,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Dryad Arbor"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Stitcher's Supplier"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 4,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Hogaak, Arisen Necropolis",
+            "zone": "graveyard",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 4,
+        "step": "precombatMain",
+        "kind": "chooseUpTo",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Verdant Catacombs",
+            "zone": "graveyard",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "continuation": true,
+        "player": 0,
+        "turn": 4,
+        "step": "precombatMain",
+        "kind": "chooseUpTo",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Misty Rainforest",
+            "zone": "graveyard",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "continuation": true,
+        "player": 0,
+        "turn": 4,
+        "step": "precombatMain",
+        "kind": "chooseUpTo",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Dryad Arbor",
+            "zone": "graveyard",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "stops": {
+        "fullControl": true,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": true,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "stops": {
+        "fullControl": false,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": true,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    }
+  ],
+  "commit": "e82a1928df7d25c081f11a0c3ac5a3be2a6d25d0"
+}

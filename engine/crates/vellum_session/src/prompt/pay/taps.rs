@@ -204,6 +204,31 @@ impl Due {
     }
 }
 
+/// The pick the session makes itself at `d`, a pick of a convoke cost in `s` for a spell no
+/// mana may be spent to cast, such as Hogaak, Arisen Necropolis: when the creatures that can
+/// convoke pay exactly what is left, each one is tapped, so asking would offer no choice. The
+/// cast preview marks those creatures, and the cast taps them. Where more creatures could pay
+/// than the cost takes, or a creature pays one of two symbols, the player picks.
+pub(crate) fn forced_convoke<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    d: &Decision<L>,
+) -> Option<Choice> {
+    if d.prompt.purpose != Purpose::Convoke
+        || !options(d).iter().all(|o| matches!(o, Opt::Object(_)))
+    {
+        return None;
+    }
+    let due = Due::of(s, t, d);
+    let tapped = |roles: &Vec<Contribution>| {
+        roles.len() == 1 && roles[0].mana.is_none() && roles[0].amount == 1
+    };
+    let forced = due.manual_convoke
+        && due.sources.values().all(tapped)
+        && due.sources.len() == usize::from(due.need);
+    (forced && d.len() > 0).then_some(Choice(0))
+}
+
 /// How much of the `units` a counted cost still takes the pick at `i` of `first`, the open
 /// decision in `before`, pays: what the engine's next pick says is left, taken away.
 fn counted<L: Layout>(

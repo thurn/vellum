@@ -1,0 +1,4045 @@
+{
+  "formatVersion": 19,
+  "seed": 9717063269452188974,
+  "format": "sharedDeck",
+  "decks": [
+    [
+      [
+        10,
+        "Dandân"
+      ],
+      [
+        20,
+        "Island"
+      ],
+      [
+        8,
+        "Memory Lapse"
+      ],
+      [
+        4,
+        "Accumulated Knowledge"
+      ],
+      [
+        2,
+        "Magical Hack"
+      ],
+      [
+        2,
+        "Mystic Sanctuary"
+      ],
+      [
+        2,
+        "Brainstorm"
+      ],
+      [
+        2,
+        "Capture of Jingzhou"
+      ],
+      [
+        2,
+        "Chart a Course"
+      ],
+      [
+        2,
+        "Control Magic"
+      ],
+      [
+        2,
+        "Crystal Spray"
+      ],
+      [
+        2,
+        "Day's Undoing"
+      ],
+      [
+        2,
+        "Mental Note"
+      ],
+      [
+        2,
+        "Metamorphose"
+      ],
+      [
+        2,
+        "Predict"
+      ],
+      [
+        2,
+        "Telling Time"
+      ],
+      [
+        2,
+        "Unsubstantiate"
+      ],
+      [
+        2,
+        "Halimar Depths"
+      ],
+      [
+        2,
+        "Haunted Fengraf"
+      ],
+      [
+        2,
+        "Lonely Sandbar"
+      ],
+      [
+        2,
+        "Remote Isle"
+      ],
+      [
+        2,
+        "The Surgical Bay"
+      ],
+      [
+        2,
+        "Svyelunite Temple"
+      ]
+    ],
+    []
+  ],
+  "human": 0,
+  "agents": [
+    [
+      1,
+      "adaptive-v1"
+    ]
+  ],
+  "stops": {
+    "fullControl": false,
+    "yours": [
+      "precombatMain",
+      "declareAttackers",
+      "declareBlockers",
+      "postcombatMain"
+    ],
+    "theirs": [
+      "declareAttackers",
+      "declareBlockers",
+      "end"
+    ],
+    "autoTap": true,
+    "autoOrder": true,
+    "autoReplacement": true
+  },
+  "chooser": 0,
+  "log": [
+    {
+      "stops": {
+        "fullControl": false,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": false,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "stops": {
+        "fullControl": true,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": false,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "stops": {
+        "fullControl": false,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": false,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 0,
+        "step": "untap",
+        "kind": "playOrDraw",
+        "act": {
+          "act": "play"
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Island"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Control Magic"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Mental Note"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Control Magic"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Crystal Spray"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Island"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Island"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Capture of Jingzhou"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Island"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Accumulated Knowledge"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Day's Undoing"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Memory Lapse"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Island"
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 0,
+        "step": "untap",
+        "kind": "keepOrMulligan",
+        "act": {
+          "act": "keep"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 0,
+        "step": "untap",
+        "kind": "keepOrMulligan",
+        "act": {
+          "act": "keep"
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 1,
+        "ordinal": 2,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Brainstorm",
+              "Capture of Jingzhou",
+              "Control Magic",
+              "Island",
+              "Island",
+              "Memory Lapse"
+            ],
+            "graveyard": [],
+            "library": 66
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Control Magic",
+              "Crystal Spray",
+              "Day's Undoing",
+              "Island",
+              "Island",
+              "Island",
+              "Mental Note"
+            ],
+            "graveyard": [],
+            "library": 66
+          }
+        ],
+        "battlefield": []
+      }
+    },
+    {
+      "stops": {
+        "fullControl": true,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": false,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "stops": {
+        "fullControl": false,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": false,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 1,
+        "step": "precombatMain",
+        "ordinal": 3,
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Island",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 1,
+        "step": "precombatMain",
+        "ordinal": 3,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 1,
+        "step": "postcombatMain",
+        "ordinal": 7,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 2,
+        "ordinal": 2,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Brainstorm",
+              "Capture of Jingzhou",
+              "Control Magic",
+              "Island",
+              "Memory Lapse"
+            ],
+            "graveyard": [],
+            "library": 66
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Control Magic",
+              "Crystal Spray",
+              "Day's Undoing",
+              "Island",
+              "Island",
+              "Island",
+              "Mental Note"
+            ],
+            "graveyard": [],
+            "library": 66
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dandân"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 2,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Island",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 2,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 2,
+        "step": "postcombatMain",
+        "ordinal": 8,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 2,
+        "step": "end",
+        "ordinal": 9,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 3,
+        "ordinal": 2,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Brainstorm",
+              "Capture of Jingzhou",
+              "Control Magic",
+              "Island",
+              "Memory Lapse"
+            ],
+            "graveyard": [],
+            "library": 65
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Control Magic",
+              "Crystal Spray",
+              "Dandân",
+              "Day's Undoing",
+              "Island",
+              "Island",
+              "Mental Note"
+            ],
+            "graveyard": [],
+            "library": 65
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Svyelunite Temple"
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 0,
+        "turn": 3,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Island",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    "undo",
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 3,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Svyelunite Temple",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 3,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 3,
+        "step": "postcombatMain",
+        "ordinal": 8,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 3,
+        "step": "end",
+        "ordinal": 9,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 4,
+        "ordinal": 2,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Brainstorm",
+              "Capture of Jingzhou",
+              "Control Magic",
+              "Island",
+              "Memory Lapse"
+            ],
+            "graveyard": [],
+            "library": 64
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Control Magic",
+              "Crystal Spray",
+              "Dandân",
+              "Day's Undoing",
+              "Island",
+              "Island",
+              "Mental Note"
+            ],
+            "graveyard": [],
+            "library": 64
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Svyelunite Temple",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Predict"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 4,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Island",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 1,
+        "turn": 4,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Dandân",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 4,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 4,
+        "step": "end",
+        "ordinal": 9,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 5,
+        "ordinal": 2,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Brainstorm",
+              "Capture of Jingzhou",
+              "Control Magic",
+              "Island",
+              "Memory Lapse"
+            ],
+            "graveyard": [],
+            "library": 63
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Control Magic",
+              "Crystal Spray",
+              "Day's Undoing",
+              "Island",
+              "Mental Note",
+              "Predict"
+            ],
+            "graveyard": [],
+            "library": 63
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Svyelunite Temple",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Dandân",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Haunted Fengraf"
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 0,
+        "turn": 5,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Island",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 0,
+        "turn": 5,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Control Magic",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 5,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "target",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Dandân",
+            "zone": "battlefield",
+            "controller": 1,
+            "sick": true
+          }
+        }
+      }
+    },
+    {
+      "stops": {
+        "fullControl": true,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": false,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "stops": {
+        "fullControl": false,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": false,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "continuation": true,
+        "player": 0,
+        "turn": 5,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "paymentPlan",
+        "act": {
+          "act": "plan",
+          "i": 0
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 6,
+        "ordinal": 2,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Brainstorm",
+              "Capture of Jingzhou",
+              "Haunted Fengraf",
+              "Memory Lapse"
+            ],
+            "graveyard": [
+              "Svyelunite Temple"
+            ],
+            "library": 62
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Control Magic",
+              "Crystal Spray",
+              "Day's Undoing",
+              "Island",
+              "Mental Note",
+              "Predict"
+            ],
+            "graveyard": [
+              "Svyelunite Temple"
+            ],
+            "library": 62
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Dandân",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Control Magic",
+            "owner": 0,
+            "controller": 0,
+            "sick": true,
+            "attachedTo": 3
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "The Surgical Bay"
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 1,
+        "turn": 6,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Island",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 3,
+        "player": 1,
+        "turn": 6,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Crystal Spray",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 6,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "target",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Dandân",
+            "zone": "battlefield",
+            "controller": 0,
+            "owner": 1,
+            "sick": true
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 6,
+        "player": 1,
+        "turn": 6,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "chooseObject",
+        "act": {
+          "act": "chosen",
+          "value": "Island"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 6,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "chooseObject",
+        "act": {
+          "act": "chosen",
+          "value": "Plains"
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dandân"
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 7,
+        "ordinal": 2,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Brainstorm",
+              "Capture of Jingzhou",
+              "Haunted Fengraf",
+              "Memory Lapse"
+            ],
+            "graveyard": [
+              "Control Magic",
+              "Dandân",
+              "Crystal Spray",
+              "Svyelunite Temple"
+            ],
+            "library": 60
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Control Magic",
+              "Dandân",
+              "Day's Undoing",
+              "Mental Note",
+              "Predict",
+              "The Surgical Bay"
+            ],
+            "graveyard": [
+              "Control Magic",
+              "Dandân",
+              "Crystal Spray",
+              "Svyelunite Temple"
+            ],
+            "library": 60
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Memory Lapse"
+      }
+    },
+    {
+      "stops": {
+        "fullControl": true,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": false,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "stops": {
+        "fullControl": false,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": false,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 7,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Haunted Fengraf",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 7,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 0,
+        "turn": 7,
+        "step": "postcombatMain",
+        "ordinal": 8,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Brainstorm",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    "undo",
+    {
+      "choice": {
+        "index": 2,
+        "player": 0,
+        "turn": 7,
+        "step": "postcombatMain",
+        "ordinal": 8,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Brainstorm",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "stops": {
+        "fullControl": true,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": false,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "stops": {
+        "fullControl": false,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": false,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "continuation": true,
+        "player": 0,
+        "turn": 7,
+        "step": "postcombatMain",
+        "ordinal": 8,
+        "kind": "paymentPlan",
+        "act": {
+          "act": "plan",
+          "i": 0
+        }
+      }
+    },
+    {
+      "auto": {
+        "index": 0,
+        "player": 0,
+        "turn": 7,
+        "step": "postcombatMain",
+        "ordinal": 8,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Island"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Unsubstantiate"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Island"
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 7,
+        "step": "postcombatMain",
+        "ordinal": 8,
+        "kind": "chooseObject",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Island",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "continuation": true,
+        "player": 0,
+        "turn": 7,
+        "step": "postcombatMain",
+        "ordinal": 8,
+        "kind": "chooseObject",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Island",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 7,
+        "step": "postcombatMain",
+        "ordinal": 8,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 8,
+        "ordinal": 2,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Capture of Jingzhou",
+              "Memory Lapse",
+              "Memory Lapse",
+              "Unsubstantiate"
+            ],
+            "graveyard": [
+              "Brainstorm",
+              "Control Magic",
+              "Dandân",
+              "Crystal Spray",
+              "Svyelunite Temple"
+            ],
+            "library": 58,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Island",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 1,
+                "card": "Island",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Control Magic",
+              "Dandân",
+              "Day's Undoing",
+              "Mental Note",
+              "Predict",
+              "The Surgical Bay"
+            ],
+            "graveyard": [
+              "Brainstorm",
+              "Control Magic",
+              "Dandân",
+              "Crystal Spray",
+              "Svyelunite Temple"
+            ],
+            "library": 58,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Island",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 1,
+                "card": "Island",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Haunted Fengraf",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 8,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Island",
+            "zone": "hand",
+            "controller": 1,
+            "shown": true
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 4,
+        "player": 1,
+        "turn": 8,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Mental Note",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 8,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 8,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Chart a Course"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dandân"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 8,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Dandân",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 0,
+        "turn": 8,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Memory Lapse",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "auto": {
+        "index": 0,
+        "player": 0,
+        "turn": 8,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "target",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Dandân",
+            "zone": "stack",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "continuation": true,
+        "player": 0,
+        "turn": 8,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "paymentPlan",
+        "act": {
+          "act": "plan",
+          "i": 0
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 9,
+        "ordinal": 2,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Capture of Jingzhou",
+              "Memory Lapse",
+              "Unsubstantiate"
+            ],
+            "graveyard": [
+              "Memory Lapse",
+              "Mental Note",
+              "Chart a Course",
+              "Island",
+              "Brainstorm",
+              "Control Magic",
+              "Dandân",
+              "Crystal Spray",
+              "Svyelunite Temple"
+            ],
+            "library": 55,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Dandân",
+                "by": [
+                  0,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Control Magic",
+              "Dandân",
+              "Day's Undoing",
+              "Predict",
+              "The Surgical Bay"
+            ],
+            "graveyard": [
+              "Memory Lapse",
+              "Mental Note",
+              "Chart a Course",
+              "Island",
+              "Brainstorm",
+              "Control Magic",
+              "Dandân",
+              "Crystal Spray",
+              "Svyelunite Temple"
+            ],
+            "library": 55,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Dandân",
+                "by": [
+                  0,
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Haunted Fengraf",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "choice": {
+        "index": 3,
+        "player": 0,
+        "turn": 9,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "mana",
+          "source": {
+            "name": "Haunted Fengraf",
+            "zone": "battlefield",
+            "controller": 0
+          },
+          "color": "colorless"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 3,
+        "player": 0,
+        "turn": 9,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "mana",
+          "source": {
+            "name": "Island",
+            "zone": "battlefield",
+            "controller": 0
+          },
+          "color": "blue"
+        }
+      }
+    },
+    {
+      "stops": {
+        "fullControl": true,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": false,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "stops": {
+        "fullControl": false,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": false,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 9,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Dandân",
+            "zone": "hand",
+            "controller": 0,
+            "shown": true
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "continuation": true,
+        "player": 0,
+        "turn": 9,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "paymentPlan",
+        "act": {
+          "act": "plan",
+          "i": 0
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 10,
+        "ordinal": 2,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Capture of Jingzhou",
+              "Memory Lapse",
+              "Unsubstantiate"
+            ],
+            "graveyard": [
+              "Memory Lapse",
+              "Mental Note",
+              "Chart a Course",
+              "Island",
+              "Brainstorm",
+              "Control Magic",
+              "Dandân",
+              "Crystal Spray",
+              "Svyelunite Temple"
+            ],
+            "library": 54
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Control Magic",
+              "Dandân",
+              "Day's Undoing",
+              "Predict",
+              "The Surgical Bay"
+            ],
+            "graveyard": [
+              "Memory Lapse",
+              "Mental Note",
+              "Chart a Course",
+              "Island",
+              "Brainstorm",
+              "Control Magic",
+              "Dandân",
+              "Crystal Spray",
+              "Svyelunite Temple"
+            ],
+            "library": 54
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Haunted Fengraf",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Dandân",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Island"
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 1,
+        "turn": 10,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "The Surgical Bay",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 4,
+        "player": 1,
+        "turn": 10,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Control Magic",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 11,
+        "ordinal": 2,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Capture of Jingzhou",
+              "Memory Lapse",
+              "Unsubstantiate"
+            ],
+            "graveyard": [
+              "Memory Lapse",
+              "Mental Note",
+              "Chart a Course",
+              "Island",
+              "Brainstorm",
+              "Control Magic",
+              "Dandân",
+              "Crystal Spray",
+              "Svyelunite Temple"
+            ],
+            "library": 53
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Dandân",
+              "Day's Undoing",
+              "Island",
+              "Predict"
+            ],
+            "graveyard": [
+              "Memory Lapse",
+              "Mental Note",
+              "Chart a Course",
+              "Island",
+              "Brainstorm",
+              "Control Magic",
+              "Dandân",
+              "Crystal Spray",
+              "Svyelunite Temple"
+            ],
+            "library": 53
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Haunted Fengraf",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Dandân",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          },
+          {
+            "card": "The Surgical Bay",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Control Magic",
+            "owner": 1,
+            "controller": 1,
+            "sick": true,
+            "attachedTo": 7
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Unsubstantiate"
+      }
+    },
+    {
+      "stops": {
+        "fullControl": false,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": true,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 11,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Unsubstantiate",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 11,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "target",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Dandân",
+            "zone": "battlefield",
+            "controller": 1,
+            "owner": 0,
+            "sick": true
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 12,
+        "ordinal": 2,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Capture of Jingzhou",
+              "Dandân",
+              "Memory Lapse",
+              "Unsubstantiate"
+            ],
+            "shown": [
+              "Dandân"
+            ],
+            "graveyard": [
+              "Control Magic",
+              "Unsubstantiate",
+              "Memory Lapse",
+              "Mental Note",
+              "Chart a Course",
+              "Island",
+              "Brainstorm",
+              "Control Magic",
+              "Dandân",
+              "Crystal Spray",
+              "Svyelunite Temple"
+            ],
+            "library": 52
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Dandân",
+              "Day's Undoing",
+              "Island",
+              "Predict"
+            ],
+            "graveyard": [
+              "Control Magic",
+              "Unsubstantiate",
+              "Memory Lapse",
+              "Mental Note",
+              "Chart a Course",
+              "Island",
+              "Brainstorm",
+              "Control Magic",
+              "Dandân",
+              "Crystal Spray",
+              "Svyelunite Temple"
+            ],
+            "library": 52
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Haunted Fengraf",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "The Surgical Bay",
+            "owner": 1,
+            "controller": 1
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dandân"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 12,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Island",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 12,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Dandân",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 12,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 3,
+        "player": 1,
+        "turn": 12,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Day's Undoing",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Halimar Depths"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Mystic Sanctuary"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dandân"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Memory Lapse"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dandân"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Island"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Day's Undoing"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Island"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Memory Lapse"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Chart a Course"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Accumulated Knowledge"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Mental Note"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dandân"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Accumulated Knowledge"
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 13,
+        "ordinal": 2,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Chart a Course",
+              "Island",
+              "Island",
+              "Memory Lapse",
+              "Mental Note",
+              "Mystic Sanctuary"
+            ],
+            "graveyard": [],
+            "library": 55
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Dandân",
+              "Dandân",
+              "Dandân",
+              "Day's Undoing",
+              "Halimar Depths",
+              "Memory Lapse"
+            ],
+            "graveyard": [],
+            "exile": [
+              {
+                "card": "Day's Undoing"
+              }
+            ],
+            "library": 55
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Haunted Fengraf",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "The Surgical Bay",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Dandân",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Magical Hack"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 13,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Island",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 3,
+        "player": 0,
+        "turn": 13,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Magical Hack",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 13,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "target",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Dandân",
+            "zone": "battlefield",
+            "controller": 1,
+            "sick": true
+          }
+        }
+      }
+    },
+    {
+      "auto": {
+        "index": 0,
+        "player": 0,
+        "turn": 13,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 13,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "chooseObject",
+        "act": {
+          "act": "chosen",
+          "value": "Island"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 0,
+        "turn": 13,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "chooseObject",
+        "act": {
+          "act": "chosen",
+          "value": "Mountain"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 13,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 13,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 13,
+        "step": "postcombatMain",
+        "ordinal": 8,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 14,
+        "ordinal": 2,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Chart a Course",
+              "Island",
+              "Memory Lapse",
+              "Mental Note",
+              "Mystic Sanctuary"
+            ],
+            "graveyard": [
+              "Dandân",
+              "Magical Hack"
+            ],
+            "library": 54
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Dandân",
+              "Dandân",
+              "Dandân",
+              "Day's Undoing",
+              "Halimar Depths",
+              "Memory Lapse"
+            ],
+            "graveyard": [
+              "Dandân",
+              "Magical Hack"
+            ],
+            "exile": [
+              {
+                "card": "Day's Undoing"
+              }
+            ],
+            "library": 54
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Haunted Fengraf",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "The Surgical Bay",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Accumulated Knowledge"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 14,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Halimar Depths",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 14,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 14,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Dandân"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Unsubstantiate"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Remote Isle"
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 1,
+        "turn": 14,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "chooseObject",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Dandân",
+            "zone": "library",
+            "controller": 0,
+            "shown": true
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 14,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "chooseObject",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Remote Isle",
+            "zone": "library",
+            "controller": 0,
+            "shown": true
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 4,
+        "player": 1,
+        "turn": 14,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "activate",
+          "card": {
+            "name": "The Surgical Bay",
+            "zone": "battlefield",
+            "controller": 1
+          },
+          "ability": {
+            "n": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 14,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 14,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 3,
+        "player": 1,
+        "turn": 14,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Dandân",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 14,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Memory Lapse",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "auto": {
+        "index": 0,
+        "player": 0,
+        "turn": 14,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "target",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Dandân",
+            "zone": "stack",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "auto": {
+        "index": 0,
+        "player": 0,
+        "turn": 14,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 14,
+        "step": "end",
+        "ordinal": 9,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 15,
+        "ordinal": 2,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Chart a Course",
+              "Island",
+              "Mental Note",
+              "Mystic Sanctuary"
+            ],
+            "graveyard": [
+              "Memory Lapse",
+              "The Surgical Bay",
+              "Dandân",
+              "Magical Hack"
+            ],
+            "library": 53,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Dandân",
+                "by": [
+                  0,
+                  1
+                ]
+              },
+              {
+                "depth": 1,
+                "card": "Remote Isle",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 2,
+                "card": "Unsubstantiate",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Accumulated Knowledge",
+              "Dandân",
+              "Dandân",
+              "Dandân",
+              "Day's Undoing",
+              "Memory Lapse"
+            ],
+            "graveyard": [
+              "Memory Lapse",
+              "The Surgical Bay",
+              "Dandân",
+              "Magical Hack"
+            ],
+            "exile": [
+              {
+                "card": "Day's Undoing"
+              }
+            ],
+            "library": 53,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Dandân",
+                "by": [
+                  0,
+                  1
+                ]
+              },
+              {
+                "depth": 1,
+                "card": "Remote Isle",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 2,
+                "card": "Unsubstantiate",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Haunted Fengraf",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Halimar Depths",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 0,
+        "turn": 15,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Island",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 3,
+        "player": 0,
+        "turn": 15,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Dandân",
+            "zone": "hand",
+            "controller": 0,
+            "shown": true
+          }
+        }
+      }
+    },
+    {
+      "auto": {
+        "index": 0,
+        "player": 0,
+        "turn": 15,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 15,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 15,
+        "step": "postcombatMain",
+        "ordinal": 8,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 16,
+        "ordinal": 2,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Chart a Course",
+              "Mental Note",
+              "Mystic Sanctuary"
+            ],
+            "graveyard": [
+              "Memory Lapse",
+              "The Surgical Bay",
+              "Dandân",
+              "Magical Hack"
+            ],
+            "library": 52,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Remote Isle",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 1,
+                "card": "Unsubstantiate",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Accumulated Knowledge",
+              "Dandân",
+              "Dandân",
+              "Dandân",
+              "Day's Undoing",
+              "Memory Lapse"
+            ],
+            "graveyard": [
+              "Memory Lapse",
+              "The Surgical Bay",
+              "Dandân",
+              "Magical Hack"
+            ],
+            "exile": [
+              {
+                "card": "Day's Undoing"
+              }
+            ],
+            "library": 52,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Remote Isle",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 1,
+                "card": "Unsubstantiate",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Haunted Fengraf",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Halimar Depths",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          },
+          {
+            "card": "Dandân",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 16,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 16,
+        "step": "postcombatMain",
+        "ordinal": 8,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 0,
+        "turn": 16,
+        "step": "end",
+        "ordinal": 9,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Mental Note",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "auto": {
+        "index": 0,
+        "player": 0,
+        "turn": 16,
+        "step": "end",
+        "ordinal": 9,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 16,
+        "step": "end",
+        "ordinal": 9,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Predict"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Mental Note"
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 0,
+        "turn": 16,
+        "step": "end",
+        "ordinal": 9,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Mental Note",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 3,
+        "player": 1,
+        "turn": 16,
+        "step": "end",
+        "ordinal": 9,
+        "kind": "priority",
+        "act": {
+          "act": "activate",
+          "card": {
+            "name": "Remote Isle",
+            "zone": "hand",
+            "controller": 1
+          },
+          "ability": {
+            "n": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 16,
+        "step": "end",
+        "ordinal": 9,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Island"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 16,
+        "step": "end",
+        "ordinal": 9,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Accumulated Knowledge",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 16,
+        "step": "end",
+        "ordinal": 9,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Dandân"
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 1,
+        "turn": 16,
+        "step": "end",
+        "ordinal": 9,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Accumulated Knowledge",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Haunted Fengraf"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Island"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Capture of Jingzhou"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Lonely Sandbar"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Memory Lapse"
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 16,
+        "step": "cleanup",
+        "ordinal": 10,
+        "kind": "chooseObject",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Haunted Fengraf",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 16,
+        "step": "cleanup",
+        "ordinal": 10,
+        "kind": "chooseObject",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Island",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 17,
+        "ordinal": 2,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Accumulated Knowledge",
+              "Chart a Course",
+              "Memory Lapse",
+              "Mystic Sanctuary"
+            ],
+            "graveyard": [
+              "Island",
+              "Haunted Fengraf",
+              "Mental Note",
+              "Lonely Sandbar",
+              "Capture of Jingzhou",
+              "Accumulated Knowledge",
+              "Accumulated Knowledge",
+              "Remote Isle",
+              "Mental Note",
+              "Predict",
+              "Unsubstantiate",
+              "Memory Lapse",
+              "The Surgical Bay",
+              "Dandân",
+              "Magical Hack"
+            ],
+            "library": 41
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Dandân",
+              "Dandân",
+              "Dandân",
+              "Dandân",
+              "Day's Undoing",
+              "Island",
+              "Memory Lapse"
+            ],
+            "graveyard": [
+              "Island",
+              "Haunted Fengraf",
+              "Mental Note",
+              "Lonely Sandbar",
+              "Capture of Jingzhou",
+              "Accumulated Knowledge",
+              "Accumulated Knowledge",
+              "Remote Isle",
+              "Mental Note",
+              "Predict",
+              "Unsubstantiate",
+              "Memory Lapse",
+              "The Surgical Bay",
+              "Dandân",
+              "Magical Hack"
+            ],
+            "exile": [
+              {
+                "card": "Day's Undoing"
+              }
+            ],
+            "library": 41
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Haunted Fengraf",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Halimar Depths",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Dandân",
+            "owner": 0,
+            "controller": 0
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Island"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 17,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Island",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 17,
+        "step": "precombatMain",
+        "ordinal": 4,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 17,
+        "step": "declareAttackers",
+        "ordinal": 6,
+        "kind": "attacker",
+        "act": {
+          "act": "attack",
+          "creature": {
+            "name": "Dandân",
+            "zone": "battlefield",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "auto": {
+        "index": 0,
+        "player": 0,
+        "turn": 17,
+        "step": "declareAttackers",
+        "ordinal": 6,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "auto": {
+        "index": 0,
+        "player": 0,
+        "turn": 17,
+        "step": "declareBlockers",
+        "ordinal": 7,
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 5,
+        "player": 0,
+        "turn": 17,
+        "step": "postcombatMain",
+        "ordinal": 10,
+        "kind": "priority",
+        "act": {
+          "act": "mana",
+          "source": {
+            "name": "Haunted Fengraf",
+            "zone": "battlefield",
+            "controller": 0
+          },
+          "color": "colorless"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 17,
+        "step": "postcombatMain",
+        "ordinal": 10,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Chart a Course",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    "undo",
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 17,
+        "step": "postcombatMain",
+        "ordinal": 10,
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Chart a Course",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "stops": {
+        "fullControl": true,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": true,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "stops": {
+        "fullControl": false,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": true,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    }
+  ],
+  "commit": "a3dd049db4679f9e1279faf92c0dd2da95f0587b"
+}

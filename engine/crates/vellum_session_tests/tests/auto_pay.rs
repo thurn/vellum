@@ -1,0 +1,127 @@
+//! Payments the smart stops make without asking, where what the table marks before a cast is
+//! what the cast taps: mana floated before the cast spent first, and a convoke cost that
+//! every creature able to convoke must pay.
+
+use crate::play::Play;
+
+use vellum_cards::CARDS;
+use vellum_cards::names::{
+    CHART_A_COURSE, DARK_MATTER_MANIPULATOR, HAUNTED_FENGRAF, ISLAND, STITCHERS_SUPPLIER,
+};
+use vellum_engine::TurnStep;
+use vellum_engine::card::Purpose;
+use vellum_scenario::{P0, P1, Permanent, Scenario};
+use vellum_session::protocol::{Candidate, Side, ZoneName};
+use vellum_session::replay::Entry;
+use vellum_session::save::Kind as SavedKind;
+
+/// Whether the session answered a decision of `kind` itself in the log from `from` on.
+fn answered_itself(play: &Play, from: usize, kind: SavedKind) -> bool {
+    play.game.replay().log[from..].iter().any(|entry| {
+        matches!(entry, Entry::Auto(c) if c.what.as_ref().is_some_and(|w| w.kind == kind))
+    })
+}
+
+/// How many of the human's permanents named `name` are tapped.
+fn tapped(play: &Play, name: &str) -> usize {
+    (play.named(name, ZoneName::Battlefield, Side::YOU).iter())
+        .filter(|&&slot| play.object(slot).tapped)
+        .count()
+}
+
+/// The bug report's game from `relative`, replayed to its end less the entries after its last
+/// `Entry::Choice` and `drop` choices more, with the random agent answering for the opponent
+/// from there.
+fn reported(relative: &str, drop: usize) -> Play {
+    let _ = vellum_test_files::read_to_string(relative).expect("the replay fixture");
+    let path = vellum_test_files::root()
+        .expect("a checkout")
+        .join(relative);
+    let mut file = vellum_session::ReplayFile::load(&path, &CARDS).unwrap();
+    for _ in 0..drop {
+        while !matches!(file.log.pop(), Some(Entry::Choice(_))) {}
+    }
+    for (_, agent) in &mut file.agents {
+        "random".clone_into(agent);
+    }
+    let (game, view) =
+        vellum_session::Game::from_replay(&CARDS, &file, vellum_session::SessionId(1)).unwrap();
+    Play { game, view }
+}
+
+/// Chart a Course, {1}{U}, with Haunted Fengraf and three Islands.
+const FLOATED: Scenario = Scenario::new("floated mana")
+    .at(3, P0, TurnStep::PrecombatMain)
+    .hand(P0, &[CHART_A_COURSE])
+    .permanents(
+        P0,
+        &[
+            Permanent::new(HAUNTED_FENGRAF),
+            Permanent::new(ISLAND),
+            Permanent::new(ISLAND),
+            Permanent::new(ISLAND),
+        ],
+    )
+    .library(P0, &[ISLAND; 6])
+    .library(P1, &[ISLAND; 6]);
+
+/// With {C} floated from Haunted Fengraf, the smart stops pay {1}{U} with the {C} and one
+/// Island, as Arena's Auto Pay spends floating mana first.
+#[test]
+fn smart_stops_spend_floated_mana_first() {
+    let mut play = Play::scenario(&FLOATED);
+    let fengraf = play.named(HAUNTED_FENGRAF, ZoneName::Battlefield, Side::YOU)[0];
+    play.choose(|c| matches!(c, Candidate::Mana { slot, .. } if *slot == fengraf));
+    let from = play.game.replay().log.len();
+    play.choose(|c| matches!(c, Candidate::Cast { .. }));
+    assert!(
+        answered_itself(&play, from, SavedKind::PaymentPlan),
+        "the plan is the session's answer: {}",
+        play.prompt()
+    );
+    assert_eq!(tapped(&play, ISLAND), 1, "the floated {{C}} pays the {{1}}");
+}
+
+/// A bug report: the player tapped Haunted Fengraf for {C} and cast Chart a Course with five
+/// Islands untapped. The cast preview marked one Island, but the cast stopped at a
+/// "Pay {1}{U}." prompt and tapped nothing, because the session asked about any payment made
+/// with mana floating. The cast now taps the one Island it marked.
+#[test]
+fn the_reported_chart_a_course_taps_the_island_it_marked() {
+    let relative =
+        "engine/crates/vellum_session_tests/tests/replays/floated_mana_pays_without_asking.json";
+    let mut play = reported(relative, 1);
+    let before = tapped(&play, ISLAND);
+    let from = play.game.replay().log.len();
+    let chart = play.named(CHART_A_COURSE, ZoneName::Hand, Side::YOU)[0];
+    play.choose(|c| matches!(c, Candidate::Cast { slot, .. } if *slot == chart));
+    assert!(
+        !play.decision().prompt.is(Purpose::Mana),
+        "no payment prompt: {}",
+        play.prompt()
+    );
+    assert!(answered_itself(&play, from, SavedKind::PaymentPlan));
+    assert_eq!(tapped(&play, ISLAND), before + 1);
+}
+
+/// A bug report: casting Hogaak, Arisen Necropolis, which no mana may pay for, with Dark
+/// Matter Manipulator and Stitcher's Supplier the only creatures to convoke its
+/// {B/G}{B/G}, marked both creatures before the cast, then asked "Tap creatures to Convoke".
+/// Both must be tapped to pay it, so the cast now taps them without asking.
+#[test]
+fn the_reported_hogaak_convokes_the_creatures_it_marked() {
+    let relative =
+        "engine/crates/vellum_session_tests/tests/replays/forced_convoke_pays_without_asking.json";
+    let mut play = reported(relative, 1);
+    let from = play.game.replay().log.len();
+    // The last card delved, as the player picked it.
+    play.follow(|c| matches!(c, Candidate::Object { .. }));
+    assert!(
+        !play.decision().prompt.is(Purpose::Convoke),
+        "no convoke prompt: {}",
+        play.prompt()
+    );
+    assert!(answered_itself(&play, from, SavedKind::ManaPayment));
+    assert_eq!(tapped(&play, DARK_MATTER_MANIPULATOR), 1);
+    assert_eq!(tapped(&play, STITCHERS_SUPPLIER), 1);
+}

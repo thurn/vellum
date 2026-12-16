@@ -13,6 +13,8 @@
 
 mod taps;
 
+pub(crate) use taps::forced_convoke;
+
 use vellum_engine::card::{ManaCost, Part, Purpose};
 use vellum_engine::{Decision, GameTable, Layout, Opt, SlotId as _, State};
 use vellum_messages::Msg;
