@@ -97,10 +97,9 @@ fn attack(g: &mut Game, attackers: &[Slot], target: Option<Slot>) {
         }),
         ..Profile::EXACT
     });
-    // Attackers are offered in the order of their slots, each after the one picked before.
-    let mut attackers = attackers.to_vec();
-    attackers.sort_unstable();
-    for attacker in attackers {
+    // Identical attackers are offered one at a time, the first to enter the battlefield
+    // first, so `attackers` comes in the order the creatures entered.
+    for &attacker in attackers {
         g.pick(Opt::attack(attacker));
         if g.decide().kind == DecisionKind::AttackTarget {
             g.pick(Opt::Defender(target));

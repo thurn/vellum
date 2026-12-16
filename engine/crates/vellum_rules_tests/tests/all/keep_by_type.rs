@@ -188,15 +188,10 @@ fn keep_by_type_can_distinguish_an_already_kept_copy_from_an_identical_permanent
     });
     game.pass_both();
 
-    // The artifact choice can collapse these into one answer. The creature choice changes
-    // how many permanents survive, so the two copies have to be offered separately.
-    choose(
-        &mut game,
-        them,
-        Types::CREATURE,
-        [first, second],
-        first.max(second),
-    );
+    // The artifact choice collapses these into one answer, the copy that entered first. The
+    // creature choice changes how many permanents survive, so the two copies have to be
+    // offered separately, and keeping the other copy keeps both.
+    choose(&mut game, them, Types::CREATURE, [first, second], second);
     assert_eq!(game.s.object(first).zone(), Zone::Battlefield);
     assert_eq!(game.s.object(second).zone(), Zone::Battlefield);
 }
