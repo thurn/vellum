@@ -53,21 +53,17 @@ impl Client {
         // The flat layer is placed for the table's camera, so the frame takes it even when no
         // game view writes the table, as on the start screen (the "layer drawn" check).
         builder.camera(self.show.table().camera().view_projection);
-        builder.sounds(std::mem::take(&mut self.features.refused).then(|| Sound {
-            id: game_play::sound::id("no"),
-            theirs: false,
-        }));
+        builder.sounds(refusal(&mut self.features));
         let show_hands = self.features.sheet != Some(Sheet::Analytics);
         self.show
             .frame_with_hands(table_now, show_hands, &mut builder);
-        if menu_open && self.show.shown().is_none() {
-            write_menu_table(
-                &self.show,
-                &self.features.background,
-                table_now,
-                &mut builder,
-            );
-        }
+        write_menu_table(
+            &self.show,
+            &self.features,
+            menu_open,
+            table_now,
+            &mut builder,
+        );
         // The frame may have played its scripts out, which opens the layer (`PromptCover`).
         let covers = self.show.table().prompt_covers();
         // Elements anchored to a card, an ability or a player stand where the table drew it.
@@ -327,14 +323,27 @@ fn update_hud_features(
     });
 }
 
-/// The table under the menu before a game view arrives. Its ambient light turns the clockwork,
-/// and like the menu's own motion it stops while the window is unfocused or hidden.
+/// The refusal sound, when an input was refused since the last frame.
+fn refusal(features: &mut features::Features) -> Option<Sound> {
+    std::mem::take(&mut features.refused).then(|| Sound {
+        id: game_play::sound::id("no"),
+        theirs: false,
+    })
+}
+
+/// The table under an open menu before a game view arrives. Its ambient light turns the
+/// clockwork, and like the menu's own motion it stops while the window is unfocused or hidden.
 fn write_menu_table(
     show: &Show,
-    background: &super::background::Background,
+    features: &features::Features,
+    menu_open: bool,
     now: u64,
     builder: &mut FrameBuilder<'_>,
 ) {
+    if !menu_open || show.shown().is_some() {
+        return;
+    }
+    let background = &features.background;
     if background.unfocused || background.suspended {
         show.table().write_floor(builder);
     } else {
