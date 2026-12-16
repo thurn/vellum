@@ -202,6 +202,7 @@ def test_an_issue_is_filed_once_even_when_its_ticket_is_closed(
             "written": "2026-12-03 02:00 PT",
             "commit": COMMIT,
             "platform": "none",
+            "install": "none",
         }
     }
     assert f"Build commit: {COMMIT}" in first["body"]
@@ -211,6 +212,36 @@ def test_an_issue_is_filed_once_even_when_its_ticket_is_closed(
     run(sentry, tmp_path)
     assert len(hub.crashes()) == 2 and second["labels"][-1] == "sentry:12"
     assert all(not path.endswith("/events/latest/") for path in sentry.requests)
+
+
+def test_the_latest_events_install_is_printed_stored_and_labelled(
+    sentry: Sentry, hub: Hub, tmp_path: Path
+) -> None:
+    install = "cd" * 16
+    sentry.issues = [issue(21), issue(22)]
+    sentry.tags = {"install": install}
+    run(sentry, tmp_path)
+    [first, _] = hub.crashes()
+    assert first["labels"] == [
+        "bug-report",
+        "bug-report:public",
+        "crash",
+        f"install:{install}",
+        "sentry:21",
+    ]
+    assert first["metadata"]["bug_report"]["install"] == install
+    assert f"- Install: {install} (the latest event's" in first["body"]
+    assert f"- Correlate: `just analytics install {install}" in first["body"]
+
+
+def test_an_event_without_an_install_prints_none_and_gets_no_label(
+    sentry: Sentry, hub: Hub, tmp_path: Path
+) -> None:
+    sentry.issues = [issue(23)]
+    run(sentry, tmp_path)
+    [only] = hub.crashes()
+    assert only["labels"] == ["bug-report", "bug-report:public", "crash", "sentry:23"]
+    assert "- Install: none" in only["body"] and "- Correlate: none" in only["body"]
 
 
 def test_client_hardware_tags_appear_inside_the_event_fence(

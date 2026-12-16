@@ -41,6 +41,10 @@ COMMIT: re.Pattern[str] = re.compile(r"[0-9a-f]{40}")
 CREATED: re.Pattern[str] = re.compile(
     r"([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.[0-9]{1,3})?Z"
 )
+# An install id: 32 lowercase hexadecimal digits (`InstallId` in the client's vellum_telemetry
+# crate), the same as the Worker accepts in `X-Vellum-Install`.
+INSTALL: re.Pattern[str] = re.compile(r"[0-9a-f]{32}")
+INSTALL_LABEL = "install"
 PACIFIC = ZoneInfo("America/Los_Angeles")
 DIGITS: re.Pattern[str] = re.compile(r"[0-9]{1,20}")
 INVALID = "invalid"
@@ -139,6 +143,37 @@ def quoted_data(language: str, text: str) -> str:
     )
 
 
+def install_labels(install: str) -> list[str]:
+    """The label `install:<id>` for a checked install id, so that `ignite ticket list --label
+    install:<id>` finds every ticket from one install; none for "none" or "invalid"."""
+    return [f"{INSTALL_LABEL}:{install}"] if INSTALL.fullmatch(install) else []
+
+
+def correlate_line(install: str, around: datetime | None) -> str:
+    """The "Correlate" line of a ticket body: the command that lists the install's PostHog
+    events, Sentry events and tickets around `around` (UTC), or "none" without a valid id.
+    """
+    if not INSTALL.fullmatch(install):
+        return "none"
+    command = f"just analytics install {install}"
+    if around is not None:
+        command += f" --around {around.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}"
+    return f"`{command}`"
+
+
+def created_at(value: str | None) -> datetime | None:
+    """The UTC time of a report's `created:` value, or None when it is absent or not a real
+    time."""
+    match = CREATED.fullmatch(value) if value else None
+    if match is None:
+        return None
+    try:
+        year, month, day, hour, minute, second = (int(part) for part in match.groups())
+        return datetime(year, month, day, hour, minute, second, tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
 def written(value: str | None) -> str:
     """When the player wrote the report, from `created:`, in Pacific time: "none" when it is
     absent and "invalid" when it is not a real UTC time. A report can wait on a machine for
@@ -146,27 +181,23 @@ def written(value: str | None) -> str:
     """
     if not value:
         return "none"
-    match = CREATED.fullmatch(value)
-    if match is None:
-        return INVALID
-    try:
-        year, month, day, hour, minute, second = (int(part) for part in match.groups())
-        utc = datetime(year, month, day, hour, minute, second, tzinfo=timezone.utc)
-    except ValueError:
+    utc = created_at(value)
+    if utc is None:
         return INVALID
     return utc.astimezone(PACIFIC).strftime("%Y-%m-%d %H:%M PT")
 
 
 def facts(fields: Mapping[str, str], meta: Mapping[str, str]) -> dict[str, str]:
     """The report's checked facts, which the filer stores in the ticket's `bug_report` metadata
-    for the dashboard's Reports page: when it was written (in Pacific time), the build commit
-    and the platform. `fields` is the front matter of the report's `report.md` and `meta` the
+    for the dashboard's Reports page: when it was written (in Pacific time), the build commit,
+    the platform and the install id. `fields` is the front matter of the report's `report.md` and `meta` the
     custom metadata the Worker stored on the object; the Worker's value is used where both
     have one, since the Worker checked it."""
     return {
         "written": written(fields.get("created")),
         "commit": checked(meta.get("commit") or fields.get("commit"), COMMIT),
         "platform": one_of(meta.get("platform") or fields.get("platform"), PLATFORMS),
+        "install": checked(meta.get("install"), INSTALL),
     }
 
 
@@ -191,6 +222,8 @@ def ticket_body(
         f"- Written: {checked_facts['written']}",
         f"- Build commit: {checked_facts['commit']}",
         f"- Platform: {checked_facts['platform']}",
+        f"- Install: {checked_facts['install']}",
+        f"- Correlate: {correlate_line(checked_facts['install'], created_at(fields.get('created')))}",
         f"- Game: session {session}, state {state}",
         f"- Turn: {checked(fields.get('turn'), DIGITS)}",
         f"- Seed: {checked(fields.get('seed'), DIGITS)}",

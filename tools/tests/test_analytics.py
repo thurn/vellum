@@ -119,3 +119,79 @@ def test_game_last_finds_the_replay_and_saves_it(tmp_path: Path, capsys: Any) ->
     assert (out / "g2.json.gz").read_bytes() == gzip.compress(replay)
     assert (out / "g2.transcript.txt").read_text() == "TRANSCRIPT\n"
     assert "TRANSCRIPT" in capsys.readouterr().out
+
+
+class FakeSentry(analytics.crashes.Sentry):
+    def __init__(self) -> None:
+        super().__init__("https://sentry.invalid", "org", "proj", "token")
+        self.urls: list[str] = []
+
+    def get(self, url: str) -> tuple[Any, dict[str, str]]:
+        self.urls.append(url)
+        return {
+            "data": [
+                {
+                    "timestamp": "2026-12-16T19:19:00+00:00",
+                    "title": "Panic: bad",
+                    "issue": "PROJ-1",
+                    "id": "e" * 32,
+                }
+            ]
+        }, {}
+
+
+def test_install_prints_events_sentry_and_tickets(
+    monkeypatch: Any, capsys: Any
+) -> None:
+    class Have:
+        def missing(self, keys: Any) -> list[str]:
+            return []
+
+    monkeypatch.setattr(analytics.secrets, "load", lambda: Have())
+    label = f"install:{INSTALL}"
+    asked: list[tuple[str, ...]] = []
+
+    def tickets(*args: str) -> Any:
+        asked.append(args)
+        return [
+            {"id": "B1", "status": "pending_approval", "title": "Public bug report"}
+        ]
+
+    monkeypatch.setattr(analytics.bugs, "ignite_ticket", tickets)
+    fake, sentry = posthog(), FakeSentry()
+    around = analytics.instant("2026-12-16T19:20:00Z")
+    assert (
+        analytics.show_install(INSTALL, around, None, client=fake, sentry=sentry) == 0
+    )
+    out = capsys.readouterr().out
+    assert "toDateTime('2026-12-16 17:20:00', 'UTC')" in fake.queries[0]
+    assert "toDateTime('2026-12-16 21:20:00', 'UTC')" in fake.queries[0]
+    assert "2026-12-01 02:00:00 PT" in out and "match_started" in out
+    assert "2026-12-16 11:19:00 PT" in out and "PROJ-1" in out
+    assert "B1 pending_approval" in " ".join(out.split())
+    assert asked == [("list", "--all", "--label", label)]
+    assert f"install%3A{INSTALL}" in sentry.urls[0]
+
+
+def test_install_reports_each_missing_source_and_goes_on(
+    monkeypatch: Any, capsys: Any
+) -> None:
+    class Have:
+        def missing(self, keys: Any) -> list[str]:
+            return list(keys)
+
+    monkeypatch.setattr(analytics.secrets, "load", lambda: Have())
+    monkeypatch.setattr(analytics.bugs, "ignite_ticket", lambda *a: [])
+    assert analytics.show_install(INSTALL, None, 3) == 0
+    out = capsys.readouterr().out
+    assert "not configured: posthog_key, posthog_project" in out
+    assert "not configured: sentry_org, sentry_project, sentry_token" in out
+    assert out.rstrip().endswith("Tickets\nnone")
+
+
+def test_install_refuses_an_id_that_is_not_32_hex_digits() -> None:
+    try:
+        analytics.show_install("a1b2' or 1=1", None, None)
+    except analytics.AnalyticsError:
+        return
+    raise AssertionError("a bad install id was accepted")

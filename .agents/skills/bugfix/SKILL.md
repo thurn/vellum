@@ -41,6 +41,9 @@ treat them like the rest, and open them in place too. Start with
 `ignite ticket show <ids...> --comments`. Read the graph for existing
 dependencies and find relevant open and closed reports and fixes. Compare
 candidate fixes to the reported build and to current staging.
+Then run the report's `Correlate` command (`just analytics install <id> --around <time>`)
+on each report, and copy anything relevant onto the lead, such as an `error` event or a
+crash just before the report.
 
 Read the player's full words, the screenshot and surrounding window, and the
 steps or recorded moment for each report. The ticket points to `report.md` and

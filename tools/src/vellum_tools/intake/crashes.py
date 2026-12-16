@@ -321,6 +321,8 @@ def ticket_body(
     commit = body.checked(tags.get("release") or event.get("release"), body.COMMIT)
     count = body.checked(str(issue.get("count", "")), body.DIGITS)
     users = body.checked(str(issue.get("userCount", "")), body.DIGITS)
+    install = body.checked(tags.get("install"), body.INSTALL)
+    around = parse_time(event.get("dateCreated"))
     link = f"{SENTRY_URL}/organizations/{urllib.parse.quote(org)}/issues/{ident}/"
     crash = is_crash(event)
     untrusted: list[str] = [
@@ -353,6 +355,8 @@ def ticket_body(
         "",
         f"- Build commit: {commit}",
         f"- Events: {count}, affected installs: {users}",
+        f"- Install: {install} (the latest event's; the issue may span several installs)",
+        f"- Correlate: {body.correlate_line(install, around)}",
         f"- Issue: {link}",
         f"- Frames shown: {len(frames)} of at most {MAX_FRAMES}, the failing one first",
         "",
@@ -398,6 +402,7 @@ def facts(issue: dict[str, Any], event: dict[str, Any]) -> dict[str, str]:
         "platform": body.one_of(
             tags.get("platform") or event.get("platform"), body.PLATFORMS
         ),
+        "install": body.checked(tags.get("install"), body.INSTALL),
     }
 
 
@@ -484,6 +489,9 @@ class Crashes:
                     "status": "pending_approval",
                     "labels": [bugs.LABEL, PUBLIC_LABEL]
                     + ([CRASH_LABEL] if is_crash(event) else [])
+                    + body.install_labels(
+                        body.checked(tags_of(event).get("install"), body.INSTALL)
+                    )
                     + [label],
                     "body": ticket_body(
                         issue, event, self.sentry.org, self.sentry.project

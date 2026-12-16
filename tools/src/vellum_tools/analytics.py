@@ -3,7 +3,8 @@
 Answering "what happened in the last game a player played?" used to take hand-written HogQL
 against PostHog's API, a listing of the reports bucket and `just review`. The subcommands do
 those steps: `query` runs any HogQL, `events` lists events, `installs` and `games` summarise
-them, and `game` prints one game's events and its transcript. The PostHog client is
+them, `game` prints one game's events and its transcript, and `install` prints one install's
+PostHog events, Sentry events and tickets around a time. The PostHog client is
 `dashboards.Client` and the bucket is the `R2Store` that `intake reports` reads, so the
 secrets are the ones those two use. Nothing here prints a key.
 
@@ -20,12 +21,16 @@ import re
 import subprocess
 import sys
 import tempfile
+import urllib.parse
 from collections.abc import Callable, Sequence
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Protocol
+from zoneinfo import ZoneInfo
 
-from . import paths, secrets
+from . import bugs, paths, secrets
 from .dashboards import DEFAULT_APP_HOST, Client, DashboardError
+from .intake import body, crashes
 from .publish.r2 import R2Error, R2Store
 
 REPLAYS = "replays/"
@@ -59,6 +64,13 @@ SINCE: re.Pattern[str] = re.compile(r"([0-9]+)([mhdw])")
 UNITS = {"m": "minute", "h": "hour", "d": "day", "w": "week"}
 # What may be put inside a HogQL string literal. Anything else is refused rather than escaped.
 SAFE: re.Pattern[str] = re.compile(r"[A-Za-z0-9_.$-]+")
+
+
+PACIFIC = ZoneInfo("America/Los_Angeles")
+# Hours either side of `--around`, and hours back from now without it.
+AROUND_HOURS = 2.0
+RECENT_HOURS = 24.0
+SENTRY_FIELDS: tuple[str, ...] = ("timestamp", "title", "issue", "id")
 
 
 class AnalyticsError(Exception):
@@ -323,6 +335,169 @@ def show_game(
     return 0
 
 
+def instant(text: str) -> datetime:
+    """`text` (ISO 8601, a trailing Z meaning UTC; no zone also means UTC) as an aware UTC
+    time."""
+    try:
+        value = datetime.fromisoformat(text.strip().replace("Z", "+00:00"))
+    except ValueError:
+        raise AnalyticsError(
+            f"{text!r} is not an ISO 8601 time, as 2026-12-16T19:20:00Z"
+        )
+    return (
+        value.astimezone(timezone.utc)
+        if value.tzinfo
+        else value.replace(tzinfo=timezone.utc)
+    )
+
+
+def pacific(value: Any) -> str:
+    """A PostHog or Sentry timestamp as `YYYY-MM-DD HH:MM:SS PT`, or what it is when it is not
+    one."""
+    try:
+        when = instant(str(value))
+    except AnalyticsError:
+        return short_time(value)
+    return when.astimezone(PACIFIC).strftime("%Y-%m-%d %H:%M:%S PT")
+
+
+def window(
+    around: datetime | None, hours: float | None, now: datetime
+) -> tuple[datetime, datetime]:
+    """The window to search: `hours` either side of `around` (default 2), or the last `hours`
+    (default 24) up to `now` without it."""
+    if around is None:
+        return now - timedelta(hours=hours or RECENT_HOURS), now
+    span = timedelta(hours=hours or AROUND_HOURS)
+    return around - span, around + span
+
+
+def hogql_time(when: datetime) -> str:
+    return f"toDateTime('{when.strftime('%Y-%m-%d %H:%M:%S')}', 'UTC')"
+
+
+def install_events(
+    client: Posthog, install: str, start: datetime, end: datetime
+) -> list[dict[str, Any]]:
+    """The install's PostHog events in the window, oldest first."""
+    hogql = (
+        "select timestamp, event, distinct_id, properties from events where "
+        f"distinct_id = {literal(install, 'install')} and timestamp >= {hogql_time(start)} "
+        f"and timestamp <= {hogql_time(end)} order by timestamp asc limit 1000"
+    )
+    _, rows = run_query(client, hogql)
+    return [
+        {
+            "time": pacific(r[0]),
+            "event": r[1],
+            "install": str(r[2]),
+            "properties": properties_of(r[3]),
+        }
+        for r in rows
+    ]
+
+
+def sentry_events(
+    sentry: crashes.Sentry, install: str, start: datetime, end: datetime
+) -> list[list[Any]]:
+    """The install's Sentry events in the window, oldest first, as rows of time, issue, event
+    id and title. The search is on the `install` tag the client puts on every event."""
+    params = urllib.parse.urlencode(
+        [
+            *(("field", f) for f in SENTRY_FIELDS),
+            ("query", f"install:{install} project:{sentry.project}"),
+            ("start", start.strftime("%Y-%m-%dT%H:%M:%S")),
+            ("end", end.strftime("%Y-%m-%dT%H:%M:%S")),
+            ("sort", "timestamp"),
+            ("dataset", "errors"),
+            ("per_page", 100),
+        ]
+    )
+    answer, _ = sentry.get(
+        f"{sentry.base}/api/0/organizations/{urllib.parse.quote(sentry.org)}/events/?{params}"
+    )
+    rows = answer.get("data") if isinstance(answer, dict) else None
+    if not isinstance(rows, list):
+        raise crashes.SentryError("the event list is not a list")
+    return [
+        [
+            pacific(r.get("timestamp")),
+            r.get("issue", ""),
+            r.get("id", ""),
+            crashes.short(r.get("title"), 100),
+        ]
+        for r in rows
+        if isinstance(r, dict)
+    ]
+
+
+def install_tickets(install: str) -> list[list[Any]]:
+    """The tickets carrying the label `install:<id>`, bug reports and crashes, as rows of
+    ticket, status, written time (when it has one) and title."""
+    label = body.install_labels(install)[0]
+    found = bugs.ignite_ticket("list", "--all", "--label", label)
+    rows: list[list[Any]] = []
+    for ticket in found if isinstance(found, list) else []:
+        meta = (ticket.get("metadata") or {}).get("bug_report") or {}
+        rows.append(
+            [
+                ticket.get("id"),
+                ticket.get("status"),
+                meta.get("written", ""),
+                crashes.short(ticket.get("title"), 80),
+            ]
+        )
+    return rows
+
+
+def show_install(
+    install: str,
+    around: datetime | None,
+    hours: float | None,
+    now: datetime | None = None,
+    client: Posthog | None = None,
+    sentry: crashes.Sentry | None = None,
+) -> int:
+    """Prints what one install did around a time: its PostHog events, its Sentry events and its
+    tickets. A source whose secrets are missing prints `not configured: <keys>` and the others
+    go on. `client` and `sentry` stand in for the real services in tests."""
+    if not body.INSTALL.fullmatch(install):
+        raise AnalyticsError("an install id is 32 lowercase hexadecimal digits")
+    start, end = window(around, hours, now or datetime.now(timezone.utc))
+    shown = f"{start.astimezone(PACIFIC):%Y-%m-%d %H:%M} to {end.astimezone(PACIFIC):%Y-%m-%d %H:%M} PT"
+    print(f"install window {shown}")
+    have = secrets.load()
+    print("\nPostHog events")
+    missing = [] if client else have.missing(POSTHOG_KEYS)
+    if missing:
+        print(f"not configured: {', '.join(missing)}")
+    else:
+        if client is None:
+            client = connect(False)[0]
+        events = install_events(client, install, start, end)
+        print(events_table(events, facts=False) if events else "none")
+    print("\nSentry events")
+    missing = [] if sentry else have.missing(crashes.NEEDED)
+    if missing:
+        print(f"not configured: {', '.join(missing)}")
+    else:
+        if sentry is None:
+            org, project = have.get("sentry_org"), have.get("sentry_project")
+            if not (crashes.SLUG.fullmatch(org) and crashes.SLUG.fullmatch(project)):
+                raise AnalyticsError("sentry_org or sentry_project is not a slug")
+            sentry = crashes.Sentry(
+                crashes.SENTRY_URL, org, project, have.get("sentry_token")
+            )
+        rows = sentry_events(sentry, install, start, end)
+        print(table(["time", "issue", "event", "title"], rows) if rows else "none")
+    print("\nTickets")
+    tickets = install_tickets(install)
+    print(
+        table(["ticket", "status", "written", "title"], tickets) if tickets else "none"
+    )
+    return 0
+
+
 def connect(need_bucket: bool) -> tuple[Client, Bucket | None]:
     have = secrets.load()
     missing = have.missing(POSTHOG_KEYS + (BUCKET_KEYS if need_bucket else ()))
@@ -341,6 +516,20 @@ def connect(need_bucket: bool) -> tuple[Client, Bucket | None]:
 
 
 def run(args: argparse.Namespace) -> int:
+    if args.verb == "install":
+        try:
+            around = instant(args.around) if args.around else None
+            return show_install(args.install, around, args.hours)
+        except (
+            AnalyticsError,
+            DashboardError,
+            crashes.SentryError,
+            bugs.TicketError,
+            secrets.SecretsError,
+            OSError,
+        ) as error:
+            print(f"analytics: {error}", file=sys.stderr)
+            return 1
     try:
         client, bucket = connect(args.verb == "game")
     except secrets.NotConfigured as error:
@@ -399,4 +588,15 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     v = verbs.add_parser("game", help="a game's events, replay and transcript")
     v.add_argument("game", help="a game id, or `last`")
     v.add_argument("--out", help="a directory to save the replay and transcript in")
+    v = verbs.add_parser(
+        "install",
+        help="one install's PostHog events, Sentry events and tickets around a time",
+    )
+    v.add_argument("install", help="the whole install id (32 hexadecimal digits)")
+    v.add_argument("--around", help="an ISO 8601 time, as 2026-12-16T19:20:00Z")
+    v.add_argument(
+        "--hours",
+        type=float,
+        help="hours either side of --around (default 2), or back from now (default 24)",
+    )
     p.set_defaults(func=run)

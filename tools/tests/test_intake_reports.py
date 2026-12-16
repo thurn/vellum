@@ -157,9 +157,11 @@ def test_a_public_report_is_filed_pending_with_the_words_quoted(
             "written": "2026-12-01 02:15 PT",
             "commit": COMMIT,
             "platform": "macos-arm64",
+            "install": "none",
         }
     }
     text = ticket["body"]
+    assert "- Install: none" in text and "- Correlate: none" in text
     assert body.UNTRUSTED in text
     assert "The arrow jumps." in text
     assert "The arrow jumps." not in outside_fences(text)
@@ -174,6 +176,34 @@ def test_a_public_report_is_filed_pending_with_the_words_quoted(
         "screenshot.png",
     ]
     assert "`window.png` was not attached: it is not a PNG image." in text
+
+
+INSTALL = "ab" * 16
+
+
+def test_an_install_id_is_printed_stored_and_labelled(tmp_path: Path, hub: Hub) -> None:
+    store = bucket(bundle())
+    store.metadata[KEY]["install"] = INSTALL
+    assert intake(tmp_path, store).run() == 0
+    [ticket] = hub.tickets
+    assert f"install:{INSTALL}" in ticket["labels"]
+    assert ticket["metadata"]["bug_report"]["install"] == INSTALL
+    assert f"- Install: {INSTALL}" in ticket["body"]
+    assert (
+        f"- Correlate: `just analytics install {INSTALL} --around 2026-12-01T10:15:00Z`"
+        in ticket["body"]
+    )
+
+
+def test_a_forged_install_id_prints_invalid_and_gets_no_label(
+    tmp_path: Path, hub: Hub
+) -> None:
+    store = bucket(bundle())
+    store.metadata[KEY]["install"] = "x`y"
+    assert intake(tmp_path, store).run() == 0
+    [ticket] = hub.tickets
+    assert "- Install: invalid" in ticket["body"]
+    assert not [label for label in ticket["labels"] if label.startswith("install:")]
 
 
 def test_a_public_reports_capture_files_are_attached(tmp_path: Path, hub: Hub) -> None:

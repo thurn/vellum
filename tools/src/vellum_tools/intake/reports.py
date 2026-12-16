@@ -219,14 +219,16 @@ class Intake:
                 filed[ident] = filed[same]
                 return filed[same]
             if ticket is None:
+                checked_facts = body.facts(report.fields, meta)
                 fields: dict[str, Any] = {
                     "title": f"Public bug report {ident[:8]}",
                     "type": "bug",
                     "status": "pending_approval",
                     "labels": [bugs.LABEL, label, PUBLIC_LABEL]
-                    + ([f"{bugs.LABEL}:{same}"] if same else []),
+                    + ([f"{bugs.LABEL}:{same}"] if same else [])
+                    + body.install_labels(checked_facts["install"]),
                     "body": body.ticket_body(report.fields, meta, text, where, refused),
-                    "metadata": {"bug_report": body.facts(report.fields, meta)},
+                    "metadata": {"bug_report": checked_facts},
                 }
                 create = {"op": "create", "request_key": label, "fields": fields}
                 batch = scratch / "ticket.json"
