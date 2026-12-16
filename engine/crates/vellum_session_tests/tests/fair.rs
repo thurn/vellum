@@ -104,9 +104,7 @@ fn the_pick_is_one_of_the_candidates_drawn_from_the_starting_seed() {
 /// Without a limit, the playouts run in rounds but each deal keeps its own random stream and
 /// points between them, so the seed kept is the one the judge kept when it played each deal's
 /// playouts in one run. These seeds were recorded from that judge, then again once judging
-/// left out the candidates whose opening has a mulligan, which comes before any playout. The
-/// shared-deck seed was recorded again when a fix made payability checks agree with the
-/// reference checks, which changed the plays the playouts could choose.
+/// left out the candidates whose opening has a mulligan, which comes before any playout.
 #[test]
 fn judging_in_rounds_keeps_the_seed_judging_in_one_run_kept() {
     let fairness = Fairness {
@@ -120,7 +118,7 @@ fn judging_in_rounds_keeps_the_seed_judging_in_one_run_kept() {
     );
     assert_eq!(
         fair_seed(&CARDS, &shared_start(7), fairness).unwrap(),
-        7_191_089_600_892_374_487
+        16_616_101_746_815_609_346
     );
 }
 

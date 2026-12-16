@@ -6,12 +6,11 @@ use crate::card::{Keywords, Types};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{Derived, State};
-use crate::table::{Capability, GameTable, is_untap_with_mana_price};
+use crate::table::GameTable;
 
 /// Whether the permanent in `slot` may activate a mana ability with {Q} for `player` now
 /// ([`crate::table::is_untap_with_mana_price`]): `player` controls it, it is tapped, its face
-/// has such an ability ([`crate::table::FaceFacts::untaps_for_mana`]) or was granted one (as
-/// Necrotic Ooze has the abilities of the creature cards in graveyards), and it is no creature with summoning
+/// has such an ability ([`crate::table::FaceFacts::untaps_for_mana`]), and it is no creature with summoning
 /// sickness (see [CR 107.6]): "A permanent that's already untapped can't be untapped again to
 /// pay the cost. A creature's activated ability with the untap symbol in its activation cost
 /// can't be activated unless the creature has been under its controller's control continuously
@@ -35,10 +34,7 @@ pub(in crate::mana) fn can_untap<L: Layout>(
     let o = s.object(slot);
     d.controller == player
         && o.is_tapped()
-        && (s.definition(slot).facts(t).untaps_for_mana()
-            || t.can(Capability::OtherFaceAbilities)
-            || s.granted_abilities(t, slot)
-                .any(|(_, a)| is_untap_with_mana_price(a)))
+        && s.definition(slot).facts(t).untaps_for_mana()
         && !(d.types.intersects(Types::CREATURE)
             && o.is_summoning_sick()
             && !d.keywords.contains(Keywords::HASTE))

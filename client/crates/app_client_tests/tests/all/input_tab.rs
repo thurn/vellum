@@ -58,35 +58,14 @@ fn click(client: &mut Client, role: Role, name: &str) {
     client.handle(pointer(PointerPhase::Up, at));
 }
 
-/// The words a binding cell shows, or the name of the controller button icon it shows.
 fn cell_label(client: &mut Client, name: &str) -> String {
     let frame = client.frame(1);
     let index = find(frame, Role::Button, name);
-    let words = frame
+    frame
         .lines
         .iter()
         .filter(|line| line.element as usize == index)
         .map(|line| frame.name(line.words))
-        .collect::<Vec<_>>()
-        .join(" ");
-    if !words.is_empty() {
-        return words;
-    }
-    let within = |mut at: usize| {
-        while at != u32::MAX as usize {
-            if at == index {
-                return true;
-            }
-            at = frame.resolved[at].parent as usize;
-        }
-        false
-    };
-    frame
-        .resolved
-        .iter()
-        .enumerate()
-        .filter(|(at, element)| element.role == Role::Icon && within(*at))
-        .map(|(_, element)| frame.name(element.name).to_owned())
         .collect::<Vec<_>>()
         .join(" ")
 }

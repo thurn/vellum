@@ -58,8 +58,6 @@ struct OutletCost {
 struct OwnAbility {
     activation: Activation,
     taps: bool,
-    /// Whether the cost has the untap symbol, which only a tapped permanent pays.
-    untaps: bool,
     sacrifices: bool,
     /// Index into the search's counter counts when the cost removes a counter from this permanent.
     removes: Option<usize>,
@@ -183,7 +181,6 @@ fn permanent<L: Layout>(
         .map(|activation| OwnAbility {
             activation,
             taps: true,
-            untaps: false,
             sacrifices: false,
             removes: None,
         })
@@ -230,7 +227,6 @@ fn permanent<L: Layout>(
         own_mana.push(OwnAbility {
             activation,
             taps: a.cost().does(CostAction::Tap),
-            untaps: a.cost().untaps(),
             sacrifices,
             removes,
         });
@@ -306,13 +302,8 @@ struct Brute<'a, L: Layout> {
 
 /// A permanent's state on the simulated board.
 const UNTAPPED: u8 = 0;
-/// Tapped when the payment began: the only kind a {Q} untaps.
 const TAPPED: u8 = 1;
 const GONE: u8 = 2;
-/// Tapped by the payment itself, for a mana ability or an outlet's cost. The engine's planner
-/// never untaps such a permanent with {Q} in the same payment (its settled limitation, see
-/// `mana::sources::can_untap`), so neither does this reference.
-const TAPPED_BY_PAYMENT: u8 = 3;
 
 impl<L: Layout> Brute<'_, L> {
     /// Whether the cost is paid from `pool` and `spare`, which pays only the cost, or after one
@@ -359,10 +350,6 @@ impl<L: Layout> Brute<'_, L> {
                     if own.taps && (status[i] != UNTAPPED || !p.can_tap) {
                         continue;
                     }
-                    // A {Q} is paid only by a tapped source (see CR 107.6).
-                    if own.untaps && (status[i] != TAPPED || !p.can_tap) {
-                        continue;
-                    }
                     if own.removes.is_some_and(|cix| counters[cix] == 0) {
                         continue;
                     }
@@ -372,9 +359,7 @@ impl<L: Layout> Brute<'_, L> {
                             if own.sacrifices {
                                 next[i] = GONE;
                             } else if own.taps {
-                                next[i] = TAPPED_BY_PAYMENT;
-                            } else if own.untaps {
-                                next[i] = UNTAPPED;
+                                next[i] = TAPPED;
                             }
                             let mut next_counters = counters.to_vec();
                             if let Some(cix) = own.removes {
@@ -405,12 +390,12 @@ impl<L: Layout> Brute<'_, L> {
                     }
                     let mut next = status.to_vec();
                     if outlet.taps_itself {
-                        next[i] = TAPPED_BY_PAYMENT;
+                        next[i] = TAPPED;
                     }
                     next[j] = if outlet.action == CostAction::Sacrifice {
                         GONE
                     } else {
-                        TAPPED_BY_PAYMENT
+                        TAPPED
                     };
                     for made in &outlet.makes {
                         let mut p2 = pool.clone();

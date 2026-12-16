@@ -93,31 +93,6 @@ fixed in the same session. Newest first.
   reference, the payability prefilter and the cached funds with the artifact
   tapped and untapped.
 
-- **Drawing cards with the top of the library revealed could panic.** An earlier
-  draw changed the player's hand size and invalidated continuous effects that
-  depend on it. `reveal_top` then read rules before the engine recomputed those
-  effects. The draw loop now recomputes the effects before each `reveal_top`.
-  `the_game_that_drew_with_stale_layers_replays` replays the failing game and
-  exercises the assertion in `rules_for` that catches reads of stale rules in
-  debug builds.
-  [Fix](https://github.com/thurn/vellum/commit/a0e0d411b153a072025bef5ec8d99487efb31635).
-
-- **A Damping Sphere did not shrink a Temple's restricted mana in the cached
-  funds, and a tapped Necrotic Ooze's borrowed {Q} mana was not found.** Eldrazi
-  Temple's {C}{C} for colorless Eldrazi spells was counted at its printed
-  amount, so Kozilek's Command looked payable with a Forest and a Temple while
-  P1 controlled a Damping Sphere (which makes the Temple's two mana one {C}).
-  `Funds::pays_restricted_with` now leaves the answer to the rich path, which
-  applies mana changes, when one affects a restricted source. Separately,
-  `can_untap` read only a permanent's own face for a {Q} ability, so Necrotic
-  Ooze, which has Pili-Pala's "{2}, {Q}: Add one mana of any color" from a
-  graveyard, was never untapped for mana. It now also reads granted abilities.
-  The reference for outlets let an untapped permanent pay {Q} and untap a
-  permanent that the payment itself had tapped, which the engine's planner never
-  does; it now matches both (the second is a documented limit of the planner).
-  The guards are the four scenarios in `payment_references`, each of which fails
-  without its fix, and the fuzz searches that found them.
-
 - **Sacrificing a creature for mana could make its power-up ability impossible
   to pay for.** The engine recalculated the cost after the sacrifice, when it
   could no longer see that the creature had entered this turn.

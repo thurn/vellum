@@ -5,13 +5,10 @@ use super::{Inputs, Message, compact, small, small_button};
 use game_table::words::{Words, describe_key};
 use kit_base::data::input::CONTEXTS;
 use kit_base::tokens::{color, ratio, space, type_style};
-use kit_frame::frame::Role;
 use kit_scene::rebinds::{Device, Rebinds};
-use kit_ui::element::{
-    Align, Display, Element, Justify, Shown, TextAlign, Track, column, row, text,
-};
+use kit_ui::element::{Align, Display, Element, TextAlign, Track, column, row, text};
 use kit_ui::input::PadButton;
-use kit_ui::widgets::{amethyst, icons};
+use kit_ui::widgets::amethyst;
 use vellum_messages::Msg;
 
 pub(super) fn rows(input: &Inputs) -> Vec<Element> {
@@ -244,12 +241,6 @@ fn cell(
             .and_then(|binding| describe_binding(&input.words, device, binding, input.mac))
             .unwrap_or_else(|| input.words.format(&Msg::screen_input_unbound()))
     };
-    // A bound controller button is shown as its icon, named by its label. The capture
-    // prompt and an unbound slot stay words.
-    let icon = match device {
-        Device::Controller if !capturing => binding.and_then(pad_button).map(icons::pad_icon),
-        _ => None,
-    };
     let name = input
         .words
         .format(&Msg::screen_input_cell(action_label, heading));
@@ -257,30 +248,12 @@ fn cell(
         action: action_id.to_owned(),
         device,
     };
-    let lit = capturing || conflicted;
     if input.presentation == Presentation::Menu {
-        return match icon {
-            Some(icon) => amethyst::binding_icon(&name, icon, &label, lit),
-            None => amethyst::binding(&name, &label, lit),
-        }
+        return amethyst::binding(&name, &label, capturing || conflicted).on_press(bind);
+    }
+    let mut button = focus_button(&label, capturing || conflicted)
+        .name(&name)
         .on_press(bind);
-    }
-    let mut button = focus_button(&label, lit).name(&name).on_press(bind);
-    if let Some(icon) = icon {
-        let side = f32::from(icons::atlas_size(icon));
-        let mut glyph = Element::new(Role::Icon)
-            .name(&label)
-            .width(side)
-            .height(side)
-            .shrink(0.0);
-        glyph.style.color = button.style.color;
-        glyph.shows = Some(Shown::Icon(icon, icons::atlas_size(icon)));
-        button.text = None;
-        button = button
-            .align_items(Align::Center)
-            .justify_content(Justify::Center)
-            .child(glyph);
-    }
     button.style.padding = [0.0, space::S, 0.0, space::S];
     button.min_width(input.layout.target_points)
 }
@@ -290,17 +263,11 @@ fn cell(
 pub fn describe_binding(words: &Words, device: Device, binding: &str, mac: bool) -> Option<String> {
     match device {
         Device::Keyboard => Some(describe_key(words, binding, mac)).filter(|key| !key.is_empty()),
-        Device::Controller => {
-            pad_button(binding).map(|button| words.format(&controller_label(button)))
-        }
+        Device::Controller => PadButton::ALL
+            .into_iter()
+            .find(|button| button.name() == binding)
+            .map(|button| words.format(&controller_label(button))),
     }
-}
-
-/// The controller button a stored binding names.
-fn pad_button(binding: &str) -> Option<PadButton> {
-    PadButton::ALL
-        .into_iter()
-        .find(|button| button.name() == binding)
 }
 
 fn focus_button(label: &str, chosen: bool) -> Element {

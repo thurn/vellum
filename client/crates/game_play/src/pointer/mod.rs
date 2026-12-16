@@ -592,45 +592,29 @@ pub(crate) fn hand_over(
         .map(|fall| fall.slot))?;
     let track = compiled.tracks.get_mut(slot)?;
     let resting = track.segments().first()?.from;
-    // A script that leaves the card where it rests (a card in a hand fan that is castable from
-    // the graveyard, discarded: it flies from the fan to the fan) does not move it, so the
-    // card stays with the pointer. Handing it over would hold the card where the pointer had it
-    // through the whole script, and it would end the script away from its resting place.
-    let last = track.segments().last()?.to;
-    if last.position.distance(resting.position) <= camera.data.card.width / 2.0 {
-        return None;
-    }
     let from = rest(slot).and_then(|pose| pointer.carried(slot, &pose, (now, camera), tuning))?;
-    // The segments that begin together as the first to carry the card away (a slide in its hand
-    // and a flight that leaves it, in one step) all start from where it rests, and each takes
-    // over the pointer's pose: one left behind would start the card from its resting place as
-    // the others began from the pointer's, and it would jump.
-    let moved = |segment: &mut Segment, leaves: &mut Option<u64>| {
-        if segment.from != resting || leaves.is_some_and(|start| segment.start != start) {
+    let moved = |segment: &mut Segment| {
+        if segment.from != resting {
             return false;
         }
         segment.start_at(from);
         let holds = segment.to == resting;
         if holds {
             segment.to = from;
-        } else {
-            *leaves = Some(segment.start);
         }
-        true
+        holds
     };
-    let mut leaves = None;
     for segment in track.segments_mut() {
-        if !moved(segment, &mut leaves) {
+        if !moved(segment) {
             break;
         }
     }
-    let mut leaves = None;
     for record in compiled
         .segments
         .iter_mut()
         .filter(|record| record.slot == slot)
     {
-        if !moved(&mut record.segment, &mut leaves) {
+        if !moved(&mut record.segment) {
             break;
         }
     }
