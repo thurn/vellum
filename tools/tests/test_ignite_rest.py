@@ -254,12 +254,43 @@ def test_session_fuzz_reports_before_cargo_finishes(
         process.wait.return_value = 137
         adapter.run_fuzz(["fuzz:session/42+3"], tmp_path, results)
         assert cargo.call_args.kwargs["stderr"] == subprocess.STDOUT
-    assert not results.exists()
+    # The failure is in the results file before the shrink that a time limit can cut short.
+    assert [json.loads(line) for line in results.read_text().splitlines()] == [
+        {"check": "fuzz:session/42+3", "outcome": "fail", "message": failure}
+    ]
     # A completed failure still identifies the first game after many shrink attempts.
     assert adapter.judged(101, failure + "\nseed 12" * 10, "x") == {
         "outcome": "fail",
         "message": failure,
     }
+
+
+def test_a_failed_engine_search_is_reported_before_the_rest_of_its_tests(
+    tmp_path: Path,
+) -> None:
+    results = tmp_path / "results.jsonl"
+    written: list[str] = []
+
+    def slow_after_a_failure() -> Iterator[str]:
+        yield "test games::replays ... ok\n"
+        yield "test games::random_games_keep_the_invariants ... FAILED\n"
+        # A test still running when the command is stopped finds the failure written.
+        written.append(results.read_text())
+        yield "test games::mirror_games_rarely_stall ... ok\n"
+
+    with patch.object(subprocess, "Popen") as cargo:
+        process = cargo.return_value.__enter__.return_value
+        process.stdout = slow_after_a_failure()
+        process.wait.return_value = 101
+        adapter.run_fuzz(["fuzz:games/40+8"], tmp_path, results)
+    expected = {
+        "check": "fuzz:games/40+8",
+        "outcome": "fail",
+        "message": "test games::random_games_keep_the_invariants ... FAILED",
+    }
+    assert [json.loads(line) for line in written[0].splitlines()] == [expected]
+    # Cargo's verdict at the end adds no second line for the check.
+    assert [json.loads(line) for line in results.read_text().splitlines()] == [expected]
 
 
 def test_exhaust_yields_a_check_per_card_with_the_card_file_as_input(

@@ -46,7 +46,7 @@ import secrets
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
@@ -91,6 +91,8 @@ FUZZ_TARGETS: dict[str, tuple[list[str], int]] = {
     "shrink": (["-p", "vellum_search", "--test", "all", "shrink::"], 100),
     "session": (["-p", "vellum_session_tests", "--test", "session", "fuzz::"], 64),
 }
+# What the session harness prints for a search's first failing game, before it shrinks it.
+FIRST_FAILURE = "first failure fuzz::"
 # Seeds reserved per batch. A multiple of 4, since the engine fuzzer plays every fourth game in
 # the large layout and a batch must start on the same phase as any other.
 WIDTH = 200
@@ -321,9 +323,11 @@ def cargo(
     env: dict[str, str] | None = None,
     *,
     stream: bool = False,
+    on_line: Callable[[str], None] | None = None,
 ) -> tuple[int, str]:
     # Keep the session's first failure and each test's outcome in the run log even
-    # if a later game hangs and Cargo never returns a verdict.
+    # if a later game hangs and Cargo never returns a verdict. A streamed run also hands
+    # each line to `on_line` as it arrives.
     with subprocess.Popen(
         ["cargo", *args],
         cwd=root / "engine",
@@ -342,6 +346,8 @@ def cargo(
         for line in output:
             print(line, end="", flush=True)
             lines.append(line)
+            if on_line:
+                on_line(line)
         return process.wait(), "".join(lines)
 
 
@@ -353,7 +359,7 @@ def judged(code: int, output: str, what: str) -> dict[str, Any] | None:
     if code != 101:
         return None
     for line in output.splitlines():
-        if "first failure fuzz::" in line:
+        if FIRST_FAILURE in line:
             return {"outcome": "fail", "message": clip(line)}
     findings = [
         line.strip()
@@ -537,10 +543,36 @@ def parse_fuzz(name: str) -> tuple[str, int, int]:
     return match[1], int(match[2]), int(match[3])
 
 
+def early_failure(line: str) -> str | None:
+    """The message of a line that shows the search has already failed: the session harness's
+    first failing game, printed before it shrinks, or a test that libtest reports failed.
+    """
+    if FIRST_FAILURE in line or re.match(r"test \S+ \.\.\. FAILED$", line.strip()):
+        return clip(line.strip())
+    return None
+
+
 def run_fuzz(names: Sequence[str], root: Path, results: Path) -> None:
+    """Plays each search and appends its result. The first failure is appended as soon as it is
+    printed: shrinking a failing game can take longer than the command's time limit, and a
+    command stopped at its limit before writing a line has no result at all. On the night of
+    2026-12-15, 26 of the 29 fuzz batches with a result found failures, and four checks stopped
+    at their limit of about 1790 seconds left 7165 CPU seconds with no result. Ignite keeps a
+    check's first failing line, so a later line for the same check changes nothing."""
     for name in names:
         target, first, games = parse_fuzz(name)
         selected, _ = FUZZ_TARGETS[target]
+        failed = False
+
+        def report(line: str, name: str = name) -> None:
+            nonlocal failed
+            message = early_failure(line)
+            if message and not failed:
+                failed = True
+                append(
+                    results, [{"check": name, "outcome": "fail", "message": message}]
+                )
+
         code, output = cargo(
             [
                 "test",
@@ -557,10 +589,11 @@ def run_fuzz(names: Sequence[str], root: Path, results: Path) -> None:
                 "VELLUM_FUZZ_GAMES": str(games),
                 "VELLUM_FUZZ_FIRST_SEED": str(first),
             },
-            stream=target == "session",
+            stream=True,
+            on_line=report,
         )
         result = judged(code, output, "the search failed")
-        if result:
+        if result and not failed:
             append(results, [{"check": name, **result}])
 
 
