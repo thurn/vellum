@@ -1,7 +1,6 @@
 //! Promotion and reconciliation are separate operations. A verifier that
 //! inherits an intent can only observe its ref, even after the lease expires.
 
-use std::sync::Mutex;
 
 use ignite_core::ids::Commit;
 use ignite_core::protocol::hub::{TipState, TipVerified};
@@ -41,10 +40,7 @@ impl TipVerifier {
                 "another train write needs observation".into(),
             ));
         }
-        let claim = Claim {
-            lease: Mutex::new(lease),
-            notice: None,
-        };
+        let claim = Claim::new(lease, None);
         claim.renewing(ctx, self.renew_every, || {
             ctx.git.fetch_commit(&record.pin.head)?;
             let history =

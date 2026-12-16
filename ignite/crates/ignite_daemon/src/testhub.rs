@@ -183,6 +183,15 @@ impl Hub for SpyHub {
         {
             return Ok(ignite_core::tipround::shared::Reply::default());
         }
+        // A train renewal has a name of its own, so a test can make it alone fail.
+        if let ignite_core::tipround::shared::Command::Train(request) = command
+            && matches!(
+                request.action,
+                ignite_core::tipround::shared::train::Action::Renew(_)
+            )
+        {
+            self.gate("train_renew")?;
+        }
         let store = self.candidate_store.as_ref().expect("test candidate store");
         if let Some(log) = &self.candidate_log {
             log.lock().unwrap().push(command.clone());

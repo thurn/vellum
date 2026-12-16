@@ -2,20 +2,17 @@
 //! while the private ref supplies the tree that every verifier must build.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex, PoisonError, mpsc};
+use std::sync::Arc;
 
 use ignite_core::config::Os;
-use ignite_core::ids::{CheckName, Commit, Handle};
+use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{TipClaim, TipClaimReply};
-use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
     Action, Evidence, Lease, Mutation, Operation, Phase, Pin, Request, Response, VERSION,
 };
 use ignite_core::tipround::shared::{Command, Reply};
 use ignite_core::traits::{Error, Push, Result};
-use ignite_store::local::{handles, pool};
-use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
 use super::candidate::{self, Selected};
@@ -27,8 +24,13 @@ use super::{ListingPhase, TipCheck, TipOutcome, TipVerifier, meter};
 use crate::server::Context;
 
 mod delivery;
+mod lease;
 mod propagate;
 mod undo;
+
+pub(crate) use lease::verifying;
+pub(super) use lease::Claim;
+use lease::VerifyNotice;
 
 /// A check switched off, or an Ignite deployed during the train that lists a family differently,
 /// can drop a key the hub recorded for this head or change its input hash. Refusing the round
@@ -352,10 +354,7 @@ impl TipVerifier {
                     retrying_conflict: record.verification_blocks.contains_key(&platform),
                     progress: None,
                     rechecks: vec![],
-                    claim: Arc::new(Claim {
-                        lease: Mutex::new(lease),
-                        notice,
-                    }),
+                    claim: Arc::new(Claim::new(lease, notice)),
                     relisted: false,
                 });
                 // Reserve the retry before fetching. A fetch conflict still ends a claimed round.
@@ -419,6 +418,18 @@ impl TipVerifier {
                     .batch
                     .ok_or_else(|| Error::Conflict("missing train batch decision".into()))
             }),
+        }
+    }
+}
+
+impl TipVerifier {
+    /// A repair can replace the pin, or another writer take over the lease, while an
+    /// attribution search runs for hours. Stop before the next probe once the hub refuses.
+    pub(super) fn require_train_lease(&self, ctx: &Context) -> Result<()> {
+        let held = self.train.as_ref().map(|a| &*a.claim);
+        match held.or(self.recovery.as_deref()) {
+            Some(claim) => claim.require_held(ctx),
+            None => Ok(()),
         }
     }
 }
@@ -504,89 +515,6 @@ impl Attempt {
             return Err(Error::Conflict("master moved outside the train".into()));
         }
         Ok(())
-    }
-}
-
-// The round runs in a separate process. Its lease may outlive the round, and
-// a renewal can come from a worker thread without the round's activity.
-const VERIFY_LEASE: &str = "train_verify_lease";
-
-struct VerifyNotice {
-    db: Arc<Mutex<Connection>>,
-    handle: Handle,
-}
-
-impl VerifyNotice {
-    fn publish(&self, expires: Timestamp) {
-        let db = self.db.lock().unwrap_or_else(PoisonError::into_inner);
-        let value = serde_json::to_string(&(&self.handle, expires)).expect("round and expiry");
-        if let Err(error) = pool::set_setting(&db, VERIFY_LEASE, Some(&value)) {
-            eprintln!("ignite: cannot record the train verification lease: {error}");
-        }
-    }
-}
-
-/// A subsequent round at the same head must claim its own lease.
-pub(crate) fn verifying(db: &Connection, now: Timestamp) -> Option<Handle> {
-    let value = pool::setting(db, VERIFY_LEASE).ok()??;
-    let (handle, expires): (Handle, Timestamp) = serde_json::from_str(&value).ok()?;
-    if now >= expires {
-        return None;
-    }
-    let row = handles::get(db, handle.as_str()).ok()??;
-    (row.verb == super::ROUND_VERB && row.state == "running").then_some(handle)
-}
-
-struct Claim {
-    lease: Mutex<Lease>,
-    notice: Option<VerifyNotice>,
-}
-
-impl Claim {
-    fn renewing<T>(
-        &self,
-        ctx: &Context,
-        every: std::time::Duration,
-        run: impl FnOnce() -> Result<T>,
-    ) -> Result<T> {
-        std::thread::scope(|threads| {
-            let (done, wait) = mpsc::channel::<()>();
-            let renewer = self;
-            threads.spawn(move || {
-                while let Err(mpsc::RecvTimeoutError::Timeout) = wait.recv_timeout(every) {
-                    if let Err(error) = renewer.with_lease(ctx, |_| Ok(())) {
-                        eprintln!("ignite: train verification lease renewal failed: {error}");
-                        break;
-                    }
-                }
-            });
-            let result = run();
-            drop(done);
-            result
-        })
-    }
-
-    /// A renewal revokes the previous serial. Keep a batch request and
-    /// concurrent renewals in order, including those from the claim timer.
-    pub(super) fn with_lease<T>(
-        &self,
-        ctx: &Context,
-        f: impl FnOnce(Lease) -> Result<T>,
-    ) -> Result<T> {
-        let mut lease = self.lease.lock().unwrap_or_else(PoisonError::into_inner);
-        if lease.expires_at.seconds_since(ctx.clock.now())
-            < ignite_store::hub::tips::CLAIM_SECONDS / 2.0
-        {
-            let (_, reply) = send(ctx, Action::Renew(lease.clone()))?;
-            *lease = reply
-                .lease
-                .filter(|new| new.pin == lease.pin && new.writer == ctx.machine)
-                .ok_or_else(|| Error::Conflict("the train lease was not renewed".into()))?;
-            if let Some(notice) = &self.notice {
-                notice.publish(lease.expires_at);
-            }
-        }
-        f(lease.clone())
     }
 }
 

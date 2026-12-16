@@ -1,8 +1,8 @@
 //! A release train meets disruptions while it verifies one generation: a listing that drops or
 //! re-hashes a check that already passed, a check switched off, a failed check that leaves the
-//! listing, the hub losing a platform's evidence and a daemon restart. Release train 1 met all
-//! of these on 2026-12-15, in one afternoon, with no test for any. Each test drives the
-//! generation through one of them.
+//! listing, the hub losing a platform's evidence, a daemon restart and a hub that cannot be
+//! reached while a search renews its lease. Release train 1 met all of these on 2026-12-15 with
+//! no test for any. Each test drives the generation through one of them.
 
 use super::*;
 
@@ -179,4 +179,27 @@ fn a_daemon_restart_mid_round_resumes_the_attempt_on_the_same_pin() {
         !ran.contains(&a.check) || ran.iter().filter(|c| **c == a.check).count() == 1,
         "{ran:?}"
     );
+}
+
+#[test]
+fn an_unreachable_hub_at_one_renewal_does_not_end_an_attribution() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let mut fleet = Fleet::new();
+    let down = Arc::new(AtomicBool::new(true));
+    let outage = down.clone();
+    let renewed = fleet.renewals(move || {
+        outage
+            .swap(false, Ordering::SeqCst)
+            .then(|| ignite_core::traits::Error::Unreachable("hub restarting".into()))
+    });
+    let master = fleet.world.master();
+    let failed = fleet.attributing(&[master, commit(CUT)]);
+    let pin = fleet.active().pin;
+
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    assert!(!down.load(Ordering::SeqCst));
+    assert!(renewed.load(Ordering::SeqCst) >= 3);
+    let decision = fleet.decisions().remove(0);
+    assert_eq!(decision.pin, pin);
+    assert_eq!(decision.evidence, [failed.key]);
 }

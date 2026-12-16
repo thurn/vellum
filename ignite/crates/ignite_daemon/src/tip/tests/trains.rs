@@ -130,46 +130,7 @@ impl Fleet {
     fn repair(&self) -> Commit {
         let pin = self.active().pin;
         self.phase(&pin, Phase::Repairing);
-        let head = commit("ffee003");
-        // Simulate the repair worker's recorded intent before the verifier
-        // sees the new head on the remote.
-        let change = {
-            let mut db = self.db.lock().unwrap();
-            let tx = db.transaction().unwrap();
-            let operation = Operation::Repair(pin.head.clone());
-            let lease = journal::claim(
-                &tx,
-                &pin,
-                &operation,
-                &self.linux.machine,
-                NOW,
-                NOW.plus_seconds(90.),
-            )
-            .unwrap();
-            let mutation = Mutation {
-                lease,
-                operation,
-                expected_ref: Some(pin.head),
-                target: head.clone(),
-            };
-            assert_eq!(
-                journal::intent(&tx, &mutation, NOW).unwrap(),
-                journal::Intent::New
-            );
-            tx.commit().unwrap();
-            mutation
-        };
-        self.world.git.set_tip(REF, head.clone());
-        train::send(
-            &self.linux,
-            Action::Observed {
-                effect: change.id(),
-                lease: change.lease,
-                remote: Some(head.clone()),
-            },
-        )
-        .unwrap();
-        head
+        replace_pin(&self.db, &self.world.git, &self.linux, NOW)
     }
 
     fn phase(&self, pin: &Pin, phase: Phase) {
@@ -187,6 +148,61 @@ impl Fleet {
         journal::set_phase(&tx, &lease, phase, NOW).unwrap();
         tx.commit().unwrap();
     }
+}
+
+/// A repair worker records its intent and moves the train ref, so the hub replaces the pin of the
+/// repairing generation with a new head.
+fn replace_pin(
+    db: &Mutex<rusqlite::Connection>,
+    git: &FakeGit,
+    linux: &Context,
+    now: Timestamp,
+) -> Commit {
+    let pin = journal::status(&db.lock().unwrap())
+        .unwrap()
+        .active
+        .unwrap()
+        .pin;
+    let head = commit("ffee003");
+    // Simulate the repair worker's recorded intent before the verifier
+    // sees the new head on the remote.
+    let change = {
+        let mut db = db.lock().unwrap();
+        let tx = db.transaction().unwrap();
+        let operation = Operation::Repair(pin.head.clone());
+        let lease = journal::claim(
+            &tx,
+            &pin,
+            &operation,
+            &linux.machine,
+            now,
+            now.plus_seconds(90.),
+        )
+        .unwrap();
+        let mutation = Mutation {
+            lease,
+            operation,
+            expected_ref: Some(pin.head),
+            target: head.clone(),
+        };
+        assert_eq!(
+            journal::intent(&tx, &mutation, now).unwrap(),
+            journal::Intent::New
+        );
+        tx.commit().unwrap();
+        mutation
+    };
+    git.set_tip(REF, head.clone());
+    train::send(
+        linux,
+        Action::Observed {
+            effect: change.id(),
+            lease: change.lease,
+            remote: Some(head.clone()),
+        },
+    )
+    .unwrap();
+    head
 }
 
 #[test]

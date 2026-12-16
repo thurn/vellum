@@ -665,6 +665,7 @@ impl TipVerifier {
     /// at the deadline so the verb can report the boundaries it confirmed.
     pub(super) fn require_search(&self, ctx: &Context) -> Result<()> {
         require_running()?;
+        self.require_train_lease(ctx)?;
         let Some(search) = &self.search else {
             return Ok(());
         };

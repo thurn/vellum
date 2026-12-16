@@ -1,7 +1,6 @@
 //! Apply only the confirmed repair range. Staging can move while its gate
 //! runs, so even a conflict or an empty replay needs a fresh tip check.
 
-use std::sync::Mutex;
 
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
@@ -58,10 +57,7 @@ impl TipVerifier {
             .ok_or_else(|| Error::Conflict("missing staging obligation".into()))?;
         let staging = &ctx.config.repository.staging;
         let holder = format!("{}:propagate:{}", ctx.machine, lease.serial);
-        let claim = Claim {
-            lease: Mutex::new(lease),
-            notice: None,
-        };
+        let claim = Claim::new(lease, None);
         claim.renewing(ctx, self.renew_every, || {
             ctx.git.fetch_commit(source)?;
             let base = ctx.git.tip(staging)?;

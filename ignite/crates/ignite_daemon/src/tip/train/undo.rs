@@ -2,7 +2,7 @@
 //! changed the head since then, so confirm the failure and its cure there too.
 
 use std::collections::{HashSet, VecDeque};
-use std::sync::Mutex;
+use std::sync::Arc;
 
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::Outcome;
@@ -78,13 +78,33 @@ impl TipVerifier {
         ctx.git.fetch_commit(&pin.head)?;
         let history = self.work.candidate_history(ctx, &master, &record.cut)?;
         work::check_cut(ctx, &response, &master, &history)?;
-        let claim = Claim {
-            lease: Mutex::new(lease),
-            notice: None,
-        };
+        let claim = Arc::new(Claim::new(lease, None));
+        self.recovery = Some(claim.clone());
+        let result = self.recover_under(ctx, op, record, &response, &claim);
+        self.recovery = None;
+        // A repair that replaced the pin gives the next round a new generation to verify.
+        if result.is_err()
+            && claim.is_lost()
+            && let Ok(Some(head)) = remote(ctx)
+            && head != pin.head
+        {
+            return Ok(TipOutcome::Superseded { by: head });
+        }
+        result
+    }
+
+    /// Every probe and write below first checks `claim`, which the hub can revoke.
+    fn recover_under(
+        &mut self,
+        ctx: &Context,
+        op: &Operation,
+        record: &Record,
+        response: &Response,
+        claim: &Claim,
+    ) -> Result<TipOutcome> {
         if let Operation::Exclude(source) = op {
             return claim.renewing(ctx, self.renew_every, || {
-                let target = match self.exclude(ctx, record, &response, source) {
+                let target = match self.exclude(ctx, record, response, source) {
                     Ok(target) => target,
                     Err(error) => {
                         claim.with_lease(ctx, |lease| {
@@ -105,25 +125,25 @@ impl TipVerifier {
                     let mutation = Mutation {
                         lease,
                         operation: op.clone(),
-                        expected_ref: Some(pin.head.clone()),
+                        expected_ref: Some(record.pin.head.clone()),
                         target,
                     };
                     self.push_undo(ctx, record, &mutation, Action::Intent(mutation.clone()))
                 })
             });
         }
-        let groups = self.cut_landings(ctx, record, &response)?;
+        let groups = self.cut_landings(ctx, record, response)?;
         claim.renewing(ctx, self.renew_every, || match op {
             Operation::Attribute(os) => {
                 let failed = response
                     .evidence
                     .iter()
-                    .find(|r| r.platform == *os && r.pin == *pin)
+                    .find(|r| r.platform == *os && r.pin == record.pin)
                     .ok_or_else(|| Error::Conflict("missing failure evidence".into()))?;
-                self.attribute(ctx, &claim, &response, record, &groups, &failed.failed)
+                self.attribute(ctx, claim, response, record, &groups, &failed.failed)
             }
             Operation::RevertStaging(source) => {
-                self.stage_undo(ctx, &claim, &response, record, &groups, source)
+                self.stage_undo(ctx, claim, response, record, &groups, source)
             }
             _ => Err(Error::Conflict("no train revert to recover".into())),
         })

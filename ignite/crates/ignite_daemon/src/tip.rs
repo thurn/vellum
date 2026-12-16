@@ -470,8 +470,7 @@ pub struct Culprit {
     pub unconfirmed: Option<String>,
 }
 
-/// Verifies tips one round at a time. The daemon keeps one and calls [`TipVerifier::round`] in
-/// a loop on its own thread.
+/// Verifies tips one round at a time. The daemon calls [`TipVerifier::round`] in a loop.
 pub struct TipVerifier {
     work: Arc<dyn TipWork>,
     clocks: Option<meter::Clocks>,
@@ -503,6 +502,8 @@ pub struct TipVerifier {
     /// Policy under which the last round started. An operator may make the same tip runnable.
     fleet_version: Option<u64>,
     train: Option<train::Attempt>,
+    /// The lease of a running train recovery. Each probe it makes checks the lease first.
+    recovery: Option<Arc<train::Claim>>,
     train_conflicts: Option<train::ConflictStreak>,
     attempt: Option<u64>,
     waivers: waiver::Waivers,
@@ -584,6 +585,7 @@ impl TipVerifier {
             retry_for_stall: None,
             fleet_version: None,
             train: None,
+            recovery: None,
             train_conflicts: None,
             attempt: None,
             waivers: waiver::Waivers::default(),

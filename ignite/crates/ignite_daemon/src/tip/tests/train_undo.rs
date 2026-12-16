@@ -193,6 +193,140 @@ fn a_train_can_revert_after_a_search_longer_than_fifteen_minutes() {
     assert_eq!(decision.train, BranchDisposition::Removed(commit(UNDO)));
 }
 
+impl Fleet {
+    /// Counts the local host's train lease renewals. `refuse` can fail one before the hub sees it.
+    pub(super) fn renewals(
+        &mut self,
+        refuse: impl Fn() -> Option<ignite_core::traits::Error> + Send + Sync + 'static,
+    ) -> Arc<std::sync::atomic::AtomicUsize> {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let count = Arc::new(AtomicUsize::new(0));
+        let seen = count.clone();
+        self.linux.hub = Arc::new(
+            SpyHub::new(self.world.hub.clone())
+                .with_candidates(self.db.clone())
+                .with_clock(self.world.clock.clone())
+                .with_verifier(self.linux.machine.clone())
+                .spying(move |method| {
+                    if method == "train_renew" {
+                        seen.fetch_add(1, Ordering::SeqCst);
+                    }
+                })
+                .refusing(move |method| (method == "train_renew").then(&refuse).flatten()),
+        );
+        count
+    }
+
+    /// Fails the cut's check on both hosts and lets the deferral deadline pass, so the next
+    /// round attributes the failure. Each probe at `slow` then takes ten minutes for everyone.
+    pub(super) fn attributing(&self, slow: &[Commit]) -> TipCheck {
+        self.receipts();
+        let tip = commit(CUT);
+        let failed = check("a", 'a');
+        let work = &self.world.work;
+        work.set_checks(&tip, vec![failed.clone()]);
+        work.set_outcome(&tip, &failed.check, Outcome::Fail);
+        assert!(matches!(self.recover(), TipOutcome::Failed { .. }));
+        self.peer().verify(&self.windows, &tip).unwrap();
+        self.world.clock.advance(7200.);
+        for at in slow {
+            let clock = self.world.clock.clone();
+            work.on_run
+                .lock()
+                .unwrap()
+                .insert(at.clone(), Arc::new(move || clock.advance(600.)));
+        }
+        self.clean(UNDO);
+        failed
+    }
+}
+
+#[test]
+fn a_search_that_renews_its_lease_still_reverts_after_twenty_minutes() {
+    let mut fleet = Fleet::new();
+    let renewed = fleet.renewals(|| None);
+    let master = fleet.world.master();
+    let failed = fleet.attributing(&[master, commit(CUT)]);
+
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    assert!(renewed.load(std::sync::atomic::Ordering::SeqCst) >= 2);
+    let decision = fleet.decisions().remove(0);
+    assert_eq!(decision.evidence, [failed.key]);
+    assert_eq!(decision.train, BranchDisposition::Removed(commit(UNDO)));
+}
+
+/// Train 1 moved to a repaired head at 9:51 PM Pacific on 2026-12-15 while a verifier was
+/// attributing the old head's failure. Its renewal was refused, but its search went on probing
+/// historical commits for the obsolete head for more than an hour.
+#[test]
+fn a_pin_replaced_during_a_slow_probe_ends_the_attribution_before_its_next_probe() {
+    use ignite_core::traits::Clock;
+    let mut fleet = Fleet::new();
+    let later = commit("cccc002");
+    fleet.land(later.as_str(), false);
+    fleet.receipts();
+    let failed = check("a", 'a');
+    let work = fleet.world.work.clone();
+    work.set_checks(&later, vec![failed.clone()]);
+    work.set_outcome(&later, &failed.check, Outcome::Fail);
+    assert!(matches!(fleet.recover(), TipOutcome::Failed { .. }));
+    fleet.peer().verify(&fleet.windows, &later).unwrap();
+    fleet.world.clock.advance(7200.);
+    let old = fleet.active().pin;
+    let renewed = fleet.renewals(|| None);
+    // Only the verifier's clock passes the renewal point. The hub would still honor the old
+    // lease by time alone, so only the replaced pin can refuse the renewal.
+    let clock = Arc::new(FakeClock::new(fleet.world.clock.now()));
+    fleet.linux.clock = clock.clone();
+    let (db, git, linux, hub) = (
+        fleet.db.clone(),
+        fleet.world.git.clone(),
+        fleet.linux.clone(),
+        fleet.world.clock.clone(),
+    );
+    // The search probes the middle of the cut first, then the commit before it.
+    let first = commit(CUT);
+    work.on_run.lock().unwrap().insert(
+        first.clone(),
+        Arc::new(move || {
+            clock.advance(16. * 60.);
+            replace_pin(&db, &git, &linux, hub.now());
+        }),
+    );
+    let start = work.runs().len();
+    let pushes = fleet.world.git.pushes().len();
+
+    let replaced = commit("ffee003");
+    assert_eq!(
+        fleet.recover(),
+        TipOutcome::Superseded {
+            by: replaced.clone()
+        }
+    );
+    let probed: Vec<_> = work.runs()[start..]
+        .iter()
+        .map(|(_, at, _, _)| at.clone())
+        .collect();
+    assert_eq!(probed, [first]);
+    assert_eq!(renewed.load(std::sync::atomic::Ordering::SeqCst), 1);
+    let owners = journal::repairs::owners(&fleet.db.lock().unwrap(), old.train).unwrap();
+    assert!(
+        owners
+            .iter()
+            .flat_map(|(_, repair)| &repair.evidence)
+            .all(|s| s.attribution.is_none())
+    );
+    assert!(fleet.decisions().is_empty());
+    assert_eq!(fleet.world.git.pushes().len(), pushes);
+    let active = fleet.active();
+    assert_eq!(active.pin.head, replaced);
+    assert_eq!(active.pin.generation, old.generation + 1);
+    assert_eq!(
+        fleet.local().next_target(&fleet.linux).unwrap(),
+        Some(replaced)
+    );
+}
+
 #[test]
 fn a_train_reports_only_the_boundary_confirmed_at_the_three_hour_limit() {
     let mut fleet = Fleet::new();

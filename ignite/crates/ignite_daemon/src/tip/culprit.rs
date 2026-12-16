@@ -161,6 +161,7 @@ impl TipVerifier {
         checks: &[CheckName],
         rerun: bool,
     ) -> Result<Vec<TipRun>> {
+        self.require_train_lease(ctx)?;
         if self.attempt.is_some()
             && let Some(platform) = self.canonical_platform(ctx)
         {
