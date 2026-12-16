@@ -74,6 +74,10 @@ screen-console-recovery = Recovery mode:
 screen-console-last-error = Last journal error:
 screen-console-suggestions = Suggested commands:
 screen-console-reverse-search = (reverse-i-search)'{ $query }': 
+# The debug console's button that makes it cover most of the window, and the one that makes it
+# short again.
+screen-console-expand = Expand
+screen-console-shrink = Shrink
 
 # Composed.
 screen-undo = Undo

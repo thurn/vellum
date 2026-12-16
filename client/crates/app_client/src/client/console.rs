@@ -44,6 +44,8 @@ pub struct Console;
 pub enum Message {
     Open,
     PickCompletion(usize),
+    /// Switches the desktop panel between its short and tall heights.
+    ToggleTall,
 }
 
 /// Persistent state of the debug console overlay.
@@ -71,6 +73,9 @@ pub struct State {
     scroll_to_bottom: bool,
     /// Whether the client is currently in recovery safe mode (Baseline tier and reduced motion).
     pub(super) in_recovery: bool,
+    /// Whether the desktop panel covers most of the window rather than its top 40%, for
+    /// commands with long output. Kept while the app runs.
+    pub tall: bool,
 }
 
 impl Default for State {
@@ -88,6 +93,7 @@ impl Default for State {
             soft_lock: game_probe::agent::soft_lock::RuntimeProbe::default(),
             scroll_to_bottom: false,
             in_recovery: false,
+            tall: false,
         }
     }
 }
@@ -137,6 +143,7 @@ impl State {
 pub enum ConsoleRequest {
     Open,
     PickCompletion(usize),
+    ToggleTall,
 }
 
 impl Feature for Console {
@@ -157,6 +164,7 @@ impl Feature for Console {
         match message {
             Message::Open => context.request(ConsoleRequest::Open),
             Message::PickCompletion(idx) => context.request(ConsoleRequest::PickCompletion(*idx)),
+            Message::ToggleTall => context.request(ConsoleRequest::ToggleTall),
         }
         false
     }
@@ -190,12 +198,8 @@ impl Client {
         let ctx = self.console_completion_context();
         let state = self.features.console();
         state.editor.ghost_text(&completer, &ctx).or_else(|| {
-            state
-                .editor
-                .buffer()
-                .is_empty()
-                .then(|| state.suggestion.clone())
-                .flatten()
+            let idle = state.editor.buffer().is_empty() && state.editor.reverse_search().is_none();
+            idle.then(|| state.suggestion.clone()).flatten()
         })
     }
 
@@ -218,6 +222,18 @@ impl Client {
             .editor
             .completion_menu()
             .and_then(|menu| menu.selected)
+    }
+
+    /// Whether the desktop console panel is at its tall height.
+    #[must_use]
+    pub fn console_tall(&self) -> bool {
+        self.features.console().tall
+    }
+
+    /// The console's caret, as a byte offset of [`Self::console_buffer`].
+    #[must_use]
+    pub fn console_cursor(&self) -> usize {
+        self.features.console().editor.cursor()
     }
 
     /// Number of lines currently in the console's scrollback buffer.
@@ -409,13 +425,17 @@ impl Client {
             }
             return;
         }
-        // Clicking the console input field keeps focus on it; clicks outside do nothing.
+        // A click in the input line moves the caret there; clicks outside do nothing.
         if pointer.phase == PointerPhase::Down
             && pointer.button == Button::Primary
             && let Some(flat) = &point.flat
             && flat.role == Role::Field
         {
             self.focus_console_input();
+            self.layer.press_field(self.now, pointer.position, false);
+            let at = self.layer.field(CONSOLE_INPUT_FIELD).caret as usize;
+            self.features.console_mut().editor.set_cursor(at);
+            self.show_screen();
         }
     }
 
@@ -424,6 +444,10 @@ impl Client {
         match request {
             ConsoleRequest::Open => self.open_console(),
             ConsoleRequest::PickCompletion(index) => self.pick_console_completion(index),
+            ConsoleRequest::ToggleTall => {
+                let tall = !self.console_tall();
+                self.set_console_tall(tall);
+            }
         }
         true
     }
@@ -438,20 +462,15 @@ impl Client {
         let ctx = self.console_completion_context();
         let state = self.features.console();
         let input_spans = highlight(&registry, state.editor.buffer(), &ctx);
-        let ghost = state.editor.ghost_text(&completer, &ctx).or_else(|| {
-            state
-                .editor
-                .buffer()
-                .is_empty()
-                .then(|| state.suggestion.clone())
-                .flatten()
-        });
+        let ghost = self.console_ghost();
         let placeholder = self.words.format(&Msg::screen_console_placeholder());
         let reverse_search_prefix = state.editor.reverse_search().map(|rs| {
             self.words
                 .format(&Msg::screen_console_reverse_search(rs.query.clone()))
         });
         let compact = matches!(self.show.table().profile().size_class(), SizeClass::Compact);
+        // A phone has no Tab key, so it shows the candidates as a strip of buttons to tap. The
+        // desktop shows none: Tab puts each candidate in the line in turn.
         let live_menu = if compact
             && state.editor.completion_menu().is_none()
             && state.editor.reverse_search().is_none()
@@ -471,11 +490,21 @@ impl Client {
             &view::ViewInput {
                 window: self.window,
                 compact,
+                tall: state.tall,
+                size_label: self.words.format(&if state.tall {
+                    Msg::screen_console_shrink()
+                } else {
+                    Msg::screen_console_expand()
+                }),
                 placeholder,
                 reverse_search_prefix,
                 input_spans,
                 ghost,
-                completion: state.editor.completion_menu().or(live_menu.as_ref()),
+                completion: if compact {
+                    state.editor.completion_menu().or(live_menu.as_ref())
+                } else {
+                    None
+                },
             },
         );
         Some(view::compose(under, overlay))
@@ -485,7 +514,18 @@ impl Client {
         if key.phase == KeyPhase::Up {
             return true;
         }
+        let command = if self.mac() {
+            key.modifiers.command && !key.modifiers.control
+        } else {
+            key.modifiers.control && !key.modifiers.command
+        };
         match key.code {
+            KeyCode::ArrowUp | KeyCode::ArrowDown
+                if command && !key.modifiers.alt && !key.modifiers.shift =>
+            {
+                self.set_console_tall(key.code == KeyCode::ArrowUp);
+                return true;
+            }
             KeyCode::PageUp | KeyCode::PageDown => {
                 let step = self.data().pointer.scroll.key_step_points;
                 self.layer.scroll_named_by(CONSOLE_SCROLLBACK, key, step);
@@ -618,6 +658,16 @@ impl Client {
                 text: self.console_buffer().to_owned(),
             });
         }
+    }
+
+    fn set_console_tall(&mut self, tall: bool) {
+        if self.console_tall() == tall {
+            return;
+        }
+        self.features.console_mut().tall = tall;
+        self.features.console_mut().scroll_to_bottom = true;
+        self.show_screen();
+        self.scroll_console_to_bottom();
     }
 
     fn focus_console_input(&mut self) {

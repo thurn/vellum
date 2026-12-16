@@ -325,6 +325,11 @@ impl<'a, C> Completer<'a, C> {
         Self { registry }
     }
 
+    /// Whether `line` starts with a registered command, so that it is worth suggesting again.
+    pub fn knows(&self, line: &str) -> bool {
+        self.registry.match_tokens(&tokenize(line)).is_some()
+    }
+
     /// Computes completions for `line` at byte offset `cursor`.
     pub fn complete(&self, line: &str, cursor: usize, ctx: &dyn CompletionContext) -> Completions {
         let cursor = cursor.min(line.len());

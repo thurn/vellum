@@ -207,6 +207,19 @@ fn highlight_marks_unknown_verbs_and_unresolved_args_as_error() {
 }
 
 #[test]
+fn highlight_keeps_a_half_typed_command_plain_until_it_cannot_match() {
+    let reg = Registry::<()>::with_defaults(true);
+    let ctx = FakeContext::default();
+    let class_of_first = |line: &str| highlight(&reg, line, &ctx)[0].class;
+
+    // `st` may still become `status`, so it is not drawn as a mistake.
+    assert_eq!(class_of_first("st"), TokenClass::Plain);
+    // Once the word is finished with a space, or can match nothing, it is an error.
+    assert_eq!(class_of_first("st "), TokenClass::Error);
+    assert_eq!(class_of_first("stz"), TokenClass::Error);
+}
+
+#[test]
 fn expand_bang_rejects_expansion_over_64kib() {
     use vellum_console::{MAX_COMMAND_BYTES, ParseError, expand_bang};
 

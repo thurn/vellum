@@ -1,6 +1,6 @@
 //! Zsh-style console line editor state machine shared by the overlay and `vl console`.
 
-use crate::complete::{Completer, CompletionContext, Item, longest_common_prefix};
+use crate::complete::{Completer, CompletionContext, Item};
 use crate::history::History;
 use crate::parse::{MAX_COMMAND_BYTES, expand_bang};
 
@@ -56,7 +56,7 @@ pub enum EditorAction {
     RequestPaste,
 }
 
-/// Active Tab-completion menu shown under the input line.
+/// The candidates a Tab cycle steps through, replacing one word of the buffer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CompletionMenu {
     /// Byte start of the replaced token in the buffer.
@@ -65,7 +65,8 @@ pub struct CompletionMenu {
     pub current_len: usize,
     /// Candidate items in cycling order.
     pub items: Vec<Item>,
-    /// Index of the currently highlighted item, or `None` after an LCP-only insertion.
+    /// Index of the candidate now in the buffer, or `None` while none is (a phone's strip of
+    /// candidates offered before one is tapped).
     pub selected: Option<usize>,
 }
 
@@ -94,7 +95,7 @@ struct HistoryNav {
 }
 
 /// Stateful line editor with zsh-autosuggestions ghost text, prefix history search,
-/// incremental `Ctrl+R`, Tab cycling with LCP, word motions, and kill/yank.
+/// incremental `Ctrl+R`, Tab cycling through candidates, word motions, and kill/yank.
 #[derive(Clone, Debug, Default)]
 pub struct LineEditor {
     buffer: String,
@@ -155,10 +156,13 @@ impl LineEditor {
         &self.kill_buffer
     }
 
-    /// Returns the ghost text suffix to render after the cursor.
+    /// Returns the ghost text: the dim rest of a suggested line, drawn after the cursor and
+    /// accepted with Right or End.
     ///
-    /// History matches win over grammar completions. Ghost text is only shown when the buffer
-    /// is non-empty, the cursor is at the end of the line, and reverse search is inactive.
+    /// The newest history line that starts with the buffer and names a registered command wins
+    /// over the grammar's first completion, so a mistyped line never comes back as a
+    /// suggestion. Ghost text is only shown when the buffer is non-empty, the cursor is at the
+    /// end of the line, no Tab cycle is under way, and reverse search is inactive.
     pub fn ghost_text<C>(
         &self,
         completer: &Completer<'_, C>,
@@ -167,10 +171,15 @@ impl LineEditor {
         if self.buffer.is_empty()
             || self.cursor != self.buffer.len()
             || self.reverse_search.is_some()
+            || self.completion.is_some()
         {
             return None;
         }
-        if let Some(entry) = self.history.newest_with_prefix(&self.buffer) {
+        if let Some(entry) = (self.history.entries().iter().rev()).find(|entry| {
+            entry.starts_with(&self.buffer)
+                && entry.len() > self.buffer.len()
+                && completer.knows(entry)
+        }) {
             return Some(entry[self.buffer.len()..].to_owned());
         }
         let completions = completer.complete(&self.buffer, self.cursor, ctx);
@@ -184,6 +193,17 @@ impl LineEditor {
         } else {
             None
         }
+    }
+
+    /// Moves the cursor to the character boundary at or before byte `at`, as a click in the
+    /// input line does. Ends any Tab cycle or history walk.
+    pub fn set_cursor(&mut self, at: usize) {
+        self.dismiss_transient();
+        let mut at = at.min(self.buffer.len());
+        while !self.buffer.is_char_boundary(at) {
+            at -= 1;
+        }
+        self.cursor = at;
     }
 
     /// Inserts pasted text at the cursor, replacing embedded newlines with spaces and
@@ -495,7 +515,6 @@ impl LineEditor {
             return;
         }
         let start = completions.replace.start;
-        let current_slice = &self.buffer[completions.replace.clone()];
 
         if completions.items.len() == 1 {
             let text = &completions.items[0].text;
@@ -504,41 +523,22 @@ impl LineEditor {
             return;
         }
 
-        if reverse {
-            let last = completions.items.len() - 1;
-            let text = completions.items[last].text.clone();
-            self.buffer.replace_range(completions.replace, &text);
-            self.cursor = start + text.len();
-            self.completion = Some(CompletionMenu {
-                replace_start: start,
-                current_len: text.len(),
-                items: completions.items,
-                selected: Some(last),
-            });
-            return;
-        }
-
-        let lcp = longest_common_prefix(&completions.items);
-        if lcp.len() > current_slice.len() {
-            self.buffer.replace_range(completions.replace, &lcp);
-            self.cursor = start + lcp.len();
-            self.completion = Some(CompletionMenu {
-                replace_start: start,
-                current_len: lcp.len(),
-                items: completions.items,
-                selected: None,
-            });
+        // Several candidates: like zsh's `menu-complete`, the word becomes the first candidate
+        // (the last with Shift+Tab), and each further Tab replaces it with the next one.
+        let first = if reverse {
+            completions.items.len() - 1
         } else {
-            let text = completions.items[0].text.clone();
-            self.buffer.replace_range(completions.replace, &text);
-            self.cursor = start + text.len();
-            self.completion = Some(CompletionMenu {
-                replace_start: start,
-                current_len: text.len(),
-                items: completions.items,
-                selected: Some(0),
-            });
-        }
+            0
+        };
+        let text = completions.items[first].text.clone();
+        self.buffer.replace_range(completions.replace, &text);
+        self.cursor = start + text.len();
+        self.completion = Some(CompletionMenu {
+            replace_start: start,
+            current_len: text.len(),
+            items: completions.items,
+            selected: Some(first),
+        });
     }
 
     fn history_up(&mut self) {

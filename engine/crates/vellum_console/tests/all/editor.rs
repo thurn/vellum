@@ -1,4 +1,4 @@
-//! `LineEditor` tests covering every key binding, ghost text precedence, Tab cycling & LCP,
+//! `LineEditor` tests covering every key binding, ghost text precedence, Tab cycling,
 //! prefix history search, Ctrl+R incremental reverse search, deduplication, space-prefixed
 //! unsaved lines, `;`, and `!!`.
 
@@ -19,28 +19,28 @@ fn type_str<C>(
 }
 
 #[test]
-fn tab_lcp_and_cycling_order_forward_and_back() {
+fn tab_cycles_candidates_in_place_forward_and_back() {
     let reg = Registry::<()>::with_defaults(true);
     let completer = Completer::new(&reg);
     let ctx = FakeContext::default();
     let mut editor = LineEditor::new();
 
-    // `re` matches multiple verbs: `replay`, `rewind`, `remove`, `resume`, `restart`, `reload`, `report`.
-    // Wait: `rem` matches only `remove`, whereas `res` matches `resume` and `restart` (LCP = `res`).
-    // Try `r` -> LCP is `re` (strictly longer than `r`).
+    // `r` matches several verbs. The first Tab puts the first one in the buffer at once, with no
+    // step that only inserts their common prefix.
     type_str(&mut editor, "r", &completer, &ctx);
     editor.handle_key(Key::Tab, &completer, &ctx);
-    assert_eq!(editor.buffer(), "re");
-    let menu = editor.completion_menu().expect("menu open after LCP");
-    assert_eq!(menu.selected, None);
+    let menu = editor.completion_menu().expect("a cycle is under way");
+    assert_eq!(menu.selected, Some(0));
     let first_item = menu.items[0].text.clone();
     let second_item = menu.items[1].text.clone();
     let last_item = menu.items.last().unwrap().text.clone();
-
-    // Next Tab selects item 0.
-    editor.handle_key(Key::Tab, &completer, &ctx);
     assert_eq!(editor.buffer(), first_item);
-    assert_eq!(editor.completion_menu().unwrap().selected, Some(0));
+    assert_eq!(editor.cursor(), first_item.len());
+    assert_eq!(
+        editor.ghost_text(&completer, &ctx),
+        None,
+        "no ghost text while cycling"
+    );
 
     // Repeated Tab cycles forward to item 1.
     editor.handle_key(Key::Tab, &completer, &ctx);
@@ -52,6 +52,47 @@ fn tab_lcp_and_cycling_order_forward_and_back() {
     assert_eq!(editor.buffer(), first_item);
     editor.handle_key(Key::BackTab, &completer, &ctx);
     assert_eq!(editor.buffer(), last_item);
+
+    // Typing ends the cycle and keeps the chosen word.
+    editor.handle_key(Key::Char(' '), &completer, &ctx);
+    assert!(editor.completion_menu().is_none());
+    assert_eq!(editor.buffer(), format!("{last_item} "));
+}
+
+#[test]
+fn mistyped_history_lines_are_not_suggested() {
+    let reg = Registry::<()>::with_defaults(true);
+    let completer = Completer::new(&reg);
+    let ctx = FakeContext::default();
+    let mut history = History::default();
+    history.push("ddfgfdg");
+    let mut editor = LineEditor::with_history(history);
+
+    // `d` suggests the `do` command from the grammar, never the unknown history line.
+    type_str(&mut editor, "d", &completer, &ctx);
+    let ghost = editor.ghost_text(&completer, &ctx).unwrap_or_default();
+    assert!(
+        !ghost.starts_with("dfg"),
+        "unknown history line suggested: {ghost:?}"
+    );
+
+    // Up still recalls it, as zsh does.
+    editor.handle_key(Key::CtrlC, &completer, &ctx);
+    editor.handle_key(Key::Up, &completer, &ctx);
+    assert_eq!(editor.buffer(), "ddfgfdg");
+}
+
+#[test]
+fn set_cursor_clamps_to_a_character_boundary() {
+    let reg = Registry::<()>::with_defaults(false);
+    let completer = Completer::new(&reg);
+    let ctx = FakeContext::default();
+    let mut editor = LineEditor::new();
+    type_str(&mut editor, "find é", &completer, &ctx);
+    editor.set_cursor(6);
+    assert_eq!(editor.cursor(), 5, "inside `é` moves to its start");
+    editor.set_cursor(99);
+    assert_eq!(editor.cursor(), editor.buffer().len());
 }
 
 #[test]

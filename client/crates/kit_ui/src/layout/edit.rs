@@ -52,6 +52,10 @@ pub(super) struct Editing {
     /// The field's text as its element last gave it, so that a new text from the screen
     /// replaces the editor's and an echo of the editor's own change does not.
     given: String,
+    /// The caret and selection the element last gave, so that an owner that moves the caret
+    /// itself (the debug console) moves the editor's, while a screen that gives back the same
+    /// saved caret on every rebuild leaves the live caret alone.
+    given_caret: (u32, Option<std::ops::Range<u32>>),
     /// What is drawn over the field's text.
     pub(super) marks: Marks,
     /// Whether the primary button went down in the field and has not come up, so that moving
@@ -263,11 +267,24 @@ impl Layer {
         });
         match (&mut self.editing, wanted) {
             (Some(editing), Some((id, field, _))) if editing.id == id => {
+                let mut place = false;
                 if editing.given != field.text {
                     editing.given.clone_from(&field.text);
                     if committed(&editing.editor) != field.text {
+                        // `set_text` puts the caret at the start, so the given caret is put back.
                         editing.editor.set_text(&field.text);
+                        place = true;
                     }
+                }
+                let caret = (field.caret, field.selection.clone());
+                if editing.given_caret != caret {
+                    editing.given_caret = caret;
+                    place = true;
+                }
+                if place {
+                    let (fonts, layouts) = self.text.contexts();
+                    let mut driver = editing.editor.driver(fonts, layouts);
+                    place_caret(&mut driver, &field);
                 }
             }
             (_, wanted) => {
@@ -279,16 +296,12 @@ impl Layer {
                     editor.set_text(&field.text);
                     let (fonts, layouts) = self.text.contexts();
                     let mut driver = editor.driver(fonts, layouts);
-                    match &field.selection {
-                        Some(range) => {
-                            driver.select_byte_range(range.start as usize, range.end as usize);
-                        }
-                        None => driver.move_to_byte(field.caret as usize),
-                    }
+                    place_caret(&mut driver, &field);
                     self.editing = Some(Editing {
                         id,
                         editor,
                         given: field.text.clone(),
+                        given_caret: (field.caret, field.selection.clone()),
                         marks: Marks::default(),
                         dragging: false,
                     });
@@ -424,12 +437,19 @@ impl Layer {
             .then(|| editing.editor.cursor_geometry(CARET_WIDTH).map(rect_of))
             .flatten();
         let layout = editing.editor.try_layout().expect("laid out above");
-        node.block = if editing.editor.raw_text().is_empty() {
+        let raw = editing.editor.raw_text();
+        node.block = if raw.is_empty() {
             // An empty field shows its placeholder, which is its element's text.
             (node.element.text.as_ref()).map(|words| {
                 let style = node.element.style.text;
                 (self.text.block(words, style, &node.element.spans, width)).clone()
             })
+        } else if !node.element.spans.is_empty() && node.element.text.as_deref() == Some(raw) {
+            // A field whose owner colors its text (the debug console's syntax highlighting and
+            // dim suggested text) is drawn with those colors. The editor laid out the same text
+            // in the same style, so its caret stands where these glyphs are.
+            let style = node.element.style.text;
+            Some((self.text.block(raw, style, &node.element.spans, width)).clone())
         } else {
             let base = Run {
                 style: node.element.style.text,
@@ -551,6 +571,14 @@ fn key_edit(driver: &mut parley::PlainEditorDriver<'_, u16>, key: Key, mac: bool
         _ => edited.took = false,
     }
     edited
+}
+
+/// Moves the editor's caret, or its selection, to where `field` says it is.
+fn place_caret(driver: &mut parley::PlainEditorDriver<'_, u16>, field: &FieldState) {
+    match &field.selection {
+        Some(range) => driver.select_byte_range(range.start as usize, range.end as usize),
+        None => driver.move_to_byte(field.caret as usize),
+    }
 }
 
 /// The editor's text without an input method's composing text.

@@ -1,12 +1,17 @@
 //! Builds the debug console overlay's element tree for desktop and phone layouts.
 //!
-//! Desktop: drops down from the top and covers 40% of the window height, with the scrollable
-//! transcript above the input field and the Tab-completion list underneath the input field.
+//! Desktop: drops down from the top and covers 40% of the window height, or 85% once the player
+//! expands it, with an Expand or Shrink button over the scrollable transcript and the input line
+//! under it. Tab cycles candidates inside the input line, so the desktop shows no list of them.
 //! Phone: sits above the keyboard inside the safe area, with a horizontal strip of tappable
-//! (>= 40 pt) completions above the input field.
+//! (>= 40 pt) completions above the input field, since a phone has no Tab key.
+//!
+//! The input line is a text field only so that input methods and a phone's keyboard have
+//! somewhere to type: `vellum_console::LineEditor` holds the line, and the field shows its text,
+//! syntax colors, dim ghost text and caret.
 
 use glam::Vec2;
-use kit_base::tokens::{color, size, type_style};
+use kit_base::tokens::{color, type_style};
 use kit_frame::frame::Role;
 use kit_text::text::{Span as TextSpan, TypeStyle};
 use kit_ui::element::{Align, Anchor, Element, Justify, LayerDepth, Overflow, column, row, text};
@@ -17,9 +22,7 @@ use super::{CONSOLE_INPUT_FIELD, CONSOLE_SCROLLBACK, Message, State};
 
 /// The overlay's background panel: dark translucent surface from Vellum's palette.
 const PANEL_BG: [u8; 4] = [22, 20, 18, 244];
-/// Background of the completion list / strip.
-const COMPLETION_BG: [u8; 4] = [30, 28, 25, 250];
-/// Background of the highlighted completion row or chip.
+/// Background of the highlighted completion chip.
 const COMPLETION_SELECTED_BG: [u8; 4] = [66, 56, 40, 255];
 /// Background of an unselected phone completion chip.
 const CHIP_BG: [u8; 4] = [42, 39, 35, 255];
@@ -28,8 +31,9 @@ const DIVIDER: [u8; 4] = [74, 68, 58, 255];
 
 /// Share of the window height the console covers on regular (non-compact) layouts.
 const REGULAR_HEIGHT_SHARE: f32 = 0.40;
-/// Maximum completion rows shown at once on regular layouts so the panel stays within 40% height.
-const MAX_REGULAR_COMPLETIONS: usize = 6;
+/// Share of the window height the expanded console covers, leaving a strip of the table visible
+/// so the player can still see what the game is doing.
+const TALL_HEIGHT_SHARE: f32 = 0.85;
 /// Minimum touch target side on compact layouts (`checks.target_points`).
 const COMPACT_TOUCH_TARGET: f32 = 40.0;
 
@@ -41,7 +45,8 @@ const CONSOLE_TEXT: TypeStyle = TypeStyle {
     ..type_style::FIELD
 };
 
-const COMPLETION_DETAIL_STYLE: TypeStyle = TypeStyle {
+/// The Expand or Shrink button's label.
+const SIZE_BUTTON_TEXT: TypeStyle = TypeStyle {
     size: 12.0,
     line_height: 1.25,
     ..type_style::FIELD
@@ -58,7 +63,8 @@ pub(super) const fn token_color(class: TokenClass) -> [u8; 4] {
         TokenClass::Flag => color::CRESCENT,
         TokenClass::String => color::STREAK_COLORLESS,
         TokenClass::Error => color::STREAK_RED,
-        TokenClass::Ghost => [150, 145, 138, 190],
+        // Ghost text is a suggestion, not typed text, so it is as faint as a placeholder.
+        TokenClass::Ghost => color::TEXT_FAINT,
         TokenClass::Plain => color::TYPE,
     }
 }
@@ -67,6 +73,10 @@ pub(super) const fn token_color(class: TokenClass) -> [u8; 4] {
 pub(super) struct ViewInput<'a> {
     pub window: game_table::table::Window,
     pub compact: bool,
+    /// Whether the desktop panel is expanded (`State::tall`).
+    pub tall: bool,
+    /// The Expand or Shrink button's label.
+    pub size_label: String,
     pub placeholder: String,
     pub reverse_search_prefix: Option<String>,
     pub input_spans: Vec<vellum_console::Span>,
@@ -123,15 +133,17 @@ fn regular_panel(
     h: f32,
     safe: kit_ui::input::Insets,
 ) -> Element {
-    let panel_height = (h * REGULAR_HEIGHT_SHARE).round().max(180.0).min(h);
-    let mut children = Vec::with_capacity(3);
-    children.push(scrollback_area(state));
-    children.push(input_row(state, input, false));
-    if let Some(menu) = input.completion
-        && !menu.items.is_empty()
-    {
-        children.push(regular_completion_list(menu));
-    }
+    let share = if input.tall {
+        TALL_HEIGHT_SHARE
+    } else {
+        REGULAR_HEIGHT_SHARE
+    };
+    let panel_height = (h * share).round().max(180.0).min(h);
+    let children = vec![
+        size_button(&input.size_label),
+        scrollback_area(state),
+        input_row(state, input, false),
+    ];
 
     let mut panel = column()
         .name("console panel")
@@ -275,68 +287,23 @@ fn input_row(state: &State, input: &ViewInput<'_>, compact: bool) -> Element {
     el
 }
 
-fn regular_completion_list(menu: &CompletionMenu) -> Element {
-    let total = menu.items.len();
-    let visible = total.min(MAX_REGULAR_COMPLETIONS);
-    let selected = menu.selected.unwrap_or(0);
-    let start = if selected + 1 > visible {
-        (selected + 1 - visible).min(total.saturating_sub(visible))
-    } else {
-        0
-    };
-    let rows: Vec<Element> = (start..start + visible)
-        .map(|idx| {
-            let item = &menu.items[idx];
-            let is_selected = menu.selected == Some(idx);
-            let marker = if is_selected { "> " } else { "  " };
-            let label = format!("{marker}{}", item.text);
-            let mut left = text(&label).style(CONSOLE_TEXT).color(if is_selected {
-                token_color(TokenClass::Verb)
-            } else {
-                token_color(TokenClass::Plain)
-            });
-            left.style.shrink = 0.0;
-
-            let mut row_children = vec![left];
-            if !item.detail.is_empty() {
-                let mut detail = text(&item.detail)
-                    .style(COMPLETION_DETAIL_STYLE)
-                    .color(token_color(TokenClass::Ghost));
-                detail.style.grow = 1.0;
-                row_children.push(detail);
-            }
-
-            let mut item_row = Element::new(Role::Button)
-                .name(&item.text)
-                .background(if is_selected {
-                    COMPLETION_SELECTED_BG
-                } else {
-                    [0, 0, 0, 0]
-                })
-                .gap(10.0)
-                .align_self(Align::Stretch)
-                .on_press(Message::PickCompletion(idx))
-                .children(row_children);
-            item_row.style.align_items = Some(Align::Center);
-            item_row.style.justify_content = Some(Justify::Start);
-            item_row.style.padding = [3.0, 8.0, 3.0, 8.0];
-            item_row.style.direction = kit_ui::element::Direction::Row;
-            item_row.style.radius = 4.0;
-            item_row
-        })
-        .collect();
-
-    let mut list = column()
-        .name("console completions")
-        .background(COMPLETION_BG)
+/// The Expand or Shrink button, at the panel's top right corner.
+fn size_button(label: &str) -> Element {
+    let mut button = Element::new(Role::Button)
+        .name("console size")
+        .style(SIZE_BUTTON_TEXT)
+        .color(token_color(TokenClass::Plain))
+        .background(CHIP_BG)
         .border((DIVIDER, 1.0))
-        .padding(4.0)
-        .gap(2.0)
-        .align_self(Align::Stretch)
-        .children(rows);
-    list.style.radius = size::FIELD_RADIUS;
-    list.style.overflow = Overflow::Clip;
-    list
+        .on_press(Message::ToggleTall);
+    button.text = Some(label.to_owned());
+    button.style.align_self = Some(Align::End);
+    button.style.align_items = Some(Align::Center);
+    button.style.justify_content = Some(Justify::Center);
+    button.style.padding = [3.0, 10.0, 3.0, 10.0];
+    button.style.radius = 4.0;
+    button.style.shrink = 0.0;
+    button
 }
 
 fn compact_completion_strip(menu: &CompletionMenu, max_width: f32) -> Element {

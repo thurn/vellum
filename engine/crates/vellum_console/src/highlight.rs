@@ -44,9 +44,26 @@ fn highlight_segment<C>(
     let Some((spec, consumed)) = matched else {
         // Highlight unknown verb (or known verb with unknown subverb).
         let has_sub = !tokens[0].quoted && registry.has_subverbs(&tokens[0].value);
+        // The word still being typed (nothing after it yet) is not an error while it could
+        // still become a command, so typing `st` toward `status` is not drawn as a mistake.
+        let typing = |idx: usize, tok: &crate::parse::Token| {
+            idx + 1 == tokens.len()
+                && tok.span.end == segment.len()
+                && !tok.quoted
+                && registry.specs().any(|spec| {
+                    let word = if idx == 0 {
+                        Some(spec.verb())
+                    } else {
+                        spec.subverb().filter(|_| spec.verb() == tokens[0].value)
+                    };
+                    word.is_some_and(|word| word.starts_with(tok.value.as_str()))
+                })
+        };
         for (idx, tok) in tokens.iter().enumerate() {
             push_gap(segment, cursor, tok.span.start, out);
-            let class = if idx == 0 {
+            let class = if idx <= 1 && typing(idx, tok) {
+                TokenClass::Plain
+            } else if idx == 0 {
                 if has_sub && tokens.len() >= 2 {
                     TokenClass::Verb
                 } else {
