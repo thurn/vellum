@@ -5,7 +5,7 @@ use ignite_core::config::Os;
 use ignite_core::ids::MachineId;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
-    Action, BranchDisposition, Effect, EffectId, Operation, Phase, Record, Response, Rollback,
+    Action, BranchDisposition, Effect, EffectId, Operation, Phase, Pin, Record, Response, Rollback,
     Status, VERSION,
 };
 use ignite_core::tipround::shared::{Command, Policy, Reply};
@@ -160,6 +160,7 @@ fn writer(
         | Action::JoinBlocked { lease, .. }
         | Action::ExclusionBlocked { lease, .. }
         | Action::ForwardFailed { lease, .. }
+        | Action::VerificationBlocked { lease, .. }
         | Action::Retain { lease, .. }
         | Action::Renew(lease)
         | Action::Batch { lease, .. }
@@ -357,9 +358,8 @@ pub(super) fn apply(
         return Err(reject("there is no active train"));
     }
     response.status = train::status(tx)?;
-    let active = response.status.active.as_ref();
-    sync(tx, &mut state, active)?;
-    if let Some(record) = active {
+    sync(tx, &mut state, response.status.active.as_ref())?;
+    if let Some(record) = &response.status.active {
         if matches!(action, Action::Poll { .. } | Action::Claim { .. }) {
             response.joined = selection::joined(tx)?;
             response.groups = train::groups(tx, record.pin.train)?;
@@ -375,14 +375,15 @@ pub(super) fn apply(
             && let Some(op) = recovery(tx, record, history, verifier(platform)?, draining, now)?
         {
             response.recovery = offer_recovery(tx, record, op, machine, now)?;
-        } else if let Action::Poll { remote, .. } = action
+        } else if let Action::Poll {
+            remote, platform, ..
+        } = action
             && !draining
             && record.phase == Phase::Verifying
             && remote.as_ref() == Some(&record.pin.head)
-            && platform.is_some_and(|os| {
-                !state.status.completed.contains(&os)
-                    && state.status.policy.train_verifiers().contains_key(&os)
-            })
+            && !state.status.completed.contains(platform)
+            && state.status.policy.train_verifiers().contains_key(platform)
+            && train::verification_due(record, *platform, now)
             && response.effect.is_none()
             && !response.dispositions.iter().any(|d| {
                 matches!(d.train, BranchDisposition::Removed(_))
@@ -499,43 +500,7 @@ fn execute(
         Action::Poll { .. } | Action::Diverged { .. } => {}
         Action::Append(request) => train::repairs::append(tx, machine, request, response, now)?,
         Action::Claim { pin, operation } => {
-            require_claim(tx, record, operation, response)?;
-            let lease = train::claim(tx, pin, operation, machine, now, expiry)?;
-            if let Operation::Verify(os) = operation {
-                if !state.status.policy.train_verifiers().contains_key(os) {
-                    return Err(reject("this platform has no checks in the train"));
-                }
-                if state.status.completed.contains(os) {
-                    return Err(reject("this verifier has completed its train checks"));
-                }
-                response.policy_hash = Some(state.status.policy.train_hash());
-                state.observe_costs(tx)?;
-                state.settle_slice(*os);
-                state.attempts.remove(os);
-                state.waiting_on_peers.remove(os);
-                state.uncached_passes.remove(os);
-            } else {
-                response.effect = train::effect(
-                    tx,
-                    &EffectId {
-                        train: pin.train,
-                        generation: pin.generation,
-                        operation: operation.clone(),
-                    },
-                )?;
-            }
-            if matches!(operation, Operation::Promote | Operation::Reconcile) {
-                if *operation == Operation::Promote {
-                    train::history::require_seal(tx, record, &state.status.policy)?;
-                    response.policy_hash = Some(state.status.policy.train_hash());
-                }
-                response.train_commits = train::history::changes(tx, record)?;
-                response.effect = response.effect.take().filter(|e| e.finalized_at.is_none());
-            }
-            if matches!(operation, Operation::Propagate(_)) {
-                train::propagation::claimed(tx, record, operation, response)?;
-            }
-            response.lease = Some(lease);
+            grant_claim(tx, state, record, machine, pin, operation, now, response)?;
         }
         Action::Renew(lease) => response.lease = Some(train::renew(tx, lease, now, expiry)?),
         Action::Batch { lease, claim } => {
@@ -551,7 +516,22 @@ fn execute(
         Action::Verify { lease, request } => {
             *reply = verifier::verify(tx, state, verifier(platform)?, lease, request, now)?;
         }
-        Action::Evidence { .. } => verifier::report(tx, state, verifier(platform)?, action, now)?,
+        Action::Evidence { lease, .. } => {
+            let os = verifier(platform)?;
+            verifier::report(tx, state, os, action, now)?;
+            if record.verification_blocks.contains_key(&os) {
+                train::clear_verification_block(tx, &lease.pin, os)?;
+            }
+        }
+        Action::VerificationBlocked { lease, reason } => {
+            let os = verifier(platform)?;
+            let (_, operation) = train::authorize(tx, lease, now)?;
+            if record.phase != Phase::Verifying || operation != Operation::Verify(os) {
+                return Err(reject("only a current verifier can block its train checks"));
+            }
+            train::set_blocked(tx, lease, Some(reason.clone()), now)?;
+            train::release(tx, lease, now)?;
+        }
         Action::BrokenBuild {
             lease,
             evidence,
@@ -591,6 +571,58 @@ fn execute(
         }
         _ => journal(tx, record, platform, action, now, response)?,
     }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn grant_claim(
+    tx: &Transaction<'_>,
+    state: &mut State,
+    record: &Record,
+    machine: &MachineId,
+    pin: &Pin,
+    operation: &Operation,
+    now: Timestamp,
+    response: &mut Response,
+) -> Result<()> {
+    require_claim(tx, record, operation, response)?;
+    let expiry = now.plus_seconds(tips::CLAIM_SECONDS);
+    let lease = train::claim(tx, pin, operation, machine, now, expiry)?;
+    if let Operation::Verify(os) = operation {
+        if !state.status.policy.train_verifiers().contains_key(os) {
+            return Err(reject("this platform has no checks in the train"));
+        }
+        if state.status.completed.contains(os) {
+            return Err(reject("this verifier has completed its train checks"));
+        }
+        response.policy_hash = Some(state.status.policy.train_hash());
+        state.observe_costs(tx)?;
+        state.settle_slice(*os);
+        state.attempts.remove(os);
+        state.waiting_on_peers.remove(os);
+        state.uncached_passes.remove(os);
+    } else {
+        response.effect = train::effect(
+            tx,
+            &EffectId {
+                train: pin.train,
+                generation: pin.generation,
+                operation: operation.clone(),
+            },
+        )?;
+    }
+    if matches!(operation, Operation::Promote | Operation::Reconcile) {
+        if *operation == Operation::Promote {
+            train::history::require_seal(tx, record, &state.status.policy)?;
+            response.policy_hash = Some(state.status.policy.train_hash());
+        }
+        response.train_commits = train::history::changes(tx, record)?;
+        response.effect = response.effect.take().filter(|e| e.finalized_at.is_none());
+    }
+    if matches!(operation, Operation::Propagate(_)) {
+        train::propagation::claimed(tx, record, operation, response)?;
+    }
+    response.lease = Some(lease);
     Ok(())
 }
 

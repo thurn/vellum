@@ -1,6 +1,8 @@
 //! The wire and storage records for a release train. A cut fixes membership.
 //! Repairs change the head and generation, invalidating earlier claims and verdicts.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::config::Os;
@@ -57,12 +59,21 @@ pub struct Record {
     pub started_at: Timestamp,
     pub phase: Phase,
     pub blocked: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub verification_blocks: BTreeMap<Os, VerificationBlock>,
     /// A source build can prevent the rest of the inventory from running.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub broken_build: Option<ResultKey>,
     pub first_failure_at: Option<Timestamp>,
     pub defer_at: Option<Timestamp>,
     pub escalate_at: Timestamp,
+}
+
+/// A verifier pauses after repeated conflicts while other platforms can continue.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VerificationBlock {
+    pub reason: String,
+    pub retry_at: Timestamp,
 }
 
 /// The hub stores groups in integration order. A bundled landing can have several
@@ -278,6 +289,10 @@ pub enum Action {
         lease: Lease,
         evidence: Evidence,
         build: ResultKey,
+    },
+    VerificationBlocked {
+        lease: Lease,
+        reason: String,
     },
     /// Commit the exact recovery set and proof together with the push intent.
     Defer {

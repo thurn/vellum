@@ -217,3 +217,88 @@ fn an_ordinary_run_with_different_inputs_does_not_supply_the_listed_pass() {
     assert!(evidence.passed.is_empty());
     assert!(evidence.failed.is_empty());
 }
+
+#[test]
+fn three_identical_conflicts_back_off_until_a_retry_or_new_generation() {
+    use ignite_core::traits::Error;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let fleet = setup(true);
+    let pin = fleet.active().pin;
+    let reason = "no landing tree became available for the train listing";
+    let queued = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    let mut windows_check = check("windows", 'a');
+    windows_check.key.platform = Some(Os::Windows);
+    fleet.world.work.set_checks(&pin.head, vec![windows_check]);
+    let listings = Arc::new(AtomicUsize::new(0));
+    let count = listings.clone();
+    *fleet.world.work.before_listing.lock().unwrap() = Some(Box::new(move |_| {
+        count.fetch_add(1, Ordering::Relaxed);
+    }));
+    let path = ignite_core::test_files::temp_dir().join("train-conflicts.db");
+    let local = || {
+        fleet
+            .local()
+            .with_memory(ignite_store::local::open(&path).unwrap())
+    };
+    let script = |text: &str| {
+        fleet
+            .world
+            .work
+            .listing_errors
+            .lock()
+            .unwrap()
+            .insert(fleet.linux.machine.clone(), Error::Conflict(text.into()));
+    };
+    let round = || local().round(&fleet.linux, 0);
+    script("another conflict");
+    assert!(matches!(round(), Err(Error::Conflict(_))));
+    script(reason);
+    for count in 1..=3 {
+        assert_eq!(round(), Err(Error::Conflict(reason.into())));
+        assert_eq!(
+            fleet.active().blocked.as_deref(),
+            (count == 3).then_some(reason)
+        );
+    }
+
+    fleet.world.clock.advance(1799.0);
+    assert_eq!(round().unwrap(), None);
+    assert_eq!(listings.load(Ordering::Relaxed), 4);
+    assert!(matches!(
+        local().verify_selected(&fleet.linux, &queued),
+        Err(Error::Conflict(_))
+    ));
+    assert_eq!(listings.load(Ordering::Relaxed), 4);
+    assert_eq!(
+        fleet.peer().round(&fleet.windows, 0).unwrap(),
+        Some((pin.head.clone(), TipOutcome::TrainChecked))
+    );
+
+    fleet.world.clock.advance(1.0);
+    assert_eq!(round(), Err(Error::Conflict(reason.into())));
+    let after_retry = listings.load(Ordering::Relaxed);
+    assert_eq!(after_retry, 6);
+    assert_eq!(round().unwrap(), None);
+    assert_eq!(listings.load(Ordering::Relaxed), after_retry);
+
+    let mut policy = Policy::from_config(&fleet.linux.config);
+    policy.rotation.insert("changed".into());
+    candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
+    let current = fleet.active();
+    assert_eq!(current.pin.generation, pin.generation + 1);
+    assert_eq!(current.pin.head, pin.head);
+    assert_eq!(current.blocked, None);
+    assert_eq!(round(), Err(Error::Conflict(reason.into())));
+    assert_eq!(listings.load(Ordering::Relaxed), after_retry + 1);
+    assert_eq!(fleet.active().blocked, None);
+
+    for _ in 0..2 {
+        assert_eq!(round(), Err(Error::Conflict(reason.into())));
+    }
+    assert_eq!(fleet.active().blocked.as_deref(), Some(reason));
+    fleet.world.work.listing_errors.lock().unwrap().clear();
+    fleet.world.clock.advance(1800.0);
+    assert_eq!(round().unwrap(), Some((pin.head, TipOutcome::TrainChecked)));
+    assert_eq!(fleet.active().blocked, None);
+}

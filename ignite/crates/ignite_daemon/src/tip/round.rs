@@ -710,6 +710,13 @@ impl TipVerifier {
         ctx: &Context,
         selected: &Selected,
     ) -> Result<TipOutcome> {
+        self.train = None;
+        let outcome = self.run_selected(ctx, selected);
+        self.note_train_conflict(ctx, selected, &outcome);
+        outcome
+    }
+
+    fn run_selected(&mut self, ctx: &Context, selected: &Selected) -> Result<TipOutcome> {
         let tip = &selected.commit;
         let failed_descendant = selected.descendant.as_ref();
         self.search = None;
@@ -717,7 +724,7 @@ impl TipVerifier {
         if let Some(operation) = &selected.recovery {
             return self.recover_train(ctx, selected, operation);
         }
-        self.train = self.claim_train(ctx, selected)?;
+        self.claim_train(ctx, selected)?;
         self.begin_attempt(ctx, tip)?;
         let last = ctx.git.tip(&ctx.config.repository.master)?;
         if let Some(train) = &self.train {

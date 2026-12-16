@@ -88,6 +88,7 @@ pub(super) struct FakeWork {
     pub(super) proven: Mutex<BTreeSet<CheckName>>,
     /// Called when the round starts listing a phase.
     pub(super) before_listing: Mutex<Option<BeforeListing>>,
+    pub(super) listing_errors: Mutex<HashMap<MachineId, ignite_core::traits::Error>>,
     /// Called when a family's batches start, before the first claim, where the real work
     /// builds and lists the family.
     pub(super) before_batches: Mutex<HashMap<String, BeforeBatches>>,
@@ -289,6 +290,9 @@ impl TipWork for FakeWork {
     fn checks(&self, ctx: &Context, at: &Commit, phase: ListingPhase) -> Result<TipSet> {
         if let Some(before) = self.before_listing.lock().unwrap().as_ref() {
             before(phase);
+        }
+        if let Some(error) = self.listing_errors.lock().unwrap().get(&ctx.machine) {
+            return Err(error.clone());
         }
         if phase != ListingPhase::PeerBuild {
             Self::launch(ctx, "list");

@@ -503,6 +503,7 @@ pub struct TipVerifier {
     /// Policy under which the last round started. An operator may make the same tip runnable.
     fleet_version: Option<u64>,
     train: Option<train::Attempt>,
+    train_conflicts: Option<train::ConflictStreak>,
     attempt: Option<u64>,
     waivers: waiver::Waivers,
     exceptions: exceptions::Exceptions,
@@ -583,6 +584,7 @@ impl TipVerifier {
             retry_for_stall: None,
             fleet_version: None,
             train: None,
+            train_conflicts: None,
             attempt: None,
             waivers: waiver::Waivers::default(),
             exceptions: exceptions::Exceptions::default(),

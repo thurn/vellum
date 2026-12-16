@@ -611,6 +611,7 @@ fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
             started_at: Timestamp::EPOCH,
             phase: Phase::Repairing,
             blocked: Some("staging moved".into()),
+            verification_blocks: BTreeMap::new(),
             broken_build: None,
             first_failure_at: Some(Timestamp::EPOCH),
             defer_at: Some(Timestamp::EPOCH.plus_seconds(7200.0)),

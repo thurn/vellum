@@ -13,6 +13,7 @@ use ignite_core::tipround::shared::train::{
 };
 use ignite_core::tipround::shared::{Command, Reply};
 use ignite_core::traits::{Error, Push, Result};
+use serde::{Deserialize, Serialize};
 
 use super::candidate::{self, Selected};
 use super::coverage::{Required, Scope};
@@ -79,6 +80,59 @@ fn relist(evidence: &mut Evidence, checks: &[TipCheck], attempt: &mut Attempt) {
         .collect();
     evidence.required = checks.iter().map(|c| c.key.clone()).collect();
     evidence.required.extend(unlisted_failures);
+}
+
+/// The counter survives separate round processes. A lease fences its report to the hub.
+#[derive(Clone, Serialize, Deserialize)]
+pub(super) struct ConflictStreak {
+    pin: Pin,
+    reason: String,
+    rounds: u8,
+}
+
+impl TipVerifier {
+    pub(super) fn note_train_conflict(
+        &mut self,
+        ctx: &Context,
+        selected: &Selected,
+        outcome: &Result<TipOutcome>,
+    ) {
+        let previous = self.train_conflicts.take();
+        let had_conflicts = previous.is_some();
+        if let (Some(pin), Some(attempt), Err(Error::Conflict(reason))) =
+            (&selected.pin, &self.train, outcome)
+            && !attempt.retrying_conflict
+        {
+            let rounds = previous
+                .filter(|streak| streak.pin == *pin && streak.reason == *reason)
+                .map_or(1, |streak| streak.rounds.saturating_add(1));
+            self.train_conflicts = Some(ConflictStreak {
+                pin: pin.clone(),
+                reason: reason.clone(),
+                rounds,
+            });
+            if rounds >= 3 {
+                let report = attempt.claim.with_lease(ctx, |lease| {
+                    send(
+                        ctx,
+                        Action::VerificationBlocked {
+                            lease,
+                            reason: reason.clone(),
+                        },
+                    )
+                });
+                match report {
+                    Ok(_) => self.train_conflicts = None,
+                    Err(error) => {
+                        eprintln!("ignite: could not record the train verification block: {error}");
+                    }
+                }
+            }
+        }
+        if had_conflicts || self.train_conflicts.is_some() {
+            self.save(ctx);
+        }
+    }
 }
 
 fn reference(ctx: &Context) -> Result<&str> {
@@ -260,13 +314,9 @@ impl TipVerifier {
             }))
     }
 
-    pub(super) fn claim_train(
-        &self,
-        ctx: &Context,
-        selected: &Selected,
-    ) -> Result<Option<Attempt>> {
+    pub(super) fn claim_train(&mut self, ctx: &Context, selected: &Selected) -> Result<()> {
         match (&selected.pin, ctx.config.effective_train()) {
-            (None, None) => Ok(None),
+            (None, None) => Ok(()),
             (Some(pin), Some(_)) if pin.head == selected.commit => {
                 let platform = self.canonical_platform(ctx).ok_or_else(|| {
                     Error::Conflict("this host is not a canonical train verifier".into())
@@ -276,7 +326,6 @@ impl TipVerifier {
                         "the train ref moved before verification".into(),
                     ));
                 }
-                ctx.git.fetch_commit(&pin.head)?;
                 let (lease, response) = claim(ctx, pin, Operation::Verify(platform))?;
                 let record = response
                     .status
@@ -285,6 +334,16 @@ impl TipVerifier {
                     .filter(|r| r.pin == *pin && r.phase == Phase::Verifying)
                     .ok_or_else(|| Error::Conflict("the train generation changed".into()))?;
                 let base = &record.expected_master;
+                let attempt = self.train.insert(Attempt {
+                    base: base.clone(),
+                    retrying_conflict: record.verification_blocks.contains_key(&platform),
+                    progress: None,
+                    rechecks: vec![],
+                    claim: Arc::new(Claim(Mutex::new(lease))),
+                    relisted: false,
+                });
+                // Reserve the retry before fetching. A fetch conflict still ends a claimed round.
+                ctx.git.fetch_commit(&pin.head)?;
                 let history = self.work.candidate_history(ctx, base, &record.cut)?;
                 super::work::check_cut(ctx, &response, base, &history)?;
                 if !ctx.git.is_ancestor(&record.cut, &pin.head)? {
@@ -309,13 +368,9 @@ impl TipVerifier {
                 if evidence.pin != *pin || evidence.policy_hash != policy_hash {
                     return Err(Error::Conflict("stale train evidence".into()));
                 }
-                Ok(Some(Attempt {
-                    base: base.clone(),
-                    progress: Some(evidence),
-                    rechecks: response.rechecks,
-                    claim: Arc::new(Claim(Mutex::new(lease))),
-                    relisted: false,
-                }))
+                attempt.progress = Some(evidence);
+                attempt.rechecks = response.rechecks;
+                Ok(())
             }
             _ => Err(Error::Conflict(
                 "the train policy changed before verification".into(),
@@ -405,6 +460,7 @@ fn prepare(ctx: &Context, pin: &Pin) -> Result<Commit> {
 
 pub(super) struct Attempt {
     base: Commit,
+    retrying_conflict: bool,
     progress: Option<Evidence>,
     rechecks: Vec<ignite_core::protocol::hub::ResultKey>,
     claim: Arc<Claim>,

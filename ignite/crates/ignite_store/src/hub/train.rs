@@ -3,12 +3,14 @@
 //! Commit the intent before touching Git. A new lease can inspect an unfinished
 //! operation, but only the first insertion authorizes a push.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
+use ignite_core::config::Os;
 use ignite_core::ids::{Commit, MachineId};
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
     LandingGroup, Lease, Operation, Phase, Pin, Record, Rollback, Status, TrainId,
+    VerificationBlock,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::{Serialize, de::DeserializeOwned};
@@ -34,6 +36,8 @@ pub use reporting::{DeliveryHistory, Shipment, delivery_history, report};
 
 #[cfg(test)]
 mod tests;
+
+const VERIFICATION_RETRY_SECONDS: f64 = 30.0 * 60.0;
 
 fn reject(reason: &str) -> StoreError {
     StoreError::Rejected(reason.into())
@@ -172,6 +176,7 @@ pub fn start(
         started_at: now,
         phase: Phase::Preparing,
         blocked: None,
+        verification_blocks: BTreeMap::new(),
         broken_build: None,
         first_failure_at: None,
         defer_at: None,
@@ -248,9 +253,14 @@ pub fn claim(
     now: Timestamp,
     expires_at: Timestamp,
 ) -> Result<Lease> {
-    current(tx, pin)?;
+    let mut train = current(tx, pin)?;
     if expires_at <= now {
         return Err(reject("the train lease would already have expired"));
+    }
+    if let Operation::Verify(platform) = operation
+        && !verification_due(&train, *platform, now)
+    {
+        return Err(reject("train verification is waiting to retry a conflict"));
     }
     if let Some(lease) = live_lease(tx, pin, operation, now)? {
         if lease.writer != *writer {
@@ -261,6 +271,13 @@ pub fn claim(
         if !matches!(operation, Operation::Verify(_) | Operation::Attribute(_)) {
             return Ok(lease);
         }
+    }
+    if let Operation::Verify(platform) = operation
+        && let Some(block) = train.verification_blocks.get_mut(platform)
+    {
+        // Reserve the next retry with the lease so a restarted verifier keeps the interval.
+        block.retry_at = now.plus_seconds(VERIFICATION_RETRY_SECONDS);
+        save(tx, &train)?;
     }
     issue(tx, pin, &json(operation)?, writer, expires_at)
 }
@@ -358,6 +375,7 @@ fn transition(tx: &Transaction<'_>, train: &mut Record, phase: Phase) -> Result<
     }
     train.phase = phase;
     train.blocked = None;
+    train.verification_blocks.clear();
     tx.execute(
         "DELETE FROM train_leases WHERE train=?1",
         [sql_id(train.pin.train.0)?],
@@ -391,9 +409,54 @@ pub fn set_blocked(
     reason: Option<String>,
     now: Timestamp,
 ) -> Result<()> {
-    let (mut train, _) = authorize(tx, lease, now)?;
-    train.blocked = reason;
+    let (mut train, operation) = authorize(tx, lease, now)?;
+    if let Operation::Verify(platform) = operation {
+        let Some(reason) = reason else {
+            return clear_verification_block(tx, &train.pin, platform);
+        };
+        let shows_verification_reason = train.blocked.as_deref() == verification_reason(&train);
+        train.verification_blocks.insert(
+            platform,
+            VerificationBlock {
+                reason,
+                retry_at: now.plus_seconds(VERIFICATION_RETRY_SECONDS),
+            },
+        );
+        if shows_verification_reason {
+            train.blocked = verification_reason(&train).map(str::to_owned);
+        }
+    } else {
+        train.blocked = reason;
+    }
     save(tx, &train)
+}
+
+/// A successful listing or an operator relist lets this platform verify immediately.
+pub fn clear_verification_block(tx: &Transaction<'_>, pin: &Pin, platform: Os) -> Result<()> {
+    let mut train = current(tx, pin)?;
+    let shows_verification_reason = train.blocked.as_deref() == verification_reason(&train);
+    if train.verification_blocks.remove(&platform).is_some() {
+        if shows_verification_reason {
+            train.blocked = verification_reason(&train).map(str::to_owned);
+        }
+        save(tx, &train)?;
+    }
+    Ok(())
+}
+
+fn verification_reason(train: &Record) -> Option<&str> {
+    train
+        .verification_blocks
+        .values()
+        .next()
+        .map(|block| block.reason.as_str())
+}
+
+pub(super) fn verification_due(train: &Record, platform: Os, now: Timestamp) -> bool {
+    train
+        .verification_blocks
+        .get(&platform)
+        .is_none_or(|block| now >= block.retry_at)
 }
 
 /// Later findings and repairs keep the original repair window.
@@ -467,8 +530,10 @@ pub fn set_rollback(
 /// Publication runs under the same write lock as a claim. Retire outstanding
 /// writers immediately, even when disabling a train with a push in flight.
 pub(super) fn change_policy(tx: &Transaction<'_>, pin: &Pin, disable: bool) -> Result<()> {
-    let record = current(tx, pin)?;
+    let mut record = current(tx, pin)?;
     let rollback = if disable {
+        clear_verification_blocks(&mut record);
+        save(tx, &record)?;
         tx.execute(
             "DELETE FROM train_leases WHERE train=?1",
             [sql_id(pin.train.0)?],
@@ -514,6 +579,7 @@ pub(super) fn invalidate(tx: &Connection, pin: &Pin) -> Result<()> {
     if matches!(record.phase, Phase::Verifying | Phase::Promoting) {
         record.pin.generation += 1;
         record.phase = Phase::Verifying;
+        clear_verification_blocks(&mut record);
         save(tx, &record)?;
     }
     tx.execute(
@@ -521,6 +587,13 @@ pub(super) fn invalidate(tx: &Connection, pin: &Pin) -> Result<()> {
         [sql_id(pin.train.0)?],
     )?;
     Ok(())
+}
+
+fn clear_verification_blocks(record: &mut Record) {
+    if record.blocked.as_deref() == verification_reason(record) {
+        record.blocked = None;
+    }
+    record.verification_blocks.clear();
 }
 
 pub(super) fn release(tx: &Transaction<'_>, lease: &Lease, now: Timestamp) -> Result<()> {

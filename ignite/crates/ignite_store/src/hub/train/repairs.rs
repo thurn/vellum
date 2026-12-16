@@ -199,7 +199,9 @@ pub(crate) fn append(
         .ok_or_else(|| reject("empty repair"))?;
     let operation = Operation::Repair(current.source.unwrap_or_else(|| head.clone()));
     let mut record = super::current(tx, pin)?;
-    if record.blocked.is_some() {
+    // An exclusion may block repairs. A new repair can resolve a verifier's conflict.
+    if record.blocked.is_some() && record.blocked.as_deref() != super::verification_reason(&record)
+    {
         return Err(reject("the release train is blocked"));
     }
     // Two owners can be repairing the same cut. The first append starts

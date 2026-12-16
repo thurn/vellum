@@ -550,6 +550,7 @@ fn train_repair(conn: &mut Connection) -> TicketId {
         started_at: start(),
         phase: Phase::Repairing,
         blocked: None,
+        verification_blocks: std::collections::BTreeMap::new(),
         broken_build: None,
         first_failure_at: Some(start()),
         defer_at: Some(at(7200.0)),
