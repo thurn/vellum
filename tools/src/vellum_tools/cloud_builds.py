@@ -20,6 +20,12 @@ REPO: Path = Path(__file__).resolve().parents[3]
 # share, and each side's own folder holds its binaries.
 # `ignite/target` is not packed: Ignite changes need `fleet`, which the cloud does not offer.
 PACKED: tuple[str, ...] = ("target", "engine/target", "client/target")
+# The exploration families that run on idle cloud containers at night, whose test builds the pack
+# also holds. Without them a nightly batch on a fresh container spent its whole CPU allowance
+# (1,800 s) on a 2,200 s build of the `fuzz-tests` product and ended with no result. Other
+# exploration families run on fleet machines or build products that the regression families
+# already need.
+NIGHTLY_FAMILIES: tuple[str, ...] = ("fuzz", "exhaust")
 
 
 @dataclass(frozen=True)
@@ -64,8 +70,8 @@ def builds(
     """The builds a container would run, from the `[product.*]` and `[family.*]` tables of
     `ignite/checks/*.toml` and `[pool.cloud] skips` of `ignite.toml`: every product whose
     outputs are all under a packed folder (`PACKED`) and that an unskipped Linux regression
-    family needs. Exploration families such as `fuzz` run on idle cores, outside the landing
-    gate.
+    family or nightly exploration family (`NIGHTLY_FAMILIES`) needs. Exploration families run on
+    idle cores, outside the landing gate, so only those named there get a build in the pack.
 
     `{packages}` stands for the packages under the product's `dir`, less its `exclude` list, as
     Ignite fills it in when a caller names no packages, so that the features Cargo resolves (and so
@@ -74,7 +80,11 @@ def builds(
     for name, family in families.items():
         platforms = family.get("platforms", "any")
         linux = platforms == "any" or "linux" in platforms
-        if linux and family.get("kind") == "regression" and name not in skips:
+        kind = family.get("kind")
+        wanted = kind == "regression" or (
+            kind == "exploration" and name in NIGHTLY_FAMILIES
+        )
+        if linux and wanted and name not in skips:
             needed.update(family.get("needs", []))
     out = []
     for name in sorted(needed):

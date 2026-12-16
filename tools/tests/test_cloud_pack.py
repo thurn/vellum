@@ -143,8 +143,10 @@ def test_declared_builds_cover_the_engine_and_the_client() -> None:
     assert "rust-tests" in names and "clippy" in names
     # A container runs the client families, so the pack holds their builds.
     assert "client" in names and "client-tests" in names
-    for absent in ["ignite-tests", "fuzz-tests", "exhaust-tests"]:
-        assert absent not in names
+    # The nightly fuzz and exhaustive batches start on idle containers, so their test builds
+    # are in the pack too (a cold build of `fuzz-tests` took 2,200 CPU seconds).
+    assert "fuzz-tests" in names and "exhaust-tests" in names
+    assert "ignite-tests" not in names
 
 
 def test_cloud_runs_the_client_families_and_refuses_no_client_path() -> None:
