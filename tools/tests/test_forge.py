@@ -1413,6 +1413,63 @@ def test_priced_payment_keeps_prerequisite_taps_in_trace_order(
     ]
 
 
+def test_a_priced_tap_paid_from_hand_activates_the_hand_card_first() -> None:
+    # Simian Spirit Guide's {R}, made by exiling it from hand, pays Azorius Signet's {1}.
+    tap = [{"action": "Tap", "of": "This"}]
+    selector = "{1}, {T}: Add {W}{U}"
+    signet = {
+        "kind": "Mana",
+        "cost": {"mana": "{1}", "parts": tap},
+        "produces": {"colors": ["White", "Blue"], "amount": 2},
+    }
+    exile = {"parts": [{"action": "Exile", "of": "This"}]}
+    guide = {
+        "kind": "Mana",
+        "cost": exile,
+        "produces": {"colors": ["Red"], "amount": 1},
+    }
+    cards = Cards(
+        {
+            "Azorius Signet": {
+                "faces": [{"name": "Azorius Signet", "abilities": [signet]}]
+            },
+            "Simian Spirit Guide": {
+                "faces": [{"name": "Simian Spirit Guide", "abilities": [guide]}]
+            },
+        },
+        {"Azorius Signet": f"{selector}."},
+    )
+    made = [
+        {"source": "Simian Spirit Guide", "color": "Red", "amount": 1},
+        {"source": "Azorius Signet", "tap": 0, "color": "White", "amount": 1},
+        {"source": "Azorius Signet", "tap": 0, "color": "Blue", "amount": 1},
+    ]
+    sambar: Json = {"action": "Cast", "player": 0, "card": "Wetland Sambar", "costs": 0}
+    trace: list[Json] = [
+        {},
+        {
+            "taps": ["Azorius Signet"],
+            "tap_payments": [{"tap": 0, "spent": [0, 0, 0, 1, 0, 0]}],
+            "mana": [{**m, "restricted": False} for m in made],
+        },
+    ]
+    actions: list[Json] = [sambar, {"action": "Resolve"}]
+    assert forge.taps(sambar, actions, trace, 0, cards, set()) == [
+        {"card": "Simian Spirit Guide", "hand": True},
+        {
+            "card": "Azorius Signet",
+            "ability": selector,
+            "colors": "W U",
+            "spent": [0, 0, 0, 1, 0, 0],
+        },
+    ]
+    # Spent on the spell itself, the Guide's mana is left to Forge's AI, as before.
+    del trace[1]["tap_payments"]
+    assert {"card": "Simian Spirit Guide", "hand": True} not in forge.taps(
+        sambar, actions, trace, 0, cards, set()
+    )
+
+
 def test_a_four_seat_commander_game_seats_every_player_with_their_commander() -> None:
     scenario = commander_pod()
     assert scenario["players"] == 4

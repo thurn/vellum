@@ -2397,7 +2397,9 @@ public final class VellumForgeHarness {
                 JsonObject known = tap.isJsonObject() ? tap.getAsJsonObject() : null;
                 String name = known != null ? known.get("card").getAsString() : tap.getAsString();
                 Card found = null;
-                for (Card card : player.getCardsIn(ZoneType.Battlefield)) {
+                // A card that makes mana from its owner's hand, as Simian Spirit Guide.
+                boolean inHand = known != null && known.has("hand");
+                for (Card card : player.getCardsIn(inHand ? ZoneType.Hand : ZoneType.Battlefield)) {
                     if (!card.isTapped() && !sources.contains(card) && card.getName().equals(name)
                             && !card.getManaAbilities().isEmpty()) {
                         found = card;
@@ -2405,7 +2407,8 @@ public final class VellumForgeHarness {
                     }
                 }
                 if (found == null) {
-                    throw new StepFailed("Forge has no untapped " + name + " to tap for mana");
+                    throw new StepFailed("Forge has no untapped " + name + " to tap for mana"
+                            + (inHand ? " in hand" : ""));
                 }
                 sources.add(found);
                 if (known != null) {
@@ -2420,6 +2423,14 @@ public final class VellumForgeHarness {
                 JsonObject recorded = made.get(card);
                 if (recorded != null && recorded.has("ability")) {
                     floatPricedTap(card, recorded);
+                    continue;
+                }
+                if (recorded != null && recorded.has("hand")) {
+                    SpellAbility mana = card.getManaAbilities().get(0);
+                    mana.setActivatingPlayer(player);
+                    if (!ComputerUtil.playNoStack(player, mana, getGame(), true)) {
+                        throw new StepFailed("Forge could not activate " + mana + " from hand");
+                    }
                     continue;
                 }
                 List<Map.Entry<SpellAbility, String>> options = manaOptions(card);

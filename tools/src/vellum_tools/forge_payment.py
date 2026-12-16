@@ -282,7 +282,8 @@ def taps(
     A source of restricted mana, as Cavern of Souls, is an object `{"card", "color",
     "restricted"}` with the mana the trace records it made, so that the harness activates
     the same one of its mana abilities for the same color: Forge spends the restricted mana
-    only on what its restriction allows, and that spell gets its rider.
+    only on what its restriction allows, and that spell gets its rider. A card whose mana a
+    priced tap spent from its owner's hand is `{"card", "hand": true}`, first.
     """
     at = payment_position(
         actions, [cast(list[str], t.get("taps", [])) for t in trace], index
@@ -316,7 +317,6 @@ def taps(
                 )
             )
     land_types_change = cards.change_land_types()
-    tapped: list[str | JsonObject] = []
     if produced_taps:
         production = [[m for m in mana if m.get("tap") == tap] for tap, _ in found]
     else:
@@ -326,6 +326,14 @@ def taps(
         for (tap, name), made in zip(found, production, strict=True)
     ]
     ordered = priced_activation or any(selector for _, _, _, selector in payments)
+    # A priced mana ability may spend mana a card made from its owner's hand, as Simian Spirit
+    # Guide's {R} pays Azorius Signet's {1}. That mana has no tap: activate the card first, so
+    # that the pool holds the mana the recorded price spends.
+    tapped: list[str | JsonObject] = [
+        {"card": m["source"], "hand": True}
+        for m in mana
+        if recorded_prices and "tap" not in m and exiles_itself_for_mana(cards, m)
+    ]
     for tap_index, name, produced, selector in payments:
         if selector is not None:
             colors = " ".join(
@@ -370,6 +378,19 @@ def taps(
         ):
             tapped.append(name)
     return tapped
+
+
+def exiles_itself_for_mana(cards: Cards, made: JsonObject) -> bool:
+    """Whether the mana `made` came from a mana ability whose only cost is exiling its own
+    card, which works from its owner's hand, as "Exile this card from your hand: Add {R}."
+    does."""
+    produces = {"colors": [made["color"]], "amount": made.get("amount", 1)}
+    return any(
+        a["kind"] == "Mana"
+        and a.get("cost") == {"parts": [{"action": "Exile", "of": "This"}]}
+        and a.get("produces") == produces
+        for a in cards.abilities(cast(str, made["source"]))
+    )
 
 
 def recorded_tap(cards: Cards, name: str, mana: list[JsonObject]) -> JsonObject | None:
