@@ -88,8 +88,9 @@ impl Rng {
 }
 
 /// One action from the seed. The orange button, when there is one, is pressed often enough
-/// that games end; the rest share what is left.
-pub(super) fn choose(rng: &mut Rng, targets: &[Target]) -> Action {
+/// that games end; the rest share what is left. When `hurry` is set, because the turn has gone
+/// on for `TURN_PATIENCE` ticks, the orange button takes nine in ten of the choices instead.
+pub(super) fn choose(rng: &mut Rng, targets: &[Target], hurry: bool) -> Action {
     let primary: Vec<Target> = targets.iter().filter(|t| t.primary).cloned().collect();
     let cards: Vec<Target> = targets
         .iter()
@@ -102,6 +103,9 @@ pub(super) fn choose(rng: &mut Rng, targets: &[Target]) -> Action {
         .cloned()
         .collect();
     let roll = rng.below(100);
+    if hurry && roll < 90 {
+        return rng.pick(&primary).cloned().map_or(Action::Wait, Action::Press);
+    }
     let chosen = match roll {
         0..40 => rng.pick(&primary).cloned().map(Action::Press),
         40..72 => rng.pick(targets).cloned().map(Action::Press),

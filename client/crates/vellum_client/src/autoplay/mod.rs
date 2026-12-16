@@ -110,6 +110,13 @@ const SETTINGS_OPEN: u32 = 30;
 /// animations walk a run backwards until `MOST_TICKS`.
 const UNDO_COOLDOWN: u32 = 600;
 
+/// How many ticks one turn may last before random play hurries it along (`actions::choose`).
+/// Random play that casts a creature for free over and over, as Aluren allows, returns it to
+/// hand with a mandatory trigger and recasts it each time it happens to press that card, so a
+/// game of `legacy-omni-aluren` stayed in one turn for the rest of `MOST_TICKS`. The ticks of
+/// a turn that ends are far fewer.
+const TURN_PATIENCE: u32 = 1500;
+
 /// One run: what the seed, start, seat and window make a pure function of.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Run {
@@ -472,6 +479,8 @@ impl Autoplay {
         let mut undo_after: u32 = 0;
         let (mut navigator, mut pad) = (nav::Navigator::default(), pad::Pad::new(&data.input));
         let mut now = 0;
+        // The turn the game is in and the tick it began at, for `TURN_PATIENCE`.
+        let mut turn_began: (Option<u16>, u32) = (None, 0);
         let mut handing: Option<Handing> = None;
         let mut progress = Progress::default();
         let ended = 'run: {
@@ -535,6 +544,11 @@ impl Autoplay {
                     Some(Ok(action)) => action,
                     None if self.scenario() => Action::Wait,
                     None => {
+                        let turn = latest.as_ref().map(|view| view.turn.number);
+                        if turn_began.0 != turn {
+                            turn_began = (turn, tick);
+                        }
+                        let hurry = tick - turn_began.1 >= TURN_PATIENCE;
                         let action = next_action(
                             self.padding,
                             self.navigating,
@@ -544,6 +558,7 @@ impl Autoplay {
                             &mut pad,
                             &mut navigator,
                             &mut rng,
+                            hurry,
                             &mut close_settings,
                             &mut undo_after,
                         );
@@ -587,6 +602,7 @@ fn next_action(
     pad: &mut pad::Pad,
     navigator: &mut nav::Navigator,
     rng: &mut Rng,
+    hurry: bool,
     close_settings: &mut Option<u32>,
     undo_after: &mut u32,
 ) -> Action {
@@ -598,7 +614,7 @@ fn next_action(
         *close_settings = None;
         Action::Key(KeyCode::Escape)
     } else {
-        choose(rng, targets)
+        choose(rng, targets, hurry)
     };
     if matches!(action, Action::Settings(_)) {
         *close_settings = Some(tick + SETTINGS_OPEN);
