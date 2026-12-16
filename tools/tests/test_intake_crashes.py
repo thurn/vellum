@@ -107,7 +107,7 @@ def sentry() -> Iterator[Sentry]:
 
 
 class Hub:
-    """Replaces `bugs.ignite_ticket`: tickets with labels and status, epics, comments."""
+    """Replaces `bugs.ignite_ticket`: tickets with labels and status, and comments."""
 
     def __init__(self) -> None:
         self.tickets: list[dict[str, Any]] = []
@@ -179,15 +179,23 @@ def test_an_issue_is_filed_once_even_when_its_ticket_is_closed(
     run(sentry, tmp_path)
     [first, second] = hub.crashes()
     assert first["title"] == "Crash: Panic in main"
-    assert first["labels"] == ["crash", "sentry:11"]
-    [epic] = [t for t in hub.tickets if t["type"] == "epic"]
-    assert epic["allocation"] == 0 and first["parent"] == epic["id"]
+    # Filed as a public bug report: a root ticket in the inbox, under no epic.
+    assert first["labels"] == ["bug-report", "bug-report:public", "crash", "sentry:11"]
+    assert first["status"] == "pending_approval" and first["parent"] is None
+    assert [t for t in hub.tickets if t["type"] != "bug"] == []
+    assert first["metadata"] == {
+        "bug_report": {
+            "written": "2026-12-03 02:00 PT",
+            "commit": COMMIT,
+            "platform": "none",
+        }
+    }
     assert f"Build commit: {COMMIT}" in first["body"]
     assert "cpu.brand: M3" in first["body"]
     first["status"] = second["status"] = "closed"
     sentry.requests.clear()
     run(sentry, tmp_path)
-    assert len(hub.crashes()) == 2 and second["labels"][1] == "sentry:12"
+    assert len(hub.crashes()) == 2 and second["labels"][-1] == "sentry:12"
     assert all(not path.endswith("/events/latest/") for path in sentry.requests)
 
 
@@ -275,7 +283,7 @@ def test_the_daily_cap_holds_across_runs_and_resets_at_utc_midnight(
 
     run(sentry, tmp_path, before_midnight + timedelta(minutes=1))
     assert len(hub.crashes()) == 101
-    assert hub.crashes()[-1]["labels"] == ["crash", "sentry:101"]
+    assert hub.crashes()[-1]["labels"][-1] == "sentry:101"
 
 
 def test_a_regressed_issue_gets_one_comment(
@@ -401,7 +409,7 @@ def test_an_issue_whose_latest_event_is_a_crash_check_is_not_filed(
     sentry.tags = {}
     sentry.issues = [issue(22, seen="2026-12-03T11:00:00Z")]
     run(sentry, tmp_path)
-    assert [t["labels"][1] for t in hub.crashes()] == ["sentry:22"]
+    assert [t["labels"][-1] for t in hub.crashes()] == ["sentry:22"]
 
 
 def test_the_check_command_passes_when_the_issue_cannot_be_resolved(

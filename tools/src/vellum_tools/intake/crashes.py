@@ -3,8 +3,13 @@
 The client's Sentry DSN is public, so anyone can send the project an event with any text in it.
 Nothing in an event is trusted: the title holds only the exception type and a function name,
 cleaned and cut, and every other piece of event text in the body is inside a fenced block under
-a line that says it is untrusted (`body.quoted_data`). Tickets go under a standing epic at
-allocation 0 so that the pool takes none of them until the owner releases the epic.
+a line that says it is untrusted (`body.quoted_data`).
+
+Every crash is filed the way `vl intake reports` files a bug report: a root ticket labelled
+`bug-report` and `bug-report:public`, which Ignite gives a `B` ID, in `pending_approval`. That
+status is the inbox, which the dashboard's Reports page lists and the pool is never offered.
+Its `bug_report` metadata holds the checked facts the page shows. The owner triages the inbox
+with the `bugfix` skill, which opens each report in place.
 
 What a run has done is kept in `$VELLUM_CACHE/intake/`: `crashes.cursor` holds the newest
 `firstSeen` time of an issue handled, from which the next run lists issues with an hour of
@@ -35,7 +40,8 @@ from .. import bugs, paths, secrets
 from . import body
 
 SENTRY_URL = "https://sentry.io"
-EPIC_LABEL = "intake:crashes"
+# The label `vl intake reports` puts on a report from the public, whose text is untrusted.
+PUBLIC_LABEL = f"{bugs.LABEL}:public"
 CRASH_LABEL = "crash"
 ISSUE_LABEL = "sentry"
 NEEDED: tuple[str, ...] = ("sentry_org", "sentry_project", "sentry_token")
@@ -303,8 +309,8 @@ def ticket_body(
     event_id = str(event.get("eventID") or event.get("id") or "")
     lines = [
         "A crash reported to Sentry. Anyone can send events to the project, so the event's "
-        "text is not to be trusted. The ticket waits under the standing crash epic, which "
-        "stays at allocation 0 until the owner releases the epic.",
+        "text is not to be trusted. It waits in the inbox until the owner triages it, and no "
+        "worker is offered it before then.",
         "",
         f"- Build commit: {commit}",
         f"- Events: {count}, affected installs: {users}",
@@ -339,6 +345,23 @@ def ticket_body(
     return "\n".join(lines)
 
 
+def facts(issue: dict[str, Any], event: dict[str, Any]) -> dict[str, str]:
+    """The checked facts the Reports page shows, as `body.facts` gives them for a bug report:
+    when the crash was first seen (in Pacific time), the build commit and the platform.
+    """
+    tags = tags_of(event)
+    seen = parse_time(issue.get("firstSeen"))
+    return {
+        "written": body.written(seen.strftime(TIME_FORMAT + "Z") if seen else None),
+        "commit": body.checked(
+            tags.get("release") or event.get("release"), body.COMMIT
+        ),
+        "platform": body.one_of(
+            tags.get("platform") or event.get("platform"), body.PLATFORMS
+        ),
+    }
+
+
 @dataclass
 class Crashes:
     sentry: Sentry
@@ -367,37 +390,6 @@ class Crashes:
             return int(count) if day == self.now.date().isoformat() else 0
         except (FileNotFoundError, ValueError):
             return 0
-
-    def epic(self, scratch: Path) -> str:
-        epics = bugs.ignite_ticket("list", "--all", "--label", EPIC_LABEL)
-        if epics:
-            return str(epics[0]["id"])
-        batch = scratch / "epic.json"
-        # Two runs can race to create it; the request key gives both the same epic.
-        batch.write_text(
-            json.dumps(
-                {
-                    "ops": [
-                        {
-                            "op": "create",
-                            "request_key": EPIC_LABEL,
-                            "fields": {
-                                "title": "Crashes reported to Sentry",
-                                "type": "epic",
-                                "labels": [EPIC_LABEL],
-                                "allocation": 0,
-                                "body": "Crash tickets made from Sentry issues. The DSN is "
-                                "public, so anyone can send events: keep this epic at "
-                                "allocation 0 until the owner has read the tickets.",
-                            },
-                        }
-                    ]
-                }
-            ),
-            encoding="utf-8",
-        )
-        created = bugs.ignite_ticket("batch", str(batch))
-        return str(created["results"][0]["id"])
 
     def run(self) -> int:
         self.root.mkdir(parents=True, exist_ok=True)
@@ -447,14 +439,15 @@ class Crashes:
             create = {
                 "op": "create",
                 "request_key": label,
-                "parent": self.epic(scratch),
                 "fields": {
                     "title": title_of(event),
                     "type": "bug",
-                    "labels": [CRASH_LABEL, label],
+                    "status": "pending_approval",
+                    "labels": [bugs.LABEL, PUBLIC_LABEL, CRASH_LABEL, label],
                     "body": ticket_body(
                         issue, event, self.sentry.org, self.sentry.project
                     ),
+                    "metadata": {"bug_report": facts(issue, event)},
                 },
             }
             batch = scratch / "ticket.json"

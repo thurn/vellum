@@ -12,7 +12,9 @@ plan. Workers reproduce, fix, verify, and close reports.
 Every report is a root ticket labelled `bug-report` with a `B` ID (`B7KQ2`).
 `just intake reports` (run every 15 minutes on jarvis) files every report that
 reaches the intake Worker, the owner's included, and `just bugs file` files the
-reports in the local bugs folder. A new report is `pending_approval`, which the
+reports in the local bugs folder. `just intake crashes` (also every 15 minutes
+on jarvis) files each new Sentry crash issue the same way, as a report labelled
+`crash`, `sentry:<issue id>` and `bug-report:public`. A new report is `pending_approval`, which the
 pool is never offered: the pending reports are the inbox, which the dashboard's
 Reports page (`/reports`) shows with each report's evidence. Triage turns a
 report into the work ticket in place, and opens it by setting its status to
@@ -22,12 +24,13 @@ Pool page, so leave individual ticket allocations alone.
 
 ## Read the reports
 
-First run `just intake reports`, so that reports sent since the last scheduled
-run are filed before you read the list. Intake files nothing twice: it skips
-an upload whose report folder already has a ticket. If it prints
-`not configured`, this machine lacks the reports bucket's secrets: say so in
-the final message, because reports from the last 15 minutes may not be filed
-yet. It prints nothing when it has nothing new to file.
+First run `just intake reports` and `just intake crashes`, so that reports and
+crashes sent since the last scheduled run are filed before you read the list.
+Intake files nothing twice: it skips an upload whose report folder, or a Sentry
+issue that, already has a ticket. If either prints `not configured`, this
+machine lacks the reports bucket's or Sentry's secrets: say so in the final
+message, because reports from the last 15 minutes may not be filed yet. It
+prints nothing when it has nothing new to file.
 
 Use the named reports. With no IDs, take the whole inbox:
 `ignite ticket list --label bug-report --status pending_approval`. A few older
@@ -49,7 +52,11 @@ of the frame log as `frames.jsonl.gz`. When the local folder is absent,
 (unpacking the frame log) and works as it does with the folder. Use
 `window.png` for context. A spec report names its card, moment, and seat
 instead. `just client bug <id>` reads the client capture and prints the
-recorded state and applicable reproduction commands. Read targeted
+recorded state and applicable reproduction commands. A crash report has no
+capture on the ticket: its body gives the build commit, the failing stack and a
+command that lists the Sentry event's attachments (the replay and journal), and
+its Reproduce section names the replay or the deterministic test that reaches
+the panic. Read targeted
 code or history where it helps identify a shared mechanism or hand a worker a
 useful starting path. Record gaps in the evidence and how the worker can
 reconstruct the case.

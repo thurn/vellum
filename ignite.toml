@@ -295,9 +295,10 @@ every_minutes = 15
 limit_minutes = 10
 command = ["uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum_tools.cli", "intake", "reports"]
 
-# Files a ticket for each new crash issue in Sentry under the standing crash epic, which is
-# kept at allocation 0 because the project's DSN is public and anyone can send it events. With
-# the Sentry keys missing from jarvis's secrets file it prints `not configured` and succeeds.
+# Files each new crash issue in Sentry as a public bug report: a root `B` ticket in the
+# `pending_approval` inbox, which the owner triages with the `bugfix` skill, because the
+# project's DSN is public and anyone can send it events. With the Sentry keys missing from
+# jarvis's secrets file it prints `not configured` and succeeds.
 [[actions.run]]
 id = "intake-crashes"
 label = "Intake: crashes"
