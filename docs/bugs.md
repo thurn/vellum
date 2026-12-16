@@ -4684,14 +4684,15 @@ fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/mana_stacks.rs`.
 
 - **A Brainstorm put-back prompt reopened after its first pick showed an empty
-  hand and could not be answered.** In `client-autoplay:2/legacy-jeskai-control/1`,
-  the first of the two cards put back had been picked, and the engine asked for
-  the second. The session reopened the prompt and listed the hand with
-  `take_while`, which stops at the first card the engine does not offer. The card
-  already picked is still in the hand and comes first, so the list was empty, the
-  first pile took exactly 0 cards, and Done and every card press did nothing.
-  `Split::open` in `engine/crates/vellum_session/src/prompt/split.rs` now lists
-  every offered card of a hand with `filter`. No cheaper guard exists: the state
-  only arises after a partly answered prompt is reopened, and the pinned autoplay
-  check `client-autoplay:2/legacy-jeskai-control/1` plays it and fails with a
-  soft lock if it returns.
+  hand and could not be answered.** In
+  `client-autoplay:2/legacy-jeskai-control/1`, the first of the two cards put
+  back had been picked, and the engine asked for the second. The session
+  reopened the prompt and listed the hand with `take_while`, which stops at the
+  first card the engine does not offer. The card already picked is still in the
+  hand and comes first, so the list was empty, the first pile took exactly 0
+  cards, and Done and every card press did nothing. `Split::open` in
+  `engine/crates/vellum_session/src/prompt/split.rs` now lists every offered
+  card of a hand with `filter`. No cheaper guard exists: the state only arises
+  after a partly answered prompt is reopened, and the pinned autoplay check
+  `client-autoplay:2/legacy-jeskai-control/1` plays it and fails with a soft
+  lock if it returns.
