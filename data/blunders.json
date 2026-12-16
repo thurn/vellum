@@ -435,6 +435,18 @@
     "why": "Mulliganing a hand of 1 card leaves a hand of zero cards and no lands or spells, so the agent can only play what it draws. Keeping the 1 card is at least as good: it cannot do worse than having nothing. The search valued the mulligan at 0.649 and Keep 1 at 0.547, so the rollout evaluation of an empty hand is wrong, or the empty hand was reached by sampling its own future draws."
   },
   {
+    "name": "mulligan-two-lander-seven",
+    "incident": "2026-12-16-mulligan-two-lander-to-four",
+    "class": "a keepable seven-card hand mulliganed",
+    "source": {"replay": "docs/incidents/2026-12-16-mulligan-two-lander-to-four.replay.json"},
+    "seat": 1,
+    "turn": 0,
+    "index": 1,
+    "played": "mulligan",
+    "forbidden": ["mulligan"],
+    "why": "On the play, the seven is Verdant Catacombs, Wasteland, Moonshadow x2, Thoughtseize, Brainstorm and Hogaak: two lands (the fetch finds Underground Sea for both colors), four one-mana spells, and a Brainstorm to dig for the third land in a deck with 19 lands in 60. Strong players keep this. The search valued Mulligan at 0.492 and Keep 7 at 0.437, and went on to a hand of four."
+  },
+  {
     "name": "pass-without-land-drop",
     "incident": "2026-12-11-zero-land-no-land-drop",
     "class": "a land drop skipped with lands in hand",
