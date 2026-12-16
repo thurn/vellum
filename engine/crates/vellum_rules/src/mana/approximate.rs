@@ -1,8 +1,9 @@
 //! Payability answers a `Small` game gives without computing them, because the payment does not
 //! fit its layout.
 //!
-//! Implements: none. Records that a legality check answered "may be payable" without
-//! computing it, so that the engine widens before it offers the decision.
+//! Implements: none. Notes a payability answer assumed, not computed.
+//!
+//! The note lets the engine widen before it offers the decision.
 
 use std::cell::Cell;
 
