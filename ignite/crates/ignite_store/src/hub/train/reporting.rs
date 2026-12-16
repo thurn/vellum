@@ -5,8 +5,8 @@ use ignite_core::time::{Timestamp, next_pacific_boundary};
 use ignite_core::tipround::shared::{
     MAX_OBSTACLES, Policy,
     train::{
-        BranchDecision, Disposition, Effect, LandingGroup, MissingEvidence, Operation, Phase,
-        Report, TrainId,
+        BranchDecision, Disposition, Effect, HubLag, LandingGroup, MissingEvidence, Operation,
+        Phase, Report, TrainId,
     },
 };
 use rusqlite::{Connection, params};
@@ -14,6 +14,42 @@ use serde::{Deserialize, Serialize};
 
 use super::{decode, evidence, latest, list, sql_id};
 use crate::Result;
+use crate::hub::meta;
+
+const HUB_LAG: &str = "train_hub_lag";
+
+/// Keep the first observation across release advances, partial catch-up and
+/// hub restarts. A later train starts a new interval.
+pub fn observe_hub(
+    conn: &Connection,
+    train: TrainId,
+    behind: Option<(Commit, Commit)>,
+    now: Timestamp,
+) -> Result<()> {
+    let previous = meta::get::<(TrainId, HubLag)>(conn, HUB_LAG)?;
+    let Some((hub, release)) = behind else {
+        if previous.is_some() {
+            conn.execute("DELETE FROM meta WHERE key=?1", [HUB_LAG])?;
+        }
+        return Ok(());
+    };
+    let since = previous
+        .as_ref()
+        .filter(|(id, _)| *id == train)
+        .map_or(now, |(_, lag)| lag.since);
+    let current = (
+        train,
+        HubLag {
+            hub,
+            release,
+            since,
+        },
+    );
+    if previous.as_ref() != Some(&current) {
+        meta::put(conn, HUB_LAG, &current)?;
+    }
+    Ok(())
+}
 
 pub fn report(
     conn: &Connection,
@@ -31,6 +67,7 @@ pub fn report(
     };
     let mut view = Report {
         latest: record,
+        hub_lag: None,
         wait_hours: None,
         pending_boundary,
         next_boundary: settings
@@ -44,6 +81,13 @@ pub fn report(
         view.dispositions = current_decisions(conn, record.pin.train)?;
         if record.phase != Phase::Complete {
             view.wait_hours = Some(now.seconds_since(record.started_at).max(0.0) / 3600.0);
+            if let Some((id, lag)) = meta::get::<(TrainId, HubLag)>(conn, HUB_LAG)?
+                && id == record.pin.train
+                && now.seconds_since(lag.since) > 30.0 * 60.0
+                && meta::hub_version(conn)?.as_ref() == Some(&lag.hub)
+            {
+                view.hub_lag = Some(lag);
+            }
         }
         if matches!(record.phase, Phase::Verifying | Phase::Repairing) {
             let reports: BTreeMap<_, _> = evidence(conn, &record.pin)?

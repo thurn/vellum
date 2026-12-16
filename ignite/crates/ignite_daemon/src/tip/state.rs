@@ -9,7 +9,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::hash::Hash;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
@@ -72,7 +72,7 @@ pub(super) struct RoundAt {
 /// nothing writes nothing.
 pub(super) struct Saved {
     /// Behind a lock because a round's families run on scoped threads that share the verifier.
-    conn: Mutex<Connection>,
+    pub(super) conn: Arc<Mutex<Connection>>,
     last: Mutex<Option<String>>,
 }
 
@@ -108,7 +108,7 @@ impl TipVerifier {
             }
         };
         self.saved = Some(Saved {
-            conn: Mutex::new(conn),
+            conn: Arc::new(Mutex::new(conn)),
             last: Mutex::new(last),
         });
         self

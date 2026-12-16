@@ -170,3 +170,62 @@ fn a_released_landing_or_one_outside_ignites_source_files_nothing() {
     upkeep.pass(&mut conn, clock.now()).unwrap();
     assert!(lag_tickets(&conn, clock.now()).is_empty());
 }
+
+#[test]
+fn an_active_train_reports_continuous_hub_lag_until_the_hub_catches_up() {
+    use crate::routes::dispatch::set_hub_version;
+    use crate::staging_landings::StagingCheck;
+    use ignite_core::tipround::shared::train::LandingGroup;
+    use ignite_store::hub::train;
+
+    let repos = GitRepos::new("train-hub-lag");
+    let config = staging(&repos);
+    let mut conn = hub::open_in_memory().unwrap();
+    let now = Timestamp::EPOCH;
+    let initial = repos.push_commit("ignite/crates/ignite_daemon/src/lib.rs", "feat: initial");
+    let first = repos.push_commit("ignite/crates/ignite_daemon/src/lib.rs", "fix: update");
+    release(&repos, first.as_str());
+    set_hub_version(&conn, initial.as_str()).unwrap();
+    let tx = conn.transaction().unwrap();
+    train::start(
+        &tx,
+        &initial,
+        now,
+        &first,
+        &[LandingGroup {
+            receipt: first.clone(),
+            accepted_at: now,
+            commits: vec![first.clone()],
+            tickets: vec![],
+            dependents: vec![],
+        }],
+        now,
+    )
+    .unwrap();
+    tx.commit().unwrap();
+    let observe = |conn: &mut Connection, seconds| {
+        let at = now.plus_seconds(seconds);
+        super::file(conn, &mut StagingCheck::new(&config), at).unwrap();
+        train::report(conn, None, at).unwrap().unwrap()
+    };
+    assert!(observe(&mut conn, 0.0).hub_lag.is_none());
+    assert!(observe(&mut conn, 1800.0).hub_lag.is_none());
+    let latest = repos.push_commit(
+        "ignite/crates/ignite_daemon/src/lib.rs",
+        "fix: another update",
+    );
+    release(&repos, latest.as_str());
+    let report = observe(&mut conn, 1801.0);
+    assert!(
+        report
+            .lines()
+            .iter()
+            .any(|line| line.contains(&format!("hub runs {initial}"))
+                && line.contains(latest.as_str())
+                && line.contains("Pacific"))
+    );
+    set_hub_version(&conn, latest.as_str()).unwrap();
+    assert!(observe(&mut conn, 1810.0).hub_lag.is_none());
+    set_hub_version(&conn, initial.as_str()).unwrap();
+    assert!(observe(&mut conn, 1820.0).hub_lag.is_none());
+}

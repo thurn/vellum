@@ -513,3 +513,29 @@ fn a_check_listed_twice_with_the_same_key_is_one_train_obligation() {
 
 #[path = "train_disruptions.rs"]
 mod disruptions;
+
+#[test]
+fn only_a_running_round_with_an_unexpired_verify_lease_holds_the_restart() {
+    use crate::steps::{Kind, Steps, Work};
+    use ignite_core::protocol::client::Reply;
+    let fleet = Fleet::new();
+    let mut verifier = fleet
+        .local()
+        .with_memory(ignite_store::local::open_in_memory().unwrap());
+    let selected = verifier.next_candidate(&fleet.linux).unwrap().unwrap();
+    let db = verifier.saved.as_ref().unwrap().conn.clone();
+    let handles = crate::handles::Handles::open(fleet.world.clock.clone(), db.clone()).unwrap();
+    let handle = handles.create(ROUND_VERB, None, None);
+    let steps = Steps::new(fleet.world.clock.clone());
+    let activity = steps.begin(Kind::Verb(ROUND_VERB.into()), Work::default());
+    activity.attach_handle(&handle);
+    let _entered = activity.enter();
+    let live = |now| train::verifying(&db.lock().unwrap(), now);
+    assert_eq!(live(NOW), None);
+    verifier.claim_train(&fleet.linux, &selected).unwrap();
+    assert_eq!(live(NOW), Some(handle.clone()));
+    assert_eq!(live(NOW.plus_seconds(86400.0)), None);
+    handles.finish(&handle, Reply::text(Exit::Success, "done"));
+    let _next = handles.create(ROUND_VERB, None, None);
+    assert_eq!(live(NOW), None);
+}

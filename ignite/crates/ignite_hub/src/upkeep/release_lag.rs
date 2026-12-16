@@ -29,6 +29,7 @@ use ignite_core::protocol::hub::release_queue::RELEASE_PENDING;
 use ignite_core::protocol::tickets::{LandedWork, TicketFields, TicketType};
 use ignite_core::release_source::{Source, ignite_change};
 use ignite_core::time::Timestamp;
+use ignite_store::hub::{meta, train};
 use ignite_store::{Result, StoreError};
 
 use super::filing::{self, Filed, Filing, UPKEEP};
@@ -73,13 +74,11 @@ pub fn file(
         return Ok(Vec::new());
     };
     let candidates = landings(conn, now)?;
-    if candidates.is_empty() {
+    // The hub can lag even when every landing has reached the release ref.
+    let active = train::status(conn)?.active;
+    if candidates.is_empty() && active.is_none() {
         return Ok(Vec::new());
     }
-    // Fetching `staging` brings every landed commit into the hub's checkout.
-    let Some(staging) = check.tip()? else {
-        return Ok(Vec::new());
-    };
     let repo = check.config().repo.clone();
     let git =
         |e: ignite_core::traits::Error| StoreError::Invalid(format!("reading the release: {e}"));
@@ -87,6 +86,31 @@ pub fn file(
         Ok(tip) => tip,
         Err(ignite_core::traits::Error::NotFound(_)) => return Ok(Vec::new()),
         Err(error) => return Err(git(error)),
+    };
+    if let Some(record) = active {
+        let behind = match meta::hub_version(conn)? {
+            Some(hub)
+                if hub != tip
+                    && !ignite_git::holds::holds_changes(
+                        &repo,
+                        &hub,
+                        &tip,
+                        ignite_core::release_source::SOURCE,
+                    )
+                    .map_err(git)? =>
+            {
+                Some((hub, tip.clone()))
+            }
+            _ => None,
+        };
+        train::observe_hub(conn, record.pin.train, behind, now)?;
+    }
+    if candidates.is_empty() {
+        return Ok(Vec::new());
+    }
+    // Fetching `staging` brings every landed commit into the hub's checkout.
+    let Some(staging) = check.tip()? else {
+        return Ok(Vec::new());
     };
     let mut lagging = Vec::new();
     for landing in candidates {

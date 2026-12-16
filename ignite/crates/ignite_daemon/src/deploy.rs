@@ -25,7 +25,7 @@ use std::sync::{Arc, OnceLock};
 
 use serde_json::json;
 
-use ignite_core::ids::Commit;
+use ignite_core::ids::{Commit, Handle};
 use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::fleet::FleetVersions;
 use ignite_core::time::Timestamp;
@@ -106,6 +106,12 @@ pub enum Checked {
 pub enum Work {
     Building(Commit),
     SelfTesting(Commit),
+    /// The running verifier can finish its round before the daemon restarts.
+    Deferred {
+        commit: Commit,
+        round: Handle,
+        until: Timestamp,
+    },
     /// Built and tested; the daemon restarts into it once its restart window allows.
     Restarting {
         commit: Commit,
@@ -165,6 +171,15 @@ fn local_line(
     let doing = match &local.work {
         Some(Work::Building(commit)) => Some(format!("building {}", short(commit))),
         Some(Work::SelfTesting(commit)) => Some(format!("self-testing {}", short(commit))),
+        Some(Work::Deferred {
+            commit,
+            round,
+            until,
+        }) => Some(format!(
+            "restart into {} deferred for train verification round {round} for up to {} more",
+            short(commit),
+            span(until.seconds_since(now).max(0.0))
+        )),
         Some(Work::Restarting { commit, due, cap }) => Some(restarting(commit, *due, *cap, now)),
         Some(Work::Failed(commit, reason)) if commit == tip => {
             Some(format!("{} failed to build: {reason}", short(commit)))

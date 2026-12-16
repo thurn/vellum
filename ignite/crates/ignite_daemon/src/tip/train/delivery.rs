@@ -41,7 +41,10 @@ impl TipVerifier {
                 "another train write needs observation".into(),
             ));
         }
-        let claim = Claim(Mutex::new(lease));
+        let claim = Claim {
+            lease: Mutex::new(lease),
+            notice: None,
+        };
         claim.renewing(ctx, self.renew_every, || {
             ctx.git.fetch_commit(&record.pin.head)?;
             let history =

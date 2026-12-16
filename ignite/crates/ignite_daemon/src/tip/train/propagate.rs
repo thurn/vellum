@@ -58,7 +58,10 @@ impl TipVerifier {
             .ok_or_else(|| Error::Conflict("missing staging obligation".into()))?;
         let staging = &ctx.config.repository.staging;
         let holder = format!("{}:propagate:{}", ctx.machine, lease.serial);
-        let claim = Claim(Mutex::new(lease));
+        let claim = Claim {
+            lease: Mutex::new(lease),
+            notice: None,
+        };
         claim.renewing(ctx, self.renew_every, || {
             ctx.git.fetch_commit(source)?;
             let base = ctx.git.tip(staging)?;

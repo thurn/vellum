@@ -22,12 +22,14 @@ const WINDOW: ignite_core::config::SelfUpdateConfig = ignite_core::config::SelfU
 };
 
 /// Nothing runs that a restart waits for.
-const IDLE: Busy = Busy {
+const IDLE: Busy<'static> = Busy {
+    train: None,
     critical: false,
     landing: false,
 };
 /// A landing is pushing.
-const PUSHING: Busy = Busy {
+const PUSHING: Busy<'static> = Busy {
+    train: None,
     critical: true,
     landing: true,
 };

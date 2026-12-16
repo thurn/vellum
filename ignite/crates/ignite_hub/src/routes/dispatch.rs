@@ -118,8 +118,7 @@ pub const SAVED_BRANCH: &str = "saved_branch";
 /// the ticket's text names. They are cleared with the branch.
 pub const SAVED_FILES: &str = "saved_files";
 
-/// The `meta` key holding the Ignite commit the hub runs, which the server sets when it starts.
-pub const HUB_VERSION: &str = "hub_version";
+pub use ignite_store::hub::meta::HUB_VERSION;
 
 /// The response if this module owns the request's path.
 pub fn handle(

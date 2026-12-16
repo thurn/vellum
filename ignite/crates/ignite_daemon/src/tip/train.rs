@@ -5,14 +5,17 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError, mpsc};
 
 use ignite_core::config::Os;
-use ignite_core::ids::{CheckName, Commit};
+use ignite_core::ids::{CheckName, Commit, Handle};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{TipClaim, TipClaimReply};
+use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
     Action, Evidence, Lease, Mutation, Operation, Phase, Pin, Request, Response, VERSION,
 };
 use ignite_core::tipround::shared::{Command, Reply};
 use ignite_core::traits::{Error, Push, Result};
+use ignite_store::local::{handles, pool};
+use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
 use super::candidate::{self, Selected};
@@ -327,6 +330,16 @@ impl TipVerifier {
                     ));
                 }
                 let (lease, response) = claim(ctx, pin, Operation::Verify(platform))?;
+                let notice = self.saved.as_ref().and_then(|saved| {
+                    let handle = crate::steps::current()?.handle()?;
+                    Some(VerifyNotice {
+                        db: saved.conn.clone(),
+                        handle,
+                    })
+                });
+                if let Some(notice) = &notice {
+                    notice.publish(lease.expires_at);
+                }
                 let record = response
                     .status
                     .active
@@ -339,7 +352,10 @@ impl TipVerifier {
                     retrying_conflict: record.verification_blocks.contains_key(&platform),
                     progress: None,
                     rechecks: vec![],
-                    claim: Arc::new(Claim(Mutex::new(lease))),
+                    claim: Arc::new(Claim {
+                        lease: Mutex::new(lease),
+                        notice,
+                    }),
                     relisted: false,
                 });
                 // Reserve the retry before fetching. A fetch conflict still ends a claimed round.
@@ -491,7 +507,40 @@ impl Attempt {
     }
 }
 
-struct Claim(Mutex<Lease>);
+// The round runs in a separate process. Its lease may outlive the round, and
+// a renewal can come from a worker thread without the round's activity.
+const VERIFY_LEASE: &str = "train_verify_lease";
+
+struct VerifyNotice {
+    db: Arc<Mutex<Connection>>,
+    handle: Handle,
+}
+
+impl VerifyNotice {
+    fn publish(&self, expires: Timestamp) {
+        let db = self.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let value = serde_json::to_string(&(&self.handle, expires)).expect("round and expiry");
+        if let Err(error) = pool::set_setting(&db, VERIFY_LEASE, Some(&value)) {
+            eprintln!("ignite: cannot record the train verification lease: {error}");
+        }
+    }
+}
+
+/// A subsequent round at the same head must claim its own lease.
+pub(crate) fn verifying(db: &Connection, now: Timestamp) -> Option<Handle> {
+    let value = pool::setting(db, VERIFY_LEASE).ok()??;
+    let (handle, expires): (Handle, Timestamp) = serde_json::from_str(&value).ok()?;
+    if now >= expires {
+        return None;
+    }
+    let row = handles::get(db, handle.as_str()).ok()??;
+    (row.verb == super::ROUND_VERB && row.state == "running").then_some(handle)
+}
+
+struct Claim {
+    lease: Mutex<Lease>,
+    notice: Option<VerifyNotice>,
+}
 
 impl Claim {
     fn renewing<T>(
@@ -524,7 +573,7 @@ impl Claim {
         ctx: &Context,
         f: impl FnOnce(Lease) -> Result<T>,
     ) -> Result<T> {
-        let mut lease = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut lease = self.lease.lock().unwrap_or_else(PoisonError::into_inner);
         if lease.expires_at.seconds_since(ctx.clock.now())
             < ignite_store::hub::tips::CLAIM_SECONDS / 2.0
         {
@@ -533,6 +582,9 @@ impl Claim {
                 .lease
                 .filter(|new| new.pin == lease.pin && new.writer == ctx.machine)
                 .ok_or_else(|| Error::Conflict("the train lease was not renewed".into()))?;
+            if let Some(notice) = &self.notice {
+                notice.publish(lease.expires_at);
+            }
         }
         f(lease.clone())
     }

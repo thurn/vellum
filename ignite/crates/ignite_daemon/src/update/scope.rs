@@ -158,6 +158,14 @@ pub fn daemon_changes(
     Ok(changed)
 }
 
+/// Only a change to the daemon crate or its workspace build files waits for a
+/// train round. Other linked crates can require a restart without this delay.
+pub fn waits_for_train(at: Source<'_>, path: &str) -> bool {
+    compiled(at, path).is_some_and(|file| {
+        file.starts_with("crates/ignite_daemon/") || !file.starts_with("crates/")
+    })
+}
+
 /// The daemon's landing code, relative to Ignite's source directory: the `land` module, which
 /// `ignite land` runs in its verb process.
 const LANDING_CODE: &[&str] = &[

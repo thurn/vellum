@@ -467,3 +467,19 @@ fn the_wait_verb_hands_deploy_handles_to_the_waiter() {
     let reply = verb.run(&ctx, &request);
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
 }
+
+#[test]
+fn status_names_the_train_round_and_its_remaining_wait() {
+    let world = World::new("aaaaaaa", "bbbbbbb");
+    world.state.edit(|local| {
+        local.work = Some(Work::Deferred {
+            commit: commit("bbbbbbb"),
+            round: Handle::new("T-1").unwrap(),
+            until: start().plus_seconds(1200.0),
+        });
+    });
+    assert!(
+        world.section()[1]
+            .contains("deferred for train verification round T-1 for up to 20 min more")
+    );
+}

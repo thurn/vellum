@@ -217,7 +217,13 @@ impl Parts {
                     {
                         eprintln!("ignite: the release branch was not checked: {error}");
                     }
-                    restart_if_ready(&update, hub_version.borrow().as_deref(), &server);
+                    restart_if_ready(
+                        &update,
+                        hub_version.borrow().as_deref(),
+                        &server,
+                        &db,
+                        &emergencies,
+                    );
                     sent
                 });
                 // Between rounds, transcript lines go out as soon as they are queued, so someone
@@ -319,7 +325,19 @@ fn flush_transcripts(
 }
 
 /// Checks for an automatic restart, with the work running on this daemon.
-fn restart_if_ready(update: &SelfUpdate, hub_version: Option<&str>, server: &Server) {
+fn restart_if_ready(
+    update: &SelfUpdate,
+    hub_version: Option<&str>,
+    server: &Server,
+    db: &Connection,
+    emergencies: &crate::emergency::Emergencies,
+) {
+    let train = || {
+        if emergencies.in_force().is_some() {
+            return None;
+        }
+        crate::tip::train::verifying(db, update.clock.now())
+    };
     let steps = server.steps();
     let landing = steps.live().iter().any(
         |activity| matches!(activity.kind(), crate::steps::Kind::Verb(verb) if verb == "land"),
@@ -328,6 +346,7 @@ fn restart_if_ready(update: &SelfUpdate, hub_version: Option<&str>, server: &Ser
         hub_version,
         Busy {
             critical: steps.critical_now(),
+            train: Some(&train),
             landing,
         },
     );

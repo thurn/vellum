@@ -11,7 +11,7 @@ use crate::protocol::hub::ResultKey;
 use crate::time::Timestamp;
 
 mod report;
-pub use report::{BranchDecision, MissingEvidence, Report};
+pub use report::{BranchDecision, HubLag, MissingEvidence, Report};
 
 /// Advertise support even while cuts are disabled. An absent version identifies
 /// a writer that cannot distinguish a train from an ordinary candidate.

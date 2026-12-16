@@ -78,7 +78,10 @@ impl TipVerifier {
         ctx.git.fetch_commit(&pin.head)?;
         let history = self.work.candidate_history(ctx, &master, &record.cut)?;
         work::check_cut(ctx, &response, &master, &history)?;
-        let claim = Claim(Mutex::new(lease));
+        let claim = Claim {
+            lease: Mutex::new(lease),
+            notice: None,
+        };
         if let Operation::Exclude(source) = op {
             return claim.renewing(ctx, self.renew_every, || {
                 let target = match self.exclude(ctx, record, &response, source) {

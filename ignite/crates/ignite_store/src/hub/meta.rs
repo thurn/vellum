@@ -5,6 +5,20 @@ use serde::Serialize;
 
 use crate::{Result, StoreError};
 
+/// The hub writes its running commit as plain text at startup and on adoption.
+pub const HUB_VERSION: &str = "hub_version";
+
+pub fn hub_version(conn: &Connection) -> Result<Option<ignite_core::ids::Commit>> {
+    let version: Option<String> = conn
+        .query_row(
+            "SELECT value FROM meta WHERE key = ?1",
+            [HUB_VERSION],
+            |row| row.get(0),
+        )
+        .optional()?;
+    Ok(version.and_then(|value| ignite_core::ids::Commit::new(value).ok()))
+}
+
 pub(super) fn get<T: serde::de::DeserializeOwned>(
     conn: &Connection,
     key: &str,

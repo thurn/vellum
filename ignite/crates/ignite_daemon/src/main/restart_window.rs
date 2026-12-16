@@ -11,13 +11,14 @@
 //! restart into a release that changed the landing code stopped the landings running there and
 //! ran them again from the start: one landing reported 12850 s spent in runs cut off this way,
 //! and another gated for six hours across two restarts. All three numbers come from the
-//! `[self_update]` section of `ignite.toml`. A tip round does not hold the restart: it goes on
-//! under its own build (see `server/outdated.rs`). A push in progress holds the restart
+//! `[self_update]` section of `ignite.toml`. Only a round with a train verification lease can defer a restart
+//! beyond the ordinary window. A push in progress holds the restart
 //! regardless of the cap; [`super::selfupdate::SelfUpdate::after_heartbeat`] checks that before asking
 //! here.
 
+use crate::update::TrainWait;
 use ignite_core::config::SelfUpdateConfig;
-use ignite_core::ids::Commit;
+use ignite_core::ids::{Commit, Handle};
 use ignite_core::time::Timestamp;
 
 /// The releases a restart that is due waits with.
@@ -34,6 +35,8 @@ struct Pending {
     /// Whether a running landing held the restart when it was last asked about, which makes
     /// its cap `landing_cap_seconds`.
     landing: bool,
+    /// Renewing the lease or receiving another release never extends the wait.
+    train: TrainWait,
 }
 
 /// What holds a restart that is due, as [`RestartWindow::decide`] is told.
@@ -92,6 +95,7 @@ impl RestartWindow {
                     newest_at: now,
                     ready_at: None,
                     landing: false,
+                    train: TrainWait::Idle,
                 });
             }
         }
@@ -107,6 +111,31 @@ impl RestartWindow {
     pub fn clear(&mut self) {
         self.pending = None;
         self.said = false;
+    }
+
+    /// The ordinary quiet window keeps running while verification finishes.
+    pub fn defer_for_train(&mut self, round: Option<Handle>, now: Timestamp) -> bool {
+        let Some(pending) = &mut self.pending else {
+            return false;
+        };
+        if pending.train.defer(&pending.newest, round, now) {
+            pending.ready_at.get_or_insert(now);
+            return true;
+        }
+        false
+    }
+
+    pub fn waited_for_train(&self) -> bool {
+        self.pending
+            .as_ref()
+            .is_some_and(|pending| pending.train == TrainWait::Finished)
+    }
+
+    pub fn train_wait(&self) -> Option<(Handle, Timestamp)> {
+        match &self.pending.as_ref()?.train {
+            TrainWait::Waiting { round, until } => Some((round.clone(), *until)),
+            _ => None,
+        }
     }
 
     /// Whether a restart into `target` may go ahead at `now`. `held` says what else holds it

@@ -3,6 +3,7 @@ use std::fmt::{self, Write as _};
 use serde::{Deserialize, Serialize};
 
 use crate::config::Os;
+use crate::ids::Commit;
 use crate::protocol::hub::ResultKey;
 use crate::shutdown::local_text;
 use crate::time::{Timestamp, pacific_offset_minutes};
@@ -14,12 +15,21 @@ use super::{BranchDisposition, Disposition, Phase, Record, Rollback};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Report {
     pub latest: Option<Record>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hub_lag: Option<HubLag>,
     pub wait_hours: Option<f64>,
     pub pending_boundary: Option<Timestamp>,
     pub next_boundary: Option<Timestamp>,
     pub rollback: Option<Rollback>,
     pub missing_evidence: Vec<MissingEvidence>,
     pub dispositions: Vec<BranchDecision>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HubLag {
+    pub hub: Commit,
+    pub release: Commit,
+    pub since: Timestamp,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -56,6 +66,14 @@ impl Report {
                 let _ = write!(line, " Active for {hours:.2} h.");
             }
             lines.push(line);
+            if let Some(lag) = &self.hub_lag {
+                lines.push(format!(
+                    "  The hub runs {} and has been behind the Ignite release (now {}) since {}.",
+                    lag.hub,
+                    lag.release,
+                    pacific(lag.since)
+                ));
+            }
             if let Some(reason) = &train.blocked {
                 lines.push(format!("  Blocked by {reason}"));
             }

@@ -46,8 +46,8 @@
 //! that lands while a build runs is built as soon as that build ends, and a ready release is
 //! replaced by the newer one. Each restart records its reason in `starts.jsonl`: the release and
 //! the daemon files it changed.
-//! If the release would stop the live round checking the hub's selected candidate before
-//! promotion, the restart waits for that round for up to five more minutes.
+//! A release that changes the daemon crate waits up to 30 minutes for a train
+//! verification round. An emergency or a rollback skips this wait.
 //!
 //! A restart into a release also waits, up to the same cap, until the main checkout holds the
 //! release: the daemon fast-forwards the checkout itself first, so that the new daemon reads the
@@ -95,14 +95,14 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::thread::{self, JoinHandle};
 
-use ignite_core::ids::{Commit, MachineId};
+use ignite_core::ids::{Commit, Handle, MachineId};
 use ignite_core::protocol::hub::JusticiarReport;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Clock, Error, Git, Hub, Result};
 
 use crate::main::restart_window::{Decision, Held, RestartWindow};
 use crate::server::{DRAIN_WAIT, Drain};
-use crate::update::scope::{Source, affects_landing, daemon_changes, summary};
+use crate::update::scope::{Source, affects_landing, daemon_changes, summary, waits_for_train};
 use crate::update::selftest::Selftest;
 use crate::update::{
     Builder, ExecutableStore, Plan, Restart, SOURCE, UpdateCheck, Updater, record_adopted_from,
@@ -122,7 +122,10 @@ pub const HUB_KICK_GAP_S: f64 = 300.0;
 
 /// What runs on the machine when a restart is due, as the sender loop sees it each round.
 #[derive(Clone, Copy, Default)]
-pub struct Busy {
+pub struct Busy<'a> {
+    /// Read the lease only when a daemon release is ready, after any fetch.
+    /// An emergency makes the round ineligible to hold the restart.
+    pub train: Option<&'a dyn Fn() -> Option<Handle>>,
     /// A verb is in a part that may not be cut short, such as a landing's push. The restart
     /// waits for it however long it takes.
     pub critical: bool,
@@ -539,8 +542,7 @@ impl SelfUpdate {
     /// on without a restart. `busy` says what runs: the restart waits for a part that may not be
     /// cut short (a push), and for the quiet window of [`RestartWindow`] up to its cap. A running
     /// landing holds it, up to the longer landing cap, only when the release changes the landing
-    /// code. A tip round is not waited for: it goes on under its own build across the restart
-    /// (see `server/outdated.rs`).
+    /// code. Only a round holding a train verification lease can defer a restart.
     pub fn after_heartbeat(&self, hub_version: Option<&str>, busy: Busy) {
         let Some(own) = self.version() else {
             return;
@@ -599,10 +601,18 @@ impl SelfUpdate {
             );
             return;
         }
-        // A landing goes on under the build that started it unless the release changes the
-        // landing code, when the new daemon stops it and runs it again (see
-        // `server/outdated.rs`): only then is a running landing worth waiting for.
         let at = Source::ignite(&self.checks);
+        // A rollback does not follow the running build and has no forward diff.
+        // Startup recovery also goes directly through ExecutableStore::startup.
+        let train = changes
+            .as_ref()
+            .filter(|files| files.iter().any(|path| waits_for_train(at, path)))
+            .and(busy.train)
+            .and_then(|read| read());
+        if self.window().defer_for_train(train, self.clock.now()) {
+            return;
+        }
+        // A landing runs again only when the release changes landing code.
         let landing = busy.landing
             && changes
                 .as_ref()
@@ -620,7 +630,7 @@ impl SelfUpdate {
             }
             (None, _) => format!("an executable outside the store, {}", executable.display()),
         };
-        reason.push_str(&waited_for(waited, held));
+        reason.push_str(&waited_for(waited, held, self.window().waited_for_train()));
         self.restart_hub_first(reported.as_ref(), &executable);
         self.drain_and_restart(&executable, &reason);
         // Only a failed restart returns. Forget the build so the next heartbeat does not

@@ -21,7 +21,8 @@ const DAEMON_FILE: &str = "ignite/crates/ignite_daemon/src/x.rs";
 const TIP_FILE: &str = "ignite/crates/ignite_daemon/src/tip/round.rs";
 
 /// A landing runs, and no verb is in a part that may not be cut short.
-const LANDING: Busy = Busy {
+const LANDING: Busy<'static> = Busy {
+    train: None,
     critical: false,
     landing: true,
 };
@@ -609,5 +610,72 @@ fn a_rebased_running_release_must_still_belong_to_the_active_branch() {
     update.after_heartbeat(Some(OLD), IDLE);
     settle(&update);
     update.after_heartbeat(Some(OLD), IDLE);
+    assert_eq!(restart.started(), [update.store.path(&commit(OLD))]);
+}
+
+const VERIFYING: Busy<'static> = Busy {
+    train: Some(&|| Some(Handle::new("T-1").unwrap())),
+    ..IDLE
+};
+
+#[test]
+fn a_ready_daemon_release_waits_until_the_verify_round_ends() {
+    let (update, git, restart, clock) = daemon_with_clock(NEW);
+    let home = home_with_this_run(&update);
+    land_release(&update, &git, &commit(NEW), TIP_FILE);
+    update.after_heartbeat(Some(OLD), VERIFYING);
+    assert!(restart.started().is_empty());
+    assert_eq!(
+        update.local().work,
+        Some(Work::Deferred {
+            commit: commit(NEW),
+            round: Handle::new("T-1").unwrap(),
+            until: clock.now().plus_seconds(1800.0)
+        })
+    );
+    clock.advance(10.0);
+    update.after_heartbeat(Some(OLD), IDLE);
+    assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
+    assert!(
+        this_run(&home)
+            .reason
+            .unwrap()
+            .contains("waiting 10 s including train verification")
+    );
+}
+
+#[test]
+fn another_release_does_not_extend_the_train_wait() {
+    let (update, git, restart, clock) = daemon_with_clock(NEW);
+    land_release(&update, &git, &commit(NEW), DAEMON_FILE);
+    update.after_heartbeat(Some(OLD), VERIFYING);
+    clock.advance(1799.0);
+    land_release(&update, &git, &commit(NEWER), DAEMON_FILE);
+    update.after_heartbeat(Some(OLD), VERIFYING);
+    assert!(restart.started().is_empty());
+    clock.advance(1.0);
+    update.after_heartbeat(Some(OLD), VERIFYING);
+    assert_eq!(restart.started(), [update.store.path(&commit(NEWER))]);
+}
+
+#[test]
+fn neither_a_hub_only_release_nor_a_rollback_waits_for_train_verification() {
+    let (update, git, restart) = daemon(NEW);
+    land_release(
+        &update,
+        &git,
+        &commit(NEW),
+        "ignite/crates/ignite_hub/src/routes.rs",
+    );
+    update.after_heartbeat(Some(OLD), VERIFYING);
+    assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
+
+    let (mut update, git, restart) = daemon(OLD);
+    update.own = Some(commit(NEW));
+    git.set_not_ancestor(&commit(NEW), &commit(OLD));
+    git.set_changed(&commit(NEW), &commit(OLD), &[DAEMON_FILE]);
+    update.after_heartbeat(Some(OLD), VERIFYING);
+    settle(&update);
+    update.after_heartbeat(Some(OLD), VERIFYING);
     assert_eq!(restart.started(), [update.store.path(&commit(OLD))]);
 }

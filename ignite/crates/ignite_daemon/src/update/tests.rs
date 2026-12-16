@@ -285,3 +285,27 @@ fn planning_a_release_builds_nothing_and_installing_a_finished_build_activates_i
     );
     assert!(builder.built.borrow().is_empty());
 }
+
+#[test]
+fn a_verifier_waits_for_only_the_current_round_and_at_most_half_an_hour() {
+    let first = commit("aaaaaaa");
+    let next = commit("bbbbbbb");
+    let round = Some(Handle::new("T-1").unwrap());
+    let now = Timestamp::EPOCH;
+    let mut wait = TrainWait::default();
+    assert!(wait.defer(&first, round.clone(), now));
+    assert!(wait.defer(&next, round.clone(), now.plus_seconds(1799.0)));
+    assert!(!wait.defer(&next, round.clone(), now.plus_seconds(1800.0)));
+
+    let mut wait = TrainWait::default();
+    assert!(wait.defer(&first, round.clone(), now));
+    assert!(!wait.defer(&first, None, now.plus_seconds(10.0)));
+
+    let mut wait = TrainWait::default();
+    assert!(wait.defer(&first, round, now));
+    assert!(!wait.defer(
+        &first,
+        Some(Handle::new("T-2").unwrap()),
+        now.plus_seconds(10.0)
+    ));
+}

@@ -28,11 +28,22 @@ impl DeployState for SelfUpdate {
             {
                 Some(commit) => {
                     let window = self.window();
-                    Some(Work::Restarting {
-                        commit,
-                        due: window.due_at(),
-                        cap: window.cap_at(),
-                    })
+                    if let Some((round, until)) = window
+                        .train_wait()
+                        .filter(|(_, until)| *until > self.clock.now())
+                    {
+                        Some(Work::Deferred {
+                            commit,
+                            round,
+                            until,
+                        })
+                    } else {
+                        Some(Work::Restarting {
+                            commit,
+                            due: window.due_at(),
+                            cap: window.cap_at(),
+                        })
+                    }
                 }
                 None => self
                     .failed()

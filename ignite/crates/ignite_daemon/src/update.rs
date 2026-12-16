@@ -22,8 +22,9 @@ use std::hash::{BuildHasher, Hasher};
 use std::io;
 use std::path::{Path, PathBuf};
 
-use ignite_core::ids::{Commit, MachineId};
+use ignite_core::ids::{Commit, Handle, MachineId};
 use ignite_core::protocol::hub::{MachineRegister, MachineRegistered};
+use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Git, Result};
 #[cfg(windows)]
 use ignite_os::Native;
@@ -442,6 +443,44 @@ pub fn version_action(own: &Commit, hub_version: &str, running_commands: usize) 
         VersionAction::Drain
     } else {
         VersionAction::UpdateNow
+    }
+}
+
+/// One pending restart can wait for one verification round. Neither a lease
+/// renewal nor another release extends the original deadline.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) enum TrainWait {
+    #[default]
+    Idle,
+    Waiting {
+        round: Handle,
+        until: Timestamp,
+    },
+    Finished,
+}
+
+impl TrainWait {
+    /// The sender supplies no round for an emergency or rollback. That
+    /// ends any wait already in progress on the previous release.
+    pub fn defer(&mut self, release: &Commit, round: Option<Handle>, now: Timestamp) -> bool {
+        match (&*self, round) {
+            (Self::Idle, Some(round)) => {
+                eprintln!(
+                    "ignite: deferring the restart into {release} for train verification round {round} for up to 30 minutes"
+                );
+                *self = Self::Waiting {
+                    round,
+                    until: now.plus_seconds(30.0 * 60.0),
+                };
+                true
+            }
+            (Self::Waiting { round, until }, Some(live)) if *round == live && now < *until => true,
+            (Self::Waiting { .. }, _) => {
+                *self = Self::Finished;
+                false
+            }
+            _ => false,
+        }
     }
 }
 

@@ -232,3 +232,21 @@ fn hub_changes_are_empty_for_a_daemon_only_release() {
         ["ignite/crates/ignite_daemon/src/main/loops.rs"]
     );
 }
+
+#[test]
+fn only_daemon_and_workspace_changes_can_wait_for_train_verification() {
+    for path in [
+        "ignite/crates/ignite_daemon/src/tip/train.rs",
+        "ignite/Cargo.lock",
+    ] {
+        assert!(waits_for_train(AT, path), "{path}");
+    }
+    for path in [
+        "ignite/crates/ignite_cli/src/fleet.rs",
+        "ignite/crates/ignite_hub/src/routes/fleet.rs",
+        "ignite/crates/ignite_core/src/config.rs",
+        "ignite/crates/ignite_daemon/src/update/tests.rs",
+    ] {
+        assert!(!waits_for_train(AT, path), "{path}");
+    }
+}
