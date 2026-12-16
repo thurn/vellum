@@ -33,6 +33,21 @@ fixed in the same session. Newest first.
   the tap. A kernel test checks both references and counts. Two session replays
   cover mana added to a pool and mana spent on an ability.
 
+- **A game stopped at cleanup could show expired effects or panic.** The session
+  could draw the board after the last pass or discard, before the next engine
+  call refreshed the layer results. Cleanup now refreshes them when effects
+  expire. `the_shared_game_stopped_at_cleanup_replays` replays the 419 choices
+  that led to this stop and draws the board for both seats.
+  [Fix](https://github.com/thurn/vellum/commit/ed9dbd4e244cf7bd541cb2cd59fdd62ca7ecdcbf).
+
+- **A debug game could panic when two creatures transformed as night fell.**
+  After the first transformation, coverage read the next creature's granted
+  abilities while the layer results were stale. The engine now records the
+  abilities of all matching permanents before it transforms any of them.
+  `night_transforms_both_daybound_creatures` checks both back faces in a game
+  whose deck includes a card that grants abilities.
+  [Fix](https://github.com/thurn/vellum/commit/ed9dbd4e244cf7bd541cb2cd59fdd62ca7ecdcbf).
+
 - **A player could choose an untap cost on an untapped mana source.** A second
   mana ability could put that permanent on the list of sources available at
   priority. The engine then offered any ability with a mana price when the
