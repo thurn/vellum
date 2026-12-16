@@ -5,11 +5,12 @@ The publish packers build the installers with ad-hoc signing on macOS and withou
 Windows. The desktop host's test hooks accept a signing key made for the run and let it
 draw offscreen. The release uses the checkout's card store and audio files.
 
-On macOS the host inside `Vellum.app` downloads a signed release from a loopback server
-into a fresh home folder. Under Wine, `VellumSetup.exe` uses the `VELLUM_TEST_*` variables
-to install into a temporary folder, then starts the installed host.
+On macOS the host inside `Vellum.app` starts with a fresh home folder. Under Wine,
+`VellumSetup.exe` uses the `VELLUM_TEST_*` variables to install into a temporary folder,
+then starts the installed host.
 
-Both checks require the host to load the expected commit, present frames, and exit cleanly.
+Both hosts must download a signed release from loopback, load the expected commit, present
+frames, and exit cleanly.
 Proxy variables point at a closed local port for requests outside the test server.
 """
 
@@ -55,7 +56,7 @@ def stage_build(
     secret_key: minisign.SecretKey,
 ) -> tuple[bytes, bytes]:
     """Lays the release build folder the packers read (`host`, `library`, the card store and the
-    audio files) in `built`, and returns the seed's manifest and its signature."""
+    audio files) in `built`, and returns the release manifest and its signature."""
     win = platform == "windows-x64"
     plat = "win32" if win else "darwin"
     built.mkdir(parents=True, exist_ok=True)
@@ -63,7 +64,7 @@ def stage_build(
     shutil.copy2(library, built / release_build.library_name(plat))
     if not win:
         pack_macos.prepare_library(built, identity=pack_macos.ADHOC_IDENTITY)
-    # The release build's own names, so a seed laid out where the library does not look fails
+    # The release build's own names, so a release laid out where the library does not look fails
     # here rather than in a player's installed app.
     for source, name in release_build.default_data_files(repo_paths.REPO):
         if release_build.file_group(name) != "base":
@@ -82,7 +83,7 @@ def stage_build(
         digest = hashlib.sha256(file.read_bytes()).hexdigest()
         entries.append(manifest.FileEntry(rel, digest, file.stat().st_size))
     major, minor = swap_check.interface_version()
-    seed = manifest.build(
+    release = manifest.build(
         SERIAL,
         COMMIT,
         "2026-12-01T00:00:00Z",
@@ -92,7 +93,7 @@ def stage_build(
         entries,
         [],
     )
-    body = manifest.to_bytes(seed)
+    body = manifest.to_bytes(release)
     signature = minisign.sign(
         secret_key, body, trusted_comment="timestamp:1764669600\tfile:manifest.json"
     )
@@ -130,12 +131,12 @@ def run(
 
 
 def offline(env: dict[str, str]) -> dict[str, str]:
-    """`env` with every proxy variable pointing at a closed port, and no `VELLUM_PROFILE`."""
+    """Block requests outside the loopback release server and clear `VELLUM_PROFILE`."""
     out = {k: v for k, v in env.items() if k != "VELLUM_PROFILE"}
     for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"):
         out[name] = DEAD_PROXY
         out[name.lower()] = DEAD_PROXY
-    out["NO_PROXY"] = ""
+    out["NO_PROXY"] = out["no_proxy"] = "127.0.0.1"
     out["VELLUM_NO_DIALOG"] = "1"
     return out
 
@@ -165,7 +166,9 @@ def check_run(label: str, code: int, lines: list[str]) -> int:
     return frames
 
 
-def stage_release(directory: Path, built: Path, body: bytes, signature: bytes) -> None:
+def stage_release(
+    directory: Path, body: bytes, signature: bytes, *, built: Path | None = None
+) -> None:
     """Lays out the channel manifest and its content-addressed files for the test server."""
     release = manifest.parse(body)
     channel = directory / manifest.channel_key(
@@ -174,6 +177,9 @@ def stage_release(directory: Path, built: Path, body: bytes, signature: bytes) -
     channel.parent.mkdir(parents=True)
     channel.write_bytes(body)
     channel.with_suffix(".json.sig").write_bytes(signature)
+    # The Windows packer already stages the channel files in its output directory.
+    if built is None:
+        return
     files = directory / "files"
     files.mkdir()
     for entry in release.files:
@@ -185,6 +191,30 @@ def stage_release(directory: Path, built: Path, body: bytes, signature: bytes) -
 class QuietReleaseHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, format: str, *args: object) -> None:
         """The host reports any failed request."""
+
+
+def run_bootstrap(
+    label: str, command: list[str], env: dict[str, str], published: Path, data: Path
+) -> int:
+    """Serve the signed release for first launch and verify that the host installed it."""
+    handler = partial(QuietReleaseHandler, directory=str(published))
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        origin = f"http://127.0.0.1:{server.server_port}"
+        try:
+            code, lines = run(
+                command
+                + ["--update-origin", origin, "--offscreen", "--for", str(RUN_MS)],
+                offline(env),
+            )
+        finally:
+            server.shutdown()
+            thread.join()
+    frames = check_run(label, code, lines)
+    if not (data / "update" / "versions" / COMMIT / "manifest.json").is_file():
+        raise PackageCheckError(f"{label} did not install release {COMMIT}")
+    return frames
 
 
 def macos() -> None:
@@ -212,30 +242,15 @@ def macos() -> None:
         executable = package.app / "Contents" / "MacOS" / pack_macos.APP_NAME
         home = scratch / "home"
         home.mkdir()
-        env = offline({**os.environ, "HOME": str(home)})
-        env["NO_PROXY"] = "127.0.0.1"
         published = scratch / "published"
-        stage_release(published, built, body, signature)
-        handler = partial(QuietReleaseHandler, directory=str(published))
-        with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
-            thread = threading.Thread(target=server.serve_forever)
-            thread.start()
-            origin = f"http://127.0.0.1:{server.server_port}"
-            try:
-                code, lines = run(
-                    [str(executable), "--public-key", str(key_file)]
-                    + ["--update-origin", origin, "--offscreen", "--for", str(RUN_MS)],
-                    env,
-                )
-            finally:
-                server.shutdown()
-                thread.join()
-        frames = check_run("the packaged host", code, lines)
-        data = swap_check.NATIVE.data_dir_for_home(home)
-        if not (data / "update" / "versions" / COMMIT / "manifest.json").is_file():
-            raise PackageCheckError(
-                f"the packaged host did not install release {COMMIT}"
-            )
+        stage_release(published, body, signature, built=built)
+        frames = run_bootstrap(
+            "the packaged host",
+            [str(executable), "--public-key", str(key_file)],
+            {**os.environ, "HOME": str(home)},
+            published,
+            swap_check.NATIVE.data_dir_for_home(home),
+        )
         print(f"native-package: {frames} frames after first-launch bootstrap")
 
 
@@ -300,35 +315,35 @@ def windows() -> None:
             out_dir=scratch / "package",
             unsigned=True,
         )
+        published = package.installer.parent
+        stage_release(published, body, signature)
         env = windows_cross.wine_environment(wine)
         data, install, menu = (scratch / n for n in ("data", "install", "menu"))
         for folder in (data, menu):
             folder.mkdir()
         key = f"{UNINSTALL_KEY}{os.getpid()}"
         env.update(
-            offline(env),
             VELLUM_TEST_INSTALL_DIR=windows_path(wine, env, install),
             VELLUM_TEST_START_MENU_DIR=windows_path(wine, env, menu),
             VELLUM_TEST_UNINSTALL_KEY=key,
         )
         try:
-            code, lines = run(
+            frames = run_bootstrap(
+                "the installed host",
                 [str(wine), str(package.installer)]
                 + ["--public-key", windows_path(wine, env, key_file)]
-                + ["--data-dir", windows_path(wine, env, data)]
-                + ["--offscreen", "--for", str(RUN_MS)],
+                + ["--data-dir", windows_path(wine, env, data)],
                 env,
+                published,
+                data,
             )
-            frames = check_run("the installed host", code, lines)
-            if (data / "update" / "versions").exists():
-                raise PackageCheckError("the installed host downloaded a version")
         finally:
             subprocess.run(
                 [str(wine), "reg", "delete", f"HKCU\\{key}", "/f"],
                 env=env,
                 capture_output=True,
             )
-        for installed in (install / "Vellum.exe", install / "seed" / "manifest.json"):
+        for installed in (install / "Vellum.exe", install / "host-version.json"):
             if not installed.is_file():
                 raise PackageCheckError(f"the installer left no {installed}")
         print(f"client-windows-package: {frames} frames from the installed host")
