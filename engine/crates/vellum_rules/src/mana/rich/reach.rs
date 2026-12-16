@@ -48,24 +48,32 @@ pub(in crate::mana) fn out_of_reach<L: Layout>(
     // The permanents `Sources::of` would collect activations of: those the plain scan left
     // out that may have such an ability. Priced mana includes sources that untap for mana.
     for (slot, d) in controlled(s, player) {
-        if funds.has_source(slot)
-            || !(alternatives || can_tap(s, player, slot, d))
-            || !may_have_rich_mana(s, t, slot)
-        {
+        if !(alternatives || can_tap(s, player, slot, d)) || !may_have_rich_mana(s, t, slot) {
             continue;
         }
         let Some(made) = most_made(s, t, slot) else {
             return false;
+        };
+        // A source `funds` counts has one unit there, its plain ability's, but may also have a
+        // priced one that makes more, as Ancient Tomb's {T}, pay 2 life: Add {C}{C} does beside
+        // its plain {C}. It adds what it makes beyond that unit.
+        let made = if funds.has_source(slot) {
+            made.saturating_sub(1)
+        } else {
+            made
         };
         most = most.saturating_add(made);
         if most >= need {
             return false;
         }
     }
+    // Where the sources do not fit the layout (`Full`) there is nothing to check the bound
+    // against: a `Small` game whose sources outgrow it widens to `Large`, which checks it.
     debug_assert!(
-        super::super::sources::Sources::of(s, t, player, exclude, paying).is_ok_and(|sources| {
-            super::pays_with_sources(s, player, cost, &sources) == Ok(false)
-        }),
+        match super::super::sources::Sources::of(s, t, player, exclude, paying) {
+            Ok(sources) => super::pays_with_sources(s, player, cost, &sources) == Ok(false),
+            Err(_) => true,
+        },
         "a cost beyond every source's reach is unpayable on the rich path"
     );
     true
