@@ -3,7 +3,10 @@
 //! Only the owning ticket's gate needs the additional obligation.
 
 use super::super::filing::{CHECKS_KEY, Change, Filed, HUB_LABEL, UPKEEP};
+use super::routing::{AUTO_OS, explicit_os};
 use super::{apply, set_columns};
+use crate::routes::dispatch::{FindingRoute, finding_routes};
+use ignite_core::config::Os;
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::hub::OpenRegression;
 use ignite_core::protocol::tickets::{Operation, Status, Ticket, TicketFields, TicketType};
@@ -62,6 +65,7 @@ pub(crate) fn reconcile(conn: &mut Connection, now: Timestamp) -> Result<Vec<Fil
     }
     let mut tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let prior = repairs(&tx)?;
+    let routes = finding_routes(&tx)?;
     let mut pending: Vec<Repair> = prior
         .iter()
         .filter(|r| r.passed.is_none())
@@ -96,7 +100,10 @@ pub(crate) fn reconcile(conn: &mut Connection, now: Timestamp) -> Result<Vec<Fil
     }
     let mut filed = Vec::new();
     for (id, rows) in active {
-        let body = evidence(&rows.iter().map(|i| &pending[*i]).collect::<Vec<_>>());
+        let body = evidence(
+            &rows.iter().map(|i| &pending[*i]).collect::<Vec<_>>(),
+            &routes,
+        );
         let check = pending[rows[0]].failure.key.check.to_string();
         let ops = vec![Operation::Comment {
             id: id.clone(),
@@ -113,8 +120,9 @@ pub(crate) fn reconcile(conn: &mut Connection, now: Timestamp) -> Result<Vec<Fil
         });
     }
     for sweep in sweeps.into_values().filter(|s| !s.rows.is_empty()) {
-        filed.extend(own(&mut tx, &mut pending, sweep, now)?);
+        filed.extend(own(&mut tx, &mut pending, sweep, &routes, now)?);
     }
+    repin(&mut tx, &pending, &routes, now)?;
     settle_passes(&mut tx, &prior, &pending, now)?;
     if pending != prior {
         save_repairs(&tx, &pending)?;
@@ -205,6 +213,7 @@ fn own(
     tx: &mut Transaction<'_>,
     pending: &mut [Repair],
     sweep: Sweep,
+    routes: &BTreeMap<String, FindingRoute>,
     now: Timestamp,
 ) -> Result<Option<Filed>> {
     let rows: Vec<&Repair> = sweep.rows.iter().map(|i| &pending[*i]).collect();
@@ -214,7 +223,7 @@ fn own(
         .iter()
         .map(|r| r.failure.key.check.to_string())
         .collect();
-    let body = evidence(&rows);
+    let body = evidence(&rows, routes);
     let existing = sweep
         .open
         .clone()
@@ -263,14 +272,21 @@ fn own(
         if automatic::recent_roots(tx, now)?.len() >= automatic::ROOTS_PER_HOUR {
             return Ok(None);
         }
+        let needs_os = required_os(routes, &rows);
         let fields = TicketFields {
             title: Some(title(first, &names)),
             body: Some(body),
             ticket_type: Some(TicketType::Bug),
             status: Some(Status::Open),
             priority: Some(0),
-            needs_os: Some(Some(first.platform)),
-            metadata: Some([(CHECKS_KEY.into(), serde_json::json!(names))].into()),
+            needs_os: Some(needs_os),
+            metadata: Some(
+                [
+                    (CHECKS_KEY.into(), serde_json::json!(names)),
+                    (AUTO_OS.into(), serde_json::json!(needs_os)),
+                ]
+                .into(),
+            ),
             labels: Some(vec![
                 HUB_LABEL.into(),
                 LABEL.into(),
@@ -326,22 +342,37 @@ fn title(row: &Repair, checks: &[String]) -> String {
 /// enough to start from; the rest are one rerun away.
 const EVIDENCE: usize = 3;
 
-/// What failed, for rows from one sweep: every name, and the first few
-/// distinct outputs.
-fn evidence(rows: &[&Repair]) -> String {
+/// What failed, for rows from one sweep: every name, where to rerun them,
+/// and the first few distinct outputs.
+fn evidence(rows: &[&Repair], routes: &BTreeMap<String, FindingRoute>) -> String {
     let first = rows[0];
     let platform = first.platform.as_str();
     let target = &first.target;
+    let family = first.failure.key.check.family();
+    let (check, outcome) = match rows {
+        [row] => (row.failure.key.check.to_string(), "the check passes"),
+        _ => ("<check>".to_owned(), "every check passes"),
+    };
+    let rerun = match required_os(routes, rows) {
+        Some(os) => format!("Run `ignite test {check} --rerun` on {}.", os.as_str()),
+        None => format!("Run `ignite test {check} --rerun` on any machine that runs `{family}`."),
+    };
+    // A result key that names a platform is proven repaired only by a pass on
+    // that platform, wherever the worker runs.
+    let proof = match first.failure.key.platform {
+        Some(os) if required_os(routes, rows).is_none() => {
+            format!(" Only a pass on {} proves it repaired.", os.as_str())
+        }
+        _ => String::new(),
+    };
     if let [row] = rows {
-        let check = &row.failure.key.check;
         return format!(
-            "The native sweep failed `{check}` on {platform} at master `{target}`. Run `ignite test {check} --rerun` on {platform}. Repair or revert the cause and verify the check passes.\n\n{}",
+            "The native sweep failed `{check}` on {platform} at master `{target}`. {rerun}{proof} Repair or revert the cause and verify {outcome}.\n\n{}",
             row.failure.output
         );
     }
     let mut text = format!(
-        "The native sweep of `{}` failed {} checks on {platform} at master `{target}`. Run `ignite test <check> --rerun` on {platform} for any of them. Repair or revert the causes and verify every check passes.\n\n",
-        first.failure.key.check.family(),
+        "The native sweep of `{family}` failed {} checks on {platform} at master `{target}`. {rerun}{proof} Repair or revert the causes and verify {outcome}.\n\n",
         rows.len()
     );
     let mut outputs: Vec<(&str, Vec<&str>)> = Vec::new();
@@ -420,6 +451,82 @@ fn settle_passes(
             }
         };
         apply(tx, UPKEEP, first.failure.key.check.as_str(), vec![op], now)?;
+    }
+    Ok(())
+}
+
+/// The one system a repair of `rows` must run on. Like an ordinary regression
+/// (`routing::required_os`), that is the system the published declaration of
+/// the family names when it names exactly one. A family that runs on several,
+/// such as the oracle family's `platforms = "any"`, can go to any machine that
+/// runs it, since dispatch checks the family itself. Without a declaration,
+/// the sweep's own platform is the conservative choice. Rows that need
+/// different systems have no single one.
+fn required_os(routes: &BTreeMap<String, FindingRoute>, rows: &[&Repair]) -> Option<Os> {
+    let mut needed = None;
+    for row in rows {
+        let Some(os) = routes
+            .get(row.failure.key.check.family())
+            .map_or(Some(row.platform), |route| route.platforms.only())
+        else {
+            continue;
+        };
+        if needed.is_some_and(|other| other != os) {
+            return None;
+        }
+        needed = Some(os);
+    }
+    needed
+}
+
+/// Brings the OS requirement of each open dedicated ticket up to date with
+/// the published declarations: tickets filed when every repair was pinned to
+/// the sweep's platform, and tickets whose family's declaration has changed
+/// since. A requirement someone set by hand stays.
+fn repin(
+    tx: &mut Transaction<'_>,
+    pending: &[Repair],
+    routes: &BTreeMap<String, FindingRoute>,
+    now: Timestamp,
+) -> Result<()> {
+    let mut owned: BTreeMap<&TicketId, Vec<&Repair>> = BTreeMap::new();
+    for row in pending.iter().filter(|r| r.fix.is_none()) {
+        if let Some(owner) = &row.owner {
+            owned.entry(owner).or_default().push(row);
+        }
+    }
+    for (owner, rows) in owned {
+        let Some(ticket) = tickets::load(tx, owner.as_str())?
+            .filter(|t| dedicated(t) && t.status != Status::Closed)
+        else {
+            continue;
+        };
+        let needed = required_os(routes, &rows);
+        if ticket.needs_os == needed || explicit_os(tx, &ticket, LABEL)? {
+            continue;
+        }
+        let id = ticket.id.to_string();
+        if ticket.status == Status::Open {
+            fleet::release_reservation(tx, &id)?;
+        }
+        let op = Operation::Update {
+            id,
+            set: Some(TicketFields {
+                needs_os: Some(needed),
+                ..TicketFields::default()
+            }),
+            add_labels: Vec::new(),
+            remove_labels: Vec::new(),
+            set_meta: [(AUTO_OS.into(), serde_json::json!(needed))].into(),
+            unset_meta: Vec::new(),
+        };
+        apply(
+            tx,
+            UPKEEP,
+            rows[0].failure.key.check.as_str(),
+            vec![op],
+            now,
+        )?;
     }
     Ok(())
 }

@@ -2096,7 +2096,15 @@ The fields:
   sweep once failed 37 checks: a ticket for each used up the hourly filing
   allowance, and several workers chased the same fault. The ticket closes only
   when the sweep has passed every check it owns, or a landing proves each one
-  repaired. Otherwise upkeep reopens it for the rest.
+  repaired. Otherwise upkeep reopens it for the rest. The ticket requires an
+  operating system only when the family's published declaration names exactly
+  one, as for an ordinary regression: a failure of a `platforms = "any"` family
+  that a Linux sweep found can go to a Mac. Fifteen repairs of one Linux oracle
+  sweep once queued behind one machine while the Macs had no eligible ticket. A
+  family without a published declaration keeps the sweep's system, and upkeep
+  brings older automatic requirements up to date but keeps one set by hand. A
+  failure whose result names a platform is still proven repaired only by a pass
+  on that platform.
 - `list_needs` names the products `list` reads, when that is fewer than `needs`.
   A family whose `list` reads no build output says `list_needs = []` or names
   only its Python environment, so listing it never waits for a build: Vellum's

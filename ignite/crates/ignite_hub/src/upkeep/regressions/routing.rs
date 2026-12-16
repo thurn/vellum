@@ -19,9 +19,10 @@ use crate::upkeep::culprit_affinity;
 /// The last requirement Ignite chose. A different requirement is an explicit host override.
 pub(super) const AUTO_OS: &str = "ignite_regression_os";
 
-/// Before Ignite recorded its choice, only creating a regression set its OS automatically.
-/// An existing requirement on a ticket that received a moved check belongs to that ticket.
-fn explicit_os(conn: &Connection, ticket: &Ticket) -> Result<bool> {
+/// Before Ignite recorded its choice, only creating a ticket with Ignite's `label` set its OS
+/// automatically. An existing requirement on a ticket that received a moved check belongs to
+/// that ticket.
+pub(super) fn explicit_os(conn: &Connection, ticket: &Ticket, label: &str) -> Result<bool> {
     if ticket.needs_os.is_none() {
         return Ok(false);
     }
@@ -37,7 +38,7 @@ fn explicit_os(conn: &Connection, ticket: &Ticket) -> Result<bool> {
         .get("labels")
         .and_then(|labels| labels.get(1))
         .and_then(Value::as_array)
-        .is_some_and(|labels| labels.iter().any(|label| label == "regression"));
+        .is_some_and(|labels| labels.iter().any(|named| named == label));
     Ok(!regression || later.iter().any(|row| row.change.get("needs_os").is_some()))
 }
 
@@ -67,7 +68,7 @@ pub(super) fn needed_os(
     ticket: &Ticket,
     report: Option<&RegressionReport>,
 ) -> Result<Option<Os>> {
-    if explicit_os(conn, ticket)? {
+    if explicit_os(conn, ticket, "regression")? {
         return Ok(ticket.needs_os);
     }
     let needed = required_os(conn, Some(ticket), report)?;

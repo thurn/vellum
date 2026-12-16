@@ -534,3 +534,6 @@ fn an_unlanded_close_of_a_sweep_owner_stays_closed_until_a_new_check_fails() {
     let rows = repairs(&conn).unwrap();
     assert!(rows.iter().all(|r| r.owner.as_ref() == Some(&owner)));
 }
+
+#[path = "resource_stalls_shed_native_routing_tests.rs"]
+mod routing;
