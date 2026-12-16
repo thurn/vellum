@@ -158,7 +158,6 @@ impl Movement {
     }
 
     fn deck(&mut self) {
-        self.panel(-1600., 1600., -5000., 5000., -38., BED);
         self.panel(-1600., 1600., HALF_HEIGHT, 5000., -1., DIAL);
         self.panel(-1600., 1600., -5000., -HALF_HEIGHT, -1., DIAL);
         self.panel(-316., 316., -HALF_HEIGHT, HALF_HEIGHT, -1., DIAL);
@@ -395,10 +394,17 @@ pub(super) fn instruments() -> Vec<Vertex> {
     let mut m = Movement::default();
     // The first quad is drawn last and never casts into the shadow map.
     m.panel(-1600., 1600., -5000., 5000., 0., GLASS);
+    // The rest goes from the top down: the camera looks down on the table, so the depth test
+    // then rejects every hidden fragment before it is shaded. Drawn bottom up, the bed and
+    // the gears were shaded across the window and then covered, which added about two screens
+    // of fragments to every frame.
     m.deck();
     for side in [-1., 1.] {
-        m.train(side);
         m.leaf(side);
     }
+    for side in [-1., 1.] {
+        m.train(side);
+    }
+    m.panel(-1600., 1600., -5000., 5000., -38., BED);
     m.vertices
 }
