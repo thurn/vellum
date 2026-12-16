@@ -41,7 +41,7 @@ pub use session::{Progress, THREAD as SESSION_THREAD};
 pub use sessions::{
     AbandonOutcome, InspectSnapshot, InspectState, OpenDecisionSummary, PauseError, PauseGuard,
     Resumed, Rewound, SaveGeneration, SaveInfo, SessionStatus, Sessions, SnapshotPhase,
-    ThreadState, inspect_replay_file, list_saves, start_commander, start_game, start_match,
+    ThreadState, check_resume, inspect_replay_file, list_saves, newest_save, start_commander, start_game, start_match,
 };
 pub use vellum_engine::{Format, Seat};
 use vellum_engine::{GameTable, Small, State};

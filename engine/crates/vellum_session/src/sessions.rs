@@ -33,7 +33,7 @@ mod status;
 pub use control::{AbandonOutcome, PauseError, PauseGuard};
 pub use deck_choice::{start_commander, start_game, start_match, start_table};
 pub use inspect::{InspectSnapshot, InspectState, SnapshotPhase, inspect_replay_file};
-pub use resume::Resumed;
+pub use resume::{Resumed, check_resume, newest_save};
 pub use rewind::Rewound;
 pub use saves::{SaveGeneration, SaveInfo, list_saves};
 pub(crate) use status::StatusTracker;

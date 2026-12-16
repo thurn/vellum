@@ -11,6 +11,7 @@ use std::path::{Component, Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use vellum_messages::Msg;
+use vellum_engine::CardTable;
 
 use super::Sessions;
 use crate::protocol::{OutcomeView, SessionId, Status};
@@ -381,6 +382,42 @@ impl LastResume {
             );
         }
         launches
+    }
+}
+
+/// The newest generation of the newest saved game in the replay folder `dir`: the file
+/// [`Sessions::resume_latest`] tries first, which while a game is in progress is the save that
+/// game writes.
+pub fn newest_save(dir: &Path) -> Option<PathBuf> {
+    replay_candidates(dir)
+        .into_iter()
+        .next()?
+        .generations
+        .into_iter()
+        .next()
+}
+
+/// Checks that this build resumes the saved game at `path` as it was played, for an app about
+/// to change to this build in the middle of that game. The save must load, and its replay must
+/// reach the end of its record with every turn's board as recorded, with no rebuild from a
+/// turn's beginning ([`Game::replay_exactly`]): a rebuild would make the player play part of
+/// the turn again. Nothing is written, and a panic in the replay is an error.
+///
+/// # Errors
+///
+/// Why the save would not resume as it was played.
+pub fn check_resume(cards: &'static CardTable, path: &Path) -> Result<(), String> {
+    let replayed = catch_unwind(AssertUnwindSafe(|| {
+        let file = ReplayFile::load(path, cards)?;
+        Game::replay_exactly(cards, &file, SessionId(0)).map(|_| ())
+    }));
+    match replayed {
+        Ok(Ok(())) => Ok(()),
+        Ok(Err(error)) => Err(error.to_string()),
+        Err(panic) => Err(format!(
+            "its replay panicked: {}",
+            panic_message(panic.as_ref())
+        )),
     }
 }
 

@@ -26,6 +26,12 @@ impl Client {
         start::in_progress(self.show.latest().map(|update| &update.view))
     }
 
+    /// The latest view of the engine game, if the client has one.
+    #[must_use]
+    pub fn game_view(&self) -> Option<&vellum_protocol::PlayerView> {
+        self.show.latest().map(|update| &update.view)
+    }
+
     /// Swapping discards transient input state. A held press, an editor or a
     /// pending action must finish first. The menu's light and particles never
     /// make it busy, even when the display is drawing every frame.

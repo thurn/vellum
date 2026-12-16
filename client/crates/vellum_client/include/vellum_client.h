@@ -41,7 +41,8 @@
 
 #define VELLUM_INTERFACE_MAJOR 2
 /* Since 2.11 the desktop host supports --crash-monitor relaunch <pid>. */
-#define VELLUM_INTERFACE_MINOR 12
+/* Since 2.13 the desktop host supports --check-resume <save> <data> <version>. */
+#define VELLUM_INTERFACE_MINOR 13
 
 enum {
     VELLUM_STATUS_OK = 0,
@@ -648,5 +649,14 @@ VELLUM_API uint32_t vellum_client_activate(VellumClient *app, const uint8_t *byt
 
 /* The old client has closed. The replacement can claim process-wide services. */
 VELLUM_API void vellum_client_retired(VellumClient *app);
+
+/* Optional since 2.13. Runs in a child process the library starts through the host,
+ * without a client or window: whether this build resumes the saved game at save, a
+ * NUL-terminated UTF-8 path, exactly as it was played, with the card store of the
+ * version folder version_dir. VELLUM_STATUS_OK when it does; VELLUM_STATUS_FAILED,
+ * after writing why to standard error, when it does not. Writes nothing. A library
+ * starts the host to run it only when the host's host_interface is at least
+ * 2 << 16 | 13. */
+VELLUM_API uint32_t vellum_check_resume(const char *save, const char *version_dir);
 
 #endif

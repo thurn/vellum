@@ -30,6 +30,7 @@
 mod bootstrap_ui;
 #[cfg(feature = "test-hooks")]
 mod chain;
+mod check_resume;
 mod client;
 mod collect;
 #[cfg(test)]
@@ -244,6 +245,15 @@ fn test_flag(
 
 fn main() -> ExitCode {
     startup::record();
+    if let Some(result) = check_resume::run_if_requested() {
+        return match result {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("vellum: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if let Some(result) = crash_monitor::run_if_requested() {
         return match result {
             Ok(()) => ExitCode::SUCCESS,

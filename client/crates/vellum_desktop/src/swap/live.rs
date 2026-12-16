@@ -187,7 +187,11 @@ impl Live {
         scale: f32,
     ) -> Result<(), String> {
         if let Some(kind) = asked {
-            if matches!(kind, Kind::Reload(_)) || client.swap_ready().is_none() {
+            // A library asks for a swap while Start is not ready only in the middle of a game,
+            // once the new version has replayed the game's save (`--check-resume`). A client
+            // prepared beside the running one would resume that save while the running one
+            // still plays it, so the running client closes first, as with older libraries.
+            if matches!(kind, Kind::Reload(_)) || client.swap_ready().unwrap_or_default() == 0 {
                 self.finish();
                 return self.swapper.request(libraries, client, kind, now);
             }
