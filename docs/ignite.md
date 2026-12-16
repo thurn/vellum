@@ -2089,6 +2089,14 @@ The fields:
   several daily sweeps at once, the hub spreads their first deadlines evenly
   over the next 24 hours, and each keeps its time of day after it passes, so
   they do not all queue at the same moment.
+- A check that a scheduled sweep fails goes to the open regression or release
+  train repair that already owns it. Failures that no ticket owns share one
+  `native-repair` ticket for each family, platform and `master`, whose gate
+  includes every one of them, and a retry keeps that ticket. One nightly oracle
+  sweep once failed 37 checks: a ticket for each used up the hourly filing
+  allowance, and several workers chased the same fault. The ticket closes only
+  when the sweep has passed every check it owns, or a landing proves each one
+  repaired. Otherwise upkeep reopens it for the rest.
 - `list_needs` names the products `list` reads, when that is fewer than `needs`.
   A family whose `list` reads no build output says `list_needs = []` or names
   only its Python environment, so listing it never waits for a build: Vellum's
