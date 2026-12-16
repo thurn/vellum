@@ -4791,8 +4791,11 @@ verification, the earlier repair policy and the automatic freeze.
   (`zero_extra_builds`, and recording-reference protection from
   `[rules] rollback_protected`) are suspended. `nightly_cloud_cpu_hours` of
   exploration (`differential_families`, `ui_families`) run on Cloud sessions at
-  night. A confirmed bug files one product ticket and its minimized reproducer
-  joins the candidate stage.
+  night. A family whose checks hold a shared resource, such as the oracle
+  engines, runs one command at a time, so its night's allowance is capped at
+  one core from an hour after the ticket is filed until 6 AM. A confirmed bug
+  files one product ticket and its minimized reproducer joins the candidate
+  stage.
 - Each check keeps four counts,
   `{gate, candidate} × {product catch, test repair}`. A landing that edits the
   failing check's own file or expected output counts as a test repair. Once a
@@ -7100,7 +7103,10 @@ through the release ref.
   releases the ticket with a comment. If the claim names no machine, or is still
   held 30 minutes after the request, the hub releases it itself. A session that
   is still running commands is never stopped; after a day its ticket appears as
-  one card in the dashboard's attention section until the claim ends.
+  one card in the dashboard's attention section until the claim ends. A session
+  whose machine started or finished a batch of the ticket's nightly audit in the
+  last 30 minutes, or started one in the last hour that is still open, counts as
+  running commands.
 - With release trains enabled, upkeep checks for a missed cut or an overdue
   train as described in [Release train recovery](#release-train-recovery). With
   trains off, candidate verification with revert-first uses candidate incidents.

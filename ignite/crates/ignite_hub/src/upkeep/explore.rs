@@ -16,7 +16,7 @@ use ignite_core::time::Timestamp;
 use ignite_store::Result;
 use ignite_store::hub::audits::nightly;
 
-use crate::routes::dispatch::{Routing, finding_route};
+use crate::routes::dispatch::{Routing, finding_route, serial_families};
 
 use super::filing::{self, Author, Filed, Filing};
 use super::regressions::OUTPUT_LINES;
@@ -172,7 +172,8 @@ pub(super) fn schedule(conn: &mut Connection, now: Timestamp, offset: i32) -> Re
     use ignite_store::hub::batch::{self, BatchOutcome};
 
     let mut filed = Vec::new();
-    for offer in nightly::offers(conn, now, offset)? {
+    let serial = serial_families(conn)?;
+    for offer in nightly::offers(conn, now, offset, &serial)? {
         let family = &offer.family;
         let (mut labels, needs_os) = if offer.cloud {
             (vec!["machine:cloud".to_owned()], None)

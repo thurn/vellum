@@ -113,3 +113,52 @@ fn a_running_land_keeps_the_claim_of_a_session_with_no_recent_command() {
         }
     }
 }
+
+/// Records a batch of the nightly audit `ticket` holds on `m-1`, started at `at` and finished
+/// at `finished`, if it has.
+fn batch(conn: &rusqlite::Connection, ticket: &str, at: Timestamp, finished: Option<Timestamp>) {
+    conn.execute(
+        "INSERT INTO audit_runs (machine, assigned_at, commit_sha, lane, family, ticket,
+             finished_at, cpu_s, outcome)
+         VALUES ('m-1', ?1, 'abc', 1, 'oracle-generated', ?2, ?3, ?4, ?5)",
+        rusqlite::params![
+            at.to_string(),
+            ticket,
+            finished.map(|f| f.to_string()),
+            finished.map(|_| 2_000.0),
+            finished.map(|_| "pass"),
+        ],
+    )
+    .unwrap();
+}
+
+/// On 2026-12-16 the hub stopped the cloud session running the nightly `oracle-generated`
+/// audit as inactive after six hours: one `ignite audit --nightly` command runs for 75 minutes
+/// and sends no command record until it ends. Batches the session starts and finishes keep the
+/// claim, and once they stop for over an hour the claim is stale again.
+#[test]
+fn nightly_audit_batches_keep_the_claim_of_a_session_with_no_recent_command() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    let held = held_by_s1(&mut conn, clock.now());
+    clock.advance(5.5 * 3_600.0);
+    for _ in 0..4 {
+        let started = clock.now();
+        clock.advance(28.0 * 60.0);
+        batch(&conn, &held, started, Some(clock.now()));
+        assert_quiet(&upkeep.pass(&mut conn, clock.now()).unwrap());
+        assert!(stops(&conn).is_empty());
+    }
+    // A batch still running 50 minutes after it started keeps the claim too.
+    batch(&conn, &held, clock.now(), None);
+    clock.advance(50.0 * 60.0);
+    assert_quiet(&upkeep.pass(&mut conn, clock.now()).unwrap());
+    assert!(stops(&conn).is_empty());
+
+    clock.advance(11.0 * 60.0);
+    assert_quiet(&upkeep.pass(&mut conn, clock.now()).unwrap());
+    let ordered = stops(&conn);
+    assert_eq!(ordered.len(), 1);
+    assert_eq!(ordered[0].ticket.as_str(), held);
+}

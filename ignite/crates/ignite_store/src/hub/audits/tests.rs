@@ -1,4 +1,5 @@
 use super::*;
+use std::collections::BTreeSet;
 use crate::hub::open_in_memory;
 use ignite_core::fleet::{CloudPolicy, FleetSettings};
 use ignite_core::ids::{InputHash, TicketId};
@@ -7,10 +8,10 @@ use ignite_core::tipround::PortableTipBudget;
 fn pin() -> Commit {
     Commit::new("a".repeat(40)).unwrap()
 }
-fn start() -> Timestamp {
+pub(super) fn start() -> Timestamp {
     Timestamp::parse("2026-12-13T05:00:00.000Z").unwrap()
 }
-fn setup() -> Connection {
+pub(super) fn setup() -> Connection {
     let db = open_in_memory().unwrap();
     let config = Audits {
         persistent_percent: 2.,
@@ -268,17 +269,17 @@ fn capacity(db: &Connection, enabled: bool) {
 fn one_nightly_budget_survives_restarts_stops_and_duplicate_completions() {
     let mut db = setup();
     let t = start();
-    let local = nightly::offers(&db, t, -480).unwrap();
+    let local = nightly::offers(&db, t, -480, &BTreeSet::new()).unwrap();
     assert_eq!(local.len(), 4);
     assert!(local.iter().all(|o| !o.cloud));
     let (_, shortfall) = nightly::status(&db).unwrap();
     assert!((shortfall - 216_000.).abs() < 1e-8);
     capacity(&db, true);
-    let offers = nightly::offers(&db, t, -480).unwrap();
+    let offers = nightly::offers(&db, t, -480, &BTreeSet::new()).unwrap();
     assert_eq!(offers.len(), 4);
     let ticket = TicketId::new("W1234").unwrap();
     nightly::mark(&db, &offers[0], &ticket).unwrap();
-    assert_eq!(nightly::offers(&db, t, -480).unwrap().len(), 3);
+    assert_eq!(nightly::offers(&db, t, -480, &BTreeSet::new()).unwrap().len(), 3);
     let req = AuditRequest::Nightly { ticket };
     let lost = work(&mut db, "cloud-a", &req, t).unwrap().assigned.unwrap();
     assert_eq!(lost.commit, pin());
@@ -333,7 +334,7 @@ fn a_night_that_leaves_a_family_unverified_reports_it_once_it_expires() {
     let mut db = setup();
     capacity(&db, true);
     let t = start();
-    let offers = nightly::offers(&db, t, -480).unwrap();
+    let offers = nightly::offers(&db, t, -480, &BTreeSet::new()).unwrap();
     let names: Vec<_> = offers.iter().map(|o| o.family.clone()).collect();
     for (i, offer) in offers.iter().enumerate() {
         nightly::mark(&db, offer, &TicketId::new(format!("W{i}")).unwrap()).unwrap();
@@ -436,7 +437,7 @@ fn matrix_pass(job: &Assignment, target: Commit) -> AuditRequest {
 }
 
 fn fund_matrix(db: &Connection, at: Timestamp, id: &str) -> AuditRequest {
-    let offers = nightly::offers(db, at, -480).unwrap();
+    let offers = nightly::offers(db, at, -480, &BTreeSet::new()).unwrap();
     let matrix = offers.iter().find(|o| o.matrix).unwrap();
     let ticket = TicketId::new(id).unwrap();
     nightly::mark(db, matrix, &ticket).unwrap();
@@ -470,7 +471,7 @@ fn a_funded_matrix_uses_the_same_night_and_cannot_report_a_different_master() {
     use crate::hub::tip_coverage::native as native_coverage;
     let mut db = setup_matrix();
     let t = start();
-    let offers = nightly::offers(&db, t, -480).unwrap();
+    let offers = nightly::offers(&db, t, -480, &BTreeSet::new()).unwrap();
     assert_eq!(offers.len(), 5);
     let matrix = offers.iter().find(|o| o.matrix).unwrap();
     assert!((matrix.cpu_s - 7200.).abs() < 1e-8);
@@ -601,7 +602,7 @@ fn a_paused_fleet_gets_no_offers_but_an_unfiled_night_still_counts_as_short() {
     capacity(&db, true);
     let t = start();
     fleet::set_paused_everywhere(&db, true, t).unwrap();
-    assert!(nightly::offers(&db, t, -480).unwrap().is_empty());
+    assert!(nightly::offers(&db, t, -480, &BTreeSet::new()).unwrap().is_empty());
     let after = t.plus_seconds(9. * 3600.);
     let short = nightly::shortfalls(&db, after).unwrap();
     assert_eq!(short.len(), 4);
@@ -745,7 +746,7 @@ fn native_and_cloud_reports_survive_a_returning_hosts_debt_and_repayment() {
         missing_manifest: false,
     };
     native::apply(&mut db, &host, &pass, now).unwrap();
-    let offers = nightly::offers(&db, now, -480).unwrap();
+    let offers = nightly::offers(&db, now, -480, &BTreeSet::new()).unwrap();
     let offer = offers.iter().find(|o| o.matrix).unwrap();
     let ticket = TicketId::new("W1234").unwrap();
     nightly::mark(&db, offer, &ticket).unwrap();
@@ -779,7 +780,7 @@ fn native_and_cloud_reports_survive_a_returning_hosts_debt_and_repayment() {
             .job
             .is_none()
     );
-    let remaining = nightly::offers(&db, now, -480).unwrap();
+    let remaining = nightly::offers(&db, now, -480, &BTreeSet::new()).unwrap();
     assert!(!remaining.iter().any(|o| o.matrix));
     candidate_round::publish(&db, &Policy::default()).unwrap();
     assert!(native::active(&db).unwrap().is_empty());

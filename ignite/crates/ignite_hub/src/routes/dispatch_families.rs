@@ -164,6 +164,17 @@ pub fn finding_route(conn: &Connection, family: &str) -> Result<Option<FindingRo
     Ok(finding_routes(conn)?.remove(family))
 }
 
+/// The families whose checks hold a shared resource, which a machine gives one command at a
+/// time (`[machine.<name>.resources]`, one when undeclared), so that one session runs their
+/// checks one command at a time.
+pub fn serial_families(conn: &Connection) -> Result<BTreeSet<String>> {
+    Ok(finding_routes(conn)?
+        .into_iter()
+        .filter(|(_, route)| !route.resources.is_empty())
+        .map(|(name, _)| name)
+        .collect())
+}
+
 /// Load the published routes once for all the checks on a regression ticket.
 pub(crate) fn finding_routes(conn: &Connection) -> Result<BTreeMap<String, FindingRoute>> {
     let raw: Option<String> = conn

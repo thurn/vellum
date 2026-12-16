@@ -125,3 +125,27 @@ fn a_matrix_whose_runs_all_lacked_a_result_is_short() {
         "matrix shortfall: no run ended with a result"
     );
 }
+
+/// A family whose checks hold a shared resource runs one command at a time, so one session
+/// can spend at most one core for the night after it starts. Its allowance is capped there,
+/// and the other families keep the shares they would have had.
+#[test]
+fn a_family_that_runs_one_command_at_a_time_is_allowed_one_core_for_the_night() {
+    let t = super::tests::start();
+    let limits = |serial: &[&str]| {
+        let db = super::tests::setup();
+        let serial = serial.iter().map(|s| (*s).to_owned()).collect();
+        nightly::offers(&db, t, -480, &serial)
+            .unwrap()
+            .into_iter()
+            .map(|o| (o.family, o.cpu_s))
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+    let free = limits(&[]);
+    let capped = limits(&["random"]);
+    assert!(free["random"] > 28_800.);
+    assert!((capped["random"] - 28_800.).abs() < 1e-6);
+    for family in ["novel", "trace", "seeds"] {
+        assert!((capped[family] - free[family]).abs() < 1e-6, "{family}");
+    }
+}

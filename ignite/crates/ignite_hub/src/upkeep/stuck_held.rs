@@ -19,6 +19,9 @@
 //! over an hour after the session stopped waiting on it. The hub released the ticket as idle
 //! 34 minutes in, and two cloud workers each claimed it and started the whole change again.
 //!
+//! A claim is not stale either while its machine started or finished a batch of the nightly
+//! audit the ticket holds within the last 30 minutes ([`auditing`]).
+//!
 //! A session is active when its worker is `working` and the hub saw it running a command or
 //! received a command record within the last 30 minutes. A cloud session, which has no worker
 //! row, is active when the hub received a command record or a transcript line from it within
@@ -144,13 +147,16 @@ fn find_held(conn: &Connection, tickets: Vec<Ticket>, now: Timestamp) -> Result<
         }
         let session = ticket.session.as_ref().map(|s| s.as_str().to_owned());
         let operating = match &ticket.machine {
-            Some(machine) => ticket_operations::running(
-                conn,
-                machine.as_str(),
-                ticket.id.as_str(),
-                now.plus_seconds(-STOPPED_SECONDS),
-            )?
-            .is_some(),
+            Some(machine) => {
+                ticket_operations::running(
+                    conn,
+                    machine.as_str(),
+                    ticket.id.as_str(),
+                    now.plus_seconds(-STOPPED_SECONDS),
+                )?
+                .is_some()
+                    || auditing(conn, machine.as_str(), ticket.id.as_str(), now)?
+            }
             None => false,
         };
         let reason = if operating {
@@ -342,6 +348,24 @@ fn release_at_hub(
     let released = offline::give_back(&mut tx, claim, now)?;
     tx.commit()?;
     Ok(released)
+}
+
+/// Whether `machine` is running the nightly audit `ticket` holds: it started or finished a
+/// batch within [`STOPPED_SECONDS`], or started one within twice that which is still open. One
+/// `ignite audit --nightly` command asks for batches for 75 minutes and a cloud session sends
+/// no command record until it ends. On 2026-12-16 at 4:56 AM Pacific the hub stopped the cloud
+/// session of `oracle-generated` as inactive three minutes after it had started its nineteenth
+/// batch, and the hour before the night ended went unused.
+fn auditing(conn: &Connection, machine: &str, ticket: &str, now: Timestamp) -> Result<bool> {
+    let recent = now.plus_seconds(-STOPPED_SECONDS).to_string();
+    let open = now.plus_seconds(-2.0 * STOPPED_SECONDS).to_string();
+    Ok(conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM audit_runs WHERE machine = ?1 AND ticket = ?2
+           AND (assigned_at >= ?3 OR finished_at >= ?3
+                OR (finished_at IS NULL AND assigned_at >= ?4)))",
+        params![machine, ticket, recent, open],
+        |row| row.get(0),
+    )?)
 }
 
 /// Whether the worker holding `ticket` is working and had command activity within

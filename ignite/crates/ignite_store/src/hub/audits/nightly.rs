@@ -45,9 +45,30 @@ pub struct Offer {
     pub matrix: bool,
 }
 
+/// How many cores a family in `serial` can keep busy: its checks hold a shared resource (the
+/// oracle engines, say) that a machine gives one command at a time.
+const SERIAL_CORES: f64 = 1.0;
+
+/// How long a nightly session takes to start, fetch what it needs and build before its first
+/// batch. On 2026-12-15 the `oracle-generated` ticket was filed at 9:00 PM Pacific and its first
+/// batch started at 10:40 PM.
+const SESSION_START_S: f64 = 3600.0;
+
 /// Use the hub's civil night from 9 PM to 6 AM. After midnight it still belongs to the
 /// previous evening. Repeated upkeep and a restart use the original commit and weights.
-pub fn offers(conn: &Connection, now: Timestamp, offset_minutes: i32) -> Result<Vec<Offer>> {
+///
+/// A family in `serial` runs one command at a time, so one session spends at most
+/// [`SERIAL_CORES`] for the rest of the night after [`SESSION_START_S`], and its allowance is
+/// capped there. On 2026-12-14 and 2026-12-15 `oracle-generated` was allowed 47,052 and 50,856
+/// CPU seconds. Its oracle runs hold a machine-wide lock, so its session used about 1.2 cores
+/// and ran 29,125 CPU seconds with a result in seven hours, and the hub reported the family
+/// unverified both nights. The rest of a capped share stays unallocated.
+pub fn offers(
+    conn: &Connection,
+    now: Timestamp,
+    offset_minutes: i32,
+    serial: &std::collections::BTreeSet<String>,
+) -> Result<Vec<Offer>> {
     let config = policy(conn)?;
     if !config.enabled() || config.nightly_cloud_cpu_hours == 0. {
         return Ok(Vec::new());
@@ -103,11 +124,17 @@ pub fn offers(conn: &Connection, now: Timestamp, offset_minutes: i32) -> Result<
                 params![night, name, sha, expires, limit],
             )?;
         }
+        let window = 9.0 * 3600. - elapsed;
+        let serial_cap = SERIAL_CORES * (window - SESSION_START_S).max(0.);
         for (family, share) in nightly_shares(&yields) {
+            let mut limit = share * remainder;
+            if serial.contains(&family) {
+                limit = limit.min(serial_cap);
+            }
             tx.execute(
                 "INSERT OR IGNORE INTO audit_nights(night, family, commit_sha, expires, limit_s)
                 VALUES (?1,?2,?3,?4,?5)",
-                params![night, family, sha, expires, share * remainder],
+                params![night, family, sha, expires, limit],
             )?;
         }
         tx.commit()?;
