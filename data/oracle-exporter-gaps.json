@@ -1530,12 +1530,6 @@
     "gap": "the opponent declares no attackers on turn 4 and Forge skips the end of combat step of a combat with no attackers, so the harness never gets the priority there that the scenario waits for"
   },
   {
-    "oracle": "forge",
-    "card": "Voracious Cobra",
-    "scenario": "generated 37: face an opponent attack on the battlefield",
-    "gap": "the opponent declares no attackers on turn 4 and Forge skips the end of combat step of a combat with no attackers, so the harness never gets the priority there that the scenario waits for"
-  },
-  {
     "oracle": "xmage",
     "card": "Powder Ganger",
     "scenario": "Powder Ganger with squad paid twice is three Gangers",
