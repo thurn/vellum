@@ -6213,6 +6213,18 @@ as the ticket's saved work and its note names it, so the next `ignite start`
 resumes from it. The sessions it follows are kept in `cloud-launches.json` in
 the Ignite home, so a restarted daemon goes on following them.
 
+Each followed session also keeps the seconds from its reservation to the routine
+launch, the ticket prompt's delivery and the worker's first contact (its claim,
+a post or a progress report). The daemon's log records each stage's time at the
+first contact. A give-back before that contact ends its note with the last
+confirmed stage and the times, for example
+`(last confirmed stage: prompt delivery, 1m 5s after the reservation; given back 31m 5s after it)`,
+so a launch that stalled can be told from one whose setup was slow. Claude
+reports no state for a cloud session, so its launch is given back early only
+when the ticket prompt cannot be sent, and otherwise at the deadlines above. A
+Codex thread whose turn failed, or finished before the claim, is given back in
+the round that sees it.
+
 Inside the container, the repository's `Stop` hook finds the session in the
 cloud session file and calls `ignite turn-ended`, which the daemon inside the
 `ignite` command answers as a fleet machine's daemon does for a desktop worker:

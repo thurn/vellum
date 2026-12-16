@@ -388,6 +388,7 @@ fn an_interrupted_launch_is_given_back_after_a_restart() {
             thread: thread(),
             code_expires_at: expires,
             message: message.map(str::to_owned),
+            launch: None,
         };
         let state = json!({"sessions": [], "pending": [pending]});
         fs::write(rig.dir.join(STATE_FILE), state.to_string()).unwrap();
@@ -677,13 +678,12 @@ fn a_completed_unclaimed_turn_includes_a_bounded_summary_in_the_release_reason()
     let released = rig.released();
     assert_eq!(released.len(), 1);
     assert!(released[0].reservation_only);
-    assert_eq!(
-        released[0].reason,
-        format!(
-            "the Codex thread {THREAD} finished its turn before claiming {TICKET}: \
-             setup failed: missing ignite binary"
-        )
+    let reason = format!(
+        "the Codex thread {THREAD} finished its turn before claiming {TICKET}: setup failed: \
+         missing ignite binary (last confirmed stage: prompt delivery, 0m 0s after the \
+         reservation; given back 0m 0s after it)"
     );
+    assert_eq!(released[0].reason, reason);
 
     let long_summary = "a".repeat(600);
     let bounded = completed_before_claim_reason(

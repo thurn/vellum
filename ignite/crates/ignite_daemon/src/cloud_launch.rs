@@ -28,6 +28,10 @@
 //!    - the ticket prompt goes to the session with `claude -p --cloud <id>` on standard input.
 //!
 //!    A launch that fails at any step gives the ticket back (`POST /cloud/sessions/release`).
+//!    A give-back before the worker's first contact names the last stage the launch reached and
+//!    the time since the reservation (`cloud_launch_stages.rs`). The Claude provider reports no
+//!    session state, so only a prompt that cannot be sent ends its launch early; a Codex thread
+//!    whose turn failed or finished does too.
 //!    A reservation made for Codex, which only the operator's manual launch makes, is launched
 //!    by the native Codex Cloud driver instead (`cloud_launch_codex.rs`).
 //!    A routine whose launches failed twice in a row is created again, and so is one whose
@@ -62,7 +66,6 @@ use ignite_core::protocol::cloud::{
     OpenCloudSession,
 };
 use ignite_core::protocol::hub::{MachineFree, NextReply, Reservation};
-use ignite_core::protocol::tell::told_text;
 use ignite_core::protocol::tickets::TicketDetail;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Clock, Error, Result};
@@ -77,8 +80,15 @@ mod codex_tests;
 #[cfg(test)]
 #[path = "cloud_launch_codex_turn_tests.rs"]
 mod codex_turn_tests;
+#[path = "cloud_launch_messages.rs"]
+mod messages;
 #[path = "cloud_launch_program.rs"]
 mod program;
+#[cfg(test)]
+#[path = "cloud_launch_stage_tests.rs"]
+mod stage_tests;
+#[path = "cloud_launch_stages.rs"]
+mod stages;
 #[cfg(test)]
 #[path = "cloud_launch_tests.rs"]
 mod tests;
@@ -87,6 +97,7 @@ mod tests;
 use codex::completed_before_claim_reason;
 pub use codex::{CodexCloud, CodexStatus, CodexTurn, PendingCodex, SubmitError};
 pub use program::{ProgramCli, ProgramCodex};
+pub use stages::LaunchTimes;
 
 /// The name the launcher's loop registers under.
 pub const LOOP: &str = "ignite-cloud-launch";
@@ -152,6 +163,9 @@ pub struct Followed {
     /// backoff only once on claim, and is not counted as an unclaimed half-open probe afterward.
     #[serde(default)]
     pub claimed: bool,
+    /// How far the launch got, and when; `None` for a session followed before this was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub launch: Option<LaunchTimes>,
 }
 
 impl Followed {
@@ -473,6 +487,7 @@ impl CloudLauncher {
     /// prompt, or gives the ticket back.
     fn launch(&self, reservation: &Reservation) {
         let ticket = &reservation.ticket;
+        let mut times = LaunchTimes::new(self.now());
         match CloudProvider::named(reservation.provider.as_deref()) {
             Some(CloudProvider::Claude) => {}
             Some(CloudProvider::Codex) => return self.launch_codex(reservation),
@@ -502,7 +517,7 @@ impl CloudLauncher {
             Ok(routine) => routine,
             Err(error) => {
                 let reason = format!("no routine for {}: {error}", launch.tier);
-                return self.give_back(ticket, None, &reason);
+                return self.give_back(ticket, None, &times.note(&reason, self.now()));
             }
         };
         let session = match self.launch_model().and_then(|launch_model| {
@@ -513,11 +528,13 @@ impl CloudLauncher {
             Ok(session) => session,
             Err(error) => {
                 self.update(|state| *state.failures.entry(routine.id.clone()).or_default() += 1);
-                return self.give_back(ticket, None, &error.to_string());
+                let reason = times.note(&error.to_string(), self.now());
+                return self.give_back(ticket, None, &reason);
             }
         };
+        times.routine(self.now());
         self.update(|state| state.failures.remove(&routine.id));
-        self.prompt(&launch, &session, &routine);
+        self.prompt(&launch, &session, &routine, times);
     }
 
     /// Registers the session started for `launch` and sends it the ticket prompt.
@@ -525,7 +542,13 @@ impl CloudLauncher {
     /// The registration claims the ticket for the session at the hub, and no reservation lapses
     /// to give it back after that, so the session is followed from before it is registered: a
     /// daemon restarted in between still watches it and gives the ticket back if it never starts.
-    fn prompt(&self, launch: &CloudLaunch, session: &CloudSessionId, routine: &CloudRoutine) {
+    fn prompt(
+        &self,
+        launch: &CloudLaunch,
+        session: &CloudSessionId,
+        routine: &CloudRoutine,
+        mut times: LaunchTimes,
+    ) {
         let ticket = &launch.ticket;
         let followed = Followed {
             ticket: ticket.clone(),
@@ -536,8 +559,9 @@ impl CloudLauncher {
             tell: 0,
             running_seen_at: None,
             claimed: false,
+            launch: Some(times.clone()),
         };
-        self.update(|state| state.sessions.push(followed));
+        self.update(|state| state.sessions.push(followed.clone()));
         let forget = || self.update(|state| state.sessions.retain(|s| s.ticket != *ticket));
         let register = CloudSessionRegister {
             ticket: ticket.clone(),
@@ -565,8 +589,10 @@ impl CloudLauncher {
         if let Err(error) = self.cli.send(&command, &prompt) {
             forget();
             let reason = format!("the ticket prompt did not reach {session}: {error}");
-            return self.give_back(ticket, Some(session), &reason);
+            return self.give_back(ticket, Some(session), &times.note(&reason, self.now()));
         }
+        times.prompt(self.now());
+        self.change(&followed, |s| s.launch = Some(times));
         eprintln!("ignite: {ticket} launched in the cloud as {session}");
     }
 
@@ -604,6 +630,12 @@ impl CloudLauncher {
         let now = self.now();
         let provider = session.provider();
         let claimed_at = open.session.is_some().then_some(open.since);
+        self.note_contact(session, open);
+        // A give-back before the worker claimed names how far the launch got.
+        let note = |reason: String| match claimed_at {
+            None => self.stage_note(session, reason),
+            Some(_) => reason,
+        };
         if claimed_at.is_some() && !session.claimed {
             self.change(session, |s| s.claimed = true);
             self.clear_preclaim_failure(provider);
@@ -622,10 +654,10 @@ impl CloudLauncher {
             watched.running_since = self.turn_start(session, turn.as_ref(), now);
             match turn {
                 Some(CodexTurn::Failed { reason }) => {
-                    let reason = format!(
+                    let reason = note(format!(
                         "the Codex thread {} for {} failed: {reason}",
                         session.session, session.ticket
-                    );
+                    ));
                     self.give_back(&session.ticket, Some(&session.session), &reason);
                     if claimed_at.is_none() {
                         self.record_preclaim_failure(provider, &reason);
@@ -633,11 +665,11 @@ impl CloudLauncher {
                     return false;
                 }
                 Some(CodexTurn::Completed { summary }) if claimed_at.is_none() => {
-                    let reason = codex::completed_before_claim_reason(
+                    let reason = note(codex::completed_before_claim_reason(
                         &session.session,
                         &session.ticket,
                         summary.as_deref(),
-                    );
+                    ));
                     return match self.release_cloud_hold(
                         &session.ticket,
                         Some(&session.session),
@@ -670,6 +702,7 @@ impl CloudLauncher {
         }
         match cloud::watch(&watched, now) {
             Watch::Release(reason) => {
+                let reason = note(reason);
                 self.give_back(&session.ticket, Some(&session.session), &reason);
                 if claimed_at.is_none() {
                     self.record_preclaim_failure(provider, &reason);
@@ -729,54 +762,5 @@ impl CloudLauncher {
                 change(found);
             }
         });
-    }
-
-    /// Sends `text` to `session`. Returns whether it was sent.
-    fn message(&self, session: &CloudSessionId, text: &str) -> bool {
-        if session.is_codex_thread() {
-            return self.message_codex(session, text);
-        }
-        let command = cloud::send_command(&self.program(), session);
-        match self.cli.send(&command, text) {
-            Ok(()) => true,
-            Err(error) => {
-                eprintln!("ignite: a message to {session} was not sent: {error}");
-                false
-            }
-        }
-    }
-
-    /// Sends the ticket's latest `ignite tell` to its session, once, when it was written after
-    /// the session claimed the ticket, worded as a CLI worker receives it.
-    fn deliver_tell(&self, session: &Followed, claimed_at: Timestamp) {
-        let detail = match self.hub.ticket(&session.ticket) {
-            Ok(detail) => detail,
-            Err(error) => {
-                return eprintln!("ignite: {} was not read for tells: {error}", session.ticket);
-            }
-        };
-        let metadata = &detail.ticket.metadata;
-        let Some(tell) = metadata.get("tell").and_then(serde_json::Value::as_u64) else {
-            return;
-        };
-        if tell <= session.tell {
-            return;
-        }
-        let comment = detail
-            .comments
-            .iter()
-            .flatten()
-            .find(|comment| u64::from(comment.n) == tell && comment.at >= claimed_at);
-        if let Some(comment) = comment {
-            let urgent = metadata
-                .get(crate::dispatchd::TELL_NOW_KEY)
-                .and_then(serde_json::Value::as_u64)
-                == Some(tell);
-            let text = told_text(&session.ticket, tell, &comment.text, urgent);
-            if !self.message(&session.session, &cloud::message_text(&text)) {
-                return;
-            }
-        }
-        self.change(session, |s| s.tell = tell);
     }
 }

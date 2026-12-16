@@ -38,7 +38,7 @@ use ignite_core::protocol::hub::Reservation;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
 
-use super::{CloudLauncher, Followed};
+use super::{CloudLauncher, Followed, LaunchTimes};
 
 /// The native Codex Cloud client, as the launcher uses it.
 pub trait CodexCloud: Send + Sync {
@@ -122,6 +122,9 @@ pub struct PendingCodex {
     /// The logical message ID of the ticket prompt, saved before its first submission.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
+    /// How far the launch got, and when, carried over to the followed session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub launch: Option<LaunchTimes>,
 }
 
 /// How a submission ended after reconciliation.
@@ -147,6 +150,7 @@ impl CloudLauncher {
     /// it the ticket prompt, or gives the ticket back (see the module's documentation).
     pub(super) fn launch_codex(&self, reservation: &Reservation) {
         let ticket = &reservation.ticket;
+        let mut times = LaunchTimes::new(self.now());
         let (codex, driver) = match self.codex() {
             Ok(found) => found,
             Err(reason) => return self.give_back(ticket, None, &reason),
@@ -179,9 +183,10 @@ impl CloudLauncher {
             }
             Err(error) => {
                 let reason = format!("no Codex thread was prewarmed: {error}");
-                return self.give_back(ticket, None, &reason);
+                return self.give_back(ticket, None, &times.note(&reason, self.now()));
             }
         };
+        times.routine(self.now());
         let request = CloudLaunchRequest {
             ticket: ticket.clone(),
             reservation: reservation.code.clone(),
@@ -200,6 +205,7 @@ impl CloudLauncher {
                 thread: thread.clone(),
                 code_expires_at: launch.code_expires_at,
                 message: None,
+                launch: Some(times.clone()),
             });
         });
         let outcome = self.register_and_prompt(codex, driver, &launch, &thread);
@@ -207,7 +213,8 @@ impl CloudLauncher {
         match outcome {
             Ok(Some(reason)) => {
                 self.forget_pending(ticket);
-                self.give_back(ticket, Some(&thread), &scrub(reason));
+                let reason = times.note(&scrub(reason), self.now());
+                self.give_back(ticket, Some(&thread), &reason);
             }
             Ok(None) => {}
             Err(reason) => eprintln!("ignite: {ticket} on {thread}: {}", scrub(reason)),
@@ -279,17 +286,24 @@ impl CloudLauncher {
     /// Moves the pending launch of `ticket` to the sessions being followed.
     fn follow_codex(&self, ticket: &TicketId, thread: &CloudSessionId, expires: Timestamp) {
         eprintln!("ignite: {ticket} launched in Codex Cloud as {thread}");
-        let followed = Followed {
+        let now = self.now();
+        let mut followed = Followed {
             ticket: ticket.clone(),
             session: thread.clone(),
-            prompted_at: self.now(),
+            prompted_at: now,
             code_expires_at: expires,
             woken_at: None,
             tell: 0,
             running_seen_at: None,
             claimed: false,
+            launch: None,
         };
         self.update(|state| {
+            let pending = state.pending.iter().find(|p| p.ticket == *ticket);
+            followed.launch = pending.and_then(|p| p.launch.clone()).map(|mut times| {
+                times.prompt(now);
+                times
+            });
             state.pending.retain(|p| p.ticket != *ticket);
             state.sessions.push(followed);
         });
@@ -332,6 +346,10 @@ impl CloudLauncher {
                 },
             };
             if let Some(reason) = reason {
+                let reason = match &launch.launch {
+                    Some(times) => times.note(&reason, self.now()),
+                    None => reason,
+                };
                 self.forget_pending(ticket);
                 self.give_back(ticket, Some(thread), &reason);
             }

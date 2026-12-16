@@ -39,7 +39,8 @@ pub(super) const CODE: &str = "igcc_00112233445566778899aabbccddeeff";
 /// The session the fixture's launch turn started.
 const SESSION: &str = "cse_013PYaBcF7nERGmV4xH7a2vX";
 const ROUTINE: &str = "trig_01VgtdeaJ6BUA5cHB6B1SCN5";
-const LAUNCH_OUTPUT: &str = include_str!("../../ignite_core/src/cli/fixtures/cloud_launch.json");
+pub(super) const LAUNCH_OUTPUT: &str =
+    include_str!("../../ignite_core/src/cli/fixtures/cloud_launch.json");
 
 /// Run by the tests as a launch turn's supervisor: the launcher appends the spec file's path.
 #[test]
@@ -185,12 +186,12 @@ impl CloudHub for FakeCloudHub {
     }
 }
 
-struct Rig {
-    dir: PathBuf,
-    hub: Arc<FakeCloudHub>,
-    clock: Arc<FakeClock>,
+pub(super) struct Rig {
+    pub(super) dir: PathBuf,
+    pub(super) hub: Arc<FakeCloudHub>,
+    pub(super) clock: Arc<FakeClock>,
     costs: Arc<Mutex<Vec<(TicketId, TurnEvents)>>>,
-    launcher: CloudLauncher,
+    pub(super) launcher: CloudLauncher,
 }
 
 pub(super) const CONFIG: &str = "[repository]\nremote = \"origin\"\nstaging = \"staging\"\n\
@@ -203,7 +204,7 @@ pub(super) const CONFIG: &str = "[repository]\nremote = \"origin\"\nstaging = \"
                       listener = \"https://hub.example:8444\"\n";
 
 impl Rig {
-    fn new(name: &str) -> Rig {
+    pub(super) fn new(name: &str) -> Rig {
         Rig::scheduled(name, None)
     }
 
@@ -213,6 +214,23 @@ impl Rig {
             .join(format!("ignite-cloud-launch-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
+        let hub = Arc::new(FakeCloudHub::default());
+        let clock = Arc::new(FakeClock::new(Timestamp::from_millis(START)));
+        Rig::start(dir, hub, clock, Arc::default(), scheduler)
+    }
+
+    /// The daemon started again over the rig's home, hub and clock.
+    pub(super) fn restart(self) -> Rig {
+        Rig::start(self.dir, self.hub, self.clock, self.costs, None)
+    }
+
+    fn start(
+        dir: PathBuf,
+        hub: Arc<FakeCloudHub>,
+        clock: Arc<FakeClock>,
+        costs: Arc<Mutex<Vec<(TicketId, TurnEvents)>>>,
+        scheduler: Option<Arc<crate::sched::Scheduler>>,
+    ) -> Rig {
         let mut supervised = SupervisedLauncher::with_command(
             vec![
                 std::env::current_exe().unwrap().display().to_string(),
@@ -227,9 +245,6 @@ impl Rig {
             supervised = supervised.with_scheduler(scheduler);
         }
         let config = Config::parse("ignite.toml", CONFIG).unwrap();
-        let hub = Arc::new(FakeCloudHub::default());
-        let clock = Arc::new(FakeClock::new(Timestamp::from_millis(START)));
-        let costs = Arc::new(Mutex::new(Vec::new()));
         let recorded = costs.clone();
         let launcher = CloudLauncher::new(
             &config,
@@ -265,12 +280,12 @@ impl Rig {
     }
 
     /// Scripts invocation `n` of `claude` to print `output` and exit with `exit`.
-    fn script(&self, n: u32, output: &str, exit: i32) {
+    pub(super) fn script(&self, n: u32, output: &str, exit: i32) {
         fs::write(self.dir.join(format!("output.{n}")), output).unwrap();
         fs::write(self.dir.join(format!("exit.{n}")), exit.to_string()).unwrap();
     }
 
-    fn invocations(&self) -> u32 {
+    pub(super) fn invocations(&self) -> u32 {
         fs::read_to_string(self.dir.join("count")).map_or(0, |t| t.trim().parse().unwrap())
     }
 
@@ -283,11 +298,11 @@ impl Rig {
         fs::read_to_string(self.dir.join(format!("stdin.{n}"))).unwrap()
     }
 
-    fn reserve(&self) {
+    pub(super) fn reserve(&self) {
         self.reserve_ticket(TICKET);
     }
 
-    fn reserve_ticket(&self, ticket: &str) {
+    pub(super) fn reserve_ticket(&self, ticket: &str) {
         lock(&self.hub.next).push(NextReply::Reserved(Reservation {
             ticket: TicketId::new(ticket).unwrap(),
             machine: MachineId::new("cloud").unwrap(),
@@ -300,7 +315,7 @@ impl Rig {
     }
 
     /// Stores the `light` tier's routine, made for the tier's model in `CONFIG`.
-    fn store_routine(&self) {
+    pub(super) fn store_routine(&self) {
         self.store_routine_of(Some("claude-light-1"), Some("staging"));
     }
 
@@ -318,7 +333,7 @@ impl Rig {
 
     /// The hub's view of the launched ticket: claimed by the session `claimed_after` seconds
     /// after the start, last posting at `post` seconds, if ever.
-    fn open(&self, claimed_after: Option<f64>, post: Option<f64>) {
+    pub(super) fn open(&self, claimed_after: Option<f64>, post: Option<f64>) {
         let at = |seconds: f64| Timestamp::from_millis(START).plus_seconds(seconds);
         lock(&self.hub.status).sessions = vec![OpenCloudSession {
             ticket: TicketId::new(TICKET).unwrap(),
@@ -331,12 +346,12 @@ impl Rig {
         }];
     }
 
-    fn released(&self) -> Vec<CloudSessionRelease> {
+    pub(super) fn released(&self) -> Vec<CloudSessionRelease> {
         lock(&self.hub.released).clone()
     }
 
     /// Launches the ticket from a stored routine: invocations 1 and 2.
-    fn launched(name: &str) -> Rig {
+    pub(super) fn launched(name: &str) -> Rig {
         let rig = Rig::new(name);
         rig.store_routine();
         rig.reserve();
@@ -346,7 +361,7 @@ impl Rig {
         rig
     }
 
-    fn session() -> CloudSessionId {
+    pub(super) fn session() -> CloudSessionId {
         CloudSessionId::new(SESSION).unwrap()
     }
 }
@@ -638,26 +653,6 @@ fn cloud_launch_e2e_a_routine_of_another_model_is_made_again() {
             &format!("Call RemoteTrigger run on {created}")
         );
     }
-}
-
-#[test]
-fn cloud_launch_e2e_a_reply_that_is_not_a_session_id_gives_the_ticket_back_unprompted() {
-    let rig = Rig::new("invalid");
-    rig.store_routine();
-    rig.reserve();
-    let reply = json!({"type": "result", "subtype": "success", "is_error": false,
-                       "result": "Started cse_013PYaBcF7nERGmV4xH7a2vX for you"});
-    rig.script(1, &format!("{reply}\n"), 0);
-    rig.launcher.round().unwrap();
-    assert_eq!(rig.invocations(), 1, "no prompt was sent");
-    let released = rig.released();
-    assert_eq!(released.len(), 1);
-    assert!(
-        released[0].reason.contains("not a cloud session ID"),
-        "{}",
-        released[0].reason
-    );
-    assert!(lock(&rig.hub.registered).is_empty());
 }
 
 #[test]

@@ -1,0 +1,148 @@
+//! How far each cloud launch got, and how long each stage took after the reservation.
+//!
+//! A launch passes four stages: the hub's reservation, the routine launch (the launch turn named
+//! the new session, or Codex prewarmed its thread), the ticket prompt's delivery, and the first
+//! contact from the worker (its claim of the ticket, a post or a progress report, by the hub's
+//! clock). Each followed session keeps the seconds from the reservation to each stage it reached
+//! in `cloud-launches.json`, so a restarted daemon still knows them.
+//!
+//! When the launcher gives back a ticket whose worker never made contact, the reason ends with
+//! the last confirmed stage and the elapsed times, so a launch that stalled can be told from one
+//! that was slow to set up. The first contact is written to the daemon's log with each stage's
+//! time. Only stage names and durations are reported: never the prompt, the code or anything the
+//! provider printed.
+
+use serde::{Deserialize, Serialize};
+
+use ignite_core::protocol::cloud::OpenCloudSession;
+use ignite_core::time::Timestamp;
+
+use super::{CloudLauncher, Followed};
+
+/// The seconds from a launch's reservation to each later stage it reached.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LaunchTimes {
+    /// When the launcher began the launch, just after the hub gave it the reservation.
+    pub reserved_at: Timestamp,
+    /// Seconds to the routine launch: the launch turn named the session, or Codex prewarmed the
+    /// thread.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub routine_s: Option<f64>,
+    /// Seconds to the ticket prompt's delivery.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt_s: Option<f64>,
+    /// Seconds to the worker's first contact.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contact_s: Option<f64>,
+}
+
+impl LaunchTimes {
+    /// A launch whose reservation the launcher has at `now`.
+    pub fn new(now: Timestamp) -> LaunchTimes {
+        LaunchTimes {
+            reserved_at: now,
+            routine_s: None,
+            prompt_s: None,
+            contact_s: None,
+        }
+    }
+
+    fn since(&self, at: Timestamp) -> f64 {
+        at.seconds_since(self.reserved_at).max(0.0)
+    }
+
+    /// Records the routine launch at `at`.
+    pub fn routine(&mut self, at: Timestamp) {
+        self.routine_s = Some(self.since(at));
+    }
+
+    /// Records the ticket prompt's delivery at `at`.
+    pub fn prompt(&mut self, at: Timestamp) {
+        self.prompt_s = Some(self.since(at));
+    }
+
+    /// The last stage reached and the seconds to it.
+    fn last(&self) -> (&'static str, f64) {
+        [
+            ("first worker contact", self.contact_s),
+            ("prompt delivery", self.prompt_s),
+            ("routine launch", self.routine_s),
+        ]
+        .into_iter()
+        .find_map(|(stage, seconds)| Some((stage, seconds?)))
+        .unwrap_or(("reservation", 0.0))
+    }
+
+    /// `reason`, followed by the last confirmed stage and how long after the reservation it was
+    /// reached and the launch is given back at `now`.
+    pub fn note(&self, reason: &str, now: Timestamp) -> String {
+        let (stage, at) = self.last();
+        let total = elapsed(self.since(now));
+        if stage == "reservation" {
+            return format!(
+                "{reason} (last confirmed stage: reservation; given back {total} after it)"
+            );
+        }
+        format!(
+            "{reason} (last confirmed stage: {stage}, {} after the reservation; given back {total} \
+             after it)",
+            elapsed(at)
+        )
+    }
+
+    /// Each stage reached, with its time, for the daemon's log.
+    fn summary(&self) -> String {
+        let stage =
+            |name: &str, seconds: Option<f64>| seconds.map(|s| format!("{name} at {}", elapsed(s)));
+        [
+            stage("routine launch", self.routine_s),
+            stage("prompt delivery", self.prompt_s),
+            stage("first worker contact", self.contact_s),
+        ]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(", ")
+    }
+}
+
+/// Whole seconds as minutes and seconds, such as `11m 40s`.
+pub fn elapsed(seconds: f64) -> String {
+    let whole = seconds.max(0.0).round() as u64;
+    format!("{}m {}s", whole / 60, whole % 60)
+}
+
+impl CloudLauncher {
+    /// Records the worker's first contact with the hub for `session`, once: the earliest of its
+    /// claim, post and progress report that the hub reports in `open`.
+    pub(super) fn note_contact(&self, session: &Followed, open: &OpenCloudSession) {
+        let Some(times) = session.launch.as_ref().filter(|t| t.contact_s.is_none()) else {
+            return;
+        };
+        let claim = open.session.is_some().then_some(open.since);
+        let Some(at) = [claim, open.last_post, open.last_progress]
+            .into_iter()
+            .flatten()
+            .min()
+        else {
+            return;
+        };
+        let mut times = times.clone();
+        times.contact_s = Some(times.since(at));
+        eprintln!(
+            "ignite: {}'s cloud worker made contact {} after the reservation ({})",
+            session.ticket,
+            elapsed(times.since(at)),
+            times.summary()
+        );
+        self.change(session, |s| s.launch = Some(times));
+    }
+
+    /// `reason` with the stages `session` reached, when the launcher recorded them.
+    pub(super) fn stage_note(&self, session: &Followed, reason: String) -> String {
+        match &session.launch {
+            Some(times) => times.note(&reason, self.now()),
+            None => reason,
+        }
+    }
+}
