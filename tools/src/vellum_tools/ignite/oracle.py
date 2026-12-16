@@ -38,7 +38,8 @@ one the exporter cannot express, is a pass whose message says why: Ignite has no
 outcome, and it is no evidence of a bug.
 
 Each verb needs the oracles that `just oracle-setup` builds. Without them `list` and `next`
-fail, which leaves the family `incomplete`, and `run` reports nothing.
+fail, which leaves the family `incomplete`, and `run` reports nothing. A Java harness file of the repository that does not compile is not
+that: each wanted check of its engine fails, with the compiler's first errors as its message.
 
 Check names have no spaces, so a card's and a scenario's names are escaped as in a URL's query
 (`quote_plus`), with `/` escaped too, since it separates the parts.
@@ -61,7 +62,7 @@ from pathlib import Path
 from typing import Any, cast
 from urllib.parse import quote_plus, unquote_plus
 
-from .. import card_files, oracle_exports, oracles, paths, system
+from .. import card_files, oracle_exports, oracle_runner, oracles, paths, system
 
 RESULTS_ENV = "IGNITE_RESULTS"
 FAMILIES = ("oracle", "oracle-nightly", "oracle-generated")
@@ -563,9 +564,26 @@ def append(results: Path, found: Sequence[Mapping[str, str]]) -> None:
             out.write(json.dumps(line) + "\n")
 
 
+def failed_to_compile(
+    family: str,
+    engine: str,
+    entries: Sequence[Mapping[str, object]],
+    wanted: Mapping[str, set[str]],
+    error: oracle_runner.HarnessCompileError,
+) -> list[dict[str, str]]:
+    """One failed result per check of `engine` that was asked for."""
+    message = clip(str(error))
+    return [
+        {"check": check_name(family, e, engine), "outcome": "fail", "message": message}
+        for e in entries
+        if engine in wanted.get(oracle_exports.label(e), set())
+    ]
+
+
 def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> None:
     """Plays the checks named, one engine at a time, holding the oracles' lock: `vl oracle`
-    shares the checkouts until the switch. An engine that fails to run reports nothing.
+    shares the checkouts until the switch. An engine that fails to run reports nothing, unless its Java harness does not
+    compile: then each of its checks fails.
     """
     oracles.require_built()
     entries, wanted = selected(family, names, repo)
@@ -586,6 +604,13 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
                     result = oracles.check_xmage(exports, log)
                 else:
                     result = oracles.check_forge(exports, work)
+            except oracle_runner.HarnessCompileError as e:
+                # The harness this tree owns does not compile, so no check of the engine can
+                # run: each fails, with the compiler's errors, and the landing that edited the
+                # harness is blamed. A machine without the oracles reports nothing instead.
+                print(f"oracle: {engine}: {e}", file=sys.stderr)
+                append(results, failed_to_compile(family, engine, entries, wanted, e))
+                continue
             except (
                 oracles.StepFailed,
                 RuntimeError,

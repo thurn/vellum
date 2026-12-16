@@ -9,6 +9,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import IO, cast
 
 import pytest
 
@@ -605,3 +606,101 @@ def test_a_prior_failure_does_not_change_the_candidate_digest(
         history.write_text(json.dumps({"changed_paths": [], "failed_30d": [recorded]}))
         assert listed("candidate") == before
     assert listed("legacy") == listed("nightly") == before
+
+
+DUPLICATE_METHOD = """\
+class VellumScenarioTest {
+    void selectBlockers() {}
+    void selectBlockers() {}
+}
+"""
+
+
+def run_with_harness(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    harness: str | None,
+) -> list[dict[str, str]]:
+    """Runs one XMage and one Forge check with `check_xmage` compiling `harness` as the base
+    class (a missing checkout when None), and returns the result lines. A fake `javac` fails
+    on a source that defines a method twice, as the real one does."""
+    import contextlib
+    import re
+
+    from vellum_tools import oracle_runner
+
+    fake_oracles(monkeypatch)
+    monkeypatch.setattr(adapter, "dump", lambda repo, count, seed=None: ENTRIES)
+    source: Path = tmp_path / "VellumScenarioTest.java"
+    runner = tmp_path / "VellumXmageRunner.java"
+    runner.write_text("class VellumXmageRunner {}\n")
+    if harness is not None:
+        source.write_text(harness)
+    monkeypatch.setattr(oracle_runner.xmage_java, "BASE", source)
+    monkeypatch.setattr(oracle_runner, "XMAGE_RUNNER_SRC", runner)
+
+    def javac(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        text = source.read_text()
+        names = re.findall(r"void (\w+)\(", text)
+        stdout = cast(IO[str], kwargs["stdout"])
+        for name in {n for n in names if names.count(n) > 1}:
+            stdout.write(
+                f"{source}:3: error: method {name}() is already defined in class "
+                "VellumScenarioTest\n"
+            )
+        return subprocess.CompletedProcess(
+            cmd, 1 if len(set(names)) < len(names) else 0
+        )
+
+    def check_xmage(_prepared: object, log: Path) -> dict[str, object]:
+        if harness is None:
+            raise adapter.oracles.StepFailed("xmage not built at its pin")
+        oracle_runner.compile_xmage_base(
+            tmp_path / "jdk", "", "stamp", tmp_path / "base", log
+        )
+        raise AssertionError("the harness compiled")
+
+    monkeypatch.setattr(oracle_runner.subprocess, "run", javac)
+    monkeypatch.setattr(adapter.oracles, "check_xmage", check_xmage)
+    monkeypatch.setattr(adapter.oracles, "root", lambda: tmp_path)
+    monkeypatch.setattr(adapter.oracles, "log_dir", lambda: tmp_path)
+    monkeypatch.setattr(adapter.oracles, "checkout", lambda _oracle: tmp_path)
+    monkeypatch.setattr(adapter.oracles, "locked", contextlib.nullcontext)
+    monkeypatch.setattr(
+        adapter.oracle_exports.Exports,
+        "prepare",
+        classmethod(lambda cls, entries, checkout: object()),
+    )
+    monkeypatch.setattr(
+        adapter.oracles, "check_forge", lambda *_: {"scenarios": [], "stale": []}
+    )
+    monkeypatch.setattr(adapter.oracles, "apply_gaps", lambda *_: [])
+    results = tmp_path / "results.jsonl"
+    adapter.run_checks(
+        "oracle",
+        [
+            "oracle:Trinket+Mage/finds+nothing/xmage",
+            "oracle:Trinket+Mage/finds+nothing/forge",
+        ],
+        tmp_path,
+        results,
+    )
+    if not results.exists():
+        return []
+    return [json.loads(line) for line in results.read_text().splitlines()]
+
+
+def test_a_harness_that_does_not_compile_fails_its_engines_checks(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    found = run_with_harness(monkeypatch, tmp_path, DUPLICATE_METHOD)
+    assert [(r["check"], r["outcome"]) for r in found] == [
+        ("oracle:Trinket+Mage/finds+nothing/xmage", "fail")
+    ]
+    assert "selectBlockers() is already defined" in found[0]["message"]
+
+
+def test_a_machine_without_the_oracles_reports_nothing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    assert run_with_harness(monkeypatch, tmp_path, None) == []

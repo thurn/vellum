@@ -94,6 +94,20 @@ def _forge_harness_stamp(java_home: Path, jar: Path, harness: Path) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
+class HarnessCompileError(RuntimeError):
+    """A Java harness file that this repository owns (`VellumScenarioTest.java`,
+    `VellumXmageRunner.java`, `VellumForgeHarness.java`) does not compile. Unlike a machine
+    that lacks the oracles, this is a fault of the tree being checked, so the adapter reports
+    it as a failure with the compiler's first errors in the message."""
+
+    def __init__(self, engine: str, output: str) -> None:
+        lines = [line for line in output.splitlines() if line.strip()]
+        errors = [line for line in lines if "error:" in line] or lines
+        self.engine = engine
+        self.errors: str = "\n".join(errors[:6])
+        super().__init__(f"the {engine} harness does not compile:\n{self.errors}")
+
+
 def compile_forge_harness(java_home: Path, jar: Path, harness: Path, out: Path) -> None:
     """Compiles `VellumForgeHarness.java` into `out` when its source, jar or JDK changed."""
     out.mkdir(parents=True, exist_ok=True)
@@ -106,7 +120,7 @@ def compile_forge_harness(java_home: Path, jar: Path, harness: Path, out: Path) 
         and stamp_file.read_text().strip() == expected
     ):
         return
-    subprocess.run(
+    done = subprocess.run(
         [
             str(java_home / "bin" / "javac"),
             "-nowarn",
@@ -118,10 +132,12 @@ def compile_forge_harness(java_home: Path, jar: Path, harness: Path, out: Path) 
             str(jar),
             str(harness),
         ],
-        check=True,
+        check=False,
         capture_output=True,
         text=True,
     )
+    if done.returncode != 0:
+        raise HarnessCompileError("forge", done.stdout + done.stderr)
     stamp_file.write_text(expected + "\n")
 
 
@@ -403,6 +419,7 @@ def compile_xmage_base(
         with log.open("a", encoding="utf-8") as f:
             f.write(f"$ {' '.join(cmd)} (base classes)\n")
             f.flush()
+            offset = f.tell()
             done = subprocess.run(
                 cmd,
                 stdin=subprocess.DEVNULL,
@@ -411,9 +428,9 @@ def compile_xmage_base(
                 check=False,
             )
     if done.returncode != 0:
-        raise RuntimeError(
-            f"failed to compile XMage base classes (exit {done.returncode}); see {log}"
-        )
+        with log.open(encoding="utf-8") as f:
+            f.seek(offset)
+            raise HarnessCompileError("xmage", f.read())
     stamp_file.write_text(expected + "\n", encoding="utf-8")
 
 
