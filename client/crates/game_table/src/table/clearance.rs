@@ -17,9 +17,11 @@ use super::{Camera, Layout, RowArea};
 /// `layout.gap` left of the stack cascade's reserved rectangle. The reservation is
 /// also present when the stack is empty, so casting a spell does not move the row. A row
 /// keeps its whole area if it has room above or below the stack, or if the cut would leave
-/// too little room for a tapped card. On the desktop a row below the stack ends left of the
-/// column the prompt dock rises in, by the same rule. The two parts of the back row also end clear of their
-/// player's life total, and on a shared-deck table every row starts clear of the shared piles.
+/// too little room for a tapped card. The two parts of the back row also end clear of their
+/// player's life total. On the desktop a row below the stack then ends left of the column the
+/// prompt dock rises in, by the same rule, so a window too narrow for a card between the life
+/// total's stops and the dock keeps the row clear of the stops and lets the dock cover it. On
+/// a shared-deck table every row starts clear of the shared piles.
 pub fn row_area((layout, camera): (&Layout, &Camera), side: Side, row: RowName) -> (RowArea, f32) {
     // The desktop layout fitted to a window has each side's rows where the web interface draws
     // them, already clear of the stack's column and the life orbs (`ROOM` and `ROWS` in
@@ -31,6 +33,9 @@ pub fn row_area((layout, camera): (&Layout, &Camera), side: Side, row: RowName) 
     let (area, y) = left_of_stack((layout, camera), side, row);
     let area = inside_battlefield((layout, camera), row, (area, y));
     let area = clear_of_life((layout, camera), side, row, (area, y));
+    let area = dock_column(layout, camera).map_or(area, |reserved| {
+        left_of((layout, camera), (area, y), reserved)
+    });
     (right_of_shared_piles((layout, camera), (area, y)), y)
 }
 
@@ -195,8 +200,7 @@ fn clear_of_life(
 }
 
 /// The area of `side`'s `row` and its height on the table, ended left of the stack as
-/// `row_area` says, and then left of the desktop prompt dock's column (`dock_column`) in the
-/// same way.
+/// `row_area` says.
 fn left_of_stack((layout, camera): (&Layout, &Camera), side: Side, row: RowName) -> (RowArea, f32) {
     let region = layout.region(side);
     let area = region.row_area(match row {
@@ -205,16 +209,9 @@ fn left_of_stack((layout, camera): (&Layout, &Camera), side: Side, row: RowName)
         RowName::Others => layout.others,
     });
     let y = region.row_y(area.y);
-    let reservations = [
-        layout.stack_reservation(camera),
-        dock_column(layout, camera),
-    ];
-    let area = reservations
-        .into_iter()
-        .flatten()
-        .fold(area, |area, reserved| {
-            left_of((layout, camera), (area, y), reserved)
-        });
+    let area = layout.stack_reservation(camera).map_or(area, |reserved| {
+        left_of((layout, camera), (area, y), reserved)
+    });
     (area, y)
 }
 
