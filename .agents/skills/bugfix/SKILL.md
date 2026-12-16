@@ -13,8 +13,10 @@ Every report is a root ticket labelled `bug-report` with a `B` ID (`B7KQ2`).
 `just intake reports` (run every 15 minutes on jarvis) files every report that
 reaches the intake Worker, the owner's included, and `just bugs file` files the
 reports in the local bugs folder. `just intake crashes` (also every 15 minutes
-on jarvis) files each new Sentry crash issue the same way, as a report labelled
-`crash`, `sentry:<issue id>` and `bug-report:public`. A new report is `pending_approval`, which the
+on jarvis) files each new Sentry issue the same way, as a report labelled
+`sentry:<issue id>` and `bug-report:public`, and `crash` when it is a panic or
+native crash rather than a warning the app sent, such as "Vellum decision looks
+stuck". A new report is `pending_approval`, which the
 pool is never offered: the pending reports are the inbox, which the dashboard's
 Reports page (`/reports`) shows with each report's evidence. Triage turns a
 report into the work ticket in place, and opens it by setting its status to

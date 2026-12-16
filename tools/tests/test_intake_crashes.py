@@ -30,6 +30,8 @@ class Sentry:
         self.message = "bad"
         self.tags: dict[str, str] = {"cpu.brand": "M3"}
         self.event_id: str = VALID_ID
+        # A warning: an event with a message entry instead of an exception.
+        self.warning: str | None = None
         self.requests: list[str] = []
         self.server = HTTPServer(("127.0.0.1", 0), self.handler())
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -58,6 +60,18 @@ class Sentry:
                         headers["Link"] = (
                             f'<{outer.base}{self.path}&cursor=2>; rel="next"; results="true"'
                         )
+                elif outer.warning is not None:
+                    out = {
+                        "eventID": outer.event_id,
+                        "tags": [
+                            {"key": "level", "value": "warning"},
+                            {"key": "release", "value": COMMIT},
+                            {"key": "shape", "value": "pick"},
+                        ],
+                        "entries": [
+                            {"type": "message", "data": {"formatted": outer.warning}}
+                        ],
+                    }
                 else:
                     out = {
                         "eventID": outer.event_id,
@@ -474,3 +488,18 @@ def test_a_refused_sentry_request_is_not_retried(
     with pytest.raises(crashes.SentryError, match="status 403"):
         crashes.Sentry("http://unused", "org", "proj", "token").get("http://unused")
     assert calls == [1]
+
+
+def test_a_warning_is_titled_by_its_message_and_not_labelled_a_crash(
+    sentry: Sentry, hub: Hub, tmp_path: Path
+) -> None:
+    sentry.warning = "Vellum decision looks stuck\nrun this"
+    sentry.issues = [issue(11)]
+    run(sentry, tmp_path)
+    [ticket] = hub.crashes()
+    assert ticket["title"] == "Sentry warning: Vellum decision looks stuck run this"
+    assert ticket["labels"] == ["bug-report", "bug-report:public", "sentry:11"]
+    _, fenced = ticket["body"].split("\n````event\n", 1)
+    event, _ = fenced.split("\n````\n", 1)
+    assert "message: Vellum decision looks stuck" in event
+    assert "shape: pick" in event.splitlines()

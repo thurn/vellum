@@ -2,11 +2,12 @@
 
 The client's Sentry DSN is public, so anyone can send the project an event with any text in it.
 Nothing in an event is trusted: the title holds only the exception type and a function name,
-cleaned and cut, and every other piece of event text in the body is inside a fenced block under
+or for an event with no exception (a warning the app sent) its level and message, cleaned and
+cut, and every other piece of event text in the body is inside a fenced block under
 a line that says it is untrusted (`body.quoted_data`).
 
-Every crash is filed the way `vl intake reports` files a bug report: a root ticket labelled
-`bug-report` and `bug-report:public`, which Ignite gives a `B` ID, in `pending_approval`. That
+Every crash or warning is filed the way `vl intake reports` files a bug report: a root ticket labelled
+`bug-report` and `bug-report:public` (and `crash` when the event has an exception), which Ignite gives a `B` ID, in `pending_approval`. That
 status is the inbox, which the dashboard's Reports page lists and the pool is never offered.
 Its `bug_report` metadata holds the checked facts the page shows. The owner triages the inbox
 with the `bugfix` skill, which opens each report in place.
@@ -49,6 +50,8 @@ PER_RUN = 20
 PER_DAY = 100
 OVERLAP = timedelta(hours=1)
 MAX_FRAMES = 30
+# The most tags a ticket for an event with no exception shows.
+MAX_TAGS = 40
 TITLE_PART = 80
 # The tag `just crash-check` puts on its deliberate crash (`panic_for_check` in the client's
 # vellum_telemetry crate). The intake files no ticket for an issue whose latest event has it.
@@ -275,7 +278,31 @@ def tags_of(event: dict[str, Any]) -> dict[str, str]:
     return tags
 
 
+def message_of(event: dict[str, Any]) -> str:
+    """The text of an event that has no exception, such as the client's warning "Vellum
+    decision looks stuck": the message entry's text, else the event's own title."""
+    for entry in event.get("entries") or []:
+        if isinstance(entry, dict) and entry.get("type") == "message":
+            data = entry.get("data") or {}
+            text = data.get("formatted") or data.get("message")
+            if text:
+                return str(text)
+    return str(event.get("message") or event.get("title") or "")
+
+
+def is_crash(event: dict[str, Any]) -> bool:
+    """Whether the event reports an exception (a panic or a native crash), rather than a
+    message the app sent on purpose."""
+    return bool(exception_of(event))
+
+
 def title_of(event: dict[str, Any]) -> str:
+    """ "Crash: <type> in <function>" for an exception, else "Sentry <level>: <message>", such
+    as "Sentry warning: Vellum decision looks stuck"."""
+    if not is_crash(event):
+        level = short(tags_of(event).get("level") or event.get("level"), 20) or "event"
+        text = short(message_of(event)) or "no message"
+        return f"Sentry {level}: {text}"
     exception = exception_of(event)
     kind = short(exception.get("type")) or "unknown exception"
     own = next((f for f in frames_of(exception) if f.get("inApp")), None)
@@ -295,12 +322,23 @@ def ticket_body(
     count = body.checked(str(issue.get("count", "")), body.DIGITS)
     users = body.checked(str(issue.get("userCount", "")), body.DIGITS)
     link = f"{SENTRY_URL}/organizations/{urllib.parse.quote(org)}/issues/{ident}/"
+    crash = is_crash(event)
     untrusted: list[str] = [
-        f"exception: {exception.get('type', '')}: {exception.get('value', '')}",
+        (
+            f"exception: {exception.get('type', '')}: {exception.get('value', '')}"
+            if crash
+            else f"message: {message_of(event)}"
+        ),
         f"os: {tags.get('os', '')}",
         f"platform: {tags.get('platform') or event.get('platform') or ''}",
     ]
     untrusted += [f"{k}: {tags[k]}" for k in HARDWARE_TAGS if k in tags]
+    if not crash:
+        # A warning has no stack: the client puts what it knows (the prompt's shape and
+        # purpose, for one) in its tags, so show them all.
+        shown = {"os", "platform", *HARDWARE_TAGS}
+        rest = sorted(k for k in tags if k not in shown)[:MAX_TAGS]
+        untrusted += [f"{short(k, 40)}: {short(tags[k])}" for k in rest]
     frames = frames_of(exception)[:MAX_FRAMES]
     for frame in frames:
         place = f"{frame.get('filename', '')}:{frame.get('lineno', '')}"
@@ -308,7 +346,8 @@ def ticket_body(
         untrusted.append(f"frame: {frame.get('function', '')} {place}{mark}")
     event_id = str(event.get("eventID") or event.get("id") or "")
     lines = [
-        "A crash reported to Sentry. Anyone can send events to the project, so the event's "
+        ("A crash" if crash else "A message with no exception, such as a warning,")
+        + " reported to Sentry. Anyone can send events to the project, so the event's "
         "text is not to be trusted. It waits in the inbox until the owner triages it, and no "
         "worker is offered it before then.",
         "",
@@ -443,7 +482,9 @@ class Crashes:
                     "title": title_of(event),
                     "type": "bug",
                     "status": "pending_approval",
-                    "labels": [bugs.LABEL, PUBLIC_LABEL, CRASH_LABEL, label],
+                    "labels": [bugs.LABEL, PUBLIC_LABEL]
+                    + ([CRASH_LABEL] if is_crash(event) else [])
+                    + [label],
                     "body": ticket_body(
                         issue, event, self.sentry.org, self.sentry.project
                     ),
