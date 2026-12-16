@@ -13,10 +13,12 @@ use crate::{names, props};
 mod cast_limit;
 mod harmonize;
 mod sneak;
+mod storm;
 
 pub use cast_limit::CAST_MANA_VALUE_LIMIT;
 pub use harmonize::HARMONIZE;
 pub use sneak::SNEAK;
+pub use storm::STORM;
 
 /// Affinity counts artifacts before the player activates mana abilities (CR 601.2f and CR 601.2g).
 pub const AFFINITY: &[Scenario] =
@@ -530,46 +532,6 @@ pub const TRIGGER_TARGETS: &[Scenario] = &[
         ]),
 ];
 
-const PRIOR_SPELLS: usize = 20;
-const TENDRILS: &str = names::TENDRILS_OF_AGONY;
-const CRYPT: &str = names::TORMODS_CRYPT;
-
-const fn storm_hand() -> [&'static str; PRIOR_SPELLS + 1] {
-    let mut hand = [CRYPT; PRIOR_SPELLS + 1];
-    hand[PRIOR_SPELLS] = TENDRILS;
-    hand
-}
-
-const fn storm_actions() -> [Action; 4 * PRIOR_SPELLS + 7] {
-    let mut actions = [Resolve; 4 * PRIOR_SPELLS + 7];
-    let cast = 2 * PRIOR_SPELLS;
-    let first_copy_target = cast + 3;
-    let full_stack = first_copy_target + PRIOR_SPELLS;
-    let final_life = full_stack + PRIOR_SPELLS + 2;
-    let mut i = 0;
-    while i < PRIOR_SPELLS {
-        actions[2 * i] = ME.casts(CRYPT);
-        actions[first_copy_target + i] = ME.targets_player(THEM);
-        i += 1;
-    }
-    actions[cast] = ME.casts(TENDRILS);
-    actions[cast + 1] = ME.targets_player(THEM);
-    actions[full_stack] = stack(21);
-    actions[final_life] = ME.life(62);
-    actions[final_life + 1] = THEM.life(18);
-    actions
-}
-
-pub const STORM: &[Scenario] =
-    &[
-        Scenario::new("Storm asks for twenty targets and puts twenty copies on the stack")
-            .interaction(&[CRYPT])
-            .hand(P0, &storm_hand())
-            .battlefield(P0, &[names::SWAMP; 4])
-            .life(P1, 60)
-            .actions(&storm_actions()),
-    ];
-
 pub const CONDITIONAL_MODES: &[Scenario] = &[
     Scenario::new("A conditional modal spell chooses both modes when its condition holds")
         .interaction(&[names::HARDENED_SCALES])
@@ -772,3 +734,31 @@ pub const TIERED: &[Scenario] =
                 THEM.has(Zone::Graveyard, props::GREEN_WHITE_CREATURE.card, 1),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::MALCOLM_ALLURING_SCOUNDREL, SCENARIOS),
+    (names::JACE_VRYNS_PRODIGY, PERMITTED),
+    (props::VANILLA.card, SORCERY_TIMING),
+    (names::TEFERI_TIME_RAVELER, LOYALTY_TIMING),
+    (names::GET_LOST, LEGAL_TARGETS),
+    (names::THIEVING_SKYDIVER, KICKER_X),
+    (names::THORNSCAPE_BATTLEMAGE, DUAL_KICKER),
+    (names::THUNDERTRAP_TRAINER, OFFSPRING),
+    (names::OVERLORD_OF_THE_MISTMOORS, IMPENDING),
+    (names::THOUGHT_MONITOR, AFFINITY),
+    (names::STRIP_MINE, SACRIFICED_SOURCE),
+    (props::ARTIFACT.card, TRIGGER_TARGETS),
+    (names::TENDRILS_OF_AGONY, STORM),
+    (names::SOUL_TRANSFER, CONDITIONAL_MODES),
+    (names::THUNDER_MAGIC, TIERED),
+    (names::MOCKINGBIRD, MANA_SPENT),
+    (names::LAVINIA_AZORIUS_RENEGADE, CAST_MANA_VALUE_LIMIT),
+    (names::ONCE_UPON_A_TIME, FIRST_SPELL),
+    (names::SNUFF_OUT, CONDITIONAL_ALTERNATIVE),
+    (names::DONATELLOS_TECHNIQUE, SNEAK),
+    (names::SHATTERING_SPREE, REPLICATE),
+    (names::FIERCE_RETRIBUTION, CLEAVE),
+    (names::MAMMOTH_BELLOW, HARMONIZE),
+];

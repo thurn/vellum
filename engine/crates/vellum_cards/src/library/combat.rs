@@ -745,3 +745,25 @@ pub const DEFENDER_WAIVER: &[Scenario] = &[Scenario::new(
     advance_to(3, TurnStep::PostcombatMain),
     THEM.life(17),
 ])];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (props::VANILLA.card, DECLARATIONS),
+    (names::WHITE_KNIGHT, FIRST_STRIKE),
+    (names::FENCING_ACE, DOUBLE_STRIKE),
+    (names::GET_LOST, REMOVED_BLOCKER),
+    (names::GET_LOST, REMOVED_PLANESWALKER),
+    (names::INVASION_OF_ZENDIKAR, ATTACK_AND_DEFEAT_SIEGE),
+    (names::BLOODGHAST, CANNOT_BLOCK),
+    (names::LURE, MUST_BLOCK),
+    (names::ALLEY_STRANGLER, MENACE),
+    (names::CHARGING_RHINO, BLOCKED_BY_AT_MOST),
+    (names::TREETOP_RANGERS, BLOCKED_BY_FILTER),
+    (names::RHOX, ASSIGNS_AS_THOUGH_UNBLOCKED),
+    (names::OPHIDIAN, ASSIGNS_NO_DAMAGE),
+    (names::DAUTHI_MARAUDER, SHADOW),
+    (names::WALL_OF_ONE_THOUSAND_CUTS, DEFENDER_WAIVER),
+    (names::BLOODROCK_CYCLOPS, MUST_ATTACK),
+    (names::PROPAGANDA, ATTACK_COST),
+];

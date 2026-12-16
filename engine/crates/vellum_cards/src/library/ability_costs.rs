@@ -179,3 +179,12 @@ pub const MILL: &[Scenario] = &[
             THEM.has(Zone::Graveyard, names::STIFLE, 1),
         ]),
 ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::POWER_ARTIFACT, SCENARIOS),
+    (names::SPARAS_HEADQUARTERS, CYCLING),
+    (names::SILKBIND_FAERIE, UNTAP),
+    (names::MILLIKIN, MILL),
+];

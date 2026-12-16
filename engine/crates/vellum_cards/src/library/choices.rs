@@ -132,3 +132,12 @@ pub const DISTINCT_TARGETS: &[Scenario] =
                 ME.life(20),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::ELITE_SPELLBINDER, SCENARIOS),
+    (names::WRATH_OF_THE_SKIES, PAY_ANY_COUNTERS),
+    (names::OVERWHELMING_SURGE, MODE_RANGE),
+    (names::BOND_OF_PASSION, DISTINCT_TARGETS),
+];

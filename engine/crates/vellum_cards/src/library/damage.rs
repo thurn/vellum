@@ -474,3 +474,18 @@ pub const DEALS_DAMAGE_TO_A_CREATURE: &[Scenario] = &[Scenario::new(
     advance_to(4, TurnStep::Upkeep),
     THEM.tapped(WOLF, 1),
 ])];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::MANA_CRYPT, SCENARIOS),
+    (names::LIGHTNING_BOLT, ANY_TARGET),
+    (names::MAZE_OF_ITH, COMBAT_PREVENTION),
+    (names::FIRE_ICE, DIVIDED),
+    (names::BOROS_RECKONER, DEALT_DAMAGE),
+    (names::SWOOPING_PROTECTOR, SHIELD_COUNTER),
+    (names::SWOOPING_PROTECTOR, SHIELD_RULINGS),
+    (names::HYPNOTIC_SPECTER, DAMAGE_TO_PLAYER),
+    (names::KASHI_TRIBE_WARRIORS, DEALS_DAMAGE_TO_A_CREATURE),
+    (names::WARREN_SCOURGE_ELF, SUBTYPE_PROTECTION),
+];

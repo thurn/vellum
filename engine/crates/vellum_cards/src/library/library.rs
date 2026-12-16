@@ -396,3 +396,18 @@ pub const REVEALED_TOP: &[Scenario] = &[Scenario::new(
     ME.life(21),
     ME.library_top(&[names::ISLAND]),
 ])];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::UNDERCITY_SEWERS, SURVEIL),
+    (names::CURATE, SURVEIL_AND_DRAW),
+    (names::OUST, SECOND_FROM_TOP),
+    (names::JACE_THE_MIND_SCULPTOR, PUT_BACK_IN_ORDER),
+    (names::STOCK_UP, DIG),
+    (names::COUNTRYSIDE_CRUSHER, REVEAL_LANDS_AND_REPEAT),
+    (names::JACE_THE_MIND_SCULPTOR, PUT_BACK),
+    (names::SUBTLETY, TOP_OR_BOTTOM),
+    (names::AUGUR_OF_AUTUMN, LIBRARY_TOP),
+    (names::COURSER_OF_KRUPHIX, REVEALED_TOP),
+];

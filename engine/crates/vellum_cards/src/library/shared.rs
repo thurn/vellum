@@ -198,3 +198,17 @@ pub const ISLAND: &[Scenario] =
                 ME.tapped(names::ISLAND, 1),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::ISLAND, DRAW),
+    (names::MENTAL_NOTE, MILL),
+    (names::OUST, RETURN_TO_TOP),
+    (names::TIMETWISTER, SHUFFLE),
+    (names::TIMETWISTER, SIMULTANEOUS_DRAW),
+    (names::ISLAND, FREE_MULLIGAN),
+    (names::ISLAND, DECKING),
+    (names::SNAPCASTER_MAGE, FLASHBACK),
+    (names::ISLAND, ISLAND),
+];

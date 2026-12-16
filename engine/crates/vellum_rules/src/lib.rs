@@ -218,7 +218,7 @@
 //! `vellum_cards`, in a tree that mirrors this one (`library/actions/scry.rs` for
 //! [`actions::scry`]), beside the cards' own. A scenario there uses basic lands, the
 //! designated prop cards and one card that has the effect. A new entry's scenario is listed
-//! in `vellum_cards::library::SCENARIOS` under that card,
+//! under that card in its module's `BY_CARD`,
 //! the card crate's tests and the oracles play the tree as they play a card's, and its
 //! tiering test (`tests/vocabulary.rs`) holds that a hand-written scenario carries out every
 //! entry a card says.

@@ -89,3 +89,7 @@ pub const SEARCH: &[Scenario] = &[
             ME.has_cards(Zone::Hand, 0),
         ]),
 ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(SPYBUG, SURVEIL), (ARCHIVIST, SEARCH)];

@@ -93,3 +93,11 @@ pub const MELEE_SCENARIOS: &[Scenario] = &[
             ME.pt(PROTESTER, 2, 1),
         ]),
 ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (DRONE, INGEST_SCENARIOS),
+    (CUTTHROAT, DETHRONE_SCENARIOS),
+    (PROTESTER, MELEE_SCENARIOS),
+];

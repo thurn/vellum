@@ -248,3 +248,18 @@ pub const SOULSHIFT_SCENARIOS: &[Scenario] =
                 ME.has(Zone::Hand, names::KAMI_OF_OLD_STONE, 1),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::PARALLAX_WAVE, FADING_SCENARIOS),
+    (names::PENTAD_PRISM, SUNBURST_SCENARIOS),
+    (names::ARCBOUND_RAVAGER, MODULAR_SCENARIOS),
+    (names::WOODFALL_PRIMUS, PERSIST_SCENARIOS),
+    (names::MYCOLOTH, DEVOUR_SCENARIOS),
+    (names::SIDISI_UNDEAD_VIZIER, EXPLOIT_SCENARIOS),
+    (names::STORMBLOOD_BERSERKER, BLOODTHIRST_SCENARIOS),
+    (names::LEGION_WARBOSS, MENTOR_SCENARIOS),
+    (names::TOPAN_FREEBLADE, RENOWN_SCENARIOS),
+    (names::VENERABLE_KUMO, SOULSHIFT_SCENARIOS),
+];

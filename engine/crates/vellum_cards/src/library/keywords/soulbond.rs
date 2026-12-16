@@ -60,3 +60,7 @@ pub const SCENARIOS: &[Scenario] = &[Scenario::new(
     ME.pt(SILVERHEART, 8, 8),
     ME.pt(names::LLANOWAR_ELVES, 5, 5),
 ])];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(SILVERHEART, SCENARIOS)];

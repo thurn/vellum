@@ -173,6 +173,16 @@ pub const OBLIGATOR_PAYMENT: &[Scenario] =
             ]),
     ];
 
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::CHALICE_OF_THE_VOID, CHALICE_DISCOUNTS),
+    (names::THOUGHT_KNOT_SEER, SEER_DISMEMBER),
+    (names::NULL_ROD, ROD_FLUTE_CHALICE),
+    (names::IT_THAT_HERALDS_THE_END, HERALD_TOKENS),
+    (names::ELDRAZI_OBLIGATOR, OBLIGATOR_PAYMENT),
+];
+
 #[cfg(test)]
 mod tests {
     use vellum_engine::card::{Castings, FaceIx};

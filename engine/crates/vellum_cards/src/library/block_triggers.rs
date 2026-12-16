@@ -67,3 +67,10 @@ pub const BLOCKED_ONCE: &[Scenario] =
                 ME.has(Zone::Graveyard, names::DEEPROOT_WARRIOR, 1),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::GLOOM_SOWER, BLOCKED_BY_EACH),
+    (names::DEEPROOT_WARRIOR, BLOCKED_ONCE),
+];

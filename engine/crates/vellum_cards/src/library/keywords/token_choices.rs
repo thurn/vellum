@@ -188,3 +188,15 @@ pub const LEARN_SCENARIOS: &[Scenario] =
                 ME.has(Zone::Hand, names::EARTHBENDING_LESSON, 1),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::SUNFALL, INCUBATE_SCENARIOS),
+    (names::GENEROUS_ENT, LANDCYCLING_SCENARIOS),
+    (names::GUT_TRUE_SOUL_ZEALOT, COMMANDER_INERT_SCENARIOS),
+    (names::KABIRA_OUTRIDER, PARTY_SCENARIOS),
+    (names::VITU_GHAZI_GUILDMAGE, POPULATE_SCENARIOS),
+    (names::WHIRLPOOL_WHELM, CLASH_SCENARIOS),
+    (names::SPARRING_REGIMEN, LEARN_SCENARIOS),
+];

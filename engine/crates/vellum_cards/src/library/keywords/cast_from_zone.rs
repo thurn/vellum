@@ -296,3 +296,16 @@ pub const DISTURB_SCENARIOS: &[Scenario] = &[Scenario::new(
     ME.has(Zone::Exile, VETERAN, 1),
     ME.has_cards(Zone::Graveyard, 0),
 ])];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::LIVING_END, SUSPEND_SCENARIOS),
+    (names::FIERY_TEMPER, MADNESS_SCENARIOS),
+    (names::SLICKSHOT_SHOW_OFF, PLOT_SCENARIOS),
+    (names::KAYAS_ONSLAUGHT, FORETELL_SCENARIOS),
+    (names::EPHEMERATE, REBOUND_SCENARIOS),
+    (names::SIX, RETRACE_SCENARIOS),
+    (names::CUT_RIBBONS, AFTERMATH_SCENARIOS),
+    (names::LUNARCH_VETERAN, DISTURB_SCENARIOS),
+];

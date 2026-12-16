@@ -263,3 +263,14 @@ pub const COMMANDER_DAMAGE: &[Scenario] = &[POD
         Player(P0).commander_damage_to(P1, 21),
         Player(P2).life(40),
     ])];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::CONTROL_MAGIC, LEAVE),
+    (names::GRIZZLY_BEARS, ATTACK_TWO_PLAYERS),
+    (names::COMMAND_TOWER, COMMANDER_TAX),
+    (names::ARCANE_SIGNET, BOUNCED_COMMANDER),
+    (names::REKI_THE_HISTORY_OF_KAMIGAWA, DEAD_COMMANDER),
+    (names::GRISELBRAND, COMMANDER_DAMAGE),
+];

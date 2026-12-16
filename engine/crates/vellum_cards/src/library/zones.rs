@@ -458,3 +458,20 @@ pub const REVEAL_UNTIL_THEN: &[Scenario] = &[Scenario::new(
     ME.has(Zone::Graveyard, props::NONBASIC_LAND.card, 1),
     ME.library_top(&[names::ISLAND]),
 ])];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::CURRENCY_CONVERTER, PUT_INTO_GRAVEYARD),
+    (names::SPARAS_HEADQUARTERS, HAND_ACTIVATION),
+    (names::BLOODGHAST, RETURN_FROM_GRAVEYARD),
+    (names::BLOODGHAST, GRAVEYARD_RETURN),
+    (names::ELITE_SPELLBINDER, LOOK_AT),
+    (names::BLOATED_CONTAMINATOR, PROLIFERATE),
+    (names::SINK_INTO_STUPOR, DECLINE_LIFE_TO_ENTER_UNTAPPED),
+    (names::SINK_INTO_STUPOR, PAY_LIFE_TO_ENTER_UNTAPPED),
+    (names::SPARAS_HEADQUARTERS, ENTERS_TAPPED),
+    (names::SILKWEAVER_ELITE, REVOLT),
+    (names::HERMIT_DRUID, REVEAL_UNTIL_THEN),
+    (names::CRUCIBLE_OF_WORLDS, PLAY_LAND_FROM_GRAVEYARD),
+];

@@ -95,3 +95,8 @@ pub const WITHER_SCENARIOS: &[Scenario] = &[
             THEM.player_counters(CounterKind::Poison, 0),
         ]),
 ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
+    &[(ELF, INFECT_SCENARIOS), (RAM_GANG, WITHER_SCENARIOS)];

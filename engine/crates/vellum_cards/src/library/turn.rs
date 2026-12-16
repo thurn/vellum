@@ -297,3 +297,17 @@ pub const ATTACKED_THIS_STEP: &[Scenario] = &[Scenario::new(
     advance_to(2, TurnStep::Upkeep),
     THEM.pt(props::FLIER.card, 3, 1),
 ])];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::MINDSLAVER, CONTROLLED_TURN),
+    (names::ISLAND, FIRST_DRAW),
+    (names::ISLAND, LAND_PLAY),
+    (names::PLAINS, CLEANUP),
+    (names::FROST_BREATH, SKIPPED_UNTAP),
+    (names::OUTLAND_LIBERATOR, DAY_BECOMES_NIGHT),
+    (names::DEFIANT_STAND, ATTACKED_THIS_STEP),
+    (names::AUGUR_IL_VEC, UPKEEP_ACTIVATION),
+    (names::RUBINIA_SOULSINGER, KEEP_TAPPED),
+];

@@ -223,3 +223,15 @@ pub const TRIBUTE: &[Scenario] =
                 THEM.life(15),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::SHARKTOCRAB, COUNTERS_PUT),
+    (names::GHOR_CLAN_WRECKER, RIOT),
+    (names::DEAD_REVELER, UNLEASH),
+    (names::AQUASTRAND_SPIDER, GRAFT),
+    (names::AVEN_WARHAWK, AMPLIFY),
+    (names::THUNDER_BRUTE, TRIBUTE),
+    (names::LOCH_MARE, ANY_COUNTER_COSTS),
+];

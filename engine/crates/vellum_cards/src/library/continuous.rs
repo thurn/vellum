@@ -681,3 +681,23 @@ pub const COPY_UNTIL_YOUR_NEXT_TURN: &[Scenario] = &[Scenario::new(
     ME.controls(names::SHAPESHARER, 1),
     ME.pt(names::SHAPESHARER, 1, 1),
 ])];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::TEFERI_TIME_RAVELER, SCENARIOS),
+    (names::GAEAS_HERALD, COUNTER_PROTECTION),
+    (names::OPALESCENCE, ANIMATED_ENCHANTMENTS),
+    (names::BLOOD_MOON, SETTING_LAND_TYPES),
+    (names::DARK_MATTER_MANIPULATOR, GRAVEYARD_GROUPS),
+    (names::DRYAD_ARBOR, LAND_CREATURE),
+    (names::GLORIOUS_ANTHEM, ANTHEM),
+    (names::PEOPLE_OF_THE_WOODS, DEFINED_TOUGHNESS),
+    (names::ARCHETYPE_OF_COURAGE, KEYWORD_LOSS),
+    (names::CURSED_TOTEM, ACTIVATION_LOCK),
+    (names::DEATH_WIND, SIGNED_PT),
+    (names::VIGILANCE, ABILITIES_IN_TIMESTAMP_ORDER),
+    (names::SOWER_OF_TEMPTATION, WHILE_SOURCE_REMAINS),
+    (names::MURK_DWELLERS, UNTIL_END_OF_COMBAT),
+    (names::SHAPESHARER, COPY_UNTIL_YOUR_NEXT_TURN),
+];

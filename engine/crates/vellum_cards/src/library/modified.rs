@@ -77,3 +77,10 @@ pub const MULTICOLORED: &[Scenario] =
                 ME.pt(props::GREEN_CREATURE.card, 2, 2),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::KODAMA_OF_THE_WEST_TREE, MODIFIED),
+    (names::GLASS_OF_THE_GUILDPACT, MULTICOLORED),
+];

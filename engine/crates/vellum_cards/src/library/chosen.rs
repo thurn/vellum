@@ -150,3 +150,14 @@ pub const CHOSEN_COLOR_MANA: &[Scenario] =
             THEM.life(17),
         ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::STUFFY_DOLL, CHOSEN_PLAYER),
+    (names::GRUMGULLY_THE_GENEROUS, OTHERS_ENTER_WITH_COUNTERS),
+    (names::FERTILE_IMAGINATION, CHOSEN_CARD_TYPE),
+    (names::ADAPTIVE_AUTOMATON, CHOSEN_CREATURE_TYPE),
+    (names::CONVINCING_MIRAGE, CHOSEN_BASIC_LAND_TYPE),
+    (names::HERALDIC_BANNER, CHOSEN_COLOR_MANA),
+];

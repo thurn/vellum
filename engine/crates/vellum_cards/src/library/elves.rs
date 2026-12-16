@@ -284,3 +284,16 @@ pub const SABERTOOTH_BOUNCES: &[Scenario] = &[
             ME.has(Zone::Hand, HOOF, 1),
         ]),
 ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::GRIST_THE_HUNGER_TIDE, ZENITH_FINDS_GRIST),
+    (names::BADGERMOLE_CUB, CUB_FETCH_LOOP),
+    (names::GAEAS_CRADLE, CRADLE_BURST),
+    (names::WIREWOOD_SYMBIOTE, SYMBIOTE_UNTAPS),
+    (names::ALLOSAURUS_SHEPHERD, SHEPHERD_PROTECTS),
+    (names::VIBRANCE, VIBRANCE_MODES),
+    (names::COLLECTOR_OUPHE, OUPHE_SHUTS_ARTIFACT_MANA),
+    (names::TEMUR_SABERTOOTH, SABERTOOTH_BOUNCES),
+];

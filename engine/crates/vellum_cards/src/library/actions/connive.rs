@@ -55,3 +55,7 @@ pub const SCENARIOS: &[Scenario] = &[Scenario::new(
     Resolve,
     THEM.life(14),
 ])];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(names::LEDGER_SHREDDER, SCENARIOS)];

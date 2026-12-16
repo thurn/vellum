@@ -104,3 +104,10 @@ pub const RING_TEMPTS_TWICE: &[Scenario] =
                 ME.has(Zone::Graveyard, names::ISLAND, 1),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::TEFERI_HERO_OF_DOMINARIA, SCENARIOS),
+    (names::ENRAGED_HUORN, RING_TEMPTS_TWICE),
+];

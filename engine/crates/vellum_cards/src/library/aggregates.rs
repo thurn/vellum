@@ -120,3 +120,10 @@ pub const DIFFERENT_NAMES: &[Scenario] = &[
             THEM.controls("Zombie Token", 0),
         ]),
 ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::FUNGAL_SPROUTING, GREATEST_POWER),
+    (names::FIELD_OF_THE_DEAD, DIFFERENT_NAMES),
+];

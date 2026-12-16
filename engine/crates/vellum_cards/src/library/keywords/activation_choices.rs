@@ -193,3 +193,17 @@ pub const DISGUISE: &[Scenario] =
                 ME.tapped(names::FOREST, 3),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::NETTLECYST, LIVING_WEAPON),
+    (names::CAUSTIC_BRONCO, SADDLE),
+    (names::WARMAKER_GUNSHIP, STATION),
+    (names::GUARDIAN_SCALELORD, BACKUP),
+    (names::LOOT_THE_PATHFINDER, EXHAUST),
+    (names::VOLCANIC_VILLAIN, POWER_UP),
+    (names::WHISPERWOOD_ELEMENTAL, MANIFEST),
+    (names::STRATUS_DANCER, MEGAMORPH),
+    (names::UNYIELDING_GATEKEEPER, DISGUISE),
+];

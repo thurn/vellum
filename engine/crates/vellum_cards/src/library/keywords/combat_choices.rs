@@ -169,3 +169,14 @@ pub const WARD_GRANT_SCENARIOS: &[Scenario] = &[
             ME.controls(props::VANILLA.card, 1),
         ]),
 ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::SAMURAI_OF_THE_PALE_CURTAIN, BUSHIDO_SCENARIOS),
+    (names::HERO_OF_BLADEHOLD, BATTLE_CRY_SCENARIOS),
+    (names::KRAUL_HARPOONER, UNDERGROWTH_FIGHT_SCENARIOS),
+    (names::PAIN_SEER, UNTAP_TRIGGER_SCENARIOS),
+    (names::WITHERBLOOM_APPRENTICE, MAGECRAFT_SCENARIOS),
+    (names::HEXING_SQUELCHER, WARD_GRANT_SCENARIOS),
+];

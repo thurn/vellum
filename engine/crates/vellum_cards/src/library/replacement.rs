@@ -393,3 +393,15 @@ pub const TRIPLED_DAMAGE: &[Scenario] =
                 THEM.life(11),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::DARKSTEEL_COLOSSUS, SELF_SHUFFLE),
+    (names::GRAFDIGGERS_CAGE, PROHIBITED_ENTRY),
+    (names::CLEVER_IMPERSONATOR, COPIES_TRANSFORMED_PERMANENT),
+    (names::DARK_DEPTHS, ENTERS_WITH_COUNTERS),
+    (names::DOUBLING_SEASON, DOUBLED_COUNTERS),
+    (names::HARDENED_SCALES, PLUS_ONE_COUNTER),
+    (names::FIERY_EMANCIPATION, TRIPLED_DAMAGE),
+];

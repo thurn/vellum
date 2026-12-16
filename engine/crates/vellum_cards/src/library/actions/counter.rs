@@ -163,3 +163,13 @@ pub const SAME_NAME: &[Scenario] =
                 THEM.has(Zone::Graveyard, names::LIGHTNING_BOLT, 2),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::MANA_TITHE, UNLESS_PAID),
+    (names::NO_MORE_LIES, SCENARIOS),
+    (names::COUNTERSPELL, GRAVEYARD),
+    (names::COUNTERSPELL, SELF_TARGET),
+    (names::COUNTERSPELL, SAME_NAME),
+];

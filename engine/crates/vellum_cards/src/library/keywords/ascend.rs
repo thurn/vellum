@@ -49,3 +49,10 @@ pub const PERMANENT_SCENARIOS: &[Scenario] =
                 ME.pt(SENTRY, 3, 3),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (crate::names::SECRETS_OF_THE_GOLDEN_CITY, SCENARIOS),
+    (crate::names::SNUBHORN_SENTRY, PERMANENT_SCENARIOS),
+];

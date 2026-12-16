@@ -581,3 +581,13 @@ pub const CAVES: &[Scenario] = &[Scenario::new(
     Resolve,
     ME.controls(props::VANILLA.card, 1),
 ])];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::ACERERAK_THE_ARCHLICH, VENTURE),
+    (names::CAVES_OF_CHAOS_ADVENTURER, CAVES),
+    (names::DUNGEON_OF_THE_MAD_MAGE, MAD_MAGE),
+    (names::LOST_MINE_OF_PHANDELVER, MINE),
+    (names::TOMB_OF_ANNIHILATION, TOMB),
+];

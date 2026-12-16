@@ -54,3 +54,10 @@ pub const TOP_OR_BOTTOM: &[Scenario] =
                 ME.has_loyalty(JACE, 7),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::JACE_THE_MIND_SCULPTOR, TOP_OR_BOTTOM),
+    (names::JACE_THE_MIND_SCULPTOR, SCENARIOS),
+];

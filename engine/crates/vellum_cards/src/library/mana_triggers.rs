@@ -73,3 +73,10 @@ pub const TAPPED_FOR_MANA: &[Scenario] = &[
             THEM.has(Zone::Exile, names::GRIZZLY_BEARS, 1),
         ]),
 ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::FERTILE_GROUND, ANY_COLOR),
+    (names::BURNING_EARTH, TAPPED_FOR_MANA),
+];

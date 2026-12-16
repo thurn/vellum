@@ -172,3 +172,13 @@ pub const BESTOW_SCENARIOS: &[Scenario] = &[Scenario::new(
     ME.creature(NANTUKO, true),
     ME.pt(NANTUKO, 1, 1),
 ])];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::SCRAPWORK_MUTT, UNEARTH_SCENARIOS),
+    (names::TIMELESS_WITNESS, ETERNALIZE_SCENARIOS),
+    (names::KARMIC_GUIDE, ECHO_SCENARIOS),
+    (names::TENACIOUS_UNDERDOG, BLITZ_SCENARIOS),
+    (names::SPRINGHEART_NANTUKO, BESTOW_SCENARIOS),
+];

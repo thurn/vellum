@@ -61,3 +61,7 @@ pub const SCENARIOS: &[Scenario] =
                 ME.pt(BEAR, 2, 1),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(SASH, SCENARIOS)];

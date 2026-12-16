@@ -82,3 +82,10 @@ pub const ROLL_D20_TABLE: &[Scenario] = &[Scenario::new("A d20 runs the row its 
         ME.has(Zone::Hand, names::MOUNTAIN, 1),
         ME.has_cards(Zone::Hand, 2),
     ])];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::MANA_CRYPT, SCENARIOS),
+    (names::ARCANE_INVESTIGATOR, ROLL_D20_TABLE),
+];

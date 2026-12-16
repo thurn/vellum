@@ -468,3 +468,21 @@ pub const ENTERS_OR_ATTACKS: &[Scenario] =
                 ME.tapped(names::SENTINEL_OF_THE_NAMELESS_CITY, 0),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::SENTINEL_OF_THE_NAMELESS_CITY, ENTERS_OR_ATTACKS),
+    (names::THIEVING_SKYDIVER, X_FROM_SPELL),
+    (names::OVERLORD_OF_THE_MISTMOORS, CONTROLLERS_END_STEP),
+    (names::DRESS_DOWN, OPPONENTS_STEP),
+    (names::COPPER_TABLET, EACH_UPKEEP),
+    (names::FALLOWSAGE, BECOMES_TAPPED),
+    (names::SHARK_TYPHOON, CYCLED),
+    (names::FLESHTAKER, SACRIFICES),
+    (names::HARMONIC_SLIVER, GRANTED_ENTERS),
+    (names::SIDISI_BROOD_TYRANT, ONE_OR_MORE_MILLED),
+    (names::AGATHAS_SOUL_CAULDRON, REFLEXIVE),
+    (names::SEASONED_CRYOMANCER, REFLEXIVE_COUNT),
+    (names::WALKING_SARCOPHAGUS, SPEED_RISES_ONCE_A_TURN),
+];

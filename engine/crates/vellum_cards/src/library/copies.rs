@@ -145,3 +145,12 @@ pub const DEMONSTRATE: &[Scenario] =
                 THEM.controls(crate::tokens::TREASURE_TOKEN, 4),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::SYNDIC_OF_TITHES, EXTORT),
+    (names::POWDER_GANGER, SQUAD),
+    (names::GHASTLY_DISCOVERY, CONSPIRE),
+    (names::EXCAVATION_TECHNIQUE, DEMONSTRATE),
+];

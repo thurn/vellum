@@ -262,3 +262,16 @@ pub const CASUALTY: &[Scenario] =
             ME.has(Zone::Library, names::MOUNTAIN, 1),
         ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::THROUGH_THE_BREACH, SPLICE),
+    (names::THREE_STEPS_AHEAD, SPREE),
+    (names::BESEECH_THE_MIRROR, BARGAIN),
+    (names::CRABOMINATION, EMERGE),
+    (names::CAPSIZE, BUYBACK),
+    (names::TOOTH_AND_NAIL, ENTWINE),
+    (names::EVERFLOWING_CHALICE, MULTIKICKER),
+    (names::A_LITTLE_CHAT, CASUALTY),
+];

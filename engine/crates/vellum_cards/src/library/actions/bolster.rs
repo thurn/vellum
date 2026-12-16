@@ -58,3 +58,7 @@ pub const SCENARIOS: &[Scenario] = &[
             ME.counters(props::GREEN_WHITE_CREATURE.card, CounterKind::PlusOne, 0),
         ]),
 ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(names::SANDSTEPPE_SCAVENGER, SCENARIOS)];

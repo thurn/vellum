@@ -276,3 +276,13 @@ pub const GAME_LOCKS: &[Scenario] = &[
             wins(ME),
         ]),
 ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::PLATINUM_ANGEL, GAME_LOCKS),
+    (names::RAMPAGING_FEROCIDON, CANT_GAIN_LIFE),
+    (names::AJANIS_PRIDEMATE, GAINS_LIFE),
+    (names::LIGHT_OF_PROMISE, GRANTED_GAINS_LIFE),
+    (names::EXQUISITE_BLOOD, LOSES_LIFE),
+];

@@ -42,3 +42,8 @@ pub const BELOW_DEVOTION: &[Scenario] = &[Scenario::new(
     advance_to(1, TurnStep::PostcombatMain),
     THEM.life(12),
 ])];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
+    &[(names::PURPHOROS_GOD_OF_THE_FORGE, BELOW_DEVOTION)];

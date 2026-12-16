@@ -141,3 +141,11 @@ pub const RETURN_TO_OWNER: &[Scenario] =
                 THEM.has(Zone::Exile, MYR, 0),
             ]),
     ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::TEFERI_HERO_OF_DOMINARIA, SCENARIOS),
+    (names::MANA_DRAIN, NEXT_MAIN_PHASE),
+    (names::FLICKERWISP, RETURN_TO_OWNER),
+];
