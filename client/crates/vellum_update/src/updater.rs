@@ -43,6 +43,7 @@ mod run;
 pub use groups::{GroupOptions, ReadyFile, ReadyGroup};
 use host::HostWork;
 pub use report::{Report, Severity};
+use run::{Clock, SystemClock};
 
 /// The update server's host name. Manifests and files are fetched from `https://<host>/`.
 ///
@@ -64,8 +65,7 @@ pub const MAX_RETRY: Duration = Duration::from_mins(30);
 /// at the stop flag and, while a game is in progress, pauses for [`PLAYING_PAUSE`].
 pub const PIECE: usize = 256 << 10;
 
-/// The pause between two pieces while a game is in progress, which holds a download to about
-/// 1 MiB a second so that it never competes with the game for the disk.
+/// During a game each download pauses between pieces to limit it to about 1 MiB a second.
 pub const PLAYING_PAUSE: Duration = Duration::from_millis(250);
 
 /// How many files a download fetches at once. Fetched one at a time, an update of 85 files (115
@@ -135,6 +135,8 @@ impl Config {
 struct Flags {
     /// The updater is closing: the thread ends at its next look.
     stop: bool,
+    /// A base file failed, so the other downloads in this poll must stop retrying.
+    download_failed: bool,
     /// Something asked for a poll before the next half hour.
     check: bool,
     /// A locale change, which can interrupt a download at its next piece.
@@ -181,7 +183,15 @@ impl Shared {
 
     pub(crate) fn interrupted(&self, optional: bool) -> bool {
         let flags = self.flags();
-        flags.stop || flags.groups.is_some() || (optional && flags.check)
+        flags.stop || flags.download_failed || flags.groups.is_some() || (optional && flags.check)
+    }
+
+    /// Wake any workers waiting to retry. The poll clears the flag after they all finish.
+    pub(crate) fn set_download_failed(&self, failed: bool) {
+        self.flags().download_failed = failed;
+        if failed {
+            self.wake.notify_all();
+        }
     }
 
     pub(crate) fn playing(&self) -> bool {
@@ -232,24 +242,6 @@ impl Shared {
         if let Some(wake) = self.waker.get() {
             wake();
         }
-    }
-}
-
-/// How the thread waits: on the system's clock in a build, not at all in tests.
-pub(crate) trait Clock: Send + Sync {
-    /// Waits `duration`, or less when the updater stops or is asked to check.
-    fn wait(&self, shared: &Shared, duration: Duration);
-}
-
-/// The system's clock.
-struct SystemClock;
-
-impl Clock for SystemClock {
-    fn wait(&self, shared: &Shared, duration: Duration) {
-        let flags = shared.flags();
-        let _ = shared.wake.wait_timeout_while(flags, duration, |flags| {
-            !flags.stop && !flags.check && flags.groups.is_none() && !flags.install_host
-        });
     }
 }
 

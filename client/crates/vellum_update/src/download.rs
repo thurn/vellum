@@ -22,19 +22,6 @@ use crate::updater::{
 };
 pub(crate) use crate::verify::{hash_bytes, hash_confined, hash_open, verify_confined};
 
-/// How a download ended.
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Got {
-    /// The file is in the store and verified at its final store path.
-    Stored,
-    /// Its size or hash differs from the manifest; the partial file was deleted.
-    Mismatch(String),
-    /// A non-transient local filesystem or confinement error stopped the download.
-    Failed(String),
-    /// The updater was closed; the partial file stays for a later try to resume.
-    Stopped,
-}
-
 /// How one try ended, when it did not fail for a transient reason that may pass.
 pub(crate) enum Try {
     Done,
@@ -57,31 +44,33 @@ pub(crate) fn store_base(poller: &Poller, sha: &str, base: &[&Listed]) -> Result
         PARALLEL,
         poller.start,
         |file, _: &Sender<Infallible>| store_one(poller, file),
-        |result| !matches!(result, Ok(None | Some(Got::Stored))),
+        |result| {
+            if result.is_err() {
+                poller.shared.set_download_failed(true);
+            }
+            result.is_err()
+        },
         |never| match never {},
     );
-    let stored: Vec<&Listed> = done
-        .iter()
-        .filter(|(_, result)| matches!(result, Ok(Some(Got::Stored))))
-        .map(|&(index, _)| base[index])
-        .collect();
+    poller.shared.set_download_failed(false);
+    let mut stored = Vec::new();
     let mut failure = None;
-    for (_, result) in done {
-        let outcome = match result {
-            Ok(None | Some(Got::Stored)) => continue,
-            Ok(Some(Got::Mismatch(why))) => {
-                for file in &stored {
-                    let _ = layout.remove_file_confined(&Layout::stored_rel(&file.sha256));
-                }
-                return Err(Outcome::Mismatch(why));
-            }
-            Ok(Some(Got::Failed(why))) => Outcome::Failed(why),
-            Ok(Some(Got::Stopped)) => Outcome::Stopped,
-            Err(outcome) => outcome,
-        };
-        failure.get_or_insert(outcome);
+    for (index, result) in done {
+        match result {
+            Ok(true) => stored.push(base[index]),
+            Ok(false) => {}
+            // A mismatch requires cleanup even when another worker stopped first.
+            Err(error @ Outcome::Mismatch(_)) => failure = Some(error),
+            Err(error) if matches!(failure, None | Some(Outcome::Stopped)) => failure = Some(error),
+            Err(_) => {}
+        }
     }
     if let Some(outcome) = failure {
+        if matches!(outcome, Outcome::Mismatch(_)) {
+            for file in stored {
+                let _ = layout.remove_file_confined(&Layout::stored_rel(&file.sha256));
+            }
+        }
         return Err(outcome);
     }
     let fetched_bytes = stored.iter().map(|file| file.size).sum();
@@ -102,13 +91,12 @@ pub(crate) fn distinct<'a>(files: &[&'a Listed]) -> Vec<&'a Listed> {
         .collect()
 }
 
-/// Puts one file of a version's base group into the store: `None` when the store already held
-/// it, else how its download ended.
-fn store_one(poller: &Poller, file: &Listed) -> Result<Option<Got>, Outcome> {
+/// Returns true if this call added the file to the store and false if it was already there.
+fn store_one(poller: &Poller, file: &Listed) -> Result<bool, Outcome> {
     let layout = &poller.config.layout;
     let stored_rel = Layout::stored_rel(&file.sha256);
     match verify_confined(layout, &stored_rel, file.size, &file.sha256) {
-        Ok(true) => return Ok(None),
+        Ok(true) => return Ok(false),
         Ok(false) => {
             if let Err(error) = layout.remove_file_confined(&stored_rel) {
                 return Err(Outcome::Failed(format!(
@@ -124,21 +112,14 @@ fn store_one(poller: &Poller, file: &Listed) -> Result<Option<Got>, Outcome> {
             )));
         }
     }
-    Ok(Some(download(poller, file)))
-}
-
-/// Downloads `file` into the store, trying again after a failure that may pass (the network, a
-/// server error, a body cut short) with a delay that rises from [`FIRST_RETRY`] to
-/// [`MAX_RETRY`], until it is stored, proves wrong, hits a local filesystem error, or the
-/// updater stops.
-pub(crate) fn download(poller: &Poller, file: &Listed) -> Got {
+    // A transient failure retries with backoff until this file succeeds or the poll stops.
     let mut delay = FIRST_RETRY;
     loop {
         match try_once(poller, file, false) {
-            Ok(Try::Done) => return Got::Stored,
-            Ok(Try::Mismatch(why)) => return Got::Mismatch(why),
-            Ok(Try::Failed(why)) => return Got::Failed(why),
-            Ok(Try::Stopped) => return Got::Stopped,
+            Ok(Try::Done) => return Ok(true),
+            Ok(Try::Mismatch(why)) => return Err(Outcome::Mismatch(why)),
+            Ok(Try::Failed(why)) => return Err(Outcome::Failed(why)),
+            Ok(Try::Stopped) => return Err(Outcome::Stopped),
             Err(why) => {
                 report::retry(poller.config.report, &file.path, &why, delay);
                 poller.clock.wait(&poller.shared, delay);

@@ -1,5 +1,10 @@
 [
   {
+    "label": "The installer canary and first launch download up to four files at once and skip requests for compressed copies the publisher did not upload.",
+    "metric": "bead.minutes",
+    "expect": "down"
+  },
+  {
     "label": "Ignite offers a regression repair to workers on any system that runs the check, so it need not wait for a worker on the system that reported the failure.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"

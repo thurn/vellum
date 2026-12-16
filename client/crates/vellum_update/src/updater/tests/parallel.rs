@@ -88,3 +88,38 @@ fn one_wrong_file_among_parallel_downloads_leaves_no_stored_file() {
     assert!(files_under(&layout.store()).is_empty());
     assert!(!layout.is_complete(SHA));
 }
+
+#[test]
+fn a_mismatch_ends_other_files_retries_and_the_next_poll_can_succeed() {
+    struct RetryClock;
+    impl Clock for RetryClock {
+        fn wait(&self, shared: &Shared, _: Duration) {
+            // A timeout only catches a hang if the mismatch never wakes this worker.
+            SystemClock.wait(shared, Duration::from_secs(60));
+            assert!(shared.interrupted(false));
+        }
+    }
+
+    let dir = tempfile::tempdir().unwrap();
+    let files = four();
+    let mut served: Vec<Vec<u8>> = files.iter().map(|(_, contents)| contents.clone()).collect();
+    // The first file is cut short and would retry forever. The last has a bad hash.
+    served[0].clear();
+    served[3].fill(9);
+    let mut poller = gathering(dir.path(), &files, &served);
+    poller.clock = Arc::new(RetryClock);
+    assert!(matches!(poller.poll(), Outcome::Mismatch(_)));
+    assert!(files_under(&Layout::new(dir.path()).store()).is_empty());
+
+    let stub = Stub::default();
+    let listed: Vec<_> = files
+        .iter()
+        .map(|(path, contents)| (path.as_str(), contents.as_slice()))
+        .collect();
+    stub.manifest(&manifest(11, &listed));
+    for (_, contents) in &files {
+        stub.file(contents, ok(contents));
+    }
+    poller.http = Box::new(stub);
+    assert_eq!(poller.poll(), Outcome::Built(SHA.to_owned()));
+}

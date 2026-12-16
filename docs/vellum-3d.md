@@ -305,9 +305,9 @@ manifest entry with `"zst": true` or `"zst": false`. The updater asks for the
 copy unless the entry says `false`, so a manifest from before the mark behaves
 as it did. The updater and the first-launch bootstrapper download up to four
 files at once (`PARALLEL`), because a version's download time goes to round
-trips. It makes patches of files of at least 64 KiB from the files of the three
-newest versions it published before, which it keeps at
-`/manifests/<platform>/<serial>.json`, and uploads a patch only when it is
+trips. The publisher makes patches for files of at least 64 KiB against the
+three newest previous releases. It keeps their manifests at
+`/manifests/<platform>/<serial>.json` and uploads a patch only when it is
 smaller than the copy. Between two Windows builds five commits apart, the game
 library's patch was 3.9 MB, its copy 25.4 MB and the file 89 MB. Decoding a
 patch holds the base and the new file in memory, about 300 MB for half a second

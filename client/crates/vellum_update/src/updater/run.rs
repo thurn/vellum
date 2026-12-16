@@ -2,11 +2,33 @@
 //! and prepares and installs a newer host, until the updater stops.
 
 use std::sync::atomic::Ordering;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use super::groups::Groups;
 use super::host::HostWork;
-use super::{Clock, GroupOptions, Outcome, POLL_INTERVAL, Poller};
+use super::{GroupOptions, Outcome, POLL_INTERVAL, Poller, Shared};
+
+/// How the thread waits: on the system's clock in a build, not at all in tests.
+pub(crate) trait Clock: Send + Sync {
+    /// Waits `duration`, or less when the updater stops or is asked to check.
+    fn wait(&self, shared: &Shared, duration: Duration);
+}
+
+/// The system's clock.
+pub(super) struct SystemClock;
+
+impl Clock for SystemClock {
+    fn wait(&self, shared: &Shared, duration: Duration) {
+        let flags = shared.flags();
+        let _ = shared.wake.wait_timeout_while(flags, duration, |flags| {
+            !flags.stop
+                && !flags.download_failed
+                && !flags.check
+                && flags.groups.is_none()
+                && !flags.install_host
+        });
+    }
+}
 
 /// Runs the updater's loop on its thread until [`super::Updater`] is dropped.
 pub(super) fn run(
