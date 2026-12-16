@@ -64,6 +64,7 @@ pub mod express;
 pub mod format;
 mod frozen;
 pub(crate) mod lease;
+mod message;
 mod moving;
 mod passes;
 pub(crate) mod publish;
@@ -527,7 +528,7 @@ impl Landing {
             };
             self.bundle(ctx, held, &rebased.onto, &rebased.head, &mut work)?;
             let settled = off.settle(&ticket)?;
-            let mut landed = by_verdict::landed_message(
+            let mut landed = message::landed_message(
                 ctx,
                 ticket.clone(),
                 session.clone(),
@@ -658,7 +659,8 @@ impl Landing {
                 .records
                 .deliver(ctx.hub.as_ref(), record, self.trees.dispatch_pressure())
             {
-                Ok(_) => "ticket closed".to_owned(),
+                Ok(_) => recovery::unrestored_note(ctx, &record.landed)
+                    .unwrap_or_else(|| "ticket closed".to_owned()),
                 Err(Error::Unreachable(_)) => "the ticket closes when the hub returns".to_owned(),
                 Err(error) => format!("the hub refused the record ({error}); it is kept"),
             };

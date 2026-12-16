@@ -671,6 +671,7 @@ fn a_lost_landing_reply_delivers_the_lane_successor_once_the_cli_turn_ends() {
             gate_failures: Vec::new(),
             cloud_gate: None,
             release: None,
+            restores_revert: None,
         },
         commit,
         state: RecordState::Pushed,

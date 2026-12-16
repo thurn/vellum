@@ -48,7 +48,7 @@ use ignite_core::config::LandMode;
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Class;
 use ignite_core::protocol::client::{Exit, Reply, Request};
-use ignite_core::protocol::hub::{Landed, VerdictKey, verdict_settings};
+use ignite_core::protocol::hub::{VerdictKey, verdict_settings};
 use ignite_core::protocol::tickets::LandedWork;
 use ignite_core::traits::{Error, Push, Rebase};
 
@@ -544,7 +544,7 @@ impl Landing {
             };
             self.bundle(ctx, held, &onto, &replayed, &mut work)?;
             let mut record = LandingRecord {
-                landed: landed_message(
+                landed: super::message::landed_message(
                     ctx,
                     ticket.clone(),
                     session.clone(),
@@ -702,71 +702,5 @@ fn judged_lines(judged: &Judged, base: &Commit) -> Vec<(String, String)> {
             lines.push(line("verdict", stored.clone()));
             lines
         }
-    }
-}
-
-/// Builds the `POST /landed` payload, marking any changed files outside `repository.test_paths`
-/// whose diff between `onto` and `head` touched only test-only code (such as Rust `#[cfg(test)]`
-/// items), and naming in `switch_on` the ticket's switched-off checks that its gate passed.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn landed_message(
-    ctx: &Context,
-    ticket: ignite_core::ids::TicketId,
-    session: ignite_core::ids::SessionId,
-    onto: &Commit,
-    head: &Commit,
-    work: LandedWork,
-    fresh: bool,
-    switch_on: Vec<CheckName>,
-    retire: Vec<CheckName>,
-    still_failing: Vec<CheckName>,
-    gate_failures: Vec<CheckName>,
-) -> Landed {
-    let test_paths = &ctx.config.repository.test_paths;
-    let matches = |patterns: &[String], file: &str| {
-        patterns
-            .iter()
-            .any(|pattern| ignite_core::inputs::path_matches(pattern, file))
-    };
-    let harness_paths = &ctx.config.repository.harness_paths;
-    let harness_files: Vec<String> = work
-        .files
-        .iter()
-        .filter(|file| matches(harness_paths, file))
-        .cloned()
-        .collect();
-    let candidates: Vec<String> = work
-        .files
-        .iter()
-        .filter(|file| !matches(test_paths, file) && !matches(harness_paths, file))
-        .cloned()
-        .collect();
-    let test_only_files = if candidates.is_empty() {
-        Vec::new()
-    } else {
-        match ctx.git.test_only_files(onto, head, &candidates) {
-            Ok(found) => found,
-            Err(error) => {
-                eprintln!("ignite: could not inspect diff for test-only changes: {error}");
-                Vec::new()
-            }
-        }
-    };
-    Landed {
-        ticket,
-        machine: ctx.machine.clone(),
-        session,
-        work,
-        fresh,
-        pressure: None,
-        defer_successor: false,
-        test_only_files,
-        harness_files,
-        switch_on,
-        retire,
-        still_failing,
-        gate_failures,
-        cloud_gate: None,
-        release: None,
     }
 }

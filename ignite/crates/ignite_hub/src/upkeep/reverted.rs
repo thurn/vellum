@@ -9,7 +9,9 @@
 //! - Each session holding a ticket that depends on the reopened one is told, with the
 //!   mechanism `ignite tell` uses, to release it: the reopened ticket is live again, so the
 //!   dependent ticket waits for it, and its code is gone from the tip.
-//! - A landing of the ticket clears the metadata (`routes::dispatch::landed`).
+//! - A landing of the ticket clears the metadata only when it applies the reverted work again
+//!   (`Landed::restores_revert`); any other landing leaves the ticket open, released, with the
+//!   metadata kept (`routes::dispatch::landed`). `ignite close --abandon-reverted` clears it too.
 
 use std::collections::BTreeMap;
 
@@ -20,6 +22,7 @@ use rusqlite::{Connection, Transaction, params};
 use serde_json::{Value, json};
 
 use ignite_core::protocol::hub::Reverted;
+use ignite_core::protocol::reverted::Mark;
 use ignite_core::protocol::tickets::{
     BatchRequest, EdgeKind, Operation, REVERTED_KEY, Status, Ticket, TicketFields, TicketType,
 };
@@ -147,31 +150,36 @@ pub fn file(
     }
 }
 
-/// The ticket text: what happened, where, the end of the output and how to get the work back.
+/// The ticket text: that the work is no longer on the tip, what happened, where, the end of the
+/// output and how to get the work back.
 fn details(report: &Reverted, range: bool) -> String {
     let checks: Vec<String> = report.checks.iter().map(ToString::to_string).collect();
     let landed: Vec<String> = report.landed.iter().map(ToString::to_string).collect();
-    let restore = if range {
-        format!("git cherry-pick {}", landed.join(" "))
-    } else {
-        format!("git revert --no-edit {}", report.revert)
+    let mark = Mark {
+        revert: report.revert.clone(),
+        range,
+        landed: report.landed.clone(),
+        retained: false,
     };
     let lines: Vec<&str> = report.output.lines().collect();
     let tail = lines[lines.len().saturating_sub(OUTPUT_LINES)..].join("\n");
     format!(
-        "A tip round reverted this landing: checks failed at the tip ({checks}).\n\
+        "{opening}\n\n\
+         A tip round reverted this landing: checks failed at the tip ({checks}).\n\
          culprit: {search}\n\
          landed {landed}\n\
          reverted by {revert}, found on {machine}\n\
          rerun: ignite test {first}\n\n\
          output (last {OUTPUT_LINES} lines):\n{tail}\n\n\
          apply your work again with: {restore}",
+        opening = mark.opening(),
         checks = checks.join(", "),
         search = report.search.words(),
         landed = landed.join(", "),
         revert = report.revert,
         machine = report.machine,
         first = checks.first().map_or("", String::as_str),
+        restore = mark.restore_command(),
     )
 }
 
@@ -320,7 +328,7 @@ fn file_deferred(
             .collect::<Vec<_>>()
             .join(" ");
         format!(
-            "Restore this group on staging with `git cherry-pick {commits}` and fix the failure."
+            "Restore this group on staging with `git cherry-pick -x {commits}` and fix the failure."
         )
     };
     let text = format!(

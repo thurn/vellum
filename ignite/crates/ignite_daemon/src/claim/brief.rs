@@ -20,6 +20,7 @@ use serde_json::{Value, json};
 use ignite_core::ids::{Commit, Handle, TicketId, TreeId};
 use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::hub::{DependencyNote, TicketBrief};
+use ignite_core::protocol::reverted::Mark;
 use ignite_core::protocol::tickets::{EpicDesign, Ticket};
 use ignite_core::traits::Error;
 
@@ -253,6 +254,12 @@ pub fn render(brief: &TicketBrief, tree: &TreeView) -> String {
         "ticket",
         format!("{}  {}", ticket.id, first_line(&ticket.title)),
     ));
+    // A reverted ticket's first line after its title says that its work is gone from the tip,
+    // because a landing of only the fix once closed one with its feature still reverted.
+    if let Some(line) = reverted_line(ticket) {
+        let retained = ticket.metadata["reverted"]["retained"] == true;
+        rows.push((if retained { "deferred" } else { "reverted" }, line));
+    }
     tree_lines(&mut rows, brief, tree);
     if let Some(note) = tree.note {
         rows.push(("note", note.to_owned()));
@@ -311,10 +318,6 @@ pub fn render(brief: &TicketBrief, tree: &TreeView) -> String {
             )
         };
         rows.push((if i == 0 { "images" } else { "" }, line));
-    }
-    if let Some(line) = reverted_line(ticket) {
-        let retained = ticket.metadata["reverted"]["retained"] == true;
-        rows.push((if retained { "deferred" } else { "reverted" }, line));
     }
     if let Some(topic) = guide(ticket) {
         rows.push((
@@ -382,22 +385,10 @@ fn append_scoped_design(text: &mut String, ticket: &Ticket, design: &EpicDesign)
     }
 }
 
-/// For a ticket whose landing a tip round reverted: the revert commit, the checks that failed
-/// with the landing, and the command that applies the work again.
+/// For a ticket whose landing a tip round reverted: that its work is no longer on the tip, the
+/// command that applies it again, and the checks that failed with the landing.
 fn reverted_line(ticket: &Ticket) -> Option<String> {
     let reverted = ticket.metadata.get("reverted")?;
-    let revert = reverted.get("revert")?.as_str()?;
-    let restore = if reverted.get("range").and_then(Value::as_bool) == Some(true) {
-        let commits = reverted
-            .get("landed")?
-            .as_array()?
-            .iter()
-            .map(|sha| Commit::new(sha.as_str()?).ok().map(|c| c.to_string()))
-            .collect::<Option<Vec<_>>>()?;
-        format!("git cherry-pick {}", commits.join(" "))
-    } else {
-        format!("git revert --no-edit {revert}")
-    };
     let checks: Vec<&str> = reverted
         .get("checks")
         .and_then(Value::as_array)
@@ -409,10 +400,10 @@ fn reverted_line(ticket: &Ticket) -> Option<String> {
             checks.join(", ")
         ));
     }
+    let mark = Mark::of(&ticket.metadata)?;
     Some(format!(
-        "{} undid your landing: checks failed at the tip ({}); apply your work again with: \
-         {restore}",
-        revert.get(..7).unwrap_or(revert),
+        "{} Checks failed at the tip: {}.",
+        mark.opening(),
         checks.join(", ")
     ))
 }
@@ -618,7 +609,10 @@ mod resolve_tests {
             }),
         );
         let line = super::reverted_line(&ticket).unwrap();
-        assert!(line.ends_with("git cherry-pick 1111111 2222222"), "{line}");
+        assert!(
+            line.contains("`git cherry-pick -x 1111111 2222222`"),
+            "{line}"
+        );
     }
 
     #[test]

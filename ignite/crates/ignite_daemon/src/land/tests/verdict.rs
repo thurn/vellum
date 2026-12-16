@@ -523,6 +523,7 @@ fn land_on_tip(world: &World, changes: &[(&str, &str)]) -> (Commit, TicketId) {
             gate_failures: Vec::new(),
             cloud_gate: None,
             release: None,
+            restores_revert: None,
         })
         .unwrap();
     (commit, ticket)

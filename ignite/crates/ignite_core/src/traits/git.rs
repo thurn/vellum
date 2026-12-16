@@ -242,6 +242,23 @@ pub trait Git: Send + Sync {
         Err(git_not_supported("compute patch IDs"))
     }
 
+    /// Whether `head` holds the change that the tip round's `revert` undid, so that a landing
+    /// from `base` to `head` applied a reverted ticket's work again. `landed` names the ticket's
+    /// reverted commits when `revert` undid a range of landings, and is empty when `revert`
+    /// undid only this ticket's. See `ignite_git::restored`.
+    fn restores(
+        &self,
+        base: &Commit,
+        head: &Commit,
+        revert: &Commit,
+        landed: &[Commit],
+    ) -> Result<bool> {
+        let _ = (base, head, revert, landed);
+        Err(git_not_supported(
+            "tell whether a reverted change was restored",
+        ))
+    }
+
     /// When `commit` was committed (its committer date).
     fn committed_at(&self, repo: &Path, commit: &Commit) -> Result<Timestamp> {
         let _ = (repo, commit);

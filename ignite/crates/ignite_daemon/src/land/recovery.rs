@@ -10,6 +10,8 @@ use crate::checks::{GateRun, RunOptions};
 use crate::claim::off_checks::Held;
 use crate::server::{Context, error_reply};
 use ignite_core::ids::{CheckName, Commit, TicketId};
+use ignite_core::protocol::hub::Landed;
+use ignite_core::protocol::reverted::Mark;
 use ignite_core::protocol::{Outcome, client::Exit, tickets::REVERTED_KEY};
 
 pub(super) fn checked_repairs(ctx: &Context, ticket: &TicketId) -> Result<Vec<CheckName>, Stop> {
@@ -48,6 +50,52 @@ pub(super) fn repairs(ctx: &Context, ticket: &TicketId) -> Result<(bool, Vec<Che
             )
         })?;
     Ok((true, checks))
+}
+
+/// For a ticket a tip round reverted, whether the landing from `onto` to `head` holds the
+/// reverted work again (see [`ignite_core::protocol::reverted`]); `None` for any other ticket.
+/// The hub closes a reverted ticket only when this is `Some(true)`, so a landing of only the
+/// fix leaves it open. A failure to tell counts as not restored and is printed.
+pub(super) fn restores_revert(
+    ctx: &Context,
+    ticket: &TicketId,
+    onto: &Commit,
+    head: &Commit,
+) -> Option<bool> {
+    let detail = ctx.hub.ticket(ticket).ok()?;
+    let mark = Mark::of(&detail.ticket.metadata)?;
+    match mark.restored_by(ctx.git.as_ref(), onto, head) {
+        Ok(restored) => Some(restored),
+        Err(error) => {
+            eprintln!(
+                "ignite: could not tell whether {ticket} restores {}: {error}",
+                mark.revert
+            );
+            Some(false)
+        }
+    }
+}
+
+/// The note on a landing's reply when the landing did not apply its ticket's reverted work
+/// again, so the hub kept the ticket open; `None` otherwise.
+pub(super) fn unrestored_note(ctx: &Context, landed: &Landed) -> Option<String> {
+    if landed.restores_revert != Some(false) {
+        return None;
+    }
+    let ticket = &landed.ticket;
+    let mark = ctx
+        .hub
+        .ticket(ticket)
+        .ok()
+        .and_then(|detail| Mark::of(&detail.ticket.metadata));
+    let restore = mark.as_ref().map_or_else(
+        || "the command on the reverted line of `ignite brief`".to_owned(),
+        |mark| format!("`{}`", mark.restore_command()),
+    );
+    Some(format!(
+        "{ticket} stays open: this landing does not apply its reverted work again, so the work \
+         is still missing from the tip. Apply it with {restore}, keep the fix, and land again."
+    ))
 }
 
 pub(super) fn require_passes(names: &[CheckName], results: &[CheckVerdict]) -> Result<(), Stop> {

@@ -30,6 +30,7 @@ pub mod hub;
 pub mod machine_state;
 pub mod promotion;
 pub mod returning;
+pub mod reverted;
 pub mod tell;
 pub mod tickets;
 

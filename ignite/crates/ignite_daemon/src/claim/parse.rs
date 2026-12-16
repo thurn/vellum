@@ -164,6 +164,8 @@ pub(super) struct CloseArgs {
     pub reason: String,
     pub allow_off: bool,
     pub discard: bool,
+    /// `--abandon-reverted <why>`: close a reverted ticket without applying its work again.
+    pub abandon_reverted: Option<String>,
 }
 
 pub(super) fn parse_close(req: &Request) -> std::result::Result<CloseArgs, Reply> {
@@ -172,15 +174,30 @@ pub(super) fn parse_close(req: &Request) -> std::result::Result<CloseArgs, Reply
     let before = args.len();
     args.retain(|arg| arg != DISCARD);
     let discard = args.len() != before;
-    let (mut values, words) = options(&args, &[("message", Some("-m"))], &[])?;
+    let (mut values, words) = options(
+        &args,
+        &[("message", Some("-m")), ("abandon-reverted", None)],
+        &[],
+    )?;
+    let abandon_reverted = values.remove("abandon-reverted");
     match values.remove("message") {
-        Some(reason) if words.is_empty() && !reason.trim().is_empty() => Ok(CloseArgs {
-            reason,
-            allow_off,
-            discard,
-        }),
+        Some(reason)
+            if words.is_empty()
+                && !reason.trim().is_empty()
+                && abandon_reverted
+                    .as_ref()
+                    .is_none_or(|why| !why.trim().is_empty()) =>
+        {
+            Ok(CloseArgs {
+                reason,
+                allow_off,
+                discard,
+                abandon_reverted,
+            })
+        }
         _ => Err(usage(
-            "ignite close -m \"<reason>\" [--allow-off-checks] [--discard]",
+            "ignite close -m \"<reason>\" [--allow-off-checks] [--discard] \
+             [--abandon-reverted \"<why>\"]",
         )),
     }
 }

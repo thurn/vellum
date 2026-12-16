@@ -12,13 +12,18 @@ Your own ticket came back reverted (its brief has a reverted line):
 - Run ignite start <ticket>. The tree starts without your work: the
   revert commit removed it.
 - Apply the work again with the command on the reverted line. When one
-  revert undid a range of landings, use the listed git cherry-pick command.
+  revert undid a range of landings, use the listed git cherry-pick -x
+  command.
   Undoing the whole revert would restore the other tickets too.
 - Read the failing check's output on the ticket, fix the failure, commit,
   and run the failing check with ignite test before you land.
 - Land with ignite land. A reverted ticket's landing rebases onto the
   newest commit and checks there, build checks included, so it is slower
   than usual. That is expected.
+- The landing must hold the reverted work together with the fix. A landing
+  of the fix alone leaves the ticket open with its work still reverted.
+  If the work is already back in another form, or is no longer wanted,
+  run ignite close -m "<reason>" --abandon-reverted "<why>" instead.
 
 You were told that a ticket yours depends on was reverted:
 - Its code is gone from the tip, and your tree may not build. Commit what

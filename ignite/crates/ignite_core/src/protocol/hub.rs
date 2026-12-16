@@ -245,6 +245,13 @@ pub struct Landed {
     /// verdict failed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub release: Option<Commit>,
+    /// For a ticket whose landing a tip round reverted ([`crate::protocol::reverted`]), whether
+    /// the pushed commit holds the reverted change again (see `Git::restores`); `None` for any
+    /// other ticket. The hub closes a reverted ticket only on `Some(true)`, and otherwise leaves
+    /// it open with its mark, because a landing of only the fix would close it with the work
+    /// still reverted. A daemon built before this field says nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub restores_revert: Option<bool>,
 }
 
 // `ResultCost` lives in a file of its own, with its tests, to keep this one short.

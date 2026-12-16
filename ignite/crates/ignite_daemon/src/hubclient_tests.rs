@@ -360,6 +360,7 @@ fn statuses_become_the_shared_errors() {
         gate_failures: Vec::new(),
         cloud_gate: None,
         release: None,
+        restores_revert: None,
     };
     assert!(matches!(client.landed(&landed), Err(Error::NotFound(_))));
     assert!(matches!(client.records(&[]), Err(Error::Unreachable(m)) if m.contains("token")));

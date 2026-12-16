@@ -660,7 +660,7 @@ fn green_that_holds_every_dependency_is_the_start() {
 }
 
 #[test]
-fn the_brief_of_a_reverted_ticket_says_how_to_apply_its_work_again() {
+fn the_brief_of_a_reverted_ticket_starts_with_how_to_apply_its_work_again() {
     let world = World::new();
     let mut reverted = ticket("Tq.48", "Counter names", "");
     reverted.metadata.insert(
@@ -672,10 +672,14 @@ fn the_brief_of_a_reverted_ticket_says_how_to_apply_its_work_again() {
     world.desk.add(reverted);
     let reply = start(&world, &["Tq.48"], WORKER);
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-    assert!(
-        reply.text.contains(
-            "reverted abcdef0 undid your landing: checks failed at the tip (rust:a::b); \
-             apply your work again with: git revert --no-edit abcdef0123456789"
+    // The line right after the title says the work is gone from the tip, so a worker who reads
+    // only the start of the brief does not land the fix alone.
+    assert_eq!(
+        reply.text.lines().nth(1),
+        Some(
+            "reverted This ticket's work is no longer on the tip: abcdef0123 reverted it, so your \
+             landing must apply it again with `git revert --no-edit abcdef0123456789` together \
+             with the fix. Checks failed at the tip: rust:a::b."
         ),
         "{}",
         reply.text

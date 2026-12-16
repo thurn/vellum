@@ -130,6 +130,11 @@ pub enum Command {
         /// them with the tree's saved branch.
         #[arg(long)]
         discard: bool,
+        /// Close a ticket whose landing a tip round reverted without applying its work again,
+        /// saying why: the work is back in another form, or is no longer wanted. The reason is
+        /// recorded on the ticket.
+        #[arg(long, value_name = "WHY")]
+        abandon_reverted: Option<String>,
     },
     /// Run any other heavy command with cores from the daemon, and record it.
     Run {

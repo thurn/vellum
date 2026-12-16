@@ -4235,25 +4235,47 @@ later landing's report says it was undone with the culprit because it uses what
 the culprit added. In one batch the hub reopens the landing's ticket, sets its
 priority to 0 and its metadata `reverted` (the revert commit, the landed commits
 and the failing checks), and comments with the check, its output and the line
-`apply your work again with: git revert --no-edit <revert commit>`. For commits
-no landing recorded it files a new P0 ticket with the same text. A second report
-of the same revert commit changes nothing, and a landing of the ticket clears
-`reverted`. Any write that reopens a closed ticket (a reopen by the hub or a
-session, a defer, or an update of its status) drops its assignee unless the same
-write names one, because a claim refuses a ticket that names another session.
-Each upkeep pass also clears the assignee of any reopened ticket that still has
-one. A session already holding a ticket that depends on the reopened one is
-told, as `ignite tell` tells it, to release that ticket, which is handed out
-again when the reopened one lands. For ten minutes after a CLI landing is
-reopened or released, dispatch offers it to the machine and provider that ran
-the landing, where the worker can resume the transcript with the revert details.
-After that, or if that machine goes silent, any worker that meets the ticket's
-own machine, provider and platform requirements can take it. The brief of
-`ignite start` prints a `reverted` line with the revert commit, the checks and
-the command to apply the work again. If the hub misses the report, the verifier
-sends it again at the start of the next round. Another eligible check that
-failed with the same landing is covered by the same revert once it passes at
-that revert commit.
+`apply your work again with: git revert --no-edit <revert commit>` (for a range,
+`git cherry-pick -x` of the ticket's own commits). The comment opens by saying
+that the ticket's work is no longer on the tip and that the landing must apply
+it again together with the fix. For commits no landing recorded it files a new
+P0 ticket with the same text. A second report of the same revert commit changes
+nothing.
+
+Only a landing that brings the reverted work back clears `reverted` and closes
+the ticket. On 2026-12-11 the session that took a reopened ticket landed only
+the one-line fix for the Android build that had failed, and the ticket closed
+with its feature still reverted; nobody noticed for five days. Now the landing
+daemon asks git whether the pushed commit holds the reverted change
+(`Git::restores`) and sends the answer as `restores_revert` in `POST /landed`.
+The commit holds it when a commit of the landing reverts the revert commit (its
+message says `This reverts commit <revert>`, as `git revert` writes it), when
+every reverted commit of a range was picked with `cherry-pick -x`, or when the
+reverted diff applies in reverse to the pushed tree. A release train's retained
+change was never removed, so any landing holds it. Any other landing, and one
+from a daemon that sends no answer, leaves the ticket open and released with
+`reverted` kept, and a comment naming the revert commit and the command that
+applies the work again; `ignite land` prints the same. A cloud landing that the
+hub finds on `staging` itself is checked the same way against the tip.
+`ignite close` refuses a ticket with `reverted` unless it is given
+`--abandon-reverted "<why>"`, for work that is back in another form or no longer
+wanted; the close reason then records the revert commit and why. Any write that
+reopens a closed ticket (a reopen by the hub or a session, a defer, or an update
+of its status) drops its assignee unless the same write names one, because a
+claim refuses a ticket that names another session. Each upkeep pass also clears
+the assignee of any reopened ticket that still has one. A session already
+holding a ticket that depends on the reopened one is told, as `ignite tell`
+tells it, to release that ticket, which is handed out again when the reopened
+one lands. For ten minutes after a CLI landing is reopened or released, dispatch
+offers it to the machine and provider that ran the landing, where the worker can
+resume the transcript with the revert details. After that, or if that machine
+goes silent, any worker that meets the ticket's own machine, provider and
+platform requirements can take it. The brief of `ignite start` prints a
+`reverted` line right after the title, saying the work is no longer on the tip,
+with the revert commit, the command to apply it again and the checks. If the hub
+misses the report, the verifier sends it again at the start of the next round.
+Another eligible check that failed with the same landing is covered by the same
+revert once it passes at that revert commit.
 
 A round that sees a required check fail tells the hub at once
 (`POST /tips/failures`), and the hub then lets a newer `staging` tip replace the
@@ -8726,8 +8748,9 @@ Each topic is printed by the command that makes it relevant.
   and named by `ignite prime` for a session told that a ticket its own depends
   on was reverted. The reopened ticket starts again, applies its work with the
   `git revert --no-edit <revert commit>` its brief gives, fixes the failing
-  check and lands. A dependent ticket is released and handed out again when the
-  reverted one lands.
+  check and lands both together: a landing that does not bring the work back
+  leaves the ticket open. A dependent ticket is released and handed out again
+  when the reverted one lands.
 - `regression`, on `ignite start` of a regression ticket. Reproduce it first and
   read the ticket that caused it. Fix forward. A fault of the product is fixed
   in the product, and a test that fails while the product is right is probably

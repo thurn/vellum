@@ -15,6 +15,7 @@ use ignite_core::ids::{SessionId, TicketId, TreeId};
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::protocol::hub::{ClaimRecovery, ReleaseCause};
 use ignite_core::protocol::returning::awaits_return;
+use ignite_core::protocol::reverted::Mark;
 use ignite_core::protocol::tickets::{Status, Ticket};
 use ignite_core::traits::{Error, Result};
 use ignite_store::local::{shown, trees as tree_rows};
@@ -349,6 +350,7 @@ impl Claims {
             reason,
             allow_off,
             discard,
+            abandon_reverted,
         } = match parse_close(req) {
             Ok(parsed) => parsed,
             Err(reply) => return reply,
@@ -363,6 +365,10 @@ impl Claims {
         if !discard && let Some(refused) = self.refuse_unlanded(&held) {
             return refused;
         }
+        let reason = match self.reverted_close(&held, reason, abandon_reverted.as_deref()) {
+            Ok(reason) => reason,
+            Err(refused) => return refused,
+        };
         if !allow_off {
             let off = off_checks::on_ticket(ctx, &held.ticket);
             if let Some(refused) = off_checks::refusal("close", &held.ticket, &off) {
@@ -435,6 +441,46 @@ impl Claims {
                 commits.join("; ")
             ),
         ))
+    }
+
+    /// The close reason for a ticket a tip round reverted, or the refusal of its close. Closing
+    /// such a ticket leaves its work reverted on the tip, so it needs `--abandon-reverted
+    /// "<why>"`, and the reason recorded on the ticket says so. A landing that does not apply
+    /// the work again leaves the ticket open for the same reason (see `routes::dispatch` in the
+    /// hub). When the ticket cannot be read, the close goes ahead as it did before this check.
+    fn reverted_close(
+        &self,
+        held: &Held,
+        reason: String,
+        abandon: Option<&str>,
+    ) -> std::result::Result<String, Reply> {
+        let Some(mark) = self
+            .desk
+            .detail(&held.ticket)
+            .ok()
+            .and_then(|detail| Mark::of(&detail.ticket.metadata))
+        else {
+            return Ok(reason);
+        };
+        let ticket = &held.ticket;
+        match abandon {
+            Some(why) => Ok(format!(
+                "{reason} (left reverted by {}: {})",
+                mark.revert,
+                why.trim()
+            )),
+            None => Err(Reply::text(
+                Exit::Conflict,
+                format!(
+                    "refused  {ticket}'s work is no longer on the tip: {} reverted it. Apply it \
+                     again with `{}`, fix the failure and run `ignite land`. If the work is back \
+                     in another form or no longer wanted, run `ignite close -m \"<reason>\" \
+                     --abandon-reverted \"<why>\"`.",
+                    mark.revert,
+                    mark.restore_command()
+                ),
+            )),
+        }
     }
 
     /// What the hub's refusal of a release or close means, when it only means that the hub no

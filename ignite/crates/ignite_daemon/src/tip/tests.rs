@@ -163,6 +163,7 @@ impl World {
                 gate_failures: Vec::new(),
                 cloud_gate: None,
                 release: None,
+                restores_revert: None,
             })
             .unwrap();
     }

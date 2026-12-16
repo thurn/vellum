@@ -11,6 +11,7 @@ use serde_json::json;
 
 use ignite_core::ids::CheckName;
 use ignite_core::protocol::hub::{CheckState, Landed, LandedReply};
+use ignite_core::protocol::reverted::Mark;
 use ignite_core::time::Timestamp;
 use ignite_store::hub::check_state::{self, Switch};
 use ignite_store::hub::fix_outcomes::LandingFix;
@@ -23,7 +24,7 @@ use crate::upkeep::last_holder;
 /// The operations that close `ticket` with `reason` and forget its saved branch, which the
 /// closing session deletes from the remote.
 pub(super) fn closing(ticket: &Ticket, reason: &str) -> Vec<Operation> {
-    let mut ops = forgetting(ticket);
+    let mut ops = forgetting(ticket, true);
     ops.push(Operation::Close {
         id: ticket.id.as_str().to_owned(),
         reason: reason.to_owned(),
@@ -36,10 +37,16 @@ pub(super) fn closing(ticket: &Ticket, reason: &str) -> Vec<Operation> {
 /// (`crate::upkeep::freeze::holds_open` or `crate::upkeep::justiciar::holds_open`): they forget
 /// its saved branch as [`closing`] does, but release the ticket and say why instead of closing
 /// it, so that the pool offers it again while `master` still does not move.
-pub(super) fn held_open(ticket: &Ticket, work: &LandedWork, reason: &str) -> Vec<Operation> {
+pub(super) fn held_open(
+    ticket: &Ticket,
+    work: &LandedWork,
+    restored: bool,
+    reason: &str,
+) -> Vec<Operation> {
     released(
         ticket,
         work,
+        restored,
         &format!(
             "This ticket stays open, and was released, because {reason}. Upkeep closes it once \
              `master` catches up; until then the next worker continues from the mitigations \
@@ -55,12 +62,14 @@ pub(super) fn held_open(ticket: &Ticket, work: &LandedWork, reason: &str) -> Vec
 pub(super) fn partly_fixed(
     ticket: &Ticket,
     work: &LandedWork,
+    restored: bool,
     failing: &[CheckName],
 ) -> Vec<Operation> {
     let names: Vec<&str> = failing.iter().map(CheckName::as_str).collect();
     released(
         ticket,
         work,
+        restored,
         &format!(
             "This ticket stays open, and was released, because these checks it holds still fail, \
              as they already did before this landing: {}. The next worker fixes them, or moves \
@@ -96,10 +105,16 @@ fn unproven_off_checks(tx: &Transaction, ticket: &str) -> Result<Vec<String>, Re
 /// The operations that land `work` under a regression ticket that still holds switched-off
 /// checks the landing's gate did not run ([`unproven_off_checks`]). They release the ticket
 /// instead of closing it, so that the pool offers it again for those checks.
-fn off_unproven(ticket: &Ticket, work: &LandedWork, off: &[String]) -> Vec<Operation> {
+fn off_unproven(
+    ticket: &Ticket,
+    work: &LandedWork,
+    restored: bool,
+    off: &[String],
+) -> Vec<Operation> {
     released(
         ticket,
         work,
+        restored,
         &format!(
             "This ticket stays open, and was released, because it holds switched-off checks that \
              this landing's gate did not run, so nothing shows that they pass: {}. A check added \
@@ -111,11 +126,38 @@ fn off_unproven(ticket: &Ticket, work: &LandedWork, off: &[String]) -> Vec<Opera
     )
 }
 
+/// The operations that land `work` under a ticket a tip round reverted when the landing does
+/// not hold the reverted change again (`Landed::restores_revert`). They release the ticket with
+/// its reverted mark kept and a comment naming the revert and the command that applies the work
+/// again, instead of closing it with the work still reverted on the tip.
+///
+/// On 2026-12-11 a tip round reverted a client feature for a failing Android build. The session
+/// that took the reopened ticket landed only the one-line fix for that build and closed the
+/// ticket, so the feature stayed reverted while every record called it landed, and nobody
+/// noticed for five days.
+fn unrestored(ticket: &Ticket, work: &LandedWork, mark: &Mark) -> Vec<Operation> {
+    released(
+        ticket,
+        work,
+        false,
+        &format!(
+            "This ticket stays open, and was released, because this landing does not apply \
+             the ticket's reverted work again: {revert} still undoes it on the tip. Run `{cmd}` \
+             in the tree, keep the fix, and land again. If the work is already back in another \
+             form, or is no longer wanted, close the ticket with `ignite close -m \"<reason>\" \
+             --abandon-reverted \"<why>\"`.",
+            revert = mark.revert,
+            cmd = mark.restore_command(),
+        ),
+    )
+}
+
 /// The operations that forget `ticket`'s saved branch, as [`closing`] does, and release it with a
-/// comment saying what landed and `why` it stays open.
-fn released(ticket: &Ticket, work: &LandedWork, why: &str) -> Vec<Operation> {
+/// comment saying what landed and `why` it stays open. The reverted mark is forgotten only when
+/// the landing `restored` the reverted work.
+fn released(ticket: &Ticket, work: &LandedWork, restored: bool, why: &str) -> Vec<Operation> {
     let id = ticket.id.as_str().to_owned();
-    let mut ops = forgetting(ticket);
+    let mut ops = forgetting(ticket, restored);
     ops.push(Operation::Update {
         id: id.clone(),
         set: Some(TicketFields {
@@ -137,20 +179,21 @@ fn released(ticket: &Ticket, work: &LandedWork, why: &str) -> Vec<Operation> {
     ops
 }
 
-/// The operations that forget `ticket`'s saved branch and its reverted mark, if it has them.
-fn forgetting(ticket: &Ticket) -> Vec<Operation> {
+/// The operations that forget `ticket`'s saved branch and, when `restored` says the reverted
+/// work is back on the tip (or was given up with `ignite close --abandon-reverted`), its
+/// reverted mark, if it has them.
+fn forgetting(ticket: &Ticket, restored: bool) -> Vec<Operation> {
     let mut ops = Vec::new();
-    // A landing applies the work again after a tip round reverted it, so `reverted` is done.
-    let reverted = ticket.metadata.contains_key(REVERTED_KEY);
+    let reverted = restored && ticket.metadata.contains_key(REVERTED_KEY);
     let stale: Vec<String> = [
         SAVED_BRANCH,
         SAVED_FILES,
-        REVERTED_KEY,
         super::releasing::LANDING_RETRY,
         super::landing_move::LANDING_MOVED,
         crate::upkeep::justiciar::DIAGNOSIS_KEY,
     ]
     .into_iter()
+    .chain(reverted.then_some(REVERTED_KEY))
     .chain(reverted.then_some(CULPRIT_AFFINITY_KEY))
     .filter(|key| ticket.metadata.contains_key(*key))
     .map(str::to_owned)
@@ -220,8 +263,10 @@ pub(super) fn repeat(
 
 /// Closes the landed ticket, unless it is the ticket of a landings freeze or a master-lag alert
 /// whose stall has not ended, or a regression ticket that still holds checks failing at the
-/// landing's base or switched-off checks its gate did not run: those stay open and are released
-/// (`closing::held_open`, `closing::partly_fixed`, `closing::off_unproven`).
+/// landing's base or switched-off checks its gate did not run, or a ticket a tip round reverted
+/// whose landing does not hold the reverted work again: those stay open and are released
+/// (`closing::held_open`, `closing::partly_fixed`, `closing::off_unproven`,
+/// `closing::unrestored`).
 pub(super) fn settle(
     tx: &mut Transaction,
     landed: &Landed,
@@ -239,12 +284,16 @@ pub(super) fn settle(
     };
     let ticket = load(tx, id)?;
     let unproven = unproven_off_checks(tx, id)?;
+    let mark = Mark::of(&ticket.metadata).filter(|_| landed.restores_revert != Some(true));
+    let restored = mark.is_none();
     let mut ops = if let Some(reason) = hold_reason {
-        held_open(&ticket, &landed.work, &reason)
+        held_open(&ticket, &landed.work, restored, &reason)
     } else if !landed.still_failing.is_empty() {
-        partly_fixed(&ticket, &landed.work, &landed.still_failing)
+        partly_fixed(&ticket, &landed.work, restored, &landed.still_failing)
     } else if !unproven.is_empty() {
-        off_unproven(&ticket, &landed.work, &unproven)
+        off_unproven(&ticket, &landed.work, restored, &unproven)
+    } else if let Some(mark) = &mark {
+        unrestored(&ticket, &landed.work, mark)
     } else {
         if let Some(group) = ticket
             .metadata

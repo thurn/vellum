@@ -510,6 +510,7 @@ fn a_staging_handoff_saves_the_original_author_and_notifies_a_dependent_once() {
     assert_eq!(saved["landed"], json!(["bbbb"]));
     let landing = json!({"ticket": original, "machine": "m-1", "session": "local_repair",
         "work": {"commits":["eeee"], "files":["src/a.rs"], "note":"Repaired"},
+        "restores_revert": true,
         "pressure":{"build_slots":6, "build_slots_free":6, "recovery_seconds":0,
         "queue_seconds":0,"outputs":[],"free_trees":[],"leased":{}}});
     let (status, reply) = post(&mut conn, "/landed", &landing, now);

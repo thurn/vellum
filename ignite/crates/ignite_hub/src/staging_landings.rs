@@ -145,6 +145,7 @@ pub fn close_if_landed(
         gate_failures: Vec::new(),
         cloud_gate: None,
         release: None,
+        restores_revert: restores_revert(conn, check, ticket, &tip),
     };
     match crate::routes::dispatch::landed(conn, &landed, now, &check.config.test_paths) {
         Ok(_) => Ok(true),
@@ -155,4 +156,23 @@ pub fn close_if_landed(
             response.status
         ))),
     }
+}
+
+/// For a ticket a tip round reverted, whether `tip` holds the reverted change again (see
+/// `ignite_core::protocol::reverted`); `None` for any other ticket. The search for a revert of
+/// the revert starts at the revert commit, which any restoring commit follows. A failure to
+/// tell counts as not restored, which leaves the ticket open with its mark.
+fn restores_revert(
+    conn: &Connection,
+    check: &StagingCheck<'_>,
+    ticket: &TicketId,
+    tip: &Commit,
+) -> Option<bool> {
+    let loaded = ignite_store::hub::tickets::load(conn, ticket.as_str()).ok()??;
+    let mark = ignite_core::protocol::reverted::Mark::of(&loaded.metadata)?;
+    let git = ignite_git::GitCli {
+        repo: check.config.repo.clone(),
+        remote: check.config.remote.clone(),
+    };
+    Some(mark.restored_by(&git, &mark.revert, tip).unwrap_or(false))
 }

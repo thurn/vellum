@@ -171,6 +171,7 @@ fn record_repair(
             gate_failures: Vec::new(),
             cloud_gate: None,
             release: None,
+            restores_revert: None,
         })
         .unwrap();
     let landed = machine.hub.landings().pop().unwrap();

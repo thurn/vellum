@@ -15,6 +15,7 @@ pub mod push;
 pub mod rebase;
 pub mod refs;
 pub mod replay;
+pub mod restored;
 pub mod save;
 pub mod stack;
 pub mod tracked;
@@ -202,6 +203,16 @@ impl Git for GitCli {
 
     fn patch_ids(&self, base: &Commit, head: &Commit) -> Result<BTreeSet<String>> {
         refs::patch_ids(&self.repo, base, head)
+    }
+
+    fn restores(
+        &self,
+        base: &Commit,
+        head: &Commit,
+        revert: &Commit,
+        landed: &[Commit],
+    ) -> Result<bool> {
+        restored::restores(&self.repo, base, head, revert, landed)
     }
 
     fn committed_at(&self, repo: &Path, commit: &Commit) -> Result<Timestamp> {

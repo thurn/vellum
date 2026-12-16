@@ -746,16 +746,10 @@ fn a_reverted_cli_landing_keeps_its_routing_until_it_lands_again() {
         .0,
         200
     );
-    assert_eq!(
-        post(
-            &mut conn,
-            "/landed",
-            &landed(&id, worker, "repaired"),
-            at(5.0)
-        )
-        .0,
-        200
-    );
+    // The landing applies the reverted work again, as the daemon found.
+    let mut body = landed(&id, worker, "repaired");
+    body["restores_revert"] = Value::Bool(true);
+    assert_eq!(post(&mut conn, "/landed", &body, at(5.0)).0, 200);
 
     let ticket = tickets::load(&conn, &id).unwrap().unwrap();
     assert!(!ticket.labels.iter().any(|label| label == "machine:jarvis"));
