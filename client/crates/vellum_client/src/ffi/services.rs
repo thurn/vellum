@@ -245,7 +245,9 @@ pub unsafe extern "C" fn vellum_check_resume(
             return VELLUM_STATUS_FAILED;
         };
         let checked = super::new::load_card_store(true, Some(std::path::Path::new(&version_dir)))
-            .and_then(|()| vellum_session::check_resume(&vellum_cards::CARDS, std::path::Path::new(&save)));
+            .and_then(|()| {
+                vellum_session::check_resume(&vellum_cards::CARDS, std::path::Path::new(&save))
+            });
         match checked {
             Ok(()) => VELLUM_STATUS_OK,
             Err(error) => {

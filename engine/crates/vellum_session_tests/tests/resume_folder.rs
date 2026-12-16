@@ -9,8 +9,8 @@ use vellum_cards::CARDS;
 use vellum_cards::names::ISLAND;
 use vellum_session::replay::{Entry, FORMAT_VERSION};
 use vellum_session::{
-    Format, PlayerView, ReplayFile, Resumed, Seat, Sessions, StartGame, Status, StopsSetting, check_resume,
-    fault, newest_save,
+    Format, PlayerView, ReplayFile, Resumed, Seat, Sessions, StartGame, Status, StopsSetting,
+    check_resume, fault, newest_save,
 };
 
 use crate::sessions::{answer, only_replay, start, to_decision};

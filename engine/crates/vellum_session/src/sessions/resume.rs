@@ -10,8 +10,8 @@ use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use vellum_messages::Msg;
 use vellum_engine::CardTable;
+use vellum_messages::Msg;
 
 use super::Sessions;
 use crate::protocol::{OutcomeView, SessionId, Status};

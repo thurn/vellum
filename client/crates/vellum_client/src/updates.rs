@@ -23,7 +23,10 @@ use crate::ffi::VELLUM_INTERFACE_MAJOR;
 
 /// The first host interface whose host runs the resume check (`--check-resume`) that a swap
 /// in the middle of a game needs: `2 << 16 | 13`.
-pub(crate) const HOST_RUNS_RESUME_CHECK: u32 = 2 << 16 | 13;
+pub(crate) const HOST_RUNS_RESUME_CHECK: u32 = VELLUM_INTERFACE_MAJOR << 16 | RESUME_CHECK_MINOR;
+
+/// The host interface minor that added the resume check.
+const RESUME_CHECK_MINOR: u32 = 13;
 
 /// The updater for a desktop host whose data folder is `data_dir` (or the installed app's when
 /// the host named none, as the host itself chooses) and whose running version's files are in
