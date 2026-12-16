@@ -7514,8 +7514,8 @@ How the machines divide verification:
   installs the tools), so a Windows compile or link error is found, but nothing
   runs on Windows.
 - A family is portable unless what it checks depends on the system it runs on,
-  and each family that keeps a platform list says in its comment what differs
-  on each system it lists. What keeps a list: the compile and clippy of
+  and each family that keeps a platform list says in its comment what differs on
+  each system it lists. What keeps a list: the compile and clippy of
   `cfg(target_os)` code (`client-clippy`, `client-phone-clippy`,
   `ignite-clippy`), the tests of the client packages that open windows, GPUs,
   crash handlers and system folders (`client-platform-test`) and of Ignite's
@@ -7525,8 +7525,8 @@ How the machines divide verification:
   Wine in Windows's place, and the counts and frame families, whose limits are
   calibrated per verifier. The interface replays, autoplay, validation, the
   other client tests and `pyre` run on the CPU with nothing that differs by
-  system, so they are portable: in the three days to 2026-12-15, none of the
-  136 Linux results that failed had a macOS pass for the same check and inputs.
+  system, so they are portable: in the three days to 2026-12-15, none of the 136
+  Linux results that failed had a macOS pass for the same check and inputs.
   Linux ships no desktop client, so a family lists it only where it stands in
   for a shipped target or covers the Linux machines' own builds.
 - A daemon prefers the checks only it can run, then claims portable ones. Fleet
@@ -7574,12 +7574,12 @@ a family it cannot build is not tried again on every tip round.
 Cygnus runs every family whose `platforms` are `"any"` or name `linux`: the
 engine, client, Python, Ignite and oracle families, and the count gate, which it
 runs natively against the calibration it made in WSL, as a sharer with the same
-package versions, and the Android build. The native
-frame families run with cygnus's own calibration in
-`data/client/frame-calibration.json`, and `client-frame-counts` counts on the
-host under Callgrind against its own profile, and the iOS Simulator build
-remains on macOS. The retired browser families `ui-test`, `ui-smoke`, `shots`,
-`motion`, `ui-counts`, and `b3d-web-drift` stay excluded in case one returns.
+package versions, and the Android build. The native frame families run with
+cygnus's own calibration in `data/client/frame-calibration.json`, and
+`client-frame-counts` counts on the host under Callgrind against its own
+profile, and the iOS Simulator build remains on macOS. The retired browser
+families `ui-test`, `ui-smoke`, `shots`, `motion`, `ui-counts`, and
+`b3d-web-drift` stay excluded in case one returns.
 
 Install the packages and tools that README.md lists for Ubuntu with the account
 that runs the daemon, then run `just oracle-setup` for XMage and Forge.
