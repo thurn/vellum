@@ -582,10 +582,11 @@
       "shows": "text \"Ten poison counters\""
     },
     "Inspired upkeep trigger": {
-      "recording": "pain-seer/untapping-reveals-the-top-card-takes-it-and-loses-its-mana-value",
+      "recording": "pain-seer/inspired-triggers-on-untap-to-take-the-top-card-and-lose-its-mana-value",
       "seat": "you",
-      "at": "prompt:1",
-      "shows": "An inspired trigger goes on the stack at the start of the upkeep, after the untap step, with the usual trigger presentation; the revealed card is shown with the existing reveal motion before it goes to the hand."
+      "at": "step:4.0.0",
+      "still": false,
+      "shows": "Pain Seer’s inspired trigger is on the stack as Lightning Bolt moves into your hand."
     },
     "Magecraft trigger from a copy": {
       "recording": "witherbloom-apprentice/drains-for-a-spell-that-copies-another-and-for-the-copy",
@@ -619,9 +620,10 @@
       "shows": "text \"Sacrifice a creature?\""
     },
     "Mentor": {
-      "recording": "legion-warboss/s-goblin-attacks-and-is-mentored",
-      "at": "end",
-      "shows": "card \"Legion Warboss\" battlefield.yours.creatures"
+      "recording": "legion-warboss/mentor-grows-legion-warbosss-attacking-goblin-to-22",
+      "at": "step:4.1.1",
+      "still": false,
+      "shows": "Legion Warboss’s mentor trigger is on the stack with a target arrow pointing to the attacking Goblin token."
     },
     "A renowned creature": {
       "recording": "topan-freeblade/becomes-renowned-once-and-not-again",
