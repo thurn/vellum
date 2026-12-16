@@ -11,6 +11,7 @@ use ignite_core::score::BILLIONS_PER_CPU_SECOND;
 use ignite_core::tipround::shared::train::Evidence;
 
 use super::super::admission::Scores;
+use super::super::families::FamilyBatches;
 use super::super::{TipCheck, TipVerifier};
 use crate::checks::plan::class_rates;
 use crate::server::Context;
@@ -53,7 +54,11 @@ pub(in crate::tip) fn obligations(candidates: &[Candidate<'_>], budget: f64) -> 
 
 /// A check's cost in billions of instructions: its share, its own median, or, with no record
 /// of its own, its family's median. A check the hub knows nothing of costs one CPU second.
-fn billions(scores: &Scores, check: &TipCheck, family_medians: &HashMap<&str, f64>) -> f64 {
+pub(in crate::tip) fn billions(
+    scores: &Scores,
+    check: &TipCheck,
+    family_medians: &HashMap<&str, f64>,
+) -> f64 {
     let rate = BILLIONS_PER_CPU_SECOND;
     let cost = scores.record(&check.check).map(|record| {
         record.share.map_or_else(
@@ -69,6 +74,17 @@ fn billions(scores: &Scores, check: &TipCheck, family_medians: &HashMap<&str, f6
     });
     let cost = cost.or_else(|| family_medians.get(check.family.as_str()).copied());
     cost.filter(|c| *c > 0.0).unwrap_or(rate)
+}
+
+/// Each family's median cost in billions, the cost of a check the hub has no record of.
+fn family_medians(scores: &Scores) -> HashMap<&str, f64> {
+    let mut medians = HashMap::new();
+    for record in &scores.scoring.checks {
+        medians
+            .entry(record.check.family())
+            .or_insert_with(|| record.family_median_cost.billions(BILLIONS_PER_CPU_SECOND));
+    }
+    medians
 }
 
 /// The listed checks a generation requires, with their cached results, and the keys it defers.
@@ -132,12 +148,7 @@ impl TipVerifier {
             .map(|key| &key.check)
             .chain(&attempt.obligations)
             .collect();
-        let mut family_medians = HashMap::new();
-        for record in &scores.scoring.checks {
-            family_medians
-                .entry(record.check.family())
-                .or_insert_with(|| record.family_median_cost.billions(BILLIONS_PER_CPU_SECOND));
-        }
+        let family_medians = family_medians(&scores);
         let forced = |check: &TipCheck| {
             let record = scores.record(&check.check);
             check.is_build()
@@ -186,6 +197,53 @@ impl TipVerifier {
             selected.deferred.len()
         );
         selected
+    }
+}
+
+impl TipVerifier {
+    /// Orders `queue` so the checks most likely to catch a product defect per second run first:
+    /// families by their rate, and each family's batches by theirs. A batch's rate is the sum of
+    /// its checks' `value * billions` (the chance that they catch a defect in the train's
+    /// commits) over the sum of their billions. The sorts are stable, so equal rates keep the
+    /// order the batches were cut in, and a batch keeps the checks it was cut with, so a
+    /// family's variants that its batching keeps together stay together. Without scores the
+    /// queue keeps its order.
+    pub(in crate::tip) fn rank_train_queue(
+        &self,
+        ctx: &Context,
+        to_run: &[&TipCheck],
+        tip: &Commit,
+        queue: &mut [FamilyBatches],
+    ) {
+        let Some(base) = self.train.as_ref().map(super::Attempt::base) else {
+            return;
+        };
+        let Some(scores) = self.score(ctx, base, tip, to_run) else {
+            return;
+        };
+        let medians = family_medians(&scores);
+        let weight: HashMap<&CheckName, (f64, f64)> = to_run
+            .iter()
+            .map(|check| {
+                let cost = billions(&scores, check, &medians);
+                (&check.check, (scores.value(check) * cost, cost))
+            })
+            .collect();
+        let rate = |names: &[CheckName]| {
+            let (caught, cost) = names
+                .iter()
+                .filter_map(|name| weight.get(name))
+                .fold((0., 0.), |(p, c), (wp, wc)| (p + wp, c + wc));
+            if cost > 0. { caught / cost } else { 0. }
+        };
+        for (_, batches) in queue.iter_mut() {
+            batches.sort_by(|a, b| rate(&b.1).total_cmp(&rate(&a.1)));
+        }
+        let family_rate = |batches: &[(u32, Vec<CheckName>)]| {
+            let all: Vec<CheckName> = batches.iter().flat_map(|(_, n)| n.clone()).collect();
+            rate(&all)
+        };
+        queue.sort_by(|a, b| family_rate(&b.1).total_cmp(&family_rate(&a.1)));
     }
 }
 

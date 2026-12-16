@@ -636,6 +636,9 @@ impl TipVerifier {
             &costs,
             &self.work.single_batch(),
         ));
+        if phase == RunPhase::Train {
+            self.rank_train_queue(ctx, to_run, tip, &mut queue);
+        }
         self.carried_first(&mut queue);
         let families = queue.iter().map(|(family, _)| family.clone()).collect();
         let round = Round {

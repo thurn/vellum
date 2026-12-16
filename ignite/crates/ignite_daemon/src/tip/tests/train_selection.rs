@@ -172,3 +172,47 @@ fn a_check_that_failed_in_an_earlier_generation_stays_required() {
     assert!(evidence.deferred.is_empty());
     assert_eq!(fleet.active().phase, Phase::Promoting);
 }
+
+/// A check of `family` named `family:text`.
+fn in_family(family: &str, text: &str, hash: char) -> TipCheck {
+    let mut check = check(text, hash);
+    check.family = family.to_owned();
+    check.check = CheckName::new(format!("{family}:{text}")).unwrap();
+    check.key.check = check.check.clone();
+    check
+}
+
+/// A family of slow checks that never fail is listed first by name, yet the family of cheap
+/// checks that often fail runs before it: the train runs batches in descending order of the
+/// chance of catching a product defect per second.
+#[test]
+fn a_train_runs_the_family_that_catches_most_per_second_first() {
+    let (fleet, _) = fleet(0);
+    let slow = [in_family("aslow", "x", 'a'), in_family("aslow", "y", 'b')];
+    let cheap = [in_family("zcheap", "x", 'c'), in_family("zcheap", "y", 'd')];
+    let mut records: Vec<_> = slow.iter().map(|c| scored(c, 0.0, 200.0)).collect();
+    records.extend(cheap.iter().map(|c| scored(c, 5.0, 1.0)));
+    *fleet.world.work.scoring.lock().unwrap() = Some(Scoring {
+        areas: vec!["src".to_owned()],
+        checks: records,
+    });
+    fleet
+        .world
+        .work
+        .set_checks(&commit(CUT), slow.iter().chain(&cheap).cloned().collect());
+    assert_eq!(verify(&fleet), Exit::Success);
+    let order: Vec<String> = fleet
+        .world
+        .work
+        .runs()
+        .into_iter()
+        .flat_map(|run| run.2)
+        .map(|check| check.family().to_owned())
+        .collect();
+    assert_eq!(
+        order.first().map(String::as_str),
+        Some("zcheap"),
+        "{order:?}"
+    );
+    assert_eq!(order.last().map(String::as_str), Some("aslow"), "{order:?}");
+}

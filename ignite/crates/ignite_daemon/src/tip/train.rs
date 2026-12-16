@@ -557,6 +557,11 @@ pub(super) struct Attempt {
 }
 
 impl Attempt {
+    /// The `master` commit the train's range starts after.
+    pub(super) fn base(&self) -> &Commit {
+        &self.base
+    }
+
     /// A repair can change the input hash. Rerun the same check on the
     /// original platform even if the new inputs have a cached pass.
     fn require_rechecks(&self, checks: &mut [TipCheck]) {
