@@ -203,7 +203,7 @@ impl Group {
             let request = plan.request;
             let change = if built && self.succeeded {
                 state.failed.remove(&request);
-                state.held.insert(request.clone(), plan.hash.clone());
+                state.hold(request.clone(), plan.hash.clone());
                 Change::Held
             } else {
                 state.held.remove(&request);

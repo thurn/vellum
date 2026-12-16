@@ -46,12 +46,11 @@ impl BuildManager {
         };
         match self.differing_features(&plan) {
             Ok(differing) if differing.is_empty() => {
-                // When the whole workspace was already built for these inputs with the same
-                // features, every subset's binaries are already current in `outputs`.
+                // Both a whole build and a larger package selection can already
+                // have compiled the requested test binaries.
                 if !plan.request.packages.is_empty()
-                    && self
-                        .plan(tree, product, &[])
-                        .is_ok_and(|w| self.is_current(&w))
+                    && (self.whole_current(tree, product)
+                        || self.covered_by_packages(&plan, packages))
                 {
                     return BuildResult::Current;
                 }

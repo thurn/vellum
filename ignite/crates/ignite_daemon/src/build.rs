@@ -11,8 +11,8 @@
 //!
 //! - Before anything else, while the tree's lease copies another tree's build into it, it
 //!   waits for the copy (see `crate::trees::wait_until_seeded`).
-//! - The tree already holds the product for the same packages and the same input hash: it
-//!   answers [`BuildResult::Current`] without starting anything.
+//! - The tree holds the product for the same inputs, or a current Cargo test build covers
+//!   the requested packages (see `coverage`). It answers [`BuildResult::Current`].
 //! - A build of the same product, packages and input hash is running in the tree: it waits for
 //!   that build. Its outputs are current on success, and only one caller receives its usage.
 //! - The last build of the same product, packages and input hash in the tree exited with a
@@ -59,6 +59,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
 mod before;
 mod cargo;
+mod coverage;
 mod execute;
 mod flight;
 mod growth;
@@ -68,7 +69,7 @@ mod rejoin;
 pub mod repair;
 mod room;
 mod store;
-use cargo::{WholeKey, expand, feature_differences, members, package_args};
+use cargo::{WholeKey, expand, members, package_args};
 pub(crate) use cargo::{command, whole_exclude};
 pub(crate) use flight::BuildProgress;
 use flight::Flight;
@@ -227,6 +228,7 @@ struct State {
     pending: pending::Pending,
     /// The input hash each request was last built at.
     held: HashMap<Request, InputHash>,
+    recent: coverage::Recent,
     /// The input hash each request last failed at with an exit code, and that build's output.
     failed: HashMap<Request, (InputHash, PathBuf)>,
     /// Builds running now, by request and input hash.
@@ -235,7 +237,7 @@ struct State {
     graphs: HashMap<InputHash, CrateGraph>,
     /// Feature comparisons already made, by directory, Cargo file state and packages: the
     /// crates that differ, empty when none do.
-    features: HashMap<(WholeKey, Vec<String>), Vec<String>>,
+    features: HashMap<(WholeKey, Vec<String>), cargo::Comparison>,
     /// The whole workspace's `cargo tree -e features` output.
     whole_trees: HashMap<WholeKey, String>,
     /// Requests waiting for a running build of the same state.
@@ -314,6 +316,7 @@ impl BuildManager {
     /// when its build directories are deleted, so the next request builds.
     pub fn forget(&self, tree: &TreeId) {
         let mut state = lock(&self.state);
+        state.recent.forget(tree);
         state.held.retain(|request, _| request.tree != *tree);
         state.failed.retain(|request, _| request.tree != *tree);
         self.forget_stored(tree);
@@ -498,23 +501,8 @@ impl BuildManager {
     /// from the whole workspace's, compared once per state of the Cargo files. Empty when the
     /// product reads no crates or builds the whole workspace. `Err` when `cargo tree` fails.
     fn differing_features(&self, plan: &Plan) -> std::result::Result<Vec<String>, BuildResult> {
-        if !plan.reads_crates || plan.request.packages.is_empty() {
-            return Ok(Vec::new());
-        }
-        let whole_key = WholeKey {
-            dir: plan.product.dir.clone().unwrap_or_default(),
-            cargo_state: plan.cargo_state.clone(),
-            exclude: plan.exclude.clone(),
-        };
-        let key = (whole_key.clone(), plan.request.packages.clone());
-        if let Some(differing) = lock(&self.state).features.get(&key).cloned() {
-            return Ok(differing);
-        }
-        let whole = self.whole_feature_tree(plan, whole_key)?;
-        let subset = self.feature_tree(plan, &plan.request.packages)?;
-        let differing = feature_differences(&whole, &subset);
-        lock(&self.state).features.insert(key, differing.clone());
-        Ok(differing)
+        self.compare_features(plan)
+            .map(|comparison| comparison.differing)
     }
 
     /// The whole workspace's `cargo tree -e features`, less the packages a whole build of the
@@ -687,18 +675,17 @@ impl Builds for BuildManager {
 
     fn current(&self, tree: &TreeId, product: &str, packages: &[String]) -> bool {
         // The whole product covers a subset only when its inputs still match.
-        if self
-            .plan(tree, product, &[])
-            .is_ok_and(|whole| self.is_current(&whole))
-        {
+        if self.whole_current(tree, product) {
             return true;
         }
         !packages.is_empty()
             && self.plan(tree, product, packages).is_ok_and(|plan| {
-                self.is_current(&plan)
-                    && self
+                if self.is_current(&plan) {
+                    return self
                         .differing_features(&plan)
-                        .is_ok_and(|diff| diff.is_empty())
+                        .is_ok_and(|diff| diff.is_empty());
+                }
+                self.covered_by_packages(&plan, packages)
             })
     }
 

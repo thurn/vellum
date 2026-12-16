@@ -52,6 +52,35 @@ fn a_restarted_manager_starts_no_build_for_a_product_the_tree_holds() {
     assert!(matches!(changed, BuildResult::Built { .. }), "{changed:?}");
 }
 
+#[test]
+fn a_restarted_manager_checks_both_feature_trees_before_reusing_a_larger_build() {
+    let f = fixture("restart-pair", false);
+    let db = database(&f);
+    let f = stored(f, &db);
+    let both = "a v0.1.0 (/t/a)|\nb v0.1.0 (/t/b)|\n";
+    f.launcher.with(|s| {
+        s.whole_tree = both.into();
+        s.subset_tree = both.into();
+    });
+    let built = f.manager.ensure(&tree(), "tests", &names(&["a", "b"]));
+    assert!(matches!(built, BuildResult::Built { .. }));
+    fs::create_dir(f.dir.join("target")).unwrap();
+    fs::write(f.dir.join("target/tests"), "binary").unwrap();
+
+    let again = restarted(&f, &db);
+    again.launcher.with(|s| {
+        s.whole_tree = both.into();
+        s.subset_tree = both.into();
+    });
+    assert_eq!(
+        again.manager.ensure(&tree(), "tests", &names(&["a"])),
+        BuildResult::Current
+    );
+    assert_eq!(again.launcher.tree_runs(), 3);
+    assert!(again.launcher.builds().is_empty());
+    assert_eq!(rows(&db).len(), 1);
+}
+
 /// Output directories deleted while no daemon ran mean the tree no longer holds the product.
 #[test]
 fn a_restarted_manager_builds_again_when_the_outputs_are_gone() {

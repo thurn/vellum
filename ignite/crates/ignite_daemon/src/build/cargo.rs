@@ -208,18 +208,35 @@ fn package_key(package: &str) -> &str {
     }
 }
 
-/// The names of the crates whose features in the subset's tree differ from the whole
-/// workspace's, sorted.
-pub(super) fn feature_differences(whole: &str, subset: &str) -> Vec<String> {
+/// An incomplete tree can report no differences without proving that the
+/// requested packages use the workspace's features.
+#[derive(Clone, Default)]
+pub(super) struct Comparison {
+    pub(super) differing: Vec<String>,
+    pub(super) complete: bool,
+}
+
+/// Compare each crate in the subset with the workspace and check that Cargo
+/// reported every selected package before using this build for another selection.
+pub(super) fn compare(whole: &str, subset: &str, packages: &[String]) -> Comparison {
     let whole = feature_sets(whole);
+    let subset = feature_sets(subset);
+    let names: BTreeSet<_> = subset
+        .keys()
+        .filter_map(|key| key.split_whitespace().next())
+        .collect();
+    let complete = packages.iter().all(|p| names.contains(p.as_str()));
     let mut differing: BTreeSet<String> = BTreeSet::new();
-    for (package, sets) in feature_sets(subset) {
+    for (package, sets) in subset {
         if whole.get(package) != Some(&sets) {
             let name = package.split_whitespace().next().unwrap_or(package);
             differing.insert(name.to_owned());
         }
     }
-    differing.into_iter().collect()
+    Comparison {
+        differing: differing.into_iter().collect(),
+        complete,
+    }
 }
 
 impl BuildManager {
@@ -243,5 +260,30 @@ impl BuildManager {
             Ok(differing) if differing.is_empty() => plan.request.packages,
             _ => Vec::new(),
         }
+    }
+
+    pub(super) fn compare_features(
+        &self,
+        plan: &super::Plan,
+    ) -> std::result::Result<Comparison, ignite_core::traits::BuildResult> {
+        if !plan.reads_crates || plan.request.packages.is_empty() {
+            return Ok(Comparison::default());
+        }
+        let whole_key = WholeKey {
+            dir: plan.product.dir.clone().unwrap_or_default(),
+            cargo_state: plan.cargo_state.clone(),
+            exclude: plan.exclude.clone(),
+        };
+        let key = (whole_key.clone(), plan.request.packages.clone());
+        if let Some(comparison) = super::lock(&self.state).features.get(&key).cloned() {
+            return Ok(comparison);
+        }
+        let whole = self.whole_feature_tree(plan, whole_key)?;
+        let subset = self.feature_tree(plan, &plan.request.packages)?;
+        let comparison = compare(&whole, &subset, &plan.request.packages);
+        super::lock(&self.state)
+            .features
+            .insert(key, comparison.clone());
+        Ok(comparison)
     }
 }

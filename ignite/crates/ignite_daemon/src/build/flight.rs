@@ -314,7 +314,7 @@ impl<'a> FlightGuard<'a> {
         let change = match result {
             BuildResult::Built { .. } => {
                 state.failed.remove(request);
-                state.held.insert(request.clone(), self.hash.clone());
+                state.hold(request.clone(), self.hash.clone());
                 Some(Change::Held)
             }
             BuildResult::Failed { output, .. } => {

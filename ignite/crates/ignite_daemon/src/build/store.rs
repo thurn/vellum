@@ -89,7 +89,7 @@ impl BuildManager {
         };
         match (row.outcome.as_str(), &row.output) {
             (builds::HELD, _) if self.outputs_present(&request.tree, &request.product) => {
-                state.held.insert(request, hash);
+                state.hold(request, hash);
                 true
             }
             // A failure whose output names a machine fault, recorded before such failures were

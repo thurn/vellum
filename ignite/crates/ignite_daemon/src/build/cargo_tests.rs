@@ -3,6 +3,10 @@
 
 use super::*;
 
+fn feature_differences(whole: &str, subset: &str) -> Vec<String> {
+    crate::build::cargo::compare(whole, subset, &[]).differing
+}
+
 /// Every tip round's Rust batches failed with "enables different features than the whole
 /// workspace", because a batch builds a few packages and the repository's workspace enables different
 /// features for nearly every subset. Such a subset now builds the whole workspace instead.
@@ -90,6 +94,142 @@ fn a_subset_is_current_when_the_whole_workspace_is_already_current() {
     let subset = f.manager.ensure(&tree(), "tests", &names(&["a"]));
     assert_eq!(subset, BuildResult::Current);
     assert_eq!(f.launcher.builds().len(), 1);
+}
+
+fn package_fixture(name: &str) -> Fixture {
+    let f = fixture(name, false);
+    f.launcher.with(|s| {
+        s.whole_tree.push_str("b v0.1.0 (/t/b)|\n");
+        s.subset_tree.clone_from(&s.whole_tree);
+    });
+    fs::create_dir(f.dir.join("target")).unwrap();
+    fs::write(f.dir.join("target/tests"), "binary").unwrap();
+    f
+}
+
+fn build_pair(f: &Fixture) {
+    let result = f.manager.ensure(&tree(), "tests", &names(&["b", "a"]));
+    assert!(matches!(result, BuildResult::Built { .. }), "{result:?}");
+    assert_eq!(
+        f.launcher.builds(),
+        [names(&["cargo", "test", "--no-run", "-p", "a", "-p", "b"])]
+    );
+}
+
+#[test]
+fn a_later_subset_uses_the_larger_build_but_keeps_its_own_test_selection() {
+    let f = package_fixture("later-subset");
+    build_pair(&f);
+    let a = names(&["a"]);
+    assert!(f.manager.current(&tree(), "tests", &a));
+    assert_eq!(f.manager.ensure(&tree(), "tests", &a), BuildResult::Current);
+    assert_eq!(f.manager.selected(&tree(), "tests", &a), a);
+    assert_eq!(f.launcher.builds().len(), 1);
+    assert_eq!(f.launcher.tree_runs(), 3);
+    // Reuse did not publish an independent stamp for a. Even an edit to b
+    // alone invalidates the only build that supplied a's binary.
+    f.git.set_object("b", oid('2'));
+    assert!(!f.manager.current(&tree(), "tests", &a));
+    assert!(matches!(
+        f.manager.ensure(&tree(), "tests", &a),
+        BuildResult::Built { .. }
+    ));
+    assert_eq!(f.launcher.builds().len(), 2);
+}
+
+#[test]
+fn a_larger_build_cannot_cover_a_changed_dependency_or_invalid_outputs() {
+    for case in ["dependency", "missing", "empty", "suspect", "forgotten"] {
+        let f = package_fixture(case);
+        build_pair(&f);
+        let target = f.dir.join("target");
+        match case {
+            "dependency" => f.git.set_object("a", oid('2')),
+            "missing" => fs::remove_dir_all(target).unwrap(),
+            "empty" => fs::remove_file(target.join("tests")).unwrap(),
+            "suspect" => crate::build::repair::mark_suspect(&target),
+            "forgotten" => f.manager.forget(&tree()),
+            _ => unreachable!(),
+        }
+        let b = names(&["b"]);
+        assert!(!f.manager.current(&tree(), "tests", &b), "{case}");
+        assert!(
+            matches!(
+                f.manager.ensure(&tree(), "tests", &b),
+                BuildResult::Built { .. }
+            ),
+            "{case}"
+        );
+        assert_eq!(f.launcher.builds().len(), 2);
+    }
+}
+
+#[test]
+fn a_failed_pair_does_not_supply_a_subset_or_fail_it() {
+    let f = package_fixture("failed-pair");
+    f.launcher
+        .with(|s| s.fail_with.push_back("compile error".into()));
+    assert!(matches!(
+        f.manager.ensure(&tree(), "tests", &names(&["a", "b"])),
+        BuildResult::Failed { .. }
+    ));
+    let a = names(&["a"]);
+    assert!(!f.manager.current(&tree(), "tests", &a));
+    assert!(matches!(
+        f.manager.ensure(&tree(), "tests", &a),
+        BuildResult::Built { .. }
+    ));
+    assert_eq!(f.launcher.builds().len(), 2);
+}
+
+#[test]
+fn a_remembered_subset_failure_still_requires_an_explicit_retry() {
+    let f = package_fixture("subset-failure");
+    let a = names(&["a"]);
+    f.launcher
+        .with(|s| s.fail_with.push_back("compile error".into()));
+    assert!(matches!(
+        f.manager.ensure(&tree(), "tests", &a),
+        BuildResult::Failed { .. }
+    ));
+    f.manager.ensure(&tree(), "tests", &names(&["a", "b"]));
+    assert!(!f.manager.current(&tree(), "tests", &a));
+    assert!(matches!(
+        f.manager.ensure(&tree(), "tests", &a),
+        BuildResult::Failed { .. }
+    ));
+    assert_eq!(f.launcher.builds().len(), 2);
+}
+
+#[test]
+fn both_package_selections_must_match_the_workspace_features() {
+    for case in ["different", "unknown-subset", "unknown-pair"] {
+        let f = package_fixture(case);
+        if case == "unknown-pair" {
+            f.launcher.with(|s| s.subset_tree.clear());
+        }
+        build_pair(&f);
+        f.launcher.with(|s| {
+            s.subset_tree = match case {
+                "different" => "a v0.1.0 (/t/a)|extra\n",
+                "unknown-subset" => "",
+                _ => "a v0.1.0 (/t/a)|\n",
+            }
+            .into();
+        });
+        let a = names(&["a"]);
+        assert!(!f.manager.current(&tree(), "tests", &a));
+        assert!(matches!(
+            f.manager.ensure(&tree(), "tests", &a),
+            BuildResult::Built { .. }
+        ));
+        let builds = f.launcher.builds();
+        assert_eq!(builds.len(), 2);
+        assert_eq!(
+            builds[1].contains(&"--workspace".to_owned()),
+            case == "different"
+        );
+    }
 }
 
 /// The whole workspace's feature tree is shared by every tree at the same state of the Cargo
