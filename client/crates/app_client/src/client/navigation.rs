@@ -508,6 +508,7 @@ fn focus_scene<'a>(
         view: show.shown().map(|update| &update.view),
         screen: features.screen,
         sheet: features.sheet.is_some(),
+        opening: features.opening.shown,
     }
 }
 

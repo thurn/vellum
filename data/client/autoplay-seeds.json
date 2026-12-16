@@ -1805,8 +1805,28 @@
     "seat": 0
   },
   {
-    "seed": 64238423371685652,
+    "seed": 64238423371683198,
+    "deck": "legacy-badgermole-elves",
+    "seat": 0
+  },
+  {
+    "seed": 64238423371683259,
     "deck": "dimir-hogaak",
+    "seat": 1
+  },
+  {
+    "seed": 64238423371689029,
+    "deck": "legacy-lands",
+    "seat": 1
+  },
+  {
+    "seed": 64238423371689476,
+    "deck": "legacy-eldrazi-aggro",
+    "seat": 0
+  },
+  {
+    "seed": 9116132023732508,
+    "deck": "legacy-lands",
     "seat": 0
   },
   {
