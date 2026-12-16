@@ -9,10 +9,11 @@ use app_screens::screens::{
 };
 use serde_json::{Map, Value, json};
 
-const PAGES: [(Page, &str); 8] = [
+const PAGES: [(Page, &str); 9] = [
     (Page::Home, "home"),
     (Page::SinglePlayer, "single-player"),
     (Page::Draft, "draft"),
+    (Page::Multiplayer, "multiplayer"),
     (Page::Format(FormatPick::Dandan), "dandan"),
     (Page::Format(FormatPick::Constructed), "constructed"),
     (Page::Format(FormatPick::Commander), "commander"),

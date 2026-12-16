@@ -23,6 +23,8 @@ pub enum Page {
     Format(FormatPick),
     /// The page Draft opens, which says that Draft has no game yet.
     Draft,
+    /// A stub page until multiplayer exists; it holds the button's place in the menu.
+    Multiplayer,
     About,
     DeveloperTools,
     Tool(Tool),
@@ -47,6 +49,7 @@ impl Page {
             Self::SinglePlayer => Msg::screen_single_player(),
             Self::Format(format) => format.title(),
             Self::Draft => Msg::screen_draft(),
+            Self::Multiplayer => Msg::screen_multiplayer(),
             Self::About => Msg::screen_about(),
             Self::DeveloperTools => Msg::screen_developer_tools(),
             Self::Tool(tool) => tool.title(),

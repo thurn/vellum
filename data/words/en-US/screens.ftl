@@ -22,6 +22,9 @@ screen-continue = Continue
 # Composed: the game setup page.
 screen-single-player = Single Player
 
+# Composed: the title of the multiplayer page and of the main menu button that opens it.
+screen-multiplayer = Multiplayer
+
 # Composed: the placeholder of a search field.
 screen-search = Search
 

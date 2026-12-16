@@ -262,7 +262,7 @@ impl Client {
                 if !tool
                     && !matches!(
                         (parent, page),
-                        (Page::Home, Page::SinglePlayer | Page::About)
+                        (Page::Home, Page::SinglePlayer | Page::Multiplayer | Page::About)
                             | (Page::SinglePlayer, Page::Format(_) | Page::Draft)
                             | (Page::About, Page::DeveloperTools)
                     )

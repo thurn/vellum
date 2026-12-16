@@ -52,6 +52,7 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
                     [
                         resume,
                         link(Page::SinglePlayer),
+                        link(Page::Multiplayer),
                         settings,
                         link(Page::About),
                     ],
@@ -59,7 +60,12 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
             } else {
                 card.home(
                     &title,
-                    [link(Page::SinglePlayer), settings, link(Page::About)],
+                    [
+                        link(Page::SinglePlayer),
+                        link(Page::Multiplayer),
+                        settings,
+                        link(Page::About),
+                    ],
                 )
             };
             return if input.column.is_some() || cfg!(any(target_os = "ios", target_os = "android"))
@@ -72,6 +78,7 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
         Page::SinglePlayer => formats(card, link),
         Page::Format(_) => setup(card, state, input),
         Page::Draft => draft(card, input),
+        Page::Multiplayer => card.body(),
         Page::About => about::view(card, input),
         Page::DeveloperTools | Page::Tool(_) => about::tools(card, input),
     };
