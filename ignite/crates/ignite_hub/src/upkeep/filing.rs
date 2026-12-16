@@ -42,7 +42,7 @@ use std::collections::BTreeMap;
 use rusqlite::{Connection, Transaction, TransactionBehavior, params};
 use serde_json::Value;
 
-pub(super) use matches::{Match, open_with_label};
+pub(super) use matches::{Match, open_match, open_with_label};
 use matches::{
     exploration_matches, known, load_matches, matching, saw_exploration, unclaimed_exploration,
 };

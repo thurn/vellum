@@ -1,0 +1,265 @@
+//! A release train ships only once every canonical verifier has reported a verdict for each of
+//! its checks. Release train 1 gained no Linux verdicts for 50 minutes: every round on the Linux
+//! verifier ended in the same error and ran no checks. Nothing filed a ticket, because the only
+//! train alert came six hours after the cut (`escalate_at`), later than the release boundary the
+//! train was meant to meet.
+//!
+//! A platform is stalled when the train is verifying, the platform still owes verdicts (its
+//! listing is incomplete or some required check has no verdict), and its verdict count last grew
+//! more than [`STALL_SECONDS`] ago. A platform that has gained no verdict in this generation
+//! counts from the start of the generation: the cut for the first one. Upkeep files one P0 ticket
+//! per train, generation and platform, quoting the last round's error, and
+//! [`super::clearing`] closes it once the platform gains a verdict, the train starts a new
+//! generation or the train stops verifying.
+//!
+//! A stall that another ticket already owns gets no second ticket. While a freeze's recovery
+//! ticket covers the lag, nothing is filed. While the train's own alert is open (a missed cut or
+//! the six-hour escalation, filed by `master_lag.rs`), the stall is added to that ticket as a
+//! comment.
+
+use std::fmt::Write as _;
+
+use ignite_core::config::Os;
+use ignite_core::protocol::tickets::{JUSTICIAR_LABEL, TicketFields, TicketType};
+use ignite_core::shutdown::local_text;
+use ignite_core::time::{Timestamp, pacific_offset_minutes};
+use ignite_core::tipround::shared::train::{
+    MissingEvidence, Phase, Pin, PlatformProgress, TrainId,
+};
+use ignite_store::Result;
+use ignite_store::hub::{candidate_round, train};
+use rusqlite::Connection;
+
+use super::clearing_kinds::Verdict;
+use super::filing::{self, Filed, Filing, UPKEEP};
+use super::master_lag::trains;
+use super::signature::Signature;
+
+/// The fault category of a stall ticket. Its subject is `<train>/<generation>`, and its platform
+/// is the stalled platform.
+pub(crate) const CATEGORY: &str = "release-train-verdict-stall";
+
+/// How long a platform that owes verdicts may go without gaining one: 30 minutes. A round on a
+/// loaded verifier takes about eight minutes, so this allows three rounds that store nothing.
+pub const STALL_SECONDS: f64 = 30.0 * 60.0;
+
+/// One platform that has gained no verdict for [`STALL_SECONDS`].
+pub(super) struct Stall {
+    pin: Pin,
+    platform: Os,
+    /// When the platform last gained a verdict, or when the generation began if it never has.
+    since: Timestamp,
+    progress: Option<PlatformProgress>,
+    missing: MissingEvidence,
+}
+
+impl Stall {
+    fn signature(&self) -> Signature {
+        signature(self.pin.train, self.pin.generation, self.platform.as_str())
+    }
+}
+
+fn signature(train: TrainId, generation: u64, platform: &str) -> Signature {
+    Signature {
+        subject: format!("{}/{generation}", train.0),
+        category: CATEGORY.to_owned(),
+        platform: platform.to_owned(),
+        diagnostic: String::new(),
+    }
+}
+
+fn pacific(at: Timestamp) -> String {
+    format!("{} Pacific", local_text(at, pacific_offset_minutes(at)))
+}
+
+/// Every stalled platform of the active train.
+pub(super) fn stalls(conn: &Connection, now: Timestamp) -> Result<Vec<Stall>> {
+    let Some(record) = train::status(conn)?
+        .active
+        .filter(|record| record.phase == Phase::Verifying)
+    else {
+        return Ok(Vec::new());
+    };
+    let policy = candidate_round::policy(conn)?;
+    let Some(report) = train::report(conn, policy.as_ref(), now)? else {
+        return Ok(Vec::new());
+    };
+    if report.latest.as_ref().map(|latest| &latest.pin) != Some(&record.pin) {
+        return Ok(Vec::new());
+    }
+    let began = train::generation_since(conn, &record, now)?;
+    let mut stalls = Vec::new();
+    for missing in report.missing_evidence {
+        if !missing.listing_incomplete && missing.without_verdict == 0 {
+            continue;
+        }
+        let progress = report
+            .progress
+            .iter()
+            .find(|progress| progress.platform == missing.platform)
+            .cloned();
+        let since = progress
+            .as_ref()
+            .and_then(|progress| progress.verdicts_at)
+            .unwrap_or(began);
+        if now.seconds_since(since) > STALL_SECONDS {
+            stalls.push(Stall {
+                pin: record.pin.clone(),
+                platform: missing.platform,
+                since,
+                progress,
+                missing,
+            });
+        }
+    }
+    Ok(stalls)
+}
+
+/// Files or updates a ticket for each stalled platform, or adds the stall to the train's own
+/// alert when that is open.
+pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
+    let stalls = stalls(conn, now)?;
+    if stalls.is_empty() || super::freeze::covers_master_lag(conn, now)? {
+        return Ok(Vec::new());
+    }
+    let mut filed = Vec::new();
+    for stall in stalls {
+        let owner = trains::signature(stall.pin.train).key();
+        let pin = stall.pin.clone();
+        filed.extend(filing::file_if_or(
+            conn,
+            UPKEEP,
+            &filing_for(&stall, now),
+            now,
+            |conn| filing::open_match(conn, &owner),
+            |tx| {
+                Ok(train::status(tx)?
+                    .active
+                    .is_some_and(|record| record.pin == pin && record.phase == Phase::Verifying)
+                    && !super::freeze::covers_master_lag(tx, now)?)
+            },
+        )?);
+    }
+    Ok(filed)
+}
+
+/// What the last round on the platform reported, in one sentence.
+fn last_round(stall: &Stall) -> String {
+    let Some(round) = stall
+        .progress
+        .as_ref()
+        .and_then(|progress| progress.last_round.as_ref())
+    else {
+        return "No round on this platform has reported to the hub.".to_owned();
+    };
+    let ended = pacific(round.ended_at);
+    match &round.error {
+        Some(error) => format!(
+            "The last round ended at {ended} with this error, after running {} checks and \
+             finding {} cached:\n\n> {error}",
+            round.ran, round.cached
+        ),
+        None => format!(
+            "The last round ended at {ended} without an error, after running {} checks and \
+             finding {} cached, and stored no new verdict.",
+            round.ran, round.cached
+        ),
+    }
+}
+
+fn filing_for(stall: &Stall, now: Timestamp) -> Filing {
+    let id = stall.pin.train.0;
+    let platform = stall.platform.as_str();
+    let generation = stall.pin.generation;
+    let since = pacific(stall.since);
+    let minutes = now.seconds_since(stall.since) / 60.0;
+    let error = stall
+        .progress
+        .as_ref()
+        .and_then(|progress| progress.last_round.as_ref())
+        .map_or("no round reported", |round| {
+            round.error.as_deref().unwrap_or("ok")
+        });
+    let mut owed = format!(
+        "{} required checks have no verdict",
+        stall.missing.without_verdict
+    );
+    if stall.missing.listing_incomplete {
+        owed.push_str(", and the platform's listing of required checks is incomplete");
+    }
+    let mut body = format!(
+        "Release train {id} has gained no {platform} verdicts since {since}, {minutes:.0} \
+         minutes before upkeep filed this ticket. The train is verifying generation \
+         {generation} at `{}`, and on {platform} {owed}. The train cannot ship until every \
+         platform has a verdict for each of its checks.\n\n{}\n\n",
+        stall.pin.head,
+        last_round(stall),
+    );
+    let _ = write!(
+        body,
+        "`ignite fleet` shows each platform's last round and its rate of new verdicts. Read the \
+         canonical {platform} verifier's daemon log for the rounds since {since}, find why they \
+         store no verdict, and fix it. Upkeep closes this ticket when {platform} gains a verdict \
+         again, or when the train starts a new generation or stops verifying."
+    );
+    Filing {
+        signature: stall.signature(),
+        // Stable across passes: a new error, or a new stall after verdicts grew, is news.
+        evidence: format!(
+            "{platform} generation {generation}: no verdict since {since}\nLast round: {error}"
+        ),
+        fields: TicketFields {
+            title: Some(format!(
+                "Release train {id} stopped gaining {platform} verdicts"
+            )),
+            body: Some(body),
+            priority: Some(0),
+            ticket_type: Some(TicketType::Bug),
+            labels: Some(vec![JUSTICIAR_LABEL.into(), "tier:high".into()]),
+            ..TicketFields::default()
+        },
+        deps: Vec::new(),
+        released: true,
+        person: false,
+        any_machine: false,
+    }
+}
+
+/// Whether the stall a ticket reports still holds: the same train, generation and platform is
+/// still stalled. Anything else ends it at once, so the ticket closes without the usual hour.
+pub(super) fn verdict(
+    conn: &Connection,
+    subject: &str,
+    platform: &str,
+    now: Timestamp,
+) -> Result<Verdict> {
+    let Some((id, generation)) = subject
+        .split_once('/')
+        .and_then(|(id, generation)| Some((id.parse().ok()?, generation.parse::<u64>().ok()?)))
+    else {
+        return Ok(Verdict::Unwatched);
+    };
+    let train = TrainId(id);
+    if stalls(conn, now)?.iter().any(|stall| {
+        stall.pin.train == train
+            && stall.pin.generation == generation
+            && stall.platform.as_str() == platform
+    }) {
+        return Ok(Verdict::Present);
+    }
+    let reason = match train::record(conn, train)? {
+        Some(record) if record.pin.generation != generation => format!(
+            "release train {id} moved on to generation {}.",
+            record.pin.generation
+        ),
+        Some(record) if record.phase == Phase::Verifying => {
+            format!("{platform} gained a verdict or owes none in generation {generation}.")
+        }
+        _ => format!("release train {id} is no longer verifying."),
+    };
+    Ok(Verdict::ConfirmedClear(reason))
+}
+
+#[cfg(test)]
+#[path = "train_stalls_tests.rs"]
+mod tests;

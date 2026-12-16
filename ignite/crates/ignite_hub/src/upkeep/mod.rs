@@ -92,6 +92,7 @@ mod platform_wait;
 mod regression_stalls;
 mod train_finished;
 mod train_repairs;
+mod train_stalls;
 #[cfg(test)]
 pub(crate) use regression_stalls::INACTIVE_SECONDS as REGRESSION_INACTIVE_SECONDS;
 pub mod reclaim;
@@ -503,6 +504,11 @@ impl Upkeep {
         steps.keep(
             "justiciar::master_lag",
             master_lag_when_inactive(conn, now).map(|filed| note(report, filed)),
+        );
+        // After the train's own alerts, so a stall they already own is added to them.
+        steps.keep(
+            "train_stalls::file",
+            train_stalls::file(conn, now).map(|filed| note(report, filed)),
         );
     }
 

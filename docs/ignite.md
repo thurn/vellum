@@ -4528,6 +4528,14 @@ passing result for its exact name, input and platform under the current policy.
 The hub reuses only matching evidence and never promotes a guessed prefix.
 Missing results and infrastructure failures retry or escalate on the same head.
 
+A platform that still owes verdicts and has gained none for 30 minutes, counted
+from the start of the generation when it has gained none at all, is stalled.
+Upkeep files one P0 ticket per train, generation and platform that quotes the
+last round's error, and closes it when the platform gains a verdict, the train
+starts a new generation or the train stops verifying. While a freeze covers the
+train, nothing is filed. While the train's missed-cut or six-hour alert is open,
+the stall is added to that ticket instead.
+
 ### Repairs, deferral and reverts
 
 A failure files a P0 ticket bound to the train ID and current head. A release

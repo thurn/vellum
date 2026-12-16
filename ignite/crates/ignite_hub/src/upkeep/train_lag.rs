@@ -18,7 +18,7 @@ use crate::upkeep::signature::Signature;
 
 pub(crate) const CATEGORY: &str = "release-train-stall";
 
-fn signature(id: TrainId) -> Signature {
+pub(in crate::upkeep) fn signature(id: TrainId) -> Signature {
     Signature::of_subject(&id.0.to_string(), CATEGORY)
 }
 

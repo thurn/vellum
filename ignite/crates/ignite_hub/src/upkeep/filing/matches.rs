@@ -91,6 +91,13 @@ pub(super) fn matching(conn: &Connection, key: &str) -> Result<Vec<Match>> {
     )
 }
 
+/// The open ticket filed under the signature `key`, if there is one.
+pub(in crate::upkeep) fn open_match(conn: &Connection, key: &str) -> Result<Option<Match>> {
+    Ok(matching(conn, key)?
+        .into_iter()
+        .find(|ticket| !ticket.closed))
+}
+
 /// Released tickets only participate in retry detection. Their scope stays fixed after approval.
 pub(super) fn exploration_matches(conn: &Connection) -> Result<Vec<Match>> {
     load_matches(

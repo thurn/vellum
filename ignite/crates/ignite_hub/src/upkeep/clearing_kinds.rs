@@ -214,6 +214,9 @@ pub fn verdict(
         )),
         trains::CATEGORY => trains::verdict(conn, ticket),
         super::train_finished::CATEGORY => super::train_finished::verdict(conn, ticket),
+        super::train_stalls::CATEGORY => {
+            super::train_stalls::verdict(conn, subject, &fault.platform, world.now)
+        }
         category if category == justiciar::LABEL && subject == justiciar::MASTER_LAG_SUBJECT => {
             present_unless(world.master_lagging, &|| {
                 Ok("`master` moved: no landing has waited two hours for it since.".to_owned())
@@ -315,7 +318,8 @@ pub fn settles(fault: &Fault, metadata: &BTreeMap<String, Value>) -> bool {
         | "unreachable"
         | BUILD_FAILED_CATEGORY
         | trains::CATEGORY
-        | super::train_finished::CATEGORY => true,
+        | super::train_finished::CATEGORY
+        | super::train_stalls::CATEGORY => true,
         category
             if category == super::silent::CATEGORY
                 || category == rounds_route::CATEGORY

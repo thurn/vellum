@@ -7,7 +7,7 @@ use ignite_core::tipround::shared::{
     MAX_OBSTACLES, Policy,
     train::{
         BranchDecision, Disposition, Effect, HubLag, LandingGroup, MissingEvidence, Operation,
-        Phase, Pin, PlatformProgress, Report, RoundOutcome, TrainId,
+        Phase, Pin, PlatformProgress, Record, Report, RoundOutcome, TrainId,
     },
 };
 use rusqlite::{Connection, params};
@@ -18,6 +18,26 @@ use crate::Result;
 use crate::hub::meta;
 
 const HUB_LAG: &str = "train_hub_lag";
+const GENERATION_SEEN: &str = "train_generation_seen";
+
+/// When the train's current generation began, as far as the hub can tell. The first generation
+/// starts at the cut. A repair, an undo or a change in the required checks starts a later one
+/// without recording when, so the first caller to see it keeps the time it saw it. The time
+/// survives hub restarts, and a later generation or train replaces it.
+pub fn generation_since(conn: &Connection, record: &Record, now: Timestamp) -> Result<Timestamp> {
+    if record.pin.generation <= 1 {
+        return Ok(record.started_at);
+    }
+    let current = (record.pin.train, record.pin.generation);
+    if let Some((train, generation, since)) =
+        meta::get::<(TrainId, u64, Timestamp)>(conn, GENERATION_SEEN)?
+        && (train, generation) == current
+    {
+        return Ok(since);
+    }
+    meta::put(conn, GENERATION_SEEN, &(current.0, current.1, now))?;
+    Ok(now)
+}
 
 /// Keep the first observation across release advances, partial catch-up and
 /// hub restarts. A later train starts a new interval.
