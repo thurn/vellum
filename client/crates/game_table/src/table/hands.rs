@@ -239,12 +239,12 @@ fn fan_rests(
     );
     let units = anchor.scale * camera.data.card.height;
     let window = camera.window.size;
-    // Keep the fan's region inside the window's horizontal safe area when `fit_between_edges`
-    // shifts the anchor away from the window's centre.
-    let width = if data.clear_right.is_some() {
+    // A crowded row can spread wider than the preferred span to leave every card pressable.
+    // Bound the solver's room at the dock so the extra spacing cannot put cards under its buttons.
+    let width = if let Some(clear_right) = data.clear_right {
         let centre = window.width * f32::midpoint(data.across, 1.0);
         let left = camera.window.safe_area.left;
-        let right = window.width - camera.window.safe_area.right;
+        let right = clear_right.min(window.width - camera.window.safe_area.right);
         let max_half = (centre - left).min(right - centre).max(0.0);
         2.0 * (2.0 * max_half) / window.height
     } else {

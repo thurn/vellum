@@ -76,9 +76,9 @@ use host::{client, draw, fill_faces};
 use recording::Messages;
 use soft_lock::Progress;
 
-/// The most ticks a run may take before it fails as unfinished: about five and a half minutes
-/// of the client's clock, far more than a game with the orange button pressed often needs.
-pub const MOST_TICKS: u32 = 20_000;
+/// The most ticks a run may take before it fails as unfinished: about eleven minutes of the
+/// client's clock. A combo turn can take more than five minutes as its casts and triggers play out.
+pub const MOST_TICKS: u32 = 40_000;
 
 /// The length of a tick: one frame at 60 frames a second, in nanoseconds.
 pub const TICK: u64 = 16_666_667;
