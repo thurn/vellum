@@ -15,12 +15,21 @@ const BANNED: &[&str] = &[
 ];
 
 /// Files allowed one banned name, and why.
-const EXEMPT: &[(&str, &str)] = &[(
-    // The `coverage` feature's record of the abilities a game exercised, which only tests
-    // enable and the engine only writes, so no game depends on it.
-    "coverage.rs",
-    "thread_local!",
-)];
+const EXEMPT: &[(&str, &str)] = &[
+    (
+        // The `coverage` feature's record of the abilities a game exercised, which only tests
+        // enable and the engine only writes, so no game depends on it.
+        "coverage.rs",
+        "thread_local!",
+    ),
+    (
+        // A one-bit note that a payability answer was assumed. `engine/questions.rs` clears it
+        // before it computes the legal decisions and reads it right after, in the same call, so
+        // no value survives from one call or game to the next and no result depends on history.
+        "approximate.rs",
+        "thread_local!",
+    ),
+];
 
 /// The engine crates' sources, without this file, which has to name what it bans.
 fn sources(dir: &Path, out: &mut Vec<PathBuf>) {
