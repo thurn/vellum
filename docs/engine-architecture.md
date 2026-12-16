@@ -19,14 +19,17 @@ structure was rebuilt so that it would hold every Magic card (Project 50k): a
 kernel crate that owns the state, card behavior as effect data, set crates and a
 card store for the whole pool. The decisions of that rebuild are marked **K1**
 to **K29** and listed in the second appendix, with the measurements behind them.
-Two epics followed it. The rules keystones epic built 24 cards chosen because
+Three epics followed it. The rules keystones epic built 24 cards chosen because
 each forces rules machinery that would be expensive to retrofit (layers,
 replacement, copies, costs, identity, the decision protocol); its decisions are
 **R1** to **R16**. Part II of Project 50k built 29 more keystones that break the
 engine's assumptions about the shape of a game, a turn, a cast, combat and a
 card, and changed the engine's structure and the card workflow so that both hold
-at 50,000 cards; its decisions are **P1** to **P16**. Both sets are in the third
-appendix, with the keystone cards and the measurements behind them.
+at 50,000 cards; its decisions are **P1** to **P16**. A fourth epic, the Phase
+bridge, widened the vocabulary so that a translator of another project's card
+parse can express most of the card store; its decisions are **B1** to **B14**.
+All three sets are in the third appendix, with the keystone cards and the
+measurements behind them.
 
 ## 1. Goals
 
@@ -103,6 +106,13 @@ second, changing a target, the combat keywords, the alternative and additional
 costs, the enters-and-dies and counter keywords, equipment and attack-time
 keywords, face-down variants, day and night, the Ring, dice, battles and speed
 were built after that, for the second set of keystone cards (third appendix).
+Spectacle, surge, web-slinging, sneak, harmonize, cleave, riot, unleash,
+ravenous, graft, amplify, tribute, afflict, rampage, melee, dethrone, training,
+ingest, poisonous, provoke, decayed, enlist, extort, squad, conspire,
+demonstrate, collect evidence, strive, heroic, battalion, expend, valiant, and
+the revealed top of a library, game locks and combat damage assigned by
+toughness were built after that, for the Phase bridge keystones (third
+appendix).
 
 ## 2. Principles
 
@@ -743,8 +753,8 @@ from them once per game:
 - **Capability masks** per game and per player: whether any card can create a
   replacement effect, a layer effect or an instant-speed action. A mechanic that
   is absent costs one AND. The game's capabilities are a
-  `Capabilities([u64; 2])` (`vellum_kernel/src/table/capability/set.rs`) of 128
-  bits, of which 78 are named. `GameTable::can(c)` tests one word, whose index
+  `Capabilities([u64; 3])` (`vellum_kernel/src/table/capability/set.rs`) of 192
+  bits, of which 130 are named. `GameTable::can(c)` tests one word, whose index
   is a constant at each call site, so it is still one AND. `Capability::bit`
   returns a `Capabilities` to combine with `|` and test with `contains`,
   `intersects` or `contains_all`. The set lives on the table, so it adds nothing
@@ -1241,6 +1251,32 @@ it.
   `Event::RingTempted`.
 - `AttacksAlone` is matched from the declaration of attackers and has no kind of
   its own.
+
+**Events added for the Phase bridge keystones.** Three more `EventKind`s (36 to
+38\) have no `Event` variant, because their triggers are matched where the act
+happens, as `stack/trigger/life_lost` is. Each raise site is out of line and
+runs only behind `t.listens_any().hears(kind)`, and `granted_kind` accepts all
+three, so a granted ability can listen to them.
+
+- `Acted` is raised at each act of a player: scry, surveil, searching one's own
+  library, crewing, saddling, a permanent becoming crewed or saddled, day and
+  night changing, and expending. `TriggerEvent::Acts(Acts)` names which acts it
+  matches, and `TriggerEvent::Expends(n)` is the same kind with a threshold,
+  read from the turn tally of mana spent on spells.
+- `TappedForMana` is raised where a {T} mana ability of a permanent resolves and
+  produces mana. `TriggerEvent::TappedForMana` carries whose tapping and which
+  permanents (`trigger/mana.rs`), so "enchanted Forest" and "a player taps a
+  land" are one entry. A triggered mana ability resolves at once (CR 605.4a).
+- `DiscardBatch` is raised once for each discarding player for each instruction,
+  cost payment or cleanup step, so "whenever you discard one or more cards"
+  triggers once however many cards went (CR 701.9).
+
+Other triggers of that epic read events that already existed. "For the first
+time each turn" (`Limit::FirstTimeEachTurn`, valiant) and "do this only once
+each turn" (`Limit::DoOnceEachTurn`) are limits kept in
+`Memo::AbilityUsedThisTurn` on the source: the first is checked when the trigger
+fires, the second at trigger time and at resolution (CR 603.2h). Paired events
+such as "enters or attacks" are one trigger with two event kinds.
 
 ### 8.4 State-based actions
 
@@ -3165,6 +3201,108 @@ milestone.
 | Face-down and designations | Invasion of Zendikar // Awakened Skyclave | The Battle card type: defense counters, protector, attacking battles, defeated battles          |
 | Face-down and designations | Walking Sarcophagus                       | Start your engines: speed and max speed                                                         |
 | Face-down and designations | Tithing Blade // Consuming Sepulcher      | Craft                                                                                           |
+
+### Phase bridge keystones (B)
+
+The decisions of the epic that prepared the vocabulary for drafting cards at
+scale from another project's card parse (**B**), as shipped. The parse's node
+kinds measured demand only. Each vocabulary entry below was designed from the
+Comprehensive Rules and Oracle wording, and most cover several node kinds. The
+epic ran as eight milestones: the foundation (the `phase_draft` package, the
+coverage report and the kernel layout contract), exact fits, terms, statics and
+durations, triggers, effects and costs, keywords, and readers for vocabulary
+that already existed. Each milestone ended in an audit.
+
+| ID  | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Why                                                                                                                                                                                                                                              |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| B1  | One ticket declared every shared kernel resource before any mechanism started, and `layout_contract` (`vellum_kernel/src/table/tests/layout_contract.rs`) asserts each number: capability bits 124 to 126, event kinds 36 to 38, memo variants 43 and 44, casting-kind indexes 19 to 23, player-rule bits 12 to 15, `Keywords::DECAYED` (bit 46), the rule kinds and the `Duration` encoding. New variants are appended, and a value of a new kind is hashed only when it is nonzero, so no existing state hashes differently and no frozen save or pinned corpus changed. | Parallel tickets that each take "the next free number" collide, as **X1** found, and a renumbered discriminant changes every hash.                                                                                                               |
+| B2  | `Capabilities` widened from `[u64; 2]` to `[u64; 3]` (192 bits, 130 named). The new bits are `ReadsChosen`, `CastConditions` and `SneakWindow`, then `Devotion`, `XTargets` (a spell whose target is compared with X) and `ForbidKeywords`; `EndsOnLostControl` became `BoundDurations` and also gates source-bound and end-of-combat expiry.                                                                                                                                                                                                                              | The set is one field of `GameTable`, not of `State`, a store, a save or a hash, so widening it costs one more word ORed per face when a game is built and nothing on the hot path. Without it one bit would have been left for every later epic. |
+| B3  | The kernel `Duration` stays one byte. The variants that name a player are the fieldless `SeatBound`, which packs a kind (`NextTurn`, `NextEndStep`, `YouControlSource`, `YouControlSourceTapped`) and a seat into one byte, so `Duration::Seated(SeatBound)` sits in the same niche as the five data-less variants. `Duration` hashes by hand, byte for byte as the derived hash did for old values. The data-less durations `EndOfCombat`, `WhileSourceHere` and `WhileSourceTapped` were appended.                                                                       | A second variant holding a `Seat` would make `Duration` two bytes and `ContinuousEffect<Small>` 32 bytes instead of 24, growing `Effects` and `State`.                                                                                           |
+| B4  | Turn tallies have table-assigned places. `Count` gained `LifeGained`, `CreaturesDied`, `Descended`, `Crimes` and `ManaSpentOnSpells`, and `vellum_card`'s `Tally` names what a card reads. A place exists only in a game with a card that reads that tally, and `Trackers<Small>` stays 112 bytes; past 255 or past five places the write returns `Full` and the game continues in `Large`. The narrow entries (`Amount::SpellsCast`, `CardsDrawn`, `GainedLifeThisTurn`, `AttackedThisTurn` and the rest) are `const fn` constructors of one tally amount or condition.   | The five per-player counts filled the tracker, and eight narrow entries said one thing eight ways.                                                                                                                                               |
+| B5  | Three event kinds (`Acted`, `TappedForMana`, `DiscardBatch`) were added with no `Event` variant, and each is raised only behind `t.listens_any().hears(kind)`. They are listed in §8.3.                                                                                                                                                                                                                                                                                                                                                                                    | A game with no listener pays one AND; building an event for a rare act would cost every game.                                                                                                                                                    |
+| B6  | Keyed casting costs (spectacle, surge, web-slinging, sneak, collect evidence) are bits of `CastingKinds`' second byte (bits 2 to 6), not alternative codes. The one-alternative rule (CR 118.9a) is enforced by casting (`CastingOption::is_alternative`), not by the encoding. `Kinds::paid` maps every second-byte kind to the existing memo bit, so no memo index moved.                                                                                                                                                                                                | Alternative code 14 and byte 1 bit 7 stay free, and the encoding stays about what was paid, not about what may be combined.                                                                                                                      |
+| B7  | Harmonize generalizes emerge (`CastingOption::Reduced { keyword, .. }`), cleave generalizes overload (`CastingOption::Rewritten { keyword, .. }`), and amplify generalizes devour (`Rewrite::ForEach { action, .. }`). `Memo::ReducedWith` keeps emerge's number (41).                                                                                                                                                                                                                                                                                                     | Each keyword is one rule with a different table row. A second entry beside the first would have doubled every match.                                                                                                                             |
+| B8  | State that a card creates went into existing places: `Memo::Holds` (the effect a source permanent holds, which ends when it leaves, untaps or changes control) and `Memo::TributePaid`, `PlayerRules` bits for a revealed library top, can't lose, can't win and player shroud, and `Memo::AbilityUsedThisTurn` for "for the first time each turn" and "do this only once each turn". `State<Small>` is still 20,648 bytes, and `Pending<Small>`, `Event<Small>`, `ContinuousEffect<Small>`, `TriggerInfo<Small>` and `StackEntry<Small>` kept their sizes.                | **K4**. A field on `State` is copied by every rollout.                                                                                                                                                                                           |
+| B9  | A decision a rollout would answer badly has its own `Purpose` and rollout case (any counter kind, choose a player, basic land type or card type, keep tapped, assign as unblocked, tap cost, entry counter, graft, amplify, tribute, enlist, squad), and a choice a game never asks costs it nothing.                                                                                                                                                                                                                                                                      | Same reason as **X11**.                                                                                                                                                                                                                          |
+| B10 | Each reader of another project's parse is a module of `tools/src/vellum_tools/phase_draft/bridge/`, named for the milestone and concept, which registers its keys in the registries of `phase_draft/registry.py` when imported; `bridge/__init__.py` discovers the modules, so no ticket edits another's. Registering a key twice raises `RegistryError`. `phase_draft/` is a package of one module for each family (`amounts`, `costs`, `effects`, `keywords`, `statics`, `targets`, `triggers`), not the single file it was.                                             | Parallel readers would otherwise all edit the same dispatch tables, and a duplicate key would silently pick one.                                                                                                                                 |
+| B11 | `just card phase-coverage` reports, for every card in the store, how far the translator gets, by node kind and by tier, and `--compare` diffs two reports. The epic's own gain was measured by running it at the epic's first commit and at its tip, with the same translator pin, and attributing each blocker that shrank to the milestone whose registry holds its key.                                                                                                                                                                                                 | Counting cards that translate says nothing about which reader earned them.                                                                                                                                                                       |
+| B12 | Each count-gate rise under 1% after three attempts landed as reason 5 of `count-gate.toml`; none was 1% or more, and `tolerance_percent` was not raised. The pinned corpora were not changed.                                                                                                                                                                                                                                                                                                                                                                              | Same as **X13**.                                                                                                                                                                                                                                 |
+| B13 | Every keystone card passes `just card check` in Vellum, XMage and Forge, or has its oracle defect in `data/oracle-divergences.json` or `data/oracle-exporter-gaps.json`, is listed in its family file, and has its rulings in the ledger. Each mechanism landed one rules-library scenario.                                                                                                                                                                                                                                                                                | Same as **X14**.                                                                                                                                                                                                                                 |
+| B14 | A presentation that no Arena recording shows (mode ranges, counter kinds, chosen values, keyword casts, entry choices, combat triggers) is built from existing prompt shapes and animation verbs, and listed under "Not seen in Arena" in UI Conventions. No numbered exception was added.                                                                                                                                                                                                                                                                                 | The UI rules require it, and a new look would need a recording to match.                                                                                                                                                                         |
+
+#### The generalized entries
+
+Each row replaced a narrow entry, and the same change migrated every card and
+crate file that used it. A `const fn` with the old name remains only where it
+kept card files unchanged.
+
+| Entry                                                               | Replaced                                       | What it says                                                                |
+| ------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------- |
+| `Filter::Stat { stat, cmp, of }`                                    | ten mana value, power and toughness filters    | Mana value, power or toughness compared with a number, X or another amount. |
+| `Modification::ModifyPtBy` with signs (`plus_pt_by`, `minus_pt_by`) | an unsigned power and toughness change         | "Gets -X/-X", and amounts that read life.                                   |
+| `DamageTrigger::Source { dealing, to }`                             | `DealsDamage` without a recipient              | "Deals combat damage to a creature".                                        |
+| `Modal.choose: ModeCount`                                           | a bare number                                  | "Choose one or both" and "one or more".                                     |
+| `Filter::WithCounter(Option<CounterKind>)`, any-kind remove cost    | a counter of one kind                          | "With a counter on it", and removing a counter of any kind.                 |
+| `Taken::Choose`                                                     | `Taken::Put`, `Taken::MayReveal`               | Where a card looked at or found goes.                                       |
+| `Kicker` parts and `Equip` qualities                                | a mana-only kicker and plain equip             | A kicker with a non-mana cost, "Equip [quality]".                           |
+| `Amount::Greatest` and `Amount::Distinct`                           | `CardTypesAmong`, `DifferentPowers`            | The greatest value or the number of distinct values among objects.          |
+| `Filter::Chosen` and `Modification::Chosen { kind, set }`           | `HasChosenName`, `AddChosenColor`              | Anything "the chosen" color, type, player or name.                          |
+| `Governed::BlockedBy { attackers, by }`                             | `BlockedByAtLeast`, `NotBlockedByGreaterPower` | A restriction on who may block, and how many.                               |
+| `Modification::DefinePt`                                            | `SetPower`, `SetPt`                            | Characteristic-defining power, toughness or both.                           |
+| `MayPay` with any `Cost`                                            | `MayPayCounters`                               | "[Player] may pay [cost]. If they do".                                      |
+| `Arrival` for created tokens and copies                             | `CreateTappedTokens`, `CreateAttackingTokens`  | Tapped, attacking or with counters.                                         |
+| `Amount::Divided { spec, total }`                                   | `Recipients::Divided`                          | Dividing damage or counters among targets.                                  |
+| `CastingOption::Reduced`, `Rewritten`, `Rewrite::ForEach`           | `Emerge`, `Overload`, `Devour`                 | See B7.                                                                     |
+
+### The Phase bridge keystone cards
+
+Each card is in a family file under `engine/crates/vellum_card_names/families/`
+and has its rulings in `data/rulings-ledger.json`. The milestone's partner
+cards, which are written with each mechanism and guard its migration, are in the
+same files.
+
+| Milestone             | Keystones                                                | What they prove                                             |
+| --------------------- | -------------------------------------------------------- | ----------------------------------------------------------- |
+| Exact fits            | Consume Strength                                         | "Another target" among a spell's targets                    |
+| Exact fits            | Underworld Dreams                                        | "That player" for a step, draw or attack trigger            |
+| Exact fits            | Death's Shadow                                           | Signed power and toughness from the controller's life       |
+| Exact fits            | Repeal, Disdainful Stroke, Angry Rabble                  | A number filter on mana value or power, with X              |
+| Exact fits            | Voracious Cobra                                          | Damage trigger with a recipient                             |
+| Exact fits            | Farewell                                                 | "Choose one or more"                                        |
+| Exact fits            | Heartless Act                                            | Removing a counter of any kind, "up to"                     |
+| Exact fits            | Collected Company, Cultivate                             | Where looked-at cards go, and a split find                  |
+| Exact fits            | Primal Growth, Dúnedain Blade                            | A kicker with a non-mana cost, "Equip [quality]"            |
+| Terms                 | Eiganjo, Seat of the Empire; Akroan Skyguard             | "Blocking creature"; heroic                                 |
+| Terms                 | Glimmer Lens                                             | Attack triggers that count attackers                        |
+| Terms                 | Ambitious Assault, Tribal Flames                         | Modified and equipped filters; distinct basic land types    |
+| Terms                 | Silversmote Ghoul, Afflicted Deserter, Resplendent Angel | Turn tallies of life gained, creatures died and others      |
+| Terms                 | Metallic Mimic, Coldsteel Heart, Nyxathid                | A chosen type, a chosen color and mana, a chosen player     |
+| Statics and durations | Juggernaut, Drowsing Tyrannodon                          | Blocking restrictions by filter; attacking despite defender |
+| Statics and durations | Daxos, Blessed by the Sun                                | Characteristic-defining toughness                           |
+| Statics and durations | Shadowspear                                              | Losing keywords and "can't have or gain"                    |
+| Statics and durations | Oracle of Mul Daya                                       | Playing with the top card of the library revealed           |
+| Statics and durations | Torbran, Thane of Red Fell; Doran, the Siege Tower       | Damage plus N; combat damage by toughness                   |
+| Statics and durations | Icefall Regent, Kill Switch, Amber Prison                | Source-bound durations and keeping a permanent tapped       |
+| Triggers              | Heartfire Hero, Ancient Cornucopia, Inti                 | First time each turn and once each turn; batched discards   |
+| Triggers              | Wan Shi Tong, Bark-Knuckle Boxer, Veteran Motorist       | Act triggers: search, expend, crew                          |
+| Triggers              | Utopia Sprawl, Manabarbs, Sunbond                        | "Is tapped for mana" with chosen and any-color mana         |
+| Effects and costs     | Zhentarim Bandit, Mana Vault, Generous Plunderer         | May pay any cost; tokens that arrive tapped or attacking    |
+| Effects and costs     | Alaborn Veteran, Hewed Stone Retainers                   | Turn-point conditions on an ability or a spell              |
+| Effects and costs     | Abzan Charm, Rolling Thunder                             | Dividing counters and damage                                |
+| Effects and costs     | Pili-Pala, Deranged Assistant                            | {Q} and mill as costs                                       |
+| Effects and costs     | Forensic Researcher, Aerial Formation                    | Collect evidence; strive                                    |
+| Keywords              | Skewer the Critics, Spider-Man, Web-Slinger              | Spectacle; web-slinging                                     |
+| Keywords              | Chemister's Insight, Channeled Dragonfire                | Casting from the graveyard for another cost                 |
+| Keywords              | Foot Ninjas, Path of Peril                               | Sneak; cleave                                               |
+| Keywords              | Jacked Rabbit, Burning-Tree Vandal, Fanatic of Xenagos   | Entry choices: riot, unleash, ravenous, graft, tribute      |
+| Keywords              | Ammit Eternal, Gryff Rider                               | Afflict; training                                           |
+| Keywords              | Brontotherium, Argivian Cavalier                         | Provoke; decayed and enlist                                 |
+| Keywords              | Basilica Screecher, Galadhrim Brigade                    | Extort; squad                                               |
+| Keywords              | Burn Trail, Healing Technique                            | Conspire and demonstrate, with a copy controller            |
+
+The last milestone added no cards: it wrote the readers for the vocabulary that
+earlier epics had built, and measured the whole epic's gain with the coverage
+report.
 
 ### Measurements behind Part II
 
