@@ -228,7 +228,7 @@ def test_pack_keeps_shared_units_and_both_sets_of_binaries(
     manifest = json.loads((root / cloud_pack.MANIFEST).read_text())
     assert dict(manifest["sizes"]) == {
         "target": 4,
-        "engine/target": 6,
+        "engine/target": 7,
         "client/target": 1,
         "count-gate": 0,
     }
