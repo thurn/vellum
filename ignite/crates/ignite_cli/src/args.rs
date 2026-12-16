@@ -315,6 +315,11 @@ pub enum Command {
         #[arg(long)]
         urgent: String,
     },
+    /// Show the release train, or relist a platform or recut the train when it is stuck.
+    Train {
+        #[command(subcommand)]
+        command: crate::train::TrainCommand,
+    },
     /// List flaky checks, or switch a check on or off by hand.
     Flaky {
         #[command(subcommand)]
@@ -592,6 +597,7 @@ impl Command {
             Command::Plan { .. } => "plan",
             Command::Gate { .. } => "gate",
             Command::Candidate { .. } => "candidate",
+            Command::Train { .. } => "train",
             Command::Flaky { .. } => "flaky",
             Command::Ledger { .. } => "ledger",
             Command::Rebuild { .. } => "rebuild",

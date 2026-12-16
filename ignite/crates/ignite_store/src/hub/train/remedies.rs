@@ -1,0 +1,117 @@
+//! Operator remedies for a train that cannot make progress by itself. They replace hand edits
+//! to the hub's database: release train 1 was unblocked by deleting a platform's evidence row
+//! over SSH, which left no record and lost the platform's verdicts until it reported again.
+//! Each remedy checks the train's current pin and leaves a journal entry naming the machine
+//! that asked for it and the reason.
+
+use std::collections::HashSet;
+
+use ignite_core::config::Os;
+use ignite_core::ids::MachineId;
+use ignite_core::time::Timestamp;
+use ignite_core::tipround::shared::Policy;
+use ignite_core::tipround::shared::train::{
+    Evidence, Operation, Phase, Pin, Record, Remedy, RemedyEntry, Response,
+};
+use rusqlite::{Connection, Transaction, params};
+
+use super::{current, journal, json, latest, progress, reject, sql_id, transition};
+use crate::Result;
+
+/// Apply `remedy` to the train at `pin` and return the train as it now stands.
+///
+/// Both remedies apply only while the train is verifying with no Git effect waiting for an
+/// observation, so neither can strand a push or restart a repair.
+pub fn apply(
+    tx: &Transaction<'_>,
+    pin: &Pin,
+    remedy: Remedy,
+    machine: &MachineId,
+    reason: &str,
+    now: Timestamp,
+) -> Result<Record> {
+    let reason = reason.trim();
+    if reason.is_empty() {
+        return Err(reject("a train remedy needs a reason"));
+    }
+    let mut train = current(tx, pin)?;
+    if train.phase != Phase::Verifying {
+        return Err(reject(
+            "a train remedy applies only while the train is verifying",
+        ));
+    }
+    if journal::unfinished(tx, train.pin.train)?.is_some() {
+        return Err(reject("another train operation needs a remote observation"));
+    }
+    match remedy {
+        Remedy::Relist(platform) => relist(tx, pin, platform, now)?,
+        Remedy::Recut => {
+            // A new generation invalidates every lease and starts every platform's evidence
+            // empty. The head, the cut and the repair window stay as they were.
+            train.pin.generation += 1;
+            transition(tx, &mut train, Phase::Verifying)?;
+        }
+    }
+    journal::remedy(
+        tx,
+        &RemedyEntry {
+            remedy,
+            pin: pin.clone(),
+            machine: machine.clone(),
+            reason: reason.to_owned(),
+            at: now,
+        },
+    )?;
+    Ok(train)
+}
+
+/// Shrink the platform's obligations to the keys that have a verdict and mark its listing
+/// incomplete. The verifier's next round reports its whole listing again, which replaces the
+/// obligations, while every pass and failure recorded so far stays. The platform's verify lease
+/// is revoked, so a round already running cannot report what it read before the relisting, and
+/// any retry delay from a failed listing is cleared.
+fn relist(tx: &Transaction<'_>, pin: &Pin, platform: Os, now: Timestamp) -> Result<()> {
+    // A platform waiting out a failed listing's retry delay may verify again at once.
+    super::clear_verification_block(tx, pin, platform)?;
+    tx.execute(
+        "DELETE FROM train_leases WHERE train=?1 AND generation=?2 AND operation=?3",
+        params![
+            sql_id(pin.train.0)?,
+            sql_id(pin.generation)?,
+            json(&Operation::Verify(platform))?
+        ],
+    )?;
+    let Some(old) = progress::stored(tx, pin, platform)? else {
+        return Ok(());
+    };
+    let verdicts: HashSet<_> = old.passed.iter().chain(&old.failed).collect();
+    let report = Evidence {
+        listing_complete: false,
+        required: old
+            .required
+            .iter()
+            .filter(|key| verdicts.contains(key))
+            .cloned()
+            .collect(),
+        ..old.clone()
+    };
+    progress::replace(tx, &old, &report, now)?;
+    Ok(())
+}
+
+/// Fill `response` with what `ignite train show` prints: the report `ignite fleet` shows, every
+/// platform's evidence for the latest train's pin, and that train's journal.
+pub fn show(
+    conn: &Connection,
+    policy: &Policy,
+    now: Timestamp,
+    response: &mut Response,
+) -> Result<()> {
+    response.status = super::status(conn)?;
+    response.report = super::report(conn, Some(policy), now)?.map(Box::new);
+    if let Some(last) = latest(conn)? {
+        response.evidence = progress::evidence(conn, &last.record.pin)?;
+        (response.journal, response.remedies) = journal::entries(conn, last.record.pin.train)?;
+    }
+    Ok(())
+}

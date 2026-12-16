@@ -4623,6 +4623,38 @@ obligations lack a verdict or failed, and examples. Each `dispositions` entry is
 one deferred source with its owner, both branch dispositions and `excluded`,
 which is true while later trains still apply it.
 
+`ignite train show` prints the same block, then the rest of the record (expected
+`master`, start, escalation, repair window and broken build), each platform's
+evidence for the current generation (listing complete or not, and how many
+checks are required, passed, failed and without a verdict), and the journal:
+every Git effect of the train and every operator remedy below, oldest first,
+with who asked and why.
+
+### Unsticking a train
+
+A train that stops making progress without a failure is fixed with one of two
+remedies, never by editing the hub's database. Both are authenticated writes to
+the hub's train route from any registered machine, apply only while the train is
+verifying with no Git effect waiting for an observation, check that the train's
+head and generation have not changed since the request read them, and record the
+machine and the reason in the journal.
+
+- `ignite train relist <platform> --reason "<why>"` asks that platform's
+  verifier to list the head again on its next round. The hub shrinks the
+  platform's recorded obligations to the checks that already have a verdict,
+  marks its listing incomplete and revokes its verify lease, so a round already
+  running cannot report what it listed before. The next round's listing then
+  replaces the obligations. Every pass and failure for a check that is still
+  required is kept, and a failed check cannot be listed away, so a failure still
+  holds the train. Use it when a platform's listing changed on the same head,
+  such as after a deploy, and its rounds keep being refused.
+- `ignite train recut --reason "<why>"` starts the next generation on the same
+  head. Every lease ends and every platform's evidence starts empty, while the
+  cut, its membership and the repair window stay. Passes already stored for the
+  same inputs come back through result lookups, so only checks without a stored
+  result run again. Use it when the recorded evidence itself is wrong for every
+  platform.
+
 ### Emergencies and turning it off
 
 Operator emergencies, protection and audit records work as before. A train

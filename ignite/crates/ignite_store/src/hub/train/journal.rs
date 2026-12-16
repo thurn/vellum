@@ -4,13 +4,13 @@
 use ignite_core::ids::Commit;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
-    Effect, EffectId, Lease, Mutation, Observation, Operation, Phase, Record, TrainId,
+    Effect, EffectId, Lease, Mutation, Observation, Operation, Phase, Record, RemedyEntry, TrainId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::Serialize;
 
 use super::reporting::{Shipment, current_decisions};
-use super::{authorize, decode, json, reject, sql_id, transition};
+use super::{authorize, decode, json, list, reject, sql_id, transition};
 use crate::Result;
 
 pub fn effect(conn: &Connection, id: &EffectId) -> Result<Option<Effect>> {
@@ -38,6 +38,36 @@ pub fn unfinished(conn: &Connection, train: TrainId) -> Result<Option<Effect>> {
     .optional()?
     .map(|s| decode(&s))
     .transpose()
+}
+
+/// Keep an operator's remedy beside the Git effects, with the machine that asked and why.
+pub(super) fn remedy(tx: &Transaction<'_>, entry: &RemedyEntry) -> Result<()> {
+    tx.execute(
+        "INSERT INTO train_remedies(train,generation,remedy_json) VALUES(?1,?2,?3)",
+        params![
+            sql_id(entry.pin.train.0)?,
+            sql_id(entry.pin.generation)?,
+            json(entry)?
+        ],
+    )?;
+    Ok(())
+}
+
+/// A train's journal: its Git effects in the order they were intended, and the operator
+/// remedies applied to it, oldest first.
+pub fn entries(conn: &Connection, train: TrainId) -> Result<(Vec<Effect>, Vec<RemedyEntry>)> {
+    let effects = list(
+        conn,
+        "SELECT effect_json FROM train_effects WHERE train=?1
+         ORDER BY json_extract(effect_json, '$.intended_at'), generation, operation",
+        [sql_id(train.0)?],
+    )?;
+    let remedies = list(
+        conn,
+        "SELECT remedy_json FROM train_remedies WHERE train=?1 ORDER BY seq",
+        [sql_id(train.0)?],
+    )?;
+    Ok((effects, remedies))
 }
 
 #[derive(Debug, PartialEq, Eq)]

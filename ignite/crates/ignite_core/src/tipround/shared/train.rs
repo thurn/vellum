@@ -194,6 +194,30 @@ pub struct RoundOutcome {
     pub error: Option<String>,
 }
 
+/// An operator's remedy for a train that cannot make progress by itself. Each one replaces a
+/// hand edit to the hub's database and leaves a [`RemedyEntry`] in the train's journal.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Remedy {
+    /// The platform's verifier lists the head again on its next round. Its recorded
+    /// obligations shrink to the keys that have a verdict, so the new listing replaces them,
+    /// and every verdict for a key that is still required is kept.
+    Relist(Os),
+    /// Start the next generation on the same head, so every platform's evidence restarts.
+    /// Passes already stored for the same inputs come back through result lookups.
+    Recut,
+}
+
+/// One remedy in the train's journal: who asked for it, why, and the pin it applied to.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RemedyEntry {
+    pub remedy: Remedy,
+    pub pin: Pin,
+    pub machine: MachineId,
+    pub reason: String,
+    pub at: Timestamp,
+}
+
 /// Exact obligations and progress for one canonical host. An incomplete
 /// listing cannot prove that every required check passed.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -360,9 +384,18 @@ pub enum Action {
         lease: Lease,
         disposition: Disposition,
     },
+    /// An operator's remedy. The pin must still be the train's, so a request made before a
+    /// repair or another recut cannot restart the new generation.
+    Remedy {
+        pin: Pin,
+        remedy: Remedy,
+        reason: String,
+    },
+    /// Read the latest train with every platform's evidence and its journal. Changes nothing.
+    Show,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Response {
     pub version: u16,
     pub status: Status,
@@ -413,6 +446,15 @@ pub struct Response {
     /// canonical host.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub verifiers: BTreeSet<Os>,
+    /// For [`Action::Show`]: the same report as `ignite fleet` shows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub report: Option<Box<Report>>,
+    /// For [`Action::Show`]: the latest train's Git effects, in the order they were intended.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub journal: Vec<Effect>,
+    /// For [`Action::Show`]: the operator remedies applied to the latest train, oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub remedies: Vec<RemedyEntry>,
 }
 
 impl super::Policy {

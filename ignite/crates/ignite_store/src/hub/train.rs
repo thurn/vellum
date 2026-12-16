@@ -23,12 +23,13 @@ pub(super) mod history;
 mod journal;
 mod progress;
 pub(super) mod propagation;
+pub mod remedies;
 pub mod repairs;
 mod reporting;
 pub mod restoration;
 pub(super) mod rollback;
 pub mod safety;
-pub use journal::{Completion, Intent, effect, intent, observe, unfinished};
+pub use journal::{Completion, Intent, effect, entries, intent, observe, unfinished};
 pub use progress::{
     Relisted, dispositions, evidence, exclusions, relist_evidence, save_disposition, save_evidence,
     save_round,

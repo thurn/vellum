@@ -22,6 +22,7 @@ mod replay;
 mod restore;
 mod shutdown;
 mod ticket;
+mod train;
 mod trees;
 mod values;
 
@@ -153,6 +154,7 @@ fn answer(cli: &Cli, raw: &[String]) -> Reply {
         // Answered here from the hub, like the ticket verbs.
         Command::Candidate { urgent } => candidate::run(urgent),
         Command::Flaky { command } => flaky::run(command),
+        Command::Train { command } => train::run(command),
         Command::Ledger { hours, cloud } => ledger::run(*hours, *cloud),
         Command::Artifact { command } => artifact::run(command),
         // Answered here: it talks to the hub's cloud listener with the session's token.

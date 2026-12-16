@@ -3,6 +3,7 @@
 
 use std::collections::HashSet;
 
+use ignite_core::config::Os;
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
@@ -185,6 +186,41 @@ pub fn relist_evidence(
             "the evidence is for a different verifier or train head",
         ));
     }
+    let Some(old) = stored(tx, &report.pin, report.platform)? else {
+        save_evidence(tx, lease, report, now)?;
+        return Ok(Relisted {
+            removed: vec![],
+            added: report.required.len(),
+        });
+    };
+    replace(tx, &old, report, now)
+}
+
+/// One platform's evidence for the pin, if it has reported.
+pub(super) fn stored(conn: &Connection, pin: &Pin, platform: Os) -> Result<Option<Evidence>> {
+    conn.query_row(
+        "SELECT evidence_json FROM train_evidence
+         WHERE train=?1 AND generation=?2 AND platform=?3",
+        params![
+            sql_id(pin.train.0)?,
+            sql_id(pin.generation)?,
+            platform.as_str()
+        ],
+        |row| row.get::<_, String>(0),
+    )
+    .optional()?
+    .map(|text| decode(&text))
+    .transpose()
+}
+
+/// Replace `old` with `report`, which may drop obligations but never a verdict: a key that is
+/// still required keeps its pass or failure, and a failed key cannot be listed away.
+pub(super) fn replace(
+    tx: &Transaction<'_>,
+    old: &Evidence,
+    report: &Evidence,
+    now: Timestamp,
+) -> Result<Relisted> {
     let required: HashSet<_> = report.required.iter().collect();
     let passed: HashSet<_> = report.passed.iter().collect();
     let failed: HashSet<_> = report.failed.iter().collect();
@@ -192,28 +228,10 @@ pub fn relist_evidence(
     {
         return Err(reject("the train evidence has inconsistent verdicts"));
     }
-    let pin = &report.pin;
-    let prior = tx
-        .query_row(
-            "SELECT evidence_json FROM train_evidence
-             WHERE train=?1 AND generation=?2 AND platform=?3",
-            params![
-                sql_id(pin.train.0)?,
-                sql_id(pin.generation)?,
-                report.platform.as_str()
-            ],
-            |row| row.get::<_, String>(0),
-        )
-        .optional()?;
-    let Some(text) = prior else {
-        save_evidence(tx, lease, report, now)?;
-        return Ok(Relisted {
-            removed: vec![],
-            added: report.required.len(),
-        });
-    };
-    let old: Evidence = decode(&text)?;
-    if old.policy_hash != report.policy_hash {
+    if old.pin != report.pin
+        || old.platform != report.platform
+        || old.policy_hash != report.policy_hash
+    {
         return Err(reject("the report would replace earlier train evidence"));
     }
     if old.failed.iter().any(|k| !failed.contains(k)) {

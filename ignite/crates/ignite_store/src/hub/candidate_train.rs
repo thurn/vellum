@@ -5,8 +5,8 @@ use ignite_core::config::Os;
 use ignite_core::ids::MachineId;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
-    Action, BranchDisposition, Effect, EffectId, Operation, Phase, Pin, Record, Response, Rollback,
-    RoundOutcome, Status, VERSION,
+    Action, BranchDisposition, Effect, EffectId, Operation, Phase, Pin, Record, Remedy, Response,
+    Rollback, RoundOutcome, Status, VERSION,
 };
 use ignite_core::tipround::shared::{Command, Policy, Reply};
 use rusqlite::{Connection, Transaction, params};
@@ -129,8 +129,10 @@ fn writer(
 ) -> Result<Option<Os>> {
     // An authenticated ticket holder needs no verifier privileges. Observation
     // still requires the exact live lease issued to this machine.
-    if matches!(action, Action::Append(_))
-        || matches!(action, Action::Observed {lease, effect, ..}
+    if matches!(
+        action,
+        Action::Append(_) | Action::Remedy { .. } | Action::Show
+    ) || matches!(action, Action::Observed {lease, effect, ..}
             if lease.writer == *machine && matches!(effect.operation, Operation::Repair(_)))
     {
         return Ok(None);
@@ -153,7 +155,11 @@ fn writer(
             }
             None
         }
-        Action::Claim { .. } | Action::Diverged { .. } | Action::Append(_) => None,
+        Action::Claim { .. }
+        | Action::Diverged { .. }
+        | Action::Append(_)
+        | Action::Remedy { .. }
+        | Action::Show => None,
         Action::Intent(mutation)
         | Action::Forward { mutation, .. }
         | Action::Defer { mutation, .. } => Some(&mutation.lease),
@@ -287,6 +293,9 @@ fn response_for(policy: &Policy) -> Response {
         dispositions: Vec::new(),
         evidence: Vec::new(),
         verifiers: std::collections::BTreeSet::new(),
+        report: None,
+        journal: Vec::new(),
+        remedies: Vec::new(),
     }
 }
 
@@ -295,7 +304,7 @@ pub(super) fn apply(
     machine: Option<&MachineId>,
     command: &Command,
     policy: Policy,
-    mut state: State,
+    state: State,
     now: Timestamp,
 ) -> Result<Reply> {
     let Command::Train(request) = command else {
@@ -306,7 +315,26 @@ pub(super) fn apply(
         return Err(reject("train requests are disabled or incompatible"));
     }
     let machine = machine.ok_or_else(|| reject("a train requires an authenticated writer"))?;
-    let action = &request.action;
+    if matches!(request.action, Action::Show) {
+        // Any registered machine may read the train, even while it drains.
+        let mut response = response_for(&policy);
+        train::remedies::show(tx, &policy, now, &mut response)?;
+        return Ok(Reply {
+            train: Some(Box::new(response)),
+            ..Reply::default()
+        });
+    }
+    act(tx, machine, &request.action, policy, state, now)
+}
+
+fn act(
+    tx: &mut Transaction<'_>,
+    machine: &MachineId,
+    action: &Action,
+    policy: Policy,
+    mut state: State,
+    now: Timestamp,
+) -> Result<Reply> {
     let platform = writer(tx, machine, &policy, action)?;
     // A diagnostic may arrive after the last verdict advanced the train.
     // Never run selection or change the shared verifier state for it.
@@ -524,6 +552,7 @@ fn execute(
     match action {
         Action::Poll { .. } | Action::Diverged { .. } => {}
         Action::Append(request) => train::repairs::append(tx, machine, request, response, now)?,
+        Action::Remedy { .. } => operator_remedy(tx, state, machine, action, now)?,
         Action::Claim { pin, operation } => {
             grant_claim(tx, state, record, machine, pin, operation, now, response)?;
         }
@@ -649,6 +678,38 @@ fn grant_claim(
         train::propagation::claimed(tx, record, operation, response)?;
     }
     response.lease = Some(lease);
+    Ok(())
+}
+
+fn operator_remedy(
+    tx: &Transaction<'_>,
+    state: &mut State,
+    machine: &MachineId,
+    action: &Action,
+    now: Timestamp,
+) -> Result<()> {
+    let Action::Remedy {
+        pin,
+        remedy,
+        reason,
+    } = action
+    else {
+        return Err(reject("expected a train remedy"));
+    };
+    if let Remedy::Relist(os) = remedy {
+        if !state
+            .status
+            .policy
+            .candidate
+            .canonical_hosts
+            .contains_key(os)
+        {
+            return Err(reject("no canonical verifier lists that platform"));
+        }
+        // A verifier that finished this pin is asked to verify it again.
+        state.status.completed.remove(os);
+    }
+    train::remedies::apply(tx, pin, *remedy, machine, reason, now)?;
     Ok(())
 }
 

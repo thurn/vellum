@@ -29,6 +29,10 @@ crate::tables! {
     TrainDisposition = "train_dispositions" {
         train: i64, source: String, excluded: bool, disposition_json: String, replacement: Option<String>,
     }
+    /// One operator remedy for a train (see `train::remedies`).
+    TrainRemedy = "train_remedies" {
+        seq: i64, train: i64, generation: i64, remedy_json: String,
+    }
 
     NightlyStreak = "nightly_streak" {
         check_name: String, first_pass: String, last_pass: String,
@@ -700,16 +704,8 @@ crate::tables! {
 
     /// One image attached to a ticket; the file is on disk under `sha256`.
     Attachment = "attachments" {
-        ticket: String,
-        name: String,
-        sha256: String,
-        media_type: String,
-        bytes: i64,
-        width: i64,
-        height: i64,
-        caption: Option<String>,
-        created_at: String,
-        created_by: String,
+        ticket: String, name: String, sha256: String, media_type: String, bytes: i64, width: i64,
+        height: i64, caption: Option<String>, created_at: String, created_by: String,
         removed_at: Option<String>,
     }
 
