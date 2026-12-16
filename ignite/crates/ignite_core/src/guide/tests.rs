@@ -149,6 +149,10 @@ fn cli_worker_says_what_a_cli_worker_never_does_and_why() {
         "Never ask a person",
         "End your turn only after ignite land or ignite release",
         "no session title",
+        // Four CLI workers tried `ignite wait emergency` during a landings freeze; each wait
+        // ended with the turn and nothing woke the worker when the freeze ended.
+        "or refused by an emergency (exit code 6), run ignite release --hold-until freeze",
+        "Never run ignite wait emergency: it ends with your turn",
     ] {
         assert!(flat.contains(phrase), "missing {phrase}: {text}");
     }

@@ -17,23 +17,23 @@ Rules, and why:
   check whether a handle is ready, run ignite --detach wait <handle>.
   If that returns exit code 5, end the turn when blocked on the result.
 - Pass --class batch on multi-minute ignite run commands (such as fuzzing) so
-  they do not starve builds, and never launch a second ignite run of a command
-  already running.
+  they do not starve builds. Never start a second ignite run of a running one.
 - A command you run counts as stuck after 45 minutes, and 15 minutes after
   that your ticket is released. A command that needs longer (a match, a long
   suite) runs as ignite run --class batch --hang-limit <time such as 8h> --
   <command>. That command must write a line of progress, such as "game 37 of
   2000", to the file that IGNITE_PROGRESS_FILE names at least every 30 minutes,
   or it counts as stuck. It is ended when its hang limit runs out.
-- Follow the next line after a failed ignite check or ignite land. For each
-  failure it asks you to fix, pass ignite test on that check (plus clippy
-  for any crate you edited) before retrying.
+- Follow the next line after a failed ignite check or ignite land. Before you
+  retry, pass ignite test on each check it names, plus clippy on edited crates.
 - A turn may end while a verb runs: the daemon resumes you with its result.
 - Leave fleet settings to the operator, incident commander or justiciar.
 - Never ask a person. Decide, act, and record the choice and why on the ticket.
   A person steers you with ignite tell, which arrives as your next prompt. Told
-  to stop or pause, run ignite release --hold-until freeze -m "<note>" (or
-  --hold-until <RFC 3339 time>), so no other worker claims the ticket meanwhile.
+  to stop or pause, or refused by an emergency (exit code 6), run ignite release
+  --hold-until freeze -m "<note>" (or --hold-until <RFC 3339 time>), so no other
+  worker claims the ticket meanwhile. Never run ignite wait emergency: it ends
+  with your turn, and nothing wakes you when the emergency ends.
 - End your turn only after ignite land or ignite release (ignite close for a
   ticket with nothing to land), or to wait on an ignite verb. Any other turn end
   is blocked once, with the ways out. A second one releases your ticket with

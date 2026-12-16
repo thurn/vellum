@@ -210,7 +210,9 @@ impl Emergencies {
                 eprintln!("ignite: the landing attempt for {ticket} was not recorded: {error}");
             }
         }
-        refusal.as_ref().map(refusal_reply)
+        refusal
+            .as_ref()
+            .map(|emergency| refusal_reply(emergency, req.session.as_ref()))
     }
 
     /// The emergency that refuses this verb from this session and ticket, if any.
@@ -325,17 +327,44 @@ impl Emergencies {
     }
 }
 
-pub(crate) fn refusal_reply(emergency: &Emergency) -> Reply {
-    Reply::text(
-        Exit::Paused,
-        format!(
-            "paused   emergency {} (declared by {}) pauses {}. `ignite wait \
-             emergency` returns when it ends. Commands already running continue.",
-            emergency.ticket,
-            emergency.session,
-            paused_work(emergency.scope)
-        ),
+/// The `next` line of an emergency's refusal for a session that cannot wait the emergency out:
+/// a cloud session, which would keep one of the cloud's few slots for as long as it lasts, and
+/// a headless CLI worker (`cli-`), whose process ends with its turn, so `ignite wait emergency`
+/// dies with it and nothing wakes the worker when the emergency ends. The hold keeps the saved
+/// branch and keeps the ticket from every worker until the emergency ends; then the pool offers
+/// it again, and the checks a passed gate ran are still in the result cache.
+pub(crate) const RELEASE_UNTIL_THAW: &str = "ignite release --hold-until freeze -m \"<note>\"; \
+     the hub keeps the branch and returns the ticket to the pool when the freeze ends, and \
+     landing again then runs only what the commits landed meanwhile touch";
+
+/// The first line of an emergency's refusal. `wait` says to point the caller at
+/// `ignite wait emergency`, which only a caller whose process outlives the emergency can use.
+pub(crate) fn paused_line(emergency: &Emergency, wait: bool) -> String {
+    format!(
+        "paused   emergency {} (declared by {}) pauses {}.{} Commands already running continue.",
+        emergency.ticket,
+        emergency.session,
+        paused_work(emergency.scope),
+        if wait {
+            " `ignite wait emergency` returns when it ends."
+        } else {
+            ""
+        }
     )
+}
+
+/// The reply to a verb the emergency refuses from `session`. An interactive session may wait
+/// for the emergency to end. A headless CLI worker is told to release with a freeze hold
+/// instead: during one landings freeze, four CLI workers that tried `ignite wait emergency`
+/// had their turns end with the work saved and were never woken when it ended.
+pub(crate) fn refusal_reply(emergency: &Emergency, session: Option<&SessionId>) -> Reply {
+    let headless = session.is_some_and(SessionId::is_cli);
+    let mut text = paused_line(emergency, !headless);
+    if headless {
+        text.push_str("\nnext     ");
+        text.push_str(RELEASE_UNTIL_THAW);
+    }
+    Reply::text(Exit::Paused, text)
 }
 
 fn paused_work(scope: EmergencyScope) -> &'static str {

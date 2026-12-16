@@ -221,3 +221,48 @@ fn a_freeze_refusal_tells_a_cloud_session_to_release_and_a_fleet_machine_either(
     assert!(fleet.contains("ignite wait emergency"), "{fleet}");
     assert!(fleet.contains("ignite release"), "{fleet}");
 }
+
+/// During one landings freeze, four headless CLI workers were told to `ignite wait emergency`;
+/// each wait died with the worker's turn, and nothing woke the worker when the freeze ended. A
+/// CLI worker's refusal, at the push after its gate passed and again at the start of the next
+/// attempt, now names only a release held until the freeze ends, and the landing after the
+/// freeze reuses the passed gate's results.
+#[test]
+fn a_freeze_refusal_tells_a_cli_worker_to_release_after_the_gate_and_at_the_start() {
+    let world = world();
+    let worker = "cli-claude-0123abcd";
+    world.hold("tree-01", "t.1", worker, &[("a.txt", "a by t.1")]);
+    let hub = world.hub.clone();
+    world.queue_hook(move || declare(hub.as_ref(), None));
+
+    let at_push = world.land_as("tree-01", worker);
+    let at_start = world.land_as("tree-01", worker);
+    for (refused, gated) in [(&at_push, true), (&at_start, false)] {
+        assert_eq!(refused.exit, Exit::Paused, "{}", refused.text);
+        assert_eq!(refused.text.contains("kept"), gated, "{}", refused.text);
+        assert!(!refused.text.contains("wait"), "{}", refused.text);
+        let next = refused
+            .text
+            .lines()
+            .find(|l| l.starts_with("next "))
+            .unwrap();
+        assert!(
+            next.contains("ignite release --hold-until freeze"),
+            "{next}"
+        );
+    }
+    assert!(world.git.pushes().is_empty());
+    assert_eq!(world.gate.passes.lock().unwrap().len(), 1);
+
+    world
+        .hub
+        .emergency(&EmergencyChange::End {
+            session: Some(SessionId::new("local_ic").unwrap()),
+            ticket: None,
+        })
+        .unwrap();
+    let landed = world.land_as("tree-01", worker);
+    assert_eq!(landed.exit, Exit::Success, "{}", landed.text);
+    let passes = world.gate.passes.lock().unwrap().clone();
+    assert!(passes[1..].iter().all(Vec::is_empty), "{passes:?}");
+}

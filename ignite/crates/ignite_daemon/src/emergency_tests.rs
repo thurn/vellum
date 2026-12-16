@@ -44,7 +44,10 @@ fn heavy_verbs_refuse_with_their_own_exit_code_and_reading_verbs_do_not() {
     assert!(emergencies.refusal("test", Some(&worker), None).is_none());
 
     emergencies.heard(Some(emergency(Timestamp::EPOCH)));
-    let refused = refusal_reply(&emergencies.refusal("test", Some(&worker), None).unwrap());
+    let refused = refusal_reply(
+        &emergencies.refusal("test", Some(&worker), None).unwrap(),
+        Some(&worker),
+    );
     assert_eq!(refused.exit, Exit::Paused);
     assert!(refused.text.contains("TJUS1"), "{}", refused.text);
     assert!(
@@ -311,7 +314,7 @@ impl Verb for HubCheckedLand {
         let ticket = TicketId::new(row.ticket.unwrap()).unwrap();
         let session = req.session.as_ref().unwrap();
         match refusing_landing(ctx, Some(&self.0), &tree, session, &ticket) {
-            PushCheck::Refused(emergency) => refusal_reply(&emergency),
+            PushCheck::Refused(emergency) => refusal_reply(&emergency, Some(session)),
             PushCheck::Clear(_) => Reply::text(Exit::Success, "landed"),
             PushCheck::Unknown(error) => Reply::text(Exit::Unreachable, error),
         }
@@ -569,6 +572,44 @@ fn a_landings_only_declaration_refuses_land_until_the_ticket_is_allowed() {
             .refusal("land", None, Some(&ticket("TOTHR")))
             .is_some()
     );
+}
+
+/// A headless CLI worker's process ends with its turn, so `ignite wait emergency` cannot outlive
+/// it. The server's refusal tells it to release with a freeze hold, and tells an interactive
+/// session it may wait.
+#[test]
+fn the_server_tells_a_cli_worker_to_release_and_an_interactive_session_to_wait() {
+    let emergencies = Arc::new(Emergencies::new(clock(), None));
+    let mut registry = Registry::default();
+    registry.register(Box::new(Heavy("land")));
+    registry.register(Box::new(Heavy("test")));
+    registry.register(Box::new(EmergencyVerb(emergencies.clone())));
+    let hub = Arc::new(FakeHub::default());
+    let mut server = Server::new(context(hub), registry, None).unwrap();
+    server.enforce_emergency(emergencies.clone());
+    let declared = server.handle(&request("emergency", &["declare", "TJUS1"], "local_j"));
+    assert_eq!(declared.exit, Exit::Success, "{}", declared.text);
+
+    for verb in ["land", "test"] {
+        let headless = server.handle(&request(verb, &[], "cli-claude-0123abcd"));
+        assert_eq!(headless.exit, Exit::Paused, "{}", headless.text);
+        assert!(!headless.text.contains("wait"), "{}", headless.text);
+        assert!(
+            headless
+                .text
+                .contains("next     ignite release --hold-until freeze"),
+            "{}",
+            headless.text
+        );
+        let person = server.handle(&request(verb, &[], "local_w"));
+        assert_eq!(person.exit, Exit::Paused, "{}", person.text);
+        assert!(
+            person.text.contains("ignite wait emergency"),
+            "{}",
+            person.text
+        );
+        assert!(!person.text.contains("next "), "{}", person.text);
+    }
 }
 
 #[test]
