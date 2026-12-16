@@ -104,6 +104,9 @@ struct Node {
     /// Where its layout put its top left corner, relative to its tree's, once it has been
     /// placed.
     location: Option<glam::Vec2>,
+    /// Whether it, or something in its flow under it, entered or changed size since the last
+    /// layout (`Layer::mark_reshaped`).
+    reshaped: bool,
     /// How far what it holds reaches past its box on each axis, which is as far as it could
     /// scroll.
     scroll_room: glam::Vec2,
@@ -499,6 +502,12 @@ impl Layer {
     /// frame has begun that fade. `at_once` says that the node and everything under it move to
     /// their new places without sliding, because a sibling in the same flow changed size.
     fn place(&mut self, node: &mut Node, origin: glam::Vec2, unseen: bool, at_once: bool) {
+        self.mark_reshaped(node);
+        self.place_node(node, origin, unseen, at_once);
+    }
+
+    /// `place`, for `node` and then each node under it.
+    fn place_node(&mut self, node: &mut Node, origin: glam::Vec2, unseen: bool, at_once: bool) {
         // The tooltip keeps its last box until the pointer needs its new text.
         if node.pending_tip_text {
             return;
@@ -570,23 +579,16 @@ impl Layer {
                 });
             }
         }
-        // A child that entered or changed size takes its new box at once, since sizes do not
-        // transition, so siblings that slide toward their new places would start inside it: in
+        // A child that entered or changed size, or holds a descendant in its flow that did, takes
+        // its new box at once, since sizes do not transition, so siblings that slide toward
+        // their new places would start inside it: in
         // a row of counters, the blue counter growing from "{U}" to "{U}2" ran 5 points
         // into the black counter as that slid right. Every child of the flow moves at once
         // instead, as the web's flex rows do. An anchored child stands apart from the flow.
-        let reflowed = node.children.iter().any(|child| {
-            child.element.anchor.is_none() && {
-                let size = self
-                    .taffy
-                    .layout(child.taffy)
-                    .expect("the node is in the tree")
-                    .size;
-                child.location.is_none()
-                    || child.rect.width.to_bits() != size.width.to_bits()
-                    || child.rect.height.to_bits() != size.height.to_bits()
-            }
-        });
+        let reflowed = node
+            .children
+            .iter()
+            .any(|child| child.element.anchor.is_none() && child.reshaped);
         // A node that changed size took its new box at once, so what it holds takes its new
         // places at once too. Otherwise a child that moves inside it slides from its old
         // offset, measured from the box's new corner: in a row of two words kept at the two
@@ -600,7 +602,7 @@ impl Layer {
             } else {
                 (corner, at_once || reflowed)
             };
-            self.place(child, origin, unseen, child_at_once);
+            self.place_node(child, origin, unseen, child_at_once);
         }
         node.position_annotation();
         if node.is_scroller() {

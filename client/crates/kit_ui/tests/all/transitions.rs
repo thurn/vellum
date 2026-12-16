@@ -274,3 +274,42 @@ fn resizing_a_sliding_container_stops_its_slide_so_a_new_child_aligns_with_sibli
     let centre = (action.corners[0] + action.corners[2]) / 2.0;
     assert!(layer.press_at(centre, true).is_some());
 }
+
+// A settings row whose toggle changed width while the sheet's rows were still sliding in left
+// the toggle at its final place and the row above it still sliding, so the two overlapped.
+#[test]
+fn a_descendant_changing_size_stops_the_slide_of_the_rows_around_it() {
+    let screen = |show_first: bool, toggle_width: f32| {
+        let setting = |name: &'static str, width: f32| {
+            column().name(name).layout_slide(LINEAR).child(
+                row()
+                    .layout_slide(LINEAR)
+                    .child(row().width(width).height(48.0).layout_slide(LINEAR)),
+            )
+        };
+        column()
+            .name("Screen")
+            .width(200.0)
+            .height(400.0)
+            .children(show_first.then(|| row().name("First").width(120.0).height(100.0)))
+            .child(setting("Upper", 90.0))
+            .child(setting("Lower", toggle_width))
+    };
+    let mut layer = started(screen(true, 90.0));
+    // Remove `First` so both rows slide up from 100 points below their places.
+    layer.show(Some(screen(false, 90.0)));
+    layer.tick(10 * MS);
+    layer.tick(60 * MS);
+    let sliding = draw(&layer);
+    let top = element(&sliding, "Screen").corners[3].y;
+    assert!(element(&sliding, "Upper").corners[3].y > top + 20.0);
+
+    // Widen the lower toggle mid-slide: the upper row must take its place at once too, or it
+    // would still be sliding through the lower row.
+    layer.show(Some(screen(false, 96.0)));
+    layer.tick(70 * MS);
+    let frame = draw(&layer);
+    let (upper, lower) = (element(&frame, "Upper"), element(&frame, "Lower"));
+    close(upper.corners[3].y, top);
+    close(lower.corners[3].y, top + 48.0);
+}

@@ -537,3 +537,27 @@ pub struct Ticked {
     /// The longest time until a track started in this frame ends, in nanoseconds.
     pub length: u64,
 }
+
+impl Layer {
+    /// Sets `reshaped` on `node` and each node under it: whether it entered, changed size, or
+    /// holds in its flow (not through an anchored child) a node that did. A toggle that changes
+    /// its label's width is reshaped, and so is every row above it in the same sheet, so that
+    /// the sheet's other rows, still sliding toward their places, move at once with the changed
+    /// row instead of overlapping it.
+    pub(super) fn mark_reshaped(&self, node: &mut Node) -> bool {
+        let size = self
+            .taffy
+            .layout(node.taffy)
+            .expect("the node is in the tree")
+            .size;
+        let mut reshaped = node.location.is_none()
+            || node.rect.width.to_bits() != size.width.to_bits()
+            || node.rect.height.to_bits() != size.height.to_bits();
+        for child in &mut node.children {
+            let below = self.mark_reshaped(child);
+            reshaped |= below && child.element.anchor.is_none();
+        }
+        node.reshaped = reshaped;
+        reshaped
+    }
+}
