@@ -2315,5 +2315,10 @@
     "label": "The landing gate checks affected recording names with the engine CLI alone and leaves the full recording checks to candidate verification.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing by verdict reuses the ticket's verdict after a rebase that left the change's own files as they were, so a retry after ignite sync runs only the replay's build families instead of the whole gate.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

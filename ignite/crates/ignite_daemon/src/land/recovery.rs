@@ -80,6 +80,15 @@ impl Judged {
         }
     }
 
+    /// The base the change was judged on: `base`, the branch's base now, unless a reused verdict
+    /// was earned on an earlier base before the branch was rebased.
+    pub(super) fn gated_on<'a>(&'a self, base: &'a Commit) -> &'a Commit {
+        match self {
+            Self::Reused { on: Some(on), .. } => on,
+            _ => base,
+        }
+    }
+
     pub(super) fn deferred_builds(&self) -> &[String] {
         match self {
             Self::Reused {
