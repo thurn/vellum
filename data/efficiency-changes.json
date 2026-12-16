@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite's dashboard checks a waiting person's ticket dependencies from their own edges and ancestors without loading every live ticket for the home page.",
+    "metric": "machine.cores-in-use[host=jarvis]",
+    "expect": "down"
+  },
+  {
     "label": "The installer canary and first launch download up to four files at once and skip requests for compressed copies the publisher did not upload.",
     "metric": "bead.minutes",
     "expect": "down"
@@ -2352,12 +2357,12 @@
     "expect": "down"
   },
   {
-    "label": "A train verifier whose lease the hub refuses, because a repair replaced the pin or another writer took over, now stops its attribution search before the next historical probe. On 2026-12-15 an obsolete search kept probing for over an hour after train 1 moved to a repaired head, spending 626 build CPU seconds on the old head alone.",
+    "label": "Reusing a current Cargo test build for a smaller package selection cut build commands from 16 to 8 and CPU time from 21.08 to 15.82 seconds across eight two-request sequences on macOS.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   },
   {
-    "label": "Reusing a current Cargo test build for a smaller package selection cut build commands from 16 to 8 and CPU time from 21.08 to 15.82 seconds across eight two-request sequences on macOS.",
+    "label": "A train verifier whose lease the hub refuses, because a repair replaced the pin or another writer took over, now stops its attribution search before the next historical probe. On 2026-12-15 an obsolete search kept probing for over an hour after train 1 moved to a repaired head, spending 626 build CPU seconds on the old head alone.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   }

@@ -68,3 +68,13 @@ fn a_dependency_with_a_live_child_or_on_an_ancestor_holds_a_person_ticket_back()
     assert!(!page.contains(&card("TPKID")), "{page}");
     assert!(!page.contains(&card("TPTOP.1")), "{page}");
 }
+
+#[test]
+fn a_person_ticket_under_a_parked_ancestor_is_not_shown() {
+    let hub = seeded();
+    insert(&hub, "TPPARK", None, "pending_approval", false);
+    insert(&hub, "TPPARK.1", Some("TPPARK"), "open", false);
+    insert(&hub, "TPPARK.1.1", Some("TPPARK.1"), "open", true);
+    let page = hub.text("/");
+    assert!(!page.contains(&card("TPPARK.1.1")), "{page}");
+}
