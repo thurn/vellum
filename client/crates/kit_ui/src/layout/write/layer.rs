@@ -125,12 +125,11 @@ impl Layer {
             self.write_float(float, builder, drawing, open, faces);
         }
         let mut modal = None;
-        // The subtree that holds input, such as a modal sheet.
-        let mut holder = None;
+        let mut modal_tree = None;
         if let Some((node, index)) = screen {
             if node.element.modal && node.accepts_input(open) {
                 modal = Some(index);
-                holder = Some(node);
+                modal_tree = Some(node);
             }
             for (child, departing) in children(node, false)
                 .filter(|(child, _)| above_floats(child) && (open || !child.element.waits))
@@ -166,26 +165,43 @@ impl Layer {
                 let written = self.write_node(child, index, false, look, builder, drawing);
                 if takes_input {
                     modal = written;
-                    holder = Some(child);
+                    modal_tree = Some(child);
                 }
             }
         }
-        if let Some((open, band)) = dropdown.take() {
-            let written = builder.with_layer_band(band, |builder| {
-                self.write_node(open.node, open.parent, false, open.look, builder, drawing)
-            });
-            // A press outside an open list closes it and does nothing else, so nothing else
-            // takes input, unless a modal over the screen holds it. A list opened inside the
-            // modal, as an information card is inside the settings sheet, holds input itself.
-            if holder.is_none_or(|holder: &Node| holder.find(open.node.id).is_some()) {
-                modal = written.or(modal);
-            }
-        }
+        let open = dropdown.take();
+        let modal = self.write_dropdown(open.as_ref(), modal_tree, modal, builder, drawing);
         if let Some(tip) = tip.take() {
             self.write_tip(tip, builder, drawing);
         }
         if let Some(root) = modal {
             builder.restrict_input(root);
+        }
+    }
+
+    /// Writes the open dropdown's list, if any, after the rest of the screen, in the paint band of the
+    /// subtree that holds it, and returns the element that holds input. A press outside an open
+    /// list closes it and does nothing else, so nothing else takes input, unless a modal over the
+    /// screen (`modal`, the subtree `modal_tree`) holds it. A list opened inside the modal, as an
+    /// information card is inside the settings sheet, holds input itself.
+    fn write_dropdown<'a>(
+        &'a self,
+        open: Option<&(super::TipDraw<'a>, Band)>,
+        modal_tree: Option<&Node>,
+        modal: Option<u32>,
+        builder: &mut FrameBuilder,
+        drawing: Drawing<'_, 'a, impl Fn(ElementId) -> StateBits + Copy>,
+    ) -> Option<u32> {
+        let Some(&(open, band)) = open else {
+            return modal;
+        };
+        let written = builder.with_layer_band(band, |builder| {
+            self.write_node(open.node, open.parent, false, open.look, builder, drawing)
+        });
+        if modal_tree.is_none_or(|tree| tree.find(open.node.id).is_some()) {
+            written.or(modal)
+        } else {
+            modal
         }
     }
 

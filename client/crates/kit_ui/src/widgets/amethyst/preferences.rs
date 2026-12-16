@@ -50,7 +50,7 @@ pub fn note(of: &str, words: &str, close: Action, width: f32) -> Element {
 }
 
 /// The information button of the row named `name`, whose card is the row's `width`.
-fn annotation(name: &str, help: &Help, width: f32) -> Element {
+fn annotation(name: &str, help: Help, width: f32) -> Element {
     let name = format!("{name} info");
     // The target has no face of its own: under the pointer or the focus
     // only the glyph turns violet, with no lit rim around it.
@@ -74,7 +74,7 @@ fn annotation(name: &str, help: &Help, width: f32) -> Element {
                 .then(|| note(&name, &help.words, help.action.clone(), width)),
         );
     info.shows = Some(Shown::Icon(icons::INFO, icons::BUTTON_SIDE));
-    info.press = Some(help.action.clone());
+    info.press = Some(help.action);
     info
 }
 
@@ -228,7 +228,7 @@ impl Card {
                 0.0,
             ]))
             .child(square(checked).margin([0.0, space::S, 0.0, 0.0]))
-            .children(help.as_ref().map(|h| annotation(name, h, width)));
+            .children(help.map(|h| annotation(name, h, width)));
         toggle.press = Some(action);
         setting().child(toggle)
     }
@@ -283,7 +283,7 @@ impl Card {
         };
         let mut line = row
             .min_height(height - size::AMETHYST_HAIRLINE)
-            .children(help.as_ref().map(|h| annotation(name, h, width)));
+            .children(help.map(|h| annotation(name, h, width)));
         line.role = Role::Custom("preference");
         setting().child(line)
     }
