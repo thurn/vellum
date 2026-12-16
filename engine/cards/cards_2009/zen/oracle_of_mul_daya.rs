@@ -58,5 +58,33 @@ pub mod scenarios {
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.library_top(&[Card::Forest, Card::Island]),
             ]),
+        Scenario::new("Oracle allows only one additional land play, and only the first two")
+            .battlefield(P0, &[ORACLE])
+            .hand(P0, &[Card::Mountain])
+            .library(P0, &[Card::Forest, Card::Plains, Card::Island])
+            .actions(&[
+                ME.plays(Card::Forest),
+                ME.plays(Card::Plains),
+                ME.controls(Card::Forest, 1),
+                ME.controls(Card::Plains, 1),
+                // No third land play: the Mountain in hand and the Island on top stay put.
+                ME.deciding(DecisionKind::Attacker, 2),
+            ]),
+        Scenario::new("Oracle gives an opponent no additional land play")
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(P0, &[ORACLE])
+            .battlefield(P1, &[Prop::Vanilla])
+            .hand(P1, &[Card::Forest, Card::Plains])
+            .actions(&[
+                THEM.plays(Card::Forest),
+                THEM.controls(Card::Forest, 1),
+                THEM.deciding(DecisionKind::Attacker, 2),
+            ]),
+        Scenario::new("Oracle does not let an opponent play lands from their library")
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(P0, &[ORACLE])
+            .battlefield(P1, &[Prop::Vanilla])
+            .library(P1, &[Card::Forest, Card::Plains])
+            .actions(&[THEM.deciding(DecisionKind::Attacker, 2)]),
     ];
 }
