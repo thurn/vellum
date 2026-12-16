@@ -31,6 +31,7 @@ fn icon(name: &str) -> InlineIcon<'_> {
         }),
         background: [200, 200, 200, 255],
         ink: [0, 0, 0, 255],
+        other: None,
     }
 }
 
