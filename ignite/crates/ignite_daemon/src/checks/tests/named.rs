@@ -194,6 +194,59 @@ fn test_request(world: &World, words: &[&str]) -> Request {
     }
 }
 
+/// An overdue audit tightens the landing gate while the scheduled sweep still
+/// runs. Its repair command must find the same check in the author's tree.
+#[test]
+fn a_scheduled_repair_replays_only_the_named_check_during_audit_debt() {
+    let world = world(
+        r#"
+[family.matrix-nightly]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+stage = "nightly"
+cpu_minutes = 1
+family_shares_only = true
+native_tier = "scheduled"
+schedule_hours = 24
+schedule_cloud = true
+list = "lister --{stage}"
+run = "runner --{stage} {checks}"
+inputs = ["src"]
+"#,
+        &[],
+        FakeHistory::default(),
+    );
+    tree_manifest::overdue_audits(&world);
+    let check = "matrix-nightly:Example+Card/generated+12:+cast+with+options/engine";
+    let other = check.replace("12:", "13:");
+    *world.launcher.listing.lock().unwrap() = format!(
+        r#"{{"check":"{check}"}}
+{{"check":"{other}"}}"#
+    );
+    let verb = TestVerb {
+        checks: world.checks.clone(),
+        express: None,
+    };
+    let rerun = |name: &str| verb.run(&world.ctx, &test_request(&world, &[name, "--rerun"]));
+    let reply = rerun(check);
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(
+        world.launcher.commands("lister"),
+        [vec!["lister", "--nightly"]]
+    );
+    assert_eq!(reply.json.unwrap()["outcomes"][0]["check"], check);
+
+    let absent = check.replace("12:", "14:");
+    let reply = rerun(&absent);
+    assert_eq!(reply.exit, Exit::Usage, "{}", reply.text);
+    assert!(reply.text.contains(&format!("no check matches {absent}")));
+    assert_eq!(
+        world.launcher.commands("runner"),
+        [vec!["runner", "--nightly", check]]
+    );
+}
+
 /// `ignite test` of one test by its bare name, on a machine that has never listed any family,
 /// builds only the products of the family whose packages define the test. In a cloud container
 /// on 2026-12-11, `ignite test` of five of Ignite's own tests spent 1,218 s building every

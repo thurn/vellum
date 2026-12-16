@@ -623,15 +623,11 @@ pub(crate) fn candidate_recordings() -> Vec<crate::tip::TipCheck> {
     cached
 }
 
-#[test]
-fn scheduled_reports_reuse_full_results_and_still_run_the_nightly_matrix_during_audit_debt() {
-    use crate::manifests::{refresh_schedule_policy, refresh_tip_policy, schedule_policy_changed};
+pub(super) fn overdue_audits(world: &World) -> (Commit, String) {
     use ignite_core::explore::AuditReply;
-    use ignite_core::tipround::native::{Coverage, Request as Sweep, schedules};
 
-    let mut world = held_world();
     tree_config(
-        &world,
+        world,
         "os = \"macos\"\n[candidate]\nenabled = true\n[audits]\npersistent_percent = 2.0",
     );
     let committed = fs::read_to_string(world.dir.join("ignite.toml"))
@@ -647,6 +643,16 @@ fn scheduled_reports_reuse_full_results_and_still_run_the_nightly_matrix_during_
         overdue: true,
         ..AuditReply::default()
     });
+    (staging, committed)
+}
+
+#[test]
+fn scheduled_reports_reuse_full_results_and_still_run_the_nightly_matrix_during_audit_debt() {
+    use crate::manifests::{refresh_schedule_policy, refresh_tip_policy, schedule_policy_changed};
+    use ignite_core::tipround::native::{Coverage, Request as Sweep, schedules};
+
+    let mut world = held_world();
+    let (staging, committed) = overdue_audits(&world);
     refresh_tip_policy(&mut world.ctx);
     assert!(!world.ctx.config.gate.zero_extra_builds);
     let smoke = format!(

@@ -201,9 +201,16 @@ impl Manifest {
                     _ => Stage::Gate,
                 });
             }
+            // Replay a scheduled check with the sweep's inventory and result key.
+            // The run itself still belongs to the author.
+            let adapter_stage = if stage == RunStage::Agent && enabled && f.scheduled(config) {
+                "nightly"
+            } else {
+                name
+            };
             for cmd in [&mut f.list, &mut f.run].into_iter().flatten() {
                 if cmd.contains("{stage}") {
-                    *cmd = cmd.replace("{stage}", name);
+                    *cmd = cmd.replace("{stage}", adapter_stage);
                 }
             }
             true

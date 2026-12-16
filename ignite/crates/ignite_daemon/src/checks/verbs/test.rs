@@ -31,7 +31,9 @@ impl Verb for TestVerb {
 
     fn run(&self, ctx: &Context, req: &Request) -> Reply {
         let mut current = ctx.clone();
-        crate::manifests::refresh_tip_policy(&mut current);
+        // Overdue audits tighten the gate, but scheduled sweeps keep running.
+        // Use their committed policy so an author can still name a failed check.
+        crate::manifests::refresh_schedule_policy(&mut current);
         let ctx = &current;
         let (words, flags) = split_args(&req.args);
         if words.is_empty() {
