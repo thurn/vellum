@@ -74,6 +74,9 @@ pub(super) fn publish(tx: &Transaction<'_>, policy: &Policy, now: Timestamp) -> 
         }
     }
     let status = train::status(tx)?;
+    if status.active.is_none() {
+        train::policy_hash::reset(tx)?;
+    }
     if let Some(active) = &status.active {
         if policy.train.is_none() {
             if status.rollback.is_none() {
@@ -84,9 +87,17 @@ pub(super) fn publish(tx: &Transaction<'_>, policy: &Policy, now: Timestamp) -> 
         if old.map(|s| &s.reference) != policy.train.as_ref().map(|s| &s.reference) {
             return Err(reject("the active train still owns its configured ref"));
         }
-        if prior.as_ref() != Some(policy) || status.rollback.is_some() {
-            train::change_policy(tx, &active.pin, false, now)?;
-            tx.execute("DELETE FROM meta WHERE key=?1", [KEY])?;
+        // A schedule change alone is stored below without a new generation, and the train
+        // keeps the policy hash its evidence was listed under.
+        match prior.as_ref() {
+            Some(prior) if prior.same_train_evidence(policy) && status.rollback.is_none() => {
+                train::policy_hash::keep(tx, prior)?;
+            }
+            _ => {
+                train::change_policy(tx, &active.pin, false, now)?;
+                tx.execute("DELETE FROM meta WHERE key=?1", [KEY])?;
+                train::policy_hash::reset(tx)?;
+            }
         }
     } else if policy.train.is_some()
         && matches!(
@@ -599,7 +610,7 @@ fn execute(
             }
             // The lease first, as for `Action::Evidence`: a new policy revokes it.
             train::authorize(tx, lease, now)?;
-            verifier::validate(state, verifier(platform)?, evidence)?;
+            verifier::validate(tx, state, verifier(platform)?, evidence)?;
             train::save_evidence(tx, lease, evidence, now)?;
             train::deferral::broken(tx, lease, build, now)?;
         }
@@ -652,7 +663,7 @@ fn grant_claim(
         if state.status.completed.contains(os) {
             return Err(reject("this verifier has completed its train checks"));
         }
-        response.policy_hash = Some(state.status.policy.train_hash());
+        response.policy_hash = Some(train::policy_hash::current(tx, &state.status.policy)?);
         state.observe_costs(tx)?;
         state.settle_slice(*os);
         state.attempts.remove(os);
@@ -671,7 +682,7 @@ fn grant_claim(
     if matches!(operation, Operation::Promote | Operation::Reconcile) {
         if *operation == Operation::Promote {
             train::history::require_seal(tx, record, &state.status.policy)?;
-            response.policy_hash = Some(state.status.policy.train_hash());
+            response.policy_hash = Some(train::policy_hash::current(tx, &state.status.policy)?);
             response.verifiers = state.status.policy.train_verifiers().into_keys().collect();
         }
         response.train_commits = train::history::changes(tx, record)?;

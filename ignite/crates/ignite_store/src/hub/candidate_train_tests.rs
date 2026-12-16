@@ -514,6 +514,33 @@ fn a_new_policy_retires_both_the_lease_and_an_incomplete_listing() {
 }
 
 #[test]
+fn a_schedule_change_keeps_the_generation_and_its_evidence() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let pin = start(&mut conn);
+    let os = Os::Linux;
+    let lease = claim(&mut conn, &linux(), &pin, Operation::Verify(os), NOW);
+    let listed = report(&conn, &lease, os, true);
+    let mut changed = policy(&conn).unwrap().unwrap();
+    let settings = changed.train.as_mut().unwrap();
+    settings.interval_hours = 12;
+    settings.defer_after_minutes = 30;
+    settings.switch_off_unattributed = true;
+    publish(&conn, &changed).unwrap();
+    assert_eq!(policy(&conn).unwrap().unwrap(), changed);
+    assert_eq!(train::status(&conn).unwrap().active.unwrap().pin, pin);
+    send(&mut conn, &linux(), listed, NOW).unwrap();
+    assert_eq!(train::evidence(&conn, &pin).unwrap().len(), 1);
+    // Any other change still starts a new generation, under the new policy's own hash.
+    changed.builds.insert("compile".into());
+    publish(&conn, &changed).unwrap();
+    let current = train::status(&conn).unwrap().active.unwrap().pin;
+    assert_eq!(current.generation, pin.generation + 1);
+    let next = claim(&mut conn, &linux(), &current, Operation::Verify(os), NOW);
+    let fresh = report(&conn, &next, os, true);
+    send(&mut conn, &linux(), fresh, NOW).unwrap();
+}
+
+#[test]
 fn a_late_witness_invalidates_the_current_generation_only_for_a_member() {
     let mut conn = hub::open_in_memory().unwrap();
     let pin = start(&mut conn);

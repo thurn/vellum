@@ -21,6 +21,7 @@ use crate::{Result, StoreError};
 pub(super) mod deferral;
 pub(super) mod history;
 mod journal;
+pub(crate) mod policy_hash;
 mod progress;
 pub(super) mod propagation;
 pub mod remedies;

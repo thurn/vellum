@@ -4575,7 +4575,11 @@ cut commit, the eligible landing groups in integration order, the head, a
 generation, the phase, the repair deadline and a journal of effects. The phases
 are preparing, verifying, repairing, promoting, reconciling and complete. A
 blocked train keeps its phase and records why. Every change to the head bumps
-the generation and invalidates the verdict.
+the generation and invalidates the verdict. So does a change to the published
+policy, except one to the train's schedule alone (`interval_hours`,
+`defer_after_minutes` or `switch_off_unattributed`), which decides when trains
+are cut and what happens when a repair window ends but not what a train must
+pass: the train keeps its generation, its evidence and any round in progress.
 
 ### What can ship
 

@@ -31,7 +31,7 @@ pub(crate) fn require_seal(conn: &Connection, record: &Record, policy: &Policy) 
     if record.phase != Phase::Promoting
         || !train::sealed(
             &record.pin,
-            &policy.train_hash(),
+            &super::policy_hash::current(conn, policy)?,
             policy.train_verifiers().into_keys(),
             &evidence(conn, &record.pin)?,
         )

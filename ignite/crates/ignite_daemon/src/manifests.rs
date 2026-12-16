@@ -378,6 +378,12 @@ pub fn verifier_policy_changed(ctx: &crate::server::Context) -> bool {
         if ctx.config.effective_train().is_some() {
             restore_draining_train(ctx, &mut fresh);
         }
+        // The train's schedule says when the next train is cut and what happens when a repair
+        // window ends, not what this round verifies, so the hub keeps the train's generation
+        // when only the schedule changes (`Policy::same_train_evidence`) and the round goes on.
+        if fresh.train.enabled && ctx.config.train.enabled {
+            fresh.train = ctx.config.train;
+        }
         policy_changed(&ctx.config, &fresh)
     })
 }

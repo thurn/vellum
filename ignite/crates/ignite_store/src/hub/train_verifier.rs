@@ -5,7 +5,7 @@ use ignite_core::config::Os;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{Action, Evidence, Lease, Operation, Phase};
 use ignite_core::tipround::shared::{Command, Reply};
-use rusqlite::Transaction;
+use rusqlite::{Connection, Transaction};
 use std::collections::HashSet;
 
 use super::super::{State, dispatch};
@@ -93,7 +93,7 @@ pub(super) fn report(
     // verifier's next round follows. Checked after the hash, it read as a policy mismatch, and
     // the daemon filed it as a fault in Ignite.
     train::authorize(tx, lease, now)?;
-    validate(state, os, evidence)?;
+    validate(tx, state, os, evidence)?;
     if *relisted {
         let change = train::relist_evidence(tx, lease, evidence, now)?;
         let examples: Vec<_> = change
@@ -165,7 +165,12 @@ pub(super) fn report(
     train::set_phase(tx, lease, phase, now)
 }
 
-pub(super) fn validate(state: &State, os: Os, evidence: &Evidence) -> Result<()> {
+pub(super) fn validate(
+    conn: &Connection,
+    state: &State,
+    os: Os,
+    evidence: &Evidence,
+) -> Result<()> {
     let policy = &state.status.policy;
     let refuse = |why: String| {
         Err(reject(&format!(
@@ -178,7 +183,7 @@ pub(super) fn validate(state: &State, os: Os, evidence: &Evidence) -> Result<()>
             evidence.platform
         ));
     }
-    if evidence.policy_hash != policy.train_hash() {
+    if evidence.policy_hash != train::policy_hash::current(conn, policy)? {
         return refuse("it was listed under another train policy".into());
     }
     if let Some(key) = evidence

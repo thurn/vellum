@@ -485,10 +485,31 @@ pub struct Response {
 impl super::Policy {
     /// Both the hub and a verifier hash the published policy, including its
     /// canonical roster. The maps and sets in the policy have stable ordering.
+    /// The hub hands out the hash it keeps for the active train, which survives a
+    /// change that [`Self::same_train_evidence`] allows.
     pub fn train_hash(&self) -> InputHash {
         use sha2::{Digest, Sha256};
         let bytes = serde_json::to_vec(self).expect("a policy serializes as JSON");
         InputHash::new(format!("{:x}", Sha256::digest(bytes))).expect("SHA-256 hex")
+    }
+
+    /// Whether evidence listed under `self` still verifies a train under `other`. They may
+    /// differ only in the train's schedule: `interval_hours` says when the next train is
+    /// cut, and `defer_after_minutes` and `switch_off_unattributed` say what happens when
+    /// a repair window ends. None of them changes which checks a train needs or what their
+    /// verdicts are, so changing one must not restart a train's verification.
+    pub fn same_train_evidence(&self, other: &Self) -> bool {
+        self.without_schedule() == other.without_schedule()
+    }
+
+    fn without_schedule(&self) -> Self {
+        let mut policy = self.clone();
+        if let Some(settings) = &mut policy.train {
+            settings.interval_hours = 0;
+            settings.defer_after_minutes = 0;
+            settings.switch_off_unattributed = false;
+        }
+        policy
     }
 }
 
