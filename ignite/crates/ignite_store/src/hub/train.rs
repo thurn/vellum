@@ -202,20 +202,12 @@ fn current(conn: &Connection, pin: &Pin) -> Result<Record> {
         .ok_or_else(|| reject("the train is closed or its head or generation changed"))
 }
 
-/// Different verifiers can work concurrently. Reclaiming an expired operation
-/// changes its serial, even when the previous holder comes back.
-pub fn claim(
+pub(super) fn live_lease(
     tx: &Transaction<'_>,
     pin: &Pin,
     operation: &Operation,
-    writer: &MachineId,
     now: Timestamp,
-    expires_at: Timestamp,
-) -> Result<Lease> {
-    current(tx, pin)?;
-    if expires_at <= now {
-        return Err(reject("the train lease would already have expired"));
-    }
+) -> Result<Option<Lease>> {
     let key = json(operation)?;
     let existing = tx
         .query_row(
@@ -231,26 +223,46 @@ pub fn claim(
             },
         )
         .optional()?;
-    if let Some((serial, holder, expiry)) = existing {
-        let until = parse::<Timestamp>("lease expiry", &expiry)?;
-        if until > now {
-            if holder != writer.as_str() {
-                return Err(reject("another writer holds the train lease"));
-            }
-            // A replacement process receives its own permission to report.
-            // A running process extends its lease with Renew.
-            if matches!(operation, Operation::Verify(_) | Operation::Attribute(_)) {
-                return issue(tx, pin, &key, writer, expires_at);
-            }
-            return Ok(Lease {
-                pin: pin.clone(),
-                writer: writer.clone(),
-                serial: serial as u64,
-                expires_at: until,
-            });
+    let Some((serial, holder, expiry)) = existing else {
+        return Ok(None);
+    };
+    let expires_at = parse::<Timestamp>("lease expiry", &expiry)?;
+    if expires_at <= now {
+        return Ok(None);
+    }
+    Ok(Some(Lease {
+        pin: pin.clone(),
+        writer: parse("lease writer", &holder)?,
+        serial: serial as u64,
+        expires_at,
+    }))
+}
+
+/// Different verifiers can work concurrently. Reclaiming an expired operation
+/// changes its serial, even when the previous holder comes back.
+pub fn claim(
+    tx: &Transaction<'_>,
+    pin: &Pin,
+    operation: &Operation,
+    writer: &MachineId,
+    now: Timestamp,
+    expires_at: Timestamp,
+) -> Result<Lease> {
+    current(tx, pin)?;
+    if expires_at <= now {
+        return Err(reject("the train lease would already have expired"));
+    }
+    if let Some(lease) = live_lease(tx, pin, operation, now)? {
+        if lease.writer != *writer {
+            return Err(reject("another writer holds the train lease"));
+        }
+        // A replacement process receives its own permission to report.
+        // A running process extends its lease with Renew.
+        if !matches!(operation, Operation::Verify(_) | Operation::Attribute(_)) {
+            return Ok(lease);
         }
     }
-    issue(tx, pin, &key, writer, expires_at)
+    issue(tx, pin, &json(operation)?, writer, expires_at)
 }
 
 fn issue(

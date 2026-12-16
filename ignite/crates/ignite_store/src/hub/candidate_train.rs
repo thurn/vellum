@@ -371,12 +371,12 @@ pub(super) fn apply(
         if matches!(action, Action::Claim { .. } | Action::Evidence { .. }) {
             response.evidence = train::evidence(tx, &record.pin)?;
         }
-        if let Action::Poll { history, .. } | Action::Diverged { history, .. } = action {
-            response.recovery = recovery(tx, record, history, verifier(platform)?, draining, now)?;
-        }
-        if let Action::Poll { remote, .. } = action
+        if let Action::Poll { history, .. } | Action::Diverged { history, .. } = action
+            && let Some(op) = recovery(tx, record, history, verifier(platform)?, draining, now)?
+        {
+            response.recovery = offer_recovery(tx, record, op, machine, now)?;
+        } else if let Action::Poll { remote, .. } = action
             && !draining
-            && response.recovery.is_none()
             && record.phase == Phase::Verifying
             && remote.as_ref() == Some(&record.pin.head)
             && platform.is_some_and(|os| {
@@ -395,6 +395,21 @@ pub(super) fn apply(
     meta::put(tx, KEY, &state)?;
     reply.train = Some(Box::new(response));
     Ok(reply)
+}
+
+/// A staging gate can span many polls. While its writer holds the lease,
+/// peers must neither retry the claim nor start verification in its place.
+fn offer_recovery(
+    tx: &Transaction<'_>,
+    record: &Record,
+    operation: Operation,
+    machine: &MachineId,
+    now: Timestamp,
+) -> Result<Option<Operation>> {
+    let lease = train::live_lease(tx, &record.pin, &operation, now)?;
+    Ok(lease
+        .is_none_or(|lease| lease.writer == *machine)
+        .then_some(operation))
 }
 
 fn recovery(

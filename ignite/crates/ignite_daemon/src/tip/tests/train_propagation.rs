@@ -118,6 +118,28 @@ fn authorized(fleet: &Fleet) -> Mutation {
 }
 
 #[test]
+fn a_peer_waits_for_the_staging_replay_lease_to_expire() {
+    let fleet = queued();
+    let operation = Operation::Propagate(commit(FIX));
+    let claim = Action::Claim {
+        pin: fleet.active().pin,
+        operation: operation.clone(),
+    };
+    let (_, grant) = train::send(&fleet.linux, claim.clone()).unwrap();
+    let lease = grant.lease.unwrap();
+    assert!(fleet.peer().round(&fleet.windows, 0).unwrap().is_none());
+    assert!(train::send(&fleet.windows, claim).is_err());
+    let retry = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    assert_eq!(retry.recovery, Some(operation));
+
+    fleet.world.clock.set(lease.expires_at);
+    replay(&fleet, CUT, COPY);
+    let (_, outcome) = fleet.peer().round(&fleet.windows, 0).unwrap().unwrap();
+    assert_eq!(outcome, TipOutcome::Recovered);
+    assert_eq!(fleet.decisions()[0].staging, Branch::Applied(commit(COPY)));
+}
+
+#[test]
 fn staging_moves_during_the_gate_and_only_the_fresh_replay_lands() {
     let fleet = queued();
     replay(&fleet, CUT, COPY);
