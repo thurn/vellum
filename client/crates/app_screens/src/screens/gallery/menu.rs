@@ -45,7 +45,7 @@ pub(super) fn view(state: &State, mut input: Inputs, tool: Tool) -> Element {
         }
         let footer = state.timed.then(|| {
             card.footer([card
-                .action(&words.format(&Msg::screen_replay()))
+                .button(&words.format(&Msg::screen_replay()))
                 .on_press(Message::Restart)])
         });
         return tool.show(card, words, body, footer);

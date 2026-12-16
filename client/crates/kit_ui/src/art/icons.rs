@@ -8,7 +8,7 @@ use crate::widgets::icons::{
     FULL_CONTROL, FULL_CONTROL_SIDE, GEAR, GLINT, GLOBE, INFO, KEYBOARD, LOCK, LOCK_SIDE, LOG,
     MENU, MINUS, MONITOR, MONSTROUS, PASS_ON, PHASE_SIDE, PHASES, PLUS, SADDLED, SCROLL_ARROWS,
     SECTION_SIDE, SHIELD, SPEAKER, SPEAKER_OFF, STEPS, STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP,
-    WHOLE,
+    WHOLE, WRENCH,
 };
 
 /// The view box of the web's 24-unit icons.
@@ -139,7 +139,7 @@ const fn section(icon: IconId, shapes: &'static [Shape]) -> Artwork {
 }
 
 /// The count of widget icons, whose IDs precede feature-supplied icons.
-pub const COUNT: u16 = 62;
+pub const COUNT: u16 = 63;
 
 /// Every widget icon, in ID order.
 pub const ALL: [Artwork; COUNT as usize] = [
@@ -717,4 +717,13 @@ pub const ALL: [Artwork; COUNT as usize] = [
             stroked("M5 11.5 V14.5 M11 11.5 V14.5", 1.7),
         ],
     },
+    // A wrench lying from lower left to upper right: an open ring for its head, its jaw facing
+    // up and right, and a straight handle with a rounded end.
+    button(
+        WRENCH,
+        &[
+            stroked("M20.93 8.28 A4.5 4.5 0 1 1 15.72 3.07", 2.2),
+            filled("M12.26 9.62 L14.38 11.74 L5.06 21.06 A1.5 1.5 0 0 1 2.94 18.94 Z"),
+        ],
+    ),
 ];

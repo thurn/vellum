@@ -42,7 +42,7 @@ fn build(card: Card, input: &Inputs) -> Element {
         }))
 }
 
-pub(super) fn view(card: Card, input: &Inputs, directory: Element) -> Element {
+pub(super) fn view(card: Card, input: &Inputs) -> Element {
     let words = input.words;
     let credits = settings::CREDITS
         .iter()
@@ -70,7 +70,6 @@ pub(super) fn view(card: Card, input: &Inputs, directory: Element) -> Element {
     card.body()
         .gap(space::L)
         .child(build(card, input))
-        .child(directory)
         .child(heading(
             icons::VOLUME,
             &words.format(&Msg::screen_about_credits()),

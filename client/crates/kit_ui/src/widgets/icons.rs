@@ -64,6 +64,8 @@ pub const D20: IconId = IconId(60);
 pub const D20_SIDE: u16 = 48;
 /// A saddle seen from the side, the corner badge of a saddled Mount (`table::badges`).
 pub const SADDLED: IconId = IconId(61);
+/// A wrench, the About page's button that opens the developer tools.
+pub const WRENCH: IconId = IconId(62);
 /// The corner badges' icons and the counter marks, each drawn at [`LOCK_SIDE`].
 pub const CORNER_MARKS: [IconId; 9] = [
     LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD, SADDLED,

@@ -1,7 +1,7 @@
 //! Shared glass, fixed header and scroll indicators on menu cards.
 use super::{Card, divider, preferences::caret};
 use crate::element::{Align, Element, Justify, Position, Shown, TextAlign, column, row, text};
-use crate::widgets::icons;
+use crate::widgets::{IconId, icons};
 use kit_base::tokens::{color, gradient, ratio, shadow, size, space, type_style};
 use kit_frame::frame::Role;
 
@@ -45,12 +45,16 @@ impl Card {
         sheet.children.extend([rail, thumb]);
     }
 
-    fn close_button(mut button: Element) -> Element {
+    /// Redraws an icon button for the header: the caller's icon in a small silver rim.
+    fn header_button(mut button: Element) -> Element {
         // Retain the caller's message, focus identity and dismissal policy.
         // The painted rim stays inside the pointer target.
+        let icon = match button.shows.take() {
+            Some(Shown::Icon(icon, _)) => icon,
+            _ => icons::CLOSE,
+        };
         button.style.surface = None;
         button.style.box_shadow.clear();
-        button.shows = None;
         let button = button
             .background([0; 4])
             .border(([0; 4], 0.0))
@@ -59,12 +63,17 @@ impl Card {
             .height(size::ICON_BUTTON)
             .justify_content(Justify::Center)
             .shrink(0.0);
-        button.child(Self::close_mark())
+        button.child(Self::rimmed(icon))
     }
 
     /// Small silver rim for a larger dismiss target, including notices.
     #[must_use]
     pub fn close_mark() -> Element {
+        Self::rimmed(icons::CLOSE)
+    }
+
+    /// The silver rim of a header button, around `icon`, inside a larger target.
+    fn rimmed(icon: IconId) -> Element {
         let side = size::ICON_BUTTON - space::M;
         let mut x = row()
             .width(side)
@@ -76,12 +85,18 @@ impl Card {
             .box_shadow(shadow::AMETHYST_INSET.to_vec())
             .parent_highlight_shadow(&shadow::AMETHYST_POINTED)
             .passes(true);
-        x.shows = Some(Shown::Icon(icons::CLOSE, icons::BUTTON_SIDE));
+        x.shows = Some(Shown::Icon(icon, icons::BUTTON_SIDE));
         x.shrink(0.0)
     }
 
-    /// The title stays centered with or without a dismissal action.
-    pub(super) fn masthead(self, title: &str, close: Option<Element>) -> Element {
+    /// The title stays centered with or without a dismissal action. A spacer on the left as
+    /// wide as the buttons on the right keeps it centered.
+    pub(super) fn masthead(
+        self,
+        title: &str,
+        tool: Option<Element>,
+        close: Option<Element>,
+    ) -> Element {
         let style = self.display_type(
             type_style::AMETHYST_SETTINGS_TITLE,
             type_style::AMETHYST_SECTION.size,
@@ -92,18 +107,24 @@ impl Card {
         } else {
             ratio::AMETHYST_STAR_SCALE
         };
+        let gap = if self.compact { space::S } else { space::M };
+        let buttons = usize::from(tool.is_some()) + usize::from(close.is_some());
+        let spacer = buttons as f32 * (size::ICON_BUTTON + gap) - gap;
         row()
             .align_items(Align::Center)
             .min_height(size::AMETHYST_HEADER * self.scale)
-            .gap(if self.compact { space::S } else { space::M })
+            .gap(gap)
             .padding(if self.compact {
                 space::S
             } else {
                 space::L + space::S
             })
             .children(
-                (close.is_some() && self.width >= size::AMETHYST_TITLE_ROOM)
-                    .then(|| row().width(size::ICON_BUTTON).shrink(0.0)),
+                // A narrow card drops the spacer so the title keeps legible type.
+                (buttons > 0
+                    && self.width - 2.0 * spacer
+                        >= size::AMETHYST_TITLE_ROOM - 2.0 * size::ICON_BUTTON)
+                    .then(|| row().width(spacer).shrink(0.0)),
             )
             .child(
                 text(title)
@@ -117,7 +138,8 @@ impl Card {
                     .basis(0.0)
                     .grow(1.0),
             )
-            .children(close.map(Self::close_button))
+            .children(tool.map(Self::header_button))
+            .children(close.map(Self::header_button))
             .child(light)
             .margin([0.0, 0.0, space::L, 0.0])
     }

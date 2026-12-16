@@ -9,7 +9,7 @@ impl Card {
     #[must_use]
     pub fn question(self, title: &str, detail: &str, safe: Element, accept: Element) -> Element {
         self.assemble(
-            self.masthead(title, None),
+            self.masthead(title, None, None),
             self.body()
                 .child(column().grow(1.0))
                 .child(
@@ -28,7 +28,7 @@ impl Card {
     #[must_use]
     pub fn progress(self, title: &str, status: &str) -> Element {
         self.assemble(
-            self.masthead(title, None),
+            self.masthead(title, None, None),
             self.body()
                 .child(column().grow(1.0))
                 .child(self.action(status).enabled(false))

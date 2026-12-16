@@ -73,7 +73,8 @@ pub(super) fn rows(state: &State, input: &Inputs) -> Vec<Element> {
     if menu {
         let card = amethyst::Card::fit(input.window, compact(input));
         let reset = card
-            .action(&input.words.format(&Msg::screen_input_reset()))
+            .button(&input.words.format(&Msg::screen_input_reset()))
+            .margin([space::M, 0.0, 0.0, 0.0])
             .on_press(Message::ResetInput);
         rows.push(with_notice(input, None, reset));
         return rows;

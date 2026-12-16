@@ -21,9 +21,9 @@ pub(super) fn analytics(input: &Inputs) -> Element {
                 .question(
                     &words.format(&Msg::screen_analytics_title()),
                     &words.format(&Msg::screen_analytics_body()),
-                    card.action(&words.format(&Msg::screen_no()))
+                    card.button(&words.format(&Msg::screen_no()))
                         .on_press(Message::Answer(false)),
-                    card.action(&words.format(&Msg::screen_yes()))
+                    card.button(&words.format(&Msg::screen_yes()))
                         .on_press(Message::Answer(true)),
                 )
                 .name("analytics")

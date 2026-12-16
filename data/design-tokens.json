@@ -941,6 +941,18 @@
         "value": 40,
         "note": "The shortest side of a compact control."
       },
+      "AMETHYST_BUTTON_HEIGHT": {
+        "value": 44,
+        "note": "The height of a menu card's ordinary button, such as a dialog's answer or the Reset at the foot of Settings > Input. Main menu actions are taller."
+      },
+      "AMETHYST_BUTTON_MIN_WIDTH": {
+        "value": 132,
+        "note": "The narrowest a menu card's ordinary button is, so a one-word answer such as Yes still reads as a button."
+      },
+      "AMETHYST_BUTTON_PADDING": {
+        "value": 24,
+        "note": "The space on either side of the label of a menu card's ordinary button."
+      },
       "AMETHYST_GUTTER": {
         "value": 16,
         "note": "The minimum space around the card in portrait."

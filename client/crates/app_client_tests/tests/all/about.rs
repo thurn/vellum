@@ -66,7 +66,7 @@ fn the_host_commit_and_release_stay_in_the_column_with_large_type() {
         size_class: None,
     });
     page.still();
-    let width = page.find("button \"Developer Tools\"").rect();
+    let width = page.find("region \"menu body\"").rect();
     for name in ["Vellum", "v12345", "abd6574"] {
         let part = page.find(&format!("text \"{name}\"")).rect();
         assert!(part.x >= width.x && part.x + part.width <= width.x + width.width);

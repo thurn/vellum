@@ -29,9 +29,9 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
             return card.question(
                 &words.format(&Msg::screen_new_game()),
                 &words.format(&Msg::screen_concede_confirm()),
-                card.action(&words.format(&Msg::screen_return_to_game()))
+                card.button(&words.format(&Msg::screen_return_to_game()))
                     .on_press(Message::Open(Screen::Game)),
-                card.action(&words.format(&Msg::screen_concede_and_start()))
+                card.button(&words.format(&Msg::screen_concede_and_start()))
                     .on_press(Message::Start(Some(session))),
             );
         }
@@ -68,13 +68,21 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
             };
         }
         Page::SinglePlayer => setup(card, state, input),
-        Page::About => about::view(card, input, link(Page::DeveloperTools)),
+        Page::About => about::view(card, input),
         Page::DeveloperTools | Page::Tool(_) => about::tools(card, input),
     };
     let close = icon_button(icons::CLOSE, &words.format(&Msg::screen_close()))
         .enabled(!state.dealing())
         .on_press(Message::Menu(MenuAction::Back));
-    card.assemble(card.header(&title, close), body, None)
+    let header = if page == Page::About {
+        // The developer tools open from a wrench beside the close button, at its size.
+        let tools = icon_button(icons::WRENCH, &words.format(&Page::DeveloperTools.title()))
+            .on_press(Message::Menu(MenuAction::Visit(Page::DeveloperTools)));
+        card.header_with(&title, tools, close)
+    } else {
+        card.header(&title, close)
+    };
+    card.assemble(header, body, None)
 }
 
 /// A sibling of the card stays outside the action column's focus group.

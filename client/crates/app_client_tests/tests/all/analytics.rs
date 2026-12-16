@@ -206,8 +206,9 @@ fn the_menu_waits_for_an_explicit_answer_before_showing_the_hand() {
         nav(&mut client, Nav::Cancel);
         assert!(saved(&mut client).is_empty());
         assert!(shown(client.frame(550_000_000)).is_some());
+        // The two answers sit side by side, No first.
         if collect {
-            nav(&mut client, Nav::Down);
+            nav(&mut client, Nav::Right);
         }
         nav(&mut client, Nav::Confirm);
         client.dispatch(&Action::new(Message::Answer(!collect)));

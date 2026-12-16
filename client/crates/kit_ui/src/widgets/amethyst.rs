@@ -91,6 +91,27 @@ impl Card {
             .color(color::AMETHYST_TEXT)
     }
 
+    /// An ordinary button, such as a dialog's answer or a page's single command. It is as
+    /// wide as its label and stays that wide in a column, so two answers fit side by side in a
+    /// footer. Only the main menu's list of pages uses the tall, wide [`Card::action`].
+    #[must_use]
+    pub fn button(self, label: &str) -> Element {
+        let mut button = self
+            .action(label)
+            .style(type_style::AMETHYST_CAPTION)
+            .height(size::AMETHYST_BUTTON_HEIGHT)
+            .min_width(size::AMETHYST_BUTTON_MIN_WIDTH)
+            .radius(size::AMETHYST_FIELD_RADIUS)
+            .align_self(Align::Center);
+        button.style.padding = [
+            0.0,
+            size::AMETHYST_BUTTON_PADDING,
+            0.0,
+            size::AMETHYST_BUTTON_PADDING,
+        ];
+        button
+    }
+
     /// A shorter header on small screens leaves space for four touch targets.
     #[must_use]
     pub fn home<const N: usize>(self, title: &str, actions: [Element; N]) -> Element {
@@ -126,7 +147,14 @@ impl Card {
     /// Give the close icon a full hit target inside the fixed header.
     #[must_use]
     pub fn header(self, title: &str, close: Element) -> Element {
-        self.masthead(title, Some(close)).name("menu header")
+        self.masthead(title, None, Some(close)).name("menu header")
+    }
+
+    /// A header with one more icon button left of the close button, drawn at the same size.
+    #[must_use]
+    pub fn header_with(self, title: &str, tool: Element, close: Element) -> Element {
+        self.masthead(title, Some(tool), Some(close))
+            .name("menu header")
     }
 
     /// Only the body scrolls. Its padding leaves space for shadows and
