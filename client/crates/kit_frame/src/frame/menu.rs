@@ -20,6 +20,15 @@ pub struct MenuLight {
     pub intensity: f32,
 }
 
+/// A ring of light that spreads across a control's face from where a press landed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MenuRipple {
+    /// Logical window points, with the origin at the top left.
+    pub origin: Vec2,
+    /// From zero as the press lands to one as the light fades out.
+    pub progress: f32,
+}
+
 /// A material on the front-facing menu plane. Distances are in logical points.
 /// The resolved element keeps the hit rectangle independently of elevation.
 #[derive(Clone, Debug, PartialEq)]
@@ -33,8 +42,8 @@ pub struct MenuFace {
     pub scale: f32,
     pub opacity: f32,
     pub elevation: f32,
-    /// Progress along the rim from zero to one, or -1 between glints.
-    pub glint: f32,
+    /// The light spreading from the latest press, while it lasts.
+    pub ripple: Option<MenuRipple>,
     pub state: StateBits,
     pub focus_visible: bool,
     pub band: Band,
@@ -93,6 +102,26 @@ impl FrameBuilder<'_> {
         Some(node.corners.iter().copied().sum::<Vec2>() / 4.0)
     }
 
+    /// The bounds of every control a press can reach, in logical window points.
+    pub fn control_bounds(&self) -> impl Iterator<Item = Rect> + '_ {
+        self.frame
+            .resolved
+            .iter()
+            .filter(|node| node.interactive && !node.state.has(StateBits::PASSES))
+            .map(|node| {
+                let [low, high] = node.corners.iter().fold(
+                    [Vec2::splat(f32::MAX), Vec2::splat(f32::MIN)],
+                    |[low, high], &corner| [low.min(corner), high.max(corner)],
+                );
+                Rect {
+                    x: low.x,
+                    y: low.y,
+                    width: high.x - low.x,
+                    height: high.y - low.y,
+                }
+            })
+    }
+
     /// Set the local light once for all surfaces in this frame.
     pub fn menu_light(&mut self, light: MenuLight) {
         self.frame.menu_light = Some(light);
@@ -134,7 +163,7 @@ impl FrameBuilder<'_> {
             scale,
             opacity: node.opacity,
             elevation,
-            glint: -1.0,
+            ripple: None,
             state: node.state,
             focus_visible: focus_visible && node.state.has(StateBits::FOCUSED),
             band: self.layer_band,

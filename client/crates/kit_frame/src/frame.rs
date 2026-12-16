@@ -8,7 +8,7 @@ mod draw;
 mod labels;
 mod look;
 mod menu;
-pub use menu::{MenuFace, MenuLight, MenuPaint};
+pub use menu::{MenuFace, MenuLight, MenuPaint, MenuRipple};
 mod order;
 mod paint;
 mod place;

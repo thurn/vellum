@@ -1,5 +1,6 @@
 //! The local light and the height of each menu surface follow the same clock.
-//! Only time spent displaying the menu advances its reflections and dust.
+//! Only time spent displaying the menu advances its dust. The pointer's light and
+//! the ripple of a press are the only lights on a control.
 
 use glam::Vec2;
 use kit_base::atlas::Tier;
@@ -8,7 +9,7 @@ use kit_base::geometry::plane::ScreenPlane;
 use kit_base::paint::MenuSurface;
 use kit_base::tokens::color;
 use kit_frame::frame::{
-    Band, Draw, ElementId, FrameBuilder, LAYER_ELEMENTS, MenuFace, MenuLight, StateBits,
+    Band, Draw, ElementId, FrameBuilder, LAYER_ELEMENTS, MenuFace, MenuLight, MenuRipple, StateBits,
 };
 
 use super::{light, particles::mix};
@@ -19,6 +20,10 @@ const RELEASE: u64 = 144 * MS;
 const APPROACH: u64 = 120 * MS;
 const FOLLOW: u64 = 52 * MS;
 const FOCUS: u64 = 100 * MS;
+/// How long the light of a press takes to spread across a control and fade.
+const RIPPLE: u64 = 650 * MS;
+/// The pointer's light over a hovered control, below a press's full contact.
+const HOVER_LIGHT: f32 = 0.5;
 
 #[expect(
     clippy::cast_precision_loss,
@@ -122,6 +127,10 @@ pub struct Motion {
     elapsed: u64,
     heights: Vec<(ElementId, Spring)>,
     reflection: Option<Reflection>,
+    /// Each control's latest press: where it landed and when.
+    ripples: Vec<(ElementId, Vec2, u64)>,
+    /// The controls held in the last frame and in this one, to find a new press.
+    held: [Vec<ElementId>; 2],
 }
 
 impl Default for Motion {
@@ -131,6 +140,8 @@ impl Default for Motion {
             elapsed: 0,
             heights: Vec::with_capacity(LAYER_ELEMENTS),
             reflection: None,
+            ripples: Vec::with_capacity(4),
+            held: [Vec::with_capacity(4), Vec::with_capacity(4)],
         }
     }
 }
@@ -141,6 +152,8 @@ impl Motion {
         self.previous = None;
         self.heights.clear();
         self.reflection = None;
+        self.ripples.clear();
+        self.held.iter_mut().for_each(Vec::clear);
     }
 
     /// Sample the resolved surfaces and draw dust where the text leaves space.
@@ -182,7 +195,7 @@ impl Motion {
             let rise = if reduced {
                 offset
             } else {
-                face.glint = glint(face.id.0, self.elapsed);
+                face.ripple = self.ripple(face, pointer, now);
                 let height = self.height(index, face.id, offset);
                 height.follow(offset, now, duration)
             };
@@ -192,10 +205,15 @@ impl Motion {
             if face.state.has(StateBits::HELD) {
                 intensity = 1.0;
             } else if face.state.has(StateBits::HOVERED) {
-                intensity = f32::max(intensity, 0.7);
+                intensity = f32::max(intensity, HOVER_LIGHT);
             }
         }
         self.heights.truncate(faces.len());
+        self.ripples
+            .retain(|&(_, _, start)| now.saturating_sub(start) < RIPPLE);
+        let [last, current] = &mut self.held;
+        std::mem::swap(last, current);
+        current.clear();
         let target = position.map(|position| MenuLight {
             position,
             intensity,
@@ -233,6 +251,35 @@ impl Motion {
         }
     }
 
+    /// Start a ripple where a press lands on a control, at the pointer when it is over the
+    /// control and otherwise at the control's center, and give the one in flight.
+    fn ripple(&mut self, face: &MenuFace, pointer: Option<Vec2>, now: u64) -> Option<MenuRipple> {
+        let pressed = face.state.has(StateBits::HELD)
+            && matches!(face.material, MenuSurface::Button | MenuSurface::Field)
+            && !face.state.has(StateBits::DISABLED);
+        if pressed {
+            let [last, current] = &mut self.held;
+            if !last.contains(&face.id) {
+                let rect = face.rect;
+                let over = |p: &Vec2| {
+                    (rect.x..=rect.x + rect.width).contains(&p.x)
+                        && (rect.y..=rect.y + rect.height).contains(&p.y)
+                };
+                let center = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+                let origin = pointer.filter(over).unwrap_or(center);
+                self.ripples.retain(|(id, _, _)| *id != face.id);
+                self.ripples.push((face.id, origin, now));
+            }
+            current.push(face.id);
+        }
+        let &(_, origin, start) = self.ripples.iter().find(|(id, _, _)| *id == face.id)?;
+        let age = now.saturating_sub(start);
+        (age < RIPPLE).then(|| MenuRipple {
+            origin,
+            progress: seconds(age) / seconds(RIPPLE),
+        })
+    }
+
     /// Usually the retained layout produces the previous order. When it
     /// changes, match by identity so a new row cannot inherit another's press.
     fn height(&mut self, index: usize, id: ElementId, initial: f32) -> &mut Spring {
@@ -266,11 +313,6 @@ fn phase(seed: u32, elapsed: u64, period_ms: u32) -> f32 {
     let period = u64::from(period_ms) * MS;
     let offset = u64::from(mix(seed) % period_ms) * MS;
     seconds((elapsed % period + offset) % period)
-}
-
-fn glint(seed: u32, elapsed: u64) -> f32 {
-    let time = phase(seed, elapsed, 6_000 + mix(seed ^ 1) % 6_000);
-    if time < 1.0 { time } else { -1.0 }
 }
 
 fn unit(seed: u32) -> f32 {
@@ -359,10 +401,12 @@ fn dust(
             Dust::Header => 1.3 + 2.0 * depth,
         };
         let rect = light.position(panel, key, i, age, size);
-        // Keep even a mote's soft edge away from letters and popup content.
+        // Keep even a mote's soft edge away from letters, popup content and
+        // controls: motes drift only in the background.
         if builder
             .written_lines()
             .any(|(line, _)| near(rect, line.rect))
+            || builder.control_bounds().any(|bounds| near(rect, bounds))
             || builder
                 .menu_faces_mut()
                 .iter()

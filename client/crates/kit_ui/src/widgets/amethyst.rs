@@ -243,7 +243,7 @@ impl Card {
             .child(header.shrink(0.0))
             .child(body)
             .children(footer.map(|element| element.shrink(0.0)));
-        self.reflect(&mut panel);
+        Self::glaze(&mut panel);
         let safe = self.window.safe_area;
         let mut root = column()
             .name(name)
