@@ -118,7 +118,10 @@ fn redirect(frame: &Frame, point: Vec2, index: u32) -> u32 {
 /// The first element of the flat layer that is drawn over element `index` at `point` on a
 /// panel of its own (`StateBits::PAINTED`), if any. Elements inside `index` are not counted.
 /// One the pointer goes through leaves a press at `point` reaching `index`, so `hit` misses it,
-/// but its fill can obscure `index`. A tint declared for controls that stay active is allowed.
+/// but its fill can obscure `index`. A tint declared for controls that stay active is allowed,
+/// and so is an element that is leaving (`StateBits::DEPARTING`), such as a dropdown's list as
+/// it fades back into its field: it is drawn only until its leave ends, and what is under it
+/// is pressed through it meanwhile.
 #[must_use]
 pub fn painted_over(frame: &Frame, index: u32, point: Vec2) -> Option<u32> {
     frame
@@ -130,6 +133,7 @@ pub fn painted_over(frame: &Frame, index: u32, point: Vec2) -> Option<u32> {
             element.place == Place::Layer
                 && element.state.has(StateBits::PAINTED)
                 && !element.state.has(StateBits::DIMMING | StateBits::PASSES)
+                && !element.state.has(StateBits::DEPARTING)
                 && element.opacity > 0.0
                 && within(element, point)
                 && !is_within(frame, other, index)

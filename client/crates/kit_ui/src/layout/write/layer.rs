@@ -198,7 +198,8 @@ impl Layer {
         let written = builder.with_layer_band(band, |builder| {
             self.write_node(open.node, open.parent, false, open.look, builder, drawing)
         });
-        if modal_tree.is_none_or(|tree| tree.find(open.node.id).is_some()) {
+        // A list that is closing takes no input, and leaves it to what is under it.
+        if !open.look.departing && modal_tree.is_none_or(|tree| tree.find(open.node.id).is_some()) {
             written.or(modal)
         } else {
             modal

@@ -141,6 +141,7 @@ impl Layer {
             departing: Vec::new(),
             placed: None,
             shown: false,
+            opens: super::menu::Opens::Down,
         };
         self.finish_update(&mut node, children);
         node

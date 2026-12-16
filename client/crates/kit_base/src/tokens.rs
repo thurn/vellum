@@ -52,6 +52,12 @@ pub mod ratio {
     include!(concat!(env!("OUT_DIR"), "/tokens/ratio.rs"));
 }
 
+/// How long a flat-layer motion takes, in milliseconds.
+#[allow(clippy::doc_markdown)]
+pub mod duration {
+    include!(concat!(env!("OUT_DIR"), "/tokens/duration.rs"));
+}
+
 /// Colors as RGBA, not premultiplied: each token of kind `color`, named for it in upper case
 /// (`--surface-raised` is `SURFACE_RAISED`), then the flat layer's own (`PANEL`, `BUTTON`), then
 /// the effects' colors, which the web interface writes in `ui/src/stage/effects.css` rather than

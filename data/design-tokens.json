@@ -2034,6 +2034,16 @@
         "note": "A blue mana symbol's glyph: the `color` of `.mana-u`."
       }
     },
+    "duration": {
+      "AMETHYST_LIST_OPEN": {
+        "value": 160,
+        "note": "How long a dropdown's list takes to slide out of its field and fade in."
+      },
+      "AMETHYST_LIST_CLOSE": {
+        "value": 110,
+        "note": "How long a dropdown's list takes to fade back into its field, shorter than it opens so that the field answers at once."
+      }
+    },
     "ratio": {
       "AMETHYST_TICK_SCALE": {
         "value": 0.78,

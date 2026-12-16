@@ -276,7 +276,11 @@ impl Layer {
                 };
                 if matches!(child.element.anchor, Some(Anchor::Dropdown)) {
                     // Written after the rest of the screen, which it covers (`Layer::write_with`).
-                    if !departing {
+                    // A list that is closing is written until its leave ends, unless a list
+                    // that is open now takes its place.
+                    let open =
+                        (drawing.dropdown.get()).is_some_and(|(open, _)| !open.look.departing);
+                    if !(departing && open) {
                         look.point = corner;
                         look.clip = None;
                         let band = builder.layer_band();

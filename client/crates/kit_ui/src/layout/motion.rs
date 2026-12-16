@@ -350,6 +350,24 @@ impl Node {
         );
     }
 
+    /// Records which way a dropdown's list opens from its field. Its enter and leave are
+    /// declared as a list that hangs below the field, so a vertical slide is mirrored about the
+    /// list's resting place for one that rises above it: the list still comes out of, and goes
+    /// back into, the field's edge. An entrance that has not drawn a frame yet is mirrored
+    /// here, since the list is placed after its entrance starts.
+    pub(super) fn open_toward(&mut self, opens: super::menu::Opens) {
+        if self.opens == opens {
+            return;
+        }
+        self.opens = opens;
+        if let Some(mut track) = self.tracks.get(Property::Translation)
+            && track.start.is_none()
+        {
+            track.from.y = mirrored(track.from.y, track.to.y);
+            self.tracks.set(Property::Translation, Some(track));
+        }
+    }
+
     pub(super) fn leaving(&self) -> bool {
         self.element
             .style
@@ -365,8 +383,11 @@ impl Node {
             (Property::Scale, presence.scale.map(Vec4::splat)),
         ];
         for (property, outside) in values {
-            let Some(outside) = outside else { continue };
+            let Some(mut outside) = outside else { continue };
             let inside = style_value(&self.element.style, property);
+            if property == Property::Translation && self.opens == super::menu::Opens::Up {
+                outside.y = mirrored(outside.y, inside.y);
+            }
             let (from, to) = if entering {
                 (outside, inside)
             } else {
@@ -379,6 +400,11 @@ impl Node {
                 .set(property, Track::new(from, to, presence.timing));
         }
     }
+}
+
+/// `value` reflected about `about`.
+fn mirrored(value: f32, about: f32) -> f32 {
+    2.0 * about - value
 }
 
 fn timing(style: &Style, property: Property, anchored: bool) -> Option<Timing> {

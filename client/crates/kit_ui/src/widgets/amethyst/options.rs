@@ -4,11 +4,32 @@
 use super::Card;
 use super::controls::{field_face, mark};
 use super::preferences::caret;
-use crate::element::{Action, Align, Anchor, Element, Justify, Overflow, column, row, text};
+use crate::element::{
+    Action, Align, Anchor, Element, Justify, Overflow, Presence, Timing, column, row, text,
+};
 use crate::widgets::MenuRow;
+use glam::Vec2;
 use kit_base::paint::MenuSurface;
-use kit_base::tokens::{color, shadow, size, space, type_style};
+use kit_base::pose::Curve;
+use kit_base::tokens::{color, duration, shadow, size, space, type_style};
 use kit_frame::frame::Role;
+
+/// How a dropdown's list opens, sliding out of its field as it fades in.
+pub(super) const OPEN: Timing = Timing::new(duration::AMETHYST_LIST_OPEN, 0.0, Curve::EASE_OUT);
+/// How it closes, faster than it opens so that the field answers at once.
+pub(super) const CLOSE: Timing = Timing::new(duration::AMETHYST_LIST_CLOSE, 0.0, Curve::EASE_IN);
+
+/// A list that comes out of its field's edge: transparent, and moved toward the field by the
+/// gap between them, so that its top starts at the field's bottom edge. The offset is up,
+/// toward a field above the list; the layer mirrors it for a list that opens above its field. Its rows enter with it rather than fading on their own.
+pub(super) fn unfold(timing: Timing) -> Presence {
+    Presence {
+        opacity: Some(0.0),
+        translation: Some(Vec2::new(0.0, -size::AMETHYST_POPUP_GAP)),
+        grouped: true,
+        ..Presence::new(timing)
+    }
+}
 
 /// An option has its own action. A missing action explains an unavailable value.
 #[must_use]
@@ -142,7 +163,9 @@ impl Card {
                 popup.style.padding[2] = space::M;
                 popup.style.padding[1] = space::L;
             }
-            popup = popup.child(super::scrollbar());
+            popup = (popup.child(super::scrollbar()))
+                .enter(unfold(OPEN))
+                .leave(unfold(CLOSE));
             popup.anchor = Some(Anchor::Dropdown);
             field = field.child(popup);
         }

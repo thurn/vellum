@@ -45,6 +45,14 @@ enum Submenu {
     Close,
 }
 
+/// Which way a dropdown's list opens from its field: down from the field's bottom edge, or up
+/// from its top edge where the window or the menu card has no room below it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Opens {
+    Down,
+    Up,
+}
+
 /// An Escape press that asks the owner of the open menu to dismiss it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DismissMenu;
@@ -361,10 +369,15 @@ fn place_in(
                 let left = tree.x + node.rect.x;
                 let top = tree.y + node.rect.y;
                 let below = top + node.rect.height;
-                let y = if below + size.y + edge <= window.size.height {
-                    below
+                let opens = if below + size.y + edge <= window.size.height {
+                    Opens::Down
                 } else {
-                    top - size.y
+                    Opens::Up
+                };
+                child.open_toward(opens);
+                let y = match opens {
+                    Opens::Down => below,
+                    Opens::Up => top - size.y,
                 };
                 Some(Vec2::new(
                     fit(left, size.x, window.size.width, edge),
@@ -450,18 +463,19 @@ impl Node {
         // still owns focus. Use the headed list until the field fits again.
         // A list spanning the body replaces the scroll view. Keep its
         // heading, including when there is room for a shorter anchored list.
-        let y = if self.rect.width >= body.width - size::AMETHYST_HAIRLINE
+        let (y, opens) = if self.rect.width >= body.width - size::AMETHYST_HAIRLINE
             || top < body.y
             || top + field.height > bottom
         {
-            None
+            (None, Opens::Down)
         } else if below + choices <= bottom {
-            Some(below)
+            (Some(below), Opens::Down)
         } else if above >= body.y {
-            Some(above)
+            (Some(above), Opens::Up)
         } else {
-            None
+            (None, Opens::Down)
         };
+        self.open_toward(opens);
         if let Some(y) = y {
             self.rect.height = choices;
             self.scroll_room = Vec2::ZERO;

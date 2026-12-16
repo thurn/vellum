@@ -3,7 +3,9 @@
 
 use super::Card;
 use super::controls::{chevron, label, setting};
-use crate::element::{Action, Align, Anchor, Element, Justify, Position, Shown, column, row, text};
+use crate::element::{
+    Action, Align, Anchor, Element, Justify, Position, Presence, Shown, column, row, text,
+};
 use crate::widgets::{IconId, icons};
 use kit_base::paint::MenuSurface;
 use kit_base::tokens::{color, gradient, ratio, shadow, size, space, type_style};
@@ -85,14 +87,33 @@ pub(super) fn caption(name: &str) -> Element {
         .min_width(0.0)
 }
 
+/// The arrow on a dropdown's field, which points up while its list is open. The up arrow's
+/// strokes are named differently from the down arrow's, so the layer replaces them rather
+/// than repainting them: one arrow fades out as the other fades in, in time with the list.
 pub(super) fn caret(open: bool) -> Element {
     let mut arrow = chevron(open);
     let mut strokes = [gradient::AMETHYST_DOWN, gradient::AMETHYST_UP];
-    if open {
+    // The up arrow comes as the list opens and goes as it closes; the down arrow the reverse.
+    let (name, enter, leave) = if open {
         strokes.reverse();
-    }
-    for (side, ink) in arrow.children.iter_mut().zip(strokes) {
+        ("up", super::options::OPEN, super::options::CLOSE)
+    } else {
+        ("down", super::options::CLOSE, super::options::OPEN)
+    };
+    let fade = |timing| Presence {
+        grouped: true,
+        ..Presence::fade(timing)
+    };
+    for ((side, ink), end) in arrow
+        .children
+        .iter_mut()
+        .zip(strokes)
+        .zip(["left", "right"])
+    {
+        side.name = format!("{name} {end}");
         side.style.background_image = vec![ink];
+        side.style.enter = Some(fade(enter));
+        side.style.leave = Some(fade(leave));
     }
     arrow
 }

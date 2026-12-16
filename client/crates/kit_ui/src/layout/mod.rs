@@ -122,6 +122,8 @@ struct Node {
     placed: Option<glam::Vec2>,
     /// Whether a submenu or a tooltip is shown now.
     shown: bool,
+    /// Which way a dropdown's list opens from its field (`Node::open_toward`).
+    opens: menu::Opens,
 }
 
 /// The flat layer.

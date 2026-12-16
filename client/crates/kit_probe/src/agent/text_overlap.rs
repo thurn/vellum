@@ -22,7 +22,9 @@ const SLACK: f32 = 1.0;
 /// text or an interactive element of the flat layer, unless one of the two elements holds the
 /// other in the tree, as a button holds its label. Each line is judged by the part its
 /// element's clip shows, and a line whose element is no more opaque than `context.audit.transparent`
-/// is not seen. Cards are left out, as they are of "no overlap": the table's cards lie under
+/// is not seen, nor is a line of an element that is leaving (`StateBits::DEPARTING`), which is
+/// drawn only while it fades away, as a dropdown's list fades over the controls under it as it
+/// closes. Cards are left out, as they are of "no overlap": the table's cards lie under
 /// the flat layer by design. One fault names each pair of elements once.
 #[must_use]
 pub fn text_overlap(frame: &Frame, context: &Context) -> Vec<Fault> {
@@ -31,7 +33,9 @@ pub fn text_overlap(frame: &Frame, context: &Context) -> Vec<Fault> {
         .iter()
         .filter_map(|line| {
             let element = &frame.resolved[line.element as usize];
-            if element.opacity <= context.audit.transparent {
+            if element.opacity <= context.audit.transparent
+                || element.state.has(StateBits::DEPARTING)
+            {
                 return None;
             }
             let rect = match element.clip {

@@ -73,7 +73,7 @@ fn write_serif(out_dir: &Path) {
 /// The modules of `src/tokens.rs` from `design-tokens.json`, each as its name and its
 /// constants. `color` holds a constant for every token of kind `color`, named for the token in
 /// upper case with `_` for `-`, then the colors of `flat.color`. `space`, `type_style` and
-/// `size` and `ratio` hold the entries of `flat` under the same names, `symbol` the colors of
+/// `size`, `ratio` and `duration` hold the entries of `flat` under the same names, `symbol` the colors of
 /// `flat.symbol`, `shadow` the shadow lists of `flat.shadow`, and `gradient` the gradients of
 /// `flat.gradient` (`build/gradients.rs`). A number in `flat` is a `value`, or the `token` of kind `length` whose pixels it
 /// takes; a `note` becomes the doc comment.
@@ -85,10 +85,12 @@ fn write_tokens(json: &serde_json::Value) -> Vec<(&'static str, String)> {
     let mut space = String::new();
     let mut size = String::new();
     let mut ratio = String::new();
+    let mut duration = String::new();
     for (module, out) in [
         ("space", &mut space),
         ("size", &mut size),
         ("ratio", &mut ratio),
+        ("duration", &mut duration),
     ] {
         for (key, entry) in tokens.entries(module) {
             let (value, doc) = tokens.number(entry, &format!("flat.{module}.{key}"));
@@ -100,6 +102,7 @@ fn write_tokens(json: &serde_json::Value) -> Vec<(&'static str, String)> {
         ("type_style", write_type_styles(&tokens)),
         ("size", size),
         ("ratio", ratio),
+        ("duration", duration),
         ("color", write_colors(&tokens)),
         ("symbol", write_symbols(&tokens)),
         ("shadow", write_shadows(&tokens)),
