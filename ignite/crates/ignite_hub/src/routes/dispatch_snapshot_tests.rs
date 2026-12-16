@@ -124,6 +124,24 @@ fn a_machine_that_never_offered_a_provider_names_the_missing_provider() {
 }
 
 #[test]
+fn a_fleet_pause_except_master_blockers_reports_ordinary_tickets_as_paused() {
+    use ignite_store::hub::fleet::{FleetPause, set_fleet_pause};
+    let mut conn = open();
+    register(&mut conn);
+    let ids = file(&mut conn, &[("ordinary", &[], &[])]);
+    set_fleet_pause(&conn, FleetPause::ExceptHoldingMaster, at(1.0)).unwrap();
+
+    let snapshot = heartbeat(&mut conn, &[], CLAUDE);
+
+    assert_eq!(snapshot.next_ticket.as_ref(), Some(&ids[0]), "{snapshot:?}");
+    assert_eq!(
+        snapshot.start_block,
+        Some(StartBlock::Paused),
+        "{snapshot:?}"
+    );
+}
+
+#[test]
 fn a_machine_under_an_adaptive_resource_drain_pause_reports_the_pacing_block() {
     let mut conn = open();
     register(&mut conn);

@@ -77,7 +77,7 @@ fn project_next_start(
         .ok_or_else(|| StoreError::Invalid(format!("unknown machine {machine}")))?;
     let settings = fleet_settings::settings(conn)?;
     let state = settings.machine(&name).state;
-    let pause = pause_block(conn, state, sample, now)?;
+    let (pause, master_only) = pauses(conn, state, sample, now)?;
     if let Some((block, reason)) = &pause {
         result.start_block = Some(*block);
         result.start_reason = Some(reason.clone());
@@ -157,7 +157,7 @@ fn project_next_start(
         if matches!(next, Some((_, None))) {
             continue;
         }
-        let block = pause.clone().or_else(|| {
+        let block = held_back(pause.as_ref(), master_only.as_ref(), ticket).or_else(|| {
             let waits = ticket_block(
                 &free, sample, ticket, budget, &adaptive, state, pending, holds_one,
             );
@@ -273,6 +273,23 @@ fn machine_free(
     }
 }
 
+/// A start block and the reason the snapshot records for it.
+type Block = (StartBlock, String);
+
+/// The machine's own pause ([`pause_block`]) and the fleet's master-only pause
+/// ([`master_only_block`]).
+fn pauses(
+    conn: &Connection,
+    state: MachineState,
+    sample: &MachineSample,
+    now: Timestamp,
+) -> Result<(Option<Block>, Option<Block>)> {
+    Ok((
+        pause_block(conn, state, sample, now)?,
+        master_only_block(conn, now)?,
+    ))
+}
+
 fn pause_block(
     conn: &Connection,
     state: MachineState,
@@ -299,6 +316,30 @@ fn pause_block(
             "Waiting for running commands before a restart".to_owned(),
         )
     }))
+}
+
+/// The block on every ticket that does not hold `master` back while
+/// `ignite pool pause --all --except-holding-master` is in force. `POST /next` offers such a
+/// ticket to no machine then (`held::paused`), so naming it with no block would report idle
+/// workers beside work they may not take.
+fn master_only_block(conn: &Connection, now: Timestamp) -> Result<Option<(StartBlock, String)>> {
+    Ok(fleet::paused_except_master(conn, now)?.then(|| {
+        (
+            StartBlock::Paused,
+            "Hand-offs are paused across the fleet except tickets that hold master back".to_owned(),
+        )
+    }))
+}
+
+/// The machine's pause, else the master-only pause unless `ticket` holds `master` back.
+fn held_back(
+    pause: Option<&(StartBlock, String)>,
+    master_only: Option<&(StartBlock, String)>,
+    ticket: &ReadyTicket,
+) -> Option<(StartBlock, String)> {
+    pause
+        .or_else(|| master_only.filter(|_| !held::holds_master(ticket)))
+        .cloned()
 }
 
 #[allow(clippy::too_many_arguments)]
