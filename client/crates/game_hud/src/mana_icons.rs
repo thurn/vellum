@@ -9,6 +9,13 @@ use kit_text::text::InlineIcon;
 /// Looks up a mana symbol or a card type icon by name. Unknown symbols show their own letters.
 #[must_use]
 pub fn icon(name: &str) -> InlineIcon<'_> {
+    // A hybrid symbol such as "B/G" or "2/W" is its two halves' icons, one beside the other.
+    if let Some((first, second)) = name.split_once('/').filter(|(_, half)| *half != "P") {
+        return InlineIcon {
+            other: Some(Box::new(icon(second))),
+            ..icon(first)
+        };
+    }
     let (background, ink) = colors(name);
     InlineIcon {
         glyph: code(name).map_or_else(
@@ -17,6 +24,7 @@ pub fn icon(name: &str) -> InlineIcon<'_> {
         ),
         background,
         ink,
+        other: None,
     }
 }
 

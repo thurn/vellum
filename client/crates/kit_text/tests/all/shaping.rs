@@ -65,7 +65,7 @@ fn icons_are_inline_boxes_an_em_wide_that_wrap_whole() {
     let mut text = Text::with_icons(Some(super::icon));
     let line = mix(&mut text, None);
     assert_eq!(line.lines.len(), 1);
-    let [first, second] = line.symbols[..] else {
+    let [first, second] = &line.symbols[..] else {
         panic!("two symbols, not {:?}", line.symbols);
     };
     let (word, _) = text.measure("Mix", BODY, &[], None);
@@ -194,4 +194,39 @@ fn font_scale_applies_to_text_from_an_editor() {
     );
     let large = text.block(words, BODY, &[], None);
     assert_eq!(&block, large);
+}
+
+/// A hybrid symbol such as `{B/G}` once drew its letters "B/G" in one disc, wider than the disc,
+/// so the cost text was cut off. It is two smaller overlapping discs, each with one glyph, and
+/// every one lies inside the symbol's one-em box.
+#[test]
+fn a_hybrid_symbol_is_two_discs_inside_its_box() {
+    fn hybrid(name: &str) -> kit_text::text::InlineIcon<'_> {
+        let mut icon = super::icon(name);
+        if let Some((first, second)) = name.split_once('/') {
+            icon = kit_text::text::InlineIcon {
+                other: Some(Box::new(super::icon(second))),
+                ..super::icon(first)
+            };
+        }
+        icon
+    }
+    let mut text = Text::with_icons(Some(hybrid));
+    let block = text.block("{B/G}", BODY, &[], None).clone();
+    let [symbol] = &block.symbols[..] else {
+        panic!("one symbol, not {:?}", block.symbols);
+    };
+    assert_eq!(symbol.discs.len(), 2);
+    let outer = symbol.rect;
+    for (disc, _) in &symbol.discs {
+        assert!(
+            disc.x >= outer.x - 1e-3
+                && disc.y >= outer.y - 1e-3
+                && disc.x + disc.width <= outer.x + outer.width + 1e-3
+                && disc.y + disc.height <= outer.y + outer.height + 1e-3,
+            "{disc:?} inside {outer:?}"
+        );
+    }
+    assert_ne!(symbol.discs[0].1, symbol.discs[1].1);
+    assert_eq!(block.glyphs.len(), 2, "one glyph for each half");
 }
