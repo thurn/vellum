@@ -48,6 +48,8 @@ pub(super) struct FakeWork {
     pub(super) runs: Mutex<Vec<Run>>,
     /// What each commit's listing could not list.
     pub(super) unlisted: Mutex<HashMap<Commit, Vec<Unlisted>>>,
+    /// Train witnesses each listing reports as no longer named by its family's complete listing.
+    pub(super) dropped_witnesses: Mutex<Vec<CheckName>>,
     /// Checks whose incomplete runs carry no reason, as when no landing tree was free.
     pub(super) unreasoned: Mutex<HashSet<CheckName>>,
     /// `(commit, check)` pairs whose family listed cleanly at `commit` without listing `check`.
@@ -258,6 +260,7 @@ impl FakeWork {
             unlisted,
             checks,
             authoritative_listings,
+            dropped_witnesses: self.dropped_witnesses.lock().unwrap().clone(),
         }
     }
 }

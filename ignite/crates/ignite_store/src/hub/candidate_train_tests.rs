@@ -158,6 +158,7 @@ fn report(conn: &Connection, lease: &Lease, platform: Os, pass: bool) -> Action 
             required: vec![key.clone()],
             passed: if pass { vec![key.clone()] } else { vec![] },
             failed: if pass { vec![] } else { vec![key] },
+            dropped_witnesses: vec![],
         },
         relisted: false,
     }

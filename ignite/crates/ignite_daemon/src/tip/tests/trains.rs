@@ -646,3 +646,6 @@ fn a_lost_lease_at_the_evidence_post_files_nothing() {
     let reports = refused_evidence_reports("/tips/shared: another writer holds the train lease");
     assert!(reports.is_empty(), "{reports:?}");
 }
+
+#[path = "train_witnesses.rs"]
+mod witnesses;

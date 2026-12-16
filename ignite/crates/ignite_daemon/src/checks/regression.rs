@@ -542,7 +542,9 @@ impl Checks {
             }
             if let Some((_, witnesses)) = train {
                 if platforms.is_empty() {
-                    require_train_witnesses(name, &prepared, witnesses, set);
+                    let complete =
+                        run.is_some_and(|run| run.authoritative_listings.contains_key(name));
+                    require_train_witnesses(name, &prepared, witnesses, complete, set);
                 }
                 if !family.train_required() {
                     prepared
@@ -562,10 +564,16 @@ fn witnesses_for<'a>(
     witnesses.iter().filter(move |name| name.family() == family)
 }
 
+/// Requires each train witness of `family` that its listing names. The hub keeps the witnesses
+/// of every receipt in the train, so a later commit in the same train can rename or delete one.
+/// When `complete`, the family was listed here in full with every entry keyed, so a witness it
+/// leaves out no longer exists and is dropped: waiting for it once stalled a train for hours
+/// with nothing logged or reported. Otherwise the listing proves nothing and the round waits.
 fn require_train_witnesses(
     family: &str,
     prepared: &Prepared,
     witnesses: &BTreeSet<CheckName>,
+    complete: bool,
     set: &mut TipSet,
 ) {
     for check in witnesses_for(witnesses, family) {
@@ -575,6 +583,10 @@ fn require_train_witnesses(
             .any(|keyed| &keyed.listed.check == check)
             || prepared.broken.iter().any(|broken| &broken.check == check)
         {
+            continue;
+        }
+        if complete {
+            set.dropped_witnesses.push(check.clone());
             continue;
         }
         set.unlisted.push(Unlisted {

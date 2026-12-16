@@ -241,3 +241,39 @@ inputs = ["src"]
     assert_eq!(set.unlisted.len(), 1, "{:?}", set.unlisted);
     assert_eq!(binary_requests(), [false, true, false], "not built again");
 }
+
+/// On 2026-12-16 a train waited from 3:08 AM to 4:56 AM Pacific, and said nothing, for eleven
+/// witnesses whose checks later commits in the same train had renamed or deleted.
+#[test]
+fn a_witness_a_complete_listing_no_longer_names_is_dropped_but_a_failed_listing_still_waits() {
+    let tree = TreeId::new("tree-01").unwrap();
+    let witnesses = [name("unit:renamed"), name("unit:sample")].into();
+    let list = |manifest: &str| {
+        let mut world = world(manifest, &["src/a.py"], FakeHistory::default());
+        world.ctx.config.candidate.enabled = true;
+        world.ctx.config.train.enabled = true;
+        world.ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
+        world.hub.set_open_regressions(Vec::new());
+        *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:sample"}"#.into();
+        world
+            .checks
+            .regression_with_witnesses(
+                &world.ctx,
+                &tree,
+                ListingPhase::All,
+                &witnesses,
+                &std::collections::BTreeSet::new(),
+            )
+            .unwrap()
+    };
+
+    let listed = list(MANIFEST);
+    assert!(listed.unlisted.is_empty(), "{:?}", listed.unlisted);
+    assert_eq!(listed.dropped_witnesses, [name("unit:renamed")]);
+    assert!(listed.checks.iter().any(|c| c.check == name("unit:sample")));
+
+    let failed = list(&MANIFEST.replacen("lister --{stage}", "broken", 1));
+    assert!(failed.dropped_witnesses.is_empty());
+    let names: Vec<_> = failed.unlisted.iter().map(|u| u.name.clone()).collect();
+    assert_eq!(names, [name("unit:listing")]);
+}

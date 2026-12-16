@@ -91,3 +91,20 @@ impl super::TipVerifier {
         Ok(())
     }
 }
+
+impl TipSet {
+    /// Adds the listing of another phase to this one.
+    pub(super) fn append(&mut self, other: Self) {
+        self.defer_platforms.extend(other.defer_platforms);
+        self.checks.extend(other.checks);
+        self.unlisted.extend(other.unlisted);
+        self.off.extend(other.off);
+        self.dropped_witnesses.extend(other.dropped_witnesses);
+        for (family, listed) in other.authoritative_listings {
+            self.authoritative_listings
+                .entry(family)
+                .or_default()
+                .extend(listed);
+        }
+    }
+}

@@ -178,6 +178,7 @@ fn seed_current_train(conn: &mut Connection) {
             required: vec![key],
             passed: vec![],
             failed: vec![],
+            dropped_witnesses: vec![],
         },
         changed,
     )

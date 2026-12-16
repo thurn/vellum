@@ -192,21 +192,8 @@ pub struct TipSet {
     /// Checks listed by each family whose authoritative listing succeeded with no broken check
     /// inputs and readable check states, including checks that are switched off or non-runnable.
     pub authoritative_listings: BTreeMap<String, std::collections::BTreeSet<CheckName>>,
-}
-
-impl TipSet {
-    fn append(&mut self, other: Self) {
-        self.defer_platforms.extend(other.defer_platforms);
-        self.checks.extend(other.checks);
-        self.unlisted.extend(other.unlisted);
-        self.off.extend(other.off);
-        for (family, listed) in other.authoritative_listings {
-            self.authoritative_listings
-                .entry(family)
-                .or_default()
-                .extend(listed);
-        }
-    }
+    /// Train witnesses that a complete local listing of their family no longer names.
+    pub dropped_witnesses: Vec<CheckName>,
 }
 
 /// The regression families a round lists in one phase.
@@ -725,9 +712,10 @@ impl TipVerifier {
             | TipOutcome::Failed { .. } => {
                 self.settled = Some(tip.clone());
             }
-            // The train hub schedules retries and records which platforms have
-            // finished. A local timer keyed only by SHA can hide a new generation.
-            TipOutcome::Waiting { .. } if selected.pin.is_some() => {}
+            // The train hub schedules retries: a local timer keyed by SHA hides a new generation.
+            TipOutcome::Waiting { checks, .. } if let Some(pin) = &selected.pin => {
+                train::log_waiting(pin, checks);
+            }
             TipOutcome::Waiting { checks, unrunnable } => {
                 eprintln!(
                     "ignite: tip {tip} waits for {} checks ({}); trying again in {} minutes",

@@ -29,8 +29,10 @@ mod lease;
 mod propagate;
 mod refused;
 mod undo;
+mod witnesses;
 
 pub(super) use lease::Claim;
+pub(super) use witnesses::log_waiting;
 use lease::VerifyNotice;
 pub(crate) use lease::verifying;
 
@@ -390,6 +392,7 @@ impl TipVerifier {
                     base: base.clone(),
                     retrying_conflict: record.verification_blocks.contains_key(&platform),
                     progress: None,
+                    resumed: false,
                     rechecks: vec![],
                     claim: Arc::new(Claim::new(lease, notice)),
                     relisted: false,
@@ -404,11 +407,12 @@ impl TipVerifier {
                 let policy_hash = response.policy_hash.ok_or_else(|| {
                     Error::Conflict("the train has no confirmed verification policy".into())
                 })?;
-                let evidence = response
+                let saved = response
                     .evidence
                     .into_iter()
-                    .find(|e| e.platform == platform)
-                    .unwrap_or_else(|| Evidence {
+                    .find(|e| e.platform == platform);
+                let resumed = saved.is_some();
+                let evidence = saved.unwrap_or_else(|| Evidence {
                         pin: pin.clone(),
                         platform,
                         policy_hash: policy_hash.clone(),
@@ -416,11 +420,13 @@ impl TipVerifier {
                         required: vec![],
                         passed: vec![],
                         failed: vec![],
+                        dropped_witnesses: vec![],
                     });
                 if evidence.pin != *pin || evidence.policy_hash != policy_hash {
                     return Err(Error::Conflict("stale train evidence".into()));
                 }
                 attempt.progress = Some(evidence);
+                attempt.resumed = resumed;
                 attempt.rechecks = response.rechecks;
                 Ok(())
             }
@@ -526,6 +532,9 @@ pub(super) struct Attempt {
     base: Commit,
     retrying_conflict: bool,
     progress: Option<Evidence>,
+    /// Whether an earlier round of this generation already reported evidence from this
+    /// platform.
+    resumed: bool,
     rechecks: Vec<ignite_core::protocol::hub::ResultKey>,
     claim: Arc<Claim>,
     /// This attempt's listing replaced obligations the hub recorded earlier for this head.
@@ -666,6 +675,7 @@ impl TipVerifier {
         let mut listing = self.candidate_checks(ctx, tip, ListingPhase::All)?;
         require_running()?;
         listing.train_platform(ctx, evidence.platform);
+        let waited = self.drop_witnesses(evidence, &mut listing.dropped_witnesses);
         let repairs = listing.require_repairs(ctx, tip, self)?;
         self.train
             .as_ref()
@@ -692,6 +702,7 @@ impl TipVerifier {
             ));
         }
         self.report_unlisted(ctx, tip, &unlisted);
+        self.report_still_unlisted(ctx, tip, &unlisted, waited);
         evidence.listing_complete = waiting.is_empty();
         relist(
             evidence,
@@ -760,3 +771,4 @@ impl TipVerifier {
         Ok(waiting)
     }
 }
+

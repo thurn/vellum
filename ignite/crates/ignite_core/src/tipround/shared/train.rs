@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::config::Os;
-use crate::ids::{Commit, InputHash, MachineId, TicketId};
+use crate::ids::{CheckName, Commit, InputHash, MachineId, TicketId};
 use crate::protocol::hub::ResultKey;
 use crate::time::Timestamp;
 
@@ -230,6 +230,11 @@ pub struct Evidence {
     pub passed: Vec<ResultKey>,
     /// Confirmed check failures. Infrastructure faults leave the check without a verdict.
     pub failed: Vec<ResultKey>,
+    /// Witnesses the hub required that the family's complete listing on this verifier no
+    /// longer names, because a later commit in the train renamed or deleted the check. They
+    /// were dropped from the obligation rather than waited for.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dropped_witnesses: Vec<CheckName>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

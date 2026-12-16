@@ -172,6 +172,7 @@ fn verdicts(
                 required: keys.clone(),
                 passed: if pass { keys.clone() } else { Vec::new() },
                 failed: if pass { Vec::new() } else { keys.clone() },
+                dropped_witnesses: Vec::new(),
             },
             now,
         )?;

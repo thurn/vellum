@@ -127,6 +127,7 @@ fn report(conn: &mut Connection, pin: &Pin, verdicts: usize, now: Timestamp) {
         required: (0..4).map(key).collect(),
         passed: (0..verdicts).map(key).collect(),
         failed: Vec::new(),
+        dropped_witnesses: Vec::new(),
     };
     write(conn, |tx| {
         let operation = TrainOp::Verify(Os::Linux);

@@ -71,6 +71,7 @@ fn show_prints_the_record_the_evidence_counts_and_the_journal() {
         required: vec![key("unit:passed"), key("unit:waiting")],
         passed,
         failed: vec![],
+        dropped_witnesses: Vec::new(),
     };
     shown.evidence = vec![
         evidence(Os::Linux, false, vec![key("unit:passed")]),

@@ -18,6 +18,7 @@ fn evidence(conn: &Connection, lease: &Lease, required: &[&ResultKey]) -> Eviden
         required: required.iter().map(|&k| k.clone()).collect(),
         passed: vec![],
         failed: vec![],
+        dropped_witnesses: Vec::new(),
     }
 }
 
