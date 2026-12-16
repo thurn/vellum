@@ -250,7 +250,15 @@ inputs=["src"]
 #[test]
 fn native_sweeps_reserve_one_core_but_cannot_certify_a_family_with_a_disabled_check() {
     let mut history = FakeHistory::default();
-    let off = CheckName::new("ios:b").unwrap();
+    let state = |check, state| CheckStats {
+        last_result: None,
+        check,
+        family: "ios".into(),
+        state,
+        areas: Vec::new(),
+        median_cost: None,
+        unit: "cpu_s".into(),
+    };
     history.replies.insert(
         "ios".into(),
         CheckStatsReply {
@@ -259,15 +267,10 @@ fn native_sweeps_reserve_one_core_but_cannot_certify_a_family_with_a_disabled_ch
             family: "ios".into(),
             family_rate: 0.0,
             runs: None,
-            checks: vec![CheckStats {
-                last_result: None,
-                check: off,
-                family: "ios".into(),
-                state: CheckState::Off,
-                areas: Vec::new(),
-                median_cost: None,
-                unit: "cpu_s".into(),
-            }],
+            checks: vec![
+                state(name("ios:b"), CheckState::Off),
+                state(name("ios:c"), CheckState::Uncached),
+            ],
         },
     );
     let mut world = world(
@@ -285,15 +288,32 @@ inputs=["src"]
         history,
     );
     *world.launcher.listing.lock().unwrap() =
-        "{\"check\":\"ios:a\"}\n{\"check\":\"ios:b\"}\n".into();
+        "{\"check\":\"ios:a\"}\n{\"check\":\"ios:b\"}\n{\"check\":\"ios:c\"}\n".into();
     world.ctx.config.candidate.enabled = true;
     world.ctx.config.gate.zero_extra_builds = true;
     let report = world
         .checks
         .run_native(&world.ctx, &tree(), "ios", true)
         .unwrap();
-    assert_eq!((report.0, report.1), (1, 2), "{report:?}");
+    assert_eq!((report.0, report.1), (2, 3), "{report:?}");
     assert!(report.3.is_some());
+    let retry = world
+        .checks
+        .run_native(&world.ctx, &tree(), "ios", true)
+        .unwrap();
+    assert_eq!(retry, report);
+    assert_eq!(world.launcher.commands("runner")[1], ["runner", "ios:c"]);
+    world
+        .git
+        .set_object("src", Oid::new("b".repeat(40)).unwrap());
+    world
+        .checks
+        .run_native(&world.ctx, &tree(), "ios", true)
+        .unwrap();
+    assert_eq!(
+        world.launcher.commands("runner")[2],
+        ["runner", "ios:a", "ios:c"]
+    );
     let commands = world.launcher.runs.lock().unwrap();
     assert!(commands.iter().any(|spec| spec.args[0] == "runner"));
     for command in commands.iter() {
@@ -326,9 +346,9 @@ fn register_sweep_host(hub: &rusqlite::Connection, id: &MachineId, os: Os, host:
 
 /// The Linux client matrix ran for hours as one run, which stored no result until every check
 /// had run. Each daemon restart ended it partway and the next attempt began again, so it never
-/// finished. A sweep stores each part's results before the next part starts.
+/// finished. A sweep stores each batch's results before the next batch starts.
 #[test]
-fn a_native_sweep_stores_each_part_before_running_the_next() {
+fn a_native_sweep_stores_each_batch_before_running_the_next() {
     let mut world = world(
         r#"
 [family.ios]
@@ -343,8 +363,12 @@ inputs=["src"]
         &[],
         FakeHistory::default(),
     );
-    *world.launcher.listing.lock().unwrap() =
-        "{\"check\":\"ios:a\"}\n{\"check\":\"ios:b\"}\n".into();
+    let batch = crate::checks::split::NATIVE_BATCH;
+    let mut inventory = String::new();
+    for i in 0..=batch {
+        writeln!(inventory, "{{\"check\":\"ios:{i:04}\"}}").unwrap();
+    }
+    *world.launcher.listing.lock().unwrap() = inventory;
     world.ctx.config.candidate.enabled = true;
     world.ctx.config.gate.zero_extra_builds = true;
     let seen = Arc::new(Mutex::new(Vec::<Vec<String>>::new()));
@@ -363,11 +387,9 @@ inputs=["src"]
         .checks
         .run_native(&world.ctx, &tree(), "ios", true)
         .unwrap();
-    assert_eq!((report.0, report.1), (2, 2), "{report:?}");
-    assert_eq!(
-        *seen.lock().unwrap(),
-        [Vec::<String>::new(), vec!["ios:a".to_owned()]]
-    );
+    assert_eq!((report.0, report.1), (batch as u32 + 1, batch as u32 + 1), "{report:?}");
+    let seen: Vec<usize> = seen.lock().unwrap().iter().map(Vec::len).collect();
+    assert_eq!(seen, [0, batch]);
 }
 
 fn native_fixture() -> (World, rusqlite::Connection) {
@@ -436,25 +458,33 @@ fn a_reserved_native_sweep_retries_the_pinned_target_after_preemption() {
     use crate::steps::{Kind, Work};
     use ignite_core::ids::Handle;
     use ignite_core::tipround::native::RESERVE_AFTER_S;
-    use ignite_core::traits::Reserve;
     use ignite_store::hub::tip_coverage::native;
-    use std::time::Duration;
 
     let (world, mut hub) = native_fixture();
     let ctx = &world.ctx;
     let due = Timestamp::EPOCH;
     let f = crate::trees::tests::Fixture::new(0, 1);
-    let mut source = FakeTrees::new(&world.dir, &[]);
-    source.head = f.tip();
-    let checks = daemon(
-        &world,
-        ignite_store::local::open_in_memory().unwrap(),
-        source,
-    );
-    let trees = Arc::new(MachineTrees {
-        trees: f.trees.clone(),
-    });
-    let sweep = NativeSweep::new(checks, trees);
+    let batch = crate::checks::split::NATIVE_BATCH;
+    let count = 3 * batch;
+    let mut inventory = String::new();
+    for i in 0..count {
+        writeln!(inventory, "{{\"check\":\"ios:{i:04}\"}}").unwrap();
+    }
+    *world.launcher.listing.lock().unwrap() = inventory;
+    let restart = || {
+        let mut source = FakeTrees::new(&world.dir, &[]);
+        source.head = f.tip();
+        let checks = daemon(
+            &world,
+            ignite_store::local::open(&world.dir.join("native.db")).unwrap(),
+            source,
+        );
+        let trees = Arc::new(MachineTrees {
+            trees: f.trees.clone(),
+        });
+        NativeSweep::new(checks, trees)
+    };
+    let sweep = restart();
     let claim = claim_at(f.tip());
     let early = native::apply(&mut hub, &ctx.machine, &claim, due).unwrap();
     assert!(!early.reserve);
@@ -464,11 +494,10 @@ fn a_reserved_native_sweep_retries_the_pinned_target_after_preemption() {
     assert!(world.launcher.runs.lock().unwrap().is_empty());
     native::apply(&mut hub, &ctx.machine, &report, due).unwrap();
 
-    let now = due.plus_seconds(RESERVE_AFTER_S);
+    let mut now = due.plus_seconds(RESERVE_AFTER_S);
     let next = claim_at(Commit::new("abcdef0").unwrap());
-    let late = native::apply(&mut hub, &ctx.machine, &next, now).unwrap();
-    assert!(late.reserve);
-    let job = late.job.unwrap();
+    drop(sweep);
+
     let activity = |id: &str| {
         f.record_handle(id, "running");
         let work =
@@ -476,26 +505,89 @@ fn a_reserved_native_sweep_retries_the_pinned_target_after_preemption() {
         work.attach_handle(&Handle::new(id).unwrap());
         work
     };
-    let first = activity("N-8");
-    let running = first.clone();
+    for (i, id) in ["N-8", "N-9"].into_iter().enumerate() {
+        let sweep = restart();
+        let late = native::apply(&mut hub, &ctx.machine, &next, now).unwrap();
+        assert!(late.reserve);
+        let (landing, report) = preempt_after_batch(&world, &f, &sweep, late, &activity(id));
+        native::apply(&mut hub, &ctx.machine, &report, now).unwrap();
+        let row = native::active(&hub).unwrap().pop().unwrap();
+        assert_eq!(row.due, due);
+        assert_eq!(row.target, Some(f.tip()));
+        assert_eq!(row.verified, None);
+        assert!(row.failure.is_some());
+
+        let saved = batch * (i + 1);
+        assert_eq!(world.hub.stored_results().len(), saved);
+        assert_eq!((row.passed as usize, row.total as usize), (saved, count));
+        now = row.next_try;
+        // A turn while the landing still holds the only tree cannot
+        // refresh or erase the measurement.
+        let busy = native::apply(&mut hub, &ctx.machine, &next, now).unwrap();
+        let empty = sweep.report(ctx, &busy.job.unwrap(), busy.reserve).unwrap();
+        native::apply(&mut hub, &ctx.machine, &empty, now).unwrap();
+        let pending = native::active(&hub).unwrap().pop().unwrap();
+        assert_eq!(pending.measured, row.measured);
+        assert_eq!((pending.passed, pending.total), (row.passed, row.total));
+        assert_eq!(pending.verified, None);
+        now = pending.next_try;
+        f.trees.release_landing(&landing.tree, None).unwrap();
+    }
+    let sweep = restart();
+    let retry = native::apply(&mut hub, &ctx.machine, &next, now).unwrap();
+    let last = activity("N-10");
+    let _entered = last.enter();
+    let complete = sweep
+        .report(ctx, &retry.job.unwrap(), retry.reserve)
+        .unwrap();
+    native::apply(&mut hub, &ctx.machine, &complete, now).unwrap();
+    let row = native::active(&hub).unwrap().pop().unwrap();
+    assert_eq!(row.verified, Some(f.tip()));
+    assert_eq!((row.passed as usize, row.total as usize), (count, count));
+    assert_eq!(world.hub.stored_results().len(), count);
+    let commands = world.launcher.commands("runner");
+    assert_eq!(commands.len(), 5);
+    assert_eq!(commands[1], commands[2]);
+    assert_eq!(commands[3], commands[4]);
+    assert_eq!(row.target, None);
+}
+
+fn preempt_after_batch(
+    world: &World,
+    f: &crate::trees::tests::Fixture,
+    sweep: &crate::main::NativeSweep,
+    late: ignite_core::tipround::native::Reply,
+    work: &Arc<crate::steps::Activity>,
+) -> (
+    crate::trees::TreeLease,
+    ignite_core::tipround::native::Request,
+) {
+    use ignite_core::traits::Reserve;
+    use std::time::Duration;
+    let job = late.job.unwrap();
+
+    let running = work.clone();
     let (send, started) = std::sync::mpsc::channel();
+    let commands = AtomicU64::new(0);
     *world.launcher.on_run.lock().unwrap() = Some(Box::new(move || {
-        send.send(()).unwrap();
-        assert!(running.wait_stop_requested(Duration::from_secs(60)));
+        if commands.fetch_add(1, Ordering::Relaxed) == 1 {
+            send.send(()).unwrap();
+            assert!(running.wait_stop_requested(Duration::from_secs(60)));
+        }
     }));
     let (landing, report) = std::thread::scope(|scope| {
         let worker = scope.spawn(|| {
-            let _entered = first.enter();
-            let result = sweep.report(ctx, &job, late.reserve);
-            first.finish();
+            let _entered = work.enter();
+            let result = sweep.report(&world.ctx, &job, late.reserve);
+            work.finish();
             result.unwrap()
         });
         started.recv_timeout(Duration::from_secs(60)).unwrap();
         let landing = f.trees.lease_landing("land", &f.tip()).unwrap().unwrap();
         (landing, worker.join().unwrap())
     });
-    assert!(first.stop_requested());
-    assert_eq!(lists(&world, "ios").len(), 1);
+    assert!(work.stop_requested());
+    *world.launcher.on_run.lock().unwrap() = None;
     let builds = world.builds.requests_for();
     assert!(!builds.is_empty());
     for (_, who) in builds {
@@ -509,26 +601,7 @@ fn a_reserved_native_sweep_retries_the_pinned_target_after_preemption() {
         assert_eq!(command.cores, 1);
         assert!(!command.grows);
     }
-    native::apply(&mut hub, &ctx.machine, &report, now).unwrap();
-    let row = native::active(&hub).unwrap().pop().unwrap();
-    assert_eq!(row.due, due);
-    assert_eq!(row.target, Some(f.tip()));
-    assert_eq!(row.verified, None);
-    assert!(row.failure.is_some());
-
-    f.trees.release_landing(&landing.tree, None).unwrap();
-    *world.launcher.on_run.lock().unwrap() = None;
-    let retry = native::apply(&mut hub, &ctx.machine, &next, row.next_try).unwrap();
-    let second = activity("N-9");
-    let _entered = second.enter();
-    let complete = sweep
-        .report(ctx, &retry.job.unwrap(), retry.reserve)
-        .unwrap();
-    native::apply(&mut hub, &ctx.machine, &complete, row.next_try).unwrap();
-    let row = native::active(&hub).unwrap().pop().unwrap();
-    assert_eq!(row.verified, Some(f.tip()));
-    assert_eq!((row.passed, row.total), (1, 1));
-    assert_eq!(row.target, None);
+    (landing, report)
 }
 
 /// Use the repository's actual policy, products and families. The fake tree
@@ -760,6 +833,21 @@ fn a_commit_sample_needs_a_capable_host_and_an_actual_verdict() {
         "{report:?}"
     );
     assert!(w.hub.exploration_finds().is_empty());
+    for _ in 0..2 {
+        let pass = w
+            .checks
+            .native_report(&w.ctx, &tree(), &job, false)
+            .unwrap();
+        assert!(matches!(
+            pass,
+            Sweep::Report {
+                passed: 1,
+                incomplete: None,
+                ..
+            }
+        ));
+    }
+    assert_eq!(w.launcher.commands("runner").len(), 3);
     let cfg = &mut w.ctx.config;
     let host = job.schedule.host.unwrap();
     cfg.machine.get_mut(&host).unwrap().families = Some(Vec::new());

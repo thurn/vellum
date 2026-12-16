@@ -239,15 +239,30 @@ fn accept(
             [failure.as_str()],
         )?;
     }
-    row.measured = Some(now);
     row.attempt = 0;
-    row.passed = *passed;
-    row.total = *total;
-    row.failure = failed
-        .as_ref()
-        .map(ToString::to_string)
-        .or_else(|| incomplete.as_deref().map(|s| s.chars().take(512).collect()));
-    let complete = *total > 0 && passed == total && row.failure.is_none();
+    // A report without a listing (no tree was free, or the manifest was unreadable) measured
+    // nothing, and a stopped attempt may have checked fewer exact keys than an earlier one on
+    // the same pin. Keep the best count observed for this assignment and its time, never the
+    // sum of overlapping passes. Only a complete report below can verify the pin.
+    if *total > 0 && (failed.is_some() || *total != row.total || *passed >= row.passed) {
+        row.measured = Some(now);
+        row.passed = *passed;
+        row.total = *total;
+    }
+    let complete = *total > 0 && passed == total && failed.is_none() && incomplete.is_none();
+    if complete {
+        row.failure = None;
+    } else if let Some(check) = failed {
+        row.failure = Some(check.to_string());
+    } else if !row.failure.as_deref().is_some_and(|reason| {
+        reason
+            .split_once(':')
+            .is_some_and(|(owner, _)| owner == family)
+    }) {
+        // A retry that found no verdict cannot clear the last confirmed failing check, even
+        // on a potential repair commit, so the failure keeps its owner until a verdict.
+        row.failure = incomplete.as_deref().map(|s| s.chars().take(512).collect());
+    }
     if complete || !failures.is_empty() {
         native_repairs::record(conn, &mut row, target, failures, complete)?;
     }
@@ -295,6 +310,13 @@ fn claim(
         .min_by_key(|r| (r.claimed, r.due, r.next_try))
     {
         reply.reserve = row.reserve(now);
+        // Counts belong to one assignment. A new inventory starts empty even when the
+        // latest master has the same SHA.
+        if row.target.is_none() {
+            row.measured = None;
+            row.passed = 0;
+            row.total = 0;
+        }
         if row.rotation {
             super::rotation::assign(conn, &mut row)?;
         }
@@ -365,7 +387,9 @@ mod tests {
         }
     }
     fn setup() -> (Connection, MachineId, MachineId) {
-        let conn = open_in_memory().unwrap();
+        setup_with(open_in_memory().unwrap())
+    }
+    fn setup_with(conn: Connection) -> (Connection, MachineId, MachineId) {
         publish(&conn, &[schedule()], now(0.0)).unwrap();
         let host = MachineId::new("m-1").unwrap();
         let peer = MachineId::new("m-2").unwrap();
@@ -596,6 +620,63 @@ mod tests {
         assert_eq!(later.target.unwrap().as_str(), "dddd");
     }
     #[test]
+    fn a_restart_and_shorter_retries_keep_progress_but_cannot_complete_the_pin() {
+        let path =
+            ignite_core::test_files::temp_dir().join(format!("native-{}.db", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let (mut conn, host, _) = setup_with(crate::hub::open(&path).unwrap());
+        let take = |conn: &mut Connection, at| {
+            apply(conn, &host, &claim("aaaa"), now(at))
+                .unwrap()
+                .job
+                .unwrap()
+        };
+        let first = take(&mut conn, 0.);
+        let mut interrupted = report(&first, 1);
+        if let Request::Report { incomplete, .. } = &mut interrupted {
+            *incomplete = Some("native sweep stopped".into());
+        }
+        apply(&mut conn, &host, &interrupted, now(1.)).unwrap();
+        drop(conn);
+        let mut conn = crate::hub::open(&path).unwrap();
+        publish(&conn, &[schedule()], now(300.)).unwrap();
+        for (at, total) in [(301., 0), (602., 2)] {
+            let retry = take(&mut conn, at);
+            assert_eq!((retry.passed, retry.total), (1, 2));
+            assert_eq!(retry.measured, Some(now(1.)));
+            assert_eq!(retry.verified, None);
+            let mut empty = report(&retry, 0);
+            if let Request::Report {
+                total: n,
+                incomplete,
+                ..
+            } = &mut empty
+            {
+                *n = total;
+                *incomplete = Some("native sweep stopped".into());
+            }
+            apply(&mut conn, &host, &empty, now(at + 1.)).unwrap();
+        }
+        let last = take(&mut conn, 903.);
+        assert_eq!((last.passed, last.total), (1, 2));
+        assert_eq!(last.measured, Some(now(1.)));
+        assert_eq!(last.due, first.due);
+        assert_eq!(last.verified, None);
+        let mut wrong = report(&last, 2);
+        if let Request::Report { target, .. } = &mut wrong {
+            *target = Commit::new("bbbb").unwrap();
+        }
+        assert!(apply(&mut conn, &host, &wrong, now(904.)).is_err());
+        assert!(apply(&mut conn, &host, &report(&first, 2), now(904.)).is_err());
+        apply(&mut conn, &host, &report(&last, 2), now(905.)).unwrap();
+        let next = take(&mut conn, 905. + 21600.);
+        assert_eq!(next.verified, first.target);
+        assert_eq!((next.passed, next.total, next.measured), (0, 0, None));
+        drop(conn);
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
     fn an_older_dashboard_snapshot_and_a_rolled_back_policy_have_no_sweeps() {
         assert!(
             active(&Connection::open_in_memory().unwrap())
@@ -690,7 +771,16 @@ mod tests {
         assert_eq!(repaired.failure.as_deref(), Some("ios:b"));
         assert_eq!(repaired.due, now(0.));
         assert!(repaired.verified.is_none());
-        apply(&mut conn, &host, &report(&repaired, 2), now(22805.)).unwrap();
+        assert_eq!((repaired.passed, repaired.total), (0, 0));
+        let mut interrupted = report(&repaired, 1);
+        if let Request::Report { incomplete, .. } = &mut interrupted {
+            *incomplete = Some("native sweep stopped".into());
+        }
+        apply(&mut conn, &host, &interrupted, now(22805.)).unwrap();
+        let repaired = start(&mut conn, "dddd", 23105.);
+        assert_eq!(repaired.failure.as_deref(), Some("ios:b"));
+        assert_eq!(repaired.target.as_ref().unwrap().as_str(), "cccc");
+        apply(&mut conn, &host, &report(&repaired, 2), now(23106.)).unwrap();
         let row = active(&conn).unwrap().pop().unwrap();
         assert_eq!(row.verified, repaired.target);
         assert_eq!(row.due, now(86400.));

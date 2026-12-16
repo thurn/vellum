@@ -29,6 +29,16 @@ use crate::supervise;
 
 pub(super) use super::products::build_for;
 
+fn packages_for(pending: &[Keyed]) -> Vec<String> {
+    let mut packages: Vec<String> = pending
+        .iter()
+        .filter_map(|k| k.listed.package.clone())
+        .collect();
+    packages.sort();
+    packages.dedup();
+    packages
+}
+
 impl Checks {
     /// The areas of the change in `tree`: what its branch changed since it left `staging`.
     /// Empty at the tip, and when the change cannot be read, so nothing is counted wrongly.
@@ -100,12 +110,7 @@ impl Checks {
             run.skipped += u32::try_from(pending.len()).unwrap_or(u32::MAX);
             return;
         }
-        let mut packages: Vec<String> = pending
-            .iter()
-            .filter_map(|k| k.listed.package.clone())
-            .collect();
-        packages.sort();
-        packages.dedup();
+        let packages = packages_for(&pending);
         let products = self
             .run_before_family(&tree.id, name)
             .map_err(Error::from)
@@ -146,8 +151,22 @@ impl Checks {
             }
         };
         run.ran += u32::try_from(pending.len()).unwrap_or(u32::MAX);
-        let attempts = self.attempts(ctx, tree, name, family, pending, options, run, stop);
-        self.settle(ctx, tree, family, attempts, options, run);
+        // Keep the build and product locks for the sweep, but commit each
+        // batch to the exact result cache before the next command can yield.
+        let mut run_batch = |batch| {
+            let attempts = self.attempts(ctx, tree, name, family, batch, options, run, stop);
+            self.settle(ctx, tree, family, attempts, options, run);
+            run.skipped == 0
+        };
+        if options.verb == "native" {
+            for batch in super::split::native_batches(family, pending) {
+                if !run_batch(batch) || stopped(stop) {
+                    break;
+                }
+            }
+        } else {
+            run_batch(pending);
+        }
     }
 
     /// Runs `pending` until each has a verdict: a failure runs once more at once, and a check
@@ -622,13 +641,7 @@ impl Checks {
                     .iter()
                     .filter_map(|k| k.listed.target.as_ref())
                     .collect();
-                let mut packages: Vec<String> = checks
-                    .iter()
-                    .filter_map(|k| k.listed.package.clone())
-                    .collect();
-                packages.sort();
-                packages.dedup();
-                let packages = Self::selected(ctx, tree, family, &packages);
+                let packages = Self::selected(ctx, tree, family, &packages_for(checks));
                 let exclude = self.nextest_exclude(family, &tree.graph);
                 let args = adapters::nextest_run_command(
                     family.run.as_deref(),

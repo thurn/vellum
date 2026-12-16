@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite saves completed batches of native checks before a landing can interrupt the next batch. A retry reuses passes whose inputs still match.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Ignite's dashboard checks a waiting person's ticket dependencies from their own edges and ancestors without loading every live ticket for the home page.",
     "metric": "machine.cores-in-use[host=jarvis]",
     "expect": "down"

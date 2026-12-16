@@ -1,5 +1,5 @@
 //! A native sweep counts every listed check. An off switch leaves a gap.
-use crate::checks::{CheckRun, Checks, Failure, Keyed, Prepared, RunOptions, adapters};
+use crate::checks::{CheckRun, Checks, Failure, Keyed, RunOptions, adapters};
 use crate::server::Context;
 use ignite_core::ids::{CheckName, Commit, TreeId};
 use ignite_core::manifest::{Family, Kind};
@@ -58,12 +58,10 @@ impl Checks {
         if !at_target() || crate::manifests::schedule_policy_changed(ctx) {
             result = Err(wrong());
         }
-        // A stop can arrive while a command is writing results. A failure or a
-        // missing manifest would make the hub abandon the pinned target.
-        if crate::steps::stop_requested() {
-            result = Err(Error::Conflict("native sweep stopped".into()));
-        }
-        let missing_manifest = matches!(result, Err(Error::NotFound(_)));
+        // The runner discards the command interrupted by a stop. Earlier
+        // batches have settled, including any confirmed failures.
+        let stopped = crate::steps::stop_requested();
+        let missing_manifest = !stopped && matches!(result, Err(Error::NotFound(_)));
         let Sweep {
             passed,
             total,
@@ -89,7 +87,11 @@ impl Checks {
             total,
             failed,
             failures,
-            incomplete,
+            incomplete: if stopped {
+                Some("native sweep stopped".into())
+            } else {
+                incomplete
+            },
             missing_manifest,
         })
     }
@@ -195,17 +197,11 @@ impl Checks {
                 &mut run,
             );
         }
-        // A run stores its results only when it settles, so a sweep run as one piece kept
-        // nothing when a daemon restart ended it partway, and the next attempt at the same
-        // commit started over. The Linux client matrix needs hours on its one core, longer
-        // than the daemon ran between releases, so it never finished. Each part now settles
-        // alone, and a later attempt reuses the finished parts' passes.
-        for part in parts(prepared, SWEEP_PART) {
-            if crate::steps::stop_requested() {
-                break;
-            }
-            checks.run_prepared_keeping(&ctx, &open, part, &options, &mut run, None, &reusable);
-        }
+        // A sweep can run for hours. The runner stores each bounded batch's results before the
+        // next command starts (see `split::native_batches`), so a stop or a daemon restart
+        // loses at most the batch in flight, and a later attempt at the same commit reuses the
+        // stored passes.
+        checks.run_prepared_keeping(&ctx, &open, prepared, &options, &mut run, None, &reusable);
         Ok(Sweep::from_run(
             &run,
             family,
@@ -279,43 +275,6 @@ fn diagnostic(failure: &Failure) -> String {
         .or_else(|| failure.message.as_deref().and_then(output_tail))
         .or_else(|| failure.at.as_deref().and_then(output_tail))
         .unwrap_or_default()
-}
-
-/// How many checks of a native sweep run, and have their results stored, together. At the
-/// client matrix's pace on one core, a part takes a few minutes, which is all a sweep loses
-/// when it is ended partway.
-#[cfg(not(test))]
-const SWEEP_PART: usize = 10_000;
-/// Tests store each check's result before the next check runs.
-#[cfg(test)]
-const SWEEP_PART: usize = 1;
-
-/// Splits each family's checks into runs of at most `size`, in listed order. A family's
-/// unresolved checks go with its first part.
-fn parts(prepared: Vec<Prepared>, size: usize) -> Vec<Vec<Prepared>> {
-    let mut parts = Vec::new();
-    for Prepared {
-        family,
-        keyed,
-        broken,
-    } in prepared
-    {
-        let mut keyed = keyed.into_iter();
-        let mut broken = Some(broken);
-        loop {
-            let piece: Vec<_> = keyed.by_ref().take(size.max(1)).collect();
-            let broken = broken.take().unwrap_or_default();
-            if piece.is_empty() && broken.is_empty() {
-                break;
-            }
-            parts.push(vec![Prepared {
-                family: family.clone(),
-                keyed: piece,
-                broken,
-            }]);
-        }
-    }
-    parts
 }
 
 /// A late platform check gets one of the cores available to tip rounds.

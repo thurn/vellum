@@ -77,13 +77,7 @@ impl Checks {
         run: &mut CheckRun,
         repaired: &mut bool,
     ) -> Option<Vec<Command>> {
-        let fixed = adapters::words(family.run.as_deref().unwrap_or_default())
-            .iter()
-            .map(|word| word.len() + 1)
-            .sum();
-        let lengths: Vec<usize> = checks.iter().map(|k| check_length(family, k)).collect();
-        let parts = chunks(fixed, &lengths, MAX_COMMAND_LINE);
-
+        let parts = command_parts(family, checks);
         let mut commands = Vec::with_capacity(parts.len());
         for part in parts {
             let count = part.len();
@@ -111,6 +105,36 @@ impl Checks {
         }
         Some(commands)
     }
+}
+
+/// A native sweep loses the command in flight when a landing needs its tree or the daemon
+/// restarts, and keeps the results of every batch before it.
+/// Bound the checks at risk even when thousands of short names fit on one line.
+pub(super) const NATIVE_BATCH: usize = 256;
+
+pub(super) fn native_batches(
+    family: &Family,
+    pending: Vec<Keyed>,
+) -> impl Iterator<Item = Vec<Keyed>> {
+    let parts = command_parts(family, &pending);
+    let mut checks = pending.into_iter();
+    parts
+        .into_iter()
+        .flat_map(|part| {
+            (0..part.len())
+                .step_by(NATIVE_BATCH)
+                .map(move |start| (part.len() - start).min(NATIVE_BATCH))
+        })
+        .map(move |count| checks.by_ref().take(count).collect())
+}
+
+fn command_parts(family: &Family, checks: &[Keyed]) -> Vec<Range<usize>> {
+    let fixed = adapters::words(family.run.as_deref().unwrap_or_default())
+        .iter()
+        .map(|word| word.len() + 1)
+        .sum();
+    let lengths: Vec<usize> = checks.iter().map(|k| check_length(family, k)).collect();
+    chunks(fixed, &lengths, MAX_COMMAND_LINE)
 }
 
 /// The bytes one check adds to its family's run command, including per-argument pointer overhead

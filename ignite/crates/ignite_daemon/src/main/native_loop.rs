@@ -161,6 +161,8 @@ impl NativeSweep {
                 self.trees.release_landing(&tree.tree, Some(target))?;
                 result
             }
+            // No listing means no measurement. The hub keeps the pin's
+            // earlier counts and their timestamp without renewing evidence.
             fault => Ok(native::Request::Report {
                 family: job.schedule.family.clone(),
                 platform: job.schedule.platform,
