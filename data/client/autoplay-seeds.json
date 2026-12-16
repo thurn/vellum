@@ -1665,7 +1665,17 @@
     "seat": 0
   },
   {
-    "seed": 64238423371679243,
+    "seed": 20867148133959055,
+    "deck": "dimir-hogaak",
+    "seat": 1
+  },
+  {
+    "seed": 64238423371679761,
+    "deck": "legacy-badgermole-elves",
+    "seat": 1
+  },
+  {
+    "seed": 64238423371685741,
     "deck": "forgetful-fish",
     "seat": 1
   },
@@ -1685,13 +1695,23 @@
     "seat": 1
   },
   {
-    "seed": 37354473034613345,
+    "seed": 64238423371688721,
+    "deck": "legacy-eldrazi-aggro",
+    "seat": 1
+  },
+  {
+    "seed": 37354473034616060,
+    "deck": "legacy-badgermole-elves",
+    "seat": 0
+  },
+  {
+    "seed": 37354473034616063,
     "deck": "legacy-doomsday",
     "seat": 1
   },
   {
-    "seed": 37354473034614575,
-    "deck": "legacy-omni-aluren",
-    "seat": 1
+    "seed": 64238423371689870,
+    "deck": "legacy-deadguy-ale",
+    "seat": 0
   }
 ]
