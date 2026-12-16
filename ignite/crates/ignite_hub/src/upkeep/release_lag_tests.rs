@@ -186,7 +186,9 @@ fn an_active_train_reports_continuous_hub_lag_until_the_hub_catches_up() {
     let first = repos.push_commit("ignite/crates/ignite_daemon/src/lib.rs", "fix: update");
     release(&repos, first.as_str());
     set_hub_version(&conn, initial.as_str()).unwrap();
-    let tx = conn.transaction().unwrap();
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .unwrap();
     train::start(
         &tx,
         &initial,
