@@ -15,21 +15,14 @@ from .. import workspace
 from ..client import pack, paths
 from ..system import exe
 
-# Share test-profile libraries with client-tests. The client's package scope
-# also includes dev features on vellum_client and the vellum binary.
-#
-# The product's consumers (the autoplay and completion families in client.toml)
-# execute only `vellum`, and `record` when a listing finds no recordings pack.
-# The inspector's `client` and `gate` binaries come from `HEADLESS_BUILD`, whose
-# families need them. The headless build reuses every library unit this build
-# compiles, so linking them here only paid for those links again in trees that
-# never run a headless family.
-PRODUCT_BINARIES: tuple[str, ...] = ("record", "vellum")
+# Keep the workspace libraries and dev features in sync with client-tests.
+# Autoplay runs `vellum`. Completion listings also run `record` to find or
+# create the pack. Only the headless families need the inspector binaries
+# `client` and `gate`, so let HEADLESS_BUILD link them.
 SHARED_BUILD: list[str] = [
     *["cargo", "build", "--locked", "-q", *workspace.CLIENT_SCOPE],
     *["--profile", "test"],
-    "--lib",
-    *(arg for binary in PRODUCT_BINARIES for arg in ("--bin", binary)),
+    *["--lib", "--bin", "record", "--bin", "vellum"],
     *["--features", "game_play/driver,vellum_host/drive,tools"],
 ]
 

@@ -522,8 +522,8 @@ def test_shared_build_enables_dev_only_workspace_features() -> None:
 
 
 def test_client_product_links_only_the_binaries_its_consumers_run() -> None:
-    """The families that need `[product.client]` run `vellum`, and `record` on a pack miss. The
-    inspector's `client` and `gate` come from `[product.client-headless]`."""
+    """The families that need `[product.client]` run `vellum` and use `record` to find or build a pack.
+    The inspector's `client` and `gate` come from `[product.client-headless]`."""
     from vellum_tools.ignite import autoplay
 
     command = adapter.SHARED_BUILD
