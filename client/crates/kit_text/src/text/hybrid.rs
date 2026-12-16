@@ -1,9 +1,9 @@
-//! The disc and glyphs of a hybrid mana symbol, which the Symbols font has no glyph for.
+//! The disc and glyphs of an icon made of two halves, which no single glyph of the font draws.
 
 use super::{InlineIcon, PlacedGlyph, Run, ShapedSymbol, Text, TypeStyle, symbols};
 
 impl Text {
-    /// The two discs and glyphs of a hybrid symbol in a line of style `around`: the halves'
+    /// The two discs and glyphs of a two-part icon in a line of style `around`: the halves'
     /// discs overlap along the diagonal of the box, each smaller than the box so that its glyph
     /// and the cost text stay whole. Pushes the first half's run to `runs` and returns the
     /// second's, with the symbol.
