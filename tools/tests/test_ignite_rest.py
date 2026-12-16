@@ -282,6 +282,33 @@ def test_exhaust_yields_a_check_per_card_with_the_card_file_as_input(
     assert adapter.parse_pool(found[1]["check"]) is None
 
 
+def test_every_listed_exhaust_check_runs(tmp_path: Path) -> None:
+    # A split card's header names its first half, so its module name (`fire_ice`) is not its
+    # slug. A listed check under the module name never ran and never reported.
+    repository(tmp_path)
+    (tmp_path / "engine/cards/cards_1/set/fire_ice.rs").write_text(card("Fire"))
+    listed = [c["check"] for c in adapter.next_exhaust(tmp_path, tmp_path / "s.json")]
+    assert listed[:-1] == [
+        f"exhaust:{card}/depth6-nodes20000" for card in ("alpha", "beta-gamma", "fire")
+    ]
+    results = tmp_path / "results.jsonl"
+    ran: list[str] = []
+
+    def search(_: str, env: dict[str, str], __: Path) -> tuple[int, str]:
+        ran.append(env["VELLUM_EXHAUST_CARD"])
+        return 0, ""
+
+    gone = "exhaust:fire-ice/depth6-nodes20000"
+    with patch.object(adapter, "exhaust_test", search):
+        adapter.run_exhaust([*listed[:-1], gone], tmp_path, results)
+    assert ran == ["Alpha", "Beta Gamma", "Fire"]
+    lines = [json.loads(line) for line in results.read_text().splitlines()]
+    assert [(line["check"], line["outcome"]) for line in lines] == [
+        *((check, "pass") for check in listed[:-1]),
+        (gone, "fail"),
+    ]
+
+
 def test_exhaust_yields_a_pool_batch_over_fresh_seeds(tmp_path: Path) -> None:
     repository(tmp_path)
     state = tmp_path / "fuzz.json"

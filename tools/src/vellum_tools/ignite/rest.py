@@ -53,7 +53,7 @@ from urllib.parse import unquote
 
 from .. import champion_counts, count_trend, paths, system
 from . import python as python_adapter
-from .script import card_files, card_name, slug
+from .script import card_name, slug
 
 RESULTS_ENV = "IGNITE_RESULTS"
 # The class Ignite tells each command it runs in (docs/ignite.md, "Cores, memory and shared
@@ -180,14 +180,24 @@ def list_counts(root: Path) -> list[dict[str, Any]]:
     return [{**check, "digest": digest} for check in checks]
 
 
-def card_names(root: Path) -> dict[str, str]:
-    """Each card file's slug mapped to the card's name, which the exhaustive search takes."""
-    names: dict[str, str] = {}
+def exhaust_cards(root: Path) -> dict[str, tuple[str, str]]:
+    """Each card file's slug mapped to the card's name, which the exhaustive search takes, and
+    the file's path from `root`. `next` lists exactly these and `run` looks a check up here, so
+    every listed check can run. `script.card_files` also keys a file by its module name: listing
+    those keys gave a split card, an adventure or a name with an accent (`dandan` for Dandân) a
+    second check that `run` could not find, which wrote no result and was offered again in every
+    nightly batch until three batches in a row ended without one."""
+    cards: dict[str, tuple[str, str]] = {}
     for file in sorted((root / "engine" / "cards").glob("*/*/*.rs")):
         name = card_name(file.read_text())
         if name:
-            names[slug(name)] = name
-    return names
+            cards[slug(name)] = (name, file.relative_to(root).as_posix())
+    return cards
+
+
+def card_names(root: Path) -> dict[str, str]:
+    """Each card file's slug mapped to the card's name, which the exhaustive search takes."""
+    return {key: name for key, (name, _) in exhaust_cards(root).items()}
 
 
 def scale_checks(root: Path) -> list[dict[str, Any]]:
@@ -260,11 +270,11 @@ def next_fuzz(state: Path) -> list[dict[str, Any]]:
 def next_exhaust(root: Path, state: Path) -> list[dict[str, Any]]:
     """A check for each card, with the card's file as its own input, and one batch of pool
     games over seeds no earlier batch used."""
-    files = card_files(root)
+    cards = exhaust_cards(root)
     first = take_seeds(state, POOL_GAMES)
     return [
         {"check": f"exhaust:{card}/{exhaust_suffix()}", "inputs": [path]}
-        for card, path in files.items()
+        for card, (_, path) in cards.items()
     ] + [{"check": f"exhaust:pool/{first}+{POOL_GAMES}", "inputs": []}]
 
 
@@ -609,6 +619,18 @@ def run_exhaust(names: Sequence[str], root: Path, results: Path) -> None:
         else:
             card, depth, nodes = parse_exhaust(name)
             if card not in cards:
+                # No line would leave the check incomplete, to be offered and skipped again in
+                # every batch. A check `next` listed at this commit always names a card here.
+                append(
+                    results,
+                    [
+                        {
+                            "check": name,
+                            "outcome": "fail",
+                            "message": f"no card file has the slug {card}",
+                        }
+                    ],
+                )
                 continue
             code, output = exhaust_test(
                 "exhaust::every_scenario",
