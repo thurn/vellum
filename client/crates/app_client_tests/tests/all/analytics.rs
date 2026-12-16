@@ -220,3 +220,46 @@ fn the_menu_waits_for_an_explicit_answer_before_showing_the_hand() {
         assert_opening(client.frame(1_100_000_000));
     }
 }
+
+// Found in a player's report: Cmd+B did nothing on the Analytics prompt, so a problem there could
+// not be reported. The report opens over the prompt, its picture is the prompt, and closing the
+// report brings the prompt back unanswered.
+#[test]
+fn the_bug_report_opens_over_the_analytics_prompt_and_closes_back_to_it() {
+    use super::elements::key;
+    use kit_ui::input::{KeyCode, Modifiers};
+
+    let mut client = on_start(Settings::default());
+    start_match(&mut client);
+    client.frame(1);
+    client.frame(500_000_000);
+    assert!(shown(client.last_frame()).is_some(), "Analytics opens");
+    saved(&mut client);
+    client.handle(key(
+        KeyCode::B,
+        Modifiers {
+            command: true,
+            ..Modifiers::default()
+        },
+    ));
+    let mut at = 600_000_000;
+    for _ in 0..4 {
+        client.frame(at);
+        at += 16_000_000;
+    }
+    let frame = client.last_frame();
+    assert!(
+        (frame.resolved.iter()).any(|element| frame.name(element.name) == "bug report"),
+        "the report is open"
+    );
+    client.handle(key(KeyCode::Escape, Modifiers::default()));
+    client.frame(at);
+    assert!(
+        shown(client.frame(at + 16_000_000)).is_some(),
+        "the prompt is back"
+    );
+    assert!(
+        saved(&mut client).is_empty(),
+        "the prompt is still unanswered"
+    );
+}

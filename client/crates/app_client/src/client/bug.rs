@@ -52,12 +52,13 @@ impl Client {
     }
 
     /// Changes the route before the caller composes the new screen. The Analytics prompt
-    /// only closes: no other sheet takes its place before it is answered.
+    /// only closes, except for the bug report, which opens over it and closes back to it: no
+    /// other sheet takes its place before it is answered.
     pub(super) fn change_sheet(&mut self, sheet: Option<Sheet>) -> bool {
         let was = self.bug_open();
         let opening = sheet == Some(Sheet::BugReport);
         let asking = self.features.sheet == Some(Sheet::Analytics);
-        if (was && opening) || (asking && sheet.is_some()) {
+        if (was && opening) || (asking && sheet.is_some() && !opening) {
             return false;
         }
         let mut sheet = sheet;
@@ -72,8 +73,12 @@ impl Client {
             self.features.bug_over = None;
         }
         if opening {
-            // The report captures Settings as they stand and closes back to them.
-            self.features.bug_over = self.features.sheet.filter(|open| *open == Sheet::Settings);
+            // The report captures Settings or the Analytics prompt as they stand and closes
+            // back to them.
+            self.features.bug_over = self
+                .features
+                .sheet
+                .filter(|open| matches!(open, Sheet::Settings | Sheet::Analytics));
         }
         self.features.sheet = sheet;
         // Closing or changing the sheet resets the settings confirmation, unless the report
