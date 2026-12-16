@@ -208,3 +208,37 @@ fn a_surveil_keeps_both_drop_targets_in_a_tall_window() {
         }
     }
 }
+
+/// A dragged card's neighbours make room for it even when the place the drag started from
+/// indexes a newer order than the one the tray holds, as after a drop whose reply arrived
+/// before the tray's sort step: the carried card moves, and no other card slides under it.
+#[test]
+fn a_drag_preview_moves_the_carried_card_whatever_order_its_index_came_from() {
+    let mut view = ViewBuilder::new();
+    let cards: Vec<ObjectId> = ["Unsubstantiate", "Dandân", "Island"]
+        .into_iter()
+        .map(|name| view.card(ZoneName::Library, Side::YOU, name).slot)
+        .collect();
+    let view = view.build();
+    let mut table = Table::new(crate::test_data::data(), Window::default());
+    table.apply(&view);
+    let held = Held {
+        piles: vec![cards.clone()],
+        rooms: vec![None],
+        kind: TrayKind::SingleBox,
+    };
+    let rest = table.tray_poses(&held);
+    table.lift(held, rest.clone(), (0, 0), Curve::EASE_OUT);
+    let pose_of = |table: &Table, card: ObjectId| {
+        let slot = usize::from(card.0);
+        let rest = table.rest(slot).unwrap();
+        table.drawn_pose(slot, rest, 10_000)
+    };
+    let rest_of = |card: ObjectId| rest.cards.iter().find(|(c, _)| *c == card).unwrap().1;
+
+    // The player carries the Island, first in a newer order, to the left end.
+    let carried = usize::from(cards[2].0);
+    table.preview_tray_order(Some((0, 0)), Some(carried), (0, 0), Curve::EASE_OUT);
+    assert_eq!(pose_of(&table, cards[0]).position, rest_of(cards[1]).position);
+    assert_eq!(pose_of(&table, cards[1]).position, rest_of(cards[2]).position);
+}

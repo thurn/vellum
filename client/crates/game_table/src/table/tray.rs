@@ -339,6 +339,16 @@ impl Table {
         let [cards] = held.piles.as_slice() else {
             return;
         };
+        // The caller's `from` indexes the prompt's latest order, which can be newer than the
+        // order held here until the tray's sort step lifts it. Applied to the older order, it
+        // would move a card other than the carried one, which then slid under the carried card
+        // and left a gap elsewhere. The carried card's own place in `held` is always right.
+        let moving = moving.map(|(from, to)| {
+            let from = carried
+                .and_then(|carried| cards.iter().position(|card| usize::from(card.0) == carried))
+                .unwrap_or(from);
+            (from, to)
+        });
         let unchanged = if let Some((from, to)) = moving {
             cards
                 .get(from)
