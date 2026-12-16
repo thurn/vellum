@@ -1668,5 +1668,30 @@
     "seed": 64238423371679243,
     "deck": "forgetful-fish",
     "seat": 1
+  },
+  {
+    "seed": 37354473034613814,
+    "deck": "forgetful-fish",
+    "seat": 0
+  },
+  {
+    "seed": 64238423371680388,
+    "deck": "legacy-lands",
+    "seat": 0
+  },
+  {
+    "seed": 64238423371689731,
+    "deck": "legacy-lands",
+    "seat": 1
+  },
+  {
+    "seed": 37354473034613345,
+    "deck": "legacy-doomsday",
+    "seat": 1
+  },
+  {
+    "seed": 37354473034614575,
+    "deck": "legacy-omni-aluren",
+    "seat": 1
   }
 ]
