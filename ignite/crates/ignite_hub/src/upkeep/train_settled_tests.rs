@@ -1,0 +1,159 @@
+//! With `[train] repair_after_verdicts`, a generation's failures are repaired together once it
+//! has every verdict (see `ignite_store::hub::train::settled`).
+
+use ignite_core::config::{Candidate, Os};
+use ignite_core::fakes::FakeClock;
+use ignite_core::protocol::hub::{ResultKey, TrainFailure, TrainRegression};
+use ignite_core::tipround::shared::Policy;
+use ignite_core::tipround::shared::train::{
+    Evidence, Lease, Operation as TrainOperation, Phase, Pin, Record, Settings, VERSION,
+};
+use ignite_core::traits::Clock;
+use ignite_store::hub::{candidate_round, open_in_memory, tickets, train};
+use rusqlite::Connection;
+
+use super::super::train_repairs::tests::{file_report, lease, register, report, setup_on, write};
+use crate::upkeep::Upkeep;
+use crate::upkeep::tests::start;
+
+/// A hub whose policy holds repairs for verdicts when `wait` is set, with a train verified by the
+/// Linux host `m-1`.
+fn hub(clock: &FakeClock, wait: bool) -> (Connection, Record, ignite_core::ids::TicketId) {
+    let conn = open_in_memory().unwrap();
+    register(&conn, "m-1", clock.now());
+    conn.execute("UPDATE machines SET train_version=?1", [VERSION])
+        .unwrap();
+    candidate_round::publish(
+        &conn,
+        &Policy {
+            candidate: Candidate {
+                enabled: true,
+                canonical_hosts: [(Os::Linux, "m-1".into())].into(),
+                ..Candidate::default()
+            },
+            train_version: Some(VERSION),
+            train: Some(Settings {
+                reference: "refs/builds/cut".into(),
+                interval_hours: 6,
+                defer_after_minutes: 30,
+                switch_off_unattributed: false,
+                repair_after_verdicts: wait,
+            }),
+            ..Policy::default()
+        },
+    )
+    .unwrap();
+    setup_on(conn, clock.now())
+}
+
+fn key(name: &str, pin: &Pin) -> ResultKey {
+    ResultKey {
+        check: name.parse().unwrap(),
+        hash: format!("{:064x}", pin.generation).parse().unwrap(),
+        platform: Some(Os::Linux),
+    }
+}
+
+/// Linux reports its verdicts so far on `required`: `passed` and `failed`.
+fn report_verdicts(
+    conn: &mut Connection,
+    pin: &Pin,
+    required: &[&str],
+    passed: &[&str],
+    failed: &[&str],
+    clock: &FakeClock,
+) -> Lease {
+    let keys = |names: &[&str]| names.iter().map(|name| key(name, pin)).collect::<Vec<_>>();
+    write(conn, |tx| {
+        let lease = lease(tx, pin, &TrainOperation::Verify(Os::Linux), clock.now())?;
+        train::save_evidence(
+            tx,
+            &lease,
+            &Evidence {
+                pin: pin.clone(),
+                platform: Os::Linux,
+                policy_hash: "d".repeat(64).parse().unwrap(),
+                listing_complete: true,
+                required: keys(required),
+                passed: keys(passed),
+                failed: keys(failed),
+                dropped_witnesses: Vec::new(),
+                deferred: Vec::new(),
+            },
+            clock.now(),
+        )?;
+        Ok(lease)
+    })
+}
+
+fn active(conn: &Connection) -> Record {
+    train::status(conn).unwrap().active.unwrap()
+}
+
+#[test]
+fn failures_in_two_families_wait_for_every_verdict_and_share_one_repair_ticket() {
+    let clock = start();
+    let (mut conn, record, original) = hub(&clock, true);
+    let pin = record.pin.clone();
+    let required = ["rust:a", "rust:b", "rust:c", "pytest:x", "pytest:y"];
+    let mut upkeep = Upkeep::new(None).unwrap();
+
+    // The first Rust check fails while the rest of the generation has no verdict yet.
+    let lease = report_verdicts(&mut conn, &pin, &required, &[], &["rust:a"], &clock);
+    clock.advance(60.0);
+    let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
+    assert!(filed.is_empty(), "{filed:?}");
+    assert!(!train::settled::settled(&conn, &active(&conn)).unwrap());
+    assert_eq!(active(&conn).phase, Phase::Verifying);
+    assert_eq!(active(&conn).defer_at, None);
+    // An attribution of the failure is refused too, so no ticket owns it early.
+    let early = TrainRegression {
+        lease: lease.clone(),
+        failure: TrainFailure::Check {
+            result: key("rust:a", &pin),
+            report: Box::new(report(&lease, &key("rust:a", &pin), &original)),
+        },
+    };
+    let (status, reply) = file_report(&mut conn, "/regressions/train", &early, "m-1", clock.now());
+    assert_eq!(status, 409, "{reply}");
+
+    // The rest of the generation runs: a pytest check fails as well.
+    clock.advance(600.0);
+    report_verdicts(
+        &mut conn,
+        &pin,
+        &required,
+        &["rust:b", "rust:c", "pytest:x"],
+        &["rust:a", "pytest:y"],
+        &clock,
+    );
+    assert!(train::settled::settled(&conn, &active(&conn)).unwrap());
+    assert_eq!(
+        active(&conn).defer_at,
+        Some(clock.now().plus_seconds(30.0 * 60.0))
+    );
+    clock.advance(60.0);
+    let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
+    assert_eq!(filed.len(), 1, "{filed:?}");
+    let owner = tickets::load(&conn, &filed[0]).unwrap().unwrap();
+    let body = owner.body;
+    assert!(
+        body.contains("rust:a") && body.contains("pytest:y"),
+        "{body}"
+    );
+}
+
+#[test]
+fn a_verifier_that_holds_no_repairs_files_the_first_failure_at_once() {
+    let clock = start();
+    let (mut conn, record, _) = hub(&clock, false);
+    let required = ["rust:a", "rust:b"];
+    report_verdicts(&mut conn, &record.pin, &required, &[], &["rust:a"], &clock);
+    assert!(active(&conn).defer_at.is_some());
+    let filed = Upkeep::new(None)
+        .unwrap()
+        .pass(&mut conn, clock.now())
+        .unwrap()
+        .tickets_filed;
+    assert_eq!(filed.len(), 1, "{filed:?}");
+}

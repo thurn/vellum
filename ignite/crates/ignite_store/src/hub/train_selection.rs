@@ -181,6 +181,7 @@ fn decide(
             interval_hours: settings.interval_hours,
             defer_after_minutes: settings.defer_after_minutes,
             switch_off_unattributed: settings.switch_off_unattributed,
+            repair_after_verdicts: settings.repair_after_verdicts,
             ..Train::default()
         },
         now,

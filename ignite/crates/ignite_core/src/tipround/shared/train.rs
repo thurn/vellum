@@ -29,6 +29,10 @@ pub struct Settings {
     /// such a failure holding the train.
     #[serde(default)]
     pub switch_off_unattributed: bool,
+    /// `[train] repair_after_verdicts`. Absent from an older daemon's policy, which keeps
+    /// repairing from the first failure.
+    #[serde(default)]
+    pub repair_after_verdicts: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

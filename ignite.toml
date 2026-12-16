@@ -400,6 +400,12 @@ switch_off_unattributed = true
 # generation took 140 minutes; with 60, plus builds and one repair generation, a train fits in
 # about 2.5 hours. 0 requires every listed check.
 verify_minutes = 60
+# A generation reports a verdict for every obligation before the train enters repairing, so one
+# repair ticket lists every failure of the generation. Train 3's first generation went to
+# repairing 35 minutes after its first Rust failure, with 4,183 of 4,191 Rust checks never run, and
+# two more Rust failures then cost a repair and a full re-verification each. A failed build check
+# is still repaired at once. Off, the first failure starts the repair.
+repair_after_verdicts = true
 
 # Improvement rules (docs/ignite.md, "Improvement tickets"). A report-only rule files nothing.
 # Set the Efficiency improvements allocation on the dashboard's Pool page to manage dispatch.

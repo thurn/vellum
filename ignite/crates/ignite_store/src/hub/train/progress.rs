@@ -197,15 +197,9 @@ pub fn save_evidence(
         }
     }
     store(tx, report, previous, now)?;
-    if !failed.is_empty() && train.first_failure_at.is_none() {
-        let minutes = crate::hub::candidate_round::policy(tx)?
-            .and_then(|policy| policy.train)
-            .map_or_else(
-                || ignite_core::config::Train::default().defer_after_minutes,
-                |p| p.defer_after_minutes,
-            );
-        super::start_repair_window(tx, &mut train, minutes, now)?;
-    }
+    // The repair window starts at the first failure, or with `[train] repair_after_verdicts`
+    // once the generation has every verdict (see `settled`).
+    super::settled::start_window(tx, &mut train, now)?;
     Ok(())
 }
 
@@ -260,7 +254,7 @@ pub fn relist_evidence(
     report: &Evidence,
     now: Timestamp,
 ) -> Result<Relisted> {
-    let (train, operation) = authorize(tx, lease, now)?;
+    let (mut train, operation) = authorize(tx, lease, now)?;
     if train.phase != Phase::Verifying
         || report.pin != train.pin
         || operation != Operation::Verify(report.platform)
@@ -276,7 +270,9 @@ pub fn relist_evidence(
             added: report.required.len(),
         });
     };
-    replace(tx, &old, report, now)
+    let relisted = replace(tx, &old, report, now)?;
+    super::settled::start_window(tx, &mut train, now)?;
+    Ok(relisted)
 }
 
 /// One platform's evidence for the pin, if it has reported.

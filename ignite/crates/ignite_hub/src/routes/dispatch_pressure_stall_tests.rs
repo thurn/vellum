@@ -424,6 +424,7 @@ fn last_slot_queue(train: bool) -> (Connection, DispatchPressure) {
                     interval_hours: 6,
                     defer_after_minutes: 120,
                     switch_off_unattributed: false,
+                    repair_after_verdicts: false,
                 }),
                 ..Policy::default()
             },

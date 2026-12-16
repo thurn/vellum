@@ -4549,6 +4549,7 @@ share a writer.
 | `[train] interval_hours`          | `6`                        | a positive divisor of 24; the cuts divide a Pacific day            |
 | `[train] defer_after_minutes`     | `120`; `30` live           | the repair window, counted from the first confirmed failure        |
 | `[train] switch_off_unattributed` | `false`; `true` live       | settle a failure no landing was attributed to when the window ends |
+| `[train] repair_after_verdicts`   | `false`; `true` live       | repair a generation only once it has every verdict                 |
 | `repository.train`                | unset; `refs/ignite/train` | a full ref outside `refs/heads/`, separate from every other        |
 | `[rules] freeze_after_hours`      | `6`; `12` at activation    | how long the oldest unshipped receipt may wait before the freeze   |
 
@@ -4632,23 +4633,33 @@ the stall is added to that ticket instead.
 
 ### Repairs, deferral and reverts
 
-A failure files a P0 ticket bound to the train ID and current head. A release
-repair starts from the train's base, passes the gate, rebases and checks again
-on contention, and can only append to its own train, and a sealed or later train
-refuses it. The hub queues each train fix for a gated cherry-pick onto current
-`staging`, once per source commit. It first proves whether an equivalent fix
-already exists. A conflict becomes a durable P0 adaptation task for the author,
-and shipment does not wait for it.
+A failure files a P0 ticket bound to the train ID and current head. With
+`repair_after_verdicts = true`, the hub waits until every canonical verifier of
+the generation has reported a verdict for every obligation: until then upkeep
+files no repair ticket for a failed check, the hub refuses a repair append and
+an attribution report, and the train stays verifying. The one ticket then filed
+lists every failure of the generation. On train 3 a repair of the first Rust
+failure moved the first generation to repairing with 4,183 of its 4,191 Rust
+checks never run, and two more Rust failures then cost a repair and a full
+re-verification each. A failed build check is still repaired at once, and a
+verifier that is unavailable is still filed at once, since the generation cannot
+settle without it. A release repair starts from the train's base, passes the
+gate, rebases and checks again on contention, and can only append to its own
+train, and a sealed or later train refuses it. The hub queues each train fix for
+a gated cherry-pick onto current `staging`, once per source commit. It first
+proves whether an equivalent fix already exists. A conflict becomes a durable P0
+adaptation task for the author, and shipment does not wait for it.
 
 The verifier gives each train three hours per culprit search and reports the
 checks it has attributed even if time runs out before it finishes the rest.
 
 A confirmed broken build is reverted at once. Otherwise the repair window starts
-at the first confirmed failure, and later failures or retries never reset it.
-When `defer_after_minutes` ends, the hub defers each unresolved landing group
-that caused a failure and the groups that depend on it. It undoes them in
-reverse order, verifies the result, and never guesses a culprit or reverts for
-an infrastructure failure. A blocker that is unsafe or has no owner escalates at
+at the first confirmed failure, or with `repair_after_verdicts` when the
+generation has every verdict, and later failures or retries never reset it. When
+`defer_after_minutes` ends, the hub defers each unresolved landing group that
+caused a failure and the groups that depend on it. It undoes them in reverse
+order, verifies the result, and never guesses a culprit or reverts for an
+infrastructure failure. A blocker that is unsafe or has no owner escalates at
 once.
 
 With `switch_off_unattributed = true`, upkeep then applies the candidate rule

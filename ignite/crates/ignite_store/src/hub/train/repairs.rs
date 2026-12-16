@@ -207,6 +207,13 @@ pub(crate) fn append(
     // Two owners can be repairing the same cut. The first append starts
     // verification again. Invalidate those attempts before the next append.
     if record.phase == Phase::Verifying {
+        // A repair ends the generation's verification, so it waits for every verdict (see
+        // `settled`).
+        if !super::settled::repairable(tx, &record)? {
+            return Err(reject(
+                "the train generation is still verifying; land the repair once it is repairing",
+            ));
+        }
         if super::unfinished(tx, pin.train)?.is_some() {
             return Err(reject("an earlier write needs observation"));
         }

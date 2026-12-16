@@ -56,6 +56,7 @@ fn enable(conn: &Connection, now: Timestamp) {
                 interval_hours: 6,
                 defer_after_minutes: 120,
                 switch_off_unattributed: false,
+                repair_after_verdicts: false,
             }),
             auto_freeze: false,
             ..Policy::default()

@@ -23,6 +23,7 @@ pub(crate) fn broken(
     let (mut record, _) = authorize(tx, lease, now)?;
     record.broken_build = Some(build.clone());
     super::save(tx, &record)?;
+    super::settled::start_window(tx, &mut record, now)?;
     super::set_phase(tx, lease, Phase::Repairing, now)
 }
 

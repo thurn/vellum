@@ -1,6 +1,6 @@
 //! Own a train failure from its first confirmed verdict through repair or deferral.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 use ignite_core::ids::{MachineId, TicketId};
 use ignite_core::protocol::hub::{ResultKey, TrainFailure, TrainRegression};
@@ -15,6 +15,7 @@ use ignite_store::hub::{
     batch::{self, BatchOutcome},
     candidate_round, fleet, fleet_settings, tickets, train,
     train::repairs::{self, Cause, Repair, Sighting},
+    train::settled::{self, complete},
 };
 use ignite_store::{Result, StoreError};
 use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior};
@@ -52,6 +53,12 @@ pub(super) fn file(
     let mut group = None;
     match &request.failure {
         TrainFailure::Check { result, report } => {
+            if train.phase == Phase::Verifying && !settled::repairable(&tx, &train)? {
+                return Err(reject(
+                    "the train generation has checks without a verdict; report its failures \
+                     once it is repairing",
+                ));
+            }
             if report.check != result.check
                 || report.platform != result.platform
                 || report.detected_at.as_ref() != Some(&train.pin.head)
@@ -95,7 +102,11 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
     let mut owners = repairs::owners(&tx, train.pin.train)?;
     let evidence = train::evidence(&tx, &train.pin)?;
     let mut filed = Vec::new();
-    for snapshot in &evidence {
+    // Failed checks are filed together once the generation has every verdict, so one ticket
+    // lists them all (see `settled`). An unavailable verifier is filed at once below, since
+    // without it the generation never settles.
+    let settled = settled::repairable(&tx, &train)?;
+    for snapshot in evidence.iter().filter(|_| settled) {
         for result in &snapshot.failed {
             let sighting = Sighting {
                 pin: train.pin.clone(),
@@ -176,14 +187,6 @@ fn reject(message: &str) -> StoreError {
 
 fn repairable(train: &Record) -> bool {
     matches!(train.phase, Phase::Verifying | Phase::Repairing)
-}
-
-fn complete(evidence: &Evidence) -> bool {
-    if !evidence.listing_complete {
-        return false;
-    }
-    let verdicts: HashSet<_> = evidence.passed.iter().chain(&evidence.failed).collect();
-    evidence.required.iter().all(|key| verdicts.contains(key))
 }
 
 fn same_check(a: &ResultKey, b: &ResultKey) -> bool {
@@ -562,3 +565,7 @@ fn requeue_abandoned(
 #[cfg(test)]
 #[path = "train_repair_tests.rs"]
 pub(in crate::upkeep) mod tests;
+
+#[cfg(test)]
+#[path = "train_settled_tests.rs"]
+mod settled_tests;
