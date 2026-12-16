@@ -72,13 +72,24 @@ struct Cohort {
     receipts: BTreeSet<Commit>,
 }
 
-pub fn freeze(tx: &Transaction<'_>, since: Timestamp) -> Result<()> {
-    let mut query =
-        tx.prepare_cached("SELECT commit_sha FROM candidate_receipts WHERE train_pending > 0")?;
+/// Records the cohort of a freeze declared at `since`: the unshipped receipts accepted at or
+/// before `overdue_at`, which had already waited the freeze's threshold. A receipt that had
+/// waited less is on schedule, so the freeze does not wait for it. On December 16, 2026 the
+/// cohort held every unshipped receipt, and 77 of its 107 receipts had been accepted after the
+/// stalled train's cut. The stalled train shipped the overdue receipts, but those 77 could ship
+/// only with the next train, so landings stayed frozen for a whole extra train. A receipt that
+/// becomes overdue later declares a freeze of its own.
+pub fn freeze(tx: &Transaction<'_>, since: Timestamp, overdue_at: Timestamp) -> Result<()> {
+    let mut query = tx.prepare_cached(
+        "SELECT commit_sha,accepted_at FROM candidate_receipts WHERE train_pending > 0",
+    )?;
     let mut rows = query.query([])?;
     let mut receipts = BTreeSet::new();
     while let Some(row) = rows.next()? {
-        receipts.insert(parse("landing receipt", &row.get::<_, String>(0)?)?);
+        let accepted_at: Timestamp = parse("landing acceptance", &row.get::<_, String>(1)?)?;
+        if accepted_at <= overdue_at {
+            receipts.insert(parse("landing receipt", &row.get::<_, String>(0)?)?);
+        }
     }
     meta::put(tx, COHORT, &Cohort { since, receipts })
 }

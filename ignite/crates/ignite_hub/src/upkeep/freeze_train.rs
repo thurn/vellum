@@ -38,8 +38,8 @@ pub(super) fn recovery(receipt: &str, hours: f64) -> String {
          land, and the train can propagate fixes and reconcile staging.\n\n\
          Inspect the active train and its repair tickets. Restore any stalled verifier and \
          resolve any unowned blocker. Record each mitigation and its evidence here. Upkeep \
-         ends the freeze after the frozen receipts ship or have verified exclusions with \
-         repair owners, and the train reconciles. The postmortem uses this ticket's record."
+         ends the freeze after the receipts that were overdue when it froze ship or have \
+         verified exclusions with repair owners, and the train reconciles. The postmortem uses this ticket's record."
     )
 }
 

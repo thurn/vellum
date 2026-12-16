@@ -4700,10 +4700,13 @@ shipped. An offline verifier does not hold it off: a receipt that waits twelve
 hours freezes landings whatever the reason, and a verifier's heartbeat or a hub
 restart does not restart its clock. While it holds, ordinary landings stop, but
 recovery, propagation and reconciliation continue and the train drains waiting
-work at once. Upkeep ends the freeze once the frozen receipts shipped, or have
-verified exclusions with repair owners, and the train reconciled. It never
-clears a manual stop. After six hours of active train age the hub escalates a
-stalled train and does not freeze healthy landings.
+work at once. The frozen receipts are the ones that had already waited twelve
+hours when landings froze. Upkeep ends the freeze once those shipped, or have
+verified exclusions with repair owners, and the train reconciled. A receipt that
+was still on schedule when landings froze does not hold the freeze: it ships
+with a later train, and if it waits twelve hours in turn it declares a freeze of
+its own. It never clears a manual stop. After six hours of active train age the
+hub escalates a stalled train and does not freeze healthy landings.
 
 ### Reading the status
 
@@ -7477,8 +7480,9 @@ later landing does not extend that group. Catching up never lifts a manual stop.
 
 > Superseded while `[train] enabled = true`: the freeze counts from the oldest
 > unshipped eligible receipt, the threshold is `[rules] freeze_after_hours` (12
-> at activation) and it ends when the frozen receipts shipped or are excluded
-> and the train reconciled. See [Release trains](#release-trains).
+> at activation) and it ends when the receipts that were overdue when it froze
+> shipped or are excluded and the train reconciled. See
+> [Release trains](#release-trains).
 
 The justiciar tickets filed after two hours did not end long stalls by
 themselves. In November 2026 `master` fell more than six hours behind `staging`

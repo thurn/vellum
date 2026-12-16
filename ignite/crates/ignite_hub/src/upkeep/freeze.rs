@@ -52,6 +52,8 @@
 //!   ([`candidate_waives_freeze`]).
 //! - Release trains keep the receipt backstop even when candidate incidents would waive it.
 //!   A promotion accounts for a receipt, and reconciliation lets it leave the frozen cohort.
+//!   The cohort holds only the receipts that were overdue when landings froze, so the freeze
+//!   ends with the train that ships them rather than waiting for a later train.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -236,7 +238,7 @@ pub fn pass(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Result<Free
         {
             return Ok(report);
         }
-        train::safety::freeze(&tx, now)?;
+        train::safety::freeze(&tx, now, now.plus_seconds(-rules.freeze_after_seconds()))?;
     }
     emergency::impose(&tx, &renewed(&tx, declared, now, train)?)?;
     set_state(

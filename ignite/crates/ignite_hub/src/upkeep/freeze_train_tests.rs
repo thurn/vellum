@@ -297,7 +297,7 @@ fn train_freeze_starts_at_twelve_hours_while_a_verifier_is_offline() {
 }
 
 #[test]
-fn train_freeze_uses_durable_receipts_and_drains_the_frozen_cohort() {
+fn train_freeze_waits_only_for_the_receipts_overdue_when_it_froze() {
     let clock = start();
     let dir = ignite_core::test_files::temp_dir();
     let path = dir.join("train-freeze.db");
@@ -357,46 +357,23 @@ fn train_freeze_uses_durable_receipts_and_drains_the_frozen_cohort() {
     );
     assert!(!pass(&mut conn, &clock).lifted);
 
+    // The younger receipt had waited one second short of the threshold when landings froze,
+    // so it is not in the frozen cohort: reconciling the overdue receipts lifts the freeze
+    // while it still waits for the next train.
     reconcile(&mut conn, &repaired, "cccc", "eeee", clock.now());
-    assert!(!pass(&mut conn, &clock).lifted);
-    // The younger receipt arrived after noon. With the freeze in force it
-    // starts a new cut before the next scheduled boundary at 6 PM Pacific.
-    let next = poll(&mut conn, "dddd", &["cccc", "eeee"], clock.now());
-    assert_eq!(next.cutoff, clock.now());
-    let groups = train::groups(&conn, next.pin.train).unwrap();
-    assert_eq!(groups.len(), 1);
-    assert_eq!(groups[0].receipt, sha("cccc"));
-
-    // A permitted landing can arrive in the same clock tick as the freeze.
-    // The fixed cohort excludes it, even if its timestamp matches the cutoff.
-    accept(&conn, "ffff", clock.now());
-    let tx = write_transaction(&mut conn);
-    observe(
-        &tx,
-        &next.pin,
-        TrainOp::Cut,
-        Some("dddd"),
-        "eeee",
-        clock.now(),
-    );
-    phase(&tx, &next.pin, Phase::Promoting, clock.now());
-    observe(
-        &tx,
-        &next.pin,
-        TrainOp::Promote,
-        Some("dddd"),
-        "eeee",
-        clock.now(),
-    );
-    tx.commit().unwrap();
-    assert!(!pass(&mut conn, &clock).lifted);
-    reconcile(&mut conn, &next.pin, "ffff", "ffff", clock.now());
     assert!(pass(&mut conn, &clock).lifted);
     assert!(in_force(&conn, &clock).is_none());
     assert_eq!(
         train::safety::oldest(&conn, false).unwrap().unwrap().commit,
-        sha("ffff")
+        sha("cccc")
     );
+
+    // Once it is overdue in turn, it declares a freeze of its own. It had waited one second
+    // when the freeze lifted.
+    clock.advance(TWELVE_HOURS - 2.0);
+    assert!(!pass(&mut conn, &clock).frozen);
+    clock.advance(1.0);
+    assert!(pass(&mut conn, &clock).frozen);
     drop(conn);
     std::fs::remove_file(path).unwrap();
 }
