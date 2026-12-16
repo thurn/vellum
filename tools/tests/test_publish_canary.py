@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from vellum_tools.publish import canary, manifest, patches
+from vellum_tools.publish import canary, manifest, minisign, patches, release
 from vellum_tools.publish.manifest import FileEntry
 from vellum_tools.publish.store import MemoryStore
 
@@ -201,23 +201,48 @@ def make_canary(tmp_path: Path, host: FakeHost) -> canary.Canary:
     body = publish(store, 4, OLD)
     previous = manifest.parse(body)
     install = canary.Install(tmp_path / "canary", exe)
+    signature = SIGNER.sign(body, f"{MAC}.json", release.system_clock())
     return canary.Canary(
-        install, body, previous, dict(FILES), NEW, launch=host, out=lambda _: None
+        install,
+        body,
+        signature,
+        previous,
+        dict(FILES),
+        NEW,
+        launch=host,
+        out=lambda _: None,
     )
 
 
-def test_the_install_is_laid_out_as_a_fresh_install_of_the_previous_release(
+SIGNER = release.Signer(minisign.generate())
+
+
+def test_the_install_is_laid_out_as_a_thin_app_after_its_first_launch(
     tmp_path: Path,
 ) -> None:
     c = make_canary(tmp_path, FakeHost(5000))
     c.reset()
-    contents = c.install.app / "Contents"
-    assert (contents / "Frameworks" / LIBRARY).read_bytes() == b"old library"
-    assert (
-        contents / "Resources" / "seed" / "data" / "cards.tsv"
-    ).read_bytes() == FILES["data/cards.tsv"]
-    assert (contents / "Resources" / "seed" / "manifest.json").read_bytes() == c.body
-    assert c.install.current() == canary.fresh_current(c.previous)
+    resources = c.install.app / "Contents" / "Resources"
+    assert sorted(p.name for p in resources.iterdir()) == ["host-version.json"]
+    assert json.loads((resources / "host-version.json").read_text()) == {
+        "commit": OLD,
+        "serial": 4,
+    }
+    update = c.install.update
+    version = update / "versions" / OLD
+    for path, data in FILES.items():
+        assert (
+            update / "store" / hashlib.sha256(data).hexdigest()
+        ).read_bytes() == data
+        assert (version / path).read_bytes() == data
+    assert not (version / "host").exists()
+    assert (version / "manifest.json").read_bytes() == c.body
+    public = SIGNER.secret.public()
+    minisign.verify(public, c.body, (version / "manifest.sig").read_bytes())
+    current = c.install.current()
+    assert current == canary.fresh_current(c.previous, c.body)
+    assert current is not None
+    assert current["accepted"]["manifest"] == hashlib.sha256(c.body).hexdigest()
 
 
 def test_a_good_release_passes_both_runs_and_the_quit_lands_inside_the_trial(

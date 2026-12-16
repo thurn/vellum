@@ -643,7 +643,7 @@ def command(args: argparse.Namespace, r: Release | None = None) -> int:
             if not args.dry_run and r.platform == PLATFORMS[0]:
                 from . import canary
 
-                if canary.run_for(r, store, published.sha) != 0:
+                if canary.run_for(r, store, published.sha, signer) != 0:
                     print(f"{name}: the canary failed", file=sys.stderr)
                     return 1
     except (

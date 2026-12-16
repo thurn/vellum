@@ -7,9 +7,14 @@ before or after publishing performed a real update to notice it. `publish push` 
 upload of the macOS platform, on the machine that published.
 
 The canary lays out the version the channel served before the published one as a fresh install
-would have it, in a temporary folder: a `Vellum.app` whose seed (`Contents/Resources/seed`, with
-the library in `Contents/Frameworks`) is that version's `base` files from the bucket, and an
-`update/current.json` naming it. Its host executable is `vellum_desktop` built with `test-hooks`
+has it after its first launch, in a temporary folder. The shipped installer is a thin
+`Vellum.app` holding only the host, and that first launch downloads the channel's version into the
+update folder (`vellum_update::bootstrap`). So the canary writes the thin app with the previous
+version's `host-version.json`, that version's `base` files from the bucket into `update/store/`
+and `update/versions/<sha>/` with its manifest, and the `update/current.json` the first launch
+records. The bucket archives a manifest but not its signature, so the canary signs the previous
+manifest again with the release key. The update then finds every unchanged file in the store and
+fetches the library's patch, as a player's would. Its host executable is `vellum_desktop` built with `test-hooks`
 from the published commit, because a release host takes no `--offscreen`, `--for` or `--data-dir`
 and would open a window and use the owner's own `update/` folder. Everything else is real: the
 previous release's library runs its compiled updater, which polls the public manifest on the
@@ -148,8 +153,9 @@ def kept_failures(
     return failures
 
 
-def fresh_current(m: manifest.Manifest) -> dict[str, Any]:
-    """The `current.json` a fresh install of `m` writes on its first launch (`guard::write_new`)."""
+def fresh_current(m: manifest.Manifest, body: bytes) -> dict[str, Any]:
+    """The `current.json` a fresh install's first launch writes after downloading `m`, whose
+    manifest's bytes are `body` (`record_current` in `vellum_update::bootstrap`)."""
     return {
         "format": 1,
         "current": m.sha,
@@ -158,6 +164,11 @@ def fresh_current(m: manifest.Manifest) -> dict[str, Any]:
         "bad": [],
         "serial": m.serial,
         "channel": release.CHANNEL,
+        "accepted": {
+            "serial": m.serial,
+            "sha": m.sha,
+            "manifest": hashlib.sha256(body).hexdigest(),
+        },
     }
 
 
@@ -260,8 +271,12 @@ class Install:
         return swap_run.NATIVE.data_dir_for_home(self.home)
 
     @property
+    def update(self) -> Path:
+        return self.data / "update"
+
+    @property
     def current_file(self) -> Path:
-        return self.data / "update" / "current.json"
+        return self.update / "current.json"
 
     def current_text(self) -> str:
         try:
@@ -295,26 +310,36 @@ class Install:
 def lay_out(
     install: Install,
     body: bytes,
+    signature: bytes,
     m: manifest.Manifest,
     files: dict[str, bytes],
 ) -> None:
-    """Writes the app with `m` as its seed and the home folder with its fresh `current.json`,
-    replacing what a previous run left."""
+    """Writes the thin app and the update folder a fresh install of `m` has after its first
+    launch, replacing what a previous run left. `body` and `signature` are `m`'s manifest and its
+    signature, and `files` its `base` files by path."""
     for folder in (install.app, install.home):
         if folder.exists():
             shutil.rmtree(folder)
-    contents = install.app / "Contents"
-    library = manifest.LIBRARY_NAMES[m.platform]
-    seed = contents / "Resources" / "seed"
-    seed.mkdir(parents=True)
-    (seed / "manifest.json").write_bytes(body)
-    for path, data in files.items():
-        dest = contents / "Frameworks" / path if path == library else seed / path
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(data)
+    resources = install.app / "Contents" / "Resources"
+    resources.mkdir(parents=True)
+    (resources / "host-version.json").write_text(
+        json.dumps({"commit": m.sha, "serial": m.serial}, sort_keys=True)
+    )
     install.restore_host()
-    install.current_file.parent.mkdir(parents=True)
-    install.current_file.write_text(json.dumps(fresh_current(m), indent=2) + "\n")
+    store = install.update / "store"
+    version = install.update / "versions" / m.sha
+    store.mkdir(parents=True)
+    for entry in m.files:
+        if entry.path not in files:
+            continue
+        stored = store / entry.sha256
+        stored.write_bytes(files[entry.path])
+        dest = version / entry.path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        os.link(stored, dest)
+    (version / "manifest.json").write_bytes(body)
+    (version / "manifest.sig").write_bytes(signature)
+    install.current_file.write_text(json.dumps(fresh_current(m, body), indent=2) + "\n")
 
 
 def build_host(tree: Path, target_dir: Path) -> Path:
@@ -363,6 +388,7 @@ Launch = Callable[[Install, int], object]
 class Canary:
     install: Install
     body: bytes
+    signature: bytes
     previous: manifest.Manifest
     files: dict[str, bytes]
     sha: str
@@ -375,7 +401,7 @@ class Canary:
         self.out(line)
 
     def reset(self) -> None:
-        lay_out(self.install, self.body, self.previous, self.files)
+        lay_out(self.install, self.body, self.signature, self.previous, self.files)
 
     def fail(self, failures: list[str]) -> CanaryError:
         return CanaryError(
@@ -450,10 +476,12 @@ def check(
     sha: str,
     tree: Path,
     target_dir: Path,
+    signer: release.Signer,
     out: Callable[[str], None] = print,
 ) -> list[str]:
     """Runs the canary of the published `sha` in a temporary folder, with the host built from
-    `tree`. Returns its summary lines; raises `CanaryError`."""
+    `tree` and the previous manifest signed again by `signer`. Returns its summary lines; raises
+    `CanaryError`."""
     (_, new), (body, previous) = releases(store, platform, sha)
     if previous.interface[0] != new.interface[0]:
         line = (
@@ -467,6 +495,7 @@ def check(
         f"canary: serial {previous.serial} ({previous.sha[:12]}) to serial {new.serial} "
         f"({sha[:12]}) on {platform}"
     )
+    signature = signer.sign(body, f"{platform}.json", release.system_clock())
     wanted = [f for f in previous.files if f.group == manifest.BASE_GROUP]
     with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
         files = dict(
@@ -476,16 +505,26 @@ def check(
     host = build_host(tree, target_dir)
     out(f"built the test-hooks host from {sha[:12]}")
     with tempfile.TemporaryDirectory(prefix="vellum-canary-") as tmp:
-        canary = Canary(Install(Path(tmp), host), body, previous, files, sha, out=out)
+        canary = Canary(
+            Install(Path(tmp), host), body, signature, previous, files, sha, out=out
+        )
         canary.run()
         return canary.lines
 
 
-def run_for(r: release.Release, store: Store, sha: str) -> int:
+def run_for(r: release.Release, store: Store, sha: str, signer: release.Signer) -> int:
     """Runs the canary for a publish of `sha` whose tree is checked out, printing the outcome.
     Returns the exit status."""
     try:
-        check(store, r.platform, sha, r.root / "tree", r.root / "canary-host", r.step)
+        check(
+            store,
+            r.platform,
+            sha,
+            r.root / "tree",
+            r.root / "canary-host",
+            signer,
+            r.step,
+        )
     except (CanaryError, manifest.ManifestError) as e:
         print(f"publish canary: failed: {e}", file=sys.stderr)
         return 1
@@ -501,6 +540,14 @@ def command(args: argparse.Namespace) -> int:
     from .cli import _with_store
 
     def run(have: secrets.Secrets, store: Store) -> int:
+        try:
+            have.require("manifest_key_path")
+            signer = release.Signer(
+                release.secret_key(Path(have.get("manifest_key_path")))
+            )
+        except (secrets.NotConfigured, secrets.SecretsError) as e:
+            print(f"publish canary: {e}", file=sys.stderr)
+            return 1
         r = release.Release(args.platform, repo_paths.cache_root())
         if args.commit is None:
             served = manifest.served(store, release.CHANNEL, args.platform)
@@ -521,7 +568,7 @@ def command(args: argparse.Namespace) -> int:
             except release.Stop as e:
                 print(f"publish canary: {e}", file=sys.stderr)
                 return 1
-            return run_for(r, store, sha)
+            return run_for(r, store, sha, signer)
 
     return _with_store(run)
 
