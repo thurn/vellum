@@ -6,7 +6,8 @@
 //! 1. Checks the ticket tree as [`Landing::land_checked`] does, settles a record that an earlier
 //!    landing left, and runs the formatters on the change.
 //! 2. Takes the merge base of the tree's `HEAD` with the tip. A base committed longer than
-//!    `max_base_age_hours` ago is replaced: the ticket tree is rebased onto the tip for real.
+//!    `max_base_age_hours` ago is replaced: the ticket tree is rebased onto the tip for real,
+//!    unless `keep_aged_base_with_verdict` is set and a fresh verdict exists for that base.
 //! 3. Looks up the verdict for the tree, the base and the `[gate]` section. Without one, it
 //!    checks that the change can replay onto the current tip, then runs the gate in the ticket
 //!    tree as it is, comparing a failure with the base (see [`super::base`]). It stores the verdict
@@ -213,7 +214,24 @@ impl Landing {
         let (reverted, repairs) = super::recovery::repairs(ctx, &ticket)?;
         let committed = ctx.git.committed_at(&held.path, &at.onto).map_err(io)?;
         let age_h = ctx.clock.now().seconds_since(committed) / 3600.0;
-        if reverted || age_h > ctx.config.land.max_base_age_hours {
+        // `keep_aged_base_with_verdict`: a base only too old, whose tree already holds a fresh
+        // verdict, would be rebased and rebuilt at a new commit just to be gated again, when
+        // the verdict lets the landing proceed without a gate.
+        let keeps_base = !reverted
+            && ctx.config.land.keep_aged_base_with_verdict
+            && !off.any()
+            && !off.has_regressions()
+            && {
+                let key = VerdictKey {
+                    tree: ctx.git.tree_id(&held.path).map_err(io)?,
+                    base: at.onto.clone(),
+                    settings: verdict_settings(&ctx.config),
+                };
+                self.gate
+                    .verdict(ctx, &key)
+                    .is_some_and(|v| crate::verdicts::fresh(ctx, &v))
+            };
+        if reverted || (age_h > ctx.config.land.max_base_age_hours && !keeps_base) {
             steps::step(format!("rebasing onto {staging} {}", short(&tip)));
             at = Self::rebase(ctx, held, &tip)?;
             if at.head == at.onto {

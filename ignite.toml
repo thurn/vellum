@@ -173,6 +173,12 @@ rules = [
 [land]
   mode = "verdict"
   max_base_age_hours = 12
+  # In the 7 days to 2026-12-16, 41% of the landing gate's build CPU (255 of 627 core-hours) was
+  # repeat builds of a product at a new commit in one ticket tree, and 483 of the 512 repeats of
+  # `client` were new commits. A base past `max_base_age_hours` that already holds a fresh
+  # verdict needs no gate, so rebasing the tree for age alone only rebuilt it. `false` rebases
+  # every aged base.
+  keep_aged_base_with_verdict = true
   # Separate edits to one file can each pass the line limit and exceed it after replay.
   recheck_on_overlap = ["source:file-length"]
   # Two changes can each compile alone and not together. On 2026-12-10 a cloud landing whose

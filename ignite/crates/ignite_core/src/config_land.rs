@@ -42,6 +42,11 @@ pub struct Land {
     /// instead of breaking the tip.
     #[serde(default)]
     pub recheck_builds: bool,
+    /// In verdict mode, a base older than `max_base_age_hours` is kept when the ticket tree
+    /// already holds a fresh verdict for it, so that the tree is not rebased and rebuilt for
+    /// age alone. `false` rebases every aged base, as before.
+    #[serde(default)]
+    pub keep_aged_base_with_verdict: bool,
 }
 
 impl Default for Land {
@@ -51,6 +56,7 @@ impl Default for Land {
             max_base_age_hours: default_max_base_age_hours(),
             recheck_on_overlap: Vec::new(),
             recheck_builds: false,
+            keep_aged_base_with_verdict: false,
         }
     }
 }

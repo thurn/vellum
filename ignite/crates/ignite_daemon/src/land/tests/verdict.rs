@@ -267,6 +267,26 @@ fn a_base_older_than_the_limit_rebases_the_ticket_tree_and_gates_again() {
 }
 
 #[test]
+fn an_aged_base_with_a_fresh_verdict_is_kept_when_the_key_is_set() {
+    let mut world = in_verdict_mode(world());
+    world.ctx.config.land.keep_aged_base_with_verdict = true;
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    let base = world.git.tip_now();
+    store_verdict(&world, &base);
+    world.clock.advance(13.0 * 3600.0 - 7000.0);
+    store_verdict(&world, &base);
+    world.clock.advance(7000.0);
+    world.git.land_other(&[("c.txt", "later")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(base_of(&world), base);
+    assert!(world.gate.judged.lock().unwrap().is_empty());
+    assert_eq!(world.git.pushes().len(), 1);
+}
+
+#[test]
 fn a_reverted_ticket_rebases_its_tree_and_gates_there_even_with_a_verdict() {
     let world = in_verdict_mode(world());
     let mut detail = ticket_titled("t.1", "Fix the thing");
