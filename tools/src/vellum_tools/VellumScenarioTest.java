@@ -90,6 +90,7 @@ import mage.counters.CounterType;
 import mage.counters.Counters;
 import mage.game.ExileZone;
 import mage.game.Game;
+import mage.game.combat.CombatGroup;
 import mage.game.events.GameEvent;
 import mage.game.permanent.Permanent;
 import mage.game.permanent.PermanentToken;
@@ -918,6 +919,76 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             return (defender != null && parts[1].equals("defendingPlayer=" + defender.getName()))
                     || (permanent != null && parts[1].startsWith("permanent=")
                             && hasObjectTargetNameOrAlias(permanent, parts[1].substring("permanent=".length())));
+        }
+
+        @Override
+        public void selectBlockers(Ability source, Game game, UUID defendingPlayerId) {
+            acceptDeclaredBlocks(game);
+            super.selectBlockers(source, game, defendingPlayerId);
+        }
+
+        /**
+         * XMage declares a block that a requirement on one attacker forces, such as Lure's "all
+         * creatures able to block enchanted creature do so", before it asks the test player
+         * (`Combat.retrieveMustBlockAttackerRequirements`). The same block scripted again fails as
+         * "already blocking the maximum amount of creatures". Consume a command once its blocker
+         * and attacker match a block already declared. XMage puts a creature that two such
+         * requirements apply to on the first attacker it finds, while CR 509.1c lets the player
+         * obey either one, so a command that sends the creature to another attacker takes it out of
+         * the block XMage made. XMage then checks the scripted declaration against the requirements.
+         */
+        private void acceptDeclaredBlocks(Game game) {
+            List<UUID> moved = new ArrayList<>();
+            for (CombatGroup group : game.getCombat().getGroups()) {
+                for (UUID blockerId : group.getBlockers()) {
+                    Permanent blocker = game.getPermanent(blockerId);
+                    if (blocker == null || !getId().equals(blocker.getControllerId())) {
+                        continue;
+                    }
+                    for (UUID attackerId : group.getAttackers()) {
+                        Permanent attacker = game.getPermanent(attackerId);
+                        if (attacker == null) {
+                            continue;
+                        }
+                        getActions().stream()
+                                .filter(action -> action.getTurnNum() == game.getTurnNum())
+                                .filter(action -> matchesDeclaredBlock(action.getAction(), blocker, attacker))
+                                .findFirst().ifPresent(getActions()::remove);
+                    }
+                }
+            }
+            for (CombatGroup group : game.getCombat().getGroups()) {
+                for (UUID blockerId : group.getBlockers()) {
+                    Permanent blocker = game.getPermanent(blockerId);
+                    if (blocker != null && getId().equals(blocker.getControllerId())
+                            && blocker.getMaxBlocks() > 0 && blocker.getBlocking() >= blocker.getMaxBlocks()
+                            && getActions().stream().anyMatch(action -> action.getTurnNum() == game.getTurnNum()
+                                    && namesBlocker(action.getAction(), blocker))) {
+                        moved.add(blockerId);
+                    }
+                }
+            }
+            for (UUID blockerId : moved) {
+                game.getCombat().removeBlocker(blockerId, game);
+            }
+        }
+
+        private boolean namesBlocker(String command, Permanent blocker) {
+            if (!command.startsWith("block:")) {
+                return false;
+            }
+            String[] parts = command.substring("block:".length()).split("\\$", 2);
+            return parts.length == 2 && hasObjectTargetNameOrAlias(blocker, parts[0]);
+        }
+
+        private boolean matchesDeclaredBlock(String command, Permanent blocker, Permanent attacker) {
+            if (!command.startsWith("block:")) {
+                return false;
+            }
+            String[] parts = command.substring("block:".length()).split("\\$", 2);
+            return parts.length == 2
+                    && hasObjectTargetNameOrAlias(blocker, parts[0])
+                    && hasObjectTargetNameOrAlias(attacker, parts[1]);
         }
 
         @Override
