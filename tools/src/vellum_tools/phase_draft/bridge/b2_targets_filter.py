@@ -11,16 +11,25 @@ caster, "you") and a `valid_card` `Typed` filter whose properties hold `Targets`
 - the `TargetsOnly` property, the same with `only: true`, accepted only where the Oracle
   text says "targets only", and Phase's `HasSingleTarget` beside it, which says the same
   thing again and is accepted only where the text says "targets only a single";
-- a `SpellCast` trigger whose spell filter has one of those properties, for "you". Every
-  other `SpellCast` trigger stays unsupported with the node kind it had before
-  (`trigger:SpellCast`). The face's Oracle line starting "Heroic — " adds `.heroic()`.
+- a `SpellCast` trigger whose spell filter has one of those properties, for "you". The
+  face's Oracle line starting "Heroic — " adds `.heroic()`;
+- a plain `SpellCast` trigger: "Whenever you cast / a player casts / an opponent casts" a
+  spell with at most one describing word (noncreature, a card type, a color, colorless,
+  multicolored, "instant or sorcery"), read from the description and checked against
+  Phase's `valid_card` and `valid_target`. Phase drops "colorless" and "multicolored".
+  A phrasing the vocabulary has no filter for is refused with a kind that names the gap,
+  `trigger:SpellCast@<what is missing>`; an optional ("you may") trigger is refused with
+  the field kind `trigger.optional`, as the other trigger readers do; a disagreement between words and node keeps
+  the bare `trigger:SpellCast`.
 """
 
 from __future__ import annotations
 
+import re
+
 from ..build import Ability, Build
 from ..compose import ability
-from ..node import Node, Unsupported, node_kind
+from ..node import COLORS, Node, Unsupported, node_kind
 from ..registry import PROPERTIES, TRIGGERS
 from ..targets import STACK, filter_of
 
@@ -90,16 +99,135 @@ def is_heroic(build: Build) -> bool:
     return f"Heroic — {build.description}" in build.oracle_lines
 
 
-def spell_cast(node: Node, build: Build) -> list[Ability]:
-    """`SpellCast`: "Whenever you cast a spell that targets [something]"."""
-    valid_card = node.take("valid_card")
-    if not asks_what_it_targets(valid_card) or node.fields.get("valid_target") != {
-        "type": "Controller"
-    }:
-        raise Unsupported(
-            "trigger: unsupported SpellCast", node_kind("trigger", "SpellCast")
+# The spells a plain cast trigger reads, by the word before "spell" in its description: the
+# `Filter` it becomes and the Phase `valid_card` that word comes with. Phase drops the
+# word itself for "colorless" and "multicolored" (`valid_card` is null), so those two
+# are decided from the description alone.
+SPELL_TYPES = {
+    "creature": "CREATURE",
+    "enchantment": "ENCHANTMENT",
+    "artifact": "ARTIFACT",
+    "instant": "INSTANT",
+    "sorcery": "SORCERY",
+}
+CAST_PHRASE: re.Pattern[str] = re.compile(
+    r"^(Whenever|When) (you cast|a player casts|an opponent casts) (.+)$"
+)
+PLAIN_SPELL: re.Pattern[str] = re.compile(r"^an? (?:([a-z]+(?: or [a-z]+)?) )?spell$")
+# Spell phrasings the vocabulary has no filter for yet, each with the kind that names the gap.
+GAPS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\bthat targets\b"), "spell that targets"),
+    (re.compile(r"\bmana value\b|\{X\}"), "mana value of a spell"),
+    (re.compile(r"\bfrom\b"), "zone a spell is cast from"),
+    (re.compile(r"\bduring\b"), "turn a spell is cast in"),
+    (re.compile(r"\bhistoric\b|\bkicked\b|\bAdventure\b"), "spell quality"),
+    (re.compile(r"\bor\b|[A-Z][a-z]+ spell"), "spell subtype or type list"),
+)
+
+
+def gap(reason: str) -> Unsupported:
+    """A cast trigger this reader does not read, named by what is missing."""
+    return Unsupported(
+        f"trigger: SpellCast {reason}", node_kind("trigger", f"SpellCast@{reason}")
+    )
+
+
+def typed(
+    valid_card: object, types: list[object], properties: list[dict[str, str]]
+) -> bool:
+    return valid_card == {
+        "type": "Typed",
+        "type_filters": types,
+        "controller": None,
+        "properties": properties,
+    }
+
+
+def plain_spell(word: str | None, valid_card: object) -> str | None:
+    """The `Filter` of a spell with at most one describing word ("a noncreature spell"),
+    or None where Phase's `valid_card` says something else than the word does."""
+    if word is None:
+        return "Filter::Any" if valid_card is None else None
+    if word == "colorless":
+        return "Filter::Colorless" if valid_card is None else None
+    if word == "multicolored":
+        return "Filter::Multicolored" if valid_card is None else None
+    if word == "instant or sorcery":
+        both = [
+            {"type": "Typed", "type_filters": [t], "controller": None, "properties": []}
+            for t in ("Instant", "Sorcery")
+        ]
+        return (
+            "instant_or_sorcery()"
+            if valid_card == {"type": "Or", "filters": both}
+            else None
         )
-    node.take("valid_target")
+    if word == "noncreature":
+        return "noncreature()" if typed(valid_card, [{"Non": "Creature"}], []) else None
+    if word in SPELL_TYPES:
+        types: list[object] = [word.capitalize()]
+        return (
+            f"Filter::Types(Types::{SPELL_TYPES[word]})"
+            if typed(valid_card, types, [])
+            else None
+        )
+    color = word.capitalize()
+    if color in COLORS and color != "Colorless":
+        has_color = [{"type": "HasColor", "color": color}]
+        if typed(valid_card, ["Card"], has_color):
+            return f"Filter::Colors(Colors::{color.upper()})"
+    return None
+
+
+def cast_who(who: str, valid_target: object) -> str | None:
+    """The `Players` of the caster, if Phase's `valid_target` agrees with the words."""
+    if who == "you cast":
+        return "Players::You" if valid_target == {"type": "Controller"} else None
+    if who == "an opponent casts":
+        opponent = {
+            "type": "Typed",
+            "type_filters": [],
+            "controller": "Opponent",
+            "properties": [],
+        }
+        return "Players::EachOpponent" if valid_target == opponent else None
+    return "each_player()" if valid_target is None else None
+
+
+def plain_cast(node: Node, build: Build) -> str:
+    """ "Whenever [whose] cast[s] a [word] spell", with no other condition."""
+    matched = CAST_PHRASE.match(build.description.split(", ")[0])
+    if not matched:
+        raise Unsupported(
+            "trigger.description: unexpected wording", "description@SpellCast"
+        )
+    phrase = matched.group(3)
+    spell = PLAIN_SPELL.match(phrase)
+    if not spell:
+        for pattern, reason in GAPS:
+            if pattern.search(phrase):
+                raise gap(reason)
+        raise gap("spell phrasing")
+    filter_code = plain_spell(
+        spell.group(1),
+        node.take("valid_card"),
+    )
+    whose = cast_who(matched.group(2), node.take("valid_target"))
+    if filter_code is None or whose is None:
+        raise Unsupported(
+            "trigger: SpellCast disagrees with its words",
+            node_kind("trigger", "SpellCast"),
+        )
+    return f"Trigger::casts({whose}, {filter_code})"
+
+
+def spell_cast(node: Node, build: Build) -> list[Ability]:
+    """`SpellCast`: "Whenever you cast a spell that targets [something]", or a plain
+    "Whenever [whose] cast a [word] spell"."""
+    valid_card = node.fields.get("valid_card")
+    targets_it = asks_what_it_targets(valid_card)
+    if targets_it and node.fields.get("valid_target") != {"type": "Controller"}:
+        raise gap("spell that targets")
     for key, expected in (
         ("origin", None),
         ("destination", None),
@@ -110,18 +238,24 @@ def spell_cast(node: Node, build: Build) -> list[Ability]:
         ("secondary", False),
         ("valid_source", None),
         ("batched", False),
+        ("constraint", None),
+        ("condition", None),
     ):
         node.expect(key, expected)
-    assert isinstance(valid_card, dict)
-    spell = dict(valid_card)
-    # The filter is of a spell: Phase's "Card" type names any spell.
-    spell["properties"] = [*spell.get("properties", []), STACK]
-    words = build.description
-    if not words.startswith("Whenever you cast "):
-        raise Unsupported(
-            "trigger.description: unexpected wording", "description@SpellCast"
-        )
-    trigger = f"Trigger::casts(Players::You, {filter_of(Node(spell, 'trigger valid_card'), build)})"
+    if targets_it:
+        node.take("valid_target")
+        node.take("valid_card")
+        assert isinstance(valid_card, dict)
+        spell = dict(valid_card)
+        # The filter is of a spell: Phase's "Card" type names any spell.
+        spell["properties"] = [*spell.get("properties", []), STACK]
+        if not build.description.startswith("Whenever you cast "):
+            raise Unsupported(
+                "trigger.description: unexpected wording", "description@SpellCast"
+            )
+        trigger = f"Trigger::casts(Players::You, {filter_of(Node(spell, 'trigger valid_card'), build)})"
+    else:
+        trigger = plain_cast(node, build)
     builder = f"Ability::triggered(&{trigger})"
     if is_heroic(build):
         builder += ".heroic()"

@@ -96,11 +96,11 @@ def test_targets_only_needs_its_words(phase: dict[str, card_store.Json]) -> None
 def test_the_whole_leyline_trigger_stays_unsupported(
     phase: dict[str, card_store.Json],
 ) -> None:
-    """Its spell filter is an `Or` of two typed filters, which this reader does not read."""
+    """Its spell filter is an `Or` of two typed filters with properties, which has no plain reading."""
     card = phase["leyline_of_resonance"]
     with pytest.raises(phase_draft.Unsupported) as raised:
         drafted(card)
-    assert raised.value.node_kind == "trigger:SpellCast"
+    assert raised.value.node_kind == "trigger:SpellCast@spell that targets"
 
 
 def test_a_spell_that_targets_any_target_is_rejected(
@@ -112,3 +112,54 @@ def test_a_spell_that_targets_any_target_is_rejected(
     with pytest.raises(phase_draft.Unsupported) as raised:
         drafted(card)
     assert raised.value.node_kind == "properties:Targets"
+
+
+@pytest.mark.parametrize(
+    ("name", "trigger"),
+    [
+        (
+            "satyr_enchanter",
+            "Trigger::casts(Players::You, Filter::Types(Types::ENCHANTMENT))",
+        ),
+        ("kiln_fiend", "Trigger::casts(Players::You, instant_or_sorcery())"),
+        ("ishai", "Trigger::casts(Players::EachOpponent, Filter::Any)"),
+        (
+            "balefire_liege",
+            "Trigger::casts(Players::You, Filter::Colors(Colors::WHITE))",
+        ),
+        ("sky_scourer", "Trigger::casts(Players::You, Filter::Colorless)"),
+        ("glademuse", "Trigger::casts(each_player(), Filter::Any)"),
+        ("animar", "Trigger::casts(Players::You, Filter::Types(Types::CREATURE))"),
+    ],
+)
+def test_a_plain_cast_trigger_reads_its_words(
+    phase: dict[str, card_store.Json], name: str, trigger: str
+) -> None:
+    assert drafted(phase[name]).startswith(f"Ability::triggered(&{trigger})")
+
+
+@pytest.mark.parametrize(
+    ("name", "kind"),
+    [
+        ("etherium_spinner", "trigger:SpellCast@mana value of a spell"),
+        ("moonveil_regent", "trigger.optional"),
+    ],
+)
+def test_a_cast_phrasing_without_a_filter_names_its_gap(
+    phase: dict[str, card_store.Json], name: str, kind: str
+) -> None:
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        drafted(phase[name])
+    assert raised.value.node_kind == kind
+
+
+def test_a_cast_trigger_whose_node_disagrees_with_its_words_is_rejected(
+    phase: dict[str, card_store.Json],
+) -> None:
+    """Satyr Enchanter's words say "enchantment" but the spell filter says creature."""
+    card = copy.deepcopy(phase["satyr_enchanter"])
+    trigger = cast(dict[str, dict[str, list[str]]], card["trigger"])
+    trigger["valid_card"]["type_filters"] = ["Creature"]
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        drafted(card)
+    assert raised.value.node_kind == "trigger:SpellCast"
