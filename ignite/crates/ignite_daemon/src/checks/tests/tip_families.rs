@@ -387,7 +387,11 @@ inputs=["src"]
         .checks
         .run_native(&world.ctx, &tree(), "ios", true)
         .unwrap();
-    assert_eq!((report.0, report.1), (batch as u32 + 1, batch as u32 + 1), "{report:?}");
+    assert_eq!(
+        (report.0, report.1),
+        (batch as u32 + 1, batch as u32 + 1),
+        "{report:?}"
+    );
     let seen: Vec<usize> = seen.lock().unwrap().iter().map(Vec::len).collect();
     assert_eq!(seen, [0, batch]);
 }
