@@ -1005,15 +1005,15 @@ class Container:
             self.commits.append(self.rev(origin))
         # The release ref is the oldest commit; the checkout is two commits ahead of it.
         git(origin, "update-ref", "refs/ignite/release", self.commits[0])
-        self.checkout = root / "checkout"
+        self.checkout: Path = root / "checkout"
         subprocess.run(
             ["git", "clone", "-q", str(origin), str(self.checkout)], check=True
         )
-        self.script = self.checkout / "tools/cloud/setup.sh"
-        self.hook = self.checkout / "tools/cloud/session_start.sh"
-        self.requests = root / "requests"
+        self.script: Path = self.checkout / "tools/cloud/setup.sh"
+        self.hook: Path = self.checkout / "tools/cloud/session_start.sh"
+        self.requests: Path = root / "requests"
         self.requests.write_text("")
-        self.cargo_calls = root / "cargo-calls"
+        self.cargo_calls: Path = root / "cargo-calls"
         self.cargo_calls.write_text("")
         self.fake("timeout", 'shift\nexec "$@"')
         self.fake("zstd", "cat")
