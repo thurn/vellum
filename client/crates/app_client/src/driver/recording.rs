@@ -147,9 +147,9 @@ impl Recording {
     /// Whether it holds a `SAVED_GAME` event, so the main menu offers Continue.
     #[must_use]
     pub fn saved_game(&self) -> bool {
-        self.0.iter().any(|message| {
-            matches!(message, FixtureMessage::Event { event, .. } if event == SAVED_GAME)
-        })
+        self.0.iter().any(
+            |message| matches!(message, FixtureMessage::Event { event, .. } if event == SAVED_GAME),
+        )
     }
 
     /// The inputs its `UPDATE` events stand for, in order.
