@@ -98,7 +98,8 @@ fn creatures_end_left_of_the_stack_column() {
 
 /// The viewer's lands once ran under their life orb and its step stops on a 1600 by 900
 /// window, with a planeswalker on the other side of the orb's middle. On every desktop size
-/// each back row's part now ends, on screen, clear of the stops either side of the orb.
+/// each back row's part now ends, on screen, clear of the stops either side of the orb,
+/// including on a 1024 by 640 window, where a row has the least room right of the stops.
 #[test]
 fn back_rows_clear_the_life_orb() {
     use glam::Vec3;
@@ -108,6 +109,7 @@ fn back_rows_clear_the_life_orb() {
     let reference = reference();
 
     for (width, height) in [
+        (1024.0, 640.0),
         (1280.0, 800.0),
         (1440.0, 900.0),
         (1600.0, 900.0),
