@@ -285,6 +285,7 @@ fn response_for(policy: &Policy) -> Response {
         rechecks: Vec::new(),
         dispositions: Vec::new(),
         evidence: Vec::new(),
+        verifiers: std::collections::BTreeSet::new(),
     }
 }
 
@@ -615,6 +616,7 @@ fn grant_claim(
         if *operation == Operation::Promote {
             train::history::require_seal(tx, record, &state.status.policy)?;
             response.policy_hash = Some(state.status.policy.train_hash());
+            response.verifiers = state.status.policy.train_verifiers().into_keys().collect();
         }
         response.train_commits = train::history::changes(tx, record)?;
         response.effect = response.effect.take().filter(|e| e.finalized_at.is_none());

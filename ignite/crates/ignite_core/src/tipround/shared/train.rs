@@ -1,7 +1,7 @@
 //! The wire and storage records for a release train. A cut fixes membership.
 //! Repairs change the head and generation, invalidating earlier claims and verdicts.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -390,6 +390,13 @@ pub struct Response {
     pub dispositions: Vec<Disposition>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub evidence: Vec<Evidence>,
+    /// With a promotion lease: the platforms whose evidence seals the train
+    /// (`Policy::train_verifiers`). The verifier cannot derive them, because
+    /// the published policy leaves out canonical hosts that no train family
+    /// needs. Empty from a hub that predates the field, which meant every
+    /// canonical host.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub verifiers: BTreeSet<Os>,
 }
 
 impl super::Policy {

@@ -79,13 +79,15 @@ impl TipVerifier {
         history: &[Commit],
     ) -> Result<TipOutcome> {
         let pin = &record.pin;
+        // The hub names the platforms that seal this train. An older hub names none,
+        // which meant every canonical host.
+        let hosts = if response.verifiers.is_empty() {
+            ctx.config.candidate_hosts().into_keys().collect()
+        } else {
+            response.verifiers.clone()
+        };
         if !response.policy_hash.as_ref().is_some_and(|hash| {
-            sealed(
-                pin,
-                hash,
-                ctx.config.candidate_hosts().into_keys(),
-                &response.evidence,
-            )
+            sealed(pin, hash, hosts.into_iter(), &response.evidence)
         }) {
             return Err(Error::Conflict(
                 "the train lacks exact canonical passes".into(),

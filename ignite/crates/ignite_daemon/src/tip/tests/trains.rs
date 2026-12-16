@@ -248,7 +248,8 @@ fn canonical_hosts_and_a_restarted_verb_build_the_cut_after_an_urgent_staging_re
 /// A host whose platform has no checks in the train (its native families are all deferred,
 /// and the portable families went to another host) is left out of the published roster. The
 /// train promotes on the other host's evidence alone and never selects the left-out host,
-/// so a host that is off for the evening cannot hold the train.
+/// so a host that is off for the evening cannot hold the train. Both the hub and the verifier
+/// accept that evidence as sealing the train, so it reaches `master`.
 #[test]
 fn a_host_left_out_of_the_train_roster_neither_verifies_nor_holds_the_train() {
     let fleet = Fleet::new();
@@ -273,6 +274,8 @@ fn a_host_left_out_of_the_train_roster_neither_verifies_nor_holds_the_train() {
         runs.iter().all(|run| run.0 == fleet.linux.machine),
         "{runs:?}"
     );
+    assert_eq!(fleet.recover(), TipOutcome::Verified);
+    assert_eq!(fleet.world.master(), cut);
 }
 
 #[test]

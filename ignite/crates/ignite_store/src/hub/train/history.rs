@@ -23,12 +23,16 @@ use super::{authorize, dispositions, evidence, list, propagation, reject, sql_id
 use crate::Result;
 use crate::hub::{batch, emergency, tickets};
 
+/// A train is sealed by evidence from the hosts it waits for
+/// (`Policy::train_verifiers`), not from every canonical host: a platform that no
+/// train family needs never posts evidence, so requiring it refused every
+/// promotion of a train that had otherwise finished.
 pub(crate) fn require_seal(conn: &Connection, record: &Record, policy: &Policy) -> Result<()> {
     if record.phase != Phase::Promoting
         || !train::sealed(
             &record.pin,
             &policy.train_hash(),
-            policy.candidate.canonical_hosts.keys().copied(),
+            policy.train_verifiers().into_keys(),
             &evidence(conn, &record.pin)?,
         )
     {
