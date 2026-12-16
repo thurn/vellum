@@ -160,11 +160,20 @@ fn confirm_verified_absence(
     check: &CheckName,
     first_bad: &str,
 ) -> Result<Commit> {
+    // Tips can fail for hours on unrelated checks, so waiting for a verified tip can hold a
+    // deleted check's regression (and `master`) that long. A landing's own listing is the
+    // other accepted evidence, so every refusal names it.
+    let landing = format!(
+        "; to retire it now, move it onto your ticket with `ignite ticket regression move {check} \
+         <ticket>` and land any commit from that ticket with `ignite land --retire-check {check}`, \
+         whose gate lists {} itself",
+        check.family()
+    );
     match retirements::latest_verified_absence(conn, check.as_str(), first_bad)? {
         VerifiedAbsence::Confirmed(commit) => Ok(commit),
         VerifiedAbsence::NoVerifiedTip => Err(StoreError::Rejected(format!(
             "cannot retire {check}: no verified tip has confirmed it absent from a successful \
-             authoritative listing of {}",
+             authoritative listing of {}{landing}",
             check.family()
         ))),
         VerifiedAbsence::PredatesFailure {
@@ -172,12 +181,12 @@ fn confirm_verified_absence(
             first_bad,
         } => Err(StoreError::Rejected(format!(
             "cannot retire {check}: latest verified tip {verified} predates its failing commit \
-             {first_bad}"
+             {first_bad}{landing}"
         ))),
         VerifiedAbsence::NotConfirmed(verified) => Err(StoreError::Rejected(format!(
             "cannot retire {check}: latest verified tip {verified} did not confirm it absent from \
              a successful authoritative listing of {} (it is still listed, or the listing failed, \
-             was incomplete, or was skipped)",
+             was incomplete, or was skipped){landing}",
             check.family()
         ))),
     }
@@ -294,8 +303,10 @@ mod tests {
             retire_check(conn, author(), &check, "deleted obsolete test", t(secs))
         };
 
-        // Refused with no verified tip, an older verified tip, or a tip that did not confirm absence.
-        assert!(try_retire(&mut conn, 30.0).is_err());
+        // Refused with no verified tip, an older verified tip, or a tip that did not confirm
+        // absence, and each refusal names the landing path that needs no verified tip.
+        let refusal = try_retire(&mut conn, 30.0).unwrap_err().to_string();
+        assert!(refusal.contains("ignite land --retire-check"), "{refusal}");
         verify_tip(&conn, "0000001", Some(vec![check.as_str()]), t(5.0));
         assert!(try_retire(&mut conn, 31.0).is_err());
         verify_tip(&conn, "2222222", Some(vec![]), t(40.0));
