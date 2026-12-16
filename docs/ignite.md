@@ -4902,6 +4902,12 @@ deferred to the candidate round.
   others. A cargo process started from a shell, with `timeout`, `nice`, quoted
   environment variables or `if`, is still held by the product lock, and the
   read-only commands `cargo fmt`, `metadata` and `tree` take no lock.
+- A check command of a family with `compiles_in_adapter = true` holds every
+  product in its tree exclusively while it runs, so no build or other check can
+  use the tree meanwhile. A family that holds one of the resources in
+  `[checks] compile_inside`, such as a virtual machine guest that builds in its
+  own target directory, holds only the products it `needs` instead. An empty
+  list restores the exclusive hold for every such family.
 - Failure drain: the gate streams the first confirmed failure to the author at
   once and cancels the builds that have not started. Only the failing family's
   running batch finishes, so the author sees that family's other failures

@@ -33,7 +33,7 @@ pub use cloud::{
 pub use delegate::Delegate;
 pub use gate::Gate;
 pub use land::{Candidate, Land, LandMode, Revert, Train};
-pub use tip::{DEFAULT_FREEZE_AFTER_HOURS, MAX_FREEZE_AFTER_HOURS, Rules, Tip};
+pub use tip::{CheckOutputs, DEFAULT_FREEZE_AFTER_HOURS, MAX_FREEZE_AFTER_HOURS, Rules, Tip};
 
 /// An operating system a machine runs or a check must pass on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -140,6 +140,9 @@ pub struct Config {
     /// What machines offer and tickets need beyond check families; unset declares none.
     #[serde(default)]
     pub capabilities: Capabilities,
+    /// How check commands share a tree's build outputs; unset locks them as before.
+    #[serde(default, skip_serializing_if = "CheckOutputs::is_default")]
+    pub checks: CheckOutputs,
 }
 
 /// When a daemon restarts into a new release of Ignite (see "Processes" in the design document).

@@ -275,11 +275,21 @@ pub(super) enum Access {
 }
 
 impl Checks {
-    pub(super) fn product_access(&self, family: &Family, needs: &[String]) -> Access {
+    /// How a command of `family` that uses `needs` holds the tree's products. A family that
+    /// compiles only inside a resource it holds (`[checks] compile_inside`) is treated like
+    /// one that compiles nothing: a benchmark guest that builds the app in its own target
+    /// directory once held every product in the tree for the eight minutes it ran, and every
+    /// build of the round waited for it.
+    pub(super) fn product_access(
+        &self,
+        outputs: &ignite_core::config::CheckOutputs,
+        family: &Family,
+        needs: &[String],
+    ) -> Access {
+        let compiles_here =
+            family.compiles_in_adapter && !outputs.compiles_inside(&family.resources);
         // Nextest runs Cargo again even when the requested packages are warm.
-        if family.compiles_in_adapter
-            || matches!(family.adapter, ignite_core::manifest::Adapter::Nextest)
-        {
+        if compiles_here || matches!(family.adapter, ignite_core::manifest::Adapter::Nextest) {
             Access::Write
         } else if needs.iter().any(|name| {
             self.settings

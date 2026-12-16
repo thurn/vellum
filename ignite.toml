@@ -801,6 +801,15 @@ seconds = 300
 billions = 4600
 held_minutes = 30
 
+# Resources inside which a `compiles_in_adapter` family compiles. The benchmark guest builds the
+# app in its own target directory, so a family that holds `bench-vm` never writes the tree's build
+# outputs, and its commands hold only the products it `needs` instead of the whole tree. Before
+# this, `client-startup-counts` held every product of the tip tree on jarvis for 8 to 14 minutes
+# of the first round of release trains 2, 3 and 4, and every build of the round waited for it.
+# An empty list restores the exclusive hold.
+[checks]
+compile_inside = ["bench-vm"]
+
 # The Mac Studio that runs the hub.
 [machine.jarvis]
 os = "macos"

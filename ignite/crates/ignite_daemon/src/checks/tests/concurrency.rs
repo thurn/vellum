@@ -199,3 +199,35 @@ fn the_gate_builds_the_products_its_listings_need_at_once() {
     assert_eq!(built, ["one", "two"]);
     assert_eq!(world.launcher.commands("lister").len(), 2);
 }
+
+/// A benchmark family whose adapter builds the app inside its virtual machine guest held every
+/// product in the tree exclusively while its checks ran, eight minutes in a release train's
+/// first round, and every build the round asked for meanwhile waited for it. With its resource
+/// in `[checks] compile_inside`, its checks hold only what they need, and a build can take the
+/// tree's products while they run. With the key empty they hold the tree as before.
+#[test]
+fn a_family_that_compiles_inside_its_resource_leaves_the_tree_to_builds() {
+    let manifest = "[family.guest]\nkind = \"regression\"\nadapter = \"jsonl\"\n\
+         platforms = \"any\"\nneeds = []\nlist = \"lister\"\nrun = \"runner {checks}\"\n\
+         inputs = [\"src\"]\ncompiles_in_adapter = true\nresources = [\"vm\"]\n";
+    for (compile_inside, free) in [(vec!["vm".to_owned()], true), (Vec::new(), false)] {
+        let mut world = world(manifest, &[], FakeHistory::default());
+        world.ctx.config.checks.compile_inside = compile_inside;
+        if let Some(machine) = world.ctx.config.machine.get_mut("local") {
+            machine.resources.insert("vm".to_owned(), 1);
+        }
+        *world.launcher.listing.lock().unwrap() = "{\"check\": \"guest:a\"}".to_owned();
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let (dir, record) = (world.dir.clone(), Arc::clone(&seen));
+        *world.launcher.on_run.lock().unwrap() = Some(Box::new(move || {
+            let probe = crate::build::product_lock(&dir).unwrap();
+            let took = probe.try_lock().is_ok();
+            record.lock().unwrap().push(took);
+        }));
+
+        let run = run(&world, &["guest:a"]);
+
+        assert!(run.passed(), "{run:?}");
+        assert_eq!(*seen.lock().unwrap(), [free], "compile_inside {free}");
+    }
+}

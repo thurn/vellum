@@ -47,6 +47,34 @@ impl Default for Tip {
     }
 }
 
+/// How check commands share a tree's build outputs (`[checks]` in `ignite.toml`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CheckOutputs {
+    /// Resources inside which a family's adapter compiles, such as a virtual machine guest that
+    /// builds in its own target directory. A `compiles_in_adapter` family that holds one of these
+    /// never writes the tree's build outputs, so its commands lock only the products it `needs`,
+    /// as any other family's do. Otherwise its commands hold every product in the tree
+    /// exclusively for as long as they run, and no build or other check can use the tree
+    /// meanwhile. Empty restores that for every family.
+    pub compile_inside: Vec<String>,
+}
+
+impl CheckOutputs {
+    #[must_use]
+    pub fn is_default(&self) -> bool {
+        self.compile_inside.is_empty()
+    }
+
+    /// Whether a family that holds `resources` compiles only inside one of them.
+    #[must_use]
+    pub fn compiles_inside(&self, resources: &[String]) -> bool {
+        resources
+            .iter()
+            .any(|resource| self.compile_inside.contains(resource))
+    }
+}
+
 fn default_tip_held_minutes() -> f64 {
     30.0
 }

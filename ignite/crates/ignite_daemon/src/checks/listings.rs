@@ -530,7 +530,7 @@ impl Checks {
         let _products = super::products::hold_build_products(
             &tree.path,
             needs,
-            self.product_access(family, needs),
+            self.product_access(&ctx.config.checks, family, needs),
             || {
                 self.build_products(ctx, tree, needs, &packages, &who, run)
                     .map_err(|(product, _)| ListError::Build(product))
