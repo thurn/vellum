@@ -4497,10 +4497,9 @@ them in batches that fit its capacity, and resumes an incomplete batch on the
 same head. CPU allowances pace the work and never drop a required result. A
 failure does not stop independent checks. A train promotes only when, for every
 platform in the roster, the listing is complete and every obligation has a
-passing result for its exact name, input and platform under the current
-policy. The hub reuses only
-matching evidence and never promotes a guessed prefix. Missing results and
-infrastructure failures retry or escalate on the same head.
+passing result for its exact name, input and platform under the current policy.
+The hub reuses only matching evidence and never promotes a guessed prefix.
+Missing results and infrastructure failures retry or escalate on the same head.
 
 ### Repairs, deferral and reverts
 
@@ -4552,12 +4551,12 @@ reconciliation merge is never counted as product work.
 In train mode the freeze counts from the oldest eligible receipt that has not
 shipped. The freeze does not start while the active train is verifying and a
 host in its roster that still owes evidence is offline, since that wait says
-nothing about the train's own health. While it holds, ordinary landings stop, but recovery, propagation and
-reconciliation continue and the train drains waiting work at once. Upkeep ends
-the freeze once the frozen receipts shipped, or have verified exclusions with
-repair owners, and the train reconciled. It never clears a manual stop. After
-six hours of active train age the hub escalates a stalled train and does not
-freeze healthy landings.
+nothing about the train's own health. While it holds, ordinary landings stop,
+but recovery, propagation and reconciliation continue and the train drains
+waiting work at once. Upkeep ends the freeze once the frozen receipts shipped,
+or have verified exclusions with repair owners, and the train reconciled. It
+never clears a manual stop. After six hours of active train age the hub
+escalates a stalled train and does not freeze healthy landings.
 
 ### Reading the status
 
@@ -7458,10 +7457,10 @@ selection.
 rounds to the families it names; the landing gate still runs every family in
 `families`. A family left out is never listed or built there in a tip round: its
 checks are keyed from the listing another machine kept at the hub, and other
-machines' results pass it. Cygnus has no `tip_families`, so a candidate gives
-it every portable family its `families` names. A release train gives the
-portable families to macOS first instead (see [Release trains](#release-trains)),
-so a train needs no Linux host while every Linux family defers Linux.
+machines' results pass it. Cygnus has no `tip_families`, so a candidate gives it
+every portable family its `families` names. A release train gives the portable
+families to macOS first instead (see [Release trains](#release-trains)), so a
+train needs no Linux host while every Linux family defers Linux.
 
 What is shared, and what is not:
 
