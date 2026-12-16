@@ -16,6 +16,7 @@ from .casting_facts import FACE_DOWN as FACE_DOWN
 from .casting_facts import FREE as FREE
 from .casting_facts import FACE_DOWN_WARD, casting_bit, casting_options
 from .mana_symbols import (
+    nonmana_paragraphs,
     SELF_REFERENCE,
     SYMBOLS,
     cost_text,
@@ -48,10 +49,6 @@ _SPELL_TARGET_KINDS = ("Spell", "SpellOrPermanent", "SpellOrTriggeredAbility")
 # How many words of an ability's effect follow its cost in the text that names it: enough to
 # tell two abilities of one cost apart, but not past a sentence's end (XMage's reminders).
 EFFECT_WORDS = 3
-
-
-# A paragraph that is a mana ability: a cost, a colon, then "Add".
-MANA_PARAGRAPH: re.Pattern[str] = re.compile(r"[^:\"]*: Add ")
 
 
 class Cards:
@@ -251,16 +248,6 @@ class Cards:
             return self.grants[0][0]
         return card
 
-    def nonmana_paragraphs(self, card: str, how: str) -> list[str]:
-        """The Oracle paragraphs a nonmana activated ability can be written in: those of
-        `written_on(card, how)` without the ones that are a mana ability ("{T}: Add {W}."),
-        which share a cost prefix such as "{T}:" with a nonmana ability (CR 605.1a)."""
-        return [
-            p
-            for p in self.paragraphs(self.written_on(card, how))
-            if not MANA_PARAGRAPH.match(p)
-        ]
-
     def ability_text(self, card: str, how: str, index: int) -> str | None:
         """The start of an activated or loyalty ability's text in XMage, which its
         `activateAbility` matches, or None where the exporter cannot say it."""
@@ -301,7 +288,7 @@ class Cards:
         # "+1:" does Jace's. XMage's rule text goes on as the ability's Oracle text does:
         # its first words tell them apart.
         written = []
-        for p in self.nonmana_paragraphs(card, how):
+        for p in nonmana_paragraphs(self.paragraphs(self.written_on(card, how))):
             if p.startswith(f"{oracle} "):
                 written.append(p)
             elif word := word_prefix(p, f"{oracle} "):

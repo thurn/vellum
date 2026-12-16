@@ -12,6 +12,7 @@ from .mana_symbols import (
     equip_line,
     keyword_cost,
     limit_prefix,
+    nonmana_paragraphs,
     word_prefix,
 )
 
@@ -75,7 +76,7 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
         raise Unsupported("an activated ability of a cost the exporter cannot write")
     # A boast, exhaust or power-up ability's paragraph starts with its keyword.
     keyword = limit_prefix(ability)
-    paragraphs = cards.nonmana_paragraphs(card, how)
+    paragraphs = nonmana_paragraphs(cards.paragraphs(cards.written_on(card, how)))
     written = (
         [p[len(keyword) :] for p in paragraphs if p.startswith(keyword + text)]
         + [

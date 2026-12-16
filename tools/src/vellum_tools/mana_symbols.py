@@ -346,3 +346,14 @@ def equip_line(paragraphs: list[str], keyword: str) -> str | None:
     mana = keyword[len("Equip ") :]
     matching = [line for line in lines if line.endswith(" " + mana)]
     return matching[0] if len(matching) == 1 else None
+
+
+# A paragraph that is a mana ability: a cost, a colon, then "Add".
+MANA_PARAGRAPH: re.Pattern[str] = re.compile(r"[^:\"]*: Add ")
+
+
+def nonmana_paragraphs(paragraphs: list[str]) -> list[str]:
+    """The paragraphs a nonmana activated ability can be written in: without the mana
+    abilities ("{T}: Add {W}."), which share a cost prefix such as "{T}:" with a nonmana
+    ability (CR 605.1a)."""
+    return [p for p in paragraphs if not MANA_PARAGRAPH.match(p)]
