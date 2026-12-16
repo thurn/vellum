@@ -48,6 +48,27 @@ fixed in the same session. Newest first.
   whose deck includes a card that grants abilities.
   [Fix](https://github.com/thurn/vellum/commit/ed9dbd4e244cf7bd541cb2cd59fdd62ca7ecdcbf).
 
+- **The mana look-ahead cached its payability answers in a `HashMap` and a
+  `HashSet`.** The engine crates must not use randomly seeded hashing, so that a
+  game replays the same way from its seed. The caches in `mana/rich/mod.rs`
+  (`PaysMemo` and `Searched`) are now a `BTreeMap` and a `BTreeSet`, keyed by
+  the extras' activation counts as a `Vec<u8>`. Prevention:
+  `the_engine_crates_use_no_banned_types` in
+  `engine/crates/vellum_rules_tests/tests/all/banned.rs`, which caught it on the
+  release train.
+
+- **A fuzz game stopped after a player cast Urza, Lord High Artificer with
+  Simian Spirit Guide in hand.** Lion Sash had tapped to attack, so Urza could
+  not tap it for blue mana. The player could still exile the Guide for red mana.
+  The reference for outlets (mana abilities that tap or sacrifice a chosen
+  permanent) counted only floating mana and permanents.
+  [Commit `08405af3cc`](https://github.com/thurn/vellum/commit/08405af3ccf269f4e8e84c182f90fcb728061ded)
+  made both exhaustive payment searches count each eligible card in hand once
+  before trying abilities on the battlefield.
+  `outlet_payments_count_hand_mana_once_even_with_a_tapped_artifact` checks the
+  reference, the payability prefilter and the cached funds with the artifact
+  tapped and untapped.
+
 - **A player could choose an untap cost on an untapped mana source.** A second
   mana ability could put that permanent on the list of sources available at
   priority. The engine then offered any ability with a mana price when the
