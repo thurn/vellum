@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use ignite_core::config::Os;
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
+use ignite_core::protocol::hub::ResultKey;
 use ignite_core::protocol::hub::{TipClaim, TipClaimReply};
 use ignite_core::tipround::shared::train::{
     Action, Evidence, Lease, Mutation, Operation, Phase, Pin, Request, Response, VERSION,
@@ -25,6 +26,38 @@ use crate::server::Context;
 mod delivery;
 mod propagate;
 mod undo;
+
+/// A check switched off, or an Ignite deployed during the train that lists a family differently,
+/// can drop a key the hub recorded for this head or change its input hash. Refusing the round
+/// then left the platform unable to report again on this head, so the train stalled with no
+/// failure and no alert. Report the current listing instead: the hub replaces the obligations
+/// but keeps every verdict that is still required, and refuses to drop a failed check.
+fn relist(evidence: &mut Evidence, listed: &HashSet<&ResultKey>, attempt: &mut Attempt) {
+    let missing: Vec<_> = evidence
+        .required
+        .iter()
+        .filter(|key| !listed.contains(key))
+        .collect();
+    if missing.is_empty() {
+        return;
+    }
+    let examples: Vec<_> = missing
+        .iter()
+        .take(5)
+        .map(|key| format!("{} {}", key.check, &key.hash.as_str()[..10]))
+        .collect();
+    eprintln!(
+        "ignite: train {} generation {} on {}: {} recorded obligations are no longer listed \
+         ({}); reporting the new listing",
+        evidence.pin.train.0,
+        evidence.pin.generation,
+        evidence.platform,
+        missing.len(),
+        examples.join(", "),
+    );
+    evidence.passed.retain(|key| listed.contains(key));
+    attempt.relisted = true;
+}
 
 fn reference(ctx: &Context) -> Result<&str> {
     ctx.config
@@ -259,6 +292,7 @@ impl TipVerifier {
                     progress: Some(evidence),
                     rechecks: response.rechecks,
                     claim: Arc::new(Claim(Mutex::new(lease))),
+                    relisted: false,
                 }))
             }
             _ => Err(Error::Conflict(
@@ -352,6 +386,8 @@ pub(super) struct Attempt {
     progress: Option<Evidence>,
     rechecks: Vec<ignite_core::protocol::hub::ResultKey>,
     claim: Arc<Claim>,
+    /// This attempt's listing replaced obligations the hub recorded earlier for this head.
+    relisted: bool,
 }
 
 impl Attempt {
@@ -475,7 +511,17 @@ impl TipVerifier {
                 promoted: None,
             });
         }
-        claim.with_lease(ctx, |lease| send(ctx, Action::Evidence { lease, evidence }))?;
+        let relisted = self.train.as_ref().is_some_and(|attempt| attempt.relisted);
+        claim.with_lease(ctx, |lease| {
+            send(
+                ctx,
+                Action::Evidence {
+                    lease,
+                    evidence,
+                    relisted,
+                },
+            )
+        })?;
         if !waiting.is_empty() {
             self.request(
                 ctx,
@@ -508,7 +554,7 @@ impl TipVerifier {
         evidence: &mut Evidence,
         tally: &mut meter::Tally,
     ) -> Result<Vec<CheckName>> {
-        let tip = &evidence.pin.head;
+        let tip = &evidence.pin.head.clone();
         let mut listing = self.candidate_checks(ctx, tip, ListingPhase::All)?;
         require_running()?;
         listing.train_platform(ctx, evidence.platform);
@@ -539,12 +585,17 @@ impl TipVerifier {
         self.report_unlisted(ctx, tip, &unlisted);
         evidence.listing_complete = waiting.is_empty();
         let listed: HashSet<_> = checks.iter().map(|c| &c.key).collect();
-        if evidence.required.iter().any(|key| !listed.contains(key)) {
-            return Err(Error::Conflict(
-                "a train obligation disappeared or changed inputs".into(),
-            ));
-        }
+        relist(evidence, &listed, self.train.as_mut().expect("claimed train"));
+        // A failed check stays an obligation even after it is no longer listed, so a relisting
+        // never clears a failure that holds the train.
+        let unlisted_failures: Vec<_> = evidence
+            .failed
+            .iter()
+            .filter(|key| !listed.contains(key))
+            .cloned()
+            .collect();
         evidence.required = checks.iter().map(|c| c.key.clone()).collect();
+        evidence.required.extend(unlisted_failures);
         let settled: HashSet<_> = evidence.passed.iter().chain(&evidence.failed).collect();
         let pending = checks
             .iter()

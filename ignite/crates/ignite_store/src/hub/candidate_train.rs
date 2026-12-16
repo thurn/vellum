@@ -524,9 +524,7 @@ fn execute(
         Action::Verify { lease, request } => {
             *reply = verifier::verify(tx, state, verifier(platform)?, lease, request, now)?;
         }
-        Action::Evidence { lease, evidence } => {
-            verifier::report(tx, state, verifier(platform)?, lease, evidence, now)?;
-        }
+        Action::Evidence { .. } => verifier::report(tx, state, verifier(platform)?, action, now)?,
         Action::BrokenBuild {
             lease,
             evidence,

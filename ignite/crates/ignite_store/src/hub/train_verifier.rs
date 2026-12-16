@@ -3,7 +3,7 @@
 
 use ignite_core::config::Os;
 use ignite_core::time::Timestamp;
-use ignite_core::tipround::shared::train::{Evidence, Lease, Operation, Phase};
+use ignite_core::tipround::shared::train::{Action, Evidence, Lease, Operation, Phase};
 use ignite_core::tipround::shared::{Command, Reply};
 use rusqlite::Transaction;
 use std::collections::HashSet;
@@ -77,12 +77,37 @@ pub(super) fn report(
     tx: &Transaction<'_>,
     state: &mut State,
     os: Os,
-    lease: &Lease,
-    evidence: &Evidence,
+    action: &Action,
     now: Timestamp,
 ) -> Result<()> {
+    let Action::Evidence {
+        lease,
+        evidence,
+        relisted,
+    } = action
+    else {
+        return Err(reject("the action carries no train evidence"));
+    };
     validate(state, os, evidence)?;
-    train::save_evidence(tx, lease, evidence, now)?;
+    if *relisted {
+        let change = train::relist_evidence(tx, lease, evidence, now)?;
+        let examples: Vec<_> = change
+            .removed
+            .iter()
+            .take(5)
+            .map(|k| format!("{} {}", k.check, &k.hash.as_str()[..10]))
+            .collect();
+        eprintln!(
+            "ignite hub: train {} generation {} relisted {os}: {} obligations removed ({}), {} added",
+            lease.pin.train.0,
+            lease.pin.generation,
+            change.removed.len(),
+            examples.join(", "),
+            change.added,
+        );
+    } else {
+        train::save_evidence(tx, lease, evidence, now)?;
+    }
     if !evidence.listing_complete
         || evidence.passed.len() + evidence.failed.len() != evidence.required.len()
     {

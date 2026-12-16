@@ -159,6 +159,7 @@ fn report(conn: &Connection, lease: &Lease, platform: Os, pass: bool) -> Action 
             passed: if pass { vec![key.clone()] } else { vec![] },
             failed: if pass { vec![] } else { vec![key] },
         },
+        relisted: false,
     }
 }
 
@@ -691,6 +692,9 @@ fn a_verifier_cannot_initiate_a_repair_without_the_owners_checkout() {
 
 #[path = "candidate_rollback_tests.rs"]
 mod rollback;
+
+#[path = "candidate_relist_tests.rs"]
+mod relist;
 
 #[test]
 fn a_result_outside_the_listing_cannot_count_toward_completion() {

@@ -94,7 +94,10 @@ fn two_exhausted_slices_resume_exact_passes_across_restarts_before_both_hosts_fi
 }
 
 #[test]
-fn a_missing_listing_or_stale_key_cannot_finish_the_generation() {
+/// A key whose input hash changes on the same head, as when a newly deployed Ignite lists its
+/// family differently, is relisted and verified under its new inputs. Refusing the round
+/// instead stalled the first release train for hours with no failure and no alert.
+fn a_missing_listing_cannot_finish_the_generation_and_a_changed_key_is_relisted() {
     let fleet = setup(true);
     let world = &fleet.world;
     let db = &fleet.db;
@@ -117,11 +120,13 @@ fn a_missing_listing_or_stale_key_cannot_finish_the_generation() {
     assert!(matches!(local().unwrap(), TipOutcome::Waiting { .. }));
     assert!(!journal::evidence(&db.lock().unwrap(), &pin).unwrap()[0].listing_complete);
     world.work.unlisted.lock().unwrap().clear();
-    world.work.set_checks(tip, vec![check("first", 'b')]);
-    assert!(local().is_err());
-    world.work.set_checks(tip, vec![first]);
+    let changed = check("first", 'b');
+    world.work.set_checks(tip, vec![changed.clone()]);
     assert_eq!(local().unwrap(), TipOutcome::TrainChecked);
-    assert_eq!(world.work.runs().len(), 1);
+    let saved = journal::evidence(&db.lock().unwrap(), &pin).unwrap().remove(0);
+    assert!(saved.listing_complete);
+    assert_eq!(saved.required, std::slice::from_ref(&changed.key));
+    assert_eq!(saved.passed, [changed.key]);
     candidate_round::accept_catches(&db.lock().unwrap(), tip, &[name("unit:missing")]).unwrap();
     let current = fleet.active();
     assert_ne!(current.pin, pin);

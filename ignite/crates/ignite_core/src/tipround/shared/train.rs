@@ -267,6 +267,12 @@ pub enum Action {
     Evidence {
         lease: Lease,
         evidence: Evidence,
+        /// The verifier listed the same head again and its obligations changed, such as when a
+        /// check was switched off or a deployed Ignite listed a family differently. The report
+        /// replaces the earlier obligations instead of adding to them. An older hub ignores the
+        /// field and refuses the report, as it did before.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        relisted: bool,
     },
     BrokenBuild {
         lease: Lease,

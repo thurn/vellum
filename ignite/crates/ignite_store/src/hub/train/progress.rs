@@ -3,6 +3,7 @@
 
 use std::collections::HashSet;
 
+use ignite_core::protocol::hub::ResultKey;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
     BranchDisposition, Disposition, Evidence, Lease, Operation, Phase, Pin, TrainId,
@@ -71,16 +72,7 @@ pub fn save_evidence(
             return Err(reject("the report would replace earlier train evidence"));
         }
     }
-    tx.execute(
-        "INSERT INTO train_evidence(train,generation,platform,evidence_json) VALUES(?1,?2,?3,?4)
-         ON CONFLICT(train,generation,platform) DO UPDATE SET evidence_json=excluded.evidence_json",
-        params![
-            sql_id(pin.train.0)?,
-            sql_id(pin.generation)?,
-            platform,
-            json(report)?
-        ],
-    )?;
+    store(tx, report)?;
     if !failed.is_empty() && train.first_failure_at.is_none() {
         let minutes = crate::hub::candidate_round::policy(tx)?
             .and_then(|policy| policy.train)
@@ -91,6 +83,110 @@ pub fn save_evidence(
         super::start_repair_window(tx, &mut train, minutes, now)?;
     }
     Ok(())
+}
+
+fn store(tx: &Transaction<'_>, report: &Evidence) -> Result<()> {
+    let pin = &report.pin;
+    tx.execute(
+        "INSERT INTO train_evidence(train,generation,platform,evidence_json) VALUES(?1,?2,?3,?4)
+         ON CONFLICT(train,generation,platform) DO UPDATE SET evidence_json=excluded.evidence_json",
+        params![
+            sql_id(pin.train.0)?,
+            sql_id(pin.generation)?,
+            report.platform.as_str(),
+            json(report)?
+        ],
+    )?;
+    Ok(())
+}
+
+/// What a relisting changed in one platform's obligations.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Relisted {
+    pub removed: Vec<ResultKey>,
+    pub added: usize,
+}
+
+/// The verifier listed the same head again and got different obligations: a check was switched
+/// off, or a newly deployed Ignite lists a family differently, so a key disappeared or its input
+/// hash changed. [`save_evidence`] keeps obligations only growing, so without this the platform
+/// could never report again on this head and the train waited until it was escalated.
+///
+/// The new listing replaces the old obligations, but a relisting never erases a verdict: a key
+/// that is still required keeps its pass or failure, and a failed key cannot be listed away, so
+/// a failure still holds the train until a repair or deferral resolves it.
+pub fn relist_evidence(
+    tx: &Transaction<'_>,
+    lease: &Lease,
+    report: &Evidence,
+    now: Timestamp,
+) -> Result<Relisted> {
+    let (train, operation) = authorize(tx, lease, now)?;
+    if train.phase != Phase::Verifying
+        || report.pin != train.pin
+        || operation != Operation::Verify(report.platform)
+    {
+        return Err(reject(
+            "the evidence is for a different verifier or train head",
+        ));
+    }
+    let required: HashSet<_> = report.required.iter().collect();
+    let passed: HashSet<_> = report.passed.iter().collect();
+    let failed: HashSet<_> = report.failed.iter().collect();
+    if !passed.is_subset(&required) || !failed.is_subset(&required) || !passed.is_disjoint(&failed)
+    {
+        return Err(reject("the train evidence has inconsistent verdicts"));
+    }
+    let pin = &report.pin;
+    let prior = tx
+        .query_row(
+            "SELECT evidence_json FROM train_evidence
+             WHERE train=?1 AND generation=?2 AND platform=?3",
+            params![
+                sql_id(pin.train.0)?,
+                sql_id(pin.generation)?,
+                report.platform.as_str()
+            ],
+            |row| row.get::<_, String>(0),
+        )
+        .optional()?;
+    let Some(text) = prior else {
+        save_evidence(tx, lease, report, now)?;
+        return Ok(Relisted {
+            removed: vec![],
+            added: report.required.len(),
+        });
+    };
+    let old: Evidence = decode(&text)?;
+    if old.policy_hash != report.policy_hash {
+        return Err(reject("the report would replace earlier train evidence"));
+    }
+    if old.failed.iter().any(|k| !failed.contains(k)) {
+        return Err(reject("a relisting cannot remove a failed train check"));
+    }
+    if old
+        .passed
+        .iter()
+        .any(|k| required.contains(k) && !passed.contains(k))
+    {
+        return Err(reject("a relisting cannot erase a train verdict"));
+    }
+    let before: HashSet<_> = old.required.iter().collect();
+    let relisted = Relisted {
+        removed: old
+            .required
+            .iter()
+            .filter(|k| !required.contains(k))
+            .cloned()
+            .collect(),
+        added: report
+            .required
+            .iter()
+            .filter(|k| !before.contains(k))
+            .count(),
+    };
+    store(tx, report)?;
+    Ok(relisted)
 }
 
 pub fn dispositions(conn: &Connection, id: TrainId) -> Result<Vec<Disposition>> {
