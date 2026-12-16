@@ -151,8 +151,10 @@ def test_declared_builds_cover_the_engine_and_the_client() -> None:
     assert clippy.command[
         clippy.command.index("build") + 1 :
     ] == cloud_builds.side_scope(REPO, "client")
-    for absent in ["ignite-tests", "fuzz-tests", "exhaust-tests"]:
-        assert absent not in builds
+    # The nightly fuzz and exhaustive batches start on idle containers, so their test builds
+    # are in the pack too (a cold build of `fuzz-tests` took 2,200 CPU seconds).
+    assert "fuzz-tests" in builds and "exhaust-tests" in builds
+    assert "ignite-tests" not in builds
 
 
 def test_cloud_runs_the_client_families_and_refuses_no_client_path() -> None:
