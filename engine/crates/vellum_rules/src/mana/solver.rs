@@ -31,7 +31,7 @@ pub(super) use choice::RankedPlans;
 use choice::Rating;
 pub use choice::{Plan, PlanRef, Plans};
 use costly::{costliest_last, drop_costlier, same_price};
-use floating::floats_for_nothing;
+use floating::drop_floating_for_nothing;
 
 /// Calls `f` with every plan that pays `cost` exactly with no source tapped in vain, in
 /// greedy order: the most floating mana first, then the least flexible sources. `f`
@@ -753,9 +753,7 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
     // Only a pool can leave mana floating that a source would make again: a source's own
     // leftover mana is `wasteful`'s.
     if kept.len() > 1 && pool.iter().any(|n| !n.is_zero()) {
-        let all = kept.entries.clone();
-        kept.entries
-            .retain(|p| !all.iter().any(|q| floats_for_nothing(&sources, p, q)));
+        drop_floating_for_nothing(&sources, &mut kept);
     }
     let floating = |p: &Plan<L>| sum_mana(p.left);
     let sequences = &kept.sequences;

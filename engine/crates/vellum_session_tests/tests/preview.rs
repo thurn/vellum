@@ -284,6 +284,45 @@ fn plans_that_leave_different_mana_floating_tap_different_permanents() {
 }
 
 #[test]
+fn each_value_of_x_is_paid_by_its_default_plan_alone() {
+    const LANDS: &[Permanent] = &[
+        Permanent::new(names::ISLAND),
+        Permanent::new(names::ISLAND),
+        Permanent::new(names::ISLAND),
+        Permanent::new(names::MANA_CRYPT),
+    ];
+    let paid = priority(&[names::THIEVING_SKYDIVER], LANDS);
+    // Kicker {X}: each X could tap the Crypt or not, leaving different mana floating, but the
+    // UI shows one payment for each X, the engine's default plan. Paying every plan of every X
+    // on its own copy of the game grew with the plans, into the thousands with mana floating.
+    assert_eq!(
+        paid.cast(names::THIEVING_SKYDIVER, false),
+        [
+            (
+                Some(1),
+                None,
+                vec![names::ISLAND, names::ISLAND, names::ISLAND]
+            ),
+            (
+                Some(2),
+                None,
+                vec![names::ISLAND, names::ISLAND, names::MANA_CRYPT]
+            ),
+            (
+                Some(3),
+                None,
+                vec![
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::MANA_CRYPT
+                ]
+            ),
+        ]
+    );
+}
+
+#[test]
 fn a_payment_keeps_open_the_colours_the_hand_needs() {
     // {1}{U} from three Islands and a Plains: the Plains pays {1}, so the two Islands
     // left still cast Mana Drain ({U}{U}), even with cards in hand that want {W}, of

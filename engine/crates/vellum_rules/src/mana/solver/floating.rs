@@ -2,12 +2,12 @@
 //!
 //! Implements: none. Compares plans without changing the game.
 
-use vellum_kernel::UnsignedNumber as _;
+use vellum_kernel::UnsignedNumber;
 
 use crate::card::ManaCost;
-use crate::layout::{Layout, Table};
+use crate::layout::{Layout, Queue, Table};
 
-use super::{KINDS, Plan, PlanRef, Sources, Supply};
+use super::{KINDS, Plan, PlanRef, Plans, Sources, Supply};
 
 /// Whether plan `p` taps sources only to leave mana floating that they would make as well
 /// left untapped, as plan `q` leaves them: `q` taps some of what `p` taps, sacrifices no more,
@@ -20,11 +20,7 @@ use super::{KINDS, Plan, PlanRef, Sources, Supply};
 ///   empties at the end of each step and phase".
 /// - see [CR 605.3a](https://yawgatog.com/resources/magic-rules/#R6053a): "A player may activate
 ///   an activated mana ability whenever they have priority".
-pub(super) fn floats_for_nothing<L: Layout>(
-    sources: &Sources<L>,
-    p: &Plan<L>,
-    q: &Plan<L>,
-) -> bool {
+fn floats_for_nothing<L: Layout>(sources: &Sources<L>, p: &Plan<L>, q: &Plan<L>) -> bool {
     if p == q
         || p.colors != q.colors
         || p.sequence.is_some()
@@ -54,4 +50,34 @@ pub(super) fn floats_for_nothing<L: Layout>(
         *m = delta;
     }
     extra.pays(ManaCost::new(0, more))
+}
+
+/// Drops from `plans` each plan that another dominates by tapping sources only to leave mana
+/// floating ([`floats_for_nothing`]). Each pair is screened first by two conditions that
+/// function needs and that are cheap to test on numbers computed once per plan: the other plan
+/// taps no more sources in all, and leaves no more floating of any kind. With a dozen mana
+/// floating, a cost offers thousands of plans that differ in which of it they spend, and
+/// comparing every pair in full took half a second for each payment the engine looked at.
+pub(super) fn drop_floating_for_nothing<L: Layout>(sources: &Sources<L>, plans: &mut Plans<L>) {
+    let entries = plans.entries.as_slice();
+    // Of the same capacity as `entries`, so that a game in `Small` allocates nothing here.
+    let mut keys: L::Queue<(u32, [u64; KINDS]), 64> = Default::default();
+    for p in entries {
+        let taps = p.taps.iter().map(|&n| u32::from(n)).sum();
+        keys.push_bounded((taps, p.left.map(UnsignedNumber::to_u64)));
+    }
+    let mut dominated: L::Queue<bool, 64> = Default::default();
+    for (p, (taps, left)) in entries.iter().zip(keys.iter()) {
+        dominated.push_bounded(
+            (entries.iter().zip(keys.iter())).any(|(q, (q_taps, q_left))| {
+                q_taps <= taps
+                    && q_left.iter().zip(left).all(|(a, b)| a <= b)
+                    && floats_for_nothing(sources, p, q)
+            }),
+        );
+    }
+    let mut dominated = dominated.iter();
+    plans
+        .entries
+        .retain(|_| !*dominated.next().expect("a flag for each plan"));
 }

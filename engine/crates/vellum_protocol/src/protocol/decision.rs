@@ -301,7 +301,8 @@ pub struct CandidateView {
 
 /// One way a cast or activation is paid, found by playing it out on a copy of the game: the
 /// value of X and the payment plan it takes, where the cast asks for them, and the permanents
-/// it taps. The engine's default payment is the first with a given X.
+/// it taps. A cast with an X has one payment for each value of X, by its default plan; a cast
+/// with no X has one for each plan it offers, the default first.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Payment {

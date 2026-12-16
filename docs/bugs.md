@@ -40,6 +40,21 @@ fixed in the same session. Newest first.
   slots and the number of tokens split off so the script can show them before
   the tap. A kernel test checks both references and counts. Two session replays
   cover mana added to a pool and mana spent on an ability.
+- **A session game slowed down without bound once a dozen mana floated.** A
+  card-shape fuzz game ran for over 40 minutes without finishing. Its player had
+  floated over a dozen mana of five kinds and had priority with Illusionary
+  Mask's {X} ability. Each such payment offered around 2,000 plans that differ
+  in which floating mana they spend. The solver's pass that drops plans that tap
+  sources only to leave mana floating compared every pair in full, which took
+  half a second per payment. The view's payment preview then paid every plan of
+  every value of X on its own copy of the game. The pass now screens each pair
+  by tap counts and floating amounts computed once per plan. The preview takes
+  the default plan for a value of X, the only payment the UI reads. Prevention:
+  `each_value_of_x_is_paid_by_its_default_plan_alone` in
+  `engine/crates/vellum_session_tests/tests/preview.rs`, the replay test
+  `the_game_that_floated_mana_for_illusionary_mask_replays` in `fuzz.rs`, and
+  the session fuzz harness, which now logs every case's seed and fails a game
+  that passes the engine's budget of turns or decisions per turn.
 
 - **A game stopped at cleanup could show expired effects or panic.** The session
   could draw the board after the last pass or discard, before the next engine
