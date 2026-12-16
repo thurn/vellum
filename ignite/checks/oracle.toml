@@ -51,6 +51,8 @@
 #   opt-level 1: an unoptimized `vellum_scenario` took 48 s to dump against 4.5 s.
 # - A machine without `just oracle-setup` cannot run the oracles. `list` and `next` then fail
 #   and `run` reports nothing, so the family is `incomplete` there, which is never a failure.
+#   A Java harness file of this repository that does not compile is a failure of the tree, not
+#   of the machine: `run` then fails each wanted check of that engine with the compiler's errors.
 # - The old fast check kept a generated scenario that had already failed on staging from
 #   failing every session's push. Here that scenario's check keeps its input hash across a
 #   landing that does not change its export, so its failure belongs to tip verification and
