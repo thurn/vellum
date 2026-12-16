@@ -61,6 +61,10 @@ use ignite_core::tipround::shared::train::{Pin, TrainId};
 /// The internal verb that runs one round of tip verification.
 pub const ROUND_VERB: &str = "tip-round";
 
+/// The last argument of a round that runs a train's portable batches as a helper, after the
+/// train ID and generation.
+const PORTABLE_ARG: &str = "portable";
+
 /// How long the loop waits on a round's handle between checks for supersession or recovery.
 const WAIT_S: u32 = 60;
 
@@ -188,6 +192,8 @@ impl TipRoundVerb {
                 request
                     .args
                     .push(serde_json::to_string(operation).expect("train operation"));
+            } else if selected.portable {
+                request.args.push(PORTABLE_ARG.to_owned());
             }
         } else if let Some(descendant) = &selected.descendant {
             request.args.push(descendant.to_string());
@@ -206,12 +212,14 @@ impl TipRoundVerb {
         };
         let tip = Commit::new(tip).map_err(|_| invalid())?;
         let since = since.parse::<u64>().map_err(|_| invalid())?;
-        let (tail, recovery) = match tail {
+        let (tail, recovery, portable) = match tail {
+            [_, _, op] if op == PORTABLE_ARG => (&tail[..2], None, true),
             [_, _, op] => (
                 &tail[..2],
                 Some(serde_json::from_str(op).map_err(|_| invalid())?),
+                false,
             ),
-            _ => (tail, None),
+            _ => (tail, None, false),
         };
         let (descendant, pin) = match tail {
             [] => (None, None),
@@ -232,6 +240,7 @@ impl TipRoundVerb {
                 descendant,
                 pin,
                 recovery,
+                portable,
             },
             Seq(since),
         ))
@@ -700,6 +709,9 @@ impl TipVerifier {
         selected: &Selected,
     ) -> Result<TipOutcome> {
         self.train = None;
+        if selected.portable {
+            return self.help_train(ctx, selected);
+        }
         let started_at = ctx.clock.now();
         let mut tally = meter::Tally::default();
         let outcome = self.run_selected(ctx, selected, &mut tally);

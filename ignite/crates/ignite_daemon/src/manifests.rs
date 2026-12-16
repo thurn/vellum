@@ -369,7 +369,8 @@ fn restore_draining_train(ctx: &crate::server::Context, config: &mut Config) {
         defer_after_minutes: settings.defer_after_minutes,
         switch_off_unattributed: settings.switch_off_unattributed,
         repair_after_verdicts: settings.repair_after_verdicts,
-        ..config.train
+        helpers: settings.helpers,
+        ..std::mem::take(&mut config.train)
     };
 }
 
@@ -381,10 +382,11 @@ pub fn verifier_policy_changed(ctx: &crate::server::Context) -> bool {
             restore_draining_train(ctx, &mut fresh);
         }
         // The train's schedule says when the next train is cut and what happens when a repair
-        // window ends, not what this round verifies, so the hub keeps the train's generation
-        // when only the schedule changes (`Policy::same_train_evidence`) and the round goes on.
+        // window ends, and its helpers say which machines may run portable batches, not what
+        // this round verifies, so the hub keeps the train's generation when only those change
+        // (`Policy::same_train_evidence`) and the round goes on.
         if fresh.train.enabled && ctx.config.train.enabled {
-            fresh.train = ctx.config.train;
+            fresh.train = ctx.config.train.clone();
         }
         policy_changed(&ctx.config, &fresh)
     })

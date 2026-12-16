@@ -652,6 +652,9 @@ impl TipVerifier {
         if phase == RunPhase::Deferred {
             super::train::oldest_first(&mut queue, to_run);
         }
+        if phase == RunPhase::Train {
+            self.publish_portable(ctx, &queue, to_run);
+        }
         let families = queue.iter().map(|(family, _)| family.clone()).collect();
         let round = Round {
             verifier: self,

@@ -52,6 +52,10 @@ impl Config {
     /// checks anyway, while the Linux host's native checks are all deferred, so giving the
     /// portable families to Linux made every train wait for a second machine. On
     /// 2026-12-15 that held the 6 PM train for the six hours cygnus is off each evening.
+    ///
+    /// The owner holds a portable family's obligations in its evidence. With `[train] helpers`
+    /// set, it is no longer the only machine that runs them: the hub leases the family's
+    /// batches to any canonical host or helper that asks (see `train::portable`).
     pub fn portable_verifier(&self, family: &str) -> Option<Os> {
         let none = BTreeSet::new();
         let order = self.portable_order();
@@ -179,6 +183,7 @@ impl Policy {
                 defer_after_minutes: settings.defer_after_minutes,
                 switch_off_unattributed: settings.switch_off_unattributed,
                 repair_after_verdicts: settings.repair_after_verdicts,
+                helpers: settings.helpers.clone(),
             }),
             builds: BTreeSet::new(),
             native: BTreeMap::new(),

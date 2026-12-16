@@ -25,6 +25,25 @@ pub(super) struct Selected {
     pub descendant: Option<Commit>,
     pub pin: Option<Pin>,
     pub recovery: Option<ignite_core::tipround::shared::train::Operation>,
+    /// The round runs the train's portable batches as a helper (see `train::portable`)
+    /// instead of verifying the pin as its platform's canonical host.
+    pub portable: bool,
+}
+
+impl Selected {
+    /// A train round at `pin`'s head, verifying it or recovering `recovery`.
+    pub(super) fn train(
+        pin: Pin,
+        recovery: Option<ignite_core::tipround::shared::train::Operation>,
+    ) -> Self {
+        Self {
+            commit: pin.head.clone(),
+            descendant: None,
+            pin: Some(pin),
+            recovery,
+            portable: false,
+        }
+    }
 }
 
 impl From<TipCandidate> for Selected {
@@ -34,6 +53,7 @@ impl From<TipCandidate> for Selected {
             commit: candidate.commit,
             pin: None,
             recovery: None,
+            portable: false,
         }
     }
 }
@@ -121,12 +141,16 @@ impl TipVerifier {
 
     fn shared_candidate(&self, ctx: &Context) -> Result<Option<Selected>> {
         let Some(platform) = self.canonical_platform(ctx) else {
-            return Ok(None);
+            return Ok(self.portable_candidate(ctx));
         };
         let repository = &ctx.config.repository;
         let staging = ctx.git.tip(&repository.staging)?;
         if ctx.config.effective_train().is_some() {
-            return self.train_candidate(ctx, platform, &staging);
+            // A canonical host the train does not need now helps with its portable batches.
+            return Ok(match self.train_candidate(ctx, platform, &staging)? {
+                Some(selected) => Some(selected),
+                None => self.portable_candidate(ctx),
+            });
         }
         let Some(reply) = self.poll_candidate(ctx, platform, staging)? else {
             return Ok(None);

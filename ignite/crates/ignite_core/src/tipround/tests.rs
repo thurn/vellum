@@ -667,6 +667,7 @@ fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
             report: None,
             journal: vec![],
             remedies: vec![],
+            portable: None,
         })),
         ..shared::Reply::default()
     });

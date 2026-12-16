@@ -45,6 +45,7 @@ fn verifying_train(clock: &FakeClock) -> Connection {
                 defer_after_minutes: 120,
                 switch_off_unattributed: false,
                 repair_after_verdicts: false,
+                helpers: Vec::new(),
             }),
             train_version: Some(VERSION),
             ..Policy::default()

@@ -50,11 +50,13 @@ impl TipVerifier {
             descendant: None,
             pin: None,
             recovery: None,
+            portable: false,
         })
     }
 
     /// The generation at `pin` when the hub `selected` its head for this platform. Otherwise
-    /// the platform has passed it, and sweeps `master` while the others verify.
+    /// the platform has passed it: it takes the train's portable batches while any is free (see
+    /// `portable`), since the train waits on them, and sweeps `master` while the others verify.
     pub(in crate::tip) fn verify_or_sweep(
         &self,
         ctx: &Context,
@@ -64,12 +66,8 @@ impl TipVerifier {
     ) -> Option<Selected> {
         selected
             .filter(|head| *head == pin.head)
-            .map(|commit| Selected {
-                commit,
-                descendant: None,
-                pin: Some(pin.clone()),
-                recovery: None,
-            })
+            .map(|_| Selected::train(pin.clone(), None))
+            .or_else(|| self.portable_candidate(ctx))
             .or_else(|| self.sweep_target(ctx, master))
     }
 

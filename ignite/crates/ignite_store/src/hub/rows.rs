@@ -51,6 +51,11 @@ crate::tables! {
     TrainSwitchOff = "train_switch_offs" {
         seq: i64, train: i64, generation: i64, entry_json: String,
     }
+    /// One portable batch of a train generation and its lease (see `train::portable`).
+    TrainPortableBatch = "train_portable_batches" {
+        train: i64, generation: i64, family: String, batch: i64, rank: i64, checks_json: String,
+        machine: Option<String>, expires_at: Option<String>, done_at: Option<String>,
+    }
 
     NightlyStreak = "nightly_streak" {
         check_name: String, first_pass: String, last_pass: String,

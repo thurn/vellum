@@ -27,6 +27,7 @@ use crate::server::Context;
 mod after;
 mod delivery;
 mod lease;
+mod portable;
 mod propagate;
 mod refused;
 mod select;
@@ -241,6 +242,7 @@ impl TipVerifier {
                 descendant: None,
                 pin: None,
                 recovery: None,
+                portable: false,
             });
         }
         self.next_candidate(ctx)?
@@ -276,12 +278,9 @@ impl TipVerifier {
             if !ctx.git.is_ancestor(&active.cut, staging)? {
                 return Err(Error::Conflict("staging lost the shipped cut".into()));
             }
-            return Ok(response.recovery.map(|operation| Selected {
-                commit: active.pin.head.clone(),
-                descendant: None,
-                pin: Some(active.pin),
-                recovery: Some(operation),
-            }));
+            return Ok(response
+                .recovery
+                .map(|operation| Selected::train(active.pin, Some(operation))));
         }
 
         // Poll again after creating the ref. Only the hub can say whether
@@ -332,12 +331,7 @@ impl TipVerifier {
             return Ok(None);
         }
         if let Some(operation) = response.recovery {
-            return Ok(Some(Selected {
-                commit: record.pin.head.clone(),
-                descendant: None,
-                pin: Some(record.pin.clone()),
-                recovery: Some(operation),
-            }));
+            return Ok(Some(Selected::train(record.pin.clone(), Some(operation))));
         }
         // A repair is written by a worker, not a verifier, so the sweep may use the time.
         match (record.phase, &response.status.rollback) {

@@ -2385,5 +2385,10 @@
     "label": "A release train generation requires only its forced checks and the best-valued others that fit in [train] verify_minutes (60) of the roster's wall time, and defers the rest until after master moves. Train 3's first generation required 336,037 checks and took 2 h 20 min on jarvis.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A release train's portable checks run on any idle canonical host or `[train] helpers` machine (multivac, cygnus) that leases their batches from the hub, instead of only on the canonical macOS host.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

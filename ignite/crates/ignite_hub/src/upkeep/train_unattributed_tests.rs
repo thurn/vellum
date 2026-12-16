@@ -48,6 +48,7 @@ fn hub(clock: &FakeClock) -> (Connection, Record, ignite_core::ids::TicketId) {
                 defer_after_minutes: 30,
                 switch_off_unattributed: true,
                 repair_after_verdicts: false,
+                helpers: Vec::new(),
             }),
             ..Policy::default()
         },

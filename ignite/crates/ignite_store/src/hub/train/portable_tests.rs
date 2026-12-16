@@ -1,0 +1,205 @@
+//! The queue of portable batches that canonical hosts and `[train] helpers` lease.
+
+use super::*;
+use crate::hub::open_in_memory;
+use ignite_core::protocol::hub::TipClaim;
+use ignite_core::tipround::shared::train::portable::{Batch, LEASE_SECONDS};
+
+fn helper() -> MachineId {
+    "m-c".parse().unwrap()
+}
+
+/// A verifying train whose policy names `helpers`, with machine `c` registered.
+fn helped(conn: &mut Connection, helpers: &[&str]) -> Pin {
+    let pin = start(conn);
+    conn.execute(
+        "INSERT INTO machines(id, name, os, cores, memory_mb, version, last_seen) VALUES
+        ('m-c','c','macos',8,8192,'x',?1)",
+        [NOW.to_string()],
+    )
+    .unwrap();
+    let mut policy = policy(conn).unwrap().unwrap();
+    policy.train.as_mut().unwrap().helpers = helpers.iter().map(|h| (*h).to_owned()).collect();
+    publish(conn, &policy).unwrap();
+    pin
+}
+
+fn batch(family: &str, batch: u32, rank: u32) -> Batch {
+    Batch {
+        family: family.into(),
+        batch,
+        rank,
+        checks: vec![ResultKey {
+            check: format!("{family}:{batch}").parse().unwrap(),
+            hash: "ac".repeat(32).parse().unwrap(),
+            platform: None,
+        }],
+    }
+}
+
+fn take(conn: &mut Connection, machine: &MachineId, now: Timestamp) -> Option<(String, u32)> {
+    let reply = send(
+        conn,
+        machine,
+        Action::PortableTake {
+            families: vec!["unit".into(), "lint".into()],
+        },
+        now,
+    )
+    .unwrap();
+    let grant = reply.portable.unwrap().granted?;
+    Some((grant.batch.family, grant.batch.batch))
+}
+
+fn owner_claims(conn: &mut Connection, lease: &Lease, batch: u32, now: Timestamp) -> bool {
+    let claim = TipClaim {
+        commit: lease.pin.head.clone(),
+        family: "unit".into(),
+        batch,
+        machine: linux(),
+        sole: true,
+    };
+    let action = Action::Batch {
+        lease: lease.clone(),
+        claim,
+    };
+    send(conn, &linux(), action, now)
+        .unwrap()
+        .batch
+        .unwrap()
+        .granted
+}
+
+#[test]
+fn the_owner_and_a_helper_split_the_queue_in_run_order() {
+    let mut conn = open_in_memory().unwrap();
+    let pin = helped(&mut conn, &["c"]);
+    let lease = claim(&mut conn, &linux(), &pin, Operation::Verify(Os::Linux), NOW);
+    let queue = Action::PortableQueue {
+        lease: lease.clone(),
+        batches: vec![
+            batch("unit", 0, 1),
+            batch("unit", 1, 2),
+            batch("lint", 0, 0),
+        ],
+    };
+    send(&mut conn, &linux(), queue, NOW).unwrap();
+    // The helper is handed the batch first in run order, whatever its family.
+    assert_eq!(take(&mut conn, &helper(), NOW), Some(("lint".into(), 0)));
+    assert!(owner_claims(&mut conn, &lease, 0, NOW));
+    // A helper that asks again while it holds a batch resumes that batch.
+    assert_eq!(take(&mut conn, &helper(), NOW), Some(("lint".into(), 0)));
+    let done = Action::PortableDone {
+        pin: pin.clone(),
+        family: "lint".into(),
+        batch: 0,
+    };
+    let open = send(&mut conn, &helper(), done, NOW)
+        .unwrap()
+        .portable
+        .unwrap()
+        .open;
+    assert_eq!(open, 2);
+    // The owner does not run again a batch a helper has finished, unless its next round
+    // queues it again because a check of it still has no stored result.
+    let claim_lint = |conn: &mut Connection| {
+        let claim = TipClaim {
+            commit: lease.pin.head.clone(),
+            family: "lint".into(),
+            batch: 0,
+            machine: linux(),
+            sole: false,
+        };
+        let action = Action::Batch {
+            lease: lease.clone(),
+            claim,
+        };
+        send(conn, &linux(), action, NOW)
+            .unwrap()
+            .batch
+            .unwrap()
+            .granted
+    };
+    assert!(!claim_lint(&mut conn));
+    let again = Action::PortableQueue {
+        lease: lease.clone(),
+        batches: vec![batch("lint", 0, 0)],
+    };
+    send(&mut conn, &linux(), again, NOW).unwrap();
+    assert!(claim_lint(&mut conn));
+    assert_eq!(take(&mut conn, &helper(), NOW), Some(("unit".into(), 1)));
+    // The owner is refused the batch the helper holds, and its claim of the next batch of the
+    // family marks the earlier one done.
+    assert!(!owner_claims(&mut conn, &lease, 1, NOW));
+    assert_eq!(take(&mut conn, &mac(), NOW), None);
+}
+
+#[test]
+fn a_lapsed_helper_lease_returns_its_batch_and_cannot_be_renewed() {
+    let mut conn = open_in_memory().unwrap();
+    let pin = helped(&mut conn, &["c"]);
+    let lease = claim(&mut conn, &linux(), &pin, Operation::Verify(Os::Linux), NOW);
+    let queue = Action::PortableQueue {
+        lease: lease.clone(),
+        batches: vec![batch("unit", 0, 0)],
+    };
+    send(&mut conn, &linux(), queue, NOW).unwrap();
+    assert_eq!(take(&mut conn, &helper(), NOW), Some(("unit".into(), 0)));
+    let renew = || Action::PortableRenew {
+        pin: pin.clone(),
+        family: "unit".into(),
+        batch: 0,
+    };
+    let renewed = send(&mut conn, &helper(), renew(), NOW.plus_seconds(300.0)).unwrap();
+    let expires = renewed.portable.unwrap().granted.unwrap().expires_at;
+    assert_eq!(expires, NOW.plus_seconds(300.0 + LEASE_SECONDS));
+    assert!(!owner_claims(
+        &mut conn,
+        &lease,
+        0,
+        expires.plus_seconds(-1.0)
+    ));
+    let lease = claim(
+        &mut conn,
+        &linux(),
+        &pin,
+        Operation::Verify(Os::Linux),
+        expires,
+    );
+    assert!(owner_claims(&mut conn, &lease, 0, expires));
+    assert!(send(&mut conn, &helper(), renew(), expires).is_err());
+}
+
+#[test]
+fn without_helpers_or_outside_the_roster_no_batch_is_shared() {
+    let mut conn = open_in_memory().unwrap();
+    let pin = helped(&mut conn, &[]);
+    let lease = claim(&mut conn, &linux(), &pin, Operation::Verify(Os::Linux), NOW);
+    let taken = send(
+        &mut conn,
+        &helper(),
+        Action::PortableTake {
+            families: vec!["unit".into()],
+        },
+        NOW,
+    );
+    assert!(taken.is_err());
+    // An owner that queues nothing claims its batches as ordinary tip claims.
+    assert!(owner_claims(&mut conn, &lease, 0, NOW));
+
+    let mut conn = open_in_memory().unwrap();
+    helped(&mut conn, &["b"]);
+    assert!(take_fails(&mut conn, &helper()));
+}
+
+fn take_fails(conn: &mut Connection, machine: &MachineId) -> bool {
+    send(
+        conn,
+        machine,
+        Action::PortableTake {
+            families: vec!["unit".into()],
+        },
+        NOW,
+    )
+    .is_err()
+}

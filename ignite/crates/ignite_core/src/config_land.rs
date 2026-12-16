@@ -141,7 +141,7 @@ impl Config {
 // Each flag is a separate key of `[train]` that switches one behavior on its own; no two of them
 // form a state.
 #[allow(clippy::struct_excessive_bools)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Train {
     pub enabled: bool,
@@ -169,6 +169,14 @@ pub struct Train {
     /// it between batches. Off, the checks a train deferred wait for the next train that
     /// selects them.
     pub sweep_deferred: bool,
+    /// Machines besides the canonical hosts that may run a train's portable checks (those of
+    /// families whose checks have no platform). The hub cuts each generation's portable
+    /// obligations into batches and leases them one at a time to any canonical host or helper
+    /// that asks, so the canonical host that owns a portable family is no longer the only
+    /// machine that runs it. A helper may be off at any time: an unrenewed lease lapses and its
+    /// batch goes back to the queue. Empty leaves every portable family to the one canonical
+    /// host that owns it.
+    pub helpers: Vec<String>,
 }
 
 impl Default for Train {
@@ -181,6 +189,7 @@ impl Default for Train {
             verify_minutes: 0,
             repair_after_verdicts: false,
             sweep_deferred: false,
+            helpers: Vec::new(),
         }
     }
 }
@@ -194,6 +203,20 @@ impl Train {
 impl Config {
     pub fn effective_train(&self) -> Option<&Train> {
         self.train.enabled.then_some(&self.train)
+    }
+
+    /// Whether `host` may take a train's portable batches: it is a canonical host or one of
+    /// `[train] helpers`. Always false while trains are off or no helper is configured, which
+    /// leaves each portable family to its one owner.
+    pub fn train_helper(&self, host: &str) -> bool {
+        self.effective_train().is_some_and(|train| {
+            !train.helpers.is_empty()
+                && (train.helpers.iter().any(|h| h.eq_ignore_ascii_case(host))
+                    || self
+                        .candidate_hosts()
+                        .values()
+                        .any(|h| h.eq_ignore_ascii_case(host)))
+        })
     }
 
     pub(super) fn validate_train(&self) -> Result<(), (String, String)> {
@@ -243,6 +266,11 @@ impl Config {
                 "train.defer_after_minutes".into(),
                 "must be above zero".into(),
             ));
+        }
+        if self.train.helpers.iter().any(|host| {
+            host.trim().is_empty() || (!self.machine.is_empty() && self.machine(host).is_none())
+        }) {
+            return Err(("train.helpers".into(), "must name declared machines".into()));
         }
         Ok(())
     }
@@ -486,6 +514,10 @@ threshold = 0.004
         .unwrap();
         assert_eq!(custom.train.interval_hours, 4);
         assert_eq!(custom.train.defer_after_minutes, 90);
+        let helped = Config::parse("settings", &format!("{valid}helpers = []\n")).unwrap();
+        assert!(helped.train.helpers.is_empty());
+        let error = Config::parse("settings", &format!("{valid}helpers = ['']\n")).unwrap_err();
+        assert_eq!(error.key, "train.helpers");
         for (key, value) in [
             ("interval_hours", 0),
             ("interval_hours", 5),

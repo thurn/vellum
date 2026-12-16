@@ -10,6 +10,7 @@ use crate::ids::{CheckName, Commit, InputHash, MachineId, TicketId};
 use crate::protocol::hub::ResultKey;
 use crate::time::Timestamp;
 
+pub mod portable;
 mod report;
 pub use report::{
     BranchDecision, FamilyVerdictAge, HubLag, MissingEvidence, PlatformProgress, Report,
@@ -36,6 +37,11 @@ pub struct Settings {
     /// repairing from the first failure.
     #[serde(default)]
     pub repair_after_verdicts: bool,
+    /// `[train] helpers`: the machines besides the canonical hosts that may take portable
+    /// batches. Absent from an older daemon's policy, which leaves each portable family to its
+    /// one owner.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub helpers: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -427,6 +433,30 @@ pub enum Action {
     },
     /// Read the latest train with every platform's evidence and its journal. Changes nothing.
     Show,
+    /// The owner of portable families publishes their batches for this generation, in run
+    /// order (see [`portable`]). A batch already queued keeps its row. An older hub rejects
+    /// this unknown variant, and the owner then runs its batches alone as before.
+    PortableQueue {
+        lease: Lease,
+        batches: Vec<portable::Batch>,
+    },
+    /// A canonical host or helper asks for the first free portable batch of the active
+    /// generation among `families`, the families it can run, or of any family when empty.
+    PortableTake {
+        families: Vec<String>,
+    },
+    /// Extend the lease on a batch the machine holds.
+    PortableRenew {
+        pin: Pin,
+        family: String,
+        batch: u32,
+    },
+    /// The machine has run the batch, and its results are stored.
+    PortableDone {
+        pin: Pin,
+        family: String,
+        batch: u32,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -498,6 +528,9 @@ pub struct Response {
     /// For [`Action::Show`]: the operator remedies applied to the latest train, oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub remedies: Vec<RemedyEntry>,
+    /// For the portable actions: the lease granted and the batches still open.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portable: Option<portable::Reply>,
 }
 
 impl super::Policy {
@@ -512,10 +545,11 @@ impl super::Policy {
     }
 
     /// Whether evidence listed under `self` still verifies a train under `other`. They may
-    /// differ only in the train's schedule: `interval_hours` says when the next train is
-    /// cut, and `defer_after_minutes` and `switch_off_unattributed` say what happens when
-    /// a repair window ends. None of them changes which checks a train needs or what their
-    /// verdicts are, so changing one must not restart a train's verification.
+    /// differ only in the train's schedule and helpers: `interval_hours` says when the next
+    /// train is cut, `defer_after_minutes` and `switch_off_unattributed` say what happens when
+    /// a repair window ends, and `helpers` says which machines may run portable batches. None
+    /// of them changes which checks a train needs or what their verdicts are, so changing one
+    /// must not restart a train's verification.
     pub fn same_train_evidence(&self, other: &Self) -> bool {
         self.without_schedule() == other.without_schedule()
     }
@@ -526,6 +560,7 @@ impl super::Policy {
             settings.interval_hours = 0;
             settings.defer_after_minutes = 0;
             settings.switch_off_unattributed = false;
+            settings.helpers.clear();
         }
         policy
     }

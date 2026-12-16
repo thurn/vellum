@@ -148,6 +148,9 @@ fn writer(
     {
         return Ok(None);
     }
+    if train::portable::is_helper_action(action) {
+        return train::portable::require_roster(conn, machine, policy).map(|()| None);
+    }
     // The roster can change after the last pass. A downgrade prevents a
     // new publication but cannot strand the observation of an earlier push.
     if matches!(action, Action::Intent(m) if m.operation == Operation::Promote) {
@@ -170,7 +173,10 @@ fn writer(
         | Action::Diverged { .. }
         | Action::Append(_)
         | Action::Remedy { .. }
-        | Action::Show => None,
+        | Action::Show
+        | Action::PortableTake { .. }
+        | Action::PortableRenew { .. }
+        | Action::PortableDone { .. } => None,
         Action::Intent(mutation)
         | Action::Forward { mutation, .. }
         | Action::Defer { mutation, .. } => Some(&mutation.lease),
@@ -185,7 +191,8 @@ fn writer(
         | Action::Observed { lease, .. }
         | Action::Verify { lease, .. }
         | Action::Evidence { lease, .. }
-        | Action::Disposition { lease, .. } => Some(lease),
+        | Action::Disposition { lease, .. }
+        | Action::PortableQueue { lease, .. } => Some(lease),
     };
     if lease.is_some_and(|l| l.writer != *machine) {
         return Err(reject("the authenticated writer does not own this lease"));
@@ -312,6 +319,7 @@ fn response_for(policy: &Policy) -> Response {
         report: None,
         journal: Vec::new(),
         remedies: Vec::new(),
+        portable: None,
     }
 }
 
@@ -581,7 +589,8 @@ fn execute(
             {
                 return Err(reject("the batch is for a different verifier or commit"));
             }
-            response.batch = Some(tips::claim_batch(tx, claim, now)?);
+            let queued = train::portable::claim(tx, &record.pin, claim, now)?;
+            response.batch = Some(queued.map_or_else(|| tips::claim_batch(tx, claim, now), Ok)?);
         }
         Action::Verify { lease, request } => {
             *reply = verifier::verify(tx, state, verifier(platform)?, lease, request, now)?;
@@ -640,6 +649,12 @@ fn execute(
             reason,
         } => {
             train::propagation::failed(tx, lease, base, target.as_ref(), remote, reason, now)?;
+        }
+        Action::PortableQueue { .. }
+        | Action::PortableTake { .. }
+        | Action::PortableRenew { .. }
+        | Action::PortableDone { .. } => {
+            train::portable::execute(tx, record, machine, platform, action, now, response)?;
         }
         _ => journal(tx, record, platform, action, now, response)?,
     }

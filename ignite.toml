@@ -411,6 +411,13 @@ repair_after_verdicts = true
 # train is using, and files a regression for each failure without touching a train. A train's
 # verification preempts it between batches. false leaves the deferred checks to later trains.
 sweep_deferred = true
+# Train 3 on December 16 ran all 336,037 of its checks on jarvis while multivac sat idle. The
+# hub now cuts each generation's portable checks (families with `platforms = "any"`) into
+# batches in run order and leases them one at a time, for 10 minutes and renewed while a batch
+# runs, to any canonical host or helper that asks. cygnus is up about half the time, so a lease
+# that is not renewed lapses and the canonical macOS host runs the batch: no train waits for a
+# helper. `helpers = []` leaves each portable family to its one canonical owner, as before.
+helpers = ["multivac", "cygnus"]
 
 # Improvement rules (docs/ignite.md, "Improvement tickets"). A report-only rule files nothing.
 # Set the Efficiency improvements allocation on the dashboard's Pool page to manage dispatch.

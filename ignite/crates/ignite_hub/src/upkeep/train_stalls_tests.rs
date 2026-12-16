@@ -63,6 +63,7 @@ fn verifying() -> (Connection, FakeClock, Pin) {
                 defer_after_minutes: 120,
                 switch_off_unattributed: false,
                 repair_after_verdicts: false,
+                helpers: Vec::new(),
             }),
             auto_freeze: false,
             ..Policy::default()
@@ -328,4 +329,32 @@ fn a_stall_the_six_hour_escalation_owns_is_added_to_it() {
     assert_eq!(filed[0].change, Change::Commented);
     assert_eq!(comment_count(&conn, &escalation.ticket), before + 1);
     assert!(stall_tickets(&conn, clock.now()).is_empty());
+}
+
+/// A `[train] helpers` machine is not a platform of the train: its verdicts reach the train
+/// through the owner's evidence, and a portable batch it leases goes back to the queue when it
+/// stops renewing. So a helper that went offline hours ago files nothing while the canonical
+/// verifier keeps gaining verdicts.
+#[test]
+fn an_offline_helper_files_nothing() {
+    let (mut conn, clock, pin) = verifying();
+    let mut policy = candidate_round::policy(&conn).unwrap().unwrap();
+    policy.train.as_mut().unwrap().helpers = vec!["helper".into()];
+    candidate_round::publish(&conn, &policy).unwrap();
+    conn.execute(
+        "INSERT INTO machines(id, name, os, cores, memory_mb, version, last_seen, train_version)
+         VALUES ('m-2', 'helper', 'macos', 8, 8192, 'x', ?1, ?2)",
+        rusqlite::params![
+            clock.now().plus_seconds(-3.0 * HUNG_SECONDS).to_string(),
+            VERSION
+        ],
+    )
+    .unwrap();
+    for verdicts in 1..=4 {
+        clock.advance(HUNG_SECONDS / 2.0);
+        report(&mut conn, &pin, verdicts, clock.now());
+        assert!(file(&mut conn, clock.now()).unwrap().is_empty());
+    }
+    assert!(stall_tickets(&conn, clock.now()).is_empty());
+    assert_eq!(train::status(&conn).unwrap().active.unwrap().pin, pin);
 }

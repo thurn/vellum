@@ -10,6 +10,9 @@ use serde_json::json;
 
 const NOW: Timestamp = Timestamp::EPOCH;
 
+#[path = "train/portable_tests.rs"]
+mod portable;
+
 fn sha(s: &str) -> Commit {
     s.parse().unwrap()
 }
@@ -45,6 +48,7 @@ fn setup(conn: &Connection) {
             defer_after_minutes: 120,
             switch_off_unattributed: false,
             repair_after_verdicts: false,
+            helpers: Vec::new(),
         }),
         ..Policy::default()
     };

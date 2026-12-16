@@ -16,6 +16,11 @@
 //! macOS verifier took 27 to 98 minutes on Dec 15 and 16, so before [`HUNG_SECONDS`] only a round
 //! that ended without storing a verdict counts as a stall.
 //!
+//! Only the canonical hosts of the train's roster can stall it. A `[train] helpers` machine is
+//! not a platform: its portable verdicts reach the train through the evidence of the canonical
+//! host that owns the family, and a batch it leases goes back to the queue ten minutes after it
+//! stops renewing, so an offline helper delays the owner by at most that and is never alerted on.
+//!
 //! Upkeep files one P0 ticket per train, generation and platform, quoting the last round's error,
 //! and [`super::clearing`] closes it once the platform gains a verdict, the train starts a new
 //! generation or the train stops verifying.

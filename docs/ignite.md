@@ -4633,6 +4633,20 @@ passing result for its exact name, input and platform under the current policy.
 The hub reuses only matching evidence and never promotes a guessed prefix.
 Missing results and infrastructure failures retry or escalate on the same head.
 
+Portable checks do not have to run on the host that owns them. With
+`[train] helpers` set (`["multivac", "cygnus"]`), the owner of each portable
+family publishes the family's batches to the hub in its run order, and the hub
+leases them one at a time to any canonical host or helper that asks. A host with
+nothing of its own to verify asks whenever its tip loop is idle, runs the batch
+at the train's head and reports it done. A lease lasts 10 minutes and is renewed
+every 5 minutes while the batch runs. A lease that is not renewed lapses, and a
+new generation revokes every lease, so the batch returns to the queue and the
+owner runs it if no helper does: a train never waits for a helper that is off.
+The owner keeps the obligations in its evidence and finds a helper's verdicts by
+looking up their exact result keys, as it finds any stored result. A helper is
+not in the roster, so it never stalls a train. `helpers = []` leaves each
+portable family to its owner alone.
+
 A platform that still owes verdicts and has gained none for 30 minutes, counted
 from the start of the generation when it has gained none at all, is stalled.
 Upkeep files one P0 ticket per train, generation and platform that quotes the
@@ -5040,6 +5054,7 @@ know the key ignores it and behaves as if it were absent.
 | `[candidate] platform_shares` | `false`: one pooled candidate allowance                                                                    |
 | `[candidate] revert_first`    | `false`: repair tickets instead of immediate reverts                                                       |
 | `[train] enabled`             | `false`: candidate or continuous promotion, after the train drains (see [Release trains](#release-trains)) |
+| `[train] helpers`             | `[]`: each portable family runs on its one canonical owner                                                 |
 | `[audits] persistent_percent` | `0.0`: no audit reserve and no nightly cloud exploration                                                   |
 | `pool.adaptive_dispatch`      | `false` or absent: the earlier admission and Cloud choice                                                  |
 | `ignite land --async`         | not passing it: the landing is synchronous                                                                 |

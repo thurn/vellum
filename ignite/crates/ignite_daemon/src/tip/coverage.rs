@@ -201,6 +201,9 @@ impl<'a> Scope<'a> {
             } else {
                 &self.off_platforms
             };
+            // The owner of a portable family lists it and reports its verdicts. With
+            // `[train] helpers`, its round queues the family's batches at the hub, and helpers
+            // run some of them (see `train::portable`).
             let mut portable = HashMap::new();
             for check in &mut checks {
                 let owner = check.key.platform.or_else(|| {

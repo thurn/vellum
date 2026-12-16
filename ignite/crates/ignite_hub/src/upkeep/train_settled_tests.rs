@@ -38,6 +38,7 @@ fn hub(clock: &FakeClock, wait: bool) -> (Connection, Record, ignite_core::ids::
                 defer_after_minutes: 30,
                 switch_off_unattributed: false,
                 repair_after_verdicts: wait,
+                helpers: Vec::new(),
             }),
             ..Policy::default()
         },
