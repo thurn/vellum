@@ -377,6 +377,13 @@ def taps(
             )
         ):
             tapped.append(name)
+        elif land_types_change and name in lands and len(produced) == 1:
+            # A land with a printed mana ability can still tap for a basic land
+            # type's mana (CR 305.6). Name the color so Forge uses the gained ability.
+            made = produced[0]
+            color = SYMBOLS[cast(str, made["color"])].strip("{}")
+            if color != "C" and made.get("amount", 1) == 1 and not made["restricted"]:
+                tapped.append({"card": name, "color": color, "restricted": False})
     return tapped
 
 
@@ -395,10 +402,9 @@ def exiles_itself_for_mana(cards: Cards, made: JsonObject) -> bool:
 
 def recorded_tap(cards: Cards, name: str, mana: list[JsonObject]) -> JsonObject | None:
     """The recorded ability that tapped the source, with its sacrifice cost if it had one."""
-    index = next((i for i, made in enumerate(mana) if made["source"] == name), None)
-    if index is None:
+    made = next((made for made in mana if made["source"] == name), None)
+    if made is None:
         return None
-    made = mana.pop(index)
     color = SYMBOLS[cast(str, made["color"])].strip("{}")
     tap = {"card": name, "color": color, "restricted": made["restricted"]}
     if cards.made_text(name, made) is not None:

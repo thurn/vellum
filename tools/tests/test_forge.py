@@ -1122,6 +1122,20 @@ def test_a_payment_names_the_mana_sources_vellum_tapped() -> None:
             "Coast": source("White", "Blue"),
             "Mine": source("Colorless"),
             "Crypt": source("Colorless", amount=2),
+            "Command Tower": {
+                "faces": [
+                    {
+                        "name": "Command Tower",
+                        "abilities": [
+                            {
+                                "kind": "Mana",
+                                "cost": tap,
+                                "produces": {"colors": [], "amount": 0},
+                            }
+                        ],
+                    }
+                ]
+            },
             "Land Type Grant": {
                 "faces": [
                     {
@@ -1154,6 +1168,16 @@ def test_a_payment_names_the_mana_sources_vellum_tapped() -> None:
         ],
     }
     assert forge.taps(activate, actions, trace, 0, cards, set()) == ["Crypt"]
+
+    # Urborg grants a black mana ability to Command Tower, whose printed
+    # ability produces nothing in a game without commanders.
+    trace[2] = {
+        "taps": ["Command Tower"],
+        "mana": [{"source": "Command Tower", "color": "Black", "restricted": False}],
+    }
+    assert forge.taps(activate, actions, trace, 0, cards, {"Command Tower"}) == [
+        {"card": "Command Tower", "color": "B", "restricted": False}
+    ]
 
     # A land can tap for mana to pay its own ability when that ability has no tap cost.
     trace[2] = {
