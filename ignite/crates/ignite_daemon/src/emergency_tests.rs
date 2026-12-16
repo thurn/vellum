@@ -164,7 +164,7 @@ fn status_and_doctor_show_the_emergency_with_its_age_and_owner() {
         "{lines:?}"
     );
     assert!(
-        lines[0].contains("pauses heavy verbs and worker hand-offs"),
+        lines[0].contains("pauses heavy verbs, worker hand-offs and tip verification"),
         "{lines:?}"
     );
     assert!(lines[0].contains("lapses in 1 h 35 min"), "{lines:?}");

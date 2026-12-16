@@ -369,7 +369,7 @@ pub(crate) fn refusal_reply(emergency: &Emergency, session: Option<&SessionId>) 
 
 fn paused_work(scope: EmergencyScope) -> &'static str {
     match scope {
-        EmergencyScope::All => "heavy verbs and worker hand-offs",
+        EmergencyScope::All => "heavy verbs, worker hand-offs and tip verification",
         EmergencyScope::Landings => "landings only",
     }
 }

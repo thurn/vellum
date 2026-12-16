@@ -555,3 +555,51 @@ fn only_a_running_round_with_an_unexpired_verify_lease_holds_the_restart() {
     let _next = handles.create(ROUND_VERB, None, None);
     assert_eq!(live(NOW), None);
 }
+
+/// Verifies the cut on Linux with a hub that answers the evidence post with `refusal`, and
+/// returns the justiciar reports the round filed.
+fn refused_evidence_reports(
+    refusal: &'static str,
+) -> Vec<ignite_core::protocol::hub::JusticiarReport> {
+    let mut fleet = Fleet::new();
+    let cut = commit(CUT);
+    fleet.linux.hub = Arc::new(
+        SpyHub::new(fleet.world.hub.clone())
+            .with_candidates(fleet.db.clone())
+            .with_clock(fleet.world.clock.clone())
+            .with_verifier(fleet.linux.machine.clone())
+            .refusing(move |name| {
+                (name == "train_evidence").then(|| ignite_core::traits::Error::Conflict(refusal.to_owned()))
+            }),
+    );
+    let selected = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    let request = TipRoundVerb::selected_request(&selected, Seq(0), &fleet.linux.repo);
+    fleet
+        .world
+        .work
+        .set_checks(&cut, vec![check("portable", 'a')]);
+    let verb = TipRoundVerb::new(fleet.world.work.clone(), "test", "local", None);
+    let reply = verb.run(&fleet.linux, &request);
+    assert_ne!(reply.exit, Exit::Success, "{}", reply.text);
+    fleet.world.hub.justiciar_reports()
+}
+
+/// On 2026-12-15 the hub refused three of jarvis's hour-long train rounds in a row (too large,
+/// another policy, a check listed twice), and each refusal reached only the daemon log. The
+/// first refusal of evidence now files a justiciar ticket that quotes it.
+#[test]
+fn evidence_the_hub_refuses_files_a_justiciar_ticket() {
+    let refusal = "/tips/shared: train evidence does not match the current policy or verifier: \
+                   it requires oracle:x more than once";
+    let reports = refused_evidence_reports(refusal);
+    assert_eq!(reports.len(), 1, "{reports:?}");
+    assert_eq!(reports[0].subject, "train-evidence:linux");
+    assert!(reports[0].details.contains(refusal), "{}", reports[0].details);
+}
+
+/// A lease that another writer took over is the train moving on, not a fault.
+#[test]
+fn a_lost_lease_at_the_evidence_post_files_nothing() {
+    let reports = refused_evidence_reports("/tips/shared: another writer holds the train lease");
+    assert!(reports.is_empty(), "{reports:?}");
+}

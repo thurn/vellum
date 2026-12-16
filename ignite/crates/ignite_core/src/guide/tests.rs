@@ -117,6 +117,8 @@ fn the_incident_guide_connects_operator_authority_to_the_pause_and_orders() {
         "ignite pool stop <ticket>",
         "then ignite rush",
         "check its postmortem exists",
+        "tip and train verification (master cannot move)",
+        "label the ticket\n   machine:<host>",
     ] {
         assert!(incident.text.contains(phrase), "missing {phrase}");
     }

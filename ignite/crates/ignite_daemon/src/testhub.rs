@@ -192,6 +192,15 @@ impl Hub for SpyHub {
         {
             self.gate("train_renew")?;
         }
+        // So is a verifier's evidence, so a test can make the hub refuse it.
+        if let ignite_core::tipround::shared::Command::Train(request) = command
+            && matches!(
+                request.action,
+                ignite_core::tipround::shared::train::Action::Evidence { .. }
+            )
+        {
+            self.gate("train_evidence")?;
+        }
         let store = self.candidate_store.as_ref().expect("test candidate store");
         if let Some(log) = &self.candidate_log {
             log.lock().unwrap().push(command.clone());
@@ -212,6 +221,14 @@ impl Hub for SpyHub {
             ignite_core::time::Timestamp::EPOCH,
         )
         .map_err(|e| Error::Conflict(e.to_string()))
+    }
+
+    fn justiciar(
+        &self,
+        report: &ignite_core::protocol::hub::JusticiarReport,
+    ) -> Result<ReportFiled> {
+        self.gate("justiciar")?;
+        self.inner.justiciar(report)
     }
 
     fn tip_candidate(&self) -> Result<Option<TipCandidate>> {

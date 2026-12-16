@@ -26,6 +26,7 @@ use crate::server::Context;
 mod delivery;
 mod lease;
 mod propagate;
+mod refused;
 mod undo;
 
 pub(super) use lease::Claim;
@@ -553,17 +554,26 @@ impl TipVerifier {
             .iter()
             .find(|key| self.round_builds.iter().any(|c| c.key == **key))
             .cloned();
+        let sent = refused::Sent::of(&evidence);
+        let refusal = |error: Error| {
+            if refused::evidence_refused(&error) && !claim.is_lost() {
+                refused::report(ctx, &self.host, &sent, &error);
+            }
+            error
+        };
         if let Some(build) = build {
-            claim.with_lease(ctx, |lease| {
-                send(
-                    ctx,
-                    Action::BrokenBuild {
-                        lease,
-                        evidence,
-                        build,
-                    },
-                )
-            })?;
+            claim
+                .with_lease(ctx, |lease| {
+                    send(
+                        ctx,
+                        Action::BrokenBuild {
+                            lease,
+                            evidence,
+                            build,
+                        },
+                    )
+                    .map_err(refusal)
+                })?;
             return Ok(TipOutcome::Failed {
                 checks: failed,
                 promoted: None,
@@ -579,6 +589,7 @@ impl TipVerifier {
                     relisted,
                 },
             )
+            .map_err(refusal)
         })?;
         if !waiting.is_empty() {
             self.request(

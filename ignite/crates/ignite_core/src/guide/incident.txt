@@ -14,9 +14,9 @@ waiting on it accounts for every hour of the incident from that record.
    Otherwise, when master stalls while green advances, run
    ignite emergency declare <ticket> --landings-only
    Only new landings refuse (exit 6). For broken builds, hub or daemon faults
-   or resource exhaustion, omit the flag to pause hand-offs and all new heavy
-   verbs. Renew with the same scope. ignite emergency allow <repair> land
-   lets a repair land. If Ignite is down, keep the record locally.
+   or resource exhaustion, omit it to also pause hand-offs, heavy verbs and
+   tip and train verification (master cannot move). Renew in the same scope;
+   ignite emergency allow <repair> land lets a repair land. Ignite down: notes.
 
 2. Locate affected work with ignite status, ignite pool list, ignite fleet and
    ignite ticket list --status in_progress. Record fleet settings first.
@@ -25,8 +25,8 @@ waiting on it accounts for every hour of the incident from that record.
    too. ignite pool resume --all ends either pause, never the emergency.
    Unwind over-allocation with ignite pool shed --machine <name>. End one
    worker with ignite pool stop <ticket> -m <why>, a harmful command with
-   ignite stop <handle> --force. Use ignite tell or ignite tell --all with
-   both IDs, facts and action; recipients verify with ignite ticket show.
+   ignite stop <handle> --force (this machine only; else label the ticket
+   machine:<host>). ignite tell --all or one with IDs, facts and action.
 
 3. Stop the harm first. You may take over work, claims or dependencies.
    When leased trees hold every build slot, free one with

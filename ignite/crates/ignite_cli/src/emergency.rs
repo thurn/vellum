@@ -6,8 +6,9 @@ use clap::Subcommand;
 #[derive(Debug, Subcommand)]
 pub enum EmergencyCommand {
     /// Declare or renew an emergency for an incident or justiciar ticket you hold. By default,
-    /// heavy verbs and worker hand-offs pause across the fleet for two hours. The declaring
-    /// session, its ticket and tickets it allows can still run the paused verbs.
+    /// heavy verbs, worker hand-offs and tip and train verification pause across the fleet for
+    /// two hours, so `master` cannot advance. The declaring session, its ticket and tickets it
+    /// allows can still run the paused verbs.
     Declare {
         ticket: String,
         /// Pause landings only. Workers can still claim tickets, build, and run checks.
