@@ -1632,5 +1632,8 @@ TAP_LAND_ORACLE = {
 def test_a_tap_ability_is_not_confused_with_the_same_cost_mana_ability() -> None:
     # Both paragraphs start "{T}:", but only the second is the nonmana ability.
     cards = Cards(TAP_LAND, TAP_LAND_ORACLE)
-    assert forge.ability_selector(cards, "Made-Up Land", "Own", 1) == "Return target legendary"
+    assert (
+        forge.ability_selector(cards, "Made-Up Land", "Own", 1)
+        == "Return target legendary"
+    )
     assert forge.ability_selector(cards, "Made-Up Land", "Own", 0) == "{T}: Add {W}"

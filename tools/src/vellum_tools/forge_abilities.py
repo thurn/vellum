@@ -77,11 +77,7 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
     keyword = limit_prefix(ability)
     paragraphs = cards.nonmana_paragraphs(card, how)
     written = (
-        [
-            p[len(keyword) :]
-            for p in paragraphs
-            if p.startswith(keyword + text)
-        ]
+        [p[len(keyword) :] for p in paragraphs if p.startswith(keyword + text)]
         + [
             # A flavor or ability word before the cost, as "Search the Room — {5}{U}:".
             p[len(word) + len(" \u2014 ") :]

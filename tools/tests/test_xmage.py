@@ -2297,4 +2297,6 @@ def test_a_tap_ability_is_not_confused_with_the_same_cost_mana_ability() -> None
         "owner's hand."
     }
     cards = card_facts.Cards(described, oracle)
-    assert cards.ability_text("Made-Up Land", "Own", 1) == "{T}: Return target legendary"
+    assert (
+        cards.ability_text("Made-Up Land", "Own", 1) == "{T}: Return target legendary"
+    )
