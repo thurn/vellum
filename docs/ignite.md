@@ -1513,9 +1513,9 @@ work lost at release has to be done again from nothing.
   and the note must state the exact need and what was tried.
 - `ignite release --hold-until <time | freeze | ticket | sweep:commit>` keeps
   the ticket from the pool: until an RFC 3339 time, until no emergency refuses
-  the ticket's landing, until the named ticket closes, or, for a
-  `native-repair` ticket, until a native sweep checks a `master` that contains
-  the named landed fix (see `native_tier = "scheduled"` in
+  the ticket's landing, until the named ticket closes, or, for a `native-repair`
+  ticket, until a native sweep checks a `master` that contains the named landed
+  fix (see `native_tier = "scheduled"` in
   [Declaring a family](#declaring-a-family)). A worker told to stop or pause
   releases this way, and so does one whose landing was refused only by checks
   failing on `staging` that an open ticket verifies or repairs: `ignite land`
@@ -2108,14 +2108,13 @@ The fields:
   brings older automatic requirements up to date but keeps one set by hand. A
   failure whose result names a platform is still proven repaired only by a pass
   on that platform.
-- A `native-repair` ticket whose
-  fix has already landed but has not reached `master` waits for the sweep
-  instead of being closed. Two workers once spent about 27 minutes between them
-  proving that a commit already waiting in the release train fixed a sweep's
-  failures; each closed its ticket, and upkeep reopened both within minutes
-  because the held-back `master` still failed. The worker runs
-  `ignite release --hold-until sweep:<commit> -m "<note>"` with the fix's
-  commit, which the ticket's text also says. The hub refuses it unless a
+- A `native-repair` ticket whose fix has already landed but has not reached
+  `master` waits for the sweep instead of being closed. Two workers once spent
+  about 27 minutes between them proving that a commit already waiting in the
+  release train fixed a sweep's failures; each closed its ticket, and upkeep
+  reopened both within minutes because the held-back `master` still failed. The
+  worker runs `ignite release --hold-until sweep:<commit> -m "<note>"` with the
+  fix's commit, which the ticket's text also says. The hub refuses it unless a
   landing that was not reverted holds the commit and the failing `master` does
   not contain it yet. The ticket stays open with its failures and its gate, but
   is deferred for up to 48 hours, so dispatch offers it to nobody and upkeep
