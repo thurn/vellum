@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -534,7 +535,7 @@ def test_pack_cargo_home_falls_back_when_primary_parent_is_unwritable(
 
 def test_session_start_uses_the_pack_cargo_home() -> None:
     script = (REPO / "tools/cloud/session_start.sh").read_text()
-    assert f"cargo_alias={cloud_pack.PACK_CARGO_HOME}" in script
+    assert f"cargo_alias=${{VELLUM_CLOUD_CARGO_ALIAS:-{cloud_pack.PACK_CARGO_HOME}}}" in script
     assert 'mkdir -p "$(dirname "$cargo_alias")"' in script
     assert "export CARGO_HOME=$cargo_alias" in script
 
@@ -959,3 +960,219 @@ def test_hub_has_retries_an_unreachable_hub_and_reports_its_error(
     with pytest.raises(cloud_pack.Failed) as failure:
         cloud_pack.hub_has("a")
     assert failure.value.output == ["hub unreachable"]
+
+
+SETUP_STEPS: list[str] = re.findall(
+    r'^step "(.*)" \d+ ', (REPO / "tools/cloud/setup.sh").read_text(), re.M
+)
+
+
+class Container:
+    """A fake cloud container: the real `setup.sh` and `session_start.sh` in a git checkout,
+    run with fake `curl`, `zstd`, `cargo` and `timeout` and no network. The fake `curl` serves
+    files from `mirror/` and logs each request."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.bin = root / "bin"
+        self.home = root / "home"
+        self.install = root / "install"
+        self.record = root / "setup.json"
+        for folder in (self.bin, self.home, self.install, root / "mirror"):
+            folder.mkdir()
+        origin = root / "origin"
+        (origin / "tools/cloud").mkdir(parents=True)
+        git(origin, "init", "-q")
+        git(origin, "config", "user.email", "a@b.c")
+        git(origin, "config", "user.name", "x")
+        for name in ("setup.sh", "session_start.sh"):
+            shutil.copy(REPO / "tools/cloud" / name, origin / "tools/cloud" / name)
+        (origin / "tools/pyproject.toml").write_text('name = "vellum-tools"\n')
+        (origin / "ignite").mkdir()
+        (origin / "ignite/Cargo.toml").write_text("")
+        (origin / "ignite.toml").write_text(
+            '[repository]\nrelease = "refs/ignite/release"\n\n'
+            '[hub.mirror]\nurl = "https://mirror.test/a"\n'
+        )
+        self.commits: list[str] = []
+        for number in range(3):
+            (origin / "n").write_text(str(number))
+            git(origin, "add", ".")
+            git(origin, "commit", "-qm", str(number))
+            self.commits.append(self.rev(origin))
+        # The release ref is the oldest commit; the checkout is two commits ahead of it.
+        git(origin, "update-ref", "refs/ignite/release", self.commits[0])
+        self.checkout = root / "checkout"
+        subprocess.run(["git", "clone", "-q", str(origin), str(self.checkout)], check=True)
+        self.script = self.checkout / "tools/cloud/setup.sh"
+        self.hook = self.checkout / "tools/cloud/session_start.sh"
+        self.requests = root / "requests"
+        self.requests.write_text("")
+        self.cargo_calls = root / "cargo-calls"
+        self.cargo_calls.write_text("")
+        self.fake("timeout", 'shift\nexec "$@"')
+        self.fake("zstd", "cat")
+        for tool in ("just", "uv", "cargo-nextest"):
+            self.fake(tool, "exit 0")
+        self.fake("cargo", f'echo "$*" >> "{self.cargo_calls}"\nexit 1')
+        self.fake(
+            "curl",
+            f'echo "$*" >> "{self.requests}"\n'
+            "out=; url=\n"
+            'while [ $# -gt 0 ]; do case "$1" in -o) out=$2; shift ;; http*) url=$1 ;; esac; '
+            "shift; done\n"
+            f'file="{root}/mirror/${{url##*/}}"\n'
+            '[ -f "$file" ] || exit 22\n'
+            '[ -n "$out" ] && cp "$file" "$out"',
+        )
+
+    @staticmethod
+    def rev(folder: Path) -> str:
+        done = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=folder, capture_output=True, text=True
+        )
+        return done.stdout.strip()
+
+    def fake(self, name: str, body: str) -> None:
+        path = self.bin / name
+        path.write_text(f"#!/bin/sh\n{body}\n")
+        path.chmod(0o755)
+
+    def serve(self, commit: str, *, working: bool = True) -> None:
+        """Publishes a release archive for `commit`, a tar holding an `ignite` that runs or
+        not (the fake `zstd` is `cat`), with the index `fetch_mirrored` reads."""
+        stage = self.root / f"stage-{commit}"
+        stage.mkdir()
+        ignite = stage / "ignite"
+        ignite.write_text("#!/bin/sh\n" + ("echo ignite 1\n" if working else "exit 1\n"))
+        ignite.chmod(0o755)
+        mirror = self.root / "mirror"
+        name = f"ignite-linux-{commit}.tar.zst"
+        subprocess.run(["tar", "-cf", str(mirror / f"{commit}.part"), "-C", str(stage), "ignite"], check=True)
+        (mirror / f"{name}.parts").write_text(f"{commit}.part 0\n")
+
+    def env(self, *, session: bool) -> dict[str, str]:
+        env = {
+            "PATH": f"{self.install}:{self.bin}:/usr/bin:/bin:/usr/sbin:/sbin",
+            "HOME": str(self.home),
+            "CARGO_HOME": str(self.home / "cargo"),
+            "SETUP_BIN": str(self.install),
+            "SETUP_RECORD": str(self.record),
+            "VELLUM_CLOUD_CARGO_ALIAS": str(self.home / "cargo"),
+            "CLAUDE_CODE_REMOTE": "true",
+            "FETCH_MISSES": "3",
+        }
+        if session:
+            env["SETUP_SESSION_START"] = "1"
+        return env
+
+    def run_setup(self) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["bash", str(self.script)],
+            env=self.env(session=True),
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+
+    def run_hook(self) -> str:
+        (self.home / "cargo").mkdir(exist_ok=True)
+        done = subprocess.run(
+            ["bash", str(self.hook)],
+            env=self.env(session=False),
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        assert done.returncode == 0, done.stderr
+        return done.stdout
+
+    def write_record(self, steps: list[str]) -> None:
+        script = subprocess.run(
+            ["sha256sum", str(self.script)], capture_output=True, text=True
+        ).stdout.split()[0]
+        entries = ",".join(f'{{"name":"{n}","outcome":"ok","seconds":1}}' for n in steps)
+        self.record.write_text(
+            f'{{"script":"{script}","budget":300,"seconds":9,"steps":[{entries}]}}\n'
+        )
+
+    def installed(self) -> bool:
+        return (self.install / "ignite").exists()
+
+    def source_built(self) -> bool:
+        return "build" in self.cargo_calls.read_text()
+
+
+@pytest.fixture
+def container(tmp_path: Path) -> Container:
+    if not shutil.which("sha256sum"):
+        pytest.skip("needs sha256sum")
+    return Container(tmp_path)
+
+
+def test_a_matching_four_step_record_runs_setup_again(container: Container) -> None:
+    container.serve(container.commits[0])
+    container.write_record(SETUP_STEPS[:4])
+    said = container.run_hook()
+    assert "step ignite is not recorded as ok" in said and "finished" in said
+    assert container.installed() and not container.source_built()
+
+
+def test_a_missing_executable_runs_setup_again_when_every_step_is_ok(
+    container: Container,
+) -> None:
+    container.serve(container.commits[0])
+    container.write_record(SETUP_STEPS)
+    assert "ignite --version does not run" in container.run_hook()
+    assert container.installed()
+
+
+def test_a_broken_executable_is_replaced(container: Container) -> None:
+    container.serve(container.commits[0])
+    container.write_record(SETUP_STEPS)
+    broken = container.install / "ignite"
+    broken.write_text("#!/bin/sh\nexit 1\n")
+    broken.chmod(0o755)
+    assert "ignite --version does not run" in container.run_hook()
+    container.write_record(SETUP_STEPS)
+    assert container.run_hook().startswith("The container's setup snapshot is current")
+
+
+def test_a_complete_working_snapshot_skips_setup(container: Container) -> None:
+    container.fake("ignite", "echo ignite 1")
+    (container.install / "ignite").symlink_to(container.bin / "ignite")
+    container.write_record(SETUP_STEPS)
+    assert container.run_hook().startswith("The container's setup snapshot is current")
+    assert container.requests.read_text() == ""
+
+
+def test_an_interrupted_build_is_retried_and_reported_when_it_stays_incomplete(
+    container: Container,
+) -> None:
+    """Nothing on the mirror and a source build that fails: the hook says it is still incomplete."""
+    container.write_record(SETUP_STEPS[:4])
+    said = container.run_hook()
+    assert "is still incomplete" in said and "and finished" not in said
+    assert not container.installed() and container.source_built()
+
+
+def test_the_release_pin_is_tried_before_the_checkouts_ancestors(container: Container) -> None:
+    container.serve(container.commits[0])
+    done = container.run_setup()
+    assert container.installed(), done.stdout
+    assert f"ignite-linux-{container.commits[0]}" in container.requests.read_text().splitlines()[0]
+    assert not container.source_built()
+
+
+def test_mirror_misses_are_bounded_before_the_source_build(container: Container) -> None:
+    done = container.run_setup()
+    indexes = [r for r in container.requests.read_text().splitlines() if ".parts" in r]
+    assert len(indexes) == 3, done.stdout
+    assert container.source_built()
+
+
+def test_an_archive_whose_ignite_does_not_run_is_discarded(container: Container) -> None:
+    container.serve(container.commits[0], working=False)
+    container.run_setup()
+    assert not container.installed()
+    assert not (container.home / ".ignite/bin" / container.commits[0]).exists()

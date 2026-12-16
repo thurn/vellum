@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The SessionStart hook in `.claude/settings.json`. In a cloud container (`CLAUDE_CODE_REMOTE`
 # is `true`) it runs `tools/cloud/setup.sh` again when the snapshot was not built by the script
-# in this checkout, or when one of its steps failed or was skipped; anywhere else it does
-# nothing.
+# in this checkout, when a step failed, was skipped or is missing from its record, or when
+# `ignite` does not run; anywhere else it does nothing.
 #
 # The environment rebuilds its snapshot only when its own setup script changes or after about
 # seven days, not when `setup.sh` changes in the repository. A snapshot built by an older
@@ -19,7 +19,7 @@
 set -u -o pipefail
 
 [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0
-cargo_alias=/workspace/scratch/ignite-cloud-cargo-home
+cargo_alias=${VELLUM_CLOUD_CARGO_ALIAS:-/workspace/scratch/ignite-cloud-cargo-home}
 cargo_home=${CARGO_HOME:-$HOME/.cargo}
 mkdir -p "$cargo_home" || {
   echo "session_start: cannot create CARGO_HOME ($cargo_home)" >&2
@@ -93,13 +93,25 @@ if [ -n "$package" ] && command -v uv > /dev/null 2>&1 \
 fi
 
 want=$(sha256sum "$script" | cut -d ' ' -f 1)
-have=$(sed -n 's/.*"script":"\([0-9a-f]*\)".*/\1/p' "$record" 2> /dev/null)
-# A step that failed or was skipped for lack of budget left its tool missing, as the `ignite`
-# build did when it needed a few seconds more than the snapshot's budget. Each step skips work
-# already done, so running the script again costs only what is left.
-unfinished=$(grep -cE '"outcome":"(failed|skipped)"' "$record" 2> /dev/null || true)
 steps() { sed -n 's/.*"steps":\(.*\)}$/\1/p' "$record" 2> /dev/null; }
-if [ "$want" = "$have" ] && [ "${unfinished:-0}" -eq 0 ]; then
+# Prints why the snapshot is not complete, or nothing when it is. The record must name this
+# checkout's `setup.sh`, and every step `setup.sh` runs must be in it with the outcome `ok`: a
+# record that stops after four successful steps (the script was cut off before `ignite`) has no
+# failed or skipped entry, but its tools are missing. `ignite --version` must also run, since
+# an interrupted build or copy can leave an executable that does not. Each step skips work
+# already done, so running the script again costs only what is left.
+incomplete() {
+  local have name
+  have=$(sed -n 's/.*"script":"\([0-9a-f]*\)".*/\1/p' "$record" 2> /dev/null)
+  [ "$want" = "$have" ] || { echo "the record is missing or names another version of setup.sh"; return; }
+  for name in $(sed -n 's/^step "\(.*\)" [0-9][0-9]* .*/\1/p' "$script" | tr ' ' '_'); do
+    grep -qF "\"name\":\"${name//_/ }\",\"outcome\":\"ok\"" "$record" 2> /dev/null \
+      || { echo "step ${name//_/ } is not recorded as ok"; return; }
+  done
+  ignite --version > /dev/null 2>&1 || echo "ignite --version does not run"
+}
+reason=$(incomplete)
+if [ -z "$reason" ]; then
   echo "The container's setup snapshot is current, so tools/cloud/setup.sh did not run again" \
     "(record $record): $(steps)$venv_note"
   exit 0
@@ -113,7 +125,13 @@ fi
 # the budget is 300 s.
 log=/tmp/vellum-session-setup.log
 SETUP_SESSION_START=1 SETUP_BUDGET_SECONDS=${SETUP_BUDGET_SECONDS:-300} bash "$script" > "$log" 2>&1
-echo "The container's setup snapshot was stale or unfinished, so tools/cloud/setup.sh ran at" \
-  "session start" \
+after=$(incomplete)
+if [ -z "$after" ]; then
+  outcome="and finished"
+else
+  outcome="and is still incomplete ($after)"
+fi
+echo "The container's setup snapshot was stale or unfinished ($reason), so tools/cloud/setup.sh ran" \
+  "at session start $outcome" \
   "(log $log, record $record): $(steps)$venv_note"
 exit 0

@@ -27,7 +27,7 @@ set -u -o pipefail
 
 START=$(date +%s)
 BUDGET=${SETUP_BUDGET_SECONDS:-200}
-BIN=/usr/local/bin
+BIN=${SETUP_BIN:-/usr/local/bin}
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 RECORD=${SETUP_RECORD:-/var/lib/vellum/setup.json}
 RECORDS=()
@@ -109,9 +109,13 @@ install_nextest() {
 # release ref here saves that second build of about four minutes.
 #
 # Before building, the step downloads the release `ignite` that the pack producer
-# (`tools/src/vellum_tools/cloud_pack.py`) uploads as `ignite-linux-<commit>.tar.zst`, trying the
-# checkout's HEAD and its first-parent ancestors, up to 30, as the pack lookup does. It keeps a
-# download only if `ignite --version` runs; otherwise it falls back to the build below.
+# (`tools/src/vellum_tools/cloud_pack.py`) uploads as `ignite-linux-<commit>.tar.zst`. It tries
+# the commit the release ref resolved to (`$1`) first, because that is the one commit the
+# producer is sure to have uploaded, and then the checkout's HEAD and its first-parent
+# ancestors, up to 30, as the pack lookup does. Each commit the mirror lacks costs a request, so
+# the walk stops after `FETCH_MISSES` misses (4) or when under 90 s are left, which leaves the
+# existing incremental source build its time. It keeps a download only if `ignite --version`
+# runs; otherwise it falls back to the build below.
 #
 # The build takes about 200 s on a container's 4 cores, as long as the whole budget, so its
 # target folder is fixed rather than temporary: the crates finished when the budget runs out
@@ -120,10 +124,16 @@ fetch_ignite() {
   command -v zstd > /dev/null 2>&1 \
     || DEBIAN_FRONTEND=noninteractive bounded 40 apt-get install -y -qq zstd > /dev/null 2>&1
   command -v zstd > /dev/null 2>&1 || return 1
-  local commit dir archive
+  local commit dir archive misses=0 seen=" "
   archive=$(mktemp) || return 1
-  for commit in $(git -C "$REPO" rev-list --first-parent --max-count=30 HEAD 2> /dev/null); do
-    fetch_mirrored "ignite-linux-$commit.tar.zst" "$archive" || continue
+  for commit in "$1" $(git -C "$REPO" rev-list --first-parent --max-count=30 HEAD 2> /dev/null); do
+    case "$seen" in *" $commit "*) continue ;; esac
+    seen="$seen$commit "
+    if [ "$misses" -ge "${FETCH_MISSES:-4}" ] || { [ "$misses" -gt 0 ] && [ "$(left)" -lt 90 ]; }; then
+      log "ignite: $misses commits missing from the mirror; going on to the build"
+      break
+    fi
+    fetch_mirrored "ignite-linux-$commit.tar.zst" "$archive" || { misses=$((misses + 1)); continue; }
     dir="$HOME/.ignite/bin/$commit"
     mkdir -p "$dir" || continue
     if tar --use-compress-program zstd -xf "$archive" -C "$dir" ignite 2> /dev/null \
@@ -148,12 +158,15 @@ build_ignite() {
   fi
   commit=$(git -C "$REPO" rev-parse "$base") || return 1
   store="$HOME/.ignite/bin/$commit"
-  if [ -x "$store/ignite" ]; then
+  if [ -x "$store/ignite" ] && "$store/ignite" --version > /dev/null 2>&1; then
     ln -sf "$store/ignite" "$BIN/ignite"
     return 0
   fi
-  fetch_ignite && return 0
-  if [ "${SETUP_SESSION_START:-0}" = "1" ] && command -v ignite > /dev/null 2>&1; then
+  fetch_ignite "$commit" && return 0
+  # An `ignite` that cannot run (a truncated copy from an interrupted build) is no reason to
+  # skip the build.
+  if [ "${SETUP_SESSION_START:-0}" = "1" ] && command -v ignite > /dev/null 2>&1 \
+    && ignite --version > /dev/null 2>&1; then
     log "ignite source build skipped at session start; using existing $(command -v ignite)"
     return 0
   fi
@@ -162,7 +175,8 @@ build_ignite() {
   git -C "$REPO" worktree add --detach "$tree" "$commit" > /dev/null 2>&1 || return 1
   bounded 600 cargo build --quiet --release --manifest-path "$tree/ignite/Cargo.toml" \
     -p ignite_cli --target-dir "$target" || return 1
-  mkdir -p "$store" && cp "$target/release/ignite" "$store/ignite" \
+  mkdir -p "$store" && cp "$target/release/ignite" "$store/ignite.partial" \
+    && mv -f "$store/ignite.partial" "$store/ignite" \
     && ln -sf "$store/ignite" "$BIN/ignite"
 }
 # The engine's dependency `openssl-sys` needs the OpenSSL headers and `pkg-config`. The oracle
