@@ -12,7 +12,7 @@ use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::shutdown::local_text;
 use ignite_core::time::{Timestamp, pacific_offset_minutes};
 use ignite_core::tipround::shared::train::{
-    Action, Effect, Evidence, Operation, Remedy, RemedyEntry, Request, Response, VERSION,
+    Action, Effect, EvidenceCount, Operation, Remedy, RemedyEntry, Request, Response, VERSION,
 };
 use ignite_core::tipround::shared::{self, Command};
 
@@ -161,7 +161,7 @@ pub fn render(shown: &Response) -> String {
         let _ = write!(text, " Broken build {}.", build.check);
     }
     text.push('\n');
-    for evidence in &shown.evidence {
+    for evidence in &shown.evidence_counts {
         let _ = writeln!(text, "  {}", counts(evidence));
     }
     let mut journal: Vec<(Timestamp, String)> = shown
@@ -185,7 +185,7 @@ pub fn render(shown: &Response) -> String {
     text
 }
 
-fn counts(evidence: &Evidence) -> String {
+fn counts(evidence: &EvidenceCount) -> String {
     let listing = if evidence.listing_complete {
         "listing complete"
     } else {
@@ -193,15 +193,14 @@ fn counts(evidence: &Evidence) -> String {
     };
     let without = evidence
         .required
-        .len()
-        .saturating_sub(evidence.passed.len() + evidence.failed.len());
+        .saturating_sub(evidence.passed + evidence.failed.len());
     format!(
         "{} evidence (generation {}): {listing}, {} required, {} passed, {} failed, {without} \
          without a verdict.",
         evidence.platform,
         evidence.pin.generation,
-        evidence.required.len(),
-        evidence.passed.len(),
+        evidence.required,
+        evidence.passed,
         evidence.failed.len()
     )
 }

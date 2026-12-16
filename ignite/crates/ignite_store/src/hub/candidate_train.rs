@@ -292,6 +292,7 @@ fn response_for(policy: &Policy) -> Response {
         rechecks: Vec::new(),
         dispositions: Vec::new(),
         evidence: Vec::new(),
+        evidence_counts: Vec::new(),
         verifiers: std::collections::BTreeSet::new(),
         report: None,
         journal: Vec::new(),

@@ -661,6 +661,7 @@ fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
             rechecks: vec![],
             dispositions: vec![],
             evidence: vec![],
+            evidence_counts: vec![],
             verifiers: [Os::Macos].into(),
             report: None,
             journal: vec![],

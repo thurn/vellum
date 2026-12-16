@@ -7,7 +7,8 @@ use ignite_core::config::Os;
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
-    BranchDisposition, Disposition, Evidence, Lease, Operation, Phase, Pin, RoundOutcome, TrainId,
+    BranchDisposition, Disposition, Evidence, EvidenceCount, Lease, Operation, Phase, Pin,
+    RoundOutcome, TrainId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
@@ -26,6 +27,52 @@ pub fn evidence(conn: &Connection, pin: &Pin) -> Result<Vec<Evidence>> {
         ));
     }
     Ok(reports)
+}
+
+/// Each platform's evidence for `pin` as counts. SQLite counts the lists, so the hub never
+/// decodes the hundreds of thousands of keys a generation requires.
+pub fn evidence_counts(conn: &Connection, pin: &Pin) -> Result<Vec<EvidenceCount>> {
+    let mut query = conn.prepare(
+        "SELECT json_extract(evidence_json,'$.pin'), json_extract(evidence_json,'$.platform'),
+                json_extract(evidence_json,'$.listing_complete'),
+                json_array_length(evidence_json,'$.required'),
+                json_array_length(evidence_json,'$.passed'),
+                json_extract(evidence_json,'$.failed')
+         FROM train_evidence WHERE train=?1 AND generation=?2 ORDER BY platform",
+    )?;
+    let rows = query
+        .query_map(
+            params![sql_id(pin.train.0)?, sql_id(pin.generation)?],
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, bool>(2)?,
+                    row.get::<_, i64>(3)?,
+                    row.get::<_, i64>(4)?,
+                    row.get::<_, String>(5)?,
+                ))
+            },
+        )?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut counts = Vec::with_capacity(rows.len());
+    for (shown_pin, platform, listing_complete, required, passed, failed) in rows {
+        let count = EvidenceCount {
+            pin: decode(&shown_pin)?,
+            platform: decode(&format!("\"{platform}\""))?,
+            listing_complete,
+            required: usize::try_from(required).unwrap_or(0),
+            passed: usize::try_from(passed).unwrap_or(0),
+            failed: decode(&failed)?,
+        };
+        if count.pin != *pin {
+            return Err(reject(
+                "the requested head does not match the recorded generation",
+            ));
+        }
+        counts.push(count);
+    }
+    Ok(counts)
 }
 
 /// An attempt can fail before claiming a lease, or finish after evidence

@@ -237,6 +237,19 @@ pub struct Evidence {
     pub dropped_witnesses: Vec<CheckName>,
 }
 
+/// One host's [`Evidence`] reduced to its counts and failures, for `ignite train show`. The
+/// full lists name every check of a generation, over 300,000 keys on macOS, which made the
+/// show reply larger than the 64 MB the CLI reads.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EvidenceCount {
+    pub pin: Pin,
+    pub platform: Os,
+    pub listing_complete: bool,
+    pub required: usize,
+    pub passed: usize,
+    pub failed: Vec<ResultKey>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BranchDisposition {
@@ -454,6 +467,9 @@ pub struct Response {
     /// For [`Action::Show`]: the same report as `ignite fleet` shows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub report: Option<Box<Report>>,
+    /// For [`Action::Show`]: each platform's evidence for the latest train's pin, as counts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub evidence_counts: Vec<EvidenceCount>,
     /// For [`Action::Show`]: the latest train's Git effects, in the order they were intended.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub journal: Vec<Effect>,

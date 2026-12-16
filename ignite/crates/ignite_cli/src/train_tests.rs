@@ -63,24 +63,15 @@ fn show_prints_the_record_the_evidence_counts_and_the_journal() {
     };
     let mut shown: Response = serde_json::from_str(r#"{"version":1,"status":{}}"#).unwrap();
     shown.report = Some(Box::new(report(&pin)));
-    let evidence = |platform, listing_complete, passed: Vec<ResultKey>| Evidence {
+    let evidence = |platform, listing_complete, passed| EvidenceCount {
         pin: pin.clone(),
         platform,
-        policy_hash: "cd".repeat(32).parse().unwrap(),
         listing_complete,
-        required: vec![key("unit:passed"), key("unit:waiting")],
+        required: 2,
         passed,
         failed: vec![],
-        dropped_witnesses: Vec::new(),
     };
-    shown.evidence = vec![
-        evidence(Os::Linux, false, vec![key("unit:passed")]),
-        evidence(
-            Os::Macos,
-            true,
-            vec![key("unit:passed"), key("unit:waiting")],
-        ),
-    ];
+    shown.evidence_counts = vec![evidence(Os::Linux, false, 1), evidence(Os::Macos, true, 2)];
     let first = Pin {
         generation: 1,
         ..pin.clone()

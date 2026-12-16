@@ -1,5 +1,5 @@
 use super::*;
-use ignite_core::tipround::shared::train::RemedyEntry;
+use ignite_core::tipround::shared::train::{EvidenceCount, RemedyEntry};
 
 fn keyed(name: &str, hash: char) -> ResultKey {
     ResultKey {
@@ -134,6 +134,22 @@ fn an_operator_relist_keeps_the_verdicts_of_still_required_checks() {
     assert!(send(&mut conn, &linux(), relisted(erased), NOW).is_err());
     send(&mut conn, &linux(), relisted(next.clone()), NOW).unwrap();
     assert_eq!(train::evidence(&conn, &pin).unwrap(), [next]);
+
+    // `ignite train show` reads counts, never the lists: a macOS generation requires over
+    // 300,000 keys, and listing them made the reply larger than the CLI reads.
+    let shown = send(&mut conn, &mac(), Action::Show, NOW).unwrap();
+    assert!(shown.evidence.is_empty());
+    assert_eq!(
+        shown.evidence_counts,
+        [EvidenceCount {
+            pin: pin.clone(),
+            platform: Os::Linux,
+            listing_complete: true,
+            required: 3,
+            passed: 1,
+            failed: vec![broken.clone()],
+        }]
+    );
 
     let (_, remedies) = train::entries(&conn, pin.train).unwrap();
     assert_eq!(
