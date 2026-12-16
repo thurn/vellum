@@ -312,12 +312,33 @@ def test_windows_test_runs_the_requested_crates_under_wine(
 
     monkeypatch.setattr(pack, "record", fake_record)
 
-    def fake_run(
-        command: list[str], *, env: dict[str, str], **options: object
-    ) -> subprocess.CompletedProcess[str]:
-        if command[0] == str(wine):
-            assert command == [str(wine), "winepath", "-w", str(recorded)]
-            return subprocess.CompletedProcess(command, 0, f"{windows_path}\n")
+    def fake_check_output(
+        command: list[str], *, env: dict[str, str], **_options: object
+    ) -> str:
+        assert command == [str(wine), "winepath", "-w", str(recorded)]
+        return f"{windows_path}\n"
+
+    class FakePopen:
+        """Stands in for the streamed `cargo xwin test` run, so no Cargo starts."""
+
+        def __init__(
+            self, command: list[str], *, env: dict[str, str], **options: object
+        ) -> None:
+            self.returncode = check_command(command, env, options)
+            self.stdout = iter(["test output\n"])
+
+        def __enter__(self) -> "FakePopen":
+            return self
+
+        def __exit__(self, *_exc: object) -> None:
+            return None
+
+        def wait(self) -> int:
+            return self.returncode
+
+    def check_command(
+        command: list[str], env: dict[str, str], options: dict[str, object]
+    ) -> int:
         assert command[:3] == ["cargo", "xwin", "test"]
         assert command[command.index("--target") + 1] == windows_cross.TARGET
         assert command[command.index("--target-dir") + 1] == str(
@@ -332,11 +353,10 @@ def test_windows_test_runs_the_requested_crates_under_wine(
         if crate == "vellum_client":
             assert env[pack.PACK_ENV] == windows_path
         seen.append((crate, options["cwd"]))
-        return subprocess.CompletedProcess[str](
-            command, 1 if crate == "vellum_net" else 0, "test output\n"
-        )
+        return 1 if crate == "vellum_net" else 0
 
-    monkeypatch.setattr(subprocess, "run", fake_run)
+    monkeypatch.setattr(subprocess, "check_output", fake_check_output)
+    monkeypatch.setattr(subprocess, "Popen", FakePopen)
     checks = [
         "client-windows-test:vellum_net",
         "client-windows-test:vellum_telemetry",
