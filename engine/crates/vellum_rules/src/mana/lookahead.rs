@@ -144,7 +144,7 @@ pub(super) fn still_payable<L: Layout>(
     sources: &Sources<L>,
     plan: PlanRef<'_, L>,
     later: &[Later<L>],
-    memo: &mut super::rich::PaysMemo<L>,
+    memo: &mut super::rich::PaysMemo,
 ) -> (u32, usize, u32) {
     if later.is_empty() {
         return (0, 0, 0);

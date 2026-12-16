@@ -30,7 +30,7 @@ mod walk;
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::Number;
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::bitboard::Bitboard;
 use crate::card::ManaCost;
@@ -270,8 +270,9 @@ pub(super) fn pays_from_units<L: Layout>(
 /// in that list and the searched supply: the units that may pay a price and those that pay
 /// only the cost (as [`searched_units`] keys them), the members of each [`Split`], and the
 /// activations used of each extra. The answer depends on nothing else for one [`Sources`],
-/// so two plans that leave the same supply share it.
-pub(super) type PaysMemo<L> = HashMap<(usize, Vec<(u8, i64)>, Vec<[u8; 6]>, Taps<L>), bool>;
+/// so two plans that leave the same supply share it. It is ordered, not hashed, because the
+/// engine crates use no randomly seeded hashing.
+pub(super) type PaysMemo = BTreeMap<(usize, Vec<(u8, i64)>, Vec<[u8; 6]>, Vec<u8>), bool>;
 
 /// [`pays_from_state_with`] for the cost at place `id` of a list of costs that `memo` holds
 /// the answers for, with the same `sources`. The look-ahead asks it of every cost the player
@@ -280,7 +281,7 @@ pub(super) type PaysMemo<L> = HashMap<(usize, Vec<(u8, i64)>, Vec<[u8; 6]>, Taps
 /// unplayed `bonus_land` is part of the searched supply, so the key tells it apart.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn pays_from_state_memo<L: Layout>(
-    memo: &mut PaysMemo<L>,
+    memo: &mut PaysMemo,
     id: usize,
     pool: [L::Mana; KINDS],
     sources: &Sources<L>,
@@ -320,7 +321,7 @@ fn pays_from_units_with<L: Layout>(
     extra_used: &Taps<L>,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
     spare: &RichSupply,
-    memo: Option<(&mut PaysMemo<L>, usize)>,
+    memo: Option<(&mut PaysMemo, usize)>,
 ) -> Result<bool, Full> {
     let mut restricted = *spare;
     for (i, &(_, kind, _)) in sources.remembered().iter().enumerate() {
@@ -411,7 +412,7 @@ fn pays_from_units_with<L: Layout>(
                 [s.plain.0, s.plain.1, s.either.0, s.either.1, s.avail, price]
             })
             .collect(),
-        extra_used.clone(),
+        extra_used.as_slice().to_vec(),
     );
     if let Some(&pays) = memo.get(&key) {
         return Ok(pays);
@@ -554,7 +555,7 @@ fn split_pays<L: Layout>(
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
 ) -> Result<bool, Full> {
     let Some((split, rest)) = splits.split_first() else {
-        let mut seen = Searched::<L>::new();
+        let mut seen = Searched::new();
         return pays_dfs(base, restricted, used, extras, cost, &mut seen);
     };
     for n in 0..=split.avail {
@@ -581,8 +582,9 @@ fn split_pays<L: Layout>(
 }
 
 /// The positions [`pays_dfs`] has searched: the activations used of each extra, with the pool
-/// and restricted mana as [`searched_units`] keys them.
-type Searched<L> = HashSet<(Taps<L>, Vec<(u8, i64)>)>;
+/// and restricted mana as [`searched_units`] keys them. It is ordered, not hashed, because the
+/// engine crates use no randomly seeded hashing.
+type Searched = BTreeSet<(Vec<u8>, Vec<(u8, i64)>)>;
 
 /// The key [`pays_dfs`] remembers a searched pool and restricted mana by: the nonempty sets of
 /// kinds of each with their counts, in order, the two lists apart by a set of kinds no unit
@@ -611,12 +613,12 @@ fn pays_dfs<L: Layout>(
     used: Taps<L>,
     extras: &[Extra<L>],
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
-    seen: &mut Searched<L>,
+    seen: &mut Searched,
 ) -> Result<bool, Full> {
     if add_units(pool, restricted).pays(cost) {
         return Ok(true);
     }
-    if !seen.insert((used.clone(), searched_units(pool, restricted))) {
+    if !seen.insert((used.as_slice().to_vec(), searched_units(pool, restricted))) {
         return Ok(false);
     }
     for (i, extra) in extras.iter().enumerate() {

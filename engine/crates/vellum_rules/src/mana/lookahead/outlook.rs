@@ -42,28 +42,19 @@ const TOGETHER_CHECKS: u32 = 128;
 
 /// What [`Lookahead`] has found for one payment, shared by the outlooks of all its plans: with
 /// lands that each make several kinds of mana, many plans leave the same supply.
-pub(super) struct Memo<L: Layout> {
+#[derive(Default)]
+pub(super) struct Memo {
     /// The costs searched so far, each keyed in `pays` by its place here.
     costs: Vec<ManaCost>,
     /// The answers of the rich path's payability searches ([`crate::mana::rich::PaysMemo`]).
     /// The first level of [`Lookahead::together`] also asks again what
     /// [`Lookahead::outlook`] asked of each cost alone.
-    pays: crate::mana::rich::PaysMemo<L>,
+    pays: crate::mana::rich::PaysMemo,
     /// The outlooks found, but for their creatures, by [`outlook_key`].
     outlooks: BTreeMap<Vec<u64>, Outlook>,
 }
 
-impl<L: Layout> Default for Memo<L> {
-    fn default() -> Self {
-        Self {
-            costs: Vec::new(),
-            pays: crate::mana::rich::PaysMemo::<L>::default(),
-            outlooks: BTreeMap::new(),
-        }
-    }
-}
-
-impl<L: Layout> Memo<L> {
+impl Memo {
     /// `cost`'s place in `costs`, added if new.
     fn id(&mut self, cost: ManaCost) -> usize {
         if let Some(i) = self.costs.iter().position(|&c| c == cost) {
@@ -99,7 +90,7 @@ struct Lookahead<'a, L: Layout> {
     open: L::Queue<usize, 32>,
     extra_used: Taps<L>,
     extra_max: u64,
-    memo: &'a mut Memo<L>,
+    memo: &'a mut Memo,
 }
 
 impl<L: Layout> Lookahead<'_, L> {
@@ -313,7 +304,7 @@ pub(super) fn outlook<L: Layout>(
     ahead: &Ahead<L>,
     creatures: &Taps<L>,
     extra_creatures: &Taps<L>,
-    memo: &mut Memo<L>,
+    memo: &mut Memo,
 ) -> Outlook {
     let extra_used: Taps<L> = if sources.extras.is_empty() {
         Table::filled(0)

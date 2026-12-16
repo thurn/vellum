@@ -648,7 +648,7 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
     });
     // Scores decide only between plans of one remainder and number sacrificed.
     let mut later: Option<L::Queue<Later<L>, 32>> = None;
-    let mut memo = super::rich::PaysMemo::<L>::default();
+    let mut memo = super::rich::PaysMemo::default();
     let mut rate = |p: PlanRef<'_, L>| {
         let later = later.get_or_insert_with(|| {
             let mut l = later_costs(s, t, player);

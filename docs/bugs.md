@@ -6,6 +6,15 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **The mana look-ahead cached its payability answers in a `HashMap` and a
+  `HashSet`.** The engine crates must not use randomly seeded hashing, so that a
+  game replays the same way from its seed. The caches in `mana/rich/mod.rs`
+  (`PaysMemo` and `Searched`) are now a `BTreeMap` and a `BTreeSet`, keyed by
+  the extras' activation counts as a `Vec<u8>`. Prevention:
+  `the_engine_crates_use_no_banned_types` in
+  `engine/crates/vellum_rules_tests/tests/all/banned.rs`, which caught it on the
+  release train.
+
 - **A fuzz game stopped after a player cast Urza, Lord High Artificer with
   Simian Spirit Guide in hand.** Lion Sash had tapped to attack, so Urza could
   not tap it for blue mana. The player could still exile the Guide for red mana.
