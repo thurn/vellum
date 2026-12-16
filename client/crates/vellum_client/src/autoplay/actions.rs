@@ -129,8 +129,19 @@ pub(super) fn choose(rng: &mut Rng, targets: &[Target], hurry: bool) -> Action {
         .filter(|t| t.role == Role::Button && is_settings(&t.locator))
         .cloned()
         .collect();
+    // An information card pinned open takes every press but its own, which the autoplayer
+    // never makes, so with nothing pressable Escape closes it.
+    if targets.is_empty() {
+        return Action::Key(KeyCode::Escape);
+    }
     let roll = rng.below(100);
     if hurry && roll < 90 {
+        // The settings sheet's tabs and choices are orange when chosen, and none of them closes
+        // the sheet. A turn that began hurrying with the sheet open pressed them for the rest
+        // of the run, so a hurried turn closes the sheet first.
+        if let Some(close) = targets.iter().find(|t| is_sheet_close(&t.locator)) {
+            return Action::Press(close.clone());
+        }
         return rng
             .pick(&primary)
             .cloned()
@@ -164,6 +175,19 @@ pub(super) fn choose(rng: &mut Rng, targets: &[Target], hurry: bool) -> Action {
 /// desktop and the menu on the phone.
 pub(super) fn is_settings(locator: &str) -> bool {
     locator.starts_with("button \"Settings\"") || locator.starts_with("button \"Menu\"")
+}
+
+/// Whether a button's locator names the button that closes the settings sheet.
+fn is_sheet_close(locator: &str) -> bool {
+    locator.starts_with("button \"close\"")
+}
+
+/// Whether an element's name is that of an information card, the note that a setting's (i)
+/// button pins open. A press on it closes it, and the press that follows lands on the sheet
+/// control under it, such as Concede, which the autoplayer never presses by name. The (i)
+/// button that opened the card toggles it just the same.
+pub(super) fn is_info_card(name: &str) -> bool {
+    name.ends_with(" info card")
 }
 
 /// Whether a button's name is a combo shortcut ("Combo: <card>"). Random play never presses
