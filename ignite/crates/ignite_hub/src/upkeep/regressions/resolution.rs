@@ -73,9 +73,9 @@ pub fn passing(conn: &Connection, ticket: &Ticket) -> Result<Option<Passing>> {
 
 /// Proof that every switched-on check on `ticket` passed, counting a switched-off one as passing.
 /// It says whether the ticket still holds `master` back, which an off check does not, but it is
-/// no reason to close the ticket (see [`passing`]). For older tips whose daemon did not send
-/// individual results, retain the verified-tip inference, except for platforms with deferred
-/// verification.
+/// no reason to close the ticket (see [`passing`]). A recorded platform needs an actual
+/// pass there. Older tips without individual results can still settle portable checks
+/// and legacy rows, except where platform verification was deferred.
 pub fn passing_ignoring_off(conn: &Connection, ticket: &Ticket) -> Result<Option<Passing>> {
     let mut rows = conn.prepare(
         "SELECT r.check_name, r.platform, coalesce(c.state = 'off', false)
@@ -113,7 +113,10 @@ pub fn passing_ignoring_off(conn: &Connection, ticket: &Ticket) -> Result<Option
         .map(|raw| serde_json::from_str::<Vec<ResultKey>>(&raw))
         .transpose()
         .map_err(|error| StoreError::Invalid(error.to_string()))?;
-    // Before per-check platforms were recorded, the ticket retained the reporting platform.
+    // Only a legacy NULL uses the ticket's OS. A repair can run on a different OS.
+    let needs_result = checks
+        .iter()
+        .any(|check| !check.off && check.platform.as_deref().is_some_and(|os| !os.is_empty()));
     if let Some(os) = ticket.needs_os {
         for check in &mut checks {
             check.platform.get_or_insert_with(|| os.as_str().to_owned());
@@ -123,6 +126,8 @@ pub fn passing_ignoring_off(conn: &Connection, ticket: &Ticket) -> Result<Option
         checks
             .iter()
             .all(|check| check.off || matching_pass(check, passes).is_some())
+    } else if needs_result {
+        false
     } else {
         let coverage = tip_coverage::platforms(conn)?;
         checks.iter().all(|check| {
@@ -306,6 +311,14 @@ pub fn settle(conn: &mut Connection, now: Timestamp) -> Result<Vec<String>> {
             continue;
         };
         let Some(proof) = passing(&tx, &ticket)? else {
+            // Tickets filed before the hub learned which hosts can run the check
+            // must also be available to those hosts without another failure report.
+            if ticket.assignee.is_none()
+                && let Some(op) = super::routing::refresh(&tx, &ticket)?
+            {
+                apply(&mut tx, vec![op], now)?;
+                tx.commit()?;
+            }
             continue;
         };
         if ticket.assignee.is_some() {

@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite offers a regression repair to workers on any system that runs the check, so it need not wait for a worker on the system that reported the failure.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Moving each shown view into the trace and taking the final view after hashing reduced mean CPU time for a full `vellum_cli specs-check --digests` listing from 293.36 to 278.99 seconds (4.9%) across two pairs of runs with identical output for all 13,390 seat digests.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

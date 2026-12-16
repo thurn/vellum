@@ -173,7 +173,8 @@ fn file_report(
         }
     };
     let open = open_tickets(&tx)?;
-    let target = pick(&tx, &open, report)?;
+    let repair_os = routing::repair_os(&tx, report)?;
+    let target = pick(&tx, &open, report, repair_os)?;
     let mut write_at = now;
     let (ops, outcome) = match (&target, closed) {
         (Some(target), _) => {
@@ -181,8 +182,8 @@ fn file_report(
             (added(&tx, target, author, report, now)?, Outcome::Added)
         }
         (None, None) => {
-            let pin = affinity(&tx, report, None, report.platform)?;
-            (vec![create(report, pin)], Outcome::Created)
+            let pin = affinity(&tx, report, None, repair_os)?;
+            (vec![create(report, pin, repair_os)], Outcome::Created)
         }
         (None, Some(ticket)) => (reopen(&tx, &ticket, author, report)?, Outcome::Reopened),
     };
@@ -311,7 +312,7 @@ fn reopen(
     } else {
         "The check still fails after the fix."
     };
-    let needed_os = routing::needed_os(conn, ticket_data, report)?;
+    let needed_os = routing::needed_os(conn, ticket_data, Some(report))?;
     let needs_os = (needed_os != ticket_data.needs_os).then_some(needed_os);
     let mut set_meta = BTreeMap::from([(
         filing::FILERS_KEY.to_owned(),
@@ -496,13 +497,10 @@ fn attribution(
 }
 
 /// Marks fixed each regression whose ticket is closed and whose check has passed since the
-/// ticket closed, or whose ticket's fix (or, with no landing, its close) came before a tip
-/// that verified. Returns the checks marked.
+/// ticket closed or at a verified tip after the fix. Returns the checks marked.
 ///
-/// A verified tip failed no required check, so the check passed there or was not run, for
-/// example because upkeep had switched it off. Without the verified tip, a check switched off
-/// before its fix landed never recorded a pass, and its row stayed `open` after the ticket
-/// closed. Upkeep then took the closed ticket's check for an unowned failure.
+/// A verified tip alone can settle a portable check, including one upkeep switched off
+/// before its fix landed. Otherwise upkeep would see the check as an unowned failure.
 ///
 /// A regression filed on one platform counts only passes on that platform. On Dec 14,
 /// `client-startup-counts:startup` failed on Linux only, and a macOS pass after its first
@@ -515,10 +513,17 @@ pub fn mark_fixed(conn: &Connection) -> Result<Vec<String>> {
          WHERE r.state IN (?1, ?2) AND t.status = 'closed' AND (EXISTS (
            SELECT 1 FROM results p
            WHERE p.check_name = r.check_name AND p.outcome = 'pass' AND p.at >= t.closed_at
-             AND (coalesce(r.platform, '') = '' OR p.platform = r.platform))
+             AND (coalesce(r.platform, t.needs_os) IS NULL
+                  OR p.platform = coalesce(r.platform, t.needs_os)))
            OR EXISTS (
            SELECT 1 FROM tips v
-           WHERE v.state = 'verified' AND v.seen > coalesce(t.landed_at, t.closed_at)))
+           WHERE v.state = 'verified' AND v.seen > coalesce(t.landed_at, t.closed_at)
+             AND (coalesce(r.platform, t.needs_os, '') = ''
+                  OR (r.platform IS NULL AND v.regression_passes IS NULL)
+                  OR EXISTS (
+                    SELECT 1 FROM json_each(v.regression_passes) p
+                    WHERE json_extract(p.value, '$.check') = r.check_name
+                      AND json_extract(p.value, '$.platform') = coalesce(r.platform, t.needs_os)))))
          ORDER BY r.check_name",
     )?;
     let fixed = select
@@ -581,6 +586,7 @@ fn pick(
     conn: &Connection,
     open: &BTreeMap<String, Vec<String>>,
     report: &RegressionReport,
+    repair_os: Option<Os>,
 ) -> Result<Option<Ticket>> {
     // Shares the first bad commit, same system, fewest checks; the first ticket wins a tie.
     type Rank = (bool, bool, std::cmp::Reverse<usize>);
@@ -596,7 +602,7 @@ fn pick(
         }
         let rank = (
             commits.iter().any(|c| c == report.first_bad.as_str()),
-            loaded.needs_os == report.platform,
+            loaded.needs_os == repair_os,
             std::cmp::Reverse(commits.len()),
         );
         if best.as_ref().is_none_or(|(top, _)| rank > *top) {
@@ -620,7 +626,7 @@ fn added(
     now: Timestamp,
 ) -> Result<Vec<Operation>> {
     let target = ticket.id.as_str();
-    let needed_os = routing::needed_os(conn, ticket, report)?;
+    let needed_os = routing::needed_os(conn, ticket, Some(report))?;
     // Attribution goes first so its notification names its own comment number.
     let mut ops = if regression_culprit(ticket).is_none() {
         attribution(conn, ticket, author, report, needed_os, false)?
@@ -689,7 +695,11 @@ fn filers(ticket: &Ticket, author: Author) -> Vec<String> {
 /// The new regression ticket. It has no `machine:` label, neither for the machine that
 /// reported it nor for the culprit's: it holds `master` back, so dispatch sends it to the
 /// fastest machine that can take it, preferring the culprit's when nearly as fast.
-fn create(report: &RegressionReport, pin: Option<CulpritAffinity>) -> Operation {
+fn create(
+    report: &RegressionReport,
+    pin: Option<CulpritAffinity>,
+    repair_os: Option<Os>,
+) -> Operation {
     let mut linked: Vec<String> = report.caused_by.iter().map(ToString::to_string).collect();
     for suspect in &report.suspects {
         let suspect = suspect.to_string();
@@ -710,7 +720,7 @@ fn create(report: &RegressionReport, pin: Option<CulpritAffinity>) -> Operation 
     ];
     let mut metadata = BTreeMap::from([
         (CAUSED_BY_KEY.to_owned(), json!(report.caused_by)),
-        (routing::AUTO_OS.to_owned(), json!(report.platform)),
+        (routing::AUTO_OS.to_owned(), json!(repair_os)),
     ]);
     if report.caused_by.is_some() {
         metadata.insert(CULPRIT_CHECK_KEY.to_owned(), json!(report.check));
@@ -729,7 +739,7 @@ fn create(report: &RegressionReport, pin: Option<CulpritAffinity>) -> Operation 
             priority: Some(0),
             labels: Some(labels),
             metadata: Some(metadata),
-            needs_os: Some(report.platform),
+            needs_os: Some(repair_os),
             fallback: Some(true),
             ..TicketFields::default()
         },

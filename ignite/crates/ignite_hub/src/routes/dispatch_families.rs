@@ -161,6 +161,11 @@ pub struct FindingRoute {
 /// The published route of `family`, or none before a manifest is published or for a family it
 /// does not declare.
 pub fn finding_route(conn: &Connection, family: &str) -> Result<Option<FindingRoute>> {
+    Ok(finding_routes(conn)?.remove(family))
+}
+
+/// Load the published routes once for all the checks on a regression ticket.
+pub(crate) fn finding_routes(conn: &Connection) -> Result<BTreeMap<String, FindingRoute>> {
     let raw: Option<String> = conn
         .query_row(
             "SELECT value FROM meta WHERE key = ?1",
@@ -168,13 +173,12 @@ pub fn finding_route(conn: &Connection, family: &str) -> Result<Option<FindingRo
             |row| row.get(0),
         )
         .optional()?;
-    let mut routes: BTreeMap<String, FindingRoute> = raw
+    Ok(raw
         .as_deref()
         .map(serde_json::from_str)
         .transpose()
         .map_err(|error| StoreError::Invalid(error.to_string()))?
-        .unwrap_or_default();
-    Ok(routes.remove(family))
+        .unwrap_or_default())
 }
 
 /// The platforms of each regression family in the published snapshot, by name.

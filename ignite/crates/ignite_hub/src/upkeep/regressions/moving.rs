@@ -34,7 +34,7 @@ use ignite_store::hub::batch::{self, BatchOutcome};
 use ignite_store::hub::{cycles, tickets, tips};
 use ignite_store::{Result, StoreError};
 
-use super::ADDED_KEY;
+use super::{ADDED_KEY, routing};
 use crate::upkeep::filing::Author;
 use crate::upkeep::freeze_holds::HOLD_TICKET;
 
@@ -96,17 +96,7 @@ pub fn move_check(
              ticket that can start before {from} closes. Use --independent when filing a split."
         )));
     }
-    tx.execute(
-        "UPDATE regressions SET ticket = ?2 WHERE check_name = ?1",
-        params![check.as_str(), to.as_str()],
-    )?;
-    // The target is open, so a check moved onto it is one somebody is still repairing. A row
-    // left `fixed` (by a pass on another platform, say) made the check look unowned, and freeze
-    // recovery refused to wait for the target's repair.
-    tx.execute(
-        "UPDATE regressions SET state = ?2 WHERE check_name = ?1 AND state = ?3",
-        params![check.as_str(), tips::REOPENED, tips::FIXED],
-    )?;
+    transfer(&tx, check, &from, &to)?;
     let remaining = remaining(&tx, from.as_str())?;
     let left = if remaining.is_empty() {
         "No other failing check is on this ticket.".to_owned()
@@ -141,9 +131,14 @@ pub fn move_check(
             ),
         },
     ];
-    let source = tickets::load(&tx, from.as_str())?;
-    if source.is_some_and(|t| holds_for(&t.metadata, &to)) {
-        ops.extend(end_hold(&from, &to, check, &remaining));
+    ops.extend(routing::refresh(&tx, &loaded)?);
+    if let Some(source) = tickets::load(&tx, from.as_str())? {
+        if source.status != Status::Closed && !remaining.is_empty() {
+            ops.extend(routing::refresh(&tx, &source)?);
+        }
+        if holds_for(&source.metadata, &to) {
+            ops.extend(end_hold(&from, &to, check, &remaining));
+        }
     }
     let request = BatchRequest {
         preconditions: Vec::new(),
@@ -160,6 +155,25 @@ pub fn move_check(
     }
     tx.commit()?;
     Ok(Moved { from, to })
+}
+
+/// Keep the original ticket's OS as proof for a legacy row. A move to an open
+/// ticket also restores ownership of a check previously marked fixed.
+fn transfer(conn: &Connection, check: &CheckName, from: &TicketId, to: &TicketId) -> Result<()> {
+    conn.execute(
+        "UPDATE regressions SET ticket = ?2,
+            platform = coalesce(platform, (SELECT needs_os FROM tickets WHERE id = ?3)),
+            state = CASE WHEN state = ?4 THEN ?5 ELSE state END
+         WHERE check_name = ?1",
+        params![
+            check.as_str(),
+            to.as_str(),
+            from.as_str(),
+            tips::FIXED,
+            tips::REOPENED
+        ],
+    )?;
+    Ok(())
 }
 
 /// Whether a ticket's metadata marks it held until `target` closes.

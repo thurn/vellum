@@ -341,3 +341,82 @@ fn reopen_by_portable_check_clears_macos_requirement_without_hard_pinning() {
         "portable fix can still prefer the culprit's machine without hard-pinning OS"
     );
 }
+
+pub(super) fn publish_families(conn: &rusqlite::Connection) {
+    use crate::routes::dispatch::publish_check_families;
+    use ignite_core::manifest::Manifest;
+
+    let declarations = r#"
+[family.lint]
+kind = "regression"
+adapter = "jsonl"
+platforms = ["macos", "linux"]
+defer_platforms = ["linux"]
+list = "list"
+run = "run"
+inputs = ["src/**"]
+
+[family.sdk]
+kind = "regression"
+adapter = "jsonl"
+platforms = ["macos"]
+list = "list"
+run = "run"
+inputs = ["phone/**"]
+"#;
+    let manifest =
+        Manifest::from_files(&[("checks.toml".into(), declarations.to_owned())]).unwrap();
+    publish_check_families(conn, &manifest).unwrap();
+}
+
+#[test]
+fn either_supported_worker_can_claim_a_repair_but_the_sdk_needs_a_mac() {
+    use crate::routes::dispatch::tests::{free, post, share_providers};
+
+    for (check, os, eligible) in [
+        ("lint:desktop", Os::Macos, true),
+        ("lint:desktop", Os::Linux, true),
+        ("lint:desktop", Os::Windows, false),
+        ("sdk:phone", Os::Macos, true),
+        ("sdk:phone", Os::Linux, false),
+    ] {
+        let clock = start();
+        let mut conn = hub::open_in_memory().unwrap();
+        share_providers(&mut conn, &["claude"]);
+        register_machine(&conn, "m-1", "worker", os, clock.now());
+        publish_families(&conn);
+        let report = report_for(check, "1111", Some(Os::Macos), None);
+        let (id, _) = file(&mut conn, UPKEEP, &report, clock.now()).unwrap();
+        let mut request = free("m-1", &["local_a"]);
+        request["os"] = json!(os);
+        request["explain"] = json!(true);
+        let (status, reply) = post(&mut conn, "/next", &request, clock.now());
+        assert_eq!(status, 200, "{reply}");
+        assert_eq!(
+            reply["ticket"] == id,
+            eligible,
+            "{check} on {os:?}: {reply}"
+        );
+    }
+}
+
+#[test]
+fn an_existing_repair_loses_its_automatic_pin_and_keeps_its_legacy_proof() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let report = report_for("lint:desktop", "1111", Some(Os::Macos), None);
+    let (id, _) = file(&mut conn, UPKEEP, &report, clock.now()).unwrap();
+    assert_eq!(
+        tickets::load(&conn, &id).unwrap().unwrap().needs_os,
+        Some(Os::Macos)
+    );
+    conn.execute("UPDATE regressions SET platform = NULL", [])
+        .unwrap();
+    publish_families(&conn);
+    super::settle(&mut conn, clock.now()).unwrap();
+    assert_eq!(tickets::load(&conn, &id).unwrap().unwrap().needs_os, None);
+    let platform: String = conn
+        .query_row("SELECT platform FROM regressions", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(platform, "macos");
+}

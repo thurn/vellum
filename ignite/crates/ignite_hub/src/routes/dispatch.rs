@@ -49,7 +49,7 @@ pub use families::routing::{CLOUD_MACHINE, Routing};
 pub use families::{
     FindingRoute, family_products, finding_route, publish as publish_check_families,
 };
-pub(crate) use families::{platforms as family_platforms, warm_products};
+pub(crate) use families::{finding_routes, platforms as family_platforms, warm_products};
 pub use machines::cloud::CLOUD_MACHINE_PREFIX;
 pub use machines::cloud::status as cloud_status;
 

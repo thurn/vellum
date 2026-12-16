@@ -14,6 +14,7 @@ use ignite_core::traits::Clock;
 use ignite_store::StoreError;
 use ignite_store::hub::{self, edges, results, tickets, tips};
 
+use super::super::reopen_tests::publish_families;
 use super::super::{ADDED_KEY, Outcome, file, mark_fixed, settle};
 use super::{Moved, move_check};
 use crate::upkeep::filing::{Author, UPKEEP};
@@ -229,7 +230,8 @@ fn verified(conn: &Connection, sha: &str, passes: &[(&str, Os)], at: Timestamp) 
 fn a_grouped_check_that_reopens_on_linux_requires_a_linux_pass() {
     let clock = start();
     let mut conn = hub::open_in_memory().unwrap();
-    let mut mac = failing("test:one", "1111");
+    publish_families(&conn);
+    let mut mac = failing("sdk:phone", "1111");
     mac.platform = Some(Os::Macos);
     let (id, _) = file(&mut conn, UPKEEP, &mac, clock.now()).unwrap();
     let mut lint = failing("lint:desktop", "1111");
@@ -238,9 +240,10 @@ fn a_grouped_check_that_reopens_on_linux_requires_a_linux_pass() {
         file(&mut conn, UPKEEP, &lint, clock.now()).unwrap(),
         (id.clone(), Outcome::Added)
     );
+    assert_eq!(ticket(&conn, &id).needs_os, Some(Os::Macos));
     clock.advance(60.0);
     close(&mut conn, &id, clock.now());
-    tips::regression_fixed(&conn, "test:one").unwrap();
+    tips::regression_fixed(&conn, "sdk:phone").unwrap();
 
     clock.advance(60.0);
     lint.first_bad = Commit::new("2222").unwrap();
@@ -249,7 +252,7 @@ fn a_grouped_check_that_reopens_on_linux_requires_a_linux_pass() {
         file(&mut conn, UPKEEP, &lint, clock.now()).unwrap(),
         (id.clone(), Outcome::Reopened)
     );
-    assert_eq!(ticket(&conn, &id).needs_os, Some(Os::Linux));
+    assert_eq!(ticket(&conn, &id).needs_os, None);
 
     clock.advance(60.0);
     verified(&conn, "3333", &[("lint:desktop", Os::Macos)], clock.now());
@@ -297,6 +300,7 @@ fn a_mixed_group_can_go_to_either_os_but_requires_both_passes() {
 fn explicit_needs_os_is_preserved_across_reopen() {
     let clock = start();
     let mut conn = hub::open_in_memory().unwrap();
+    publish_families(&conn);
     // A person explicitly sets needs_os on a portable regression ticket.
     let (id, _) = file(
         &mut conn,
@@ -363,6 +367,12 @@ fn explicit_needs_os_is_preserved_across_reopen() {
         (split.as_str(), Outcome::Reopened)
     );
     assert_eq!(ticket(&conn, &split).needs_os, Some(Os::Macos));
+    clock.advance(60.0);
+    verified(&conn, "4444", &[("lint:desktop", Os::Macos)], clock.now());
+    assert!(settle(&mut conn, clock.now()).unwrap().is_empty());
+    clock.advance(60.0);
+    verified(&conn, "5555", &[("lint:desktop", Os::Linux)], clock.now());
+    assert_eq!(settle(&mut conn, clock.now()).unwrap(), [split]);
 }
 
 #[test]
@@ -640,5 +650,79 @@ fn a_platform_regression_is_fixed_only_by_a_pass_on_its_platform() {
     close(&mut conn, &repair[0], clock.now());
     clock.advance(60.0);
     passed_on(&mut conn, check, Os::Linux, clock.now());
+    assert_eq!(mark_fixed(&conn).unwrap(), [check]);
+}
+
+#[test]
+fn moving_the_sdk_check_moves_the_pin_and_preserves_both_platforms() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    publish_families(&conn);
+    let mut lint = failing("lint:desktop", "1111");
+    lint.platform = Some(Os::Linux);
+    let (source, _) = file(&mut conn, UPKEEP, &lint, clock.now()).unwrap();
+    let mut sdk = failing("sdk:phone", "1111");
+    sdk.platform = Some(Os::Macos);
+    assert_eq!(
+        file(&mut conn, UPKEEP, &sdk, clock.now()).unwrap().0,
+        source
+    );
+    assert_eq!(ticket(&conn, &source).needs_os, Some(Os::Macos));
+    // The older SDK regression used the source ticket's OS for proof.
+    conn.execute(
+        "UPDATE regressions SET platform = NULL WHERE check_name = 'sdk:phone'",
+        [],
+    )
+    .unwrap();
+    let target = apply(
+        &mut conn,
+        vec![create("Fix the SDK", TicketType::Bug, None, &[])],
+        clock.now(),
+    )
+    .remove(0);
+    move_check(&mut conn, WORKER, &sdk.check, &target, clock.now()).unwrap();
+    assert_eq!(ticket(&conn, &source).needs_os, None);
+    assert_eq!(ticket(&conn, &target).needs_os, Some(Os::Macos));
+
+    clock.advance(60.0);
+    verified(
+        &conn,
+        "2222",
+        &[("lint:desktop", Os::Macos), ("sdk:phone", Os::Linux)],
+        clock.now(),
+    );
+    assert!(settle(&mut conn, clock.now()).unwrap().is_empty());
+    clock.advance(60.0);
+    verified(&conn, "3333", &[("lint:desktop", Os::Linux)], clock.now());
+    assert_eq!(settle(&mut conn, clock.now()).unwrap(), [source]);
+    clock.advance(60.0);
+    verified(&conn, "4444", &[("sdk:phone", Os::Macos)], clock.now());
+    assert_eq!(settle(&mut conn, clock.now()).unwrap(), [target]);
+}
+
+#[test]
+fn a_verified_tip_without_the_original_platform_cannot_clear_a_repair() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    publish_families(&conn);
+    let check = "lint:desktop";
+    let mut lint = failing(check, "1111");
+    lint.platform = Some(Os::Macos);
+    let (id, _) = file(&mut conn, UPKEEP, &lint, clock.now()).unwrap();
+    assert_eq!(ticket(&conn, &id).needs_os, None);
+    clock.advance(60.0);
+    verified(&conn, "2222", &[(check, Os::Linux)], clock.now());
+    assert!(settle(&mut conn, clock.now()).unwrap().is_empty());
+    conn.execute("UPDATE tips SET regression_passes = NULL", [])
+        .unwrap();
+    assert!(settle(&mut conn, clock.now()).unwrap().is_empty());
+
+    clock.advance(60.0);
+    close(&mut conn, &id, clock.now());
+    clock.advance(60.0);
+    verified(&conn, "3333", &[(check, Os::Linux)], clock.now());
+    assert!(mark_fixed(&conn).unwrap().is_empty());
+    clock.advance(60.0);
+    verified(&conn, "4444", &[(check, Os::Macos)], clock.now());
     assert_eq!(mark_fixed(&conn).unwrap(), [check]);
 }
