@@ -84,4 +84,65 @@ def test_a_parent_target_names_the_damaged_creature_only_under_a_creature_recipi
     build.description = "When this creature enters, destroy target creature."
     with pytest.raises(Unsupported) as raised:
         b1_damage_trigger.parent_target(Node(parent, "target"), build, 0)
-    assert raised.value.node_kind == "target:ParentTarget"
+    assert raised.value.node_kind == "target:ParentTarget@NoTarget"
+
+
+def spell_reading(card: str, targets: int = 1) -> tuple[Build, str]:
+    """A build with the card's spell text and `targets` targets already read, as when its
+    second clause is read, and the kind that its `ParentTarget` is rejected with."""
+    entry = CARDS[card]
+    abilities = entry["abilities"]
+    assert isinstance(abilities, list)
+    build = Build()
+    build.description = str(abilities[0]["description"])
+    build.targets = ["TargetSpec::creature()"] * targets
+    return build, build.description
+
+
+def parent_kind(card: str, targets: int = 1) -> str:
+    build, _ = spell_reading(card, targets)
+    with pytest.raises(Unsupported) as raised:
+        b1_damage_trigger.parent_target(
+            Node({"type": "ParentTarget"}, "target"), build, 0
+        )
+    return raised.value.node_kind
+
+
+@pytest.mark.parametrize(
+    "card",
+    [
+        "gift of the viper",
+        "slip out the back",
+        "puncture bolt",
+        "unexpected fangs",
+    ],
+)
+def test_a_parent_target_is_the_one_target_when_the_text_says_it_stays(
+    card: str,
+) -> None:
+    build, _ = spell_reading(card)
+    target = b1_damage_trigger.parent_target(
+        Node({"type": "ParentTarget"}, "target"), build, 0
+    )
+    assert target.objects == "target()"
+
+
+def test_a_parent_target_with_a_second_target_is_a_gap_of_its_own() -> None:
+    assert parent_kind("ambuscade") == "target:ParentTarget@SecondTarget"
+
+
+def test_a_parent_target_of_an_object_that_moved_is_a_gap_of_its_own() -> None:
+    assert parent_kind("blur") == "target:ParentTarget@Moved"
+
+
+def test_a_parent_target_of_a_controller_is_a_gap_of_its_own() -> None:
+    assert parent_kind("consign to the pit") == "target:ParentTarget@Controller"
+
+
+def test_a_parent_target_under_a_replacement_is_a_gap_of_its_own() -> None:
+    assert parent_kind("lava coil") == "target:ParentTarget@Replacement"
+    assert parent_kind("that's rough buddy") == "target:ParentTarget@Replacement"
+
+
+def test_a_parent_target_with_no_target_before_it_is_a_gap_of_its_own() -> None:
+    assert parent_kind("slip out the back", 0) == "target:ParentTarget@NoTarget"

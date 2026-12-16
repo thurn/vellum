@@ -16,8 +16,9 @@ opponent", read as `TriggerEvent::DealsDamage { dealing, to }`.
 
 Phase writes the damaged creature of the effect ("destroy that creature") as `ParentTarget`.
 Under a creature recipient that is `Objects::TriggeredOn`. Under any other damage trigger it
-is rejected as `target:ParentTarget@DamageDone`, and elsewhere as `target:ParentTarget`, as
-before this reader.
+is rejected as `target:ParentTarget@DamageDone`. Under an ability with one target it is
+`Objects::Target(0)` for the listed wordings (`SAME_PERMANENT`), and every other use is
+`target:ParentTarget@<gap>` (`GAPS`), so that the coverage report says what is missing.
 """
 
 from __future__ import annotations
@@ -143,17 +144,58 @@ def damage_done(node: Node, build: Build) -> list[Ability]:
     return [ability(node.take("execute"), build, head)]
 
 
+# The Oracle texts in which `ParentTarget` is the one target of the ability, still on the
+# battlefield: counters on it and then more on, an untap of, or a phase out of "it" or "that
+# creature". Each frame names no second target, no condition and no replacement.
+SAME_PERMANENT: re.Pattern[str] = re.compile(
+    r"^(?:Put [^.]*? counters? on target [^.]*"
+    r"|[^.]*? deals \d+ damage to target creature)"
+    r"\. (?:Untap it|It phases out|Put an? [^.]*? counter on that creature)\.$"
+    r"|^Put an? [^.]*? counter and an? [^.]*? counter on target creature\.$"
+)
+
+# Why a `ParentTarget` that the frames above do not read cannot be said yet, each as the
+# `@<gap>` of its kind, in the order they are tried.
+GAPS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    # Phase names only the first of two targets, and the effect of the second clause acts
+    # on the other one ("It deals damage equal to its power to target creature").
+    ("SecondTarget", re.compile(r"\btarget\b.*\btarget\b", re.DOTALL)),
+    # The controller or owner of the object, whose last known information is needed.
+    ("Controller", re.compile(r"\b(?:controller|owner)\b")),
+    # A replacement ("if that creature would die this turn, exile it instead").
+    ("Replacement", re.compile(r"\b(?:would|instead)\b")),
+    # The object moved in an earlier clause, so it is a new object now (CR 400.7).
+    ("Moved", re.compile(r"\b(?:exile|return|countered|destroy|dies|sacrifice)\b", re.I)),
+    # A condition on a later clause ("If a creature dealt damage this way ...").
+    ("Conditional", re.compile(r"\bif\b", re.I)),
+)
+
+
 def parent_target(node: Node, build: Build, up_to: int) -> Target:
-    """`ParentTarget`: the damaged creature of a creature-recipient damage trigger."""
-    if TO_A_CREATURE.match(build.description):
+    """`ParentTarget`: the damaged creature of a creature-recipient damage trigger, or the one
+    target of the ability when its text is a listed frame. Every other use is rejected as
+    `target:ParentTarget@<what is missing>`."""
+    text = build.description
+    if TO_A_CREATURE.match(text):
         return Target(objects="that_card()")
-    if DEALS_DAMAGE.match(build.description):
+    if DEALS_DAMAGE.match(text):
         raise Unsupported(
             "target: ParentTarget of a damage trigger without a creature recipient",
             "target:ParentTarget@DamageDone",
         )
+    if len(build.targets) == 1 and SAME_PERMANENT.match(text):
+        return Target(objects="target()")
+    if not text:
+        raise Unsupported(
+            "target.type: unsupported value 'ParentTarget'", "target:ParentTarget"
+        )
+    if not build.targets:
+        gap = "NoTarget"
+    else:
+        gap = next((name for name, found in GAPS if found.search(text)), "Unlisted")
     raise Unsupported(
-        "target.type: unsupported value 'ParentTarget'", "target:ParentTarget"
+        f"target: ParentTarget the reader cannot say ({gap})",
+        f"target:ParentTarget@{gap}",
     )
 
 
