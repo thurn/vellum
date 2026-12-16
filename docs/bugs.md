@@ -154,6 +154,20 @@ fixed in the same session. Newest first.
   panicked on the assertion that re-checks the bound). The bound now adds what
   such a source makes beyond its one counted unit. A scenario in `ancient_tomb`
   casts a four-mana spell that only the Tomb's two mana can pay for.
+- **The smart stops asked how to pay a payment whose taps the table had already
+  marked.** After a player tapped Haunted Fengraf for {C}, casting Chart a
+  Course with five Islands marked one Island beforehand. The cast then stopped
+  at a "Pay {1}{U}." prompt, because the session asked about any payment made
+  while mana was floating. Casting Hogaak, Arisen Necropolis, which no mana can
+  pay for, marked the only two creatures that could convoke it, then asked the
+  player to tap them. The session now spends floated mana first, as Arena's Auto
+  Pay does, choosing the plain plan that leaves the least mana in the pool. It
+  also taps the convoke creatures itself when every creature that can convoke
+  must be tapped. Prevention: `auto_pay` in `vellum_session_tests` replays both
+  reported games and asserts that each cast taps the permanents it marked with no
+  payment prompt. No type ties the cast preview, which answers every payment
+  with the engine's first plan, to the session's own answers, so a new payment
+  that the session asks about can still disagree with the preview.
 
 - **A player could choose an untap cost on an untapped mana source.** A second
   mana ability could put that permanent on the list of sources available at
