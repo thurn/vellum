@@ -215,6 +215,9 @@ pub struct Style {
     pub text_align: TextAlign,
     /// The color of the element's text in place of the design tokens' type color.
     pub color: Option<[u8; 4]>,
+    /// The color of its text and icon in place of `color` while the enabled element is hovered,
+    /// or has the focus while the focus highlight shows.
+    pub hover_color: Option<[u8; 4]>,
     /// Whether its text stays on one line and shrinks until it fits the content box, as the
     /// web interface's `useTextFit` (`ui/src/components/fit.ts`) shrinks a button's long label,
     /// rather than breaking onto more lines (`layout::fit`).
@@ -301,6 +304,7 @@ impl Default for Style {
             text: type_style::BODY,
             text_align: TextAlign::Start,
             color: None,
+            hover_color: None,
             fit: false,
             fit_least: 0.0,
             truncate: None,
@@ -389,6 +393,7 @@ optional_setters! {
     grid_row: (i16, i16),
     background: [u8; 4],
     color: [u8; 4],
+    hover_color: [u8; 4],
     mask: Gradient,
     scroll_fade: f32,
     truncate: Truncate,

@@ -17,9 +17,9 @@ pub struct Help {
 }
 
 fn annotation(name: &str, help: &Help) -> Element {
+    // The target has no face of its own: under the pointer or the focus
+    // only the glyph turns violet, with no lit rim around it.
     let mut info = Element::new(Role::Button)
-        .surface(MenuSurface::Button)
-        .radius(size::AMETHYST_TARGET / 2.0)
         .name(&format!("{name} info"))
         .width(size::AMETHYST_TARGET)
         .height(size::AMETHYST_TARGET)
@@ -31,6 +31,7 @@ fn annotation(name: &str, help: &Help) -> Element {
         } else {
             color::AMETHYST_SILVER
         })
+        .hover_color(color::AMETHYST_GLOW)
         .selected(help.explanation.is_some())
         .position(Position::Absolute);
     info.shows = Some(Shown::Icon(icons::INFO, icons::BUTTON_SIDE));

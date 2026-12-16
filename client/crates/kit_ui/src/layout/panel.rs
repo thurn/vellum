@@ -203,12 +203,18 @@ impl Layer {
     /// Whether `node`, drawn in `state`, wears the focus ring: it has the focus while the focus
     /// highlight shows (`Layer::show_focus`), and has no look of its own for the focus. An icon
     /// button's rim brightens and a menu row turns gold instead, and a text field being edited
-    /// shows its caret.
+    /// shows its caret. A bare icon, with neither a rim nor a border, has no rim to brighten and
+    /// wears the ring.
     pub(super) fn rings(&self, node: &Node, state: StateBits) -> bool {
+        let style = &node.element.style;
+        let bare = matches!(node.element.shows, Some(Shown::Icon(..)))
+            && style.box_shadow.is_empty()
+            && !style.border.as_ref().is_some_and(visible);
         self.focus_shown
             && state.has(StateBits::FOCUSED)
             && !highlights_child(node)
-            && (node.element.style.surface.is_some()
+            && (style.surface.is_some()
+                || bare
                 || (node.element.role != Role::MenuItem
                     && !matches!(node.element.shows, Some(Shown::Icon(..)))
                     && self.edited_id() != Some(node.id)))
@@ -721,11 +727,11 @@ pub(super) fn brighter(color: [u8; 4]) -> [u8; 4] {
 }
 
 /// The color of `node`'s text and icon: `tint`, a float's, if given; while it is disabled,
-/// whatever its style says, a disabled button's dim label color (`.button:disabled`) on a
-/// button with words and the faint type color on anything else; its style's color; or the type
-/// color. An icon with no color of its own is drawn in the dim text
-/// color, and in the text color under the pointer or with the focus while navigation is shown
-/// (`.icon-button`).
+/// a disabled button's dim label color (`.button:disabled`) on a button with words and the
+/// faint type color on anything else; its style's hover color while it is under the pointer or
+/// has the focus while navigation is shown; its style's color; or the type color. An icon with
+/// no color of its own is drawn in the dim text color, and in the text color under the pointer
+/// or with the focus while navigation is shown (`.icon-button`).
 pub(super) fn ink(
     node: &Node,
     state: StateBits,
@@ -744,16 +750,15 @@ pub(super) fn ink(
             color::TEXT_FAINT
         };
     }
+    let pointed = state.has(StateBits::HOVERED) || (focus_shown && state.has(StateBits::FOCUSED));
+    if let Some(color) = element.style.hover_color.filter(|_| pointed) {
+        return color;
+    }
     if let Some(color) = node.paint_color(Property::Color).or(element.style.color) {
         return color;
     }
     match element.shows {
-        Some(Shown::Icon(..))
-            if !(state.has(StateBits::HOVERED)
-                || (focus_shown && state.has(StateBits::FOCUSED))) =>
-        {
-            color::TEXT_DIM
-        }
+        Some(Shown::Icon(..)) if !pointed => color::TEXT_DIM,
         Some(Shown::Icon(..)) => color::TEXT,
         _ => color::TYPE,
     }

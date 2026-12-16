@@ -113,12 +113,15 @@ fn fs(surface: Surface) -> @location(0) vec4<f32> {
     let contact = 0.32 * exp2(-max(d, 0.0) / 2.0);
     let shadow = min(0.73, contact + 0.46 * exp2(-distance / (1.2 + lift)));
     let reach = (3.2 + 0.53 * lift) * (1.0 - 0.48 * compression);
+    // The pointer's light is the only fixed highlight: it brightens the rim
+    // near the pointer and a soft pool on the face of the control under it.
+    // A panel or popup behind the controls takes no pool.
     let local = surface.light.z * spot(p - surface.light.xy, vec2<f32>(55.0));
+    let control = !(panel || popup);
+    let pool = surface.light.z * spot(p - surface.light.xy, vec2<f32>(80.0)) * (1.0 - disabled);
+    ink += vec3<f32>(0.22, 0.16, 0.42) * pool * select(0.0, select(0.35, 1.0, emphasis > 0.0), control);
     let glow = emphasis * (1.0 - 0.52 * compression) * (0.39 * exp2(-abs(d) / reach) + 0.34 * exp2(-abs(d) / 1.8));
-    let spark = spot(p - vec2<f32>(h.x * 0.62, -h.y), vec2<f32>(17.0, 3.5))
-        + spot(p - vec2<f32>(-h.x * 0.67, h.y), vec2<f32>(15.0, 3.0));
-    let shine = ((0.49 * emphasis + 0.10) * spark + 0.36 * glint(surface))
-        * (1.0 - smoothstep(1.0, 6.0, d))
+    let shine = 0.36 * glint(surface) * (1.0 - smoothstep(1.0, 6.0, d))
         + 0.42 * local * exp2(-abs(d) / 2.0) * (1.0 - disabled);
     let emission = violet * (glow + shine) + vec3<f32>(shine * 0.45);
     let opacity = inside + (1.0 - inside) * shadow;

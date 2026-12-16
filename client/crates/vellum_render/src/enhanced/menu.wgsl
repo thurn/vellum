@@ -75,17 +75,12 @@ fn contact(s: Surface) -> f32 {
     return (1.0 - s.state.z) * s.light.z * 1400.0 / (600.0 + dot(v, v));
 }
 
-// A reflection anchors the active edge to the local light. A pair of
-// weaker catches follows the diagonal of the broad key.
+// A reflection anchors the active edge to the local light, the only fixed
+// highlight on the rim. The travelling glint passes now and then.
 fn catches(s: Surface, d: f32) -> f32 {
-    let p = s.point;
-    let h = s.extent;
-    let local = spot(p - s.light.xy, vec2<f32>(21.0)) * s.light.z;
-    let opposite = spot(p - vec2<f32>(h.x * 0.64, -h.y), vec2<f32>(20.0, 3.7))
-        + spot(p - vec2<f32>(-h.x * 0.66, h.y), vec2<f32>(17.0, 3.1));
+    let local = spot(s.point - s.light.xy, vec2<f32>(21.0)) * s.light.z;
     let edge_mask = 1.0 - smoothstep(1.0, 6.0, d);
-    return (glint(s) + opposite * (0.03 + 0.60 * s.state.x)) * edge_mask
-        + local * exp2(-abs(d) / 2.7);
+    return glint(s) * edge_mask + local * exp2(-abs(d) / 2.7);
 }
 
 // Emit only the bright line in linear light. Opaque interiors erase any
@@ -150,7 +145,12 @@ fn shade(s: Surface) -> @location(0) vec4<f32> {
     let shade = select(0.90 - 0.48 * uv.y, 1.0 - 0.16 * uv.y, panel);
     var ink = base * (1.0 - 0.26 * s.state.x) * (shade - select(0.0, 0.21, field)) * (0.48 + 0.77 * diffuse);
     ink += silver * (streak * 0.038 + 0.024 * exp2(-abs(d + 2.0) / 3.4));
-    ink += violet * local * (0.039 + 0.032 * local_spec);
+    // A soft pool of the pointer's light on a control's face, not only its
+    // rim. A panel or popup behind the controls takes no pool.
+    let control = s.shape.z == 1.0 || field;
+    let pool = s.light.z * spot(s.point - s.light.xy, vec2<f32>(80.0)) * (1.0 - s.state.z)
+        * select(0.0, 1.0, control);
+    ink += violet * local * (0.039 + 0.032 * local_spec) + vec3<f32>(0.11, 0.07, 0.30) * pool;
     // As the face sinks below its resting height it loses the broad key.
     // Leave the bevel and the reflection at the contact point legible.
     ink *= 1.0 - 0.64 * s.state.w;
