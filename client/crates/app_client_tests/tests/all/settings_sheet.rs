@@ -688,3 +688,27 @@ fn the_back_button_closes_the_sheet_as_escape_does() {
     ));
     assert!(!controls(&mut client).contains(&"Gameplay".to_owned()));
 }
+
+#[test]
+fn pressing_send_gameplay_logs_keeps_it_clear_of_send_crash_reports() {
+    let mut client = in_game();
+    click(&mut client, Role::Button, "Settings");
+    click(&mut client, Role::Toggle, "Send gameplay logs");
+    let frame = client.frame(1);
+    let crash = edges(frame, find(frame, Role::Toggle, "Send crash reports"));
+    let logs = edges(frame, find(frame, Role::Toggle, "Send gameplay logs"));
+    assert!(
+        crash.3 <= logs.1 + 0.01,
+        "the crash toggle {crash:?} overlaps the logs toggle {logs:?}"
+    );
+    let text = |name: &str| {
+        let at = frame
+            .resolved
+            .iter()
+            .position(|e| e.role == Role::Text && frame.name(e.name) == name)
+            .unwrap_or_else(|| panic!("no text {name}"));
+        edges(frame, at)
+    };
+    let (crash, logs) = (text("Send crash reports"), text("Send gameplay logs"));
+    assert!(crash.3 <= logs.1 + 0.01, "texts overlap: {crash:?} {logs:?}");
+}
