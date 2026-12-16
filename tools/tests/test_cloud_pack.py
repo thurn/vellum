@@ -117,6 +117,12 @@ def test_builds_cover_packed_products_for_enabled_linux_regression_families(
             "app", "client", ["cargo", "build"], ("target", "client/target")
         ),
         cloud_builds.Build(
+            "fuzz-tests",
+            "engine",
+            ["cargo", "test", "--release", "--no-run", "-p", "search"],
+            ("target", "engine/target"),
+        ),
+        cloud_builds.Build(
             "lints", ".", ["cargo", "clippy"], ("engine/target/clippy",)
         ),
         cloud_builds.Build(
@@ -196,6 +202,7 @@ def test_pack_keeps_shared_units_and_both_sets_of_binaries(
     monkeypatch.setattr(cloud_pack, "ZSTD", "gzip")
     outputs: dict[str, str] = {
         "app": "client/target/debug/app",
+        "fuzz-tests": "engine/target/release/fuzz",
         "lints": "engine/target/clippy/debug/cache",
         "rust-tests": "engine/target/debug/tests",
     }
@@ -331,7 +338,7 @@ def test_a_failed_client_build_can_be_omitted_from_the_uploaded_pack(
         name = cloud_pack.pack_name(commit)
         assert cloud_pack.build_once() == name
         assert uploaded == [name]
-        assert built == ["app", "lints", "rust-tests", "count gate"]
+        assert built == ["app", "fuzz-tests", "lints", "rust-tests", "count gate"]
         assert "engine/target" in tar_command and "target" in tar_command
         assert "count-gate" in tar_command
         assert "client/target" not in tar_command
