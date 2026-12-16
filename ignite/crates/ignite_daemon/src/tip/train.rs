@@ -562,18 +562,17 @@ impl TipVerifier {
             error
         };
         if let Some(build) = build {
-            claim
-                .with_lease(ctx, |lease| {
-                    send(
-                        ctx,
-                        Action::BrokenBuild {
-                            lease,
-                            evidence,
-                            build,
-                        },
-                    )
-                    .map_err(refusal)
-                })?;
+            claim.with_lease(ctx, |lease| {
+                send(
+                    ctx,
+                    Action::BrokenBuild {
+                        lease,
+                        evidence,
+                        build,
+                    },
+                )
+                .map_err(refusal)
+            })?;
             return Ok(TipOutcome::Failed {
                 checks: failed,
                 promoted: None,

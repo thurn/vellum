@@ -6997,11 +6997,11 @@ through the release ref.
   hours, and from `POST /justiciar`, which daemons send for a crash record or a
   loop that keeps failing, and which `ignite justiciar "<reason>"` sends for a
   session that meets an emergency.
-- A release train verifier reports at once when the hub refuses its evidence
-  for any reason but a lost lease or a replaced pin, such as a body over the
-  hub's limit or a check listed twice. Each refusal discards a round that took
-  up to an hour, and the loop alarm would wait for 20 of them, so on 2026-12-15
-  three refusals in a row reached only jarvis's daemon log.
+- A release train verifier reports at once when the hub refuses its evidence for
+  any reason but a lost lease or a replaced pin, such as a body over the hub's
+  limit or a check listed twice. Each refusal discards a round that took up to
+  an hour, and the loop alarm would wait for 20 of them, so on 2026-12-15 three
+  refusals in a row reached only jarvis's daemon log.
 - Upkeep files nothing for a ticket held in progress too long. When the holding
   session's title starts with ⛔ or the daemon has reported it idle for 30
   minutes, or the ticket has been held for six hours while its session runs no

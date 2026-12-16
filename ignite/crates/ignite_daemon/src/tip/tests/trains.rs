@@ -569,7 +569,8 @@ fn refused_evidence_reports(
             .with_clock(fleet.world.clock.clone())
             .with_verifier(fleet.linux.machine.clone())
             .refusing(move |name| {
-                (name == "train_evidence").then(|| ignite_core::traits::Error::Conflict(refusal.to_owned()))
+                (name == "train_evidence")
+                    .then(|| ignite_core::traits::Error::Conflict(refusal.to_owned()))
             }),
     );
     let selected = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
@@ -594,7 +595,11 @@ fn evidence_the_hub_refuses_files_a_justiciar_ticket() {
     let reports = refused_evidence_reports(refusal);
     assert_eq!(reports.len(), 1, "{reports:?}");
     assert_eq!(reports[0].subject, "train-evidence:linux");
-    assert!(reports[0].details.contains(refusal), "{}", reports[0].details);
+    assert!(
+        reports[0].details.contains(refusal),
+        "{}",
+        reports[0].details
+    );
 }
 
 /// A lease that another writer took over is the train moving on, not a fault.
