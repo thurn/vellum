@@ -15,6 +15,9 @@ pub const OBJECT: char = '\u{fffc}';
 /// An inline icon's glyph size relative to its one-em box.
 pub const GLYPH_SIZE: f32 = 0.8;
 
+/// The size of each disc of a hybrid symbol relative to its one-em box.
+pub const HYBRID_SIZE: f32 = 0.6;
+
 /// How far an inline box hangs below the baseline, in ems, in a font with no cap height.
 pub const DROP: f32 = 0.1;
 
@@ -43,6 +46,8 @@ pub struct InlineIcon<'a> {
     pub glyph: (Cow<'a, str>, Option<Font>),
     pub background: [u8; 4],
     pub ink: [u8; 4],
+    /// The second half of a hybrid symbol, drawn in a disc of its own beside this one.
+    pub other: Option<Box<InlineIcon<'a>>>,
 }
 
 /// Resolves an inline name as an icon. A text shaper without a resolver reads braces literally.

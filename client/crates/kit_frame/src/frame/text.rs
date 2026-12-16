@@ -61,26 +61,34 @@ pub fn write_block(
     look: &BlockLook,
 ) -> u32 {
     for symbol in &block.symbols {
-        let rect = Rect {
-            x: origin.x + symbol.rect.x,
-            y: origin.y + symbol.rect.y,
-            ..symbol.rect
+        let whole = [(symbol.rect, symbol.color)];
+        let discs = if symbol.discs.is_empty() {
+            &whole[..]
+        } else {
+            &symbol.discs[..]
         };
-        if !look.may_draw(builder, rect) {
-            continue;
+        for &(disc, color) in discs {
+            let rect = Rect {
+                x: origin.x + disc.x,
+                y: origin.y + disc.y,
+                ..disc
+            };
+            if !look.may_draw(builder, rect) {
+                continue;
+            }
+            let mut draw = Draw::panel(
+                look.camera.layer_transform(rect),
+                faded(color, look.opacity),
+                [0; 4],
+                Vec2::new(rect.width, rect.height),
+                rect.width / 2.0,
+                0.0,
+            );
+            if look.clip > 0 {
+                draw = draw.with_clip(look.clip);
+            }
+            builder.draw(Band::Layer, draw);
         }
-        let mut draw = Draw::panel(
-            look.camera.layer_transform(rect),
-            faded(symbol.color, look.opacity),
-            [0; 4],
-            Vec2::new(rect.width, rect.height),
-            rect.width / 2.0,
-            0.0,
-        );
-        if look.clip > 0 {
-            draw = draw.with_clip(look.clip);
-        }
-        builder.draw(Band::Layer, draw);
     }
     let mut missing = 0;
     // The layers of the drop shadows, under the glyphs, bottom first.

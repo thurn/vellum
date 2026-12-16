@@ -171,10 +171,13 @@ pub struct PlacedGlyph {
 }
 
 /// The disc an inline icon is drawn on: an inline box the size of its line's em.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Symbol {
     pub rect: Rect,
     pub color: [u8; 4],
+    /// For a hybrid symbol, the two smaller discs, each with its color, that overlap inside
+    /// `rect` instead of the single disc. Empty for any other symbol.
+    pub discs: Vec<(Rect, [u8; 4])>,
 }
 
 /// A inline icon of a shaped text, before the text is broken into lines: its disc's color and
@@ -183,6 +186,8 @@ struct ShapedSymbol {
     color: [u8; 4],
     em: f32,
     glyphs: Vec<PlacedGlyph>,
+    /// Each disc of a hybrid symbol as its offset and size in ems, and its color.
+    discs: Vec<(f32, f32, [u8; 4])>,
 }
 
 /// A text shaped once, with each width it has been broken at.
@@ -471,12 +476,16 @@ impl Text {
             let resolve = self
                 .icons
                 .expect("only a shaper with a resolver has icon ranges");
-            let symbol = resolve(&text[token.start + 1..token.end - 1]);
+            let mut symbol = resolve(&text[token.start + 1..token.end - 1]);
+            let other = symbol.other.take();
             let around = style_at(token.start);
             let em = around.size;
             let run = u16::try_from(runs.len() + 1).expect("a text has fewer than 65,536 runs");
-            let (shaped, run) = self.shape_symbol(symbol, around, run);
-            runs.push(run);
+            let (shaped, run_style) = match other {
+                Some(other) => self.shape_hybrid(symbol, *other, around, run, &mut runs),
+                None => self.shape_symbol(symbol, around, run),
+            };
+            runs.push(run_style);
             shaped_symbols.push(shaped);
             boxes.push(InlineBox {
                 id: index as u64,
@@ -506,6 +515,42 @@ impl Text {
             breaks: Vec::new(),
             used: false,
         }
+    }
+
+    /// The two discs and glyphs of a hybrid symbol in a line of style `around`: the halves'
+    /// discs overlap along the diagonal of the box, each smaller than the box so that its glyph
+    /// and the cost text stay whole. Pushes the first half's run to `runs` and returns the
+    /// second's, with the symbol.
+    fn shape_hybrid(
+        &mut self,
+        first: InlineIcon<'_>,
+        second: InlineIcon<'_>,
+        around: TypeStyle,
+        run: u16,
+        runs: &mut Vec<Run>,
+    ) -> (ShapedSymbol, Run) {
+        let em = around.size;
+        let part = TypeStyle {
+            size: em * symbols::HYBRID_SIZE,
+            ..around
+        };
+        let (mut shaped, first_run) = self.shape_symbol(first, part, run);
+        runs.push(first_run);
+        let (other, second_run) = self.shape_symbol(second, part, run + 1);
+        let shift = em * (1.0 - symbols::HYBRID_SIZE);
+        shaped
+            .glyphs
+            .extend(other.glyphs.into_iter().map(|glyph| PlacedGlyph {
+                x: glyph.x + shift,
+                y: glyph.y + shift,
+                ..glyph
+            }));
+        shaped.em = em;
+        shaped.discs = vec![
+            (0.0, symbols::HYBRID_SIZE, shaped.color),
+            (shift / em, symbols::HYBRID_SIZE, other.color),
+        ];
+        (shaped, second_run)
     }
 
     /// The disc and glyph of an icon in a line of style `around`.
@@ -550,6 +595,7 @@ impl Text {
                 color: icon.background,
                 em,
                 glyphs,
+                discs: Vec::new(),
             },
             Run {
                 style: glyph_style,
@@ -721,6 +767,17 @@ fn block_of(shaped: &Shaped, faces: &Faces, max_width: Option<f32>, centered: bo
                     height: symbol.em,
                 },
                 color: symbol.color,
+                discs: (symbol.discs.iter())
+                    .map(|&(offset, size, color)| {
+                        let rect = Rect {
+                            x: inline.x + offset * symbol.em,
+                            y: inline.y + offset * symbol.em,
+                            width: size * symbol.em,
+                            height: size * symbol.em,
+                        };
+                        (rect, color)
+                    })
+                    .collect(),
             });
             block
                 .glyphs
