@@ -4569,14 +4569,14 @@ reconciliation merge is never counted as product work.
 ### The freeze
 
 In train mode the freeze counts from the oldest eligible receipt that has not
-shipped. The freeze does not start while the active train is verifying and a
-host in its roster that still owes evidence is offline, since that wait says
-nothing about the train's own health. While it holds, ordinary landings stop,
-but recovery, propagation and reconciliation continue and the train drains
-waiting work at once. Upkeep ends the freeze once the frozen receipts shipped,
-or have verified exclusions with repair owners, and the train reconciled. It
-never clears a manual stop. After six hours of active train age the hub
-escalates a stalled train and does not freeze healthy landings.
+shipped. An offline verifier does not hold it off: a receipt that waits twelve
+hours freezes landings whatever the reason, and a verifier's heartbeat or a hub
+restart does not restart its clock. While it holds, ordinary landings stop, but
+recovery, propagation and reconciliation continue and the train drains waiting
+work at once. Upkeep ends the freeze once the frozen receipts shipped, or have
+verified exclusions with repair owners, and the train reconciled. It never
+clears a manual stop. After six hours of active train age the hub escalates a
+stalled train and does not freeze healthy landings.
 
 ### Reading the status
 

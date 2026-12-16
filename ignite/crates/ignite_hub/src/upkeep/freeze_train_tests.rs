@@ -164,7 +164,7 @@ fn rules() -> Rules {
     }
 }
 
-/// The train's verifier reports in, so the train is not waiting for an offline host.
+/// The train's verifier reports in.
 fn heartbeat(conn: &Connection, now: Timestamp) {
     conn.execute("UPDATE machines SET last_seen=?1", [now.to_string()])
         .unwrap();
@@ -227,13 +227,17 @@ fn defer_and_promote(conn: &mut Connection, pin: &Pin, owner: &TicketId, now: Ti
     repaired
 }
 
-/// A train that is waiting for a verifier that is off is not stalled, so the landings
-/// freeze holds off until the verifier reports again. Each evening the Linux host was off
-/// for six hours, and the train it was verifying would have frozen landings around midnight.
+/// A train that waits for an offline verifier still freezes landings once its oldest receipt
+/// has waited twelve hours. An earlier hub held the freeze off while a verifier in the train's
+/// roster was offline, so a receipt could wait past the twelve-hour backstop with only a
+/// postmortem filed. Neither the verifier's heartbeat nor a hub restart restarts the clock,
+/// and the verifier's return does not end the freeze before the cohort reconciles.
 #[test]
-fn train_freeze_waits_while_the_train_waits_for_an_offline_verifier() {
+fn train_freeze_starts_at_twelve_hours_while_a_verifier_is_offline() {
     let clock = start();
-    let mut conn = hub::open_in_memory().unwrap();
+    let dir = ignite_core::test_files::temp_dir();
+    let path = dir.join("train-offline-freeze.db");
+    let mut conn = hub::open(&path).unwrap();
     enable(&conn, clock.now());
     accept(&conn, "bbbb", clock.now());
     let first = poll(&mut conn, "aaaa", &["bbbb"], clock.now()).pin;
@@ -241,11 +245,54 @@ fn train_freeze_waits_while_the_train_waits_for_an_offline_verifier() {
     observe(&tx, &first, TrainOp::Cut, None, "bbbb", clock.now());
     tx.commit().unwrap();
 
-    clock.advance(TWELVE_HOURS + 1.0);
-    assert!(!pass(&mut conn, &clock).frozen);
-    assert!(in_force(&conn, &clock).is_none());
+    // The verifier reports halfway through, then goes off for the evening.
+    clock.advance(TWELVE_HOURS / 2.0);
     heartbeat(&conn, clock.now());
-    assert!(pass(&mut conn, &clock).frozen);
+    clock.advance(TWELVE_HOURS / 2.0 - 1.0);
+    drop(conn);
+    let mut conn = hub::open(&path).unwrap();
+    let early = pass(&mut conn, &clock);
+    assert!(!early.frozen);
+    assert!(early.filed.is_empty());
+    assert!(in_force(&conn, &clock).is_none());
+
+    clock.advance(1.0);
+    let frozen = pass(&mut conn, &clock);
+    assert!(frozen.frozen);
+    assert_eq!(frozen.filed.len(), 2);
+    assert!(in_force(&conn, &clock).is_some());
+
+    // Later passes, a restart and the verifier's return renew the same freeze.
+    let again = pass(&mut conn, &clock);
+    assert!(!again.frozen && !again.lifted);
+    assert!(again.filed.is_empty());
+    clock.advance(3600.0);
+    drop(conn);
+    let mut conn = hub::open(&path).unwrap();
+    heartbeat(&conn, clock.now());
+    let returned = pass(&mut conn, &clock);
+    assert!(!returned.frozen && !returned.lifted);
+    assert!(returned.filed.is_empty());
+    assert!(in_force(&conn, &clock).is_some());
+
+    let tx = write_transaction(&mut conn);
+    phase(&tx, &first, Phase::Promoting, clock.now());
+    observe(
+        &tx,
+        &first,
+        TrainOp::Promote,
+        Some("aaaa"),
+        "bbbb",
+        clock.now(),
+    );
+    tx.commit().unwrap();
+    // Promotion alone does not end the freeze: the cohort must reconcile first.
+    assert!(!pass(&mut conn, &clock).lifted);
+    reconcile(&mut conn, &first, "bbbb", "bbbb", clock.now());
+    assert!(pass(&mut conn, &clock).lifted);
+    assert!(in_force(&conn, &clock).is_none());
+    drop(conn);
+    std::fs::remove_file(path).unwrap();
 }
 
 #[test]

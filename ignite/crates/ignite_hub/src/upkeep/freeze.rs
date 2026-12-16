@@ -196,8 +196,6 @@ pub fn pass(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Result<Free
         Some("another emergency was already in force")
     } else if !train && waiting_on_silent_machine(conn, now)? {
         Some("a tip was waiting on a machine that had stopped reporting")
-    } else if train && super::train_offline::waiting_host(conn, now)?.is_some() {
-        Some("the release train was waiting for a verifier that is offline")
     } else {
         None
     };
