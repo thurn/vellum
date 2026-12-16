@@ -57,7 +57,7 @@ pub(in crate::mana) fn pays_with_objects<L: Layout>(
     // More classes than a small layout holds: say it may be paid, so that the payment's own
     // scan finds the layout full and the game goes on in a larger one.
     let Ok(all) = Sources::of(s, t, player, exclude, paying) else {
-        return true;
+        return super::super::approximate::assumed_payable();
     };
     let makers = all
         .classes()
@@ -112,6 +112,6 @@ pub(in crate::mana) fn pays_with_objects<L: Layout>(
             cost,
             &spare,
         )
-        .unwrap_or(true)
+        .unwrap_or_else(|_| super::super::approximate::assumed_payable())
     })
 }

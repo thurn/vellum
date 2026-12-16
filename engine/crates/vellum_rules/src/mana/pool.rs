@@ -427,14 +427,15 @@ impl<L: Layout> Funds<L> {
             });
             // The payment's own scan widens if the sources don't fit in the layout.
             if sources.as_ref().is_none_or(|sources| {
-                super::rich::pays_with_sources(s, self.player, cost, sources).unwrap_or(true)
+                super::rich::pays_with_sources(s, self.player, cost, sources)
+                    .unwrap_or_else(|_| super::approximate::assumed_payable())
             }) {
                 return true;
             }
         }
         t.can(Capability::PricedMana)
             && super::rich::pays_through_outlets(s, t, self.player, cost, none, Paying::NOTHING)
-                .unwrap_or(true)
+                .unwrap_or_else(|_| super::approximate::assumed_payable())
     }
 
     /// [`Funds::pays`] for a spell, in a game whose cards make restricted mana: a source of
@@ -455,7 +456,7 @@ impl<L: Layout> Funds<L> {
         // so that the payment's own scan finds the layout `Full` and the game goes on in
         // `Large`.
         let Ok(restricted) = remembered::restricted_sources(s, t, self.player) else {
-            return true;
+            return super::approximate::assumed_payable();
         };
         self.pays_restricted_with(s, t, cost, exclude, paying, restricted.as_slice())
     }

@@ -33,8 +33,27 @@ use super::{act, collapse};
 /// remembers it. The sink only counts the payment solver's runs. It is built as its own
 /// player's to answer: `next` gives it to the player controlling them, if one does
 /// ([`controlled`]).
-#[allow(clippy::too_many_lines)]
+///
+/// A `Small` game whose payability check could not scan the player's mana sources in its
+/// layout answered "may be payable" for a spell without computing it
+/// ([`crate::mana::approximate`]). Its decision may list a spell the player cannot pay for, and
+/// answering that choice in the `Large` game it widens to would be out of range. So the decision
+/// is `Full` instead, which makes the game widen first and list only what the player can pay for.
 pub fn decision<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<Decision<L>, Full> {
+    crate::mana::approximate::take();
+    let d = decision_of(s, t, sink)?;
+    if crate::mana::approximate::take() && std::mem::size_of::<L::Mana>() == 1 {
+        return Err(Full::here());
+    }
+    Ok(d)
+}
+
+#[allow(clippy::too_many_lines)]
+fn decision_of<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,

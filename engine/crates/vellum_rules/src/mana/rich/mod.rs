@@ -175,13 +175,15 @@ pub(super) fn pays<L: Layout>(
         let Ok(sources) = Sources::of(s, t, funds.player(), exclude, paying) else {
             // More classes than Small holds: say it may be paid so the payment's own scan
             // widens.
-            return true;
+            return super::approximate::assumed_payable();
         };
-        pays_with_sources(s, funds.player(), cost, &sources).unwrap_or(true)
+        pays_with_sources(s, funds.player(), cost, &sources)
+            .unwrap_or_else(|_| super::approximate::assumed_payable())
     } || (outlets == Outlets::Count
             && t.can(Capability::PricedMana)
             // Too many classes for Small, as above.
-            && pays_through_outlets(s, t, funds.player(), cost, exclude, paying).unwrap_or(true))
+            && pays_through_outlets(s, t, funds.player(), cost, exclude, paying)
+                .unwrap_or_else(|_| super::approximate::assumed_payable()))
 }
 
 /// [`pays`] with `sources` already built.
