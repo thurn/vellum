@@ -108,5 +108,17 @@ pub mod scenarios {
                 Resolve,
                 ME.life(23),
             ]),
+        Scenario::new("Daxos does not trigger when another creature is exiled")
+            .interaction(&[Card::SwordsToPlowshares])
+            .battlefield(P0, &[DAXOS, Prop::Vanilla, Card::Plains])
+            .hand(P0, &[Card::SwordsToPlowshares])
+            .actions(&[
+                ME.casts(Card::SwordsToPlowshares),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.has(Zone::Exile, Prop::Vanilla, 1),
+                stack(0),
+                ME.life(22),
+            ]),
     ];
 }

@@ -68,5 +68,20 @@ pub mod scenarios {
                 ME.life(18),
                 ME.controls(TREASURE_TOKEN, 2),
             ]),
+        Scenario::new("The Treasure pays for a white spell")
+            .interaction(&[Card::SwordsToPlowshares])
+            .battlefield(P0, &[BANDIT])
+            .hand(P0, &[Card::SwordsToPlowshares])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(BANDIT),
+                ME.yes(),
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.casts(Card::SwordsToPlowshares),
+                ME.controls(TREASURE_TOKEN, 0),
+                Resolve,
+                ME.has(Zone::Exile, BANDIT, 1),
+            ]),
     ];
 }

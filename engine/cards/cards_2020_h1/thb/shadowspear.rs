@@ -114,5 +114,34 @@ pub mod scenarios {
                 Resolve,
                 THEM.has(Zone::Graveyard, Card::SylvanCaryatid, 1),
             ]),
+        Scenario::new("Shadowspear leaves the activator's own indestructible permanent alone")
+            .interaction(&[Card::DarksteelMyr, Card::LightningBolt])
+            .battlefield(
+                P0,
+                &[SPEAR, Card::DarksteelMyr, Card::Mountain, Card::Mountain],
+            )
+            .hand(P0, &[Card::LightningBolt])
+            .actions(&[
+                ME.activates(SPEAR, 1),
+                Resolve,
+                ME.casts(Card::LightningBolt),
+                ME.targets(Card::DarksteelMyr),
+                Resolve,
+                ME.controls(Card::DarksteelMyr, 1),
+            ]),
+        Scenario::new("Shadowspear's effect has ended by the opponent's next turn")
+            .interaction(&[Card::DarksteelMyr, Card::Naturalize])
+            .battlefield(P0, &[SPEAR, Card::Forest, Card::Forest, Card::Forest])
+            .battlefield(P1, &[Card::DarksteelMyr])
+            .hand(P0, &[Card::Naturalize])
+            .actions(&[
+                ME.activates(SPEAR, 1),
+                Resolve,
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.passes(),
+                ME.casts(Card::Naturalize),
+                ME.targets(Card::DarksteelMyr),
+                THEM.controls(Card::DarksteelMyr, 1),
+            ]),
     ];
 }

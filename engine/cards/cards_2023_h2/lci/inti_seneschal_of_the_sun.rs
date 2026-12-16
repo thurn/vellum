@@ -128,5 +128,38 @@ pub mod scenarios {
                 // Only passing: a land can only be played in a main phase.
                 ME.deciding(DecisionKind::Priority, 1),
             ]),
+        Scenario::new("the trample from Inti's counter trigger is gone on a later turn")
+            .battlefield(P0, &[INTI, Prop::Vanilla])
+            .battlefield(P1, &[Prop::GreenCreature])
+            .hand(P0, &[Card::Mountain])
+            .library(P0, &[Card::Island, Card::Island, Card::Island])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Prop::Vanilla),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::DeclareAttackers),
+                Resolve,
+                ME.yes(),
+                ME.chooses(DecisionKind::TriggerOrder, INTI),
+                Resolve,
+                Resolve,
+                ME.pt(Prop::Vanilla, 3, 2),
+                ME.passes(),
+                THEM.answers(DecisionKind::Blocker, Pick::Done),
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                THEM.done_attacking(),
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Prop::Vanilla),
+                ME.done_attacking(),
+                advance_to(3, TurnStep::DeclareAttackers),
+                Resolve,
+                ME.no(),
+                THEM.chooses(DecisionKind::Blocker, Prop::GreenCreature),
+                advance_to(3, TurnStep::EndOfCombat),
+                THEM.life(17),
+            ]),
     ];
 }
