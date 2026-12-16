@@ -455,7 +455,10 @@ impl Autoplay {
         (self.verdicts.iter_mut()).find_map(|verdict| verdict.judge(shown))
     }
 
-    #[expect(clippy::too_many_lines, reason = "one loop over the local state of a run")]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one loop over the local state of a run"
+    )]
     fn ticks(&mut self, trail: &mut Trail) -> Result<u16, Why> {
         let run = self.run.clone();
         let data = crate::data::embedded().map_err(Why::Illegal)?;
