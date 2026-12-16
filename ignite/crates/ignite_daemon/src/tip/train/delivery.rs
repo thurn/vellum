@@ -1,7 +1,6 @@
 //! Promotion and reconciliation are separate operations. A verifier that
 //! inherits an intent can only observe its ref, even after the lease expires.
 
-
 use ignite_core::ids::Commit;
 use ignite_core::protocol::hub::{TipState, TipVerified};
 use ignite_core::protocol::promotion::VerifiedPrefix;

@@ -28,9 +28,9 @@ mod lease;
 mod propagate;
 mod undo;
 
-pub(crate) use lease::verifying;
 pub(super) use lease::Claim;
 use lease::VerifyNotice;
+pub(crate) use lease::verifying;
 
 /// A check switched off, or an Ignite deployed during the train that lists a family differently,
 /// can drop a key the hub recorded for this head or change its input hash. Refusing the round

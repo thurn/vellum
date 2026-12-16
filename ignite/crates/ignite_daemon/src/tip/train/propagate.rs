@@ -1,7 +1,6 @@
 //! Apply only the confirmed repair range. Staging can move while its gate
 //! runs, so even a conflict or an empty replay needs a fresh tip check.
 
-
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::ResultKey;
