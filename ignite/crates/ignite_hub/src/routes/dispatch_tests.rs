@@ -24,7 +24,7 @@ pub(super) fn start() -> Timestamp {
     "2026-11-17T14:00:00.000Z".parse().unwrap()
 }
 
-pub(super) fn at(seconds: f64) -> Timestamp {
+pub(crate) fn at(seconds: f64) -> Timestamp {
     start().plus_seconds(seconds)
 }
 
@@ -67,7 +67,7 @@ pub(super) fn post_with_test_paths(
 
 /// Files one ticket per `(title, labels, deps)` under an active epic, with deps naming earlier
 /// entries by index.
-pub(super) fn file(conn: &mut Connection, specs: &[(&str, &[&str], &[usize])]) -> Vec<TicketId> {
+pub(crate) fn file(conn: &mut Connection, specs: &[(&str, &[&str], &[usize])]) -> Vec<TicketId> {
     file_under(conn, Parent::Epic(Some(2)), specs).1
 }
 
@@ -138,7 +138,7 @@ pub(super) fn file_under(
 
 /// A migrated hub database where `claude` and `codex` each have a share of one. A provider
 /// without a share takes no work, so the tests that only exercise the queue start here.
-pub(super) fn open() -> Connection {
+pub(crate) fn open() -> Connection {
     let mut conn = hub::open_in_memory().unwrap();
     share_providers(&mut conn, &["claude", "codex"]);
     conn
@@ -161,7 +161,7 @@ pub(crate) fn share_providers(conn: &mut Connection, names: &[&str]) {
     hub::fleet_settings::put(conn, version, settings, "operator", start()).unwrap();
 }
 
-pub(super) fn register(conn: &mut Connection) {
+pub(crate) fn register(conn: &mut Connection) {
     let register = json!({"machine": "m-1", "name": "jarvis", "os": "macos", "cores": 18,
                           "memory_mb": 65536, "families": [], "version": "d97ed0e"});
     assert_eq!(post(conn, "/machines/register", &register, start()).0, 200);
@@ -211,7 +211,7 @@ pub(crate) fn claim(ticket: &str, session: &str) -> Value {
 }
 
 /// A claim of a reservation with its code, as the hand-off's `ignite start` sends it.
-pub(super) fn claim_reserved(reservation: &Value, session: &str) -> Value {
+pub(crate) fn claim_reserved(reservation: &Value, session: &str) -> Value {
     let mut body = claim(reservation["ticket"].as_str().unwrap(), session);
     body["code"] = reservation["code"].clone();
     body

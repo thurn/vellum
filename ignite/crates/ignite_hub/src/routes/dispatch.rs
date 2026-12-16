@@ -99,6 +99,7 @@ pub use cloud_work::{
     CloudWorker, claim_for_cloud, close_for_cloud, land_for_cloud, release_for_cloud,
 };
 use releasing::free_worker;
+pub(crate) use releasing::is_landing_retry;
 
 pub use queue::{
     crate_directories, edit_crates, named_files, named_files_in_repository, placeable,

@@ -1039,3 +1039,119 @@ fn automated_edits_and_comments_do_not_block_auto_closing_when_a_build_recovers(
     listings::put(&conn, "rust", "h1", "[]", "m-1", &clock.now().to_string()).unwrap();
     assert_eq!(passes(&mut conn, &mut upkeep, &clock, 600.0), vec![id]);
 }
+
+/// A loop justiciar whose worker saved a repair, was refused its landing by a landings-only
+/// freeze and gave the work back, and whose loop the daemon then reports recovered. Returns the
+/// hub, the loop ticket and the time of the last clearing pass.
+fn refused_repair(files: &[&str]) -> (Connection, String, Timestamp) {
+    use ignite_core::protocol::hub::{JusticiarCleared, JusticiarRecovery, JusticiarReport};
+    use serde_json::json;
+
+    use crate::routes::dispatch::tests::{at, claim, file, open, post, register};
+
+    let mut conn = open();
+    register(&mut conn);
+    let incident = file(&mut conn, &[("Incident", &["incident"], &[])])[0].to_string();
+    let fault = JusticiarReport {
+        subject: "loop:ignite-tip".to_owned(),
+        title: "The tip loop is stuck".to_owned(),
+        details: "Twenty rounds failed in a row.".to_owned(),
+        evidence: format!("{}|run-1", at(0.0)),
+        machine: MachineId::new("m-1").unwrap(),
+        host: "jarvis".to_owned(),
+        on_machine: true,
+        person: false,
+    };
+    let repair = super::justiciar::report(&mut conn, UPKEEP, &fault, at(0.0))
+        .unwrap()
+        .ticket;
+    let after_settle = super::justiciar::LOOP_SETTLE_SECONDS + 10.0;
+    for (id, session) in [(&repair, "cli-codex-1"), (&incident, "cli-claude-1")] {
+        let (status, reply) = post(&mut conn, "/claims", &claim(id, session), at(after_settle));
+        assert_eq!(status, 200, "{reply}");
+    }
+    let declare = json!({"change": "declare", "ticket": incident, "session": "cli-claude-1",
+                         "machine": "m-1", "scope": "landings"});
+    let (status, reply) = post(&mut conn, "/emergency", &declare, at(after_settle + 1.0));
+    assert_eq!(status, 200, "{reply}");
+    let saved = json!({"ticket": repair, "machine": "m-1", "session": "cli-codex-1",
+                       "reason": "Work saved.", "branch": "refs/ignite/tickets/repair",
+                       "files": files, "cause": "landing-freeze"});
+    let (status, reply) = post(&mut conn, "/release", &saved, at(after_settle + 2.0));
+    assert_eq!(status, 200, "{reply}");
+
+    let round = at(after_settle + 3.0);
+    let recovered = JusticiarCleared {
+        subject: fault.subject.clone(),
+        recovery: JusticiarRecovery::LoopRound { finished_at: round },
+    };
+    super::justiciar::cleared(&mut conn, &fault.machine, &recovered, round).unwrap();
+    // Passes every ten minutes for an hour and a half: past the hold, inside the freeze.
+    let mut now = round;
+    let mut closed = Vec::new();
+    for _ in 0..9 {
+        now = now.plus_seconds(600.0);
+        closed.extend(super::clearing::close_cleared(&mut conn, now).unwrap());
+    }
+    if !files.is_empty() {
+        assert!(closed.is_empty(), "{closed:?}");
+    }
+    (conn, repair, now)
+}
+
+#[test]
+fn a_repair_refused_its_landing_stays_open_and_is_offered_once_after_the_freeze() {
+    use serde_json::json;
+
+    use crate::routes::dispatch::tests::{claim_reserved, free, post};
+
+    let (mut conn, repair, now) = refused_repair(&["ignite/src/train.rs"]);
+    let kept = ticket(&conn, &repair);
+    assert_eq!(kept.status, Status::Open);
+    assert!(
+        kept.defer_until.is_none_or(|until| until <= now),
+        "{kept:?}"
+    );
+    let told = tickets::comments(&conn, &repair)
+        .unwrap()
+        .iter()
+        .filter(|comment| comment.text.contains("Ignite keeps the ticket open"))
+        .count();
+    assert_eq!(told, 1);
+    let filed: i64 = conn
+        .query_row("SELECT count(*) FROM tickets", [], |row| row.get(0))
+        .unwrap();
+
+    let end = json!({"change": "end", "session": "cli-claude-1"});
+    let (status, reply) = post(&mut conn, "/emergency", &end, now.plus_seconds(1.0));
+    assert_eq!(status, 200, "{reply}");
+    let thawed = now.plus_seconds(2.0);
+    let (status, offer) = post(&mut conn, "/next", &free("m-1", &["cli-codex-2"]), thawed);
+    assert_eq!(status, 200, "{offer}");
+    assert_eq!(offer["ticket"], repair.as_str(), "{offer}");
+    let (status, brief) = post(
+        &mut conn,
+        "/claims",
+        &claim_reserved(&offer, "cli-codex-2"),
+        thawed,
+    );
+    assert_eq!(status, 200, "{brief}");
+    assert_eq!(
+        brief["saved_branch"], "refs/ignite/tickets/repair",
+        "{brief}"
+    );
+    let (status, again) = post(&mut conn, "/next", &free("m-1", &["cli-codex-3"]), thawed);
+    assert_eq!(status, 200, "{again}");
+    assert!(again.is_null(), "{again}");
+
+    let after: i64 = conn
+        .query_row("SELECT count(*) FROM tickets", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(after, filed, "a clearing pass filed another ticket");
+}
+
+#[test]
+fn a_freeze_release_that_saved_no_changes_still_closes_when_its_fault_clears() {
+    let (conn, repair, _) = refused_repair(&[]);
+    assert_eq!(ticket(&conn, &repair).status, Status::Closed);
+}

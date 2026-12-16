@@ -23,6 +23,13 @@
 //!   later, and its worker found nothing to do. If the fault comes back before the ticket
 //!   closes, the ticket gets back the wait it was filed with ([`CLEAR_DEFERRED_KEY`]).
 //! - A fault that returns within [`filing::REOPEN_SECONDS`] reopens the ticket.
+//! - An open ticket whose worker saved a repair that was ready to land, and gave it back
+//!   because the landing was refused, is never closed here (`holds_saved_landing`). Its
+//!   fault clearing says nothing about whether the repair is still needed. During one
+//!   emergency pause, upkeep closed a loop ticket an hour after the loop's next good round,
+//!   and its regression test and fix were left only on the saved branch, which no worker was
+//!   then offered. The ticket instead gets one comment and stays open, so the next worker
+//!   after the pause lands the branch or closes the ticket if a later change replaced it.
 //!
 //! Tickets filed before tickets recorded their fault get it here when their signature is one
 //! upkeep can rebuild from a subject it can list (an epic, a ticket, a machine or a fixed
@@ -48,6 +55,7 @@ use super::filing::{
 };
 use super::signature::Signature;
 use super::{justiciar, regressions};
+use crate::routes::dispatch::{SAVED_BRANCH, SAVED_FILES, is_landing_retry};
 use crate::routes::tip_rounds as rounds_route;
 
 /// How long a fault must stay clear before its ticket closes.
@@ -219,6 +227,10 @@ fn act(conn: &mut Connection, ticket: &Ticket, verdict: Verdict, now: Timestamp)
             }
             Ok(false)
         }
+        Status::Open | Status::PendingApproval if holds_saved_landing(ticket) => {
+            retain(conn, ticket, &reason, now)?;
+            Ok(false)
+        }
         Status::Open | Status::PendingApproval => {
             if !confirmed && !settling(ticket, now) {
                 let returned = ticket
@@ -281,6 +293,62 @@ fn act(conn: &mut Connection, ticket: &Ticket, verdict: Verdict, now: Timestamp)
         // A deferred or blocked ticket was put there by someone, who decides.
         _ => Ok(false),
     }
+}
+
+/// Whether the ticket holds work that a worker saved to a branch, judged ready to land, and gave
+/// back only because the landing was refused (see `is_landing_retry`). A release that saved no
+/// changed files is an empty hand-off, and a landing clears both keys, so neither counts.
+fn holds_saved_landing(ticket: &Ticket) -> bool {
+    is_landing_retry(ticket)
+        && ticket
+            .metadata
+            .get(SAVED_FILES)
+            .and_then(Value::as_array)
+            .is_some_and(|files| !files.is_empty())
+}
+
+/// Keeps open a ticket whose fault cleared while it holds a saved landing. It is told once
+/// ([`NOTED_KEY`]), and any clear spell an earlier pass started ends as [`present`] ends one, so
+/// the ticket is never deferred to the end of a hold that will not close it. A later pass with
+/// nothing left to change applies nothing.
+fn retain(conn: &mut Connection, ticket: &Ticket, reason: &str, now: Timestamp) -> Result<()> {
+    let id = ticket.id.to_string();
+    let mut set = BTreeMap::new();
+    let mut ops = Vec::new();
+    if !ticket.metadata.contains_key(NOTED_KEY) {
+        let branch = ticket
+            .metadata
+            .get(SAVED_BRANCH)
+            .and_then(Value::as_str)
+            .unwrap_or("its saved branch");
+        ops.push(Operation::Comment {
+            id: id.clone(),
+            text: format!(
+                "The fault this ticket reports has cleared: {reason} Ignite keeps the ticket \
+                 open because `{branch}` holds work that was ready to land when its landing was \
+                 refused. The next worker lands it, or closes the ticket if a later change \
+                 already replaced it."
+            ),
+        });
+        set.insert(NOTED_KEY, json!(now.to_string()));
+    }
+    let unset: Vec<&str> = [CLEARED_SINCE_KEY, CLEAR_DEFERRED_KEY]
+        .into_iter()
+        .filter(|key| ticket.metadata.contains_key(*key))
+        .collect();
+    if ops.is_empty() && unset.is_empty() {
+        return Ok(());
+    }
+    ops.push(meta(&id, set, &unset));
+    if let Some(before) = ticket.metadata.get(CLEAR_DEFERRED_KEY) {
+        let before = before
+            .as_str()
+            .and_then(|at| Timestamp::parse(at).ok())
+            .filter(|until| *until > now);
+        ops.push(defer(&id, before));
+    }
+    apply(conn, ticket, ops, now)?;
+    Ok(())
 }
 
 /// Whether a ticket is still in its settle window ([`filing::SETTLE_SECONDS`] after filing). A

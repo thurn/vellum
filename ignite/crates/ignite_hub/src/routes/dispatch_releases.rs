@@ -59,7 +59,10 @@ pub(super) fn landing_freeze(
     Ok(emergency::in_force(conn, now)?.filter(|e| e.scope == EmergencyScope::Landings))
 }
 
-pub(super) fn is_landing_retry(ticket: &Ticket) -> bool {
+/// Whether the ticket's saved work was released because a landing was refused (by a
+/// landings-only emergency, or because the landing moved to a faster machine), so its branch
+/// was ready to land.
+pub(crate) fn is_landing_retry(ticket: &Ticket) -> bool {
     ticket.metadata.get(LANDING_RETRY) == Some(&Value::Bool(true))
 }
 
