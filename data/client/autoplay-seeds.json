@@ -1763,5 +1763,35 @@
     "seed": 64238423371684281,
     "deck": "legacy-doomsday",
     "seat": 1
+  },
+  {
+    "seed": 20867148133959050,
+    "deck": "legacy-doomsday",
+    "seat": 0
+  },
+  {
+    "seed": 64238423371678102,
+    "deck": "legacy-lands",
+    "seat": 0
+  },
+  {
+    "seed": 64238423371678837,
+    "deck": "legacy-deadguy-ale",
+    "seat": 1
+  },
+  {
+    "seed": 64238423371680348,
+    "deck": "legacy-deadguy-ale",
+    "seat": 0
+  },
+  {
+    "seed": 64238423371680983,
+    "deck": "legacy-lands",
+    "seat": 1
+  },
+  {
+    "seed": 64238423371681505,
+    "deck": "legacy-lands",
+    "seat": 1
   }
 ]

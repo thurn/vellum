@@ -582,9 +582,13 @@ impl Table {
         let in_row = matches!(place, Place::Card { row: Some(_), .. });
         let overlapped = in_row
             && if !begun {
-                resting
-                    .filter(|rest| rest.place == place)
-                    .is_none_or(|rest| rest.overlapped)
+                // Before its track begins, a card the script will leave at the foot of a pile
+                // already stands under the pile's top card, so it is overlapped on purpose
+                // too, as it is from the step that follows.
+                last.is_some_and(|last| !moves && last.copies == 0)
+                    || resting
+                        .filter(|rest| rest.place == place)
+                        .is_none_or(|rest| rest.overlapped)
             } else if track.settled(motion.t) {
                 last.map_or(base.overlapped, |last| last.overlapped)
             } else {
@@ -600,7 +604,7 @@ impl Table {
         // placement sets the pile counts, so a later step of the beat can be the one that piles
         // a card whose track has already ended there, such as twins piling once the fifth of
         // five tokens arrives.
-        let still = begun && !track.moving(motion.t);
+        let still = !track.moving(motion.t);
         let copies = if still && in_row && !moves && last.is_some_and(|last| last.copies == 0) {
             0
         } else {
