@@ -73,3 +73,19 @@ fn the_file_list_names_every_area() {
         );
     }
 }
+
+/// The English interface uses American spelling: "color", never "colour". Comments (lines that
+/// start with `#`) are not shown on screen, so they are not checked.
+#[test]
+fn en_us_messages_use_american_spelling() {
+    for file in FILES {
+        let text = vellum_test_files::read_to_string(format!("data/words/en-US/{file}")).unwrap();
+        for (number, line) in text.lines().enumerate() {
+            assert!(
+                line.starts_with('#') || !line.to_lowercase().contains("colour"),
+                "{file}:{}: use \"color\", not \"colour\"",
+                number + 1
+            );
+        }
+    }
+}

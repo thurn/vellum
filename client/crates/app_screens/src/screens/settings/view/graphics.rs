@@ -83,10 +83,10 @@ pub(super) fn rows(state: &State, input: &Inputs) -> Vec<Element> {
     rows.push(explained(
         state,
         Info::Colourblind,
-        &said(Msg::screen_colourblind_indicators()),
+        &said(Msg::screen_colorblind_indicators()),
         switch(
             words,
-            &said(Msg::screen_colourblind_indicators()),
+            &said(Msg::screen_colorblind_indicators()),
             settings.colourblind,
             Setting::Colourblind,
         ),

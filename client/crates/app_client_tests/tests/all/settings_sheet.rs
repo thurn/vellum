@@ -84,7 +84,7 @@ const WIDE_TABS: [(&str, &[&str]); 3] = [
             "Auto Order Triggered Abilities",
             "Auto Choose Replacement Effects",
             "Full Control",
-            "Language",
+            "Card Language",
             "Send crash reports",
             "Send gameplay logs",
         ],
@@ -100,7 +100,7 @@ const WIDE_TABS: [(&str, &[&str]); 3] = [
             "Resolution: 100%",
             "Font Scale: 150%",
             "Reduce Motion: System",
-            "Colourblind indicators",
+            "Colorblind indicators",
             "FPS monitor",
         ],
     ),
@@ -300,14 +300,14 @@ fn choosing_a_language_saves_it_and_closes_the_list() {
     use app_client::settings::Locale;
     let mut client = in_game();
     click(&mut client, Role::Button, "Settings");
-    assert!(!controls(&mut client).contains(&"Language: Deutsch".to_owned()));
-    click(&mut client, Role::Button, "Language");
-    click(&mut client, Role::Button, "Language: Deutsch");
+    assert!(!controls(&mut client).contains(&"Card Language: Deutsch".to_owned()));
+    click(&mut client, Role::Button, "Card Language");
+    click(&mut client, Role::Button, "Card Language: Deutsch");
     assert_eq!(
         saved(&mut client).map(|s| s.locale),
         Some(Some(Locale::German))
     );
-    assert!(!controls(&mut client).contains(&"Language: Deutsch".to_owned()));
+    assert!(!controls(&mut client).contains(&"Card Language: Deutsch".to_owned()));
 }
 
 #[test]

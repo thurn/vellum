@@ -700,12 +700,12 @@ restore the old behavior.
   (9-iWvWANENU 44:27.5, 6aai5sMxV1o 33:00.5, IHPV6yRaFlk 52:54.6, IHPV6yRaFlk
   53:31.2, qF4GF-vfc8Y 52:59.9, IEXcjBn3BXk 33:32.3, 9-iWvWANENU 14:01.3,
   6aai5sMxV1o 25:04.8, y1U1ASq94mY 24:39.0).
-- **Choosing a colour of mana.** Mana symbols form a wheel in white, blue,
-  black, red and green order, clockwise from the top. Unavailable colors are
-  dimmed. A press takes the color immediately. When a resolving effect asks for
-  several colors, the slots above the wheel show the picks made so far and the
-  picks left. A colorless option, when offered, sits in the hub. The player
-  adding mana sees five wedges over the table, with no title or submit button.
+- **Choosing a color of mana.** Mana symbols form a wheel in white, blue, black,
+  red and green order, clockwise from the top. Unavailable colors are dimmed. A
+  press takes the color immediately. When a resolving effect asks for several
+  colors, the slots above the wheel show the picks made so far and the picks
+  left. A colorless option, when offered, sits in the hub. The player adding
+  mana sees five wedges over the table, with no title or submit button.
   Chromatic Star's wheel appears over the source and Manamorphose's under the
   stack. The two slots above Manamorphose's wheel fill one at a time as the
   player chooses (tovCPHl-gOM 44:03.17, IHPV6yRaFlk 23:04.40, 2VW6ZzmS8U4
@@ -1898,8 +1898,8 @@ recordings do not show them.
   cost with a running mana value total. The title reads “Collect evidence N.”
   and Submit becomes enabled once the total reaches N. When an effect offers the
   choice, submitting nothing declines.
-- **Colourblind indicators.** Colourblind indicators are off by default so the
-  default look matches Arena. When on, the table switches to a colourblind-safe
+- **Colorblind indicators.** Colorblind indicators are off by default so the
+  default look matches Arena. When on, the table switches to a colorblind-safe
   palette that uses blue where the default uses green for a friendly target and
   orange where it uses red for an opposing target. A target arrow from you is a
   solid line and one from the opponent is dashed with a double-chevron head; a
@@ -2269,11 +2269,11 @@ recordings do not show them.
   explanation line under a setting and the Input tab are Vellum's own. Arena's
   Graphics, Audio and Account screens are never opened in the recordings, so the
   remaining settings and their defaults are composed from Vellum's controls:
-  Language, Send crash reports and Send gameplay logs on Gameplay; Quality Level
-  (Automatic, Baseline, Enhanced), FPS Limit (Display, 60, 30), Full Screen
-  (Full screen, Windowed), Resolution, Font Scale, Reduce Motion, Colourblind
-  indicators and FPS monitor on Graphics; Master, Music, Effects, Mute and Mute
-  in background on Audio.
+  Card Language, Send crash reports and Send gameplay logs on Gameplay; Quality
+  Level (Automatic, Baseline, Enhanced), FPS Limit (Display, 60, 30), Full
+  Screen (Full screen, Windowed), Resolution, Font Scale, Reduce Motion,
+  Colorblind indicators and FPS monitor on Graphics; Master, Music, Effects,
+  Mute and Mute in background on Audio.
 - **Shadow in combat.** When a creature with shadow attacks, the blocker prompt
   highlights eligible creatures with shadow. Inspecting a creature with shadow
   shows its reminder text in the card inspector. Arena shows the Shadow reminder

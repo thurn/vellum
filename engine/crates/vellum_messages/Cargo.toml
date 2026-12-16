@@ -25,3 +25,5 @@ vellum_messages = { path = ".", features = ["serde"] }
 # package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
 vellum_workspace_hack = { path = "../vellum_workspace_hack" }
 serde_json = "1.0.154"
+# Reads the checkout's message files for the spelling test.
+vellum_test_files = { path = "../vellum_test_files" }

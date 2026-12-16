@@ -17,7 +17,7 @@ fn audio(page: &mut Page) {
 fn language(page: &mut Page) {
     audio(page);
     page.key(KeyCode::Tab);
-    focused(page, "Language");
+    focused(page, "Card Language");
 }
 
 #[test]
@@ -72,13 +72,13 @@ fn language_remains_in_view_after_a_choice_overrides_the_system_language() {
     focused(&mut page, "Français");
     page.nav(Nav::Down);
     page.nav(Nav::Cancel);
-    focused(&mut page, "Language");
+    focused(&mut page, "Card Language");
     assert!(saved(&mut page).is_none());
     page.nav(Nav::Confirm);
     page.nav(Nav::Down);
     focused(&mut page, "Italiano");
     page.nav(Nav::Confirm);
-    focused(&mut page, "Language");
+    focused(&mut page, "Card Language");
     assert!((page.focus().0.unwrap().rect.y - before.y).abs() < 1.0);
     assert_eq!(saved(&mut page).unwrap().locale, Some(Locale::Italian));
     page.give_input(Input::Device(Device::Language("de".to_owned())));
@@ -124,7 +124,7 @@ fn compact_settings_leave_out_host_only_choices() {
     }
     focused(&mut page, "Mute");
     page.nav(Nav::Down);
-    focused(&mut page, "Language");
+    focused(&mut page, "Card Language");
     for row in [
         "Mute in background",
         "Full Screen",

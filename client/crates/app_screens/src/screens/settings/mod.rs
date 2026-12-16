@@ -118,7 +118,7 @@ impl Info {
             Self::Quality => "Automatic picks what runs well.",
             Self::Resolution => "Lower draws faster and softer.",
             Self::ReduceMotion => "Shortens movement, removes effects.",
-            Self::Colourblind => "Adds shapes to colour cues.",
+            Self::Colourblind => "Adds shapes to color cues.",
             Self::CrashReports => "Sends anonymous crash details.",
             Self::GameplayLogs => "Sends anonymous play and performance data.",
         }

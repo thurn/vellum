@@ -176,7 +176,7 @@ screen-reduce-motion = Reduce Motion
 screen-motion-system = System
 
 # Composed.
-screen-colourblind-indicators = Colourblind indicators
+screen-colorblind-indicators = Colorblind indicators
 
 # Composed.
 screen-fps-monitor = FPS monitor
@@ -218,7 +218,7 @@ screen-send-crash-reports = Send crash reports
 screen-send-gameplay-logs = Send gameplay logs
 
 # Composed.
-screen-language = Language
+screen-language = Card Language
 
 # Composed.
 screen-language-english = English

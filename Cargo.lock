@@ -6206,6 +6206,7 @@ dependencies = [
  "serde",
  "serde_json",
  "vellum_messages",
+ "vellum_test_files",
  "vellum_workspace_hack",
 ]
 

@@ -1711,7 +1711,7 @@
     },
     {
       "kind": "settled",
-      "name": "Choosing a colour of mana",
+      "name": "Choosing a color of mana",
       "rule": "Mana symbols form a wheel in white, blue, black, red and green order, clockwise from the top. Unavailable colors are dimmed. A press takes the color immediately. When a resolving effect asks for several colors, the slots above the wheel show the picks made so far and the picks left. A colorless option, when offered, sits in the hub.",
       "arena": {
         "does": "The player adding mana sees five wedges over the table, with no title or submit button. Chromatic Star's wheel appears over the source and Manamorphose's under the stack. The two slots above Manamorphose's wheel fill one at a time as the player chooses.",
@@ -4043,8 +4043,8 @@
     },
     {
       "kind": "not-seen",
-      "name": "Colourblind indicators",
-      "rule": "Colourblind indicators are off by default so the default look matches Arena. When on, the table switches to a colourblind-safe palette that uses blue where the default uses green for a friendly target and orange where it uses red for an opposing target. A target arrow from you is a solid line and one from the opponent is dashed with a double-chevron head; a targeted card's outline matches its arrow, solid for your target and dashed for the opponent's. A selected card or life orb has two concentric outlines, while a creature that can attack and a card that can be played each have one outline. The number on a +1/+1 counter's disc has a plus sign and the number on a -1/-1 counter's disc a minus sign. On a creature's power/toughness plaque, a raised number has a bar above it and a lowered or damaged number has a bar below it."
+      "name": "Colorblind indicators",
+      "rule": "Colorblind indicators are off by default so the default look matches Arena. When on, the table switches to a colorblind-safe palette that uses blue where the default uses green for a friendly target and orange where it uses red for an opposing target. A target arrow from you is a solid line and one from the opponent is dashed with a double-chevron head; a targeted card's outline matches its arrow, solid for your target and dashed for the opponent's. A selected card or life orb has two concentric outlines, while a creature that can attack and a card that can be played each have one outline. The number on a +1/+1 counter's disc has a plus sign and the number on a -1/-1 counter's disc a minus sign. On a creature's power/toughness plaque, a raised number has a bar above it and a lowered or damaged number has a bar below it."
     },
     {
       "kind": "not-seen",
@@ -4518,7 +4518,7 @@
     {
       "kind": "not-seen",
       "name": "Settings sheet",
-      "rule": "The tab row (Gameplay, Graphics, Audio, Input), the (i) explanation line under a setting and the Input tab are Vellum's own. Arena's Graphics, Audio and Account screens are never opened in the recordings, so the remaining settings and their defaults are composed from Vellum's controls: Language, Send crash reports and Send gameplay logs on Gameplay; Quality Level (Automatic, Baseline, Enhanced), FPS Limit (Display, 60, 30), Full Screen (Full screen, Windowed), Resolution, Font Scale, Reduce Motion, Colourblind indicators and FPS monitor on Graphics; Master, Music, Effects, Mute and Mute in background on Audio."
+      "rule": "The tab row (Gameplay, Graphics, Audio, Input), the (i) explanation line under a setting and the Input tab are Vellum's own. Arena's Graphics, Audio and Account screens are never opened in the recordings, so the remaining settings and their defaults are composed from Vellum's controls: Card Language, Send crash reports and Send gameplay logs on Gameplay; Quality Level (Automatic, Baseline, Enhanced), FPS Limit (Display, 60, 30), Full Screen (Full screen, Windowed), Resolution, Font Scale, Reduce Motion, Colorblind indicators and FPS monitor on Graphics; Master, Music, Effects, Mute and Mute in background on Audio."
     },
     {
       "kind": "not-seen",

@@ -261,7 +261,7 @@ impl Page<'_> {
                 }),
             ),
             self.checkbox(
-                &Msg::screen_colourblind_indicators(),
+                &Msg::screen_colorblind_indicators(),
                 s.colourblind,
                 Setting::Colourblind(!s.colourblind),
                 Some(Info::Colourblind),
