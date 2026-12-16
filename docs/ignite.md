@@ -6229,11 +6229,13 @@ stays on the fleet.
 
 **Which families a container runs.** A container runs every check family whose
 `platforms` include Linux unless `[pool.cloud] skips` names it. It runs the
-client families `client-validation`, `client-test`, `client-interface`,
-`client-corpus`, `client-gate` and `client-autoplay`, and `refuse_paths` names
-no client path. It skips the three frame families, `client-startup-counts`,
-`client-clippy`, `native-app`, `native-swap`, `native-android` and the Windows
-families, which tip verification runs on the fleet.
+client families `client-clippy`, `client-validation`, `client-test`,
+`client-interface`, `client-corpus`, `client-gate` and `client-autoplay`, and
+`refuse_paths` names no client path. The pack includes `client/target/clippy` so
+a client change can reuse Clippy's dependencies while the tests use the shared
+build directory. A container skips the three frame families,
+`client-startup-counts`, `native-app`, `native-swap`, `native-android` and the
+Windows families, which tip verification runs on the fleet.
 
 The client families were skipped from 2026-12-06 to 2026-12-09. The first cloud
 landing that ran them had a 57-minute gate (2,870 s building 5 products and 568

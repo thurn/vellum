@@ -129,6 +129,7 @@ def test_builds_cover_packed_products_for_enabled_linux_regression_families(
 
 
 CLOUD_CLIENT_FAMILIES: tuple[str, ...] = (
+    "client-clippy",
     "client-validation",
     "client-test",
     "client-interface",
@@ -139,17 +140,24 @@ CLOUD_CLIENT_FAMILIES: tuple[str, ...] = (
 
 
 def test_declared_builds_cover_the_engine_and_the_client() -> None:
-    names = [b.product for b in cloud_builds.declared_builds(REPO)]
-    assert "rust-tests" in names and "clippy" in names
+    builds = {b.product: b for b in cloud_builds.declared_builds(REPO)}
+    assert "rust-tests" in builds and "clippy" in builds
     # A container runs the client families, so the pack holds their builds.
-    assert "client" in names and "client-tests" in names
+    assert "client" in builds and "client-tests" in builds
+    clippy = builds["client-clippy"]
+    assert clippy.dir == "client"
+    assert clippy.outputs == ("client/target/clippy",)
+    assert clippy.command[
+        clippy.command.index("build") + 1 :
+    ] == cloud_builds.side_scope(REPO, "client")
     for absent in ["ignite-tests", "fuzz-tests", "exhaust-tests"]:
-        assert absent not in names
+        assert absent not in builds
 
 
 def test_cloud_runs_the_client_families_and_refuses_no_client_path() -> None:
     config = tomllib.loads((REPO / "ignite.toml").read_text())
     cloud = config["pool"]["cloud"]
+    assert config["land"]["recheck_builds"]
     skipped = [name for name in CLOUD_CLIENT_FAMILIES if name in cloud["skips"]]
     assert skipped == [], f"[pool.cloud] skips names client families: {skipped}"
     refused = [

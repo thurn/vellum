@@ -558,6 +558,9 @@ def test_client_clippy_uses_dedicated_product_and_unoptimized_profile(
     assert "crate-closure" in product_inputs
 
     family = loaded["family"]["client-clippy"]
+    assert family["always"] is True
+    assert "client/**" in cast(list[str], family["always_when"])
+    assert family["builds"] is True
     assert family["needs"] == ["python-env", "client-clippy"]
     assert family["list_needs"] == ["python-env"]
     family_inputs = family["inputs"]
@@ -565,6 +568,11 @@ def test_client_clippy_uses_dedicated_product_and_unoptimized_profile(
     assert "engine/crates/**" not in family_inputs
     assert "engine/cards/**" not in family_inputs
 
+    assert "--all-targets" in adapter.CLIPPY
+    assert adapter.CLIPPY[adapter.CLIPPY.index("--target-dir") + 1] == str(
+        Path("target/clippy")
+    )
+    assert 'build.build-dir="target/clippy"' in adapter.CLIPPY
     assert "profile.dev.debug=0" in adapter.CLIPPY
     assert 'profile.dev.package."*".opt-level=0' in adapter.CLIPPY
 
@@ -586,58 +594,82 @@ def test_client_clippy_uses_dedicated_product_and_unoptimized_profile(
     assert adapter.main(["client-clippy", "build"]) == 0
     assert seen == [(adapter.CLIPPY, adapter.WORKSPACE)]
 
-    seen.clear()
-    assert adapter.main(["client-clippy", "build", "-p", "kit_scene"]) == 0
-    assert len(seen) == 1
-    assert "--workspace" not in seen[0][0]
-    assert seen[0][0][3:5] == ["-p", "kit_scene"]
-    assert seen[0][1] == adapter.WORKSPACE
 
-    # client-clippy run scopes Cargo to the requested packages and still fails on warnings.
+@pytest.mark.parametrize(
+    ("packages", "source", "lint", "message"),
+    [
+        (
+            ["app_client_tests"],
+            "tests/all/surveil_safe_area.rs",
+            "too_many_lines",
+            "this function has too many lines (115/100)",
+        ),
+        (
+            ["kit_scene", "app_client_tests"],
+            "tests/all/targets.rs",
+            "large_stack_arrays",
+            "allocating a local array larger than 16384 bytes",
+        ),
+    ],
+)
+def test_client_clippy_replays_warnings_in_the_built_packages(
+    monkeypatch: pytest.MonkeyPatch,
+    packages: list[str],
+    source: str,
+    lint: str,
+    message: str,
+) -> None:
+    # A test edit selects its package. A library edit also selects its dependents.
+    # Cargo succeeds in both cases and replays warnings from the cached artifacts.
+    package = packages[0]
+    file = f"crates/{package}/{source}"
     warning = {
         "level": "warning",
-        "message": "dead code",
-        "rendered": "warning: dead code\n",
-        "spans": [
-            {
-                "is_primary": True,
-                "file_name": "crates/kit_scene/src/lib.rs",
-                "line_start": 12,
-            }
-        ],
+        "code": {"code": f"clippy::{lint}"},
+        "message": message,
+        "rendered": f"warning: {message}\n",
+        "spans": [{"is_primary": True, "file_name": file, "line_start": 12}],
     }
+    artifacts = [
+        {
+            "reason": "compiler-artifact",
+            "package_id": f"path+file:///w/client/crates/{name}#0.1.0",
+            "fresh": True,
+        }
+        for name in packages
+    ]
     output: str = "\n".join(
-        [
-            json.dumps(
-                {
-                    "reason": "compiler-message",
-                    "package_id": "path+file:///w/client/crates/kit_scene#0.1.0",
-                    "message": warning,
-                }
-            ),
-            json.dumps({"reason": "build-finished", "success": True}),
+        json.dumps(row)
+        for row in [
+            *artifacts,
+            {
+                "reason": "compiler-message",
+                "package_id": artifacts[0]["package_id"],
+                "message": warning,
+            },
+            {"reason": "build-finished", "success": True},
         ]
     )
-    run_seen: list[list[str]] = []
+    seen: list[list[str]] = []
 
-    def fake_clippy_run(
-        command: list[str], **options: object
-    ) -> subprocess.CompletedProcess[str]:
-        run_seen.append(command)
-        return subprocess.CompletedProcess(command, 0, stdout=output, stderr="")
+    def run(command: list[str], **options: object) -> subprocess.CompletedProcess[str]:
+        assert options["cwd"] == adapter.WORKSPACE
+        seen.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout=output)
 
-    monkeypatch.setattr(subprocess, "run", fake_clippy_run)
-    results = adapter.clippy_run(["client-clippy:kit_scene"])
-    assert len(run_seen) == 1 and "--workspace" not in run_seen[0]
-    assert run_seen[0][3:5] == ["-p", "kit_scene"]
-    assert results == [
-        Result(
-            "client-clippy:kit_scene",
-            "fail",
-            "warning: dead code",
-            "client/crates/kit_scene/src/lib.rs:12",
-        )
+    monkeypatch.setattr(subprocess, "run", run)
+    scope = [arg for name in packages for arg in ("-p", name)]
+    assert adapter.main(["client-clippy", "build", *scope]) == 0
+    checks = [f"client-clippy:{name}" for name in packages]
+    assert adapter.clippy_run(checks) == [
+        Result(checks[0], "fail", f"warning: {message}", f"client/{file}:12"),
+        *(Result(check, "pass") for check in checks[1:]),
     ]
+    build, replay = seen
+    assert "--workspace" not in build
+    assert build[3 : 3 + len(scope)] == scope
+    assert "--all-targets" in build
+    assert replay == [*build, "--message-format=json"]
 
 
 def test_client_test_keys_hash_runtime_only_data_in_its_readers_alone() -> None:

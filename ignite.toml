@@ -551,8 +551,8 @@ repository = "https://github.com/thurn/vellum"
 # one of these paths changed since the pack it holds (docs/ignite.md, "Cloud workers"). A change
 # to an engine crate rebuilds most of the engine's tests, which took more than 1,400 s on a
 # container's 4 cores; a change to a card file or elsewhere rebuilds little, and the download
-# costs about a minute. Every client family builds `vellum_client`, so a change to a client
-# crate can also make a container rebuild several products. Both patterns keep the shared
+# costs about a minute. A change to a client crate can also make a container rebuild several
+# products, including Clippy in `client/target/clippy`. Both patterns keep the shared
 # `target` directory, where Cargo puts the units these builds reuse. When space is short the
 # daemon can leave out the last pattern's `client/target` and still unpack `engine/target`
 # and the shared units.
@@ -573,6 +573,9 @@ outside_reclaim.count-gate = { family = "counts", home = "targets/count-gate", l
 # rebuilt the `client` product in 17 s and `client-tests` in 11 s, and after a one-file change to
 # `vellum_client` in 23 s and 75 s. If their median gate in a container passes 45 minutes or one
 # runs out of disk, the fix for the measured cause comes first, with these skips as a stopgap.
+# Two changes to integration tests passed the cloud gate and then failed client Clippy.
+# The pack now includes the dedicated Clippy target. Client changes run the same package
+# checks as on the fleet, including test targets and any dependents affected by a library edit.
 # The three frame families also build the client. On 2026-12-05 two containers landing a
 # Python-only change were OOM-killed in that build (about 13 GB of a 15 GB container), so the
 # landing could not list them.
@@ -580,7 +583,6 @@ skips.client-interface-frame-limits = "its Linux results are deferred, and build
 skips.client-frame-counts = "its Linux results are deferred, and building the client for it was OOM-killed in a 15 GB container"
 skips.client-startup-counts = "its Linux results are deferred, and a container has no calibrated vellum3d-bench guest or room to build the client"
 skips.client-frame-trend = "its Linux results are deferred, and building the client for it was OOM-killed in a 15 GB container"
-skips.client-clippy = "its Linux results are deferred, and in a 4-core container with about 70 GB of disk the client's test build takes 20 minutes and 14 GB beside the engine's 17 GB"
 skips.native-app = "its Linux results are deferred, and in a 4-core container with about 70 GB of disk the client's build takes 20 minutes and 14 GB beside the engine's 17 GB"
 skips.native-swap = "its Linux results are deferred, and in a 4-core container with about 70 GB of disk the client's build takes 20 minutes and 14 GB beside the engine's 17 GB"
 skips.native-android = "its Linux results are deferred, and a container has no Android SDK or NDK, whose `just mobile-setup` download is several GB"
@@ -613,9 +615,11 @@ cores = 4
 # Cargo now keeps shared units once in `target`, with final binaries in `engine/target` and
 # `client/target`. Cygnus rebuilds from cold once their combined size, including the count
 # gate, exceeds 1.5 times the last clean build (`GROWTH_LIMIT` in cloud_pack.py).
-# With the old sizes and 2 GB of incremental caches, 70 - 16 - 15.5 x 1.5 - 2 leaves about
-# 29 GB free. Before the daemon measures growth it allows half the ceiling for a cold build
-# and a quarter for a warm build. Two concurrent warm builds therefore need 20 GB free.
+# On Linux at 58b1ce7, client Clippy added 2 GB to the uncompressed pack. With the cloud
+# profiles, a test edit and a library edit grew its target by another 1.1 GB. Using the old
+# sizes for the other builds and their 2 GB of incremental caches leaves about 25 GB free
+# (70 - 16 - 17.5 x 1.5 - 2 - 1.1). Before the daemon measures growth it allows half the
+# ceiling for a cold build and a quarter for a warm build. Two warm builds need 20 GB free.
 tree_ceiling_gb = 40
 launch_tier = "haiku"
 # The public address of the hub's cloud listener (`IGNITE_HUB_CLOUD_LISTEN`, 127.0.0.1:7347 on
