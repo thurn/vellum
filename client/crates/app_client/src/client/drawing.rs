@@ -49,6 +49,7 @@ impl Client {
         let card = self.data().card.size();
         let menu_open = self.menu_location().is_some();
         let focus = self.focus_shown().then(|| self.layer.focused()).flatten();
+        let menu = menu_open.then(|| self.menu_over_no_game());
         let mut builder = FrameBuilder::new(&mut self.frame, self.tier, card);
         // The flat layer is placed for the table's camera, so the frame takes it even when no
         // game view writes the table, as on the start screen (the "layer drawn" check).
@@ -58,18 +59,7 @@ impl Client {
             theirs: false,
         }));
         let show_hands = self.features.sheet != Some(Sheet::Analytics);
-        // The menu draws over a game in progress, which the player can go back to, and over
-        // the bare floor otherwise: a game that has ended is gone once the player leaves its
-        // result for the menu.
-        let bare_menu =
-            menu_open && self.features.screen != Screen::Game && !self.game_in_progress();
-        if !bare_menu || self.show.shown().is_none() {
-            self.show
-                .frame_with_hands(table_now, show_hands, &mut builder);
-        }
-        if bare_menu || (menu_open && self.show.shown().is_none()) {
-            self.show.table().write_floor(&mut builder);
-        }
+        write_table(&mut self.show, (table_now, show_hands), menu, &mut builder);
         // The frame may have played its scripts out, which opens the layer (`PromptCover`).
         let covers = self.show.table().prompt_covers();
         // Elements anchored to a card, an ability or a player stand where the table drew it.
@@ -113,7 +103,7 @@ impl Client {
         self.layer
             .write_with(&mut builder, &plane, open, Some(&layers), |builder| {
                 draw_orb_effects(&self.show, &self.features, (table_now, visible), builder);
-                if !bare_menu {
+                if menu != Some(true) {
                     result::write(&self.show, &self.features, table_now, &plane, builder);
                 }
                 if visible {
@@ -136,6 +126,13 @@ impl Client {
         self.update_navigation(transitioning);
         self.place_story();
         &self.frame
+    }
+
+    /// Whether a menu open now draws over the bare floor. The menu draws over a game in
+    /// progress, which the player can go back to, and over the bare floor otherwise: a game
+    /// that has ended is gone once the player leaves its result for the menu.
+    fn menu_over_no_game(&self) -> bool {
+        self.features.screen != Screen::Game && !self.game_in_progress()
     }
 
     /// Runs the soft-lock runtime probe on the finished frame and shows the console hint when
@@ -361,6 +358,25 @@ impl features::Features {
                 menu.motion.pause();
             }
         }
+    }
+}
+
+/// Writes the table at `now`, with the hands unless `show_hands` is false. `menu` says whether
+/// a menu is open, and if so whether it draws over the bare floor
+/// (`Client::menu_over_no_game`). Under an open menu with no game shown, or a bare one, it
+/// writes the floor instead of the game.
+fn write_table(
+    show: &mut Show,
+    (now, show_hands): (u64, bool),
+    menu: Option<bool>,
+    builder: &mut FrameBuilder<'_>,
+) {
+    let bare = menu == Some(true);
+    if !bare || show.shown().is_none() {
+        show.frame_with_hands(now, show_hands, builder);
+    }
+    if bare || (menu.is_some() && show.shown().is_none()) {
+        show.table().write_floor(builder);
     }
 }
 
