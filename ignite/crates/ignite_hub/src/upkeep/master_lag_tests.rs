@@ -434,6 +434,7 @@ fn train_hub(clock: &FakeClock) -> rusqlite::Connection {
             reference: "refs/builds/cut".into(),
             interval_hours: 6,
             defer_after_minutes: 120,
+            switch_off_unattributed: false,
         }),
         train_version: Some(VERSION),
         ..Policy::default()

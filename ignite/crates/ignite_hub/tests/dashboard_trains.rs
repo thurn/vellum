@@ -184,6 +184,35 @@ fn a_train_page_shows_its_phases_rounds_and_checks_by_family() {
 }
 
 #[test]
+fn a_train_journal_names_a_check_switched_off_at_the_end_of_the_repair_window() {
+    use ignite_store::hub::train::switch_offs::{self, SwitchOff};
+
+    let mut conn = seeded();
+    let pin = train::status(&conn).unwrap().active.unwrap().pin;
+    write(&mut conn, |tx| {
+        switch_offs::record(
+            tx,
+            &SwitchOff {
+                check: CheckName::new("lint:x").unwrap(),
+                result: key("lint:x"),
+                pin,
+                ticket: "T2".parse().unwrap(),
+                reason: "No fix of this check has changed product behavior.".into(),
+                at: at(90.),
+            },
+        )
+    });
+    let body = page(&conn, "/trains/1");
+    let journal = body.split("Journal").nth(1).unwrap();
+    assert!(journal.contains("Switched off"), "{journal}");
+    assert!(journal.contains("lint:x"), "the check is named");
+    assert!(
+        journal.contains("No fix of this check has changed product behavior."),
+        "the reason is given"
+    );
+}
+
+#[test]
 fn a_family_page_lists_every_check_with_its_verdict() {
     let conn = seeded();
     let body = page(&conn, "/trains/1/1/linux/unit");

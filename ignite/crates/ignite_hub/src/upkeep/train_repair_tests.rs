@@ -15,11 +15,14 @@ use ignite_core::tipround::shared::train::{Lease, Mutation, Pin};
 use ignite_core::traits::Clock;
 use ignite_store::hub::open_in_memory;
 
-fn sha(value: &str) -> Commit {
+pub(in crate::upkeep) fn sha(value: &str) -> Commit {
     value.parse().unwrap()
 }
 
-fn write<T>(conn: &mut Connection, action: impl FnOnce(&Transaction<'_>) -> Result<T>) -> T {
+pub(in crate::upkeep) fn write<T>(
+    conn: &mut Connection,
+    action: impl FnOnce(&Transaction<'_>) -> Result<T>,
+) -> T {
     let tx = conn
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .unwrap();
@@ -28,7 +31,12 @@ fn write<T>(conn: &mut Connection, action: impl FnOnce(&Transaction<'_>) -> Resu
     value
 }
 
-fn lease(tx: &Transaction<'_>, pin: &Pin, op: &TrainOperation, now: Timestamp) -> Result<Lease> {
+pub(in crate::upkeep) fn lease(
+    tx: &Transaction<'_>,
+    pin: &Pin,
+    op: &TrainOperation,
+    now: Timestamp,
+) -> Result<Lease> {
     train::claim(
         tx,
         pin,
@@ -39,7 +47,7 @@ fn lease(tx: &Transaction<'_>, pin: &Pin, op: &TrainOperation, now: Timestamp) -
     )
 }
 
-fn push(
+pub(in crate::upkeep) fn push(
     tx: &Transaction<'_>,
     pin: &Pin,
     operation: TrainOperation,
@@ -68,7 +76,14 @@ fn push(
 }
 
 fn setup(now: Timestamp) -> (Connection, Record, TicketId) {
-    let mut conn = open_in_memory().unwrap();
+    setup_on(open_in_memory().unwrap(), now)
+}
+
+/// Start a train in `conn` with one landing group, `bbbb`, whose ticket has closed.
+pub(in crate::upkeep) fn setup_on(
+    mut conn: Connection,
+    now: Timestamp,
+) -> (Connection, Record, TicketId) {
     let id = apply(
         &mut conn,
         vec![create("Original work", TicketType::Task, None, &[])],
@@ -127,7 +142,7 @@ fn setup(now: Timestamp) -> (Connection, Record, TicketId) {
     (conn, record, id)
 }
 
-fn register(conn: &Connection, machine: &str, now: Timestamp) {
+pub(in crate::upkeep) fn register(conn: &Connection, machine: &str, now: Timestamp) {
     fleet::register(
         conn,
         &MachineRegister {
@@ -181,7 +196,11 @@ fn verdicts(
     (lease, keys)
 }
 
-fn report(lease: &Lease, result: &ResultKey, original: &TicketId) -> RegressionReport {
+pub(in crate::upkeep) fn report(
+    lease: &Lease,
+    result: &ResultKey,
+    original: &TicketId,
+) -> RegressionReport {
     RegressionReport {
         check: result.check.clone(),
         first_bad: sha("bbbb"),
@@ -196,7 +215,7 @@ fn report(lease: &Lease, result: &ResultKey, original: &TicketId) -> RegressionR
     }
 }
 
-fn file_report(
+pub(in crate::upkeep) fn file_report(
     conn: &mut Connection,
     path: &str,
     body: &impl serde::Serialize,
@@ -218,7 +237,7 @@ fn file_report(
     (reply.status, serde_json::from_slice(&reply.body).unwrap())
 }
 
-fn attribute(
+pub(in crate::upkeep) fn attribute(
     conn: &mut Connection,
     lease: &Lease,
     result: &ResultKey,

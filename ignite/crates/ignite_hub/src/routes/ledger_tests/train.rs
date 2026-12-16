@@ -114,6 +114,7 @@ fn seed_current_train(conn: &mut Connection) {
             reference: "refs/ignite/train".into(),
             interval_hours: 6,
             defer_after_minutes: 120,
+            switch_off_unattributed: false,
         }),
         ..Policy::default()
     };

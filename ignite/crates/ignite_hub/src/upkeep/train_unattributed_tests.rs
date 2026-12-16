@@ -1,0 +1,276 @@
+//! The 30-minute repair window, and what upkeep does at its end with a failure that no landing
+//! could be attributed to.
+
+use ignite_core::config::{Candidate, Os};
+use ignite_core::fakes::FakeClock;
+use ignite_core::ids::InputHash;
+use ignite_core::protocol::hub::ResultKey;
+use ignite_core::protocol::tickets::{JUSTICIAR_LABEL, TicketType};
+use ignite_core::tipround::shared::train::{
+    Action, Evidence, Lease, Mutation, Operation as TrainOperation, Phase, Pin, Record, Request,
+    Settings, VERSION, sealed,
+};
+use ignite_core::tipround::shared::{Command, Policy};
+use ignite_core::traits::Clock;
+use ignite_store::hub::train::switch_offs;
+use ignite_store::hub::{candidate_round, open_in_memory, tickets, train};
+use rusqlite::Connection;
+
+use super::super::train_repairs::tests::{attribute, lease, register, setup_on, sha, write};
+use crate::upkeep::Upkeep;
+use crate::upkeep::tests::{check_state, list_check, start};
+
+const WINDOW: f64 = 30.0 * 60.0;
+
+fn policy_hash() -> InputHash {
+    "d".repeat(64).parse().unwrap()
+}
+
+/// A hub whose published policy has the live train settings, and a train with one landing
+/// group, `bbbb`, verified by the Linux host `m-1`.
+fn hub(clock: &FakeClock) -> (Connection, Record, ignite_core::ids::TicketId) {
+    let conn = open_in_memory().unwrap();
+    register(&conn, "m-1", clock.now());
+    conn.execute("UPDATE machines SET train_version=?1", [VERSION])
+        .unwrap();
+    candidate_round::publish(
+        &conn,
+        &Policy {
+            candidate: Candidate {
+                enabled: true,
+                canonical_hosts: [(Os::Linux, "m-1".into())].into(),
+                ..Candidate::default()
+            },
+            train_version: Some(VERSION),
+            train: Some(Settings {
+                reference: "refs/builds/cut".into(),
+                interval_hours: 6,
+                defer_after_minutes: 30,
+                switch_off_unattributed: true,
+            }),
+            ..Policy::default()
+        },
+    )
+    .unwrap();
+    setup_on(conn, clock.now())
+}
+
+fn key(name: &str, pin: &Pin) -> ResultKey {
+    ResultKey {
+        check: name.parse().unwrap(),
+        hash: format!("{:064x}", pin.generation).parse().unwrap(),
+        platform: Some(Os::Linux),
+    }
+}
+
+/// Linux reports `passed` and `failed` at `pin` with a complete listing, and returns its lease.
+fn report(
+    conn: &mut Connection,
+    pin: &Pin,
+    passed: &[&str],
+    failed: &[&str],
+    clock: &FakeClock,
+) -> Lease {
+    let passed: Vec<_> = passed.iter().map(|name| key(name, pin)).collect();
+    let failed: Vec<_> = failed.iter().map(|name| key(name, pin)).collect();
+    write(conn, |tx| {
+        let lease = lease(tx, pin, &TrainOperation::Verify(Os::Linux), clock.now())?;
+        train::save_evidence(
+            tx,
+            &lease,
+            &Evidence {
+                pin: pin.clone(),
+                platform: Os::Linux,
+                policy_hash: policy_hash(),
+                listing_complete: true,
+                required: passed.iter().chain(&failed).cloned().collect(),
+                passed: passed.clone(),
+                failed: failed.clone(),
+                dropped_witnesses: Vec::new(),
+            },
+            clock.now(),
+        )?;
+        Ok(lease)
+    })
+}
+
+/// `unit:one` fails and `unit:two` passes at the train's head, the verifier moves the train to
+/// repairing, and upkeep files the repair ticket for a failure without a confirmed landing.
+fn fail_unattributed(conn: &mut Connection, train: &Record, clock: &FakeClock) -> String {
+    list_check(conn, "unit:one");
+    list_check(conn, "unit:two");
+    let lease = report(conn, &train.pin, &["unit:two"], &["unit:one"], clock);
+    write(conn, |tx| {
+        train::set_phase(tx, &lease, Phase::Repairing, clock.now())
+    });
+    clock.advance(60.0);
+    let filed = Upkeep::new(None)
+        .unwrap()
+        .pass(conn, clock.now())
+        .unwrap()
+        .tickets_filed;
+    assert_eq!(filed.len(), 1, "{filed:?}");
+    let owner = tickets::load(conn, &filed[0]).unwrap().unwrap();
+    assert!(
+        owner
+            .title
+            .ends_with("needs a repair for checks without a confirmed landing"),
+        "{}",
+        owner.title
+    );
+    owner.id.to_string()
+}
+
+fn active(conn: &Connection) -> Record {
+    train::status(conn).unwrap().active.unwrap()
+}
+
+#[test]
+fn an_attributed_failure_defers_its_landing_30_minutes_after_the_first_failure() {
+    let clock = start();
+    let first = clock.now();
+    let (mut conn, train, original) = hub(&clock);
+    let verifier = report(&mut conn, &train.pin, &[], &["unit:one"], &clock);
+    assert_eq!(active(&conn).defer_at, Some(first.plus_seconds(WINDOW)));
+    let failed = key("unit:one", &train.pin);
+    let owner = attribute(&mut conn, &verifier, &failed, &original, first);
+    write(&mut conn, |tx| {
+        train::set_phase(tx, &verifier, Phase::Repairing, first)
+    });
+
+    let defer = |conn: &mut Connection, at| {
+        let operation = TrainOperation::RevertTrain(sha("bbbb"));
+        let lease = write(conn, |tx| lease(tx, &train.pin, &operation, at));
+        let action = Action::Defer {
+            mutation: Mutation {
+                lease,
+                operation,
+                expected_ref: Some(train.pin.head.clone()),
+                target: sha("cccc"),
+            },
+            sources: vec![sha("bbbb")],
+            result: failed.clone(),
+            owner: owner.parse().unwrap(),
+        };
+        let command = Command::Train(Box::new(Request {
+            version: VERSION,
+            action,
+        }));
+        candidate_round::apply_by(conn, &"m-1".parse().unwrap(), &command, at)
+    };
+    let early = defer(&mut conn, first.plus_seconds(WINDOW - 1.0)).unwrap_err();
+    assert!(
+        early.to_string().contains("window is still open"),
+        "{early}"
+    );
+    let response = defer(&mut conn, first.plus_seconds(WINDOW))
+        .unwrap()
+        .train
+        .unwrap();
+    assert!(response.push_authorized);
+}
+
+#[test]
+fn an_unattributed_check_with_no_product_catch_is_switched_off_and_the_train_promotes() {
+    let clock = start();
+    let (mut conn, train, _) = hub(&clock);
+    let owner = fail_unattributed(&mut conn, &train, &clock);
+    let mut upkeep = Upkeep::new(None).unwrap();
+
+    // The window is still open: the check holds the train.
+    clock.advance(WINDOW - 120.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(check_state(&conn, "unit:one"), "on");
+    assert_eq!(active(&conn).pin, train.pin);
+
+    clock.advance(60.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(check_state(&conn, "unit:one"), "off");
+    let actor: String = conn
+        .query_row(
+            "SELECT actor FROM check_state_changes WHERE check_name='unit:one' AND state='off'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(actor, "candidate", "the weekly deletion batch collects it");
+    let journal = switch_offs::entries(&conn, train.pin.train).unwrap();
+    assert_eq!(journal.len(), 1);
+    assert_eq!(journal[0].check.as_str(), "unit:one");
+    assert_eq!(journal[0].pin, train.pin);
+    assert_eq!(journal[0].ticket.as_str(), owner);
+    let (_, remedies) = train::entries(&conn, train.pin.train).unwrap();
+    assert_eq!(remedies.len(), 1, "the new generation is journaled too");
+
+    // The train verifies its head again without the switched-off check, and ships.
+    let recut = active(&conn);
+    assert_eq!(recut.phase, Phase::Verifying);
+    assert_eq!(recut.pin.head, train.pin.head);
+    assert_eq!(recut.pin.generation, train.pin.generation + 1);
+    let verifier = report(&mut conn, &recut.pin, &["unit:two"], &[], &clock);
+    let evidence = train::evidence(&conn, &recut.pin).unwrap();
+    assert!(sealed(
+        &recut.pin,
+        &policy_hash(),
+        [Os::Linux].into_iter(),
+        &evidence
+    ));
+    write(&mut conn, |tx| {
+        train::set_phase(tx, &verifier, Phase::Promoting, clock.now())
+    });
+    assert_eq!(active(&conn).phase, Phase::Promoting);
+
+    // Later passes neither switch it again nor journal it twice.
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(
+        switch_offs::entries(&conn, train.pin.train).unwrap().len(),
+        1
+    );
+}
+
+#[test]
+fn an_unattributed_check_with_a_product_catch_holds_the_train_and_escalates_at_once() {
+    let clock = start();
+    let (mut conn, train, _) = hub(&clock);
+    conn.execute(
+        "INSERT INTO check_fix_outcomes (close_seq, check_name, ticket, at, outcome, source)
+         VALUES (10, 'unit:one', 'T-old', '2026-11-01T00:00:00Z', 'product', 'regression')",
+        [],
+    )
+    .unwrap();
+    fail_unattributed(&mut conn, &train, &clock);
+    let mut upkeep = Upkeep::new(None).unwrap();
+    clock.advance(WINDOW);
+    let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
+
+    assert_eq!(check_state(&conn, "unit:one"), "on");
+    assert!(
+        switch_offs::entries(&conn, train.pin.train)
+            .unwrap()
+            .is_empty()
+    );
+    let held = active(&conn);
+    assert_eq!(
+        (held.phase, held.pin),
+        (Phase::Repairing, train.pin.clone())
+    );
+    let escalation = filed
+        .iter()
+        .filter_map(|id| tickets::load(&conn, id).unwrap())
+        .find(|t| t.labels.iter().any(|l| l == JUSTICIAR_LABEL))
+        .expect("an escalation for the train");
+    assert_eq!(
+        escalation.title,
+        format!(
+            "Release train {} is held by checks with no attributed landing",
+            train.pin.train.0
+        )
+    );
+    assert!(escalation.body.contains("unit:one"), "{}", escalation.body);
+    assert_eq!(escalation.ticket_type, TicketType::Bug);
+
+    // The escalation is filed once, not again on every pass.
+    clock.advance(60.0);
+    let again = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
+    assert!(!again.contains(&escalation.id.to_string()), "{again:?}");
+}

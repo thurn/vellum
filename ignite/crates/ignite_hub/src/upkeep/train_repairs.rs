@@ -561,4 +561,4 @@ fn requeue_abandoned(
 
 #[cfg(test)]
 #[path = "train_repair_tests.rs"]
-mod tests;
+pub(in crate::upkeep) mod tests;

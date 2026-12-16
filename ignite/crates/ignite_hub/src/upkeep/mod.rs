@@ -93,6 +93,7 @@ mod regression_stalls;
 mod train_finished;
 mod train_repairs;
 mod train_stalls;
+mod train_unattributed;
 #[cfg(test)]
 pub(crate) use regression_stalls::INACTIVE_SECONDS as REGRESSION_INACTIVE_SECONDS;
 pub mod reclaim;

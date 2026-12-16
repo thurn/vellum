@@ -29,6 +29,7 @@ mod reporting;
 pub mod restoration;
 pub(super) mod rollback;
 pub mod safety;
+pub mod switch_offs;
 pub mod timeline;
 pub use journal::{Completion, Intent, effect, entries, intent, observe, unfinished};
 pub use progress::{

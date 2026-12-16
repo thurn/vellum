@@ -25,6 +25,10 @@ pub struct Settings {
     pub reference: String,
     pub interval_hours: u32,
     pub defer_after_minutes: u32,
+    /// `[train] switch_off_unattributed`. Absent from an older daemon's policy, which keeps
+    /// such a failure holding the train.
+    #[serde(default)]
+    pub switch_off_unattributed: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

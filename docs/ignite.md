@@ -4528,11 +4528,12 @@ oracle scenario sources and data are product paths.
 A release train replaces the continuous and candidate promotion of `staging` to
 `master` with one durable release every six hours. It is off unless
 `[train] enabled = true`. The live `ignite.toml` enables it, with
-`repository.train = "refs/ignite/train"`, a six-hour interval, a 120-minute
-repair window and `freeze_after_hours = 12`. The `[candidate]` table stays,
-because the train reuses its obligations and canonical hosts. Where a later
-section describes candidate rounds, continuous verification or the six-hour
-freeze, a train replaces it only while the policy is enabled.
+`repository.train = "refs/ignite/train"`, a six-hour interval, a 30-minute
+repair window that switches off unattributed failures and
+`freeze_after_hours = 12`. The `[candidate]` table stays, because the train
+reuses its obligations and canonical hosts. Where a later section describes
+candidate rounds, continuous verification or the six-hour freeze, a train
+replaces it only while the policy is enabled.
 
 A train carries the product. It is separate from an Ignite self-update, which
 `repository.release` (`refs/ignite/release`) carries: a change to Ignite's own
@@ -4542,13 +4543,14 @@ share a writer.
 
 ### Settings and refs
 
-| Key                           | Value                      | Meaning                                                          |
-| :---------------------------- | :------------------------- | :--------------------------------------------------------------- |
-| `[train] enabled`             | `false`                    | `true` makes the hub the only promotion authority                |
-| `[train] interval_hours`      | `6`                        | a positive divisor of 24; the cuts divide a Pacific day          |
-| `[train] defer_after_minutes` | `120`                      | the repair window, counted from the first confirmed failure      |
-| `repository.train`            | unset; `refs/ignite/train` | a full ref outside `refs/heads/`, separate from every other      |
-| `[rules] freeze_after_hours`  | `6`; `12` at activation    | how long the oldest unshipped receipt may wait before the freeze |
+| Key                               | Value                      | Meaning                                                            |
+| :-------------------------------- | :------------------------- | :----------------------------------------------------------------- |
+| `[train] enabled`                 | `false`                    | `true` makes the hub the only promotion authority                  |
+| `[train] interval_hours`          | `6`                        | a positive divisor of 24; the cuts divide a Pacific day            |
+| `[train] defer_after_minutes`     | `120`; `30` live           | the repair window, counted from the first confirmed failure        |
+| `[train] switch_off_unattributed` | `false`; `true` live       | settle a failure no landing was attributed to when the window ends |
+| `repository.train`                | unset; `refs/ignite/train` | a full ref outside `refs/heads/`, separate from every other        |
+| `[rules] freeze_after_hours`      | `6`; `12` at activation    | how long the oldest unshipped receipt may wait before the freeze   |
 
 `repository.train` is required when the train is enabled, and validation rejects
 a name that overlaps `staging`, `master`, `green`, `release` or the saved-work
@@ -4631,6 +4633,21 @@ that caused a failure and the groups that depend on it. It undoes them in
 reverse order, verifies the result, and never guesses a culprit or reverts for
 an infrastructure failure. A blocker that is unsafe or has no owner escalates at
 once.
+
+With `switch_off_unattributed = true`, upkeep then applies the candidate rule
+("Candidates, budgets and recovery") to each failing check that no landing could
+be attributed to, which a repair ticket titled "needs a repair for checks
+without a confirmed landing" owns:
+
+- A check with no product catch in its record is switched off with the
+  candidate's actor, so it joins the weekly deletion batch, and the switch is
+  written to the train's journal. Once every failure at the head is switched
+  off, the train starts a new generation on the same head. Its verifiers list
+  the head without those checks, passes come back from the results cache, and
+  the train ships without them.
+- A check with a product catch, one in `[rules] protected` or a build check
+  keeps holding the train, and upkeep escalates the train at once with the same
+  justiciar ticket it files for a train active for six hours.
 
 The hub tries the matching revert on `staging` on its own, through the gate. If
 that is unsafe, the change stays on `staging` and a P0 ticket fixes it there.

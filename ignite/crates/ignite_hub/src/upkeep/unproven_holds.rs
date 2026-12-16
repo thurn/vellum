@@ -380,7 +380,7 @@ fn record_hold(
 /// budget families. A close that stamped checks from more than one family at once is ignored,
 /// because a fix for one check on a multi-family or reopened ticket otherwise stamps every
 /// unrelated co-filed check as having caught a product defect.
-fn caught_a_defect(conn: &Connection, rules: &Rules, check: &str) -> Result<bool> {
+pub(super) fn caught_a_defect(conn: &Connection, rules: &Rules, check: &str) -> Result<bool> {
     if rules.fixes_catch_no_defect(check) {
         return Ok(false);
     }

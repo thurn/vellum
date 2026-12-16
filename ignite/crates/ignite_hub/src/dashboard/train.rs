@@ -412,7 +412,32 @@ fn operation_text(operation: &Operation) -> String {
     }
 }
 
-/// Phase changes, Git effects, operator remedies and repair tickets, oldest first.
+/// One journal line for each check upkeep switched off at the end of the train's repair window.
+fn switch_offs(
+    conn: &Connection,
+    id: ignite_core::tipround::shared::train::TrainId,
+) -> Result<Vec<(Timestamp, String)>, ReadError> {
+    Ok(train::switch_offs::entries(conn, id)?
+        .into_iter()
+        .map(|off| {
+            let detail = format!(
+                "· generation {} · {}: {}",
+                off.pin.generation, off.ticket, off.reason
+            );
+            (
+                off.at,
+                format!(
+                    "Switched off {} {}",
+                    c::mono(&esc(off.check.as_str())),
+                    c::muted(&esc(&detail))
+                ),
+            )
+        })
+        .collect())
+}
+
+/// Phase changes, Git effects, operator remedies, checks switched off and repair tickets,
+/// oldest first.
 fn journal(
     conn: &Connection,
     root: &str,
@@ -486,6 +511,7 @@ fn journal(
             ),
         ));
     }
+    entries.extend(switch_offs(conn, summary.record.pin.train)?);
     for (ticket, repair) in train::repairs::owners(conn, summary.record.pin.train)? {
         let filed: Option<String> = conn
             .query_row(

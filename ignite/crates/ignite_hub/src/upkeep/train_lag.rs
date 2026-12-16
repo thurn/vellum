@@ -22,7 +22,12 @@ pub(in crate::upkeep) fn signature(id: TrainId) -> Signature {
     Signature::of_subject(&id.0.to_string(), CATEGORY)
 }
 
-fn alert(id: TrainId, evidence: String, title: String, body: String) -> Filing {
+pub(in crate::upkeep) fn alert(
+    id: TrainId,
+    evidence: String,
+    title: String,
+    body: String,
+) -> Filing {
     Filing {
         signature: signature(id),
         evidence,

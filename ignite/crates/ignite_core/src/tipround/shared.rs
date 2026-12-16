@@ -177,6 +177,7 @@ impl Policy {
                     .expect("validated train ref"),
                 interval_hours: settings.interval_hours,
                 defer_after_minutes: settings.defer_after_minutes,
+                switch_off_unattributed: settings.switch_off_unattributed,
             }),
             builds: BTreeSet::new(),
             native: BTreeMap::new(),

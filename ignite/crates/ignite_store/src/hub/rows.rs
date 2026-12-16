@@ -47,6 +47,10 @@ crate::tables! {
     TrainRemedy = "train_remedies" {
         seq: i64, train: i64, generation: i64, remedy_json: String,
     }
+    /// One check switched off at the end of a train's repair window (see `train::switch_offs`).
+    TrainSwitchOff = "train_switch_offs" {
+        seq: i64, train: i64, generation: i64, entry_json: String,
+    }
 
     NightlyStreak = "nightly_streak" {
         check_name: String, first_pass: String, last_pass: String,

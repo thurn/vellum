@@ -568,6 +568,7 @@ mod shared_tests {
                 reference: "refs/builds/cut".into(),
                 interval_hours: 6,
                 defer_after_minutes: 120,
+                switch_off_unattributed: false,
             }),
             ..Policy::default()
         };

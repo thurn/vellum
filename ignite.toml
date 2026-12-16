@@ -381,10 +381,18 @@ platform_shares = true
 # enabled (docs/ignite.md, "Release trains"). The candidate settings above stay: the train reuses
 # its obligations and canonical hosts. Set `enabled = false` to drain the train and restore legacy
 # promotion once ancestry, exclusions and repair custody are safe.
+# The repair window was 120 minutes until 2026-12-16. Train 3 was still verifying 5.5 hours after
+# its 6:00 AM cut that day, and each repair cost another full verification, so a landing a failure
+# is attributed to is now deferred 30 minutes after the first confirmed failure.
+# `switch_off_unattributed` applies the candidate rule when the window ends to a failure no landing
+# was attributed to: a check with no product catch is switched off and the train ships without
+# it, and a protected check or one with a product catch escalates the train at once. Set it to
+# false and the window back to 120 to restore the earlier behavior.
 [train]
 enabled = true
 interval_hours = 6
-defer_after_minutes = 120
+defer_after_minutes = 30
+switch_off_unattributed = true
 
 # Improvement rules (docs/ignite.md, "Improvement tickets"). A report-only rule files nothing.
 # Set the Efficiency improvements allocation on the dashboard's Pool page to manage dispatch.

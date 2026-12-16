@@ -36,6 +36,8 @@ impl Upkeep {
         now: Timestamp,
     ) -> Result<Vec<Filed>> {
         let mut filed = super::train_repairs::pass(conn, now)?;
+        let rules = crate::rules::reviewed(conn, &self.rules)?;
+        filed.extend(super::train_unattributed::settle(conn, &rules, now)?);
         filed.extend(super::master_lag::trains::escalate_train(conn, now)?);
         let enabled = incidents::active(conn)?;
         for issue in incidents::outstanding(conn)? {

@@ -144,6 +144,11 @@ pub struct Train {
     pub enabled: bool,
     pub interval_hours: u32,
     pub defer_after_minutes: u32,
+    /// At the end of the repair window, switch off a failing check that no landing could be
+    /// attributed to when its record has no product catch, and escalate the train at once for
+    /// one that has a product catch or is protected. Off, such a failure holds the train until
+    /// it is repaired or the train is escalated after six hours.
+    pub switch_off_unattributed: bool,
 }
 
 impl Default for Train {
@@ -152,6 +157,7 @@ impl Default for Train {
             enabled: false,
             interval_hours: 6,
             defer_after_minutes: 120,
+            switch_off_unattributed: false,
         }
     }
 }
