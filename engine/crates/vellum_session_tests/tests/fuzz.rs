@@ -214,6 +214,16 @@ impl Fuzz {
                     return Ok(());
                 };
                 game.opponent_view();
+                // A player's game lifts the engine's budgets of turns and of decisions per
+                // turn, and the session reports a game that passes one instead of ending it
+                // (`Game::stalls`). A fuzz game fails there with its seed, as an engine fuzz
+                // game stalls, rather than playing on without bound.
+                if let Some(stall) = game.stalls().first() {
+                    return Err(format!(
+                        "passed the engine's budget {:?} in turn {} (seed {})",
+                        stall.reason, stall.turn, self.seed
+                    ));
+                }
                 match &view.status {
                     Status::Deciding { decision } => {
                         decisions += 1;
@@ -314,12 +324,11 @@ fn shrink(
         if attempt == 0 {
             let n = case.get() + 1;
             case.set(n);
-            if n == 1 || n.is_multiple_of(16) || n == cases {
-                emit(format!(
-                    "session fuzz {test} generator {first} case {n}/{cases} seed {}",
-                    game.seed
-                ));
-            }
+            // Every case, so that the last line printed names a game that never ends.
+            emit(format!(
+                "session fuzz {test} generator {first} case {n}/{cases} seed {}",
+                game.seed
+            ));
         } else {
             if attempt == 1 || attempt.is_multiple_of(64) {
                 emit(format!(
@@ -708,4 +717,41 @@ fn the_shared_game_stopped_at_cleanup_replays() {
             2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0,
         ],
     });
+}
+
+/// A game of card-shape decks that the fuzzer once played for over 40 minutes without finishing. Its player tapped lands for mana
+/// they never spent until over a dozen mana floated, then had priority with Illusionary Mask's {X}
+/// ability. The view's payment preview paid every plan of every value of X on a copy of the
+/// game, and each payment's plans, which differ in which floating mana they spend, ran into the
+/// thousands, so each view took twice as long as the one before. It plays in seconds now
+/// optimized, but unoptimized it takes minutes, so `just fuzz` plays it.
+#[test]
+#[ignore = "seconds optimized, minutes unoptimized: `just fuzz` plays it"]
+fn the_game_that_floated_mana_for_illusionary_mask_replays() {
+    let game = Fuzz {
+        seed: 191_272_101,
+        deck: card_shape_deck,
+        shared: false,
+        choices: vec![
+            0, 0, 1, 0, 0, 1, 1, 0, 3, 4, 0, 2, 0, 5, 7, 4, 0, 3, 0, 3, 7, 0, 1, 1, 0, 1, 8, 2, 5,
+            1, 4, 2, 0, 1, 0, 4, 0, 6, 5, 5, 2, 0, 0, 3, 7, 0, 8, 5, 1, 5, 1, 3, 2, 0, 1, 1, 1, 0,
+            1, 9, 9, 5, 6, 0, 1, 3, 1, 4, 0, 1, 0, 1, 1, 0, 2, 7, 5, 1, 9, 0, 1, 1, 0, 0, 2, 0, 0,
+            6, 2, 10, 2, 0, 3, 0, 2, 0, 7, 9, 7, 3, 4, 3, 0, 1, 0, 1, 1, 5, 1, 5, 1, 0, 4, 0, 12,
+            0, 1, 7, 8, 1, 0, 4, 4, 1, 1, 0, 2, 1, 4, 0, 2, 1, 1, 3, 4, 1, 5, 0, 3, 0, 1, 5, 2, 4,
+            4, 2, 2, 2, 0, 2, 0, 6, 10, 2, 0, 0, 6, 8, 0, 0, 0, 3, 10, 4, 6, 1, 3, 0, 0, 3, 0, 3,
+            1, 0, 4, 6, 7, 6, 1, 3, 5, 0, 0, 4, 1, 1, 1, 1, 1, 1, 3, 0, 3, 0, 9, 4, 15, 1, 4, 1, 4,
+            4, 2, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 6, 5, 0, 1, 12, 9, 11, 9, 0, 1, 1,
+            5, 12, 6, 3, 3, 3, 1, 14, 6, 2, 0, 1, 1, 1, 0, 3, 0, 7, 11, 8, 6, 6, 5, 9, 0, 1, 0, 2,
+            5, 3, 3, 4, 3, 0, 4, 0, 0, 0, 1, 0, 1, 1, 0, 5, 13, 6, 3, 4, 4, 0, 1, 0, 0, 1, 2, 12,
+            13, 4, 1, 3, 0, 0, 0, 9, 4, 3, 5, 2, 1, 10, 0, 3, 3, 5, 5, 4, 0, 2, 0, 1, 1, 0, 3, 5,
+            4, 8, 5, 3, 5, 6, 7, 4, 5, 3, 6, 7, 5, 2, 2, 5, 4, 0, 1, 2, 2, 0, 5, 4, 1, 14, 1, 1, 0,
+            0, 0, 7, 4, 4, 8, 7, 1, 4, 9, 7, 1, 9, 4, 4, 1, 8, 3, 2, 0, 1, 1, 0, 2, 1, 6, 1, 1, 1,
+            5, 0, 1, 1, 14, 1, 0, 7, 1, 7, 7, 2, 2, 4, 5, 1, 21, 24, 1, 4, 0, 0, 0, 0, 1, 0, 1, 1,
+            11, 1, 2, 0, 0, 0, 8, 0, 3, 0, 0, 0, 3, 1, 20, 2, 4, 1, 4, 2, 0, 1, 1, 2, 0, 2, 0, 1,
+            1, 23, 0, 9, 1, 4, 6, 3, 3, 2, 0, 0, 8, 2, 1, 12, 0, 4, 0, 4, 0, 0, 0, 13, 0, 1, 1, 10,
+            13, 9, 4, 3, 8, 8, 6, 8, 8, 3, 2, 2, 7, 7, 1, 10, 8, 5, 1, 1, 2, 2, 2, 6, 3, 1, 11, 50,
+            1, 5, 1, 0, 2, 0, 1, 1, 27, 1, 0, 1, 1, 0, 0, 1, 14, 10, 0, 4, 2, 2, 0, 0, 0, 5,
+        ],
+    };
+    replay(&game);
 }

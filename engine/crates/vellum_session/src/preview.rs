@@ -224,8 +224,9 @@ fn casting_in_progress<L: Layout>(s: &State<L>, t: &GameTable, scratch: &mut Scr
     }
 }
 
-/// Answers the rest of the cast in `s`: every value of X and every payment plan, each on a
-/// copy, and the first answer to anything else (targets cost the same whichever is chosen).
+/// Answers the rest of the cast in `s`: every value of X, each payment plan of a cast with no
+/// X, each on a copy, and the first answer to anything else (targets cost the same whichever is
+/// chosen; a cast with an X takes its default plan).
 /// Pushes what each finished cast tapped, from `before` on.
 fn walk<L: Layout>(
     before: &State<L>,
@@ -248,10 +249,16 @@ fn walk<L: Layout>(
                 x: Some(vellum_engine::UnsignedNumber::to_u64(n)),
                 ..at.clone()
             }),
-            (DecisionKind::PaymentPlan, Opt::Plan(plan)) if opts.len() > 1 => Some(Payment {
-                plan: Some(plan.into()),
-                ..at.clone()
-            }),
+            // A cast with a value of X takes its default plan, the first, which is the one
+            // payment the UI shows for that X. Branching on every plan of every X made the
+            // walk pay each pair on its own copy of the game: with mana floating, a cast with
+            // twenty values of X offered dozens of plans for each, so one view took minutes.
+            (DecisionKind::PaymentPlan, Opt::Plan(plan)) if opts.len() > 1 && at.x.is_none() => {
+                Some(Payment {
+                    plan: Some(plan.into()),
+                    ..at.clone()
+                })
+            }
             _ => None,
         };
         if opts
