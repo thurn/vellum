@@ -4,6 +4,7 @@ the phone build directories that a running build holds, and entries that cost mu
 
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -71,12 +72,64 @@ def test_hourly_guard_runs_once_an_hour(
     assert cache_prune.prune_hourly(tmp_path, now=NOW + 3601) == []
 
 
-def test_refuses_a_phone_build_when_the_volume_is_nearly_full(
+def test_phone_build_skips_cache_scan_at_the_free_space_threshold(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    class Usage:
-        free = 5 * 10**9
+    monkeypatch.setattr(
+        cache_prune.shutil, "disk_usage", lambda _: SimpleNamespace(free=20 * 10**9)
+    )
+    monkeypatch.setattr(
+        cache_prune,
+        "disposable_paths",
+        lambda _: pytest.fail("scanned a healthy cache"),
+    )
+    cache_prune.require_free_space(tmp_path)
 
-    monkeypatch.setattr(cache_prune.shutil, "disk_usage", lambda _: Usage)
-    with pytest.raises(SystemExit, match="just disk-usage"):
-        cache_prune.require_free_space(tmp_path)
+
+def test_phone_build_recovers_space_oldest_first_until_the_volume_has_enough(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    b3d = tmp_path / "b3d"
+    old: Path = make(b3d / "recordings-old.bin", 10, 15)
+    mid: Path = make(b3d / "build-0123456789abcdef", 10, 2)
+    new: Path = make(b3d / "corpus-new.json", 10, 1)
+    measured: list[tuple[bool, bool, bool]] = []
+
+    def disk_usage(root: Path) -> SimpleNamespace:
+        assert root == tmp_path
+        measured.append((old.exists(), mid.exists(), new.exists()))
+        return SimpleNamespace(free=(19 if mid.exists() else 20) * 10**9)
+
+    monkeypatch.setattr(cache_prune.shutil, "disk_usage", disk_usage)
+    cache_prune.require_free_space(tmp_path)
+    assert measured == [(True, True, True), (False, True, True), (False, False, True)]
+    assert new.exists()
+
+
+def test_phone_build_reports_remaining_shortage_and_keeps_protected_cache_entries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    b3d = tmp_path / "b3d"
+    cargo = make(b3d / "build-0123456789abcdef", 10, 40)
+    phone = make(b3d / "build-fedcba9876543210", 10, 40)
+    ios = phone / "ios"
+    ios.mkdir()
+    disposable: Path = make(b3d / "recordings-old.bin", 10, 20)
+    expensive = [
+        make(tmp_path / name / "old.tar", 10, 30) for name in cache_prune.AGE_ONLY
+    ]
+    other = make(tmp_path / "scryfall" / "bulk.json", 10, 30)
+
+    def disk_usage(root: Path) -> SimpleNamespace:
+        assert root == tmp_path
+        return SimpleNamespace(free=(18 if disposable.exists() else 19) * 10**9)
+
+    monkeypatch.setattr(cache_prune.shutil, "disk_usage", disk_usage)
+    cargo_lock = cargo.with_suffix(".lock")
+    phone_lock = ios / "build.lock"
+    with system.file_lock(cargo_lock), system.file_lock(phone_lock):
+        with pytest.raises(SystemExit, match=r"only 19\.0 GB free.*needs 20 GB"):
+            cache_prune.require_free_space(tmp_path)
+        assert all(path.exists() for path in (cargo, cargo_lock, phone, phone_lock))
+    assert not disposable.exists()
+    assert all(path.exists() for path in (*expensive, other))

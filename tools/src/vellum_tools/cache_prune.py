@@ -93,25 +93,32 @@ def in_use(path: Path) -> bool:
     return any(lock.exists() and lock_is_held(lock) for lock in locks)
 
 
+def disposable_paths(root: Path) -> list[Path]:
+    return [
+        child
+        for child in sorted((root / "b3d").glob("*"))
+        if HASHED.match(child.name) and not child.name.endswith(".lock")
+    ]
+
+
 def entries(root: Path) -> list[Entry]:
-    found = []
-    for child in sorted((root / "b3d").glob("*")):
-        if HASHED.match(child.name) and not child.name.endswith(".lock"):
-            found.append(Entry(child, last_modified(child), tree_size(child), False))
+    found = [
+        Entry(child, last_modified(child), tree_size(child), False)
+        for child in disposable_paths(root)
+    ]
     for name in AGE_ONLY:
         for child in sorted((root / name).glob("*")):
             found.append(Entry(child, last_modified(child), tree_size(child), True))
     return found
 
 
-def remove(entry: Entry) -> None:
-    if entry.path.is_dir() and not entry.path.is_symlink():
-        shutil.rmtree(entry.path, ignore_errors=True)
+def remove(path: Path) -> None:
+    if path.is_dir() and not path.is_symlink():
+        shutil.rmtree(path, ignore_errors=True)
     else:
-        entry.path.unlink(missing_ok=True)
-    lock = entry.path.with_name(entry.path.name + ".lock")
-    if BUILD_DIR.match(entry.path.name):
-        lock.unlink(missing_ok=True)
+        path.unlink(missing_ok=True)
+    if BUILD_DIR.match(path.name):
+        path.with_name(path.name + ".lock").unlink(missing_ok=True)
 
 
 def limit_bytes() -> int:
@@ -134,7 +141,7 @@ def prune(
         if in_use(entry.path):
             continue
         if not dry_run:
-            remove(entry)
+            remove(entry.path)
         total -= entry.size
         removed.append(entry)
     return removed
@@ -158,11 +165,30 @@ def prune_hourly(
     return prune(root, limit_bytes(), now)
 
 
+def recover_free_space(root: Path, minimum: int) -> int:
+    """Evicts disposable entries oldest first in one pass and returns the volume's free bytes."""
+    for path in sorted(disposable_paths(root), key=last_modified):
+        if in_use(path):
+            continue
+        try:
+            remove(path)
+        except OSError:
+            pass
+        # Removing a cache entry can reclaim less space than the entry appears to occupy.
+        free = shutil.disk_usage(root).free
+        if free >= minimum:
+            return free
+    return shutil.disk_usage(root).free
+
+
 def require_free_space(root: Path | None = None) -> None:
-    """Refuses to start a phone build when the cache's volume has under `MIN_FREE_GB` free."""
+    """Tries to make room for a phone build, then refuses if the volume is still short."""
     root = root or paths.cache_root()
+    minimum = int(MIN_FREE_GB * 1e9)
     free = shutil.disk_usage(root).free
-    if free < MIN_FREE_GB * 1e9:
+    if free < minimum:
+        free = recover_free_space(root, minimum)
+    if free < minimum:
         raise SystemExit(
             f"only {free / 1e9:.1f} GB free on the volume holding {root}; a phone build needs"
             f" {MIN_FREE_GB:g} GB. Run `just disk-usage` to see what uses it, and"
