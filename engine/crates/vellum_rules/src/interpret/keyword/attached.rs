@@ -35,7 +35,7 @@ pub(super) fn instruction<L: Layout>(
     let mut created = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
-        let host = tokens::stack::split_one(game.state, host)?;
+        let host = tokens::stack::split_one(game.state, game.sink, host)?;
         let what = tokens::predefined(game.table, token);
         let entry = Entry {
             attach: Some(Attachment::Object(host)),

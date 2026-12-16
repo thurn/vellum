@@ -113,7 +113,9 @@ fn choose<L: Layout>(
         match d.candidates.option(answer) {
             Some(Opt::Player(player)) => chosen_players.insert(player),
             Some(Opt::Object(slot)) => {
-                chosen.insert(crate::zones::tokens::stack::split_one(game.state, slot)?);
+                chosen.insert(crate::zones::tokens::stack::split_one(
+                    game.state, game.sink, slot,
+                )?);
             }
             _ => break,
         }

@@ -26,6 +26,13 @@ fixed in the same session. Newest first.
   exactly {4}{U} with two artifacts initially in play.
   [Fix](https://github.com/thurn/vellum/commit/3530e125f96118951071be1eb02884e828cada92).
 
+- **Sacrificing one token from a stack for mana could stop a session.** The
+  engine gave that token a new slot, but the script first heard of it when it
+  tapped. The kernel now requires an event sink for every split. It reports
+  both slots and the number of tokens split off so the script can show them
+  before the tap. A kernel test checks both references and counts. Two session
+  replays cover mana added to a pool and mana spent on an ability.
+
 - **A player could choose an untap cost on an untapped mana source.** A second
   mana ability could put that permanent on the list of sources available at
   priority. The engine then offered any ability with a mana price when the

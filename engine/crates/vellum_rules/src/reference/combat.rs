@@ -528,7 +528,8 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                             continue;
                         }
                         let mut next = picked.clone();
-                        combat::block_attacker(&mut next, t, a_slot).expect("block attacker");
+                        combat::block_attacker(&mut next, t, &mut sink, a_slot)
+                            .expect("block attacker");
                         let mut key = Vec::new();
                         for (b_i, &bs) in b_slots.iter().enumerate() {
                             for (a_i, &aslot) in a_slots.iter().enumerate() {

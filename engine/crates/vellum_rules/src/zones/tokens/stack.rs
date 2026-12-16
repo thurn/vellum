@@ -3,6 +3,7 @@
 //! Implements: none. Layout optimization for identical battlefield tokens in `State<Large>`.
 
 use vellum_card::{AbilityKind, Effect, Objects, Subtype, Supertypes};
+use vellum_kernel::event::Sink;
 use vellum_kernel::reference::Permanent;
 use vellum_kernel::stacks::{TokenMerge, TokenMultiplicity as _};
 
@@ -95,9 +96,13 @@ pub(crate) fn merge_policy<L: Layout>(t: &GameTable, what: &Copiable<L>) -> Toke
 /// with `multiplicity > 1`, returning the newly allocated single-token slot. Returns `slot`
 /// unchanged when unstacked or in `Small`.
 #[inline]
-pub(crate) fn split_one<L: Layout>(s: &mut State<L>, slot: L::Slot) -> Result<L::Slot, Full> {
+pub(crate) fn split_one<L: Layout>(
+    s: &mut State<L>,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+) -> Result<L::Slot, Full> {
     if L::Multiplicity::SUPPORTED && s.multiplicity(slot) > 1 {
-        return s.split_token_stack(slot, 1);
+        return s.split_token_stack(sink, slot, 1);
     }
     Ok(slot)
 }
@@ -107,10 +112,11 @@ pub(crate) fn split_one<L: Layout>(s: &mut State<L>, slot: L::Slot) -> Result<L:
 #[inline]
 pub(crate) fn split_permanent<L: Layout>(
     s: &mut State<L>,
+    sink: &mut Sink<L>,
     permanent: Permanent<L>,
 ) -> Result<Permanent<L>, Full> {
     if L::Multiplicity::SUPPORTED && s.multiplicity(permanent.slot()) > 1 {
-        let new_slot = s.split_token_stack(permanent.slot(), 1)?;
+        let new_slot = s.split_token_stack(sink, permanent.slot(), 1)?;
         return Ok(s
             .permanent_at(new_slot)
             .expect("a newly split token is on the battlefield"));

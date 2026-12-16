@@ -126,6 +126,7 @@ fn resolved_elsewhere<L: Layout>(
         controller: entry.controller().into(),
     };
     s.delay_trigger(
+        sink,
         of,
         L::Count::default(),
         crate::bitboard::Bitboard::single(spell.slot),

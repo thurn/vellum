@@ -14,7 +14,7 @@ use super::{Batch, MAX_MULTIPLICITY, StackCount, TokenMultiplicity, TriggerBatch
 use crate::bitboard::Bitboard;
 use crate::copiable::additions::Addition;
 use crate::effects::{Continuous, LayerChange};
-use crate::event::Sink;
+use crate::event::{Event, Sink};
 use crate::fit::Misfit;
 use crate::format::Format;
 use crate::ids::{CardId, LargeCardIx, LargeSlot, Seat, Slot, SlotId};
@@ -179,7 +179,8 @@ fn split_token_stack_preserves_all_stores_and_invariants() {
     let _ = s.add_counters(obj, CounterKind::Charge, 4, false).unwrap();
     s.flags.derived_dirty = false;
 
-    let new_slot = s.split_token_stack(slot, 1).unwrap();
+    let mut sink = Sink::recording();
+    let new_slot = s.split_token_stack(&mut sink, slot, 1).unwrap();
     assert_ne!(new_slot, slot);
     assert_eq!(s.multiplicity(slot), 999_999);
     assert_eq!(s.multiplicity(new_slot), 1);
@@ -222,7 +223,17 @@ fn split_token_stack_preserves_all_stores_and_invariants() {
     s.check_invariants(&t).unwrap();
 
     // Splitting again into two stacks keeps both in `stacked`.
-    let split_stack = s.split_token_stack(slot, 500_000).unwrap();
+    let split_stack = s.split_token_stack(&mut sink, slot, 500_000).unwrap();
+    let split = |to, count| Event::TokenStackSplit {
+        from: s.object_ref(slot),
+        to: s.object_ref(to),
+        multiplicity: StackCount::of(count).unwrap(),
+    };
+    assert_eq!(
+        sink.events(),
+        &[split(new_slot, 1), split(split_stack, 500_000)]
+    );
+    assert!(sink.events().iter().all(|event| event.kind().is_none()));
     assert_eq!(s.multiplicity(slot), 499_999);
     assert_eq!(s.multiplicity(split_stack), 500_000);
     assert!(s.stacked.contains(slot));
@@ -239,8 +250,10 @@ fn coalesce_token_stacks_merges_identical_and_frees_pool_slot() {
     let (t, mut s) = dealt_large();
     let card = LargeCardIx::FIRST;
     let slot_a = make_battlefield_stack(&t, &mut s, Seat::P0, 400_000, Copiable::of_card(card));
-    let slot_b = s.split_token_stack(slot_a, 150_000).unwrap();
-    let slot_c = s.split_token_stack(slot_a, 1).unwrap();
+    let slot_b = s
+        .split_token_stack(&mut Sink::off(), slot_a, 150_000)
+        .unwrap();
+    let slot_c = s.split_token_stack(&mut Sink::off(), slot_a, 1).unwrap();
 
     assert_eq!(s.battlefield().len(), 3);
     assert_eq!(s.object(slot_b).zone(), Zone::Battlefield);
@@ -271,7 +284,7 @@ fn coalesce_token_stacks_skips_tokens_rejected_by_predicate() {
     let (t, mut s) = dealt_large();
     let card = LargeCardIx::FIRST;
     let slot_a = make_battlefield_stack(&t, &mut s, Seat::P0, 2, Copiable::of_card(card));
-    let slot_b = s.split_token_stack(slot_a, 1).unwrap();
+    let slot_b = s.split_token_stack(&mut Sink::off(), slot_a, 1).unwrap();
     assert_eq!(s.battlefield().len(), 2);
 
     s.coalesce_token_stacks(|_, _| false);

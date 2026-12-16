@@ -306,7 +306,7 @@ pub(crate) fn attack<L: Layout>(
 ) -> Result<(), Full> {
     match opt {
         Opt::Attack { slot, band: None } => {
-            let slot = stacks::peel_one_if_stacked(s, slot)?;
+            let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
             declare_attacker(s, t, s.permanent_at(slot).expect("a declared attacker"))?;
             s.ask(Pending::DeclareAttackers {
                 attacker: Some(slot),
@@ -319,7 +319,7 @@ pub(crate) fn attack<L: Layout>(
             band: Some(first),
         } => {
             let starting = slot == first;
-            let slot = stacks::peel_one_if_stacked(s, slot)?;
+            let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
             let first = if starting { slot } else { first };
             banding::attack(
                 s,
@@ -647,7 +647,7 @@ pub fn choose_blocker<L: Layout>(
 ) -> Result<(), Full> {
     match option {
         Opt::Block(slot) => {
-            let slot = stacks::peel_one_if_stacked(s, slot)?;
+            let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
             block_with(s, s.permanent_at(slot).expect("a declared blocker"));
             Ok(())
         }
@@ -705,6 +705,7 @@ fn block_with<L: Layout>(s: &mut State<L>, blocker: Permanent<L>) {
 pub fn block_attacker<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     attacker: L::Slot,
 ) -> Result<(), Full> {
     let Pending::DeclareBlockers {
@@ -714,7 +715,7 @@ pub fn block_attacker<L: Layout>(
     else {
         unreachable!("a block target without a blocker");
     };
-    let attacker = stacks::peel_one_if_stacked(s, attacker)?;
+    let attacker = crate::zones::tokens::stack::split_one(s, sink, attacker)?;
     let blocker = s.permanent_at(blocker).expect("a declared blocker");
     let attacker = s.permanent_at(attacker).expect("a declared attacker");
     s.block(blocker, attacker)?;

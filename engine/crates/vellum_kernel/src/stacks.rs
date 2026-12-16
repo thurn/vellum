@@ -13,6 +13,7 @@ use std::num::NonZeroU64;
 use vellum_card::Zone;
 
 use crate::bitboard::Bitboard;
+use crate::event::{Event, Sink};
 use crate::fixed::Full;
 use crate::ids::{LargeSlot, Seat, SlotId};
 use crate::layout::{Layout, Queue, Small, Table};
@@ -370,7 +371,12 @@ impl<L: Layout> State<L> {
     ///
     /// Panics if `take < 1` or `take >= self.multiplicity(slot)`, or if `slot` is not a
     /// battlefield token.
-    pub fn split_token_stack(&mut self, slot: L::Slot, take: u64) -> Result<L::Slot, Full> {
+    pub fn split_token_stack(
+        &mut self,
+        sink: &mut Sink<L>,
+        slot: L::Slot,
+        take: u64,
+    ) -> Result<L::Slot, Full> {
         let current = self.multiplicity(slot);
         assert!(
             take >= 1 && take < current,
@@ -445,6 +451,11 @@ impl<L: Layout> State<L> {
             }
         }
 
+        sink.note(Event::TokenStackSplit {
+            from: self.object_ref(slot),
+            to: self.object_ref(new_slot),
+            multiplicity: take_mult,
+        });
         Ok(new_slot)
     }
 

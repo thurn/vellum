@@ -463,7 +463,7 @@ fn mark_stacked_blocker_damage<L: Layout>(
             L::Count::try_from_u64(lethal_per_token).expect("lethal damage fits Large::Count"),
         )
     } else if killed > 0 {
-        let doomed_slot = game.state.split_token_stack(slot, killed)?;
+        let doomed_slot = game.state.split_token_stack(game.sink, slot, killed)?;
         let doomed = game
             .state
             .permanent_at(doomed_slot)
@@ -473,7 +473,7 @@ fn mark_stacked_blocker_damage<L: Layout>(
             L::Count::try_from_u64(lethal_per_token).expect("lethal damage fits Large::Count"),
         )
     } else {
-        let damaged_slot = game.state.split_token_stack(slot, 1)?;
+        let damaged_slot = game.state.split_token_stack(game.sink, slot, 1)?;
         let damaged = game
             .state
             .permanent_at(damaged_slot)

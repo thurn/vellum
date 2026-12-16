@@ -51,7 +51,7 @@ pub(crate) fn instruction<L: Layout>(
     while let Some(land) = game.state.next_permanent(&mut left) {
         let one = Bitboard::single(land.slot());
         game.state
-            .delay_trigger(of, L::Count::default(), one, None)?;
+            .delay_trigger(game.sink, of, L::Count::default(), one, None)?;
     }
     Ok(Outcome::acted_on(run.state(), lands.slots()))
 }

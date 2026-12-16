@@ -260,7 +260,8 @@ fn stack_records_name_every_seat_of_a_large_game() {
     // A delayed ability of the fourth seat carrying two of its cards.
     let of = delayed_of(&s, Seat::P3);
     let cards: Bitboard<LargeSlot> = s.library(Seat::P3)[..2].iter().copied().collect();
-    s.delay_trigger(of, 0, cards, None).unwrap();
+    s.delay_trigger(&mut crate::event::Sink::off(), of, 0, cards, None)
+        .unwrap();
     let delayed = s.delayed()[0];
     assert_eq!(delayed.of.controller.seat(), Seat::P3);
     assert!(delayed.info.carries_group());
@@ -273,7 +274,8 @@ fn a_carried_group_widened_from_small_keeps_its_objects() {
     let mut s = State::<Small>::deal(&t, 3, Profile::EXACT).unwrap();
     let of = delayed_of(&s, Seat::P1);
     let cards: Bitboard<Slot> = s.library(Seat::P1)[..3].iter().copied().collect();
-    s.delay_trigger(of, 0, cards, None).unwrap();
+    s.delay_trigger(&mut crate::event::Sink::off(), of, 0, cards, None)
+        .unwrap();
     let small = s.delayed()[0];
     assert!(small.info.carries_group());
 

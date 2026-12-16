@@ -6,6 +6,22 @@ use super::{Act, Fact, Subject, Tally};
 use crate::protocol::{Counter, DesignationView, ObjectId};
 
 impl Builder<'_> {
+    /// The next event can already use the new slot, even if the token leaves before
+    /// the next view. Both slots show the same permanent until that event changes it.
+    pub(super) fn split_tokens(&mut self, from: ObjectId, to: ObjectId, count: u64) {
+        let Some(mut stack) = self.permanent(from) else {
+            return;
+        };
+        let mut split = stack.clone();
+        split.slot = to;
+        split.count = count;
+        stack.count = stack.count.saturating_sub(count).max(1);
+        for object in [stack, split] {
+            let fact = Fact::Object { object };
+            self.emit(Act::Set { fact }, None);
+        }
+    }
+
     /// A new Class level is shown before the abilities that trigger from reaching it.
     pub(super) fn level_class(&mut self, slot: ObjectId, level: u8, cause: Option<Subject>) {
         let Some(mut object) = self.table.objects.get(&slot).cloned() else {

@@ -45,14 +45,22 @@ pub(super) fn tell(
             group
         })
         .collect();
-    let mut told = Vec::with_capacity(events.len());
+    let mut told: Vec<Told> = Vec::with_capacity(events.len());
     let mut previous: Option<usize> = None;
+    let mut split = None;
     for (i, event) in events.iter().enumerate() {
-        let together = quiet(event)
+        let mut together = quiet(event)
             || previous.is_some_and(|p| {
                 groups[p] == groups[i] || staged(&events[p], causes[p], event, causes[i])
             });
-        if !quiet(event) {
+        if matches!(event, GameEvent::TokenSplit { .. }) {
+            split.get_or_insert(i);
+        } else if !quiet(event) {
+            // Put the new slots in the beat that uses them, before its first action.
+            if let Some(first) = split.take() {
+                told[first].together = together;
+                together = true;
+            }
             previous = Some(i);
         }
         let still = still(events, i, looked, pregame);
@@ -171,6 +179,7 @@ fn quiet(event: &GameEvent) -> bool {
         event,
         GameEvent::Mana { .. }
             | GameEvent::ResolutionPayment { .. }
+            | GameEvent::TokenSplit { .. }
             | GameEvent::TokensCreated { .. }
             | GameEvent::Lose { .. }
             | GameEvent::LeftGame { .. }

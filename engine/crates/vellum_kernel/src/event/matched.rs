@@ -423,6 +423,7 @@ impl<L: Layout> Event<L> {
             | Event::ResolutionPayment { .. }
             | Event::AbilityFinished
             | Event::GameRestarted
+            | Event::TokenStackSplit { .. }
             | Event::StackArrival { .. }
             | Event::StackDeparture { .. }
             | Event::Ability { .. }
@@ -481,6 +482,7 @@ impl<L: Layout> Event<L> {
             | Event::ManaTapPayment { .. }
             | Event::ResolutionPayment { .. }
             | Event::AbilityFinished
+            | Event::TokenStackSplit { .. }
             | Event::StackArrival { .. }
             | Event::StackDeparture { .. }
             | Event::TokensCreated { .. }

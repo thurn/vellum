@@ -5,6 +5,7 @@ use std::hash::{Hash, Hasher};
 use std::num::NonZeroU16;
 
 use crate::bitboard::Bitboard;
+use crate::event::Sink;
 use crate::fit::{Misfit, room};
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
@@ -247,6 +248,7 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn delay_trigger(
         &mut self,
+        sink: &mut Sink<L>,
         of: AbilityRef<L, TriggeredAbility>,
         amount: L::Count,
         mut objects: Bitboard<L::Slot>,
@@ -257,7 +259,7 @@ impl<L: Layout> State<L> {
             // stackmates move or change (see CR 603.7c).
             for slot in (self.stacked.as_bitboard() & objects).iter() {
                 while self.multiplicity(slot) > 1 {
-                    objects.insert(self.split_token_stack(slot, 1)?);
+                    objects.insert(self.split_token_stack(sink, slot, 1)?);
                 }
             }
         }

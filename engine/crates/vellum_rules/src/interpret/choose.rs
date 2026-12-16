@@ -129,6 +129,6 @@ pub(super) fn at_random_instruction<L: Layout>(
     }
     let game = run.game();
     let chosen = crate::chance::pick_at_random(game.state, game.table, game.sink, candidates)?;
-    let chosen = crate::zones::tokens::stack::split_one(game.state, chosen)?;
+    let chosen = crate::zones::tokens::stack::split_one(game.state, game.sink, chosen)?;
     Ok(Outcome::acted_on(run.state(), Bitboard::single(chosen)))
 }

@@ -691,7 +691,7 @@ pub(crate) fn apply_legend_rule<L: Layout>(
             kept_legends.remove(slot);
             let mult = s.multiplicity(slot);
             if mult > 1 {
-                let extra = s.split_token_stack(slot, mult - 1)?;
+                let extra = s.split_token_stack(sink, slot, mult - 1)?;
                 doomed.insert(extra);
             }
         }

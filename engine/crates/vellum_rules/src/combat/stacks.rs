@@ -12,19 +12,6 @@ use crate::layout::{Layout, Queue};
 use crate::state::{Pending, State};
 use crate::table::GameTable;
 
-/// Peels 1 token off a stacked battlefield token (`multiplicity > 1`) via copy-on-write split,
-/// returning the newly split slot. For unstacked objects (and in `Small`), returns `slot` as is.
-#[inline]
-pub(super) fn peel_one_if_stacked<L: Layout>(
-    s: &mut State<L>,
-    slot: L::Slot,
-) -> Result<L::Slot, Full> {
-    if L::Multiplicity::SUPPORTED && s.multiplicity(slot) > 1 {
-        return s.split_token_stack(slot, 1);
-    }
-    Ok(slot)
-}
-
 /// How many attackers declaring `slot` adds to [`crate::state::Count::AttackersDeclared`]:
 /// its stack multiplicity in `Large`, or 1 in `Small`.
 #[inline]

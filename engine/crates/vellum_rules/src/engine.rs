@@ -674,7 +674,7 @@ fn perform_unpaused<L: Layout>(
         },
         DecisionKind::Attacker | DecisionKind::AttackTarget => combat::attack(s, t, sink, option()),
         DecisionKind::Blocker => combat::choose_blocker(s, t, sink, option()),
-        DecisionKind::BlockTarget => combat::block_attacker(s, t, object()),
+        DecisionKind::BlockTarget => combat::block_attacker(s, t, sink, object()),
         DecisionKind::DamageDivision => combat::divide(s, t, sink, option()),
         DecisionKind::X
         | DecisionKind::Mode

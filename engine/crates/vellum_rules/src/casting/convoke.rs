@@ -449,7 +449,7 @@ pub(super) fn pay_with<L: Layout>(
         }
         None => c.substituted += 1,
     }
-    let slot = crate::zones::tokens::stack::split_one(s, slot)?;
+    let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     if let Some(permanent) = s.permanent_at(slot) {
         event::set_tapped(s, t, sink, permanent, true)?;
         if t.can(Capability::ReadsConvokers)

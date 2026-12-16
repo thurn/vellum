@@ -250,6 +250,16 @@ impl<L: Layout> Relayout for Event<L> {
                 entry: entry.relayout(),
             },
             &Event::StackDeparture { entry } => Event::StackDeparture { entry },
+            &Event::TokenStackSplit {
+                from,
+                to,
+                multiplicity,
+            } => Event::TokenStackSplit {
+                from: from.relayout(),
+                to: to.relayout(),
+                multiplicity: M::Multiplicity::of(multiplicity.get())
+                    .expect("token stack multiplicity, which only a layout that holds it holds"),
+            },
             &Event::TokensCreated { controller, tokens } => Event::TokensCreated {
                 controller,
                 tokens: bits(tokens),

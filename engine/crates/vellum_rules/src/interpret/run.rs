@@ -316,7 +316,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         while let Some(object) = left.min(|slot| slot) {
             let each =
                 if split && self.state().has_stacks() && self.state().multiplicity(object) > 1 {
-                    crate::zones::tokens::stack::split_one(self.game.state, object)?
+                    crate::zones::tokens::stack::split_one(self.game.state, self.game.sink, object)?
                 } else {
                     left.remove(object);
                     object

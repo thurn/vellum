@@ -545,7 +545,7 @@ fn three_blocker_minimum_applies_before_maximizing_requirements() {
                     .find(|opt| matches!(opt, Opt::Block(_)))
                     .expect("a blocker that can complete the group of three");
                 combat::choose_blocker(&mut g.s, &g.t, &mut g.x.events, blocker).unwrap();
-                combat::block_attacker(&mut g.s, &g.t, attacker).unwrap();
+                combat::block_attacker(&mut g.s, &g.t, &mut g.x.events, attacker).unwrap();
                 let picks = options(&combat::block_decision(&g.s, &g.t, None).unwrap());
                 assert_eq!(picks.contains(&Opt::Done), placed == count);
             }

@@ -163,6 +163,12 @@ pub enum GameEvent {
     },
     /// The top ability finished resolving and left the stack.
     AbilityFinished,
+    /// Of the tokens in `from`, `count` now have their own battlefield slot `to`.
+    TokenSplit {
+        from: ObjectId,
+        to: ObjectId,
+        count: u64,
+    },
     TokensCreated {
         controller: Side,
         tokens: Vec<ObjectId>,

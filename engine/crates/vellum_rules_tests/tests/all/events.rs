@@ -1831,6 +1831,7 @@ fn a_permanent_a_triggered_ability_names_is_not_interchangeable_with_its_twin() 
     let mut delayed = s;
     delayed
         .delay_trigger(
+            &mut Sink::off(),
             trigger(&delayed, first).of,
             0,
             Bitboard::single(first),

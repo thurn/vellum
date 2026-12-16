@@ -288,8 +288,8 @@ pub(crate) fn instruction<L: Layout>(
     if s.object(attached).attached_to() == Some(host) || !may {
         return Ok(Outcome::NOTHING);
     }
-    let attached = crate::zones::tokens::stack::split_one(game.state, attached)?;
-    let host = crate::zones::tokens::stack::split_one(game.state, host)?;
+    let attached = crate::zones::tokens::stack::split_one(game.state, game.sink, attached)?;
+    let host = crate::zones::tokens::stack::split_one(game.state, game.sink, host)?;
     let attachment = game
         .state
         .permanent_at(attached)

@@ -659,6 +659,10 @@ fn rewound(mut object: ObjectView, later: &[GameEvent]) -> ObjectView {
     };
     for event in later.iter().rev() {
         match event {
+            // A stack created and split in this view arrived with all its tokens.
+            GameEvent::TokenSplit { from, count, .. } if *from == slot => {
+                object.count = object.count.saturating_add(*count);
+            }
             GameEvent::Tap { slot: s } if *s == slot => object.tapped = false,
             GameEvent::Untap { slot: s } if *s == slot => object.tapped = true,
             &GameEvent::CountersAdded {

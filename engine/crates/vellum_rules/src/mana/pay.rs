@@ -619,7 +619,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
     consume: bool,
     amount: Option<u8>,
 ) -> Result<(), Full> {
-    let permanent = crate::zones::tokens::stack::split_permanent(s, permanent)?;
+    let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
     let (restricted, slot) = (RESTRICTED, permanent.slot());
     let (card, face) = s.definition(slot).record(t);
     // The ability found is the permanent's own, one of a card under a merged permanent (see

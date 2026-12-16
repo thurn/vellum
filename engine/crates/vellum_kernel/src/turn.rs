@@ -17,7 +17,7 @@ use std::num::NonZeroU16;
 
 use crate::bitboard::Bitboard;
 use crate::decision::Outcome;
-use crate::event::Event;
+use crate::event::{Event, Sink};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Seating as _, Table};
@@ -289,7 +289,14 @@ impl<L: Layout> State<L> {
                 self.turn.active = player;
                 if let Some(of) = trigger {
                     let turn = NonZeroU16::new(self.turn.number + 1);
-                    self.delay_trigger(of, L::Count::default(), Bitboard::EMPTY, turn)?;
+                    // This trigger carries no objects, so it cannot split a token stack.
+                    self.delay_trigger(
+                        &mut Sink::off(),
+                        of,
+                        L::Count::default(),
+                        Bitboard::EMPTY,
+                        turn,
+                    )?;
                 }
             } else {
                 self.turn.after_extra = None;

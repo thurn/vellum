@@ -736,7 +736,7 @@ pub(super) fn enter_battlefield<L: Layout>(
         Capability::CastResolutionTriggers,
     ) || t.can(Capability::PaysWithObjects)
     {
-        settle_cast_memories(s, t, face, entry)?;
+        settle_cast_memories(s, t, sink, face, entry)?;
     }
     if let Some(opponent) = gift {
         casting::gift::remember(s, spell.slot, opponent)?;
@@ -758,6 +758,7 @@ pub(super) fn enter_battlefield<L: Layout>(
 fn settle_cast_memories<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     face: &Face,
     entry: &StackEntry<L>,
 ) -> Result<(), Full> {
@@ -778,6 +779,7 @@ fn settle_cast_memories<L: Layout>(
                 // See CR 603.7d: "If a spell creates a delayed triggered ability, the source of that
                 // delayed triggered ability is that spell."
                 s.delay_trigger(
+                    sink,
                     AbilityRef {
                         source: Some(spell),
                         card: entry.card(),

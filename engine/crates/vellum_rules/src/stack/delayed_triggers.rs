@@ -101,7 +101,8 @@ pub(crate) fn instruction<L: Layout>(
         .trigger()
         .filter(|trigger| trigger.next_turn)
         .and_then(|_| NonZeroU16::new(game.state.turn().number() + 1));
-    game.state.delay_trigger(of, amount, objects, turn)?;
+    game.state
+        .delay_trigger(game.sink, of, amount, objects, turn)?;
     Ok(Outcome::NOTHING)
 }
 
@@ -123,7 +124,7 @@ pub(crate) fn grant<L: Layout>(
     let (game, resolution) = run.resolving();
     let of = source(resolution, ability);
     game.state
-        .delay_trigger(of, L::Count::default(), Bitboard::EMPTY, None)?;
+        .delay_trigger(game.sink, of, L::Count::default(), Bitboard::EMPTY, None)?;
     Ok(Outcome::NOTHING)
 }
 

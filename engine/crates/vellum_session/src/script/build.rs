@@ -388,6 +388,7 @@ impl<'a> Builder<'a> {
                 cards,
                 slots,
             } => self.draw(i, *player, *cards, slots.as_deref(), still, cause),
+            &GameEvent::TokenSplit { from, to, count } => self.split_tokens(from, to, count),
             &GameEvent::Tap { slot } => self.tap(slot, true, cause),
             &GameEvent::Untap { slot } => self.tap(slot, false, cause),
             &GameEvent::CountersAdded {

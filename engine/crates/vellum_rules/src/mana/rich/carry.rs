@@ -217,7 +217,7 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
             );
         }
     }
-    let slot = crate::zones::tokens::stack::split_one(s, slot)?;
+    let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     let permanent = tapped_source(s, slot);
     let ability = act.ability.map(|id| {
         s.abilities(t, slot)

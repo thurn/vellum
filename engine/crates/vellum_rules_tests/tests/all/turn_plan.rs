@@ -35,6 +35,7 @@ impl CustomBody for Reorder {
 
     fn resolve<L: Layout>(game: &mut Game<'_, L>, resolution: &mut Resolution<'_, L>) -> Flow {
         game.state.delay_trigger(
+            game.sink,
             delayed_triggers::source(resolution, AbilityIx::new(1)),
             0.into(),
             Bitboard::EMPTY,

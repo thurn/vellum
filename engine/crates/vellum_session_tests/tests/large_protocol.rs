@@ -17,7 +17,7 @@ use vellum_session::protocol::{
     Payment, PlayerState, PlayerView, PowerToughness, SessionId, Side, StackItem, Status,
     TargetRef, Why, ZoneName,
 };
-use vellum_session::script::{Act, Heard, Screen, Subject};
+use vellum_session::script::{Act, Fact, Heard, Screen, Subject};
 use vellum_session::{Game, Prepared, StopsSetting};
 
 static SOLDIER_TOKEN: CardDef = CardDef {
@@ -487,5 +487,28 @@ fn clicking_stacked_creature_peels_one_attacker() {
     assert_eq!(attackers.len(), 1);
     assert_eq!(attackers[0].count, 1);
     assert_eq!(non_attackers.len(), 1);
+    let attacker = attackers[0].slot;
+    assert!(view.events.contains(&GameEvent::TokenSplit {
+        from: soldier_slot,
+        to: attacker,
+        count: 1,
+    }));
+    let script = view.script.as_ref().expect("the attack declaration script");
+    assert!(
+        script.beats.iter().any(|beat| {
+            let mut steps = beat.iter();
+            steps.any(|step| {
+                matches!(&step.act,
+                    Act::Set { fact: Fact::Object { object } }
+                        if object.slot == attacker && object.count == 1 && !object.tapped
+                )
+            }) && steps.any(|step| {
+                matches!(&step.act,
+                    Act::Tap { object } if object.slot == attacker && object.tapped
+                )
+            })
+        }),
+        "the split attacker is on the table before it taps: {script}"
+    );
     assert_eq!(non_attackers[0].count, EXPECTED_TOKENS - 1);
 }

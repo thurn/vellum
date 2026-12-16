@@ -285,7 +285,7 @@ pub(crate) fn begin_instant<L: Layout>(
     permanent: Permanent<L>,
     ability: ObjectAbility,
 ) -> Result<(), Full> {
-    let permanent = crate::zones::tokens::stack::split_permanent(s, permanent)?;
+    let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
     let slot = permanent.slot();
     let printed = s
         .abilities(t, slot)
@@ -331,7 +331,7 @@ fn begin_priced<L: Layout>(
     ability: ObjectAbility,
     printed: &'static Ability,
 ) -> Result<(), Full> {
-    let permanent = crate::zones::tokens::stack::split_permanent(s, permanent)?;
+    let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
     let slot = permanent.slot();
     let player = s.controller(slot);
     let price = mana_price(s, t, player, slot, printed);

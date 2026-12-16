@@ -143,7 +143,7 @@ fn resolve_per_member_self<L: Layout>(
     {
         let mult = s.multiplicity(source.slot);
         if count < mult {
-            let split_slot = s.split_token_stack(source.slot, count)?;
+            let split_slot = s.split_token_stack(sink, source.slot, count)?;
             let split_ref = s.object_ref(split_slot);
             if let StackItem::Triggered { ref mut of, .. } = entry.item {
                 of.source = Some(split_ref);
@@ -736,7 +736,7 @@ pub(super) fn pop_or_peel<L: Layout>(
         && s.permanent(source).is_some()
         && s.multiplicity(source.slot) > 1
     {
-        let split_slot = s.split_token_stack(source.slot, 1)?;
+        let split_slot = s.split_token_stack(sink, source.slot, 1)?;
         let split_ref = s.object_ref(split_slot);
         if let StackItem::Triggered { ref mut of, .. } = entry.item {
             of.source = Some(split_ref);

@@ -468,6 +468,13 @@ pub enum Event<L: Layout = Small> {
     Unblocked {
         attacker: ObjectRef<L>,
     },
+    /// A group of battlefield tokens now has its own slot. The session needs the new
+    /// reference before any event uses it. No token entered or left the battlefield.
+    TokenStackSplit {
+        from: ObjectRef<L>,
+        to: ObjectRef<L>,
+        multiplicity: L::Multiplicity,
+    },
 }
 
 impl Copy for Event<Small> {}

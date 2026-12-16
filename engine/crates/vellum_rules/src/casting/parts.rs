@@ -553,7 +553,7 @@ fn pay_with_power<L: Layout>(
     slot: L::Slot,
     left: u8,
 ) -> Result<u8, Full> {
-    let slot = crate::zones::tokens::stack::split_one(s, slot)?;
+    let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     let power = power_of(s, slot);
     pay_with(s, t, sink, action, slot)?;
     crate::stack::trigger::tapped_for_mount(s, t, slot)?;
@@ -619,7 +619,7 @@ fn pay_with_object<L: Layout>(
                     if action == CostAction::Exile {
                         remember_cost_pick(s.graveyard(c.player), &mut paying, slot);
                     } else {
-                        let slot = crate::zones::tokens::stack::split_one(s, slot)?;
+                        let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
                         pay_with(s, t, sink, action, slot)?;
                     }
                     c.substituted += 1;
@@ -650,7 +650,7 @@ fn pay_with_object<L: Layout>(
             if chosen.zone == Zone::Graveyard && s.object(slot).zone() == Zone::Graveyard {
                 remember_cost_pick(s.graveyard(c.player), &mut paying, slot);
             } else {
-                let slot = crate::zones::tokens::stack::split_one(s, slot)?;
+                let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
                 paying.chosen.insert(slot);
             }
             paying.left -= 1;

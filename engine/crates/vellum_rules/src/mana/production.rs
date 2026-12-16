@@ -39,7 +39,7 @@ pub(super) fn activate_product<L: Layout>(
     ability: ObjectAbility,
     printed: &'static Ability,
 ) -> Result<(), Full> {
-    let permanent = crate::zones::tokens::stack::split_permanent(s, permanent)?;
+    let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
     let slot = permanent.slot();
     let player = s.controller(slot);
     let source = permanent.into();

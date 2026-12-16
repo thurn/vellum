@@ -327,7 +327,9 @@ pub(crate) fn pick_prepared<L: Layout>(
     let d = Decision::objects(player, DecisionKind::ChooseObject, candidates, prompt).about(about);
     let c = resolution.answer(game, &d)?;
     let chosen = d.candidates.object(c).expect("an answer among the objects");
-    Ok(crate::zones::tokens::stack::split_one(game.state, chosen)?)
+    Ok(crate::zones::tokens::stack::split_one(
+        game.state, game.sink, chosen,
+    )?)
 }
 
 /// [`pick`] for a card of `player`'s hand that every player sees once it is taken, as the card
@@ -380,7 +382,9 @@ pub(crate) fn pick_shown<L: Layout>(
         game.sink.asking.note_pick(slot_of(slot))?;
         slot
     };
-    Ok(crate::zones::tokens::stack::split_one(game.state, chosen)?)
+    Ok(crate::zones::tokens::stack::split_one(
+        game.state, game.sink, chosen,
+    )?)
 }
 
 /// Asks `player` for one more of `candidates` or for the end of the picks, `None`: a pick of
@@ -414,7 +418,7 @@ pub fn pick_or_end<L: Layout>(
     let answer = resolution.answer(game, &d)?;
     match picked(&d, answer) {
         Some(slot) => Ok(Some(crate::zones::tokens::stack::split_one(
-            game.state, slot,
+            game.state, game.sink, slot,
         )?)),
         None => Ok(None),
     }
@@ -590,7 +594,7 @@ pub(crate) fn retarget<L: Layout>(
     )?;
     if let Opt::Object(slot) = picked {
         return Ok(Opt::Object(crate::zones::tokens::stack::split_one(
-            game.state, slot,
+            game.state, game.sink, slot,
         )?));
     }
     Ok(picked)

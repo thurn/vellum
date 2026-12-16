@@ -718,7 +718,7 @@ pub(crate) fn perform<L: Layout>(
                     Target::ability(c.spec, place)
                 }
                 (Some(Opt::Object(slot)), _) | (_, Some(slot)) => {
-                    let slot = crate::zones::tokens::stack::split_one(s, slot)?;
+                    let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
                     let slot = crate::objects::copy::peel_spell_copy(s, t, sink, slot)?;
                     Target::object(c.spec, s.object_ref(slot))
                 }

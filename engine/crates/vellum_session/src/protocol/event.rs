@@ -482,6 +482,15 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             unreachable!("the stack's arrivals and departures are in no view")
         }
         Event::Block { .. } => block_event(obs, e),
+        Event::TokenStackSplit {
+            from,
+            to,
+            multiplicity,
+        } => GameEvent::TokenSplit {
+            from: ObjectId(from.slot.num()),
+            to: ObjectId(to.slot.num()),
+            count: multiplicity.get(),
+        },
         Event::TokensCreated { controller, tokens } => GameEvent::TokensCreated {
             controller: side(controller),
             tokens: slots(crate::protocol::slots_by_id(tokens)),
