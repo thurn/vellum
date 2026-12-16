@@ -19,7 +19,8 @@ or 120 minutes; `[rules] auto_freeze = true` keeps the automatic landings freeze
 permanently enabled as a backstop alongside candidate incidents and
 revert-first, and `freeze_after_hours = 12` sets when it fires: 12 hours from
 receipt acceptance in train mode, which is the shipped mode, and 12 hours from
-the oldest landing `master` lacks with trains off (the default is 6); and `pool.adaptive_dispatch` is off until every reader supports it.
+the oldest landing `master` lacks with trains off (the default is 6); and
+`pool.adaptive_dispatch` is off until every reader supports it.
 
 > Superseded where `[train] enabled = true`: the 12-landing or 90-minute
 > candidate cut, the 6-hour freeze backstop and the forecast below that
@@ -95,8 +96,9 @@ rounds, and automatic 6-hour landing freezes destabilized delivery:
    revert-first are live, remove timer-driven "master has not moved" babysitting
    tickets; keep the automatic landings freeze (`[rules] auto_freeze = true`,
    `freeze_after_hours = 12`: 12 hours from receipt acceptance in train mode,
-   from the oldest landing `master` lacks otherwise) permanently enabled as a backstop alongside the manual
-   operator stop and narrow broken-`green` / conflicting-input guards.
+   from the oldest landing `master` lacks otherwise) permanently enabled as a
+   backstop alongside the manual operator stop and narrow broken-`green` /
+   conflicting-input guards.
 5. **Split native coverage cleanly.** Fast macOS/Linux build and smoke contracts
    (`client-clippy`, `native-app` build/smoke) stay candidate-blocking on one
    canonical host per required OS; heavy mobile, Windows, and exhaustive matrix
