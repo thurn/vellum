@@ -166,6 +166,15 @@ pub(super) fn is_settings(locator: &str) -> bool {
     locator.starts_with("button \"Settings\"") || locator.starts_with("button \"Menu\"")
 }
 
+/// Whether a button's name is a combo shortcut ("Combo: <card>"). Random play never presses
+/// one: it asks the engine to repeat a loop, and a player who answers the count prompts at
+/// random keeps the loop going for the whole run. In a game of `legacy-omni-aluren` that
+/// recast Acererak the Archlich with Aluren over and over, so the game had not ended after
+/// `MOST_TICKS`. The combo buttons have their own tests (`app_client_tests`, `combo`).
+pub(super) fn is_combo(name: &str) -> bool {
+    name.starts_with("Combo: ")
+}
+
 /// Whether a button's locator names the Undo button.
 pub(super) fn is_undo(locator: &str) -> bool {
     locator.starts_with("button \"Undo\"")
