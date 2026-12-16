@@ -52,8 +52,13 @@ fn excerpt(text: &str) -> Vec<Logged> {
 /// Feeds the excerpt to a rule for a 120 Hz display as `FrameLoop::pace` does, with or without
 /// the GPU samples, and returns every step with the index of the frame that caused it.
 fn replay(text: &str, with_gpu: bool) -> Vec<(usize, Step)> {
+    replay_in(text, with_gpu, false)
+}
+
+/// `replay`, for a rule that may drop the tier when `tier_can_drop`.
+fn replay_in(text: &str, with_gpu: bool, tier_can_drop: bool) -> Vec<(usize, Step)> {
     let frames = excerpt(text);
-    let mut rule = RateRule::new(120.0, f32::INFINITY, false, THRESHOLDS);
+    let mut rule = RateRule::new(120.0, f32::INFINITY, tier_can_drop, THRESHOLDS);
     let mut steps = Vec::new();
     for (index, pair) in frames.windows(2).enumerate() {
         let (before, frame) = (&pair[0], &pair[1]);
@@ -98,4 +103,16 @@ fn a_window_server_hold_keeps_the_display_rate() {
     for (name, text) in EXCERPTS {
         assert_eq!(replay(text, true), vec![], "{name}");
     }
+}
+
+/// An Apple laptop chose Enhanced at startup and then drew Baseline for the rest of the session.
+/// Opening the Gallery from Developer Tools took 114 ms for one frame, then about 13 ms of the
+/// app's own work (encoding and presenting, with no wait for a drawable) for each of the next
+/// 60. The rule counted those as reasons to drop the tier and did so on the 60th, though the
+/// tier changes only what the GPU draws. The excerpt is every frame from the first slow one
+/// until the work was short again; the log has no GPU samples for them.
+#[test]
+fn a_second_of_slow_work_keeps_the_enhanced_tier() {
+    let text = include_str!("pacing/gallery-uploads.txt");
+    assert_eq!(replay_in(text, false, true), vec![(60, Step::Rate(60.0))]);
 }

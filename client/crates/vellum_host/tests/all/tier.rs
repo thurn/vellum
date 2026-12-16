@@ -22,14 +22,17 @@ impl Ticks for AnyTicks {
     fn set_running(&mut self, _running: bool) {}
 }
 
-/// Shows every frame after 12 ms of encoding: more than half of a 60 Hz interval, so a late
-/// frame after it is a miss that drawing explains (`vellum_host::rate`).
+/// Shows every frame after a 12 ms wait for a drawable and 1 ms of encoding, as a GPU too slow
+/// for the rate does: the wait is more than half of a 60 Hz interval while the app's own work
+/// has room, so a late frame after it is a miss that waited on the GPU (`vellum_host::rate`).
+/// The loop has no GPU samples here, so the wait counts as the GPU's.
 struct Shows;
 
 impl Draw for Shows {
     fn draw(&mut self, _frame: &Frame) -> Option<Shown> {
         Some(Shown {
-            encoded: 12_000_000,
+            waited: 12_000_000,
+            encoded: 1_000_000,
             ..Shown::default()
         })
     }

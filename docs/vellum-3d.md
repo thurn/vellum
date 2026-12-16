@@ -210,13 +210,18 @@ down only when drawing explains it: the frame before it spent more than half the
 interval between the start of its tick and the return of its present call,
 including the wait for a drawable. A late tick after a short frame never steps
 down, because a lower rate does not help it. Nor does a wait for a drawable when
-the frame's own work and the GPU's last sampled main pass both had room: the
-window server was holding presentation to a lower cadence, which macOS does for
-a second or so at a time on a 120 Hz display, and a step down would only keep
-the app at 60 Hz for 600 frames after the hold ended. A host with no GPU samples
-counts every long wait as explained. When 60 of the last 240 animation frames
-were explained misses, Automatic graphics mode first switches to Baseline, and
-then the rate steps down to the next divisor of the display rate. The rate steps
+the frame's own work had room and the GPU's last sampled main pass fit the whole
+interval: the window server was holding presentation to a lower cadence, which
+macOS does for a second or so at a time on a 120 Hz display, and a step down
+would only keep the app at 60 Hz for 600 frames after the hold ended. The GPU
+gets the whole interval, not half, because it draws one frame while the CPU
+prepares the next. A host with no GPU samples counts every long wait as
+explained. When 60 of the last 240 animation frames were explained misses, the
+rate steps down to the next divisor of the display rate. Automatic graphics
+mode first switches to Baseline instead, but only when 60 of those misses waited
+on the GPU while the frame's own work had room: the tier changes what the GPU
+draws, so a burst of slow encoding, such as a screen uploading many card images
+at once, steps the rate down for a while and keeps Enhanced. The rate steps
 back up after a run of 600 frames in which at most 30 were late or had too much
 work for the higher rate. A step down within 600 frames of a step up doubles the
 run the next step up needs. The thresholds are in `data/client/frame-rate.json`.
@@ -730,8 +735,8 @@ draw, because each draw is timed on the wall clock: on a loaded machine one slow
 draw in 30 reflects the load, not the GPU, and a wrong choice of Enhanced
 corrects itself when the rate rule drops the tier. The warmup draw is excluded
 because it creates resources and first uses the pipelines. The result is logged
-with the median and the slowest draw. Repeated late animation frames step down
-to Baseline for the rest of the run. The iOS and Android hosts skip the probe
+with the median and the slowest draw. Repeated animation frames that are late
+because they wait on the GPU step down to Baseline for the rest of the run. The iOS and Android hosts skip the probe
 and start Automatic in Baseline. Choosing Baseline or Enhanced explicitly fixes
 the tier when the renderer supports it. Settings disables Enhanced when the
 renderer cannot draw it, and the FPS monitor reports Baseline.

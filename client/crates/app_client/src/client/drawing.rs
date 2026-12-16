@@ -61,7 +61,7 @@ impl Client {
         self.show
             .frame_with_hands(table_now, show_hands, &mut builder);
         if menu_open && self.show.shown().is_none() {
-            self.show.table().write_floor(&mut builder);
+            write_menu_table(&self.show, &self.features.background, table_now, &mut builder);
         }
         // The frame may have played its scripts out, which opens the layer (`PromptCover`).
         let covers = self.show.table().prompt_covers();
@@ -320,6 +320,21 @@ fn update_hud_features(
         tuning: table.data().hud,
         hangs_from: table.combat_banner_point(),
     });
+}
+
+/// The table under the menu before a game view arrives. Its ambient light turns the clockwork,
+/// and like the menu's own motion it stops while the window is unfocused or hidden.
+fn write_menu_table(
+    show: &Show,
+    background: &super::background::Background,
+    now: u64,
+    builder: &mut FrameBuilder<'_>,
+) {
+    if background.unfocused || background.suspended {
+        show.table().write_floor(builder);
+    } else {
+        show.table().write_empty(now, builder);
+    }
 }
 
 impl features::Features {

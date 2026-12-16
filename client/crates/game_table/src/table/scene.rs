@@ -458,19 +458,20 @@ impl Table {
         self.write_tray_library(back, builder);
         self.write_abilities(view, motion, faces, (back, dress), builder);
         self.write_revealed(faces, (back, dress.now), revealed, builder);
-        self.write_floor(builder);
-        let ambient = &self.data().own.ambient;
-        super::ambient::write(
-            &self.camera,
-            self.layout.cloth.depth,
-            ambient,
-            dress.now,
-            builder,
-        );
+        self.write_empty(dress.now, builder);
         self.write_tray_grids(builder);
     }
 
-    /// The menu uses the same table before a game view arrives.
+    /// The table with nothing on it at `now`, in nanoseconds: the cloth and its ambient layer.
+    /// The menu draws it before a game view arrives. The ambient layer carries the clock the
+    /// Enhanced tier's clockwork turns by, so without it the gears would stand still.
+    pub fn write_empty(&self, now: u64, builder: &mut FrameBuilder) {
+        self.write_floor(builder);
+        let ambient = &self.data().own.ambient;
+        super::ambient::write(&self.camera, self.layout.cloth.depth, ambient, now, builder);
+    }
+
+    /// The cloth alone, which the menu draws while the window is out of sight.
     pub fn write_floor(&self, builder: &mut FrameBuilder) {
         let cloth = self.layout.cloth;
         let cloth_transform = Affine3A::from_scale_rotation_translation(

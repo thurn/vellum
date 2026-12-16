@@ -102,6 +102,7 @@ mod surveil_safe_area;
 mod table;
 mod testing_screen;
 mod text_field;
+mod tier;
 mod tools;
 mod touch;
 mod tray_slider;
