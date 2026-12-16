@@ -490,7 +490,6 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("counters", names::AVEN_WARHAWK, counters::AMPLIFY),
     ("counters", names::THUNDER_BRUTE, counters::TRIBUTE),
     ("counters", names::LOCH_MARE, counters::ANY_COUNTER_COSTS),
-    ("counters", names::ELVEN_RITE, counters::DISTRIBUTED),
     ("damage", names::MANA_CRYPT, damage::SCENARIOS),
     ("damage", names::LIGHTNING_BOLT, damage::ANY_TARGET),
     ("damage", names::MAZE_OF_ITH, damage::COMBAT_PREVENTION),

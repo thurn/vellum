@@ -37,6 +37,9 @@ pub mod scenarios {
                 Resolve,
                 advance_to(1, TurnStep::EndOfCombat),
                 THEM.life(15),
+                ME.pt(SKYKNIGHT, 5, 2),
+                advance_to(2, TurnStep::Upkeep),
+                ME.pt(SKYKNIGHT, 2, 2),
             ]),
         // A summoning-sick creature without haste is not eligible to be enlisted, so no enlist
         // choice is offered and Coalition Skyknight deals 2.

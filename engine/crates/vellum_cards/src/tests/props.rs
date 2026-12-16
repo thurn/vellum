@@ -24,6 +24,39 @@ fn scenarios_name_only_their_card_its_tokens_basic_lands_and_props() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// Two scenarios of one card with the same name collide: the `oracle` listing and the release
+/// train key each scenario by card and name, so a copy (for example one in the card's own file
+/// and one in a shared library file) shows up as a duplicate check, and a copy with different
+/// inputs would block a train.
+#[test]
+fn no_card_has_two_scenarios_with_one_name() {
+    use std::collections::BTreeMap;
+
+    let generated = crate::derive::all().iter().copied();
+    let mut counts: BTreeMap<(&str, &str), usize> = BTreeMap::new();
+    for (card, scenarios) in crate::scenarios()
+        .iter()
+        .copied()
+        .chain(crate::library::by_card())
+        .chain(generated)
+    {
+        for scenario in scenarios {
+            *counts.entry((card, scenario.name)).or_default() += 1;
+        }
+    }
+    let failures: Vec<String> = counts
+        .into_iter()
+        .filter(|&(_, n)| n > 1)
+        .map(|((card, name), n)| {
+            format!(
+                "{card}: {n} scenarios are named \"{name}\". Keep the one in the card's own \
+                 file and delete the others, or rename them."
+            )
+        })
+        .collect();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
 /// Each prop's card has exactly what its contract says, so a scenario can rely on the contract
 /// and a reader never needs to know which card fills the role. A contract that says `""` for
 /// its text is held to a card with no rules text beyond its keywords.
