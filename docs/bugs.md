@@ -26,8 +26,8 @@ fixed in the same session. Newest first.
   makes (Springleaf Drum tapping Pili-Pala, then Pili-Pala untapping itself).
   The reference for outlets now pays {Q} only with a tapped permanent. The
   payability check still misses two legal payments that tap and untap one
-  permanent in a single payment, since it reads each permanent once as it
-  stood when the payment began; the reference leaves those out too.
+  permanent in a single payment, since it reads each permanent once as it stood
+  when the payment began; the reference leaves those out too.
   `an_untap_ability_is_paid_only_by_a_tapped_permanent` checks the reference,
   the prefilter and the cached funds on the same board.
 
