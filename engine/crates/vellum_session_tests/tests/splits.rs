@@ -438,6 +438,50 @@ fn cards_are_put_back_from_the_hand_onto_the_library_in_an_order() {
     );
 }
 
+/// The player hands one pick of the cards put back to the AI ("Choose for me"), which answers
+/// that pick alone. The engine goes on to ask for the other card, and the card taken still
+/// lies in the hand until every pick is made, so it comes first among the hand's cards and is
+/// not offered. The prompt must still list the cards it is asked about, and its button must
+/// still end the put-back.
+#[test]
+fn cards_are_put_back_after_one_pick_was_made_for_the_player() {
+    let mut play = Play::scenario(&PUT_BACK);
+    to_the_put_back(&mut play);
+    let hand: Vec<ObjectId> = (play.view.objects.iter())
+        .filter(|o| o.zone == ZoneName::Hand && o.owner == Side::YOU)
+        .map(|o| o.slot)
+        .collect();
+    // The first card in the hand's order, which the pick leaves in the hand, unoffered.
+    let taken = hand[0];
+    play.choose(|c| *c == Candidate::Object { slot: taken });
+    assert!(play.decision().prompt.is(Purpose::PutBack), "still putting back");
+    let offered: Vec<ObjectId> = (play.decision().candidates.iter())
+        .filter_map(|c| match c.option {
+            Candidate::Object { slot } => Some(slot),
+            _ => None,
+        })
+        .collect();
+    assert!(!offered.is_empty() && !offered.contains(&taken));
+    let prompt = play.prompt();
+    assert!(
+        prompt.contains("pile onTop \"Top\" exactly 1:\n"),
+        "one card left to put back: {prompt}"
+    );
+    for slot in &offered {
+        assert!(
+            prompt.contains(&format!(" #{slot}")),
+            "the hand pile lists #{slot}: {prompt}"
+        );
+    }
+    // Any offered card put on top, then Done, ends the put-back.
+    play.on(offered[0]).unwrap();
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    assert!(
+        !play.decision().prompt.is(Purpose::PutBack),
+        "the put-back is over"
+    );
+}
+
 /// The human's main phase with Halimar Depths to play over a Counterspell, a Reprieve and an
 /// Oust, the Counterspell on top.
 const REORDER: Scenario = Scenario::new("reorder")
