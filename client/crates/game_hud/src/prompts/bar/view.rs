@@ -360,6 +360,8 @@ struct PromptSlots<'a> {
     /// words for the ends of a pile ordered on the library.
     keep_clear: Option<Rect>,
     phase: (f32, f32),
+    /// The phase button in its own slot (`phase::corner`), where the profile gives it one.
+    phase_corner: Option<Rect>,
     /// The phase icon the bar draws in the middle band, with the view whose phase it shows.
     phase_icon: Option<(&'a vellum_protocol::PlayerView, Rect)>,
     font_scale: f32,
@@ -424,6 +426,7 @@ impl<'a> PromptSlots<'a> {
             split_gap: pill::split_gap(input, bar, metrics.asked_gap),
             keep_clear: None,
             phase,
+            phase_corner: profile.slot(SlotName::PhaseIcon).map(|slot| slot.rect),
             phase_icon,
             font_scale: input.font_scale,
             words: input.words,
@@ -591,11 +594,19 @@ impl<'a> PromptSlots<'a> {
         up: bool,
     ) -> Option<Rect> {
         let left = left.min(self.middle_end() - width);
-        let top = if up {
+        let mut top = if up {
             self.middle.y + self.middle.height - height
         } else {
             self.middle.y
         };
+        // A box that reaches the phase button's column starts below the button.
+        if let Some(button) = self.phase_corner
+            && left < button.x + button.width
+            && button.x < left + width
+            && top < button.y + button.height
+        {
+            top = top.max(button.y + button.height + self.metrics.gap);
+        }
         (!self.held
             && left >= self.middle_start()
             && top >= self.clearance.y
