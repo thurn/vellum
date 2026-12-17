@@ -427,9 +427,8 @@ impl NativeSurface {
         self.give(Input::Device(DeviceInput::Key(key)));
     }
 
-    // No method here gives `Input::Nav` or `Input::Pad`, so a phone never sends them:
-    // controllers are read only by the desktop host, and a phone's keys reach the client as key
-    // events, which the client's bindings map to navigation actions.
+    // No method here gives `Input::Nav` or `Input::Pad`, so a phone never sends them: only the
+    // desktop host reads controllers, and a phone's keys reach the client as key events.
 
     /// The edited text field's whole new contents. Dropped before the first surface.
     pub fn text(&mut self, text: String) {
@@ -451,8 +450,8 @@ impl NativeSurface {
     pub fn invite(&mut self, link: String) {
         self.give(Input::Invite(link));
     }
-    /// The operating system's preferred language as a BCP 47 language tag (such as `"fr-CA"`).
-    /// May be called before or after the first surface.
+
+    /// The system's language as a BCP 47 tag (such as `"fr-CA"`), before or after the surface.
     pub fn language(&mut self, tag: String) {
         let input = Input::Device(DeviceInput::Language(tag));
         match &mut self.state {
