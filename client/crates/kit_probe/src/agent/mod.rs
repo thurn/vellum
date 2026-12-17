@@ -14,6 +14,7 @@ pub mod motion;
 pub mod navigable;
 pub mod press;
 pub mod reachable;
+pub mod seen;
 pub mod text_fits;
 pub mod text_overlap;
 pub mod tree;

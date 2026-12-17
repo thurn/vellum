@@ -7,16 +7,11 @@ use std::collections::BTreeSet;
 
 use super::checks::{fault, subject};
 use super::fault::{Context, Fault, Rule};
-use super::press::pressable;
+use super::seen::{flat_controls, opaque, seen_lines, shrunk};
 use glam::Vec2;
-use kit_frame::frame::{Frame, Place, Role, StateBits};
+use kit_frame::frame::{Frame, Place, StateBits};
 use kit_scene::hit::{intersection, is_within, visible_bounds, within};
 use kit_ui::input::Rect;
-
-/// How far two boxes may reach into each other and not count as overlapping, in logical
-/// points: a line's box is as tall as its line, leading and all, so the boxes of two lines set
-/// close together may touch where no glyph does.
-const SLACK: f32 = 1.0;
 
 /// Text overlaps nothing: no line of text (`Frame::lines`) crosses a line of another element's
 /// text or an interactive element of the flat layer, unless one of the two elements holds the
@@ -28,31 +23,19 @@ const SLACK: f32 = 1.0;
 /// the flat layer by design. One fault names each pair of elements once.
 #[must_use]
 pub fn text_overlap(frame: &Frame, context: &Context) -> Vec<Fault> {
-    let lines: Vec<(u32, Rect)> = frame
-        .lines
-        .iter()
-        .filter_map(|line| {
-            let element = &frame.resolved[line.element as usize];
-            if element.opacity <= context.audit.transparent
-                || element.state.has(StateBits::DEPARTING)
-            {
-                return None;
-            }
-            let rect = match element.clip {
-                Some(clip) => intersection(line.rect, clip)?,
-                None => line.rect,
-            };
-            Some((line.element, shrunk(rect)?))
+    let lines: Vec<(u32, Rect)> = seen_lines(frame, context)
+        .into_iter()
+        .filter(|&(index, _)| {
+            !frame.resolved[index as usize]
+                .state
+                .has(StateBits::DEPARTING)
         })
         .collect();
-    let controls: Vec<(u32, Rect)> = pressable(frame)
+    let controls: Vec<(u32, Rect)> = flat_controls(frame)
+        .filter(|&index| opaque(frame, context, index) && !draws_nothing(frame, index))
         .filter_map(|index| {
-            let element = &frame.resolved[index as usize];
-            let seen = element.place == Place::Layer
-                && element.role != Role::Card
-                && element.opacity > context.audit.transparent
-                && !draws_nothing(frame, index);
-            Some((index, shrunk(visible_bounds(element).filter(|_| seen)?)?))
+            let rect = visible_bounds(&frame.resolved[index as usize])?;
+            Some((index, shrunk(rect)?))
         })
         .collect();
     let mut pairs = BTreeSet::new();
@@ -152,15 +135,4 @@ fn covers(frame: &Frame, behind: u32, other: u32) -> bool {
         && !element.state.has(StateBits::DIMMING | StateBits::PASSES)
         && element.opacity > 0.0
         && !is_within(frame, other, behind)
-}
-
-/// `rect` less `SLACK` on each side, or `None` when nothing is left.
-fn shrunk(rect: Rect) -> Option<Rect> {
-    let (width, height) = (rect.width - 2.0 * SLACK, rect.height - 2.0 * SLACK);
-    (width > 0.0 && height > 0.0).then_some(Rect {
-        x: rect.x + SLACK,
-        y: rect.y + SLACK,
-        width,
-        height,
-    })
 }

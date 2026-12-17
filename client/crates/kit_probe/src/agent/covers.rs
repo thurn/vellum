@@ -11,13 +11,10 @@ use glam::Vec2;
 
 use super::checks::{fault, subject};
 use super::fault::{Context, Fault, Rule};
+use super::seen::{in_or_under, is_flat_control, opaque, seen_lines, shrunk};
 use kit_frame::frame::{Frame, Place, Role, StateBits};
 use kit_scene::hit::{covered, intersection, is_within, painted_over, visible_bounds};
 use kit_ui::input::Rect;
-
-/// How far two boxes may reach into each other and not count as overlapping, in logical
-/// points, as in "text overlaps nothing": a line's box is as tall as its line, leading and all.
-const SLACK: f32 = 1.0;
 
 /// How the first element of a pair meets the second, which names the rule a fault breaks.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -79,8 +76,8 @@ enum Kind {
 /// opening hand once rose over the screen's title. One fault names each pair once.
 #[must_use]
 pub fn covers(frame: &Frame, context: &Context) -> Vec<Fault> {
-    let seen = |index: u32| frame.resolved[index as usize].opacity > context.audit.transparent;
-    let lines = lines(frame, &seen);
+    let seen = |index: u32| opaque(frame, context, index);
+    let lines = seen_lines(frame, context);
     let mut over = flat(frame, &seen);
     over.extend(lines.iter().map(|&(index, rect)| (index, rect, Kind::Line)));
     let under = table(frame, &seen);
@@ -207,11 +204,11 @@ fn flat(frame: &Frame, seen: &impl Fn(u32) -> bool) -> Vec<(u32, Rect, Kind)> {
         if element.place != Place::Layer || !seen(index) {
             continue;
         }
-        let kind = if element.interactive && element.role != Role::Card {
+        let kind = if is_flat_control(element) {
             Kind::Control
         } else if element.role == Role::Icon
             && element.state.has(StateBits::PAINTED)
-            && !inside_interactive(frame, index)
+            && !in_or_under(frame, index, |element| element.interactive)
         {
             Kind::Icon
         } else {
@@ -222,23 +219,6 @@ fn flat(frame: &Frame, seen: &impl Fn(u32) -> bool) -> Vec<(u32, Rect, Kind)> {
         }
     }
     over
-}
-
-/// Each line of text whose element is `seen`, by the part its element's clip shows.
-fn lines(frame: &Frame, seen: &impl Fn(u32) -> bool) -> Vec<(u32, Rect)> {
-    frame
-        .lines
-        .iter()
-        .filter(|line| seen(line.element))
-        .filter_map(|line| {
-            let element = &frame.resolved[line.element as usize];
-            let rect = match element.clip {
-                Some(clip) => intersection(line.rect, clip)?,
-                None => line.rect,
-            };
-            Some((line.element, shrunk(rect)?))
-        })
-        .collect()
 }
 
 /// The piles and cards on the table that are `seen` and at rest, each with its visible box and
@@ -275,20 +255,6 @@ fn table(frame: &Frame, seen: &impl Fn(u32) -> bool) -> Vec<(u32, Rect, Under)> 
         .collect()
 }
 
-/// Whether element `index` is an interactive element or lies inside one, as a button's glyph
-/// lies inside the button.
-fn inside_interactive(frame: &Frame, index: u32) -> bool {
-    let mut at = index;
-    while at != u32::MAX {
-        let element = &frame.resolved[at as usize];
-        if element.interactive {
-            return true;
-        }
-        at = element.parent;
-    }
-    false
-}
-
 /// Whether a panel drawn after the earlier of the two elements of `pair` in the paint order
 /// covers the middle of `shared`, the part where the two meet: a sheet over the table hides the
 /// pile under it, a banner drawn across the table hides an icon under it, and an opaque label
@@ -306,15 +272,4 @@ fn hidden(frame: &Frame, (first, second): (u32, u32), shared: Rect, top: Option<
         .unwrap_or(first);
     painted_over(frame, earlier, middle)
         .is_some_and(|panel| top.is_none_or(|top| !is_within(frame, panel, top)))
-}
-
-/// `rect` less `SLACK` on each side, or `None` when nothing is left.
-fn shrunk(rect: Rect) -> Option<Rect> {
-    let (width, height) = (rect.width - 2.0 * SLACK, rect.height - 2.0 * SLACK);
-    (width > 0.0 && height > 0.0).then_some(Rect {
-        x: rect.x + SLACK,
-        y: rect.y + SLACK,
-        width,
-        height,
-    })
 }

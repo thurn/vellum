@@ -4,6 +4,7 @@
 
 use super::checks::{fault, subject};
 use super::fault::{Context, Fault, Rule};
+use super::seen::{in_or_under, opaque};
 use kit_frame::frame::{Frame, Place, Role};
 use kit_scene::hit::{bounds, contains, intersection};
 use kit_ui::input::Rect;
@@ -42,8 +43,8 @@ pub fn text_fits(frame: &Frame, context: &Context) -> Vec<Fault> {
                 .clip
                 .map_or(Some(line.rect), |clip| intersection(line.rect, clip));
             let kept_safe = element.place == Place::Layer
-                && element.opacity > context.audit.transparent
-                && !on_card(frame, line.element);
+                && opaque(frame, context, line.element)
+                && !in_or_under(frame, line.element, |element| element.role == Role::Card);
             let place = if !contains(bounds(element), line.rect) {
                 "its box"
             } else if shown.is_some_and(|shown| !contains(window, shown)) {
@@ -66,17 +67,4 @@ pub fn text_fits(frame: &Frame, context: &Context) -> Vec<Fault> {
             ))
         })
         .collect()
-}
-
-/// Whether the element at `index` is a card or lies inside one.
-fn on_card(frame: &Frame, index: u32) -> bool {
-    let mut at = index;
-    while at != u32::MAX {
-        let element = &frame.resolved[at as usize];
-        if element.role == Role::Card {
-            return true;
-        }
-        at = element.parent;
-    }
-    false
 }

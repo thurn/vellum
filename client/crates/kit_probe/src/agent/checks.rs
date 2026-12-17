@@ -8,6 +8,7 @@ use glam::{Vec2, Vec4};
 
 use super::fault::{Context, Fault, Rule, Subject};
 use super::press::pressable;
+use super::seen::flat_controls;
 use super::tree::locator_of;
 use kit_frame::frame::{
     AnchorBox, Draw, Frame, Missing, NodeRef, Place, Ring, Role, ShapeAnchor, StateBits,
@@ -196,12 +197,7 @@ pub fn on_screen(frame: &Frame, context: &Context) -> Vec<Fault> {
 /// (each box cut to its clip), unless one contains the other in the tree. Cards are exempt, because rows and hands overlap them on purpose.
 #[must_use]
 pub fn overlap(frame: &Frame, context: &Context) -> Vec<Fault> {
-    let elements: Vec<u32> = pressable(frame)
-        .filter(|&index| {
-            let element = &frame.resolved[index as usize];
-            element.place == Place::Layer && element.role != Role::Card
-        })
-        .collect();
+    let elements: Vec<u32> = flat_controls(frame).collect();
     let mut faults = Vec::new();
     for (at, &first) in elements.iter().enumerate() {
         for &second in &elements[at + 1..] {
@@ -344,24 +340,20 @@ pub fn minimum_sizes(frame: &Frame, context: &Context) -> Vec<Fault> {
     };
     let side = context.checks.target_points;
     let least = side - SIZE_TOLERANCE;
-    let small_targets = pressable(frame).filter_map(|index| {
-        let element = &frame.resolved[index as usize];
-        let rect = bounds(element);
-        (element.place == Place::Layer
-            && element.role != Role::Card
-            && (rect.width < least || rect.height < least))
-            .then(|| {
-                let subject = subject(frame, index);
-                fault(
-                    Rule::MinimumSizes,
-                    context,
-                    format!(
-                        "{} is smaller than {side} by {side} points",
-                        subject.describe()
-                    ),
-                    vec![subject],
-                )
-            })
+    let small_targets = flat_controls(frame).filter_map(|index| {
+        let rect = bounds(&frame.resolved[index as usize]);
+        (rect.width < least || rect.height < least).then(|| {
+            let subject = subject(frame, index);
+            fault(
+                Rule::MinimumSizes,
+                context,
+                format!(
+                    "{} is smaller than {side} by {side} points",
+                    subject.describe()
+                ),
+                vec![subject],
+            )
+        })
     });
     let small_text = (frame.lines.iter())
         .filter(|line| line.size < text_points)
