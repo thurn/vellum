@@ -50,6 +50,8 @@ fn life_changes_and_pile_counts_leave_other_text_readable() {
             "4091ms",
         ),
         ("combat-life-change", Side::YOU, "1869ms"),
+        // A two-character loss, "-8", wider than the room beside the orb.
+        ("combat-life-loss-wide", Side::YOU, "1183ms"),
     ];
     for (recording, side, moment) in moments {
         for window in pages::Windows::Class(SizeClass::Regular).windows() {

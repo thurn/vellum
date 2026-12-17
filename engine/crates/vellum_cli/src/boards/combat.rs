@@ -393,6 +393,23 @@ pub(super) const COMBAT: &[Scenario] = &[
         .library(P0, LANDS)
         .library(P1, LANDS)
         .actions(&[Action::activate(P0, CAUSTIC_BRONCO, 1)]),
+    // The human attacks with a Beza grown to 8 power into an opponent with nothing to block it,
+    // so the opponent's life loss is the two-character "-8". Drawn in the title font it is wider
+    // than the room between their orb and the "Opponent's attackers" toggle on the desktop.
+    Scenario::new("combat-life-loss-wide")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(BEZA_THE_BOUNDING_SPRING).counters(CounterKind::PlusOne, 4),
+                PLAINS_,
+                ISLAND_,
+            ],
+        )
+        .library(P0, LANDS)
+        .permanents(P1, &[PLAINS_, ISLAND_])
+        .library(P1, LANDS)
+        .actions(&[choose(P0, DecisionKind::Attacker, BEZA_THE_BOUNDING_SPRING)]),
     // Beza attacks while the opponent activates Polluted Delta during combat, losing 1 life
     // while the Combat banner is up.
     Scenario::new("combat-life-change")

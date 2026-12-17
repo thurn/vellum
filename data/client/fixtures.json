@@ -250,6 +250,11 @@
       "until": "first blocker decision for seat 0"
     },
     {
+      "name": "combat-life-loss-wide",
+      "board": "combat-life-loss-wide",
+      "until": "first priority decision for seat 0 from turn 3"
+    },
+    {
       "name": "verbs-cast-theirs",
       "board": "combat-declare",
       "until": "first priority decision for seat 1 from turn 6"

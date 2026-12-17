@@ -1186,6 +1186,7 @@ combat-blockers
 combat-declare
 combat-double-block
 combat-life-change
+combat-life-loss-wide
 command-beacon/ability-1
 command-beacon/stops-main
 command-beacon/stops-their-end

@@ -595,6 +595,12 @@ const GAIN_CLEARANCE: f32 = 2.0;
 /// The room between a life change and the opponent's counter badges under it.
 const COUNTER_CLEARANCE: f32 = 2.0;
 
+/// The widest a loss can be, in points, and still stand beside the orb at `LIFE_CHANGE_LEFT`
+/// without reaching the opponent's step toggles. Those toggles' right edge is 70 points left of
+/// the orb centre, so a loss that is only two characters but drawn wider than this, as with a
+/// font whose digits are wide, would overlap the "Opponent's attackers" toggle.
+const LOSS_ROOM: f32 = 34.0;
+
 /// The most characters of a life change, sign included, that fit beside the orb in the space
 /// between it and the step stops to its left.
 const WIDE_CHANGE: usize = 2;
@@ -631,7 +637,10 @@ fn change_placement(
             let clear_life = (life_size.x / 2.0).ceil();
             // A loss wider than two characters, or beside a life total that has grown past
             // `LIFE_CHANGE_LEFT` at an enlarged font scale, drops below the step stops instead.
-            let wide_loss = !above && (width > WIDE_CHANGE || clear_life > size::LIFE_CHANGE_LEFT);
+            let wide_loss = !above
+                && (width > WIDE_CHANGE
+                    || clear_life > size::LIFE_CHANGE_LEFT
+                    || change_size.x > LOSS_ROOM);
             if above {
                 // Anchor the gain's bottom above the top row of step stops so taller fonts or
                 // wider numbers never dip into the "Your draw" / "Opponent's draw" toggle.
