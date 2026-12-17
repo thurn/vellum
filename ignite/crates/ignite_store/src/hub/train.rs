@@ -18,6 +18,7 @@ use serde::{Serialize, de::DeserializeOwned};
 use super::results::parse;
 use crate::{Result, StoreError};
 
+pub mod deadline;
 pub(super) mod deferral;
 pub(super) mod history;
 mod journal;

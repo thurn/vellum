@@ -245,6 +245,10 @@ pub struct CheckRun {
     pub incomplete_families: Vec<(String, PathBuf)>,
     /// Families the landing gate left out, because the change touches none of their inputs.
     pub out_of_scope: Vec<String>,
+    /// Families in the landing gate's scope: the change touches their inputs, or the gate must
+    /// run them for the ticket. A train repair reports them so the hub can tell how many of the
+    /// generation's verdicts it invalidates.
+    pub touched_families: Vec<String>,
     /// Checks the landing gate chose but neither ran nor took from the cache, because it
     /// stopped at the first fault it knew of.
     pub skipped: u32,

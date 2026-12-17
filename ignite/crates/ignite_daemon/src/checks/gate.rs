@@ -236,6 +236,7 @@ impl Checks {
             })
             .collect();
         let (mut among, left_out) = self.scope_with_deletions(ctx, tree, &regression, &mut changes);
+        run.touched_families = among.iter().map(|(name, _)| (*name).to_owned()).collect();
         tree.select_gate_paths(ctx, &mut among, &changes, &required);
         run.out_of_scope = left_out;
         let scoped: Vec<String> = among.iter().map(|(name, _)| (*name).to_owned()).collect();

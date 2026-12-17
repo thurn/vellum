@@ -99,11 +99,13 @@ pub fn report(
         missing_evidence: Vec::new(),
         dispositions: Vec::new(),
         verdict_ages: super::super::verdict_ages::stored(conn)?,
+        deadline: None,
     };
     if let Some(record) = &view.latest {
         view.dispositions = current_decisions(conn, record.pin.train)?;
         if record.phase != Phase::Complete {
             view.wait_hours = Some(now.seconds_since(record.started_at).max(0.0) / 3600.0);
+            view.deadline = settings.and_then(|settings| settings.deadline(record));
             if let Some((id, lag)) = meta::get::<(TrainId, HubLag)>(conn, HUB_LAG)?
                 && id == record.pin.train
                 && now.seconds_since(lag.since) > 30.0 * 60.0

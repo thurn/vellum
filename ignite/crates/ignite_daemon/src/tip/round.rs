@@ -724,6 +724,7 @@ impl TipVerifier {
         let mut tally = meter::Tally::default();
         let outcome = self.run_selected(ctx, selected, &mut tally);
         self.report_round(ctx, selected, started_at, &tally, &outcome);
+        self.note_train_spent(ctx, selected, started_at);
         self.note_train_conflict(ctx, selected, &outcome);
         outcome
     }

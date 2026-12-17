@@ -30,6 +30,10 @@ pub struct Report {
     /// Absent from an older hub, or before upkeep first measures it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verdict_ages: Option<VerdictAges>,
+    /// When the latest train should have promoted, `[train] deadline_minutes` after its cut.
+    /// Absent with no deadline, and from an older hub.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deadline: Option<Timestamp>,
 }
 
 /// The oldest `master` verdict of each check family, as upkeep last measured it.
@@ -154,6 +158,26 @@ impl Report {
         line
     }
 
+    /// The train's elapsed time against its deadline, while it is active.
+    pub fn deadline_text(&self, train: &Record) -> Option<String> {
+        let deadline = self.deadline?;
+        let elapsed = self.wait_hours? * 60.0;
+        let allowed = deadline.seconds_since(train.started_at) / 60.0;
+        Some(if elapsed >= allowed {
+            format!(
+                "Past its deadline of {} by {:.0} min: {elapsed:.0} of {allowed:.0} min since \
+                 the cut. It forces only builds, protected, edited and failing checks.",
+                pacific(deadline),
+                elapsed - allowed
+            )
+        } else {
+            format!(
+                "Deadline {}: {elapsed:.0} of {allowed:.0} min since the cut.",
+                pacific(deadline)
+            )
+        })
+    }
+
     pub fn lines(&self) -> Vec<String> {
         let mut lines = Vec::new();
         if let Some(train) = &self.latest {
@@ -170,6 +194,9 @@ impl Report {
                 let _ = write!(line, " Active for {hours:.2} h.");
             }
             lines.push(line);
+            if let Some(text) = self.deadline_text(train) {
+                lines.push(format!("  {text}"));
+            }
             if let Some(lag) = &self.hub_lag {
                 lines.push(format!(
                     "  The hub runs {} and has been behind the Ignite release (now {}) since {}.",

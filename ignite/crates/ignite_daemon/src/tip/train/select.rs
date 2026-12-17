@@ -1,19 +1,27 @@
 //! Which listed checks a train generation must pass. Its obligations are the forced checks, the
 //! checks kept from its earlier rounds and generations, and the best-valued other checks that fit
-//! in what `[train] verify_minutes` of the roster's wall time leaves after the kept ones. Every
-//! other listed check is deferred: it never holds the train, the hub records it, and it runs
-//! after `master` moves.
+//! in what is left of the round's budget after the kept ones. The budget is `[train]
+//! verify_minutes` of the roster's wall time, or the time left before `[train] deadline_minutes`
+//! if less, charged in elapsed time (see `spent`). Every other listed check is deferred: it never
+//! holds the train, the hub records it, and it runs after `master` moves.
+//!
+//! Past the deadline, the train ships what it has proved. Only builds, protected checks, checks
+//! whose own file the train edits and checks that failed at the current head are forced. Checks
+//! kept from earlier rounds that have no verdict yet, earlier generations' failures, witnesses and
+//! displaced catches are deferred, and no check is selected by value.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::hub::{CachedResult, ResultKey};
 use ignite_core::score::BILLIONS_PER_CPU_SECOND;
+use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::Evidence;
 
 use super::super::admission::Scores;
 use super::super::families::FamilyBatches;
 use super::super::{TipCheck, TipVerifier};
+use super::spent;
 use crate::checks::plan::class_rates;
 use crate::server::Context;
 
@@ -106,11 +114,27 @@ fn family_medians(scores: &Scores) -> HashMap<&str, f64> {
     medians
 }
 
-/// The listed checks a generation requires, with their cached results, and the keys it defers.
+/// The listed checks a generation requires, with their cached results, the keys it defers, and
+/// the estimated cost in billions of each required check, before scaling by measured rounds.
 struct Selected {
     checks: Vec<TipCheck>,
     cached: Vec<Option<CachedResult>>,
     deferred: Vec<ResultKey>,
+    estimates: HashMap<CheckName, f64>,
+}
+
+/// Each forced count with its reason, as the selection line prints them.
+fn by_reason(reasons: &BTreeMap<&str, usize>) -> String {
+    let counts: Vec<String> = reasons
+        .iter()
+        .map(|(reason, n)| format!("{n} {reason}"))
+        .collect();
+    counts.join(", ")
+}
+
+/// Whether the train whose deadline is `deadline` is past it at `now`.
+pub(in crate::tip) fn past_deadline(deadline: Option<Timestamp>, now: Timestamp) -> bool {
+    deadline.is_some_and(|at| now >= at)
 }
 
 impl TipVerifier {
@@ -118,7 +142,7 @@ impl TipVerifier {
     /// listed keys in `evidence.deferred`. With `verify_minutes = 0`, or without scores, every
     /// listed check is an obligation.
     pub(in crate::tip) fn select_train(
-        &self,
+        &mut self,
         ctx: &Context,
         base: &Commit,
         evidence: &mut Evidence,
@@ -127,6 +151,9 @@ impl TipVerifier {
     ) -> (Vec<TipCheck>, Vec<Option<CachedResult>>) {
         let selected = self.split_train(ctx, base, evidence, checks, cached);
         evidence.deferred = selected.deferred;
+        if let Some(attempt) = self.train.as_mut() {
+            attempt.estimates = selected.estimates;
+        }
         (selected.checks, selected.cached)
     }
 
@@ -142,6 +169,7 @@ impl TipVerifier {
             checks,
             cached,
             deferred: Vec::new(),
+            estimates: HashMap::new(),
         };
         let minutes = ctx.config.train.verify_minutes;
         let Some(attempt) = self.train.as_ref().filter(|_| minutes > 0) else {
@@ -156,17 +184,15 @@ impl TipVerifier {
             );
             return all(checks, cached);
         };
-        // A check that failed earlier in this train, or whose failure a repair in this cut fixes,
-        // is forced, so neither a later round nor a repair generation can select a failure away.
-        let failed: HashSet<&CheckName> = evidence
-            .failed
-            .iter()
-            .chain(&attempt.rechecks)
-            .map(|key| &key.check)
-            .chain(&attempt.earlier_failures)
-            .collect();
+        let now = ctx.clock.now();
+        let past = past_deadline(attempt.deadline, now);
+        let earlier = self.earlier_rounds(&evidence.pin, evidence.platform);
+        let failed = attempt.forced_failures(evidence, past);
+        let verdicts: HashSet<&ResultKey> =
+            evidence.passed.iter().chain(&evidence.failed).collect();
         // Any other check that was an obligation earlier in this train stays one, charged to the
-        // budget (see `Candidate::kept`).
+        // budget (see `Candidate::kept`). Past the deadline, only one that already has a verdict
+        // at this head does.
         let kept: HashSet<&CheckName> = evidence
             .required
             .iter()
@@ -181,36 +207,46 @@ impl TipVerifier {
                 .and_then(|r| r.regression.as_ref())
         };
         let mut reasons: BTreeMap<&str, usize> = BTreeMap::new();
+        let mut estimates: HashMap<CheckName, f64> = HashMap::new();
         let candidates: Vec<Candidate<'_>> = checks
             .iter()
             .map(|check| {
-                let reason = self.forced_reason(ctx, &scores, &failed, &attempt.tickets, check);
+                let reason =
+                    self.forced_reason(ctx, &scores, &failed, &attempt.tickets, check, past);
                 if let Some(reason) = reason {
                     *reasons.entry(reason).or_default() += 1;
                 }
+                let estimate = billions(&scores, check, &family_medians);
+                estimates.insert(check.check.clone(), estimate);
                 Candidate {
                     check: &check.check,
                     forced: reason.is_some(),
-                    kept: kept.contains(&check.check),
+                    kept: kept.contains(&check.check) && (!past || verdicts.contains(&check.key)),
                     failing: open(check).is_some_and(|ticket| !attempt.tickets.contains(ticket)),
                     value: scores.value(check),
-                    billions: billions(&scores, check, &family_medians),
+                    billions: estimate * earlier.ratio,
                 }
             })
             .collect();
-        let budget = f64::from(minutes) * 60.0 * class_rates(ctx).tip();
-        let keep = obligations(&candidates, budget);
-        let forced: usize = reasons.values().sum();
-        let earlier = candidates.iter().filter(|c| c.kept && !c.forced).count();
-        drop(candidates);
-        let reasons: Vec<String> = reasons
+        let rate = class_rates(ctx).tip();
+        // The kept checks that already have a verdict ran in earlier rounds, and `obligations`
+        // charges them. The earlier rounds' wall time beyond that is charged here.
+        let ran_before = checks
             .iter()
-            .map(|(reason, n)| format!("{n} {reason}"))
-            .collect();
+            .zip(&candidates)
+            .filter(|(check, c)| c.kept && !c.forced && verdicts.contains(&check.key))
+            .map(|(_, c)| c.billions / rate)
+            .sum::<f64>();
+        let budget = spent::Budget::new(minutes, attempt.deadline, now, earlier, ran_before);
+        let keep = obligations(&candidates, budget.seconds * rate);
+        let forced: usize = reasons.values().sum();
+        let kept_count = candidates.iter().filter(|c| c.kept && !c.forced).count();
+        drop(candidates);
         let mut selected = Selected {
             checks: Vec::new(),
             cached: Vec::new(),
             deferred: Vec::new(),
+            estimates,
         };
         for ((check, cached), keep) in checks.into_iter().zip(cached).zip(keep) {
             if keep {
@@ -222,18 +258,19 @@ impl TipVerifier {
         }
         eprintln!(
             "ignite: train {} generation {} on {} requires {} checks ({forced} forced [{}], \
-             {earlier} kept from earlier rounds, the rest within {minutes} minutes) and defers {}",
+             {kept_count} kept from earlier rounds, {budget}) and defers {}",
             evidence.pin.train.0,
             evidence.pin.generation,
             evidence.platform,
             selected.checks.len(),
-            reasons.join(", "),
+            by_reason(&reasons),
             selected.deferred.len()
         );
         selected
     }
 
     /// Why `check` is required whatever the budget, the first reason that applies, or `None`.
+    /// Past the deadline, only a failure, a build, a protected check or an edited check is.
     fn forced_reason(
         &self,
         ctx: &Context,
@@ -241,8 +278,22 @@ impl TipVerifier {
         failed: &HashSet<&CheckName>,
         tickets: &HashSet<TicketId>,
         check: &TipCheck,
+        past: bool,
     ) -> Option<&'static str> {
         let record = scores.record(&check.check);
+        if past {
+            return if failed.contains(&check.check) {
+                Some("failed")
+            } else if check.is_build() {
+                Some("builds")
+            } else if ctx.config.rules.is_protected(check.check.as_str()) {
+                Some("protected")
+            } else if record.is_some_and(|r| r.edited) {
+                Some("edited")
+            } else {
+                None
+            };
+        }
         if failed.contains(&check.check) {
             Some("failed")
         } else if check.is_build() {

@@ -180,6 +180,15 @@ pub struct Train {
     /// before then, and the repair window starts then. A failed build check is still repaired
     /// at once. Off, the first failure a verifier reports starts the repair, as before.
     pub repair_after_verdicts: bool,
+    /// The minutes from a train's cut by which it should have promoted. Each generation's
+    /// selection spends no more of `verify_minutes` than is left before it. Past it, a generation
+    /// forces only builds, protected checks, checks whose own file the train edits and checks that
+    /// failed at the current head; repairs start at the first failure whatever
+    /// `repair_after_verdicts` says; upkeep switches off an unattributed failure without a product
+    /// catch at once and files an incident for one with a catch; and the hub refuses a repair that
+    /// would invalidate more than a quarter of the generation's cached verdicts. Zero sets no
+    /// deadline.
+    pub deadline_minutes: u32,
     /// After a train promotes, and while no train needs this platform, each canonical verifier
     /// runs the listed checks that have no verdict at the shipped `master`, the oldest newest
     /// result first, and files a regression for each failure. A train's verification preempts
@@ -205,6 +214,7 @@ impl Default for Train {
             switch_off_unattributed: false,
             verify_minutes: 0,
             repair_after_verdicts: false,
+            deadline_minutes: 150,
             sweep_deferred: false,
             helpers: Vec::new(),
         }

@@ -499,6 +499,8 @@ pub struct TipVerifier {
     /// The lease of a running train recovery. Each probe it makes checks the lease first.
     recovery: Option<Arc<train::Claim>>,
     train_conflicts: Option<train::ConflictStreak>,
+    /// The wall time of the current train generation's rounds on this platform.
+    train_spent: Option<train::Spent>,
     /// The last `master` at which this verifier ran every deferred check to the end (see
     /// `train::after`). No sweep runs there again, and the next one searches from it.
     swept: Option<Commit>,
@@ -587,6 +589,7 @@ impl TipVerifier {
             train: None,
             recovery: None,
             train_conflicts: None,
+            train_spent: None,
             swept: None,
             greened: None,
             attempt: None,

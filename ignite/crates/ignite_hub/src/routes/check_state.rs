@@ -15,7 +15,7 @@ use ignite_core::protocol::tickets::{BatchRequest, Operation};
 use ignite_core::time::Timestamp;
 use ignite_store::StoreError;
 use ignite_store::hub::batch::{self, BatchOutcome};
-use ignite_store::hub::{check_renames, check_state, checks, tickets};
+use ignite_store::hub::{check_renames, check_state, checks, tickets, train};
 
 use super::{Request, Response};
 
@@ -99,6 +99,18 @@ fn switch(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Re
     let Some(previous) = check_state::switch(&tx, &switch).map_err(|e| store_failure(&e))? else {
         return Err(failure(404, &format!("no check named {check}")));
     };
+    // A check switched off by hand also leaves the active train that lists it, so a train that
+    // forces it as an earlier failure or a displaced witness stops running it.
+    if change.state == CheckState::Off {
+        let reason = format!(
+            "{} switched {check} off by hand: {}",
+            writer.actor,
+            change.note.trim()
+        );
+        let ticket = ticket.as_deref().and_then(|id| id.parse().ok());
+        train::switch_offs::by_hand(&tx, &change.check, ticket, &reason, now)
+            .map_err(|e| store_failure(&e))?;
+    }
     let recorded = if previous == change.state {
         None
     } else if let Some(ticket) = &ticket {

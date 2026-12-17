@@ -80,7 +80,10 @@ pub(crate) fn options(
         3,
     );
     let landed = landings(conn, root, record.pin.train)?;
-    let body = c::layout(&timeline, &facts(&summary, now))
+    let deadline = ignite_store::hub::candidate_round::policy(conn)?
+        .and_then(|policy| policy.train)
+        .and_then(|settings| settings.deadline(&record));
+    let body = c::layout(&timeline, &facts(&summary, deadline, now))
         + &c::section(
             "Checks",
             &super::train_checks::section(conn, root, &record)?,
@@ -150,7 +153,26 @@ fn sentence(summary: &timeline::Summary, now: Timestamp) -> String {
     }
 }
 
-fn facts(summary: &timeline::Summary, now: Timestamp) -> String {
+/// The train's elapsed time against `deadline`: until it shipped, or until `now` while it runs.
+fn deadline_fact(summary: &timeline::Summary, deadline: Timestamp, now: Timestamp) -> String {
+    let started = summary.record.started_at;
+    let allowed = deadline.seconds_since(started);
+    let end = summary.shipped_at.unwrap_or(now);
+    let elapsed = end.seconds_since(started).max(0.0);
+    let measure = if elapsed > allowed {
+        format!(
+            "{} of {}, past it by {}",
+            duration(elapsed),
+            duration(allowed),
+            duration(elapsed - allowed)
+        )
+    } else {
+        format!("{} of {}", duration(elapsed), duration(allowed))
+    };
+    format!("{} {}", pacific(deadline), c::muted(&esc(&measure)))
+}
+
+fn facts(summary: &timeline::Summary, deadline: Option<Timestamp>, now: Timestamp) -> String {
     let record = &summary.record;
     let (label, tone) = outcome(record);
     let maybe = |time: Option<Timestamp>| time.map_or_else(|| c::muted("–"), pacific);
@@ -179,6 +201,10 @@ fn facts(summary: &timeline::Summary, now: Timestamp) -> String {
         (
             "Expected master".to_owned(),
             short(record.expected_master.as_str()),
+        ),
+        (
+            "Deadline".to_owned(),
+            deadline.map_or_else(|| c::muted("–"), |at| deadline_fact(summary, at, now)),
         ),
         ("Escalates".to_owned(), pacific(record.escalate_at)),
         ("First failure".to_owned(), maybe(record.first_failure_at)),
@@ -412,7 +438,7 @@ fn operation_text(operation: &Operation) -> String {
     }
 }
 
-/// One journal line for each check upkeep switched off at the end of the train's repair window.
+/// One journal line for each check switched off for the train, by upkeep or by hand.
 fn switch_offs(
     conn: &Connection,
     id: ignite_core::tipround::shared::train::TrainId,
@@ -420,10 +446,13 @@ fn switch_offs(
     Ok(train::switch_offs::entries(conn, id)?
         .into_iter()
         .map(|off| {
-            let detail = format!(
-                "· generation {} · {}: {}",
-                off.pin.generation, off.ticket, off.reason
-            );
+            let detail = match &off.ticket {
+                Some(ticket) => format!(
+                    "· generation {} · {ticket}: {}",
+                    off.pin.generation, off.reason
+                ),
+                None => format!("· generation {}: {}", off.pin.generation, off.reason),
+            };
             (
                 off.at,
                 format!(

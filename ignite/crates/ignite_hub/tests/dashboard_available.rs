@@ -620,6 +620,7 @@ fn coverage_reports_the_release_train_instead_of_the_idle_candidate() {
             defer_after_minutes: 120,
             switch_off_unattributed: false,
             repair_after_verdicts: false,
+            deadline_minutes: 0,
             helpers: Vec::new(),
         }),
         train_version: Some(VERSION),

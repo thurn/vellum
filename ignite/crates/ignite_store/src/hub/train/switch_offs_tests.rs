@@ -17,7 +17,7 @@ fn switch_off(tx: &Transaction<'_>, pin: &Pin, check: &str) {
                 platform: None,
             },
             pin: pin.clone(),
-            ticket: "AY46X".parse().unwrap(),
+            ticket: Some("AY46X".parse().unwrap()),
             reason: "The repair window ended.".into(),
             at: NOW,
         },
@@ -79,4 +79,44 @@ fn a_witness_switched_off_for_the_train_does_not_hold_promotion() {
     let train = send(&mut conn, &mac(), mac_pass, NOW).unwrap();
 
     assert_eq!(train.status.active.unwrap().phase, Phase::Promoting);
+}
+
+/// A check switched off by hand while a train lists it leaves the train's next listings, like
+/// one upkeep switched off. A check the train never listed gets no record.
+#[test]
+fn a_check_switched_off_by_hand_that_the_train_lists_is_switched_off_for_the_train() {
+    let mut conn = open_in_memory().unwrap();
+    let pin = start(&mut conn);
+    let lease = claim(&mut conn, &linux(), &pin, Operation::Verify(Os::Linux), NOW);
+    let failure = report(&conn, &lease, Os::Linux, false);
+    send(&mut conn, &linux(), failure, NOW).unwrap();
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .unwrap();
+    let listed: CheckName = "unit:check".parse().unwrap();
+    let unlisted: CheckName = "unit:elsewhere".parse().unwrap();
+    assert!(switch_offs::by_hand(&tx, &listed, None, "flaky", NOW).unwrap());
+    assert!(!switch_offs::by_hand(&tx, &unlisted, None, "flaky", NOW).unwrap());
+    assert!(
+        !switch_offs::by_hand(&tx, &listed, None, "again", NOW).unwrap(),
+        "recorded once"
+    );
+    tx.commit().unwrap();
+
+    let entries = switch_offs::entries(&conn, pin.train).unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].result.check, listed);
+    assert_eq!(entries[0].result.platform, Some(Os::Linux));
+    assert_eq!(entries[0].ticket, None);
+    let reply = send(
+        &mut conn,
+        &mac(),
+        Action::Claim {
+            pin: pin.clone(),
+            operation: Operation::Verify(Os::Macos),
+        },
+        NOW,
+    )
+    .unwrap();
+    assert_eq!(reply.switched_off, [listed]);
 }

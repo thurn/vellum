@@ -154,6 +154,7 @@ impl Landing {
                 ));
             }
             let heard = self.refuse_if_frozen(ctx, &held, session, &held.ticket, true)?;
+            let touched_families = Some(gated.run.touched_families.iter().cloned().collect());
             let request = Append {
                 reference: reference.clone(),
                 target: current,
@@ -168,6 +169,7 @@ impl Landing {
                     emergency_heard: Some(heard),
                     ..LandedWork::default()
                 },
+                touched_families,
             };
             if !steps::refuse_stop(&format!("its push to {reference} has begun")) {
                 return Err(stopped());

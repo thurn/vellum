@@ -37,11 +37,48 @@ pub struct Settings {
     /// repairing from the first failure.
     #[serde(default)]
     pub repair_after_verdicts: bool,
+    /// `[train] deadline_minutes`: the minutes from the cut after which the train ships what it
+    /// has proved (see [`Settings::past_deadline`]). Zero, and absent from an older daemon's
+    /// policy, sets no deadline.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub deadline_minutes: u32,
     /// `[train] helpers`: the machines besides the canonical hosts that may take portable
     /// batches. Absent from an older daemon's policy, which leaves each portable family to its
     /// one owner.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub helpers: Vec<String>,
+}
+
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde passes a reference"
+)]
+fn is_zero(minutes: &u32) -> bool {
+    *minutes == 0
+}
+
+impl Settings {
+    /// When the train cut at `record.started_at` should have promoted, or `None` with no
+    /// deadline.
+    #[must_use]
+    pub fn deadline(&self, record: &Record) -> Option<Timestamp> {
+        deadline(record, self.deadline_minutes)
+    }
+
+    /// Whether the train is past its deadline at `now`. Past it, the train ships what it has
+    /// proved: selection forces only the mandatory checks, repairs start at the first failure,
+    /// unattributed failures without a product catch are switched off at once, and repairs that
+    /// would invalidate most cached verdicts are refused.
+    #[must_use]
+    pub fn past_deadline(&self, record: &Record, now: Timestamp) -> bool {
+        self.deadline(record).is_some_and(|at| now >= at)
+    }
+}
+
+/// The deadline `minutes` after `record`'s cut, or `None` for zero minutes.
+#[must_use]
+pub fn deadline(record: &Record, minutes: u32) -> Option<Timestamp> {
+    (minutes > 0).then(|| record.started_at.plus_seconds(f64::from(minutes) * 60.0))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -168,6 +205,12 @@ pub struct Append {
     pub session: crate::ids::SessionId,
     pub tree: crate::ids::TreeId,
     pub work: crate::protocol::tickets::LandedWork,
+    /// The check families whose inputs the repair's changed files touch, as its landing gate
+    /// scoped them. Past the train's deadline the hub refuses a repair whose families hold more
+    /// than a quarter of the generation's verdicts, since each of those runs again. `None` from
+    /// an older daemon, whose repair is never refused for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub touched_families: Option<BTreeSet<String>>,
 }
 
 /// A journal entry without an observation needs a remote read before recovery.
@@ -568,7 +611,8 @@ impl super::Policy {
     /// Whether evidence listed under `self` still verifies a train under `other`. They may
     /// differ only in the train's schedule and helpers: `interval_hours` says when the next
     /// train is cut, `defer_after_minutes` and `switch_off_unattributed` say what happens when
-    /// a repair window ends, and `helpers` says which machines may run portable batches. None
+    /// a repair window ends, `deadline_minutes` says when the train stops waiting for checks
+    /// beyond the mandatory ones, and `helpers` says which machines may run portable batches. None
     /// of them changes which checks a train needs or what their verdicts are, so changing one
     /// must not restart a train's verification.
     pub fn same_train_evidence(&self, other: &Self) -> bool {
@@ -581,6 +625,7 @@ impl super::Policy {
             settings.interval_hours = 0;
             settings.defer_after_minutes = 0;
             settings.switch_off_unattributed = false;
+            settings.deadline_minutes = 0;
             settings.helpers.clear();
         }
         policy

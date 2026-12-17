@@ -3,7 +3,7 @@
 
 use ignite_core::config::{Candidate, Os, Rules};
 use ignite_core::fakes::FakeClock;
-use ignite_core::ids::InputHash;
+use ignite_core::ids::{InputHash, TicketId};
 use ignite_core::protocol::hub::{CheckState, ResultKey};
 use ignite_core::protocol::tickets::{JUSTICIAR_LABEL, Status, TicketType};
 use ignite_core::tipround::shared::train::{
@@ -31,6 +31,14 @@ fn policy_hash() -> InputHash {
 /// A hub whose published policy has the live train settings, and a train with one landing
 /// group, `bbbb`, verified by the Linux host `m-1`.
 fn hub(clock: &FakeClock) -> (Connection, Record, ignite_core::ids::TicketId) {
+    hub_with_deadline(clock, 0)
+}
+
+/// [`hub`] with `[train] deadline_minutes = deadline`, cut at `clock.now()`.
+fn hub_with_deadline(
+    clock: &FakeClock,
+    deadline: u32,
+) -> (Connection, Record, ignite_core::ids::TicketId) {
     let conn = open_in_memory().unwrap();
     register(&conn, "m-1", clock.now());
     conn.execute("UPDATE machines SET train_version=?1", [VERSION])
@@ -50,6 +58,7 @@ fn hub(clock: &FakeClock) -> (Connection, Record, ignite_core::ids::TicketId) {
                 defer_after_minutes: 30,
                 switch_off_unattributed: true,
                 repair_after_verdicts: false,
+                deadline_minutes: deadline,
                 helpers: Vec::new(),
             }),
             ..Policy::default()
@@ -268,7 +277,10 @@ fn an_unattributed_check_with_no_product_catch_is_switched_off_and_the_train_pro
     assert_eq!(journal.len(), 1);
     assert_eq!(journal[0].check.as_str(), "unit:one");
     assert_eq!(journal[0].pin, train.pin);
-    assert_eq!(journal[0].ticket.as_str(), owner);
+    assert_eq!(
+        journal[0].ticket.as_ref().map(TicketId::as_str),
+        Some(owner.as_str())
+    );
     let (_, remedies) = train::entries(&conn, train.pin.train).unwrap();
     assert_eq!(remedies.len(), 1, "the new generation is journaled too");
 
@@ -350,4 +362,113 @@ fn an_unattributed_check_with_a_product_catch_holds_the_train_and_escalates_at_o
     clock.advance(60.0);
     let again = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
     assert!(!again.contains(&escalation.id.to_string()), "{again:?}");
+}
+
+#[test]
+fn a_failing_check_already_switched_off_gets_a_train_switch_off_and_keeps_its_switch() {
+    let clock = start();
+    let (mut conn, train, _) = hub(&clock);
+    let owner = fail_unattributed(&mut conn, &train, &clock);
+    check_state::switch(
+        &conn,
+        &Switch {
+            check: "unit:one",
+            state: CheckState::Off,
+            actor: "person",
+            machine: "m-1",
+            note: "switched off by hand",
+            ticket: None,
+            at: clock.now(),
+        },
+    )
+    .unwrap();
+    clock.advance(WINDOW);
+    let mut upkeep = Upkeep::new(None).unwrap();
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+
+    let journal = switch_offs::entries(&conn, train.pin.train).unwrap();
+    assert_eq!(journal.len(), 1, "{journal:?}");
+    assert_eq!(journal[0].check.as_str(), "unit:one");
+    assert_eq!(journal[0].result, key("unit:one", &train.pin));
+    assert_eq!(
+        journal[0].ticket.as_ref().map(TicketId::as_str),
+        Some(owner.as_str())
+    );
+    let actor: String = conn
+        .query_row(
+            "SELECT actor FROM check_state_changes WHERE check_name='unit:one' \
+             ORDER BY rowid DESC LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(actor, "person", "the switch is left as the person set it");
+    let recut = active(&conn);
+    assert_eq!(recut.pin.generation, train.pin.generation + 1);
+
+    clock.advance(60.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(
+        switch_offs::entries(&conn, train.pin.train).unwrap().len(),
+        1,
+        "recorded once"
+    );
+}
+
+#[test]
+fn past_the_deadline_an_unattributed_failure_is_switched_off_without_waiting_for_the_window() {
+    let clock = start();
+    let (mut conn, train, _) = hub_with_deadline(&clock, 2);
+    fail_unattributed(&mut conn, &train, &clock);
+    assert_eq!(state_of(&conn, "unit:one"), "on", "before the deadline");
+    let defer_at = active(&conn).defer_at.unwrap();
+
+    clock.advance(60.0);
+    Upkeep::new(None)
+        .unwrap()
+        .pass(&mut conn, clock.now())
+        .unwrap();
+    assert!(clock.now() < defer_at, "the repair window is still open");
+    assert_eq!(state_of(&conn, "unit:one"), "off");
+    assert_eq!(
+        switch_offs::entries(&conn, train.pin.train).unwrap().len(),
+        1
+    );
+    assert_eq!(active(&conn).pin.generation, train.pin.generation + 1);
+}
+
+#[test]
+fn past_the_deadline_a_failure_with_a_product_catch_files_an_incident() {
+    let clock = start();
+    let (mut conn, train, _) = hub_with_deadline(&clock, 2);
+    conn.execute(
+        "INSERT INTO check_fix_outcomes (close_seq, check_name, ticket, at, outcome, source)
+         VALUES (10, 'unit:one', 'T-old', '2026-11-01T00:00:00Z', 'product', 'regression')",
+        [],
+    )
+    .unwrap();
+    fail_unattributed(&mut conn, &train, &clock);
+    clock.advance(60.0);
+    let filed = Upkeep::new(None)
+        .unwrap()
+        .pass(&mut conn, clock.now())
+        .unwrap()
+        .tickets_filed;
+
+    assert_eq!(state_of(&conn, "unit:one"), "on", "a product catch holds");
+    let incident = filed
+        .iter()
+        .filter_map(|id| tickets::load(&conn, id).unwrap())
+        .find(|t| t.labels.iter().any(|l| l == "incident"))
+        .expect("an incident for the train");
+    assert_eq!(incident.priority, 0);
+    assert_eq!(incident.ticket_type, TicketType::Bug);
+    assert!(
+        incident.title.contains("past its deadline"),
+        "{}",
+        incident.title
+    );
+    for text in ["unit:one", "T-old", "was cut 0 h 2 min ago"] {
+        assert!(incident.body.contains(text), "{text}: {}", incident.body);
+    }
 }

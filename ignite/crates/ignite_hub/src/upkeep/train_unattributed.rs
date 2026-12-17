@@ -17,6 +17,17 @@
 //! - A check with a product catch in its record, or one in `[rules] protected` or a build family,
 //!   keeps holding the train, and upkeep escalates the train at once, as it does an unowned
 //!   blocker.
+//! - A failing check that is already switched off (by hand with `ignite flaky off`, or by a
+//!   candidate) gets a train switch-off record too, and its switch is left as it is. Without the
+//!   record, the next generation listed it again and failed it again: on release train 5 a
+//!   client test that was already off held a generation until the incident commander switched it
+//!   back on so that upkeep could switch it off for the train.
+//!
+//! Past the train's deadline (`[train] deadline_minutes` from the cut, see the store's
+//! `train::deadline`) upkeep does not wait for the repair window: it settles each failure as soon
+//! as the generation has one. A check with a product catch still holds the train, and upkeep
+//! files a P0 `incident` ticket naming the check, its catch record and the train's elapsed time,
+//! under the same signature as the six-hour escalation, which then only comments on it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -25,12 +36,14 @@ use ignite_core::config::{Os, Rules};
 use ignite_core::ids::{MachineId, TicketId};
 use ignite_core::protocol::hub::{CheckState, ResultKey};
 use ignite_core::protocol::tickets::{BatchRequest, Operation, Status};
+use ignite_core::protocol::tickets::{INCIDENT_LABEL, TicketType};
 use ignite_core::shutdown::local_text;
 use ignite_core::time::{Timestamp, pacific_offset_minutes};
 use ignite_core::tipround::shared::Policy;
-use ignite_core::tipround::shared::train::{Phase, Record};
+use ignite_core::tipround::shared::train::{Phase, Record, Settings};
 use ignite_store::hub::batch::{self, BatchOutcome};
 use ignite_store::hub::check_state::{self, Switch};
+use ignite_store::hub::train::deadline;
 use ignite_store::hub::train::repairs::{Cause, Repair};
 use ignite_store::hub::train::switch_offs::{self, SwitchOff};
 use ignite_store::hub::{candidate_round, tickets, train};
@@ -56,27 +69,33 @@ struct Switched {
 }
 
 /// Switch off or escalate each unattributed failure of the active train whose repair window has
-/// ended, start a new generation once no failure at the head is still switched on, and return
-/// the escalation it filed, if any.
+/// ended, or that has failed past the train's deadline, start a new generation once no failure
+/// at the head is still switched on, and return the escalation it filed, if any.
 pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Result<Vec<Filed>> {
-    if !candidate_round::policy(conn)?
+    let Some(settings) = candidate_round::policy(conn)?
         .and_then(|policy| policy.train)
-        .is_some_and(|settings| settings.switch_off_unattributed)
-        || !train::status(conn)?
-            .active
-            .is_some_and(|record| window_over(&record, now))
+        .filter(|settings| settings.switch_off_unattributed)
+    else {
+        return Ok(Vec::new());
+    };
+    if !train::status(conn)?
+        .active
+        .is_some_and(|record| due(&settings, &record, now))
     {
         return Ok(Vec::new());
     }
     let mut tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let Some(record) = train::status(&tx)?
         .active
-        .filter(|record| window_over(record, now))
+        .filter(|record| due(&settings, record, now))
     else {
         return Ok(Vec::new());
     };
     let owners = train::repairs::owners(&tx, record.pin.train)?;
     let policy = candidate_round::policy(&tx)?;
+    let mut recorded: BTreeSet<_> = switch_offs::checks(&tx, record.pin.train)?
+        .into_iter()
+        .collect();
     let mut held = BTreeSet::new();
     let mut failing = false;
     let mut still_on = false;
@@ -87,6 +106,9 @@ pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Re
             let check = key.check.as_str();
             let state = check_state::state(&tx, check)?;
             if state == Some(CheckState::Off) {
+                if recorded.insert(key.check.clone()) {
+                    already_off(&tx, &owners, &record, key, now)?;
+                }
                 continue;
             }
             let Some(owner) = unattributed_owner(&tx, &owners, key)? else {
@@ -101,47 +123,15 @@ pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Re
                 held.insert(check.to_owned());
                 continue;
             }
-            let reason = format!(
-                "The repair window of release train {} ended with no landing attributed to this \
-                 failure, and no fix of this check has changed product behavior, so upkeep \
-                 switched it off and the train verifies again without it.",
-                record.pin.train.0
-            );
-            check_state::switch(
-                &tx,
-                &Switch {
-                    check,
-                    state: CheckState::Off,
-                    actor: TRAIN_ACTOR,
-                    machine: UPKEEP.machine,
-                    note: &reason,
-                    ticket: Some(owner.as_str()),
-                    at: now,
-                },
-            )?;
-            switch_offs::record(
-                &tx,
-                &SwitchOff {
-                    check: key.check.clone(),
-                    result: key.clone(),
-                    pin: record.pin.clone(),
-                    ticket: owner.clone(),
-                    reason: reason.clone(),
-                    at: now,
-                },
-            )?;
-            switched.push(Switched {
-                key: key.clone(),
-                family: family_of(&tx, check)?,
-                had_regression: orphaned_off::has_regression(&tx, check)?,
-                owner,
-            });
+            switched.push(switch_off(&tx, &record, key, owner, now)?);
         }
     }
     hold(&mut tx, &record, switched, now)?;
+    // Past the deadline a platform still verifying would only add verdicts to a generation that
+    // cannot ship, so the new generation starts without waiting for it to finish.
     if failing
         && !still_on
-        && record.phase == Phase::Repairing
+        && (record.phase == Phase::Repairing || settings.past_deadline(&record, now))
         && train::unfinished(&tx, record.pin.train)?.is_none()
     {
         switch_offs::recut(
@@ -156,7 +146,93 @@ pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Re
     if held.is_empty() {
         return Ok(Vec::new());
     }
+    if settings.past_deadline(&record, now) {
+        return incident(conn, &record, &held, now);
+    }
     escalate(conn, &record, &held, now)
+}
+
+/// Switches `key`'s check off for `record`'s train, journals it, and returns what [`hold`]
+/// needs to attach it to a restore ticket.
+fn switch_off(
+    tx: &Transaction<'_>,
+    record: &Record,
+    key: &ResultKey,
+    owner: TicketId,
+    now: Timestamp,
+) -> Result<Switched> {
+    let check = key.check.as_str();
+    let reason = format!(
+        "The repair window of release train {} ended with no landing attributed to this \
+         failure, and no fix of this check has changed product behavior, so upkeep \
+         switched it off and the train verifies again without it.",
+        record.pin.train.0
+    );
+    check_state::switch(
+        tx,
+        &Switch {
+            check,
+            state: CheckState::Off,
+            actor: TRAIN_ACTOR,
+            machine: UPKEEP.machine,
+            note: &reason,
+            ticket: Some(owner.as_str()),
+            at: now,
+        },
+    )?;
+    switch_offs::record(
+        tx,
+        &SwitchOff {
+            check: key.check.clone(),
+            result: key.clone(),
+            pin: record.pin.clone(),
+            ticket: Some(owner.clone()),
+            reason,
+            at: now,
+        },
+    )?;
+    Ok(Switched {
+        key: key.clone(),
+        family: family_of(tx, check)?,
+        had_regression: orphaned_off::has_regression(tx, check)?,
+        owner,
+    })
+}
+
+/// Records a train switch-off for `key`, whose check is already switched off, and leaves its
+/// switch as it is. The repair ticket that owns the failure, if any, owns the record.
+fn already_off(
+    tx: &Transaction<'_>,
+    owners: &[(TicketId, Repair)],
+    record: &Record,
+    key: &ResultKey,
+    now: Timestamp,
+) -> Result<()> {
+    let owner = owners
+        .iter()
+        .find(|(_, repair)| {
+            repair.evidence.iter().any(|seen| {
+                seen.result
+                    .as_ref()
+                    .is_some_and(|r| r.check == key.check && r.platform == key.platform)
+            })
+        })
+        .map(|(id, _)| id.clone());
+    switch_offs::record(
+        tx,
+        &SwitchOff {
+            check: key.check.clone(),
+            result: key.clone(),
+            pin: record.pin.clone(),
+            ticket: owner,
+            reason: format!(
+                "{} failed on release train {} while already switched off, so the train \
+                 verifies again without it.",
+                key.check, record.pin.train.0
+            ),
+            at: now,
+        },
+    )
 }
 
 /// Attach the checks switched off in this pass to restore tickets, one per family and platform,
@@ -257,10 +333,13 @@ fn family_of(conn: &Connection, check: &str) -> Result<String> {
     Ok(listed.unwrap_or_else(|| check.split(':').next().unwrap_or_default().to_owned()))
 }
 
-fn window_over(record: &Record, now: Timestamp) -> bool {
+/// Whether the train's failures are settled now: its repair window has ended, or it is past its
+/// deadline and has a failure.
+fn due(settings: &Settings, record: &Record, now: Timestamp) -> bool {
     matches!(record.phase, Phase::Verifying | Phase::Repairing)
         && record.broken_build.is_none()
-        && record.defer_at.is_some_and(|at| now >= at)
+        && (record.defer_at.is_some_and(|at| now >= at)
+            || (record.first_failure_at.is_some() && settings.past_deadline(record, now)))
 }
 
 /// The open repair ticket that owns `key` as a failure without a confirmed landing, unless a
@@ -357,6 +436,63 @@ fn escalate(
             id.0, record.pin.head,
         ),
     );
+    Ok(filing::file_if(conn, UPKEEP, &filing, now, |tx| {
+        Ok(train::status(tx)?
+            .active
+            .is_some_and(|live| live.pin.train == id))
+    })?
+    .into_iter()
+    .collect())
+}
+
+/// File the train's escalation past its deadline as a P0 incident: each check in `held` has
+/// caught a product defect before or is protected, so it holds a train that should already
+/// have shipped. The ticket names each check's catch record and the train's elapsed time. It
+/// shares the six-hour escalation's signature, so that escalation comments on it instead of
+/// filing a second ticket.
+fn incident(
+    conn: &mut Connection,
+    record: &Record,
+    held: &BTreeSet<String>,
+    now: Timestamp,
+) -> Result<Vec<Filed>> {
+    let id = record.pin.train;
+    let elapsed = now.seconds_since(record.started_at).max(0.0) / 60.0;
+    let (hours, minutes) = (elapsed as u64 / 60, elapsed as u64 % 60);
+    let mut checks = String::new();
+    for check in held {
+        let catches = deadline::product_catches(conn, check)?;
+        let record = if catches.is_empty() {
+            "no product catch on record; it is protected or a build check".to_owned()
+        } else {
+            format!(
+                "fixes that changed product behavior: {}",
+                catches.join(", ")
+            )
+        };
+        let _ = write!(checks, "\n- `{check}`: {record}.");
+    }
+    let names = held.iter().cloned().collect::<Vec<_>>().join(", ");
+    let mut filing = trains::alert(
+        id,
+        format!("{}\n{names}\ndeadline", record.started_at),
+        format!(
+            "Release train {} is past its deadline, held by {names}",
+            id.0
+        ),
+        format!(
+            "Release train {} was cut {hours} h {minutes} min ago and is past its deadline. Its \
+             head {} fails these checks, and upkeep left each one on, because a failure of it has \
+             caught a product defect before or it is protected:\n{checks}\n\nFind the cause of \
+             each failure and repair it on the train, or decide that the check is wrong and \
+             switch it off with `ignite flaky off`, which takes it out of the train's next \
+             generation.",
+            id.0, record.pin.head,
+        ),
+    );
+    filing.fields.ticket_type = Some(TicketType::Bug);
+    filing.fields.priority = Some(0);
+    filing.fields.labels = Some(vec![INCIDENT_LABEL.into(), "tier:high".into()]);
     Ok(filing::file_if(conn, UPKEEP, &filing, now, |tx| {
         Ok(train::status(tx)?
             .active

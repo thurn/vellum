@@ -183,6 +183,7 @@ impl Policy {
                 defer_after_minutes: settings.defer_after_minutes,
                 switch_off_unattributed: settings.switch_off_unattributed,
                 repair_after_verdicts: settings.repair_after_verdicts,
+                deadline_minutes: settings.deadline_minutes,
                 helpers: settings.helpers.clone(),
             }),
             builds: BTreeSet::new(),

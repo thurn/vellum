@@ -13,20 +13,22 @@ use ignite_core::ids::{CheckName, MachineId, TicketId};
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{Phase, Pin, Remedy, RemedyEntry, TrainId};
-use rusqlite::{Connection, Transaction, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
 
-use super::{current, journal, json, list, reject, sql_id, transition};
+use super::{current, decode, journal, json, list, reject, sql_id, status, transition};
 use crate::Result;
 
-/// One check upkeep switched off for a train: the failing result, the pin whose evidence held
-/// it, the repair ticket that owned it and why.
+/// One check switched off for a train, by upkeep or by hand: the result the train listed, the
+/// pin whose evidence held it, the ticket that owns it and why.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SwitchOff {
     pub check: CheckName,
     pub result: ResultKey,
     pub pin: Pin,
-    pub ticket: TicketId,
+    /// The repair ticket that owned the failure, or the flaky ticket of a check switched off by
+    /// hand. `None` for a check switched off by hand that has no flaky ticket.
+    pub ticket: Option<TicketId>,
     pub reason: String,
     pub at: Timestamp,
 }
@@ -99,4 +101,52 @@ pub fn recut(
         },
     )?;
     Ok(train.pin)
+}
+
+/// Records a train switch-off for `check`, which a person switched off by hand, when the active
+/// train lists it in any generation, and returns whether it did. Without the record, a train
+/// that forces the check (as an earlier failure or a displaced witness) kept running it: on
+/// release train 5 two checks the incident commander switched off by hand still ran and failed
+/// in generation 2. The record makes the next generation leave the check out, as it does for a
+/// check upkeep switched off.
+pub fn by_hand(
+    tx: &Transaction<'_>,
+    check: &CheckName,
+    ticket: Option<TicketId>,
+    reason: &str,
+    now: Timestamp,
+) -> Result<bool> {
+    let Some(active) = status(tx)?
+        .active
+        .filter(|active| matches!(active.phase, Phase::Verifying | Phase::Repairing))
+    else {
+        return Ok(false);
+    };
+    if checks(tx, active.pin.train)?.contains(check) {
+        return Ok(false);
+    }
+    let listed: Option<String> = tx
+        .query_row(
+            "SELECT k.value FROM train_evidence e, json_each(e.evidence_json,'$.required') k
+             WHERE e.train=?1 AND json_extract(k.value,'$.check')=?2
+             ORDER BY e.generation DESC LIMIT 1",
+            params![sql_id(active.pin.train.0)?, check.as_str()],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let Some(listed) = listed else {
+        return Ok(false);
+    };
+    record(
+        tx,
+        &SwitchOff {
+            check: check.clone(),
+            result: decode(&listed)?,
+            pin: active.pin,
+            ticket,
+            reason: reason.to_owned(),
+            at: now,
+        },
+    )?;
+    Ok(true)
 }
