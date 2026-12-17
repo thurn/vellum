@@ -125,11 +125,12 @@ pub fn part(conn: &Connection, window: Window, _now: Timestamp) -> Result<String
         entry.total += count;
         entry.by_day.push((day, count));
     }
+    let owners = owners_note(conn)?;
     if by_check.is_empty() {
         return Ok(c::empty(&format!(
             "No check gave flaky results in the last {} days.",
             window.days
-        )));
+        )) + &owners);
     }
     let mut checks: Vec<Flaky> = by_check.into_values().collect();
     checks.sort_by(|a, b| b.total.cmp(&a.total).then_with(|| a.name.cmp(&b.name)));
@@ -179,5 +180,25 @@ pub fn part(conn: &Connection, window: Window, _now: Timestamp) -> Result<String
         "Flaky reports by day",
         "",
         &(list + &table(&["Family", "Check", "Reports", "State"], &numbers)),
-    ))
+    ) + &owners)
+}
+
+/// How many switched-off checks have no open ticket to repair or retire them. Upkeep puts each
+/// on its family's triage ticket, so a number above zero for long means that step is failing.
+fn owners_note(conn: &Connection) -> Result<String, ReadError> {
+    let off: u32 = conn.query_row(
+        "SELECT count(*) FROM checks WHERE kind = 'regression' AND state = 'off'",
+        [],
+        |row| row.get(0),
+    )?;
+    let unowned = crate::upkeep::orphaned_off::unowned(conn)?.len();
+    let text = match (off, unowned) {
+        (0, _) => return Ok(String::new()),
+        (_, 0) => format!("Every one of the {off} switched-off checks has an open owner."),
+        (_, n) => format!(
+            "{n} of the {off} switched-off checks have no open owner. Upkeep adds each to its \
+             family's triage ticket on its next pass."
+        ),
+    };
+    Ok(card("Switched-off checks", "", &c::empty(&text)))
 }

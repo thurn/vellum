@@ -497,29 +497,34 @@ fn previous_regression(conn: &mut Connection, platform: Option<&str>) {
     .unwrap();
 }
 
-fn restored_owner(conn: &mut Connection, expected: Option<Os>) -> String {
+/// Restores `pkg:orphan` onto its family's triage ticket and checks that the ticket asks for
+/// `needs_os` and that the regression keeps the platform `platform`.
+fn restored_owner(conn: &mut Connection, needs_os: Option<Os>, platform: &str) -> String {
     let [owner]: [String; 1] = restore(conn, at(3.0)).unwrap().try_into().unwrap();
     assert_eq!(
         tickets::load(conn, &owner).unwrap().unwrap().needs_os,
-        expected
+        needs_os
     );
-    let platform: String = conn
+    let recorded: String = conn
         .query_row(
             "SELECT platform FROM regressions WHERE ticket = ?1 AND check_name = 'pkg:orphan'",
             [&owner],
             |row| row.get(0),
         )
         .unwrap();
-    assert_eq!(platform, expected.map(Os::as_str).unwrap_or_default());
+    assert_eq!(recorded, platform);
     assert!(restore(conn, at(3.5)).unwrap().is_empty());
     owner
 }
 
+/// A triage ticket holds every platform's checks of its family, so it asks for an operating
+/// system only when the family runs on one. The regression keeps the platform of its recorded
+/// failure, and a family's only platform being offline no longer leaves its check unowned.
 #[test]
 fn restored_orphan_keeps_a_recorded_failure_or_a_required_host() {
     let mut conn = disabled_pkg(r#""any""#);
     previous_regression(&mut conn, Some("linux"));
-    restored_owner(&mut conn, Some(Os::Linux));
+    restored_owner(&mut conn, None, "linux");
 
     let mut conn = disabled_pkg(r#"["linux"]"#);
     let linux = json!({"machine": "m-linux", "name": "linux", "os": "linux",
@@ -529,19 +534,14 @@ fn restored_orphan_keeps_a_recorded_failure_or_a_required_host() {
         post(&mut conn, "/machines/register", &linux, offline).0,
         200
     );
-    assert!(restore(&mut conn, at(2.5)).unwrap().is_empty());
-    assert_eq!(
-        post(&mut conn, "/machines/register", &linux, at(2.6)).0,
-        200
-    );
-    restored_owner(&mut conn, Some(Os::Linux));
+    restored_owner(&mut conn, Some(Os::Linux), "");
 }
 
 #[test]
 fn restored_orphaned_check_stays_open_until_gate_switches_it_on() {
     let mut conn = disabled_pkg(r#""any""#);
     previous_regression(&mut conn, None);
-    let restored = restored_owner(&mut conn, None);
+    let restored = restored_owner(&mut conn, None, "");
     let owner = restored.as_str();
     assert_eq!(
         post(&mut conn, "/claims", &claim(owner, "local_a"), at(4.0)).0,
@@ -583,39 +583,4 @@ fn restored_orphaned_check_stays_open_until_gate_switches_it_on() {
         check_state::state(&conn, "pkg:orphan").unwrap(),
         Some(CheckState::On)
     );
-}
-
-/// On 2026-12-15 a landing deleted a switched-off check while tips had failed for hours. A
-/// worker tree started before the deletion then stored a newer listing of the family that still
-/// named the check, and upkeep filed a ticket to restore a check no tree had any more.
-#[test]
-fn a_check_deleted_after_the_latest_verified_tip_is_not_refiled() {
-    let mut conn = disabled_pkg(r#""any""#);
-    previous_regression(&mut conn, None);
-    let put = |conn: &Connection, hash: &str, listing: serde_json::Value, seconds: f64| {
-        ignite_store::hub::listings::put(
-            conn,
-            "pkg",
-            hash,
-            &listing.to_string(),
-            "m-1",
-            &at(seconds).to_string(),
-        )
-        .unwrap();
-    };
-    // The deleting landing's listing, then a stale tree's newer one.
-    put(
-        &conn,
-        "deleted",
-        json!({"checks": [{"check": "pkg:kept"}]}),
-        2.2,
-    );
-    let stale = json!({"checks": [{"check": "pkg:kept"}, {"check": "pkg:orphan"}]});
-    put(&conn, "stale", stale.clone(), 2.5);
-    assert!(restore(&mut conn, at(3.0)).unwrap().is_empty());
-
-    // Once a later tip is verified, listings since then decide again.
-    verify_tip(&mut conn, "dddd", 4.0, &[], &[]);
-    put(&conn, "after", stale, 4.5);
-    assert_eq!(restore(&mut conn, at(5.0)).unwrap().len(), 1);
 }

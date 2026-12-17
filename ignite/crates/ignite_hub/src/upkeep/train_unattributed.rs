@@ -9,9 +9,9 @@
 //! - A check whose record has no product catch is switched off with the actor `train`, and the
 //!   switch is written to the train's journal. A train switches a check off to ship, not because
 //!   the check is worthless, so the weekly deletion batch, which collects the `candidate` actor's
-//!   switch-offs, does not propose it. Instead the check is attached at once to an open restore
-//!   ticket ("Restore disabled check ...", the kind orphan restoration files), whose worker
-//!   repairs the test or the product and lands it, which switches it back on, or retires it.
+//!   switch-offs, does not propose it. Instead the check joins its family's triage ticket at once
+//!   ("Triage switched-off <family> checks", `super::triage`), whose worker retires it, rewrites
+//!   it or fixes the product, and lands that change, which switches it back on.
 //!   Once every failure at the head is switched off, the train starts a new generation on the
 //!   same head, whose verifiers list it without those checks, so the train ships without them.
 //! - A check with a product catch in its record, or one in `[rules] protected` or a build family,
@@ -57,12 +57,11 @@ use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior};
 
 use super::filing::{self, Filed, UPKEEP};
 use super::master_lag::trains;
-use super::orphaned_off::{self, Candidate, Hold};
+use super::orphaned_off;
+use super::triage::{self, Member};
 use super::unproven_holds::caught_a_defect;
 
-/// The actor of a train's switch-off. The weekly deletion batch ignores it, and orphan
-/// restoration treats the check as owned by upkeep rather than by a person, so it files a new
-/// restore ticket if the first one closes with the check still off.
+/// The actor of a train's switch-off. The weekly deletion batch ignores it.
 pub(super) const TRAIN_ACTOR: &str = "train";
 
 /// A check switched off in this pass, with the result that failed and its repair ticket.
@@ -264,8 +263,8 @@ fn already_off(
     )
 }
 
-/// Attach the checks switched off in this pass to restore tickets, one per family and platform,
-/// and say on each repair ticket why its check is off and which ticket restores it.
+/// Put the checks switched off in this pass on their families' triage tickets, and say on each
+/// repair ticket why its check is off and which ticket now holds it.
 fn hold(
     tx: &mut Transaction<'_>,
     record: &Record,
@@ -274,69 +273,40 @@ fn hold(
 ) -> Result<()> {
     let train = record.pin.train.0;
     let head = record.pin.head.to_string();
-    let mut groups: BTreeMap<(String, Option<Os>), Vec<Switched>> = BTreeMap::new();
+    let mut groups: BTreeMap<String, Vec<Switched>> = BTreeMap::new();
     for item in switched {
-        groups
-            .entry((item.family.clone(), item.key.platform))
-            .or_default()
-            .push(item);
+        groups.entry(item.family.clone()).or_default().push(item);
     }
-    for ((family, platform), group) in groups {
-        let candidates: Vec<Candidate> = group
-            .iter()
-            .map(|item| Candidate {
-                name: item.key.check.to_string(),
-                family: family.clone(),
-                platform,
-                had_regression: item.had_regression,
-            })
-            .collect();
-        let names: Vec<&str> = candidates.iter().map(|item| item.name.as_str()).collect();
-        let mut why = format!(
-            "Release train {train} switched these checks in `{family}` off to ship, because its \
-             repair window ended with no landing attributed to their failure at head {head} and \
-             no fix of them has ever changed product behavior. Switching a check off for a train \
-             does not mean it is worthless: repair it or retire it.\n"
-        );
+    for (family, group) in groups {
+        let mut members = Vec::new();
         for item in &group {
             let key = &item.key;
             let on = key.platform.map_or("any platform", Os::as_str);
-            let _ = write!(
-                why,
-                "\n- `{}` failed on {on} with input hash `{}` (repair ticket {}).",
-                key.check, key.hash, item.owner
+            let mut line = format!(
+                "failed on {on} with input hash `{}` (repair ticket {}).",
+                key.hash, item.owner
             );
-        }
-        let owners: BTreeSet<&TicketId> = group.iter().map(|item| &item.owner).collect();
-        for owner in &owners {
-            let notes = tickets::load(tx, owner.as_str())?
+            let notes = tickets::load(tx, item.owner.as_str())?
                 .map(|ticket| ticket.notes.trim().to_owned())
                 .unwrap_or_default();
             if !notes.is_empty() {
-                let _ = write!(
-                    why,
-                    "\n\nThe diagnosis recorded on repair ticket {owner}:\n\n{notes}"
-                );
+                let _ = write!(line, " The diagnosis recorded there: {notes}");
             }
+            members.push(Member {
+                name: key.check.to_string(),
+                had_regression: item.had_regression,
+                line,
+            });
         }
-        let attached = format!(
-            "Release train {train} switched off {} to ship, with no landing attributed to the \
-             failure at head {head}. This ticket now restores it too.\n\n{why}",
-            names.join(", ")
+        let why = format!(
+            "Release train {train} switched these checks in `{family}` off to ship, because its \
+             repair window ended with no landing attributed to their failure at head {head} and \
+             no fix of them has ever changed product behavior. Switching a check off for a train \
+             does not mean it is worthless: repair it or retire it."
         );
-        let (restore, _) = orphaned_off::assign_group(
-            tx,
-            &Hold {
-                family: &family,
-                platform,
-                group: &candidates,
-                first_bad: &head,
-                why,
-                attached,
-            },
-            now,
-        )?;
+        triage::hold(tx, &family, &members, &head, &why, now)?;
         for item in &group {
+            let restore = triage::holder(tx, item.key.check.as_str())?.unwrap_or_default();
             let reason = format!(
                 "{}: the repair window of release train {train} ended with no landing attributed \
                  to this failure, and no fix of this check has changed product behavior, so \

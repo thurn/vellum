@@ -228,3 +228,42 @@ fn dropping_renamed_checks_removes_their_rows_and_their_place_on_tickets() {
     let (status, _) = send(&mut conn, "POST", "/checks/drop-renamed", &body, false);
     assert_eq!(status, 401);
 }
+
+/// A check switched off by hand used to count as deliberate and get no owner. Now one with no
+/// open owner joins its family's triage ticket in the same request, and `ticket` names another.
+#[test]
+fn a_hand_switch_off_gets_its_familys_triage_ticket_or_the_named_one() {
+    let mut conn = hub::open_in_memory().unwrap();
+    for name in ["unit:a", "unit:b"] {
+        checks::upsert(
+            &mut conn,
+            &[rows::Check {
+                name: name.to_owned(),
+                family: "unit".to_owned(),
+                kind: "regression".to_owned(),
+                state: "on".to_owned(),
+                check_group: "group".to_owned(),
+            }],
+        )
+        .unwrap();
+    }
+    let off = json!({"check": "unit:a", "state": "off", "note": "hangs"});
+    let (status, reply) = send(&mut conn, "POST", "/checks/state", &off, true);
+    assert_eq!(status, 200, "{reply}");
+    let triage = reply["owner"].as_str().unwrap().to_owned();
+    let ticket = tickets::load(&conn, &triage).unwrap().unwrap();
+    assert_eq!(ticket.title, "Triage switched-off unit checks");
+
+    let (_, listed) = send(&mut conn, "GET", "/checks/flaky", &json!({}), false);
+    assert_eq!(listed["unowned"], json!([]), "{listed}");
+
+    let named = json!({"check": "unit:b", "state": "off", "ticket": triage.clone()});
+    let (status, reply) = send(&mut conn, "POST", "/checks/state", &named, true);
+    assert_eq!(status, 200, "{reply}");
+    assert_eq!(reply["owner"], triage.as_str());
+    let missing = json!({"check": "unit:b", "state": "off", "ticket": "TNONE"});
+    assert_eq!(
+        send(&mut conn, "POST", "/checks/state", &missing, true).0,
+        404
+    );
+}

@@ -3,7 +3,8 @@
 //! `ignite flaky evidence`.
 //!
 //! A switch records who made it, and comments on the check's flaky ticket if it has one, in the
-//! same transaction as the change.
+//! same transaction as the change. A check switched off gets an owner in that transaction too:
+//! the ticket the request names, else its family's triage ticket (`upkeep::triage`).
 
 use rusqlite::{Connection, TransactionBehavior};
 use serde_json::json;
@@ -15,9 +16,10 @@ use ignite_core::protocol::tickets::{BatchRequest, Operation};
 use ignite_core::time::Timestamp;
 use ignite_store::StoreError;
 use ignite_store::hub::batch::{self, BatchOutcome};
-use ignite_store::hub::{check_renames, check_state, checks, tickets, train};
+use ignite_store::hub::{check_renames, check_state, checks, tickets, tips, train};
 
 use super::{Request, Response};
+use crate::upkeep::{orphaned_off, triage};
 
 /// The response if this module owns the request's path.
 pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Option<Response> {
@@ -48,7 +50,15 @@ fn store_failure(error: &StoreError) -> Response {
 
 fn list(conn: &Connection) -> Result<Response, Response> {
     let checks = check_state::flaky_checks(conn).map_err(|e| store_failure(&e))?;
-    Ok(Response::json(200, &json!(FlakyChecksReply { checks })))
+    let unowned = orphaned_off::unowned(conn)
+        .map_err(|e| store_failure(&e))?
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect();
+    Ok(Response::json(
+        200,
+        &json!(FlakyChecksReply { checks, unowned }),
+    ))
 }
 
 fn evidence(conn: &Connection, request: &Request) -> Result<Response, Response> {
@@ -119,6 +129,11 @@ fn switch(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Re
     } else {
         None
     };
+    let owner = if change.state == CheckState::Off {
+        own(&mut tx, &switch, change.ticket.as_deref())?
+    } else {
+        None
+    };
     tx.commit().map_err(|e| store_failure(&e.into()))?;
     if change.state == CheckState::Off && previous != change.state {
         crate::upkeep::regressions::settle_after_change(conn, now);
@@ -130,6 +145,7 @@ fn switch(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Re
             previous,
             state: change.state,
             ticket: recorded,
+            owner,
         }),
     ))
 }
@@ -220,6 +236,84 @@ fn drop_renamed(
             tickets: held.into_iter().map(|ticket| ticket.id).collect(),
         }),
     ))
+}
+
+/// Give a check switched off by hand its owner: `named` when the request names a ticket, else
+/// its family's triage ticket when no open ticket owns it yet. Returns the ticket that owns it.
+/// A hand switch-off used to count as deliberate and get no owner, so on 2026-12-17, 87 checks
+/// switched off with `ignite flaky off` stayed off with nobody to repair or retire them.
+fn own(
+    tx: &mut rusqlite::Transaction,
+    switch: &check_state::Switch,
+    named: Option<&str>,
+) -> Result<Option<String>, Response> {
+    let fail = |e: StoreError| store_failure(&e);
+    let check = switch.check;
+    let first_bad = orphaned_off::latest_verified_tip(tx)
+        .map_err(fail)?
+        .unwrap_or_default();
+    let had_regression = orphaned_off::has_regression(tx, check).map_err(fail)?;
+    let line = orphaned_off::describe(tx, check, false).map_err(fail)?;
+    let Some(named) = named else {
+        if !orphaned_off::is_unowned(tx, check).map_err(fail)? {
+            return triage::holder(tx, check).map_err(fail);
+        }
+        let family: String = tx
+            .query_row(
+                "SELECT family FROM checks WHERE name = ?1",
+                [check],
+                |row| row.get(0),
+            )
+            .map_err(|e| store_failure(&e.into()))?;
+        let why = format!(
+            "{} switched this check in `{family}` off by hand and named no ticket to own it.",
+            switch.actor
+        );
+        let member = triage::Member {
+            name: check.to_owned(),
+            had_regression,
+            line,
+        };
+        triage::hold(tx, &family, &[member], &first_bad, &why, switch.at).map_err(fail)?;
+        return triage::holder(tx, check).map_err(fail);
+    };
+    let ticket = tickets::resolve(tx, named)
+        .map_err(fail)?
+        .ok_or_else(|| failure(404, &format!("no ticket named {named}")))?;
+    let ticket = ticket.as_str();
+    if had_regression {
+        tx.execute(
+            "UPDATE regressions SET ticket = ?1, state = ?2, platform = coalesce(platform, '')
+                     WHERE check_name = ?3",
+            rusqlite::params![ticket, tips::REOPENED, check],
+        )
+    } else {
+        tx.execute(
+            "INSERT INTO regressions (check_name, ticket, first_bad, last_good, platform, state)
+             VALUES (?1, ?2, ?3, ?3, '', ?4)",
+            rusqlite::params![check, ticket, first_bad, tips::OPEN],
+        )
+    }
+    .map_err(|e| store_failure(&e.into()))?;
+    let request = BatchRequest {
+        preconditions: Vec::new(),
+        ops: vec![Operation::Comment {
+            id: ticket.to_owned(),
+            text: format!(
+                "{} switched {check} off by hand and named this ticket to own it. It was {line} \
+                 This ticket holds it until a landing switches it back on or retires it.",
+                switch.actor
+            ),
+        }],
+    };
+    match batch::apply_in(tx, &request, switch.actor, switch.machine, switch.at) {
+        Ok(BatchOutcome::Applied(_)) => Ok(Some(ticket.to_owned())),
+        Ok(BatchOutcome::Conflict(_)) => Err(failure(
+            409,
+            &format!("the comment on {ticket} conflicted; try again"),
+        )),
+        Err(error) => Err(store_failure(&error)),
+    }
 }
 
 /// Says on the check's flaky ticket who switched it, from where, and why.

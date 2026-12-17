@@ -1,11 +1,14 @@
-//! Weekly proposals are evidence for a deletion ticket. A proposal never
-//! switches a check off or supplies proof that the check was deleted.
-use super::{
-    Connection, Filing, RemedyOutcome, Result, Rules, Signature, TicketFields, TicketType,
-    Timestamp, filing, meta, params,
-};
+//! The weekly deletion batch: checks a candidate switched off that week, checks with repeated
+//! test repairs and no product catch, and checks that rotated nightly for 60 days without a
+//! failure. Each is proposed for retirement on its family's triage ticket
+//! (`upkeep::triage`), recorded in `deletion_batch`, instead of on a ticket of its own, so one
+//! worker settles a family's switched-off checks and its deletion candidates together. A
+//! proposal never switches a check off or supplies proof that the check was deleted.
+use super::filing::{Change, Filed};
+use super::{Connection, RemedyOutcome, Result, Rules, Timestamp, meta, params};
 use ignite_core::tipround::shared::Policy;
 use ignite_store::hub::retirements;
+use rusqlite::TransactionBehavior;
 use std::collections::{BTreeMap, BTreeSet};
 
 const MARK: &str = "upkeep.deletion_week";
@@ -143,51 +146,17 @@ pub(super) fn file_due(
         if batch.is_empty() {
             continue;
         }
-        let mut body = String::from("These checks triggered the weekly deletion criteria.\n");
-        for (i, (name, reason)) in batch.iter().enumerate() {
-            use std::fmt::Write;
-            if i >= 100 || body.len() + name.len() + reason.len() > 16000 {
-                let _ = writeln!(
-                    body,
-                    "\nThis ticket has {} checks in total. Run `ignite flaky deletions <ticket>` with this ticket ID for the complete list.",
-                    batch.len()
-                );
-                break;
-            }
-            let _ = writeln!(body, "\n- `{name}` — {reason}.");
-        }
         let identity = retirements::identities(conn, &family, batch.keys())?;
-        let acceptance = "Delete the listed checks and add nothing. Keep a check only by \
-            naming a concrete product bug and showing it fail on that bug. Preserve every card, \
-            its last behavioral test and all protected checks. Confirm the complete listing \
-            before deleting anything.";
-        let proposal = Filing {
-            signature: Signature::of_subject(&format!("{family}@{since}"), "weekly-deletion"),
-            evidence: since.clone(),
-            fields: TicketFields {
-                title: Some(format!("Delete low-value checks in {family}")),
-                body: Some(body),
-                acceptance: Some(acceptance.into()),
-                ticket_type: Some(TicketType::Chore),
-                priority: Some(3),
-                labels: Some(vec!["tier:light".into(), format!("check:{family}")]),
-                ..TicketFields::default()
-            },
-            deps: Vec::new(),
-            released: false,
-            person: false,
-            any_machine: false,
-        };
-        let filed = filing::file_then(conn, &proposal, now, |tx, ticket| {
-            let mut insert = tx.prepare(
-                "INSERT OR IGNORE INTO deletion_batch(ticket,check_name,reason) VALUES(?1,?2,?3)",
-            )?;
-            for (check, reason) in &batch {
-                insert.execute(params![ticket, check, reason])?;
-            }
-            retirements::save_identities(tx, &identity)
-        })?;
-        outcome.filed.push(filed);
+        let mut tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let created = super::super::triage::propose_retirements(&mut tx, &family, &batch, now)?;
+        retirements::save_identities(&tx, &identity)?;
+        tx.commit()?;
+        outcome
+            .filed
+            .extend(created.into_iter().map(|ticket| Filed {
+                ticket,
+                change: Change::Created,
+            }));
     }
     // An interrupted pass can retry the same evidence. A rollback should
     // consider only subsequent repairs for the old per-check remedy.
