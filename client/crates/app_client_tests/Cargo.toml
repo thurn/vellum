@@ -6,6 +6,9 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
+# These tests were once part of the `app_client` package, so their check names began
+# `client-test:app_client::all::`. Since the split they are named `app_client_tests::all::`.
+
 [lints]
 workspace = true
 
