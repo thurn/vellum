@@ -8,6 +8,22 @@ use super::*;
 /// that a landing cannot stop, and leaves the other tree for the landing.
 #[test]
 fn a_day_overdue_native_sweep_keeps_its_tree_through_a_landing() {
+    sweep_through_a_landing(false);
+}
+
+/// On cygnus, with two landing trees, an idle audit held one, so a day-overdue sweep found
+/// no spare tree and took the last free one under the stoppable holder; the next landing
+/// stopped it 45 seconds into its build. Past its repair deadline the sweep stops the audit
+/// instead, takes the audit's tree under the repair holder, and a landing that arrives
+/// afterwards takes the other tree without stopping the sweep.
+#[test]
+fn a_day_overdue_native_sweep_stops_an_idle_audit_for_a_spare_tree() {
+    sweep_through_a_landing(true);
+}
+
+/// A day-overdue sweep runs on a machine with two landing trees while a landing arrives. With
+/// `audit`, an idle audit holds one of the trees when the sweep starts.
+fn sweep_through_a_landing(audit: bool) {
     use crate::land::env::MachineTrees;
     use crate::main::NativeSweep;
     use crate::steps::{Kind, Work};
@@ -42,6 +58,26 @@ fn a_day_overdue_native_sweep_keeps_its_tree_through_a_landing() {
     let late = native::apply(&mut hub, &ctx.machine, &claim, now).unwrap();
     assert!(late.reserve);
     let job = late.job.unwrap();
+    let auditing = audit.then(|| {
+        let owner = Handle::new("I-1").unwrap();
+        f.record_handle(owner.as_str(), "running");
+        let activity = crate::steps::global().begin(Kind::Verb("idle-job".into()), Work::default());
+        activity.attach_handle(&owner);
+        let lease = f
+            .trees
+            .lease_landing_keeping(crate::idle::AUDIT_HOLDER, Some(&owner), &f.tip(), 0)
+            .unwrap()
+            .expect("the audit takes a free tree");
+        let (trees, job) = (f.trees.clone(), activity.clone());
+        // The audit's commands end, and its job frees the tree before it exits.
+        let stopping = std::thread::spawn(move || {
+            assert!(job.wait_stop_requested(Duration::from_secs(60)));
+            trees.release_landing(&lease.tree, None).unwrap();
+            job.finish();
+            lease.tree
+        });
+        (activity, stopping)
+    });
     f.record_handle("N-8", "running");
     let work = crate::steps::global().begin(Kind::Verb(NativeSweep::NAME.into()), Work::default());
     work.attach_handle(&Handle::new("N-8").unwrap());
@@ -71,9 +107,17 @@ fn a_day_overdue_native_sweep_keeps_its_tree_through_a_landing() {
         assert_ne!(swept, landing.tree);
         let row = f.trees.row(&swept).unwrap();
         assert_eq!(row.ticket.as_deref(), Some(crate::idle::REPAIR_HOLDER));
+        if let Some((activity, _)) = &auditing {
+            assert!(activity.stop_requested());
+        }
         finish.send(()).unwrap();
         worker.join().unwrap()
     });
+    if let Some((_, stopping)) = auditing {
+        let freed = stopping.join().unwrap();
+        let swept = world.launcher.runs.lock().unwrap()[0].tree.clone().unwrap();
+        assert_eq!(swept, freed, "the sweep runs in the audit's tree");
+    }
     native::apply(&mut hub, &ctx.machine, &report, now).unwrap();
     let row = native::active(&hub).unwrap().pop().unwrap();
     assert_eq!(row.verified, Some(f.tip()));

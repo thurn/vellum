@@ -355,6 +355,12 @@ impl Trees {
     /// reserved native sweep. Wait at most [`crate::stop::STOP_WAIT`] for its verb
     /// to free the tree and exit. Retry normal admission so a command that outlived
     /// the verb still protects its checkout from a reset.
+    ///
+    /// A native sweep past its repair deadline ([`crate::idle::REPAIR_HOLDER`]) may also
+    /// stop one, though it leaves `keep_free` trees free. On cygnus, with two landing
+    /// trees, an idle audit held one, so the day-overdue sweep found no spare tree, took
+    /// the last one as stoppable work, and lost it to the next landing. It stops the audit
+    /// only when the audit's tree would leave more than `keep_free` trees free.
     fn take_from_idle(
         &self,
         holder: &str,
@@ -363,7 +369,8 @@ impl Trees {
         keep_free: usize,
         products: &[String],
     ) -> Result<Option<(TreeId, File)>> {
-        if keep_free > 0 || crate::idle::is_idle_holder(Some(holder)) {
+        let stops = keep_free == 0 || holder == crate::idle::REPAIR_HOLDER;
+        if !stops || crate::idle::is_idle_holder(Some(holder)) {
             return Ok(None);
         }
         let (rows, root) = {
@@ -371,6 +378,17 @@ impl Trees {
             let rows = store::all(&locked.db).map_err(|e| store_error(&e))?;
             (rows, self.root_in(&locked.db))
         };
+        let free = rows
+            .iter()
+            .filter(|row| {
+                row.kind == Kind::Landing.as_str()
+                    && row.state == store::State::Free.as_str()
+                    && self.inner.config.uses(&root, row)
+            })
+            .count();
+        if free < keep_free {
+            return Ok(None);
+        }
         let local = rows.iter().filter(|row| self.inner.config.uses(&root, row));
         let Some(activity) = self.stop_audit_for(holder, local) else {
             return Ok(None);
