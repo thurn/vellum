@@ -241,6 +241,20 @@ impl Client {
                     }
                     return true;
                 }
+                // Enter in the description sends the report, as the send button does (and does
+                // nothing while that button is disabled). Shift+Enter breaks the line, which the
+                // field does itself. Enter while an input method composes commits the composition.
+                if key.code == KeyCode::Enter
+                    && !key.modifiers.shift
+                    && self.layer.edited_id().is_some()
+                    && !self.layer.editing_composing()
+                {
+                    if first {
+                        self.update_bug(&Message::Save);
+                        self.show_screen();
+                    }
+                    return true;
+                }
                 if self.layer.edited_id().is_some() && key.code != KeyCode::Tab {
                     self.field_key(key);
                     return true;
