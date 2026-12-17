@@ -67,7 +67,9 @@ pub(super) fn menu_frames_allocate_nothing() {
         page.give_input(app_client::Input::Device(Input::Tier(tier)));
         page.still();
         measure(&mut page, "Home");
-        // Interrupt the downward spring before it settles, then open Settings.
+        // Move past Multiplayer and interrupt the downward spring before it settles, then open
+        // Settings.
+        page.nav(Nav::Down);
         page.nav(Nav::Down);
         page.pad(PadEvent::Down(PadButton::South));
         page.step(Duration::from_millis(16));
