@@ -18,6 +18,7 @@ pub mod replay;
 pub mod restored;
 pub mod save;
 pub mod stack;
+pub mod stale;
 pub mod tracked;
 pub mod treehash;
 pub mod upkeep;
@@ -213,6 +214,10 @@ impl Git for GitCli {
         landed: &[Commit],
     ) -> Result<bool> {
         restored::restores(&self.repo, base, head, revert, landed)
+    }
+
+    fn undone(&self, base: &Commit, head: &Commit) -> Result<Vec<ignite_core::traits::Undone>> {
+        stale::undone(&self.repo, base, head)
     }
 
     fn committed_at(&self, repo: &Path, commit: &Commit) -> Result<Timestamp> {

@@ -79,6 +79,7 @@ mod stack;
 mod timeline;
 mod train;
 mod tree;
+mod undone;
 mod watch;
 
 #[cfg(test)]
@@ -317,6 +318,7 @@ impl Landing {
                 return self.retire_without_commits(ctx, args, held, &mut off);
             }
             passes += 1;
+            undone::refuse(ctx, &rebased.onto, &rebased.head)?;
             let mut changed = ctx.git.changed(&rebased.onto, &rebased.head).map_err(io)?;
             if formatted.is_none() {
                 formatted = self.format_changes(ctx, held, &mut rebased, &mut changed)?;
