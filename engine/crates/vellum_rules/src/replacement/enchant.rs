@@ -56,10 +56,6 @@ pub(crate) enum Enchants<S> {
 /// [CR 303.4f]: https://yawgatog.com/resources/magic-rules/#R3034f
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the face the permanent enters with (see CR 614.12)"
-)]
 pub(crate) fn enchants<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -67,32 +63,7 @@ pub(crate) fn enchants<L: Layout>(
     slot: L::Slot,
     entry: Entry<L>,
 ) -> Result<Enchants<L::Slot>, Full> {
-    let copied = selected_copy(sink, slot);
-    let face = entering_values(s, t, slot, entry, copied).face(t);
-    if !face.subtypes.read(&Words::NONE).contains(Subtype::Aura) {
-        return Ok(Enchants::NotAnAura);
-    }
-    let found = layers::entered(s, t, slot, entry, copied, |copy| {
-        if !t
-            .subtypes()
-            .has(Subtype::Aura)
-            .of(copy.derived(slot).subtypes)
-        {
-            return None;
-        }
-        let mut within: Bitboard<L::Slot> = copy.in_zone(Zone::Battlefield);
-        within |= copy.in_zone(Zone::Graveyard);
-        within.remove(slot);
-        let objects = within.filter(|host| attach::may_enchant(copy, t, slot, host));
-        let players = if t.can(Capability::PlayerAttachments) {
-            copy.players()
-                .filter(|player| attach::may_enchant_player(copy, t, slot, player))
-        } else {
-            crate::PlayerSet::NOBODY
-        };
-        Some((objects, players))
-    })?;
-    let Some((objects, players)) = found else {
+    let Some((objects, players)) = legal_hosts(s, t, sink, slot, entry)? else {
         return Ok(Enchants::NotAnAura);
     };
     if objects.is_empty() && players.is_empty() {
@@ -126,6 +97,72 @@ pub(crate) fn enchants<L: Layout>(
         }
     };
     Ok(host.map_or(Enchants::Nothing, Enchants::Host))
+}
+
+/// Whether the object in `slot`, entering the battlefield as `entry` says with nothing it is to
+/// enchant, is an Aura with no legal object or player to enchant, so that it will not enter
+/// ([CR 303.4g]). Nobody is asked anything. It is asked before the choices made as the Aura
+/// enters, which an Aura that stays where it is never makes.
+///
+/// [`Full`] if the copy ran out of room.
+///
+/// [CR 303.4g]: https://yawgatog.com/resources/magic-rules/#R3034g
+#[inline]
+pub(crate) fn has_nothing_to_enchant<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &Sink<L>,
+    slot: L::Slot,
+    entry: Entry<L>,
+) -> Result<bool, Full> {
+    Ok(legal_hosts(s, t, sink, slot, entry)?
+        .is_some_and(|(objects, players)| objects.is_empty() && players.is_empty()))
+}
+
+/// The objects and the players an Aura may enchant.
+type Hosts<S> = (Bitboard<S>, crate::PlayerSet);
+
+/// The objects and players the object in `slot`, entering as `entry` says, may enchant, or
+/// `None` if it is no Aura, asked of it as it would exist on the battlefield. See [`enchants`].
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the permanent enters with (see CR 614.12)"
+)]
+fn legal_hosts<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &Sink<L>,
+    slot: L::Slot,
+    entry: Entry<L>,
+) -> Result<Option<Hosts<L::Slot>>, Full> {
+    let copied = selected_copy(sink, slot);
+    let face = entering_values(s, t, slot, entry, copied).face(t);
+    if !face.subtypes.read(&Words::NONE).contains(Subtype::Aura) {
+        return Ok(None);
+    }
+    let found = layers::entered(s, t, slot, entry, copied, |copy| {
+        if !t
+            .subtypes()
+            .has(Subtype::Aura)
+            .of(copy.derived(slot).subtypes)
+        {
+            return None;
+        }
+        let mut within: Bitboard<L::Slot> = copy.in_zone(Zone::Battlefield);
+        within |= copy.in_zone(Zone::Graveyard);
+        within.remove(slot);
+        let objects = within.filter(|host| attach::may_enchant(copy, t, slot, host));
+        let players = if t.can(Capability::PlayerAttachments) {
+            copy.players()
+                .filter(|player| attach::may_enchant_player(copy, t, slot, player))
+        } else {
+            crate::PlayerSet::NOBODY
+        };
+        Some((objects, players))
+    })?;
+    Ok(found)
 }
 
 /// Whether the object in `slot`, entering the battlefield as `entry` says attached to the

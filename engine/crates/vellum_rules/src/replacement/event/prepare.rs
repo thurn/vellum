@@ -61,6 +61,19 @@ pub(super) fn prepare_move<L: Layout>(
     {
         return Ok(None);
     }
+    // An Aura with nothing legal to enchant stays where it is (see CR 303.4g), so it never
+    // enters, and its controller makes none of the choices it would make as it enters (see
+    // CR 614.12): no copy, color or cost to enter is chosen. Only an Aura's own face is read
+    // here; one that becomes an Aura by copying is caught after its copy is chosen, below.
+    if auras
+        && to == Zone::Battlefield
+        && from != Zone::Stack
+        && proposal.entry.attach.is_none()
+        && replacement::has_nothing_to_enchant(s, t, sink, slot, proposal.entry)?
+    {
+        stay(s, slot);
+        return Ok(None);
+    }
     let mut m = replacement::moving(s, t, sink, proposal)?;
     if m.to == Zone::Battlefield && !m.entry.cost_paid && t.can(Capability::ChoosesAsEnters) {
         let Some(paid) = replacement::paying_to_enter(s, t, sink, m)? else {
@@ -95,9 +108,7 @@ pub(super) fn prepare_move<L: Layout>(
                 sink.chosen.retain(|&(p, _)| p != slot);
                 sink.copies.retain(|&(copier, _)| copier != slot);
                 if from != Zone::Stack {
-                    if let Some(card) = s.card_in(s.object_ref(slot), Exile) {
-                        s.end_exiled_until(card);
-                    }
+                    stay(s, slot);
                     return Ok(None);
                 }
                 m.to = Zone::Graveyard;
@@ -109,6 +120,14 @@ pub(super) fn prepare_move<L: Layout>(
     }
     let mult = L::Multiplicity::of(s.multiplicity(m.slot)).unwrap_or(L::Multiplicity::ONE);
     Ok(Some((m.slot, m.from, m.to, m.entry, mult)))
+}
+
+/// Leaves an Aura with nothing to enchant where it is (see CR 303.4g). A card exiled until
+/// something leaves the battlefield and kept in exile this way is no longer linked to it.
+fn stay<L: Layout>(s: &mut State<L>, slot: L::Slot) {
+    if let Some(card) = s.card_in(s.object_ref(slot), Exile) {
+        s.end_exiled_until(card);
+    }
 }
 
 /// When each permanent enters under its owner's control, prepare the moves by those players
