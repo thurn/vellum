@@ -31,8 +31,8 @@ fn about_follows_the_host_version_and_scrolls_through_the_license_notices() {
     let point = Vec2::new(body.x + body.width / 2.0, body.y + body.height / 2.0);
     page.wheel(point, Vec2::new(0.0, -8000.0));
     page.still();
-    let licenses = page.find("text \"Licenses\"").rect();
-    assert!(licenses.y >= body.y && licenses.y < body.y + body.height);
+    let licenses_title = page.find("text \"Licenses\"").rect();
+    assert!(licenses_title.y >= body.y && licenses_title.y < body.y + body.height);
     let tree = page.tree();
     assert!(tree.contains("Apache-2.0"));
     assert!(tree.contains("MIT License"));
