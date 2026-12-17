@@ -2410,5 +2410,10 @@
     "label": "A landing's gate ends as soon as an emergency declared while it runs refuses the landing, instead of running to the end and being refused at the push.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A daemon restarting into a release that changed the landing code stops a landing only once its gate has ended, instead of ending the gate's running builds and tests, which the landing's run again started over.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

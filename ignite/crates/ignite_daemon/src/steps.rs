@@ -72,6 +72,7 @@ use ignite_core::traits::Clock;
 
 mod admission;
 mod failed;
+mod gate;
 mod own_stop;
 mod view;
 pub mod waited;
@@ -173,6 +174,8 @@ pub struct Activity {
     keeper: std::sync::OnceLock<Arc<dyn StopKeeper>>,
     gate_stage: std::sync::OnceLock<std::path::PathBuf>,
     disk_probe: Option<Arc<waited::DiskProbe>>,
+    /// Whether a landing's gate runs (see [`gate`]).
+    gate: gate::GateState,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -212,6 +215,7 @@ impl Activity {
             keeper: std::sync::OnceLock::new(),
             gate_stage: std::sync::OnceLock::new(),
             disk_probe,
+            gate: gate::GateState::default(),
         }
     }
 

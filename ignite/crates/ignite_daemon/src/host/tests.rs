@@ -767,6 +767,7 @@ fn a_verb_adopted_after_a_restart_ages_from_its_handle_and_says_its_step_is_not_
         ticket: None,
         failed: Vec::new(),
         gate_notices: vec!["First confirmed failure · unit:a · src/a.py:3".into()],
+        gate: false,
     };
     let events = daemon.steps.by_handle(&handle).unwrap().subscribe();
     let state = send(&daemon.registry, &update).unwrap();
