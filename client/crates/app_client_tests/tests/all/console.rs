@@ -460,7 +460,7 @@ fn ui_reset_drops_held_card_and_closes_open_sheet() {
 /// on the desktop with the current one marked, a second Tab moves the mark, a prefix with one
 /// match completes with no list, and typing closes the list.
 #[test]
-fn desktop_tab_lists_every_candidate_and_marks_the_current_one() {
+fn tab_lists_every_candidate_and_marks_the_current_one() {
     let mut page = completion_test_page();
     page.key(KeyCode::Backquote);
     assert!(page.client().console_open());
