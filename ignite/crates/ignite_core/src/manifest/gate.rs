@@ -32,6 +32,22 @@ impl Family {
                 }))
     }
 
+    /// Whether the change to `changed` edits a file this family's checks come from
+    /// (`gate_list_paths`) in a family whose checks run in the gate when their own inputs change
+    /// (`own_inputs_run_in_gate`). The gate then builds what the family's listing and checks
+    /// need, as for the always set, instead of leaving the family to the tip when those products
+    /// are not current: a hand-written oracle scenario added to a card file was never listed by
+    /// its landing, because editing the card made the scenario dump binary stale, and it first
+    /// played, and failed, at the tip.
+    pub fn lists_edited_own_inputs(&self, changed: &[String]) -> bool {
+        self.own_inputs_run_in_gate
+            && changed.iter().any(|path| {
+                self.gate_list_paths
+                    .iter()
+                    .any(|pattern| crate::inputs::path_matches(pattern, path))
+            })
+    }
+
     /// The check-name prefixes in `gate_inputs` whose paths `changed` touches: a check whose
     /// name starts with one of them runs in the gate. The gate finds these once per family and
     /// then tests each check's name against them, rather than matching the changed paths again

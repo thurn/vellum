@@ -132,3 +132,59 @@ fn a_failed_group_listing_falls_back_to_the_ordinary_listing_errors() {
         ]
     );
 }
+
+/// A landing added a hand-written oracle scenario to a card file. Editing the card made the
+/// scenario dump binary stale, and a gate that builds no product the change does not require
+/// left the family to the tip unlisted, so its new checks first played, and failed, there. A
+/// family whose checks run in the gate when their own inputs change now builds what it needs
+/// to list a file the change edits, and runs the new check.
+#[test]
+fn a_new_check_listed_from_an_edited_file_is_built_for_and_runs_in_the_gate() {
+    let manifest = |own: bool| {
+        format!(
+            r#"
+[product.bins]
+build = "build bins"
+inputs = ["src/**"]
+outputs = ["target"]
+
+[family.unit]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["bins"]
+inputs = ["src"]
+list = "lister"
+run = "runner {{checks}}"
+gate_list_paths = ["src/**/*.py"]
+own_inputs_run_in_gate = {own}
+"#
+        )
+    };
+    let tree = TreeId::new("tree-01").unwrap();
+    for own in [false, true] {
+        let mut w = world(&manifest(own), &["src/a.py"], FakeHistory::default());
+        w.ctx.config.gate.zero_extra_builds = true;
+        fs::create_dir_all(w.dir.join("src")).unwrap();
+        fs::write(w.dir.join("src/a.py"), "a new scenario").unwrap();
+        for path in ["src", "src/a.py"] {
+            w.git.set_object(path, Oid::new("a".repeat(40)).unwrap());
+        }
+        *w.launcher.listing.lock().unwrap() =
+            "{\"check\":\"unit:a/new\",\"inputs\":[\"src/a.py\"]}\n".to_owned();
+        let gated = w.checks.gate(&w.ctx, &tree, &options(false));
+        assert!(gated.run.passed(), "{:?}", gated.run);
+        if own {
+            assert!(gated.run.cold_families.is_empty(), "{:?}", gated.run);
+            assert_eq!(lists(&w), [Some(r#"["src/a.py"]"#.to_owned())]);
+            assert!(w.builds.requests().iter().any(|(_, p, _)| p == "bins"));
+            assert_eq!(outcome(&gated.run, "unit:a/new"), Outcome::Pass);
+        } else {
+            // Without the setting, `gate_list_paths` only narrows a listing whose products
+            // are already current, as for the card moments of a family run at the candidate.
+            assert_eq!(gated.run.cold_families, ["unit"]);
+            assert!(lists(&w).is_empty());
+            assert!(w.builds.requests().is_empty());
+        }
+    }
+}
