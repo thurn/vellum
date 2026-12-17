@@ -61,8 +61,12 @@ impl TipVerifier {
         let mut ran = 0;
         let mut estimated: Vec<CheckName> = Vec::new();
         loop {
-            let settled: HashSet<ResultKey> =
-                evidence.passed.iter().chain(&evidence.failed).cloned().collect();
+            let settled: HashSet<ResultKey> = evidence
+                .passed
+                .iter()
+                .chain(&evidence.failed)
+                .cloned()
+                .collect();
             let pending = checks
                 .iter()
                 .zip(std::mem::take(&mut cached))
@@ -136,8 +140,12 @@ impl TipVerifier {
                 return Ok(waiting);
             }
             first = false;
-            let settled: HashSet<ResultKey> =
-                evidence.passed.iter().chain(&evidence.failed).cloned().collect();
+            let settled: HashSet<ResultKey> = evidence
+                .passed
+                .iter()
+                .chain(&evidence.failed)
+                .cloned()
+                .collect();
             // Other machines may have stored results meanwhile, such as helpers running the
             // train's portable batches. Only the keys still without a verdict are looked up.
             cached = cache::lookup_except(ctx, checks, &settled)?;
