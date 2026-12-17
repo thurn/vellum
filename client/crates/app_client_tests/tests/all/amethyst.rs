@@ -624,6 +624,58 @@ fn a_page_exchange_keeps_one_panel_and_only_the_incoming_page_takes_input() {
     focused(&mut page, "About");
 }
 
+/// The resolved node named `name` in the present frame.
+fn node(page: &mut Page, name: &str) -> kit_frame::frame::Resolved {
+    let frame = page.frame();
+    *frame
+        .resolved
+        .iter()
+        .find(|node| frame.name(node.name) == name)
+        .unwrap_or_else(|| panic!("no {name}"))
+}
+
+// The motion check sees each frame of the exchange but not which way the
+// contents move, nor that a press mid-exchange reaches the incoming card.
+#[test]
+fn settings_takes_the_menu_panel_as_a_page_does_and_back_reverses_the_settle() {
+    let mut page = home();
+    let panel = page.frame().menu_faces[0].clone();
+    let rest = node(&mut page, "Single Player").corners[0].y;
+    page.press("button \"Settings\"");
+    page.step(Duration::from_millis(75));
+    let frame = page.frame();
+    assert_eq!(frame.menu_faces[0].id, panel.id);
+    assert_eq!(frame.menu_faces[0].rect, panel.rect);
+    let old = node(&mut page, "Single Player");
+    assert!(!old.interactive && old.opacity > 0.0 && old.opacity < 1.0);
+    assert!(old.corners[0].y < rest, "the outgoing contents drift up");
+    let close = node(&mut page, "close");
+    assert!(close.interactive && close.opacity > 0.0 && close.opacity < 1.0);
+    page.step(Duration::from_millis(150));
+    let settled = node(&mut page, "close");
+    assert_eq!(settled.opacity.to_bits(), 1.0_f32.to_bits());
+    assert!(close.corners[0].y > settled.corners[0].y, "Settings rises");
+    assert!(page.try_find("button \"Single Player\"").is_err());
+
+    page.nav(Nav::Cancel);
+    page.step(Duration::from_millis(75));
+    let back = node(&mut page, "Single Player");
+    assert!(back.interactive && back.opacity > 0.0 && back.opacity < 1.0);
+    assert!(back.corners[0].y < rest, "the menu settles down from above");
+    assert!(!node(&mut page, "close").interactive);
+    page.still();
+    assert_eq!(node(&mut page, "Single Player").corners[0].y, rest);
+    focused(&mut page, "Settings");
+
+    // A press during the exchange acts on the incoming card at once.
+    page.press("button \"Settings\"");
+    page.step(Duration::from_millis(30));
+    page.press("button \"close\"");
+    page.still();
+    page.find("button \"Single Player\"");
+    assert!(page.try_find("button \"close\"").is_err());
+}
+
 // Frame checks can see the exit and its hint but cannot observe whether a
 // repeated key produced a second platform request.
 #[test]

@@ -63,11 +63,23 @@ impl Client {
         let sheet = self.features.sheet;
         let shown = (self.features.screen, sheet, self.menu_location());
         let previous = self.features.shown;
-        let exchange = shown != previous
+        // Over the menu, Settings is a menu card in the same panel as the pages, so opening and
+        // closing it exchanges the panel's contents as a page change does. Closing it returns.
+        let card = |sheet: Option<Sheet>| matches!(sheet, None | Some(Sheet::Settings));
+        let exchange = (shown != previous
             && shown.2.is_some()
             && previous.2.is_some()
-            && shown.1.is_none()
-            && previous.1.is_none();
+            && card(shown.1)
+            && card(previous.1))
+        .then(|| match (previous.1, shown.1) {
+            (Some(_), None) => true,
+            (None, Some(_)) => false,
+            _ => self
+                .features
+                .menu
+                .as_ref()
+                .is_some_and(|menu| menu.returning),
+        });
         let menu_position = self.leaving_menu();
         if self.features.shown != shown {
             self.features.shown = shown;
@@ -166,7 +178,9 @@ impl Client {
         self.refresh_music();
     }
 
-    fn mount_screen(&mut self, mut shown: Option<Element>, exchange: bool) {
+    /// Mounts `shown`, exchanging the menu panel's contents when `exchange` gives the direction
+    /// of a menu change: `Some(true)` when it returns to a parent.
+    fn mount_screen(&mut self, mut shown: Option<Element>, exchange: Option<bool>) {
         if let Some(screen) = &mut shown {
             self.append_notice(screen);
         }
@@ -176,9 +190,9 @@ impl Client {
         } else {
             kit_ui::widgets::screen::with_transitions
         };
-        match shown {
-            Some(screen) if exchange => self.layer.exchange_menu(screen),
-            _ => self
+        match (shown, exchange) {
+            (Some(screen), Some(returning)) => self.layer.exchange_menu(screen, returning),
+            (shown, _) => self
                 .layer
                 .show(shown.map(|screen| transitions(screen, duration))),
         }
