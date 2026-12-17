@@ -2038,11 +2038,11 @@
     "duration": {
       "AMETHYST_LIST_OPEN": {
         "value": 160,
-        "note": "How long a dropdown's list takes to slide out of its field and fade in."
+        "note": "How long a dropdown's arrow takes to turn as its list opens. The list itself appears at once."
       },
       "AMETHYST_LIST_CLOSE": {
         "value": 110,
-        "note": "How long a dropdown's list takes to fade back into its field, shorter than it opens so that the field answers at once."
+        "note": "How long a dropdown's list takes to fade back into its field, while it opens at once, so that the field answers the press in the next frame."
       }
     },
     "ratio": {

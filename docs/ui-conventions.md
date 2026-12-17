@@ -2161,13 +2161,13 @@ recordings do not show them.
   mutating, never the choice. A card under a merged permanent is in the merged
   zone and is not drawn on the table.
 - **Opening a dropdown.** A dropdown's list on the menu card, such as a deck on
-  the New Game screen or a setting in Settings, opens by fading in over 160 ms
-  while it slides 6 points out of its field's edge, down from a field above it
-  or up from a field below it. It closes faster, in 110 ms, fading as it slides
-  back into the field, and takes no presses while it closes. The field's arrow
-  fades from pointing down to pointing up as the list opens, and back as it
-  closes. Nothing else moves. With reduced motion the list appears and goes at
-  once. Arena's menus have no such lists in the recordings.
+  the New Game screen or a setting in Settings, appears in the frame that
+  answers the press, with no entrance, so that it never lags the click. It
+  closes in 110 ms, fading as it slides 6 points back into the field, down from
+  a field above it or up from a field below it, and takes no presses while it
+  closes. The field's arrow fades from pointing down to pointing up as the list
+  opens, and back as it closes. Nothing else moves. With reduced motion the list
+  goes at once. Arena's menus have no such lists in the recordings.
 - **Opponents on a phone in a game of more than two.** The bottom half of the
   table is your board and the top half one opponent's. A strip of badges above
   it holds one badge per opponent in turn order, with their life, their hand

@@ -1,5 +1,5 @@
-//! An Amethyst dropdown's list slides out of its field and fades in as it opens, and fades back
-//! into the field as it closes, unless motion is reduced.
+//! An Amethyst dropdown's list appears at once when it opens, and fades back into its field as it
+//! closes, unless motion is reduced.
 
 use glam::Affine3A;
 use kit_base::geometry::{Window, plane::ScreenPlane};
@@ -67,53 +67,43 @@ fn started(above: f32, reduced: bool) -> Layer {
     layer
 }
 
-/// Opens the list at 10 ms and returns where its first row was drawn at 60 ms, with its
+/// Opens the list at 10 ms and returns where its first row was drawn in the next frame, with its
 /// opacity, and where it rests.
 fn open(layer: &mut Layer, above: f32) -> (f32, f32, f32) {
     layer.show(Some(screen(above, true)));
     layer.tick(10 * MS);
-    layer.tick(60 * MS);
-    let moving = draw(layer);
-    let opacity = row(&moving).expect("the list is drawn").opacity;
-    let during = top(&moving);
+    layer.tick(11 * MS);
+    let first = draw(layer);
+    let opacity = row(&first).expect("the list is drawn").opacity;
+    let at_first = top(&first);
     layer.tick(400 * MS);
-    (during, opacity, top(&draw(layer)))
+    (at_first, opacity, top(&draw(layer)))
 }
 
 #[test]
-fn a_list_below_its_field_slides_down_out_of_it_and_fades_back_into_it() {
-    let mut layer = started(40.0, false);
-    let (during, opacity, rest) = open(&mut layer, 40.0);
-    assert!(opacity > 0.0 && opacity < 1.0, "half faded in: {opacity}");
-    assert!(
-        during < rest,
-        "it comes down from the field: {during} then {rest}"
-    );
-    assert!(rest - during < 6.0, "by less than the gap to the field");
+fn a_list_appears_in_place_when_it_opens_and_fades_back_into_its_field() {
+    for above in [40.0, 860.0] {
+        let mut layer = started(above, false);
+        let (first, opacity, rest) = open(&mut layer, above);
+        assert!((opacity - 1.0).abs() < 1e-3, "opaque at once: {opacity}");
+        assert!((first - rest).abs() < 1e-3, "in place: {first} then {rest}");
 
-    layer.show(Some(screen(40.0, false)));
-    layer.tick(410 * MS);
-    layer.tick(460 * MS);
-    let closing = draw(&layer);
-    let leaving = row(&closing).expect("a closing list is drawn until its leave ends");
-    assert!(leaving.opacity < 1.0 && leaving.opacity > 0.0);
-    assert!(!leaving.interactive, "a closing list takes no presses");
-    assert!(
-        leaving.corners[0].y <= rest,
-        "it goes back up toward the field"
-    );
-    assert!(!layer.tick(700 * MS).moving);
-    assert!(row(&draw(&layer)).is_none());
-}
-
-#[test]
-fn a_list_above_its_field_slides_up_out_of_it() {
-    let mut layer = started(860.0, false);
-    let (during, _, rest) = open(&mut layer, 860.0);
-    assert!(
-        during > rest,
-        "it rises from the field: {during} then {rest}"
-    );
+        layer.show(Some(screen(above, false)));
+        layer.tick(410 * MS);
+        layer.tick(460 * MS);
+        let closing = draw(&layer);
+        let leaving = row(&closing).expect("a closing list is drawn until its leave ends");
+        assert!(leaving.opacity < 1.0 && leaving.opacity > 0.0);
+        assert!(!leaving.interactive, "a closing list takes no presses");
+        let toward = if above < 100.0 {
+            leaving.corners[0].y <= rest
+        } else {
+            leaving.corners[0].y >= rest
+        };
+        assert!(toward, "it goes back toward the field");
+        assert!(!layer.tick(700 * MS).moving);
+        assert!(row(&draw(&layer)).is_none());
+    }
 }
 
 #[test]
