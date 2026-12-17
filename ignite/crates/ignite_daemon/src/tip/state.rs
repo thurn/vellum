@@ -37,6 +37,7 @@ pub(super) struct Memory {
     fleet_version: Option<u64>,
     train_conflicts: Option<super::train::ConflictStreak>,
     swept: Option<Commit>,
+    greened: Option<Commit>,
     master_at_start: Option<Commit>,
     reported: Vec<ResultKey>,
     waiting_since: Vec<(Os, Timestamp)>,
@@ -145,6 +146,7 @@ impl TipVerifier {
         self.fleet_version = memory.fleet_version;
         self.train_conflicts = memory.train_conflicts;
         self.swept = memory.swept;
+        self.greened = memory.greened;
         self.master_at_start = memory.master_at_start;
         self.reported = set(memory.reported);
         self.waiting_since = memory.waiting_since.into_iter().collect::<BTreeMap<_, _>>();
@@ -173,6 +175,7 @@ impl TipVerifier {
             fleet_version: self.fleet_version,
             train_conflicts: self.train_conflicts.clone(),
             swept: self.swept.clone(),
+            greened: self.greened.clone(),
             master_at_start: self.master_at_start.clone(),
             reported: listed(self.reported.iter().cloned()),
             waiting_since: self.waiting_since.iter().map(|(o, t)| (*o, *t)).collect(),

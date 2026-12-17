@@ -562,6 +562,9 @@ mod deferred;
 #[path = "train_helpers.rs"]
 mod helpers;
 
+#[path = "train_green.rs"]
+mod green;
+
 #[test]
 fn a_check_listed_twice_with_the_same_key_is_one_train_obligation() {
     let first = check("twice", 'a');

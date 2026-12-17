@@ -3597,10 +3597,24 @@ How a daemon verifies a tip:
   `green` stays. A refused push is fine when `green` already holds the tip. A
   failing build check is blamed like any failure and ends the round as failed
   without running its other checks. The failed tip leaves `green` where it was.
-  In train mode a round has no build step of its own: `green` moves to the train
-  head when the train promotes `master`, because every check on every platform
-  the train waits for has passed on that commit. It does not move past the train
-  head. With `green` unset a round has no build step. The main checkout
+  In train mode a round verifies a train's head, not the `staging` tip, so
+  `green` keeps up with `staging` through a round of its own. A canonical
+  verifier that no train needs (its platform has passed the generation, a repair
+  is being written, or no train is active) runs the build checks of the newest
+  `staging` tip, after the train's portable batches and before any sweep of
+  deferred checks. It runs this platform's build checks that have no cached
+  result, fills the other platforms' from the cache, and moves `green` to the
+  tip when every one has passed and no build family waits for a peer's listing.
+  Each platform's verifier runs the same round once per tip, so the last to
+  finish moves `green`. A failure is reported nowhere and leaves `green` where
+  it was, since the train that cuts the tip runs the same checks and blames it,
+  and the round yields between batches once a train needs the platform. `green`
+  also moves to the train head when a train promotes `master`. It never moves
+  backward: the round runs only when `green` is an ancestor of the `staging`
+  tip, and `master` still moves only by promotion. On December 16 train 4 was
+  stuck, and `green`, which then moved only by promotion, stayed for nine hours
+  at the `master` train 3 had shipped, so new tickets started without any
+  landing since. With `green` unset a round has no build step. The main checkout
   fast-forwards its local `green` with `staging` and `master`, and
   `ignite status` shows beside the tip round which commit `green` is at and how
   many commits it is behind the tip.
@@ -4671,7 +4685,9 @@ the stall is added to that ticket instead.
 
 With `[train] sweep_deferred = true`, each canonical verifier sweeps the shipped
 `master` whenever no train needs its platform: after a promotion, while a repair
-is being written, and while other platforms finish a generation it has passed.
+is being written, and while other platforms finish a generation it has passed. A
+round that moves `green` to the newest `staging` tip goes first when one is due
+(see [Tip verification](#tip-verification)).
 
 - The sweep lists the checks at `master` as a train would and runs each of its
   platform's checks that has no verdict at its exact key there. After a

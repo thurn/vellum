@@ -439,6 +439,10 @@ pub enum TipOutcome {
     /// In train mode, every check without a verdict at the shipped `master` ran, and these
     /// failed there (see `train::after`). `master` and every train are untouched.
     Swept { ran: u32, failed: Vec<CheckName> },
+    /// In train mode, the round ran the build checks of the newest `staging` tip for `green`
+    /// alone (see `green`). `moved` says whether `green` is now at the tip. `master` and every
+    /// train are untouched.
+    BuildsChecked { moved: bool },
 }
 
 /// Where a culprit search ended.
@@ -498,6 +502,9 @@ pub struct TipVerifier {
     /// The last `master` at which this verifier ran every deferred check to the end (see
     /// `train::after`). No sweep runs there again, and the next one searches from it.
     swept: Option<Commit>,
+    /// The last `staging` tip whose build checks a train-mode round ran for `green` (see
+    /// `green`). No such round runs there again, whether `green` moved or not.
+    greened: Option<Commit>,
     attempt: Option<u64>,
     waivers: waiver::Waivers,
     exceptions: exceptions::Exceptions,
@@ -581,6 +588,7 @@ impl TipVerifier {
             recovery: None,
             train_conflicts: None,
             swept: None,
+            greened: None,
             attempt: None,
             waivers: waiver::Waivers::default(),
             exceptions: exceptions::Exceptions::default(),
@@ -738,7 +746,8 @@ impl TipVerifier {
             TipOutcome::TrainChecked
             | TipOutcome::Recovered
             | TipOutcome::Superseded { .. }
-            | TipOutcome::Swept { .. } => {}
+            | TipOutcome::Swept { .. }
+            | TipOutcome::BuildsChecked { .. } => {}
         }
         self.save(ctx);
         Ok(outcome)

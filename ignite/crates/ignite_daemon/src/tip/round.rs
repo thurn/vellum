@@ -64,6 +64,9 @@ pub const ROUND_VERB: &str = "tip-round";
 /// The last argument of a round that runs a train's portable batches as a helper, after the
 /// train ID and generation.
 const PORTABLE_ARG: &str = "portable";
+/// The last argument of a train-mode round that runs only the build checks of a `staging` tip,
+/// for `green` (see `green`).
+const GREEN_ARG: &str = "green";
 
 /// How long the loop waits on a round's handle between checks for supersession or recovery.
 const WAIT_S: u32 = 60;
@@ -195,6 +198,8 @@ impl TipRoundVerb {
             } else if selected.portable {
                 request.args.push(PORTABLE_ARG.to_owned());
             }
+        } else if selected.green {
+            request.args.push(GREEN_ARG.to_owned());
         } else if let Some(descendant) = &selected.descendant {
             request.args.push(descendant.to_string());
         }
@@ -221,6 +226,8 @@ impl TipRoundVerb {
             ),
             _ => (tail, None, false),
         };
+        let green = matches!(tail, [arg] if arg == GREEN_ARG);
+        let tail = if green { &[] } else { tail };
         let (descendant, pin) = match tail {
             [] => (None, None),
             [descendant] => (Some(Commit::new(descendant).map_err(|_| invalid())?), None),
@@ -241,6 +248,7 @@ impl TipRoundVerb {
                 pin,
                 recovery,
                 portable,
+                green,
             },
             Seq(since),
         ))
@@ -733,7 +741,11 @@ impl TipVerifier {
         if let Some(operation) = &selected.recovery {
             return self.recover_train(ctx, selected, operation);
         }
-        // In train mode only a sweep of the deferred checks at `master` has no train pin.
+        if selected.green {
+            return self.metered_green(ctx, tip, tally);
+        }
+        // In train mode only a sweep of the deferred checks at `master` or a round for
+        // `green` has no train pin.
         if selected.pin.is_none() && ctx.config.effective_train().is_some() {
             return self.metered_sweep(ctx, tip, tally);
         }

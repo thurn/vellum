@@ -124,6 +124,11 @@ pub(super) enum RunPhase {
     /// `master` (see `train::after`). It yields between batches once a train needs this
     /// platform, and runs its families in the order of their checks' oldest newest result.
     Deferred,
+    /// In train mode, the build checks of the newest `staging` tip, run only to move `green`
+    /// (see `green`). They draw on the tip reserve, a failure is reported nowhere, since the
+    /// train that cuts the tip blames it, and the phase yields between batches once a train
+    /// needs this platform.
+    Green,
 }
 
 impl RunPhase {
@@ -317,7 +322,7 @@ impl Round<'_> {
         }
         let ended = if self.phase == RunPhase::Owed && !self.owed_cap_reached() {
             None
-        } else if self.phase == RunPhase::Deferred {
+        } else if matches!(self.phase, RunPhase::Deferred | RunPhase::Green) {
             self.verifier.train_waiting(self.ctx).map(Ok)
         } else if self.phase == RunPhase::Sweep {
             // `master` reaches the tip only by moving from where the round found it.
@@ -688,6 +693,7 @@ impl TipVerifier {
             .iter()
             .filter(|check| {
                 !after_master
+                    && phase != RunPhase::Green
                     && !possibly_covered
                         .as_ref()
                         .is_some_and(|families| families.contains_key(&check.family))
