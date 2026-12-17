@@ -290,7 +290,9 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
         && activation_payment::has_colored_symbols(cost);
     let checks_remaining_costs = color_rule
         || (t.can(Capability::ActivationSacrifice)
-            && (a.cost().chosen_sacrifice().is_some() || a.cost().materials().is_some()));
+            && (a.cost().chosen_sacrifice().is_some()
+                || a.cost().chosen_return().is_some()
+                || a.cost().materials().is_some()));
     let spent = spent_by_cost(slot, a);
     let paying = mana::Paying::activating(s, t, slot);
     let substitute = if a.cost().chooses() {

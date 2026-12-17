@@ -406,7 +406,8 @@ pub enum Capability {
     ManaReplacementOrder,
     /// A mana change can affect a tap whose original product is one mana.
     ManaChangesOne,
-    /// An activated ability can require sacrificing a chosen permanent after mana payment.
+    /// An activated ability can require sacrificing or returning a chosen permanent after mana
+    /// payment.
     ActivationSacrifice,
     /// State triggers, Ascend, static control changes, completed dungeons, effects that end
     /// on a change of control, day and night, or a player's first speed must be checked before

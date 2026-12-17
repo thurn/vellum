@@ -4774,3 +4774,22 @@ fixed in the same session. Newest first.
   enchant stays in hand" in `engine/cards/cards_1998/usg/show_and_tell.rs`
   guards it, and the debug assertion in `remember` stays as the guard for the
   class.
+
+- **Ninjutsu crashed a debug build when the creature it returns was the only
+  source of a color it needed.** In `exhaust:pool/3183008246947328+256`, a
+  player with four lands and an attacking Pili-Pala (whose mana ability makes
+  one mana of any color) activated Kaito, Bane of Nightmares' ninjutsu,
+  `{1}{U}{B}`. The ability was offered, because the payability check counted
+  Pili-Pala as the source of black. The activation then returned Pili-Pala to
+  hand before it paid mana, so no plan for the mana was left and the assertion
+  `a spell offered is payable` in
+  `engine/crates/vellum_rules/src/casting/steps.rs` failed. A chosen return to
+  hand (`Cost::chosen_return`) now takes the path a chosen sacrifice takes: the
+  mana is paid first (`parts::mana_before_parts`), and the payability check
+  keeps the returned creature available as a source (`ChosenRemoval::Return` in
+  `engine/crates/vellum_rules/src/casting/activation_payment.rs`). The scenario
+  "ninjutsu is paid with the mana of the attacker it returns" in
+  `engine/cards/cards_2024_h2/dsk/kaito_bane_of_nightmares.rs` guards it, and
+  the assertion stays as the guard for the class. A permanent spell cast for its
+  sneak cost also returns a creature as a cost, and no card with it was in the
+  pool, so it is not covered.

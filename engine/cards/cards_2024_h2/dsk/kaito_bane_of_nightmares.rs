@@ -108,6 +108,33 @@ pub mod scenarios {
                 ME.pt(KAITO, 3, 4),
                 THEM.life(17),
             ]),
+        // Pili-Pala is the only source of black mana. Its mana ability untaps it, so the player
+        // makes that mana first (see CR 601.2g) and then returns the creature that made it. The
+        // activation is offered, and it must not return Pili-Pala before the mana is paid.
+        Scenario::new("ninjutsu is paid with the mana of the attacker it returns")
+            .interaction(&[Card::PiliPala])
+            .hand(P0, &[KAITO])
+            .battlefield(
+                P0,
+                &[
+                    Card::PiliPala,
+                    Card::Island,
+                    Card::Island,
+                    Card::Forest,
+                    Card::Mountain,
+                ],
+            )
+            .battlefield(P1, &[Prop::Flier])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Card::PiliPala),
+                THEM.answers(DecisionKind::Blocker, Pick::Done),
+                ME.activates(KAITO, 0),
+                Resolve,
+                ME.has(Zone::Hand, Card::PiliPala, 1),
+                ME.attacking(KAITO, 1),
+            ]),
         // Only an unblocked attacker pays the cost: of three attackers, the blocked one is not
         // offered, and the one picked goes back to hand while the other two stay in combat.
         Scenario::new("ninjutsu offers the two unblocked attackers and not the blocked one")

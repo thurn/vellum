@@ -398,6 +398,18 @@ impl Cost {
         })?
     }
 
+    /// The chosen permanent or permanents a return-to-hand part takes, as ninjutsu's does.
+    pub fn chosen_return(&self) -> Option<&'static Chosen> {
+        self.chooses().then(|| {
+            self.parts.iter().find_map(|part| {
+                let CostPart::Chosen(CostAction::ReturnToHand, chosen) = part else {
+                    return None;
+                };
+                Some(chosen)
+            })
+        })?
+    }
+
     /// The materials a craft cost takes ([`CostPart::Materials`]).
     pub fn materials(&self) -> Option<&'static Chosen> {
         self.chooses().then(|| {

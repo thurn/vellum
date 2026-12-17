@@ -152,7 +152,9 @@ impl Capability {
         }
         for a in face.abilities.iter().chain(face.grants) {
             if a.kind() == AbilityKind::Activated
-                && (a.cost().chosen_sacrifice().is_some() || a.cost().materials().is_some())
+                && (a.cost().chosen_sacrifice().is_some()
+                    || a.cost().chosen_return().is_some()
+                    || a.cost().materials().is_some())
             {
                 found |= Capability::ActivationSacrifice.bit();
             }
