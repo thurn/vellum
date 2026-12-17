@@ -2390,5 +2390,10 @@
     "label": "A release train's portable checks run on any idle canonical host or `[train] helpers` machine (multivac, cygnus) that leases their batches from the hub, instead of only on the canonical macOS host.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A daemon restarting into a release that changed the landing code stops a landing only once its gate has ended, instead of ending the gate's running builds and tests, which the landing's run again started over.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

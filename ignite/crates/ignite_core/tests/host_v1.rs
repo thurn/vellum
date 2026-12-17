@@ -290,6 +290,7 @@ fn step_and_stop_files() -> Vec<String> {
             ticket: Some(ticket()),
             failed: Vec::new(),
             gate_notices: Vec::new(),
+            gate: false,
         },
         &[(
             "",

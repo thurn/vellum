@@ -86,6 +86,8 @@ pub(super) fn unless_settled<T>(
     let Some(activity) = steps::current() else {
         return Ok(gate());
     };
+    // A restart into a new build waits for the gate to end before it stops the landing.
+    let gate_mark = activity.enter_gate();
     let found = Mutex::new(None);
     let (done, ended) = mpsc::channel::<()>();
     let (watched, slot) = (&*activity, &found);
@@ -95,6 +97,7 @@ pub(super) fn unless_settled<T>(
         drop(done);
         result
     });
+    drop(gate_mark);
     let found = found
         .into_inner()
         .unwrap_or_else(std::sync::PoisonError::into_inner);

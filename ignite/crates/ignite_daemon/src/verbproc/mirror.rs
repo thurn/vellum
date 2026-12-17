@@ -55,6 +55,7 @@ fn update_of(link: &Link, activity: &Activity) -> StepUpdate {
         ticket: work.ticket,
         failed: view.failed,
         gate_notices: activity.gate_notices(),
+        gate: activity.in_gate(),
     }
 }
 

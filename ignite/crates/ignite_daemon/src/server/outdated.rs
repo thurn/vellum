@@ -19,6 +19,12 @@
 //! have reached the remote. Asking for the stop first also means a landing about to begin its push
 //! no longer can, because its refusal is then turned down.
 //!
+//! A landing whose gate runs is not stopped until the gate ends: the verb process reports the
+//! gate with each step (see `crate::steps::gate`), and a thread waits for the report to say it
+//! has ended. Stopping mid-gate ended the gate's builds and tests, which the run again started
+//! over; stopped after the gate, the run again finds each of its checks in the result cache. A
+//! verb process of a build that does not report its gate is stopped at once, as before.
+//!
 //! A landing that agreed to stop and is still running [`Processes::stop_wait`] later (the
 //! [`STOP_WAIT`] of `ignite stop`) never looks at its stop where it is, and its verb process is
 //! ended with its process group, as `ignite stop` ends one. On 2026-11-19 two landings spent
@@ -75,10 +81,15 @@ pub const RESTARTED_UNDER_NEW_BUILD: &[&str] = &["land"];
 /// what code it runs.
 const UNKNOWN_VERSION: &str = "unknown";
 
+/// How many of the server's watch intervals a restarted daemon waits for an outdated landing's
+/// first step report, which says whether its gate runs, before it stops the landing anyway.
+const FIRST_REPORT_WATCHES: u32 = 5;
+
 impl Server {
     /// For a verb process the restarted daemon found alive: when it runs a landing under another
     /// build than the daemon's own and agrees to stop, asks it to stop and returns true; once the
-    /// process has ended, a new verb process runs the landing again under the same handle. False
+    /// process has ended, a new verb process runs the landing again under the same handle. A
+    /// landing whose gate runs is asked once the gate ends, and true is returned at once. False
     /// otherwise, as for any other verb or when the landing's push has begun.
     pub(super) fn restart_if_outdated(
         &self,
@@ -127,9 +138,76 @@ impl Server {
             short(own),
             short(&old)
         );
-        self.handles.hold_stopped(handle, &note);
+        let restart = Restart {
+            shared: self.shared(),
+            host: processes.host.clone(),
+            ending: Ending {
+                ender: processes.ender.clone(),
+                wait: processes.stop_wait,
+            },
+            handle: handle.clone(),
+            verb: verb.to_owned(),
+            old,
+            own: own.to_owned(),
+            note,
+            rerun,
+            request,
+        };
+        if !activity.in_gate() && activity.view().step.is_some() {
+            return restart.stop_and_run_again(&activity);
+        }
+        // The landing's gate runs, or the verb process has not yet told this daemon what it
+        // does: the stop waits for the gate to end (see `crate::steps::gate`).
+        eprintln!(
+            "ignite: `ignite {verb}` ({handle}) runs under ignite {}; it is stopped to run again \
+             under ignite {} once its gate ends",
+            restart.old, restart.own
+        );
+        let name = format!("ignite-gate-end-{handle}");
+        if let Err(error) = std::thread::Builder::new()
+            .name(name)
+            .spawn(move || restart.after_the_gate(&activity))
+        {
+            eprintln!("ignite: cannot wait for the gate of {handle} to end: {error}");
+            return false;
+        }
+        true
+    }
+}
+
+/// A landing to stop and run again under the daemon's own build.
+struct Restart {
+    shared: Shared,
+    host: Arc<Host>,
+    ending: Ending,
+    handle: Handle,
+    verb: String,
+    old: String,
+    own: String,
+    note: String,
+    rerun: Arc<dyn Verb>,
+    request: Request,
+}
+
+impl Restart {
+    /// Asks the landing to stop and, once its process has ended, runs it again. False when the
+    /// landing refuses, because its push has begun: it is then left to finish.
+    fn stop_and_run_again(self, activity: &crate::steps::Activity) -> bool {
+        let Restart {
+            shared,
+            host,
+            ending,
+            handle,
+            verb,
+            old,
+            own,
+            note,
+            rerun,
+            request,
+        } = self;
+        shared.handles.hold_stopped(&handle, &note);
         if let Err(reason) = activity.request_stop() {
-            self.handles.release_hold(handle, false);
+            shared.handles.release_hold(&handle, false);
             eprintln!(
                 "ignite: `ignite {verb}` ({handle}) runs under ignite {old} and is left to \
                  finish: {reason}"
@@ -140,24 +218,52 @@ impl Server {
             "ignite: stopping `ignite {verb}` ({handle}), which runs under ignite {old}, to run \
              it again under ignite {own}"
         );
-        let host = processes.host.clone();
-        let ending = Ending {
-            ender: processes.ender.clone(),
-            wait: processes.stop_wait,
-        };
-        let (waited, name) = (handle.clone(), verb.to_owned());
+        let (waited, held) = (handle.clone(), shared.clone());
         let spawned = std::thread::Builder::new()
             .name(format!("ignite-restart-{handle}"))
             .spawn(move || {
-                run_again_once_ended(&shared, &host, &waited, &name, &ending, rerun, request);
+                run_again_once_ended(&shared, &host, &waited, &verb, &ending, rerun, request);
             });
         if let Err(error) = spawned {
             // The stop was asked, so the process ends `stopped`, and that reply must reach its
             // waiters after all.
             eprintln!("ignite: cannot wait to run {handle} again: {error}");
-            self.handles.release_hold(handle, false);
+            held.handles.release_hold(&handle, false);
         }
         true
+    }
+
+    /// Waits until the landing's gate has ended, then stops it and runs it again. A verb process
+    /// sends its step to a restarted daemon within about a second; one that has reported none
+    /// after [`FIRST_REPORT_WATCHES`] watches is stopped as one whose build reports no gate is. A
+    /// landing that ends first, or refuses the stop, has its own reply handed on.
+    fn after_the_gate(self, activity: &crate::steps::Activity) {
+        let asked = Instant::now();
+        loop {
+            if !crate::verbproc::alive(&self.shared.home, &self.handle) {
+                self.shared.deliver_if_finished(&self.handle);
+                return;
+            }
+            let reported = activity.view().step.is_some();
+            let waited_out = asked.elapsed() >= self.shared.watch * FIRST_REPORT_WATCHES;
+            if !activity.in_gate() && (reported || waited_out) {
+                break;
+            }
+            std::thread::sleep(self.shared.watch);
+            if self.shared.server.upgrade().is_none() {
+                return;
+            }
+        }
+        let (shared, handle) = (self.shared.clone(), self.handle.clone());
+        if !self.stop_and_run_again(activity) {
+            while crate::verbproc::alive(&shared.home, &handle) {
+                std::thread::sleep(shared.watch);
+                if shared.server.upgrade().is_none() {
+                    return;
+                }
+            }
+            shared.deliver_if_finished(&handle);
+        }
     }
 }
 
