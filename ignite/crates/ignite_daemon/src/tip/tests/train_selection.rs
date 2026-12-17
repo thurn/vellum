@@ -259,3 +259,42 @@ fn a_later_round_charges_the_checks_it_keeps_to_the_budget() {
     assert_eq!(fleet.active().phase, Phase::Promoting);
     assert!(!ran(&fleet).contains(&later.check));
 }
+
+/// Train 7's shape: a family of many cheap, high-valued checks whose commands cost far more to
+/// start than any one check adds. Its 400 checks at 0.25 CPU seconds each, 100 in all, fit the
+/// one-minute budget (about 139 CPU seconds) when only their own costs count. But tip
+/// verification runs them in batches of 30 CPU seconds, each paying the 30-second start-up
+/// again, so they take 200 CPU seconds. The selection charges each check its part of a batch's
+/// start-up, takes the 278 that fit, and defers the rest.
+#[test]
+fn a_family_of_cheap_checks_pays_the_start_up_of_each_batch_it_needs() {
+    let (fleet, _) = fleet(1);
+    let checks: Vec<TipCheck> = (0..400)
+        .map(|i| {
+            let hash = char::from_digit(i % 16, 16).unwrap();
+            let mut check = in_family("ui", &format!("scene-{i:03}"), hash);
+            check.key.hash = InputHash::new(format!("{i:064x}")).unwrap();
+            check
+        })
+        .collect();
+    let records = checks
+        .iter()
+        .map(|check| GateCheck {
+            family_startup: Cost::CpuSeconds(30.0),
+            ..scored(check, 5.0, 0.25)
+        })
+        .collect();
+    *fleet.world.work.scoring.lock().unwrap() = Some(Scoring {
+        areas: vec!["src".to_owned()],
+        checks: records,
+    });
+    fleet.world.work.set_checks(&commit(CUT), checks.clone());
+    assert_eq!(verify(&fleet), Exit::Success);
+    let evidence = evidence(&fleet);
+    let budget = 60.0 * DEFAULT_TIP_RATE / BILLIONS_PER_CPU_SECOND;
+    // Each check costs 0.25 + 30 x 0.25 / 30 = 0.5 CPU seconds with its part of the start-up.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let fits = (budget / 0.5) as usize;
+    assert_eq!(evidence.required.len(), fits, "{budget}");
+    assert_eq!(evidence.deferred.len(), checks.len() - fits);
+}
