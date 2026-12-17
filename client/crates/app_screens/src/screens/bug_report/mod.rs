@@ -21,8 +21,9 @@ pub const DESCRIPTION: &str = "description";
 
 const CLICK: f32 = size::BUG_CLICK;
 const SAVED: u64 = 900_000_000;
-// The first frame is followed by the host's FreezeFrame request. The host reads
-// back the second frame. Neither includes the report.
+// The host reads back one of the first two frames after the report opens, after it sees
+// the FreezeFrame request. The client draws both as the frame that was on screen when the
+// report opened (`State::holds_picture`), so neither includes the report.
 const CAPTURE_FRAMES: u8 = 2;
 
 pub struct BugReport;
@@ -87,6 +88,13 @@ impl State {
     #[must_use]
     pub fn frame_time(&self, table: u64) -> u64 {
         table + self.behind
+    }
+
+    /// Whether the next frame is one the host may read back for the report's picture, which
+    /// shows the screen as it was when the report opened.
+    #[must_use]
+    pub fn holds_picture(&self) -> bool {
+        matches!(self.stage, BugStage::Capturing { drawn, .. } if drawn < CAPTURE_FRAMES)
     }
 
     #[must_use]

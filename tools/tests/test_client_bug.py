@@ -107,6 +107,23 @@ def test_a_report_window_gives_size_scale_and_the_selected_box() -> None:
     assert bug_moment.window({}, None) is None
 
 
+def test_the_drawing_is_compared_with_the_whole_window_or_an_old_reports_box(
+    tmp_path: Path,
+) -> None:
+    shape = bug_moment.Window("1728x1117", "2", "600.5,120,576,603")
+    (tmp_path / "screenshot.png").write_bytes(b"png")
+    # A report from before the screenshot showed the whole window: its box beside the cut.
+    assert bug_moment.compared(tmp_path, shape) == (
+        ["--beside", str(tmp_path / "screenshot.png")],
+        ["--region", "600.5,120,576,603"],
+    )
+    (tmp_path / "window.png").write_bytes(b"png")
+    assert bug_moment.compared(tmp_path, shape) == (
+        ["--beside", str(tmp_path / "window.png")],
+        [],
+    )
+
+
 def test_a_live_report_is_drawn_from_its_fixture_and_a_replayed_one_from_its_moment(
     tmp_path: Path,
 ) -> None:

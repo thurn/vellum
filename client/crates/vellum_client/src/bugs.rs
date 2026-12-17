@@ -1,7 +1,7 @@
 //! Bug reports (docs/vellum-3d.md, "Bug reports"): the app's side of the client's bug report.
-//! On `Request::FreezeFrame` the host reads back the next frame it draws, which shows the
-//! frozen table with nothing of the report, and the element tree of that frame is kept beside
-//! it as `just client tree` prints it. On `Request::SaveBug` the report is written with
+//! On `Request::FreezeFrame` the host reads back the next frame it draws, which the client
+//! draws as the frame that was on screen when the report opened, and the element tree of that
+//! frame is kept beside it as `just client tree` prints it. On `Request::SaveBug` the report is written with
 //! `vellum_session::bugs::write_attached` into the shared bugs folder, off the frame
 //! thread: on the session thread in a live game, so that the replay and the latest view are the
 //! game's as of the commands sent before it, and on a thread of its own for a replayed
@@ -34,6 +34,11 @@ pub const SAVED: &str = "vellum: bug report saved in";
 
 /// How many of the latest views a report keeps as its `fixture.json`.
 const VIEWS: usize = 20;
+
+/// The width of the outline around the chosen region in the report's screenshot, in logical
+/// points, and its colour: a red that stands out on the table's dark and light surfaces.
+const OUTLINE: f32 = 3.0;
+const OUTLINE_COLOUR: [u8; 4] = [255, 40, 40, 255];
 
 /// What the app keeps for the bug report between its requests.
 pub struct Bugs {
@@ -370,14 +375,21 @@ impl Job {
             }
         };
         let png = |picture: &Picture| picture.png();
+        // The screenshot is the whole window as the player saw it, with the region they chose
+        // outlined, so that what lies around the region is never lost. `window.png` keeps the
+        // same picture without the outline.
         let screenshot = (self.picture.as_ref())
             .map(|picture| {
                 let pixels = |value: f32| (value * scale).round().max(0.0) as u32;
-                png(&picture.crop(
-                    pixels(region.x),
-                    pixels(region.y),
-                    pixels(region.width).max(1),
-                    pixels(region.height).max(1),
+                png(&picture.outlined(
+                    (
+                        pixels(region.x),
+                        pixels(region.y),
+                        pixels(region.width).max(1),
+                        pixels(region.height).max(1),
+                    ),
+                    pixels(OUTLINE).max(1),
+                    OUTLINE_COLOUR,
                 ))
             })
             .transpose()?;

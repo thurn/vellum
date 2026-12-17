@@ -1463,8 +1463,14 @@ backend is unavailable.
 ## Bug reports
 
 Cmd+B or Ctrl+B opens the report during a game. The client freezes the table
-before raising the sheet. The host reads back the renderer's frame and saves the
-resolved tree from that moment. Closing the sheet resumes the table clock.
+before raising the sheet. Until the host has read back the picture, the client
+hands it the frame that was on screen when the report opened, unchanged, so the
+picture and the saved tree show exactly what the player saw: opening the report
+clears hover and focus, which would otherwise remove highlights, tooltips and
+popups first. The player then drags over the frozen picture to mark the area
+that matters. `screenshot.png` is the whole window with that area outlined in
+red, and `window.png` is the same picture without the outline. Closing the sheet
+resumes the table clock.
 
 The native app uses the shared bug storage. A saved report can include the
 picture, view and replay, `tree.txt`, and the frame log `frames.jsonl`. Its
