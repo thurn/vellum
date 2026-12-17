@@ -481,11 +481,23 @@ fn apply_operation(
         if matches!(action, Action::Claim { .. } | Action::Evidence { .. }) {
             response.evidence = train::evidence(tx, &record.pin)?;
         }
-        if let Action::Poll { history, .. } | Action::Diverged { history, .. } = action
-            && let Some(op) = recovery(tx, record, history, verifier(platform)?, draining, now)?
-        {
+        let pending = match action {
+            Action::Poll { history, .. } | Action::Diverged { history, .. } => {
+                recovery(tx, record, history, verifier(platform)?, draining, now)?
+            }
+            _ => None,
+        };
+        // Replaying a repair onto staging leaves the train ref alone, so a platform whose poll
+        // cannot take the replay's lease verifies the train head meanwhile. On 2026-12-17 a
+        // repair generation got no macos round for over half an hour while a Linux host gated
+        // the replay, and upkeep froze landings.
+        let may_verify = matches!(pending, None | Some(Operation::Propagate(_)));
+        if let Some(op) = pending {
             response.recovery = offer_recovery(tx, record, op, machine, now)?;
-        } else if let Action::Poll {
+        }
+        if may_verify
+            && response.recovery.is_none()
+            && let Action::Poll {
             remote, platform, ..
         } = action
             && !draining

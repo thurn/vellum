@@ -118,8 +118,10 @@ fn authorized(fleet: &Fleet) -> Mutation {
     mutation
 }
 
+/// A peer cannot take another host's staging replay, but the replay leaves the train ref alone,
+/// so the peer verifies the train head meanwhile instead of waiting for the lease to expire.
 #[test]
-fn a_peer_waits_for_the_staging_replay_lease_to_expire() {
+fn a_peer_verifies_the_head_while_another_host_replays_onto_staging() {
     let fleet = queued();
     let operation = Operation::Propagate(commit(FIX));
     let claim = Action::Claim {
@@ -128,7 +130,10 @@ fn a_peer_waits_for_the_staging_replay_lease_to_expire() {
     };
     let (_, grant) = train::send(&fleet.linux, claim.clone()).unwrap();
     let lease = grant.lease.unwrap();
-    assert!(fleet.peer().round(&fleet.windows, 0).unwrap().is_none());
+    let verify = fleet.peer().next_candidate(&fleet.windows).unwrap().unwrap();
+    assert_eq!(verify.commit, commit(FIX));
+    assert_eq!(verify.pin, Some(fleet.active().pin));
+    assert_eq!(verify.recovery, None);
     assert!(train::send(&fleet.windows, claim).is_err());
     let retry = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
     assert_eq!(retry.recovery, Some(operation));
