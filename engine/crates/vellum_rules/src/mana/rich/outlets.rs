@@ -40,6 +40,7 @@ use super::super::sources::{
 use super::super::{KINDS, max_extras};
 use super::{RichSupply, each_units_payment, pays_from_units};
 
+mod prices;
 mod untappers;
 use untappers::{Untappers, untappers};
 
