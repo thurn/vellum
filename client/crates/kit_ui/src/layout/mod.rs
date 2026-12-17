@@ -575,17 +575,19 @@ impl Layer {
         // a row of counters, the blue counter growing from "{U}" to "{U}2" ran 5 points
         // into the black counter as that slid right. Every child of the flow moves at once
         // instead, as the web's flex rows do. An anchored child stands apart from the flow.
+        //
+        // The rows of a scroller are one flow however deep the change is: a settings row whose
+        // switch changed its width took its label and switch to their new places at once while
+        // the rows around it slid on, and the row below ran into the one above as it passed.
+        // So a change anywhere under a scroller's rows moves all of them at once.
+        let scroller = node.is_scroller();
         let reflowed = node.children.iter().any(|child| {
-            child.element.anchor.is_none() && {
-                let size = self
-                    .taffy
-                    .layout(child.taffy)
-                    .expect("the node is in the tree")
-                    .size;
-                child.location.is_none()
-                    || child.rect.width.to_bits() != size.width.to_bits()
-                    || child.rect.height.to_bits() != size.height.to_bits()
-            }
+            child.element.anchor.is_none()
+                && if scroller {
+                    self.changed_under(child)
+                } else {
+                    self.changed(child)
+                }
         });
         // A node that changed size took its new box at once, so what it holds takes its new
         // places at once too. Otherwise a child that moves inside it slides from its old
@@ -606,6 +608,27 @@ impl Layer {
         if node.is_scroller() {
             node.position_bar();
         }
+    }
+
+    /// Whether `node` entered or changed size since it was last placed.
+    fn changed(&self, node: &Node) -> bool {
+        let size = self
+            .taffy
+            .layout(node.taffy)
+            .expect("the node is in the tree")
+            .size;
+        node.location.is_none()
+            || node.rect.width.to_bits() != size.width.to_bits()
+            || node.rect.height.to_bits() != size.height.to_bits()
+    }
+
+    /// Whether `node`, or a node under it that is not anchored, entered or changed size.
+    fn changed_under(&self, node: &Node) -> bool {
+        self.changed(node)
+            || node
+                .children
+                .iter()
+                .any(|child| child.element.anchor.is_none() && self.changed_under(child))
     }
 
     /// Asks for every glyph the laid-out text needs that no atlas page holds: the screen's, the

@@ -274,3 +274,50 @@ fn resizing_a_sliding_container_stops_its_slide_so_a_new_child_aligns_with_sibli
     let centre = (action.corners[0] + action.corners[2]) / 2.0;
     assert!(layer.press_at(centre, true).is_some());
 }
+
+// A settings row whose switch changed its width: the switch took its new box at once while the
+// rows around it kept sliding, so the row below ran into the one above as it passed.
+#[test]
+fn a_change_deep_in_a_scrolling_row_moves_every_row_of_the_scroller_at_once() {
+    use kit_ui::element::Overflow;
+    let screen = |show_first: bool, inner_width: f32| {
+        let row_with = |name: &'static str, inner: &'static str, width: f32| {
+            column().name(name).width(120.0).layout_slide(LINEAR).child(
+                row()
+                    .name(inner)
+                    .width(width)
+                    .height(40.0)
+                    .layout_slide(LINEAR),
+            )
+        };
+        column().name("Screen").width(200.0).height(300.0).child(
+            column()
+                .name("Rows")
+                .width(200.0)
+                .height(250.0)
+                .overflow(Overflow::Scroll)
+                .children(show_first.then(|| row().name("First").width(120.0).height(100.0)))
+                .child(row_with("Row 1", "Inner 1", inner_width))
+                .child(row_with("Row 2", "Inner 2", 50.0)),
+        )
+    };
+    let mut layer = started(screen(true, 50.0));
+    // Remove `First`, so both rows slide up by 100 points.
+    layer.show(Some(screen(false, 50.0)));
+    layer.tick(10 * MS);
+    layer.tick(60 * MS);
+    let sliding = draw(&layer);
+    let top = element(&sliding, "Rows").corners[3].y;
+    assert!(element(&sliding, "Row 1").corners[3].y > top + 20.0);
+
+    // Widen `Inner 1` while the rows are still sliding. It takes its new box at once, so the
+    // rows must stop sliding too: each row stands at its own place with its contents inside.
+    layer.show(Some(screen(false, 60.0)));
+    layer.tick(70 * MS);
+    let frame = draw(&layer);
+    let (first, second) = (element(&frame, "Row 1"), element(&frame, "Row 2"));
+    close(first.corners[3].y, top);
+    close(element(&frame, "Inner 1").corners[3].y, first.corners[3].y);
+    close(second.corners[3].y, first.corners[0].y);
+    close(element(&frame, "Inner 2").corners[3].y, second.corners[3].y);
+}
