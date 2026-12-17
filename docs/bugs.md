@@ -143,9 +143,11 @@ fixed in the same session. Newest first.
   game listed fewer options and `apply` panicked with "choice out of range". A
   check that answers without computing now notes it (`mana::approximate`), and
   `decision` returns `Full` in a `Small` game, so the game widens before it
-  offers the decision. No test pins it: it needs a position that outgrows
-  `Small` only in its payability scan, which the seed
-  `client-autoplay-explore:64238423371682726/legacy-eldrazi-aggro/0` replays.
+  offers the decision. `engine/crates/vellum_cards/tests/widened_decisions.rs`
+  pins it with Eldrazi Obligator beside two Caverns of Souls, three Eldrazi
+  Temples and two Ancient Tombs: it checks that `Small` offers the candidates
+  the widened `Large` offers, or stalls, with the Caverns naming Eldrazi and
+  naming another type.
 
 - **The bound on what a player can pay ignored extra mana of a source the plain
   funds already counted.** Under Yavimaya, Cradle of Growth the plain funds
