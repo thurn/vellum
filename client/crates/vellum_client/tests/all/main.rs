@@ -14,7 +14,6 @@ mod complete;
 mod console_game;
 mod console_inspect;
 mod console_service;
-mod delegate;
 mod drive;
 mod ffi;
 mod ffi_computer;

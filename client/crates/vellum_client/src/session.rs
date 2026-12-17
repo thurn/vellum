@@ -720,7 +720,6 @@ impl Session for Live {
                 sessions.combo(request.decision, request.offer, request.count),
             ),
             SessionCommand::PassOn(decision) => Reply::Done(sessions.pass_on(decision)),
-            SessionCommand::Delegate(decision) => decided(decision, sessions.delegate(decision)),
             SessionCommand::SetStops(session, stops) => {
                 Reply::Done(sessions.set_stops(session, stops))
             }

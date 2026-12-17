@@ -371,10 +371,10 @@ def problems(data: dict[str, Any]) -> list[str]:
         if "twice" in entry and not SHAPE.match(str(entry["twice"])):
             found.append(f"{where}: twice {entry['twice']!r} is not a prompt shape")
         found += evidence_problems(where, entry)
-    if numbers != list(range(1, len(numbers) + 1)):
-        found.append(
-            f"exceptions: numbered {numbers}, want 1 to {len(numbers)} in order"
-        )
+    # A removed exception leaves its number unused, because other pages and code cite the
+    # remaining exceptions by number.
+    if numbers != sorted(set(numbers)) or numbers[:1] != [1]:
+        found.append(f"exceptions: numbered {numbers}, want strictly increasing from 1")
     if not found:
         entries = data.get("entries", [])
         if entries != sorted(entries, key=entry_sort_key):
@@ -505,7 +505,25 @@ def render(data: dict[str, Any]) -> str:
         out += [f"## {section['heading']}", *section.get("intro", [])]
         if section["kind"] == "exception":
             entries.sort(key=lambda e: e["number"])
-            out.append("\n".join(f"{e['number']}. {item(e)}" for e in entries))
+            # mdformat numbers a list consecutively from its first number, so each run of
+            # consecutive numbers is its own list, split by a comment that names the gap.
+            runs: list[list[dict[str, Any]]] = []
+            for e in entries:
+                if runs and e["number"] == runs[-1][-1]["number"] + 1:
+                    runs[-1].append(e)
+                else:
+                    runs.append([e])
+            for run in runs:
+                if run is not runs[0]:
+                    before = runs[runs.index(run) - 1][-1]["number"]
+                    last = run[0]["number"] - 1
+                    note = (
+                        f"Number {last} was"
+                        if last == before + 1
+                        else f"Numbers {before + 1} to {last} were"
+                    )
+                    out.append(f"<!-- {note} removed and stays unused. -->")
+                out.append("\n".join(f"{e['number']}. {item(e)}" for e in run))
         else:
             entries.sort(key=lambda e: str(e["name"]).casefold())
             out.append("\n".join(f"- {item(e)}" for e in entries))

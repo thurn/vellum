@@ -258,15 +258,6 @@
     },
     {
       "kind": "exception",
-      "number": 12,
-      "name": "Choose for me",
-      "rule": "While you are deciding, the game menu offers Choose for me between Settings and Concede. It has the AI answer the open decision for you, so that a prompt you cannot finish never costs you the game.",
-      "arena": {
-        "does": "Arena has no way to hand a decision to the computer; Concede is the only way out of a prompt that cannot be finished."
-      }
-    },
-    {
-      "kind": "exception",
       "number": 13,
       "name": "Picks counted across zones",
       "rule": "In a choice of cards from several zones, such as Doomsday's search of a library and a graveyard, \"Done\" counts the cards picked in every zone over how many the choice takes (\"Done 4/5\"), and each zone's tab with cards picked says how many (\"Your Graveyard (4)\"). Only the zone shown lies in the fan, so without the counts a player could not see picks made in the other zone.",

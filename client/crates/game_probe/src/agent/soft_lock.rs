@@ -8,15 +8,8 @@ use vellum_protocol::protocol::DecisionId;
 const SOFT_LOCK_HINT_AFTER: u64 = 5_000_000_000;
 
 /// The buttons the autoplayer and soft-lock probe ignore: those that end or leave the game,
-/// "Choose for me" (which hands the decision to the AI), and "Report bug".
-pub const NEVER_PRESSED: [&str; 6] = [
-    "Concede",
-    "Choose for me",
-    "Quit",
-    "New Game",
-    "Leave table",
-    "Report bug",
-];
+/// and "Report bug".
+pub const NEVER_PRESSED: [&str; 5] = ["Concede", "Quit", "New Game", "Leave table", "Report bug"];
 
 /// Whether a reachable element at `index` can answer an open decision.
 #[must_use]
