@@ -325,7 +325,7 @@ fn panel(words: &Words, children: Vec<Element>) -> Element {
 /// The "AI play" box (`.bug-ai`): a questionable play of the AI's, whose report carries the
 /// agent's latest searches.
 fn ai_box(words: &Words, on: bool) -> Element {
-    amethyst::checkbox(&words.format(&Msg::screen_ai_play()), on)
+    amethyst::checkbox(&words.format(&Msg::screen_ai_play()), on).on_press(Message::Ai)
 }
 
 /// The tools at the top right on their dark pill (`.bug-tools`): the whole window, while a
