@@ -415,6 +415,7 @@ fn write_table(
     builder: &mut FrameBuilder<'_>,
 ) {
     let show_hands = features.sheet != Some(Sheet::Analytics);
+    show.set_sheet_open(features.sheet.is_some());
     let bare = menu == Some(true);
     if !bare || show.shown().is_none() {
         show.frame_with_hands(now, show_hands, builder);

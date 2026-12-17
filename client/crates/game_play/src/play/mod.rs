@@ -89,6 +89,13 @@ use kit_text::text::{Glyphs, Text};
 /// How many spans, streaks and effects the show holds before holding more allocates.
 const LIGHTS: usize = 256;
 
+/// Whether a sheet (the bug report, settings) is open over the table.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Sheet {
+    Closed,
+    Open,
+}
+
 /// The table and the scripts that lead it from view to view.
 pub struct Show {
     table: Table,
@@ -133,6 +140,8 @@ pub struct Show {
     lit: Lit,
     /// The table target keyboard focus is on while its highlight shows (`set_focused`).
     focused: Option<Focused>,
+    /// Whether a sheet (the bug report, settings) is open over the table (`Show::set_sheet_open`).
+    sheet: Sheet,
     /// The effects playing, in nanoseconds since the client started, until they end.
     effects: Vec<EffectRun>,
     /// The runs under way in the frame. Keeps future effects out of each card's scan.
@@ -196,6 +205,7 @@ impl Show {
             plants: Vec::new(),
             lit: Lit::with_capacity(LIGHTS),
             focused: None,
+            sheet: Sheet::Closed,
             effects: Vec::with_capacity(LIGHTS),
             active_effects: Vec::with_capacity(LIGHTS),
             card_effects: Vec::with_capacity(LIGHTS),
@@ -651,10 +661,15 @@ impl Show {
         let scene = Scene::new(self, now);
         scene.register_light_targets(builder);
         // A prompt shades the table when it lists its choices over it or holds cards up in its
-        // tray, and so does a pile's viewer (`Table::covered`). The table's arrows are not drawn
-        // over that shade.
+        // tray, and so does a pile's viewer (`Table::covered`). An open sheet covers the table
+        // too, and its buttons would lie under an arrow. The table's arrows are not drawn over
+        // either.
         let table = &self.table;
-        let covered = over || table.prompt_shades() || table.covered() || table.held().is_some();
+        let covered = over
+            || self.sheet == Sheet::Open
+            || table.prompt_shades()
+            || table.covered()
+            || table.held().is_some();
         light::arrows::write(&self.lit, now, prompt, covered, &scene, builder);
         let hover = self.pointer.hovered_since();
         light::marks::write(&self.lit, self.focused, (now, hover), &scene, builder);

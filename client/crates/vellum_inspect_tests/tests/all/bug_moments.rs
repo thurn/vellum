@@ -334,3 +334,44 @@ fn doomsdays_order_holds_up_its_five_cards_between_bottom_and_top() {
         "{tree}"
     );
 }
+
+/// An autoplay game opened the bug report while a targeting arrow was on the table, and the
+/// arrow was drawn across the report's Submit button. The overlap check missed it in a story
+/// because the story's arrow ends before a sheet finishes opening, so open the sheet while the
+/// arrow is still shown and require that the table draws no arrow under it.
+#[test]
+fn an_open_sheet_hides_the_tables_target_arrow() {
+    use kit_frame::frame::Role;
+
+    let Ok(Scene::Recording(mut page)) = Scene::open(
+        "story/game_play/battlefield-target-arrow",
+        Side::YOU,
+        None,
+        Size {
+            width: 1440.0,
+            height: 900.0,
+        },
+        1.0,
+    ) else {
+        panic!("the battlefield targeting capture opens as a recording");
+    };
+    let arrows = |page: &mut app_client::driver::Page| {
+        page.frame()
+            .resolved
+            .iter()
+            .filter(|element| element.role == Role::Arrow)
+            .count()
+    };
+    assert_eq!(
+        arrows(&mut page),
+        1,
+        "the arrow shows before the sheet opens"
+    );
+    page.try_act(&"key Cmd+B".parse().expect("an action"))
+        .expect("the bug report opens");
+    assert_eq!(
+        arrows(&mut page),
+        0,
+        "no arrow is drawn under the open sheet"
+    );
+}

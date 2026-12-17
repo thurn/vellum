@@ -4,7 +4,7 @@
 use vellum_protocol::protocol::{ObjectId, PlayerView, Side, ZoneName};
 use vellum_protocol::script::Subject;
 
-use super::Show;
+use super::{Sheet, Show};
 use game_table::table::{
     Dress, HudAnchor, Motion, PileShown, Table, ability_track, has_attachments, host_slot,
 };
@@ -39,6 +39,12 @@ impl Show {
     /// no table target with `None`.
     pub fn set_focused(&mut self, focused: Option<Focused>) {
         self.focused = focused;
+    }
+
+    /// Tells the show whether a sheet is open over the table, so that its arrows are not drawn
+    /// across the sheet's controls.
+    pub fn set_sheet_open(&mut self, open: bool) {
+        self.sheet = if open { Sheet::Open } else { Sheet::Closed };
     }
 
     /// The player whose life orb carries keyboard focus, if any.
