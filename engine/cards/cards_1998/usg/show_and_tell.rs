@@ -227,5 +227,25 @@ pub mod scenarios {
                 ME.controls(Card::PhantasmalImage, 0),
                 ME.has(Zone::Graveyard, Card::PhantasmalImage, 1),
             ]),
+        // An Aura with nothing to enchant stays in its owner's hand ([CR 303.4g]). Utopia
+        // Sprawl, which also chooses a color as it enters, forgets that choice when it stays: the
+        // other player's creature still enters, and nothing is remembered about a card that
+        // never moved.
+        //
+        // [CR 303.4g]: https://yawgatog.com/resources/magic-rules/#R3034g
+        Scenario::new("Show and Tell: an Aura with no Forest to enchant stays in hand")
+            .interaction(&[Card::UtopiaSprawl])
+            .hand(P0, &[SHOW, Card::UtopiaSprawl])
+            .battlefield(P0, &[Card::Island; 3])
+            .hand(P1, &[Prop::Vanilla])
+            .actions(&[
+                ME.casts(SHOW),
+                ME.picks_up_to(Card::UtopiaSprawl),
+                THEM.picks_up_to(Prop::Vanilla),
+                ME.chooses_color(Colors::RED),
+                ME.controls(Card::UtopiaSprawl, 0),
+                ME.has(Zone::Hand, Card::UtopiaSprawl, 1),
+                THEM.controls(Prop::Vanilla, 1),
+            ]),
     ];
 }

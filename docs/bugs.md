@@ -4698,3 +4698,18 @@ fixed in the same session. Newest first.
   prompt lists the cards still offered and can be finished. The autoplay checks
   `client-autoplay:2/legacy-jeskai-control/1` and
   `client-autoplay:101/forgetful-fish/1` also reach this state.
+
+- **Show and Tell crashed a debug build when an Aura that chose a color as it
+  entered had nothing to enchant.** In `exhaust:pool/3183008246924032+256`, Show
+  and Tell put Utopia Sprawl onto the battlefield while its controller had no
+  Forest. The Aura stayed in hand, as the rules say, but the color it chose as
+  it would have entered stayed in the batch's list of chosen values, and the
+  batch then tried to remember that choice on a card that never left the hand,
+  which fails the assertion `memo.held_in(self.object(slot).zone)` in
+  `State::remember`. `prepare_move` in
+  `engine/crates/vellum_rules/src/replacement/event/prepare.rs` now drops the
+  chosen value of an Aura that cannot enter, as `declined` already did for an
+  unpaid cost to enter. The scenario "Show and Tell: an Aura with no Forest to
+  enchant stays in hand" in `engine/cards/cards_1998/usg/show_and_tell.rs`
+  guards it, and the debug assertion in `remember` stays as the guard for the
+  class.

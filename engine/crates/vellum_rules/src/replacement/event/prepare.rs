@@ -90,6 +90,9 @@ pub(super) fn prepare_move<L: Layout>(
             }
             replacement::Enchants::Host(host) => m.entry.attach = Some(host),
             replacement::Enchants::Nothing => {
+                // The Aura does not enter, so what it chose as it would have entered is
+                // forgotten, as for a cost to enter that was not paid.
+                sink.chosen.retain(|&(p, _)| p != slot);
                 sink.copies.retain(|&(copier, _)| copier != slot);
                 if from != Zone::Stack {
                     if let Some(card) = s.card_in(s.object_ref(slot), Exile) {
