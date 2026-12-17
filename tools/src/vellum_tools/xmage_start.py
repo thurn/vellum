@@ -25,7 +25,8 @@ def refuse_day_made_by_setup(setup: Json, oracle: Mapping[str, str]) -> None:
         for permanent in cast(list[Json], each["battlefield"]):
             name = cast(str, permanent["card"])
             if re.search(
-                r"neither day nor night, it becomes (day|night) as", oracle.get(name, "")
+                r"neither day nor night, it becomes (day|night) as",
+                oracle.get(name, ""),
             ):
                 raise Unsupported(
                     f"{name} starts on the battlefield, which makes it day in XMage"
