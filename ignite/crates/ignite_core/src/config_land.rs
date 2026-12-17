@@ -39,7 +39,9 @@ pub struct Land {
     /// In verdict mode, when commits have landed since the gated base, run the families
     /// declared `builds = true` that the gate judged again on the replayed commit before
     /// pushing, so that two changes which each compile alone but not together are refused
-    /// instead of breaking the tip.
+    /// instead of breaking the tip. Of each family, only the checks whose inputs both the
+    /// change and the commits since touch run: any other has the result of the gated commit or
+    /// of the tip.
     #[serde(default)]
     pub recheck_builds: bool,
     /// In verdict mode, a base older than `max_base_age_hours` is kept when the ticket tree

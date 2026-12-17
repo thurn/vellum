@@ -6,6 +6,7 @@
 use ignite_core::protocol::hub::RunStage;
 
 use super::*;
+use crate::land::both_sides::Sides;
 use crate::land::env::{ChecksGate, GateTree, LandGate};
 
 const CLIPPY_MANIFEST: &str = r#"
@@ -185,6 +186,7 @@ fn editing_a_leaf_package_scopes_clippy_builds_and_replay_rechecks() {
         &gate_tree,
         &[],
         &["clippy".to_owned()],
+        None,
         &gate_options("replay"),
     );
     assert_eq!(verdicts.len(), 3, "{verdicts:?}");
@@ -223,4 +225,60 @@ fn a_warning_in_the_edited_leaf_package_fails_the_scoped_gate() {
     assert_eq!(outcome(&gated.run, "clippy:dep"), Outcome::Pass);
     assert_eq!(outcome(&gated.run, "clippy:other"), Outcome::Pass);
     assert_eq!(gated.run.from_cache, 1, "clippy:other stays cached");
+}
+
+#[test]
+fn a_replay_recheck_runs_only_the_packages_both_sides_touch() {
+    let world = clippy_world();
+    let tree = TreeId::new("tree-01").unwrap();
+    let base = daemon(&world, memory(), trees(&world, &[]));
+    assert!(
+        base.gate(&world.ctx, &tree, &gate_options("land"))
+            .run
+            .passed()
+    );
+
+    // The change edits `leaf`. `dep` depends on it; `other` does not.
+    write_workspace(&world, "pub fn leaf() -> i32 { 2 }\n", 'b');
+    let replayed = daemon(&world, memory(), trees(&world, &["rust/leaf/src/lib.rs"]));
+    let gate = ChecksGate { checks: replayed };
+    let gate_tree = GateTree {
+        tree,
+        path: world.dir.clone(),
+    };
+    let recheck = |landed: &str| {
+        let sides = Sides {
+            change: vec!["rust/leaf/src/lib.rs".to_owned()],
+            landed: vec![landed.to_owned()],
+        };
+        let builds_before = world.builds.requests().len();
+        let runners_before = world.launcher.commands("runner").len();
+        let verdicts = gate.run_checks_and_families(
+            &world.ctx,
+            &gate_tree,
+            &[],
+            &["clippy".to_owned()],
+            Some(&sides),
+            &gate_options("replay"),
+        );
+        let ran: Vec<String> = verdicts.iter().map(|v| v.check.to_string()).collect();
+        (
+            ran,
+            clippy_builds(&world.builds.requests()[builds_before..]),
+            ran_checks(&world.launcher.commands("runner")[runners_before..]),
+        )
+    };
+
+    // Commits since that edit only `other` leave every check with a known result.
+    let (ran, builds, runners) = recheck("rust/other/src/lib.rs");
+    assert!(ran.is_empty(), "{ran:?}");
+    assert!(builds.is_empty(), "{builds:?}");
+    assert!(runners.is_empty(), "{runners:?}");
+
+    // A commit since that edits `dep`, as a new caller of the changed function would, builds
+    // and runs `dep` alone.
+    let (ran, builds, runners) = recheck("rust/dep/src/lib.rs");
+    assert_eq!(ran, ["clippy:dep"]);
+    assert_eq!(builds, [vec!["dep".to_owned()]]);
+    assert_eq!(runners, ["clippy:dep"]);
 }

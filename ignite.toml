@@ -190,7 +190,10 @@ rules = [
   # families the gate judged (`clippy`, `client-clippy`, `pyre`) again on the replayed commit. In
   # a landing tree near the tip that is an incremental build: from 2026-12-08 to 2026-12-10 a
   # landing's `clippy` build took a median of 67 s (90th percentile 125 s) on the fleet and
-  # `client-clippy` 89 s (207 s), and a cloud `clippy` build 187 s (403 s).
+  # `client-clippy` 89 s (207 s), and a cloud `clippy` build 187 s (403 s). Only the checks whose
+  # inputs both the change and the commits since touch run (for `crate-closure`, the packages
+  # whose closure holds a crate each side edits): running whole families cost about 42
+  # core-hours a week from 2026-12-14 to 2026-12-17.
   recheck_builds = true
   # In the week of December 10 to 16, 2026, 63 failed gates on jarvis followed an earlier failed
   # gate of the same landing session (21.2 core-hours), because every gate starts every family at

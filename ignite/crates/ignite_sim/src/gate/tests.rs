@@ -436,8 +436,9 @@ fn a_verdict_over_two_later_landings_runs_only_the_build_rechecks() {
     let req = request(&["src/a.rs"]);
     rig.gate(&req);
     assert!(rig.gate.outcome(T).unwrap().passed);
-    // Two landings come in after the base (nothing) that share no file with the change.
-    rig.staging(&[&["docs/one.md"], &["docs/two.md"]]);
+    // Two landings come in after the base (nothing) that share no file with the change but
+    // touch the inputs of its families.
+    rig.staging(&[&["src/one.rs"], &["src/two.rs"]]);
     rig.started.clear();
     let step = rig.land(&req);
     assert_eq!(step, LandStep::Rechecking);
@@ -454,6 +455,17 @@ fn a_verdict_over_two_later_landings_runs_only_the_build_rechecks() {
         rig.state.staging[2].landing,
         Landing::Ticket { replayed: true, .. }
     ));
+}
+
+#[test]
+fn a_verdict_over_landings_that_touch_none_of_its_build_inputs_rechecks_nothing() {
+    let mut rig = rig(Vec::new());
+    let req = request(&["src/a.rs"]);
+    rig.gate(&req);
+    rig.staging(&[&["docs/one.md"]]);
+    rig.started.clear();
+    assert_eq!(rig.land(&req), LandStep::Landed(CommitId(1)));
+    assert!(rig.started.is_empty());
 }
 
 #[test]
@@ -481,7 +493,7 @@ fn a_failure_the_tip_already_had_does_not_hold_a_replayed_landing_back() {
     let req = request(&["src/a.rs"]);
     rig.gate(&req);
     assert!(rig.gate.outcome(T).unwrap().passed);
-    rig.staging(&[&["docs/one.md"]]);
+    rig.staging(&[&["src/one.rs"]]);
     // The recheck runs on the replayed change over the tip, which holds the defect; but it is
     // the tip's own failure, so it does not hold the change back.
     assert_eq!(rig.land(&req), LandStep::Rechecking);

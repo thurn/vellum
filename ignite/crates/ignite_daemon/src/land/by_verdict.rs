@@ -55,6 +55,7 @@ use ignite_core::traits::{Error, Push, Rebase};
 
 use super::args::LandArgs;
 use super::base::{MovedTip, partial_passed, without_failed_families};
+use super::both_sides::Sides;
 use super::env::{GateTree, TicketTree};
 use super::lease::HeldLease;
 use super::passes::Passed;
@@ -488,16 +489,26 @@ impl Landing {
                     }
                 }
             }
+            // The gate never compiled the change together with the commits landed since its
+            // base, so a build family it judged runs again on the replay, where both touch it.
+            let families: &[String] = if gated_on == onto {
+                &[]
+            } else {
+                &replay_builds
+            };
+            let sides = if families.is_empty() {
+                Sides::default()
+            } else {
+                Sides {
+                    change: ctx.git.changed(&onto, &replayed).map_err(io)?,
+                    landed: ctx.git.changed(&gated_on, &onto).map_err(io)?,
+                }
+            };
             let recheck = recheck::Recheck {
                 repairs: &repairs,
                 checks: &named,
-                // The gate never compiled the change together with the commits landed since
-                // its base, so a build family it judged runs again on the replay.
-                families: if gated_on == onto {
-                    &[]
-                } else {
-                    &replay_builds
-                },
+                families,
+                sides: &sides,
             };
             if !recheck.is_empty() {
                 let candidate = Rebased {

@@ -37,6 +37,7 @@ use ignite_core::protocol::hub::{
 use ignite_core::tipround::CulpritSearch;
 use ignite_core::traits::Error;
 
+use super::both_sides::Sides;
 use super::env::{CheckVerdict, GateTree};
 use super::passes::Passed;
 use super::{Landing, Rebased, short};
@@ -326,7 +327,7 @@ impl Landing {
         let tree = self
             .lease_tree_for(holder, commit, families)?
             .ok_or_else(|| Error::Conflict(NO_FREE_TREE.to_owned()))?;
-        Ok(self.run_in_landing_tree(ctx, &tree, commit, checks, families, options))
+        Ok(self.run_in_landing_tree(ctx, &tree, commit, checks, families, None, options))
     }
 
     /// Leases the free landing tree, checked out at `commit`, that built the most of the
@@ -354,8 +355,9 @@ impl Landing {
         }
     }
 
-    /// Runs `checks` and every check of `families` in the leased landing tree `tree`, then
-    /// frees it, recording that its builds match `commit`.
+    /// Runs `checks` and every check of `families` (with `both`, each one both sides touch) in
+    /// the leased landing tree `tree`, then frees it, recording that its builds match `commit`.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn run_in_landing_tree(
         &self,
         ctx: &Context,
@@ -363,11 +365,12 @@ impl Landing {
         commit: &Commit,
         checks: &[CheckName],
         families: &[String],
+        both: Option<&Sides>,
         options: &RunOptions,
     ) -> Vec<CheckVerdict> {
         let verdicts = self
             .gate
-            .run_checks_and_families(ctx, tree, checks, families, options);
+            .run_checks_and_families(ctx, tree, checks, families, both, options);
         if let Err(error) = self.trees.release_landing(&tree.tree, Some(commit)) {
             eprintln!("ignite: landing tree {} not freed: {error}", tree.tree);
         }
