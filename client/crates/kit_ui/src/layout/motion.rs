@@ -426,11 +426,17 @@ fn timing(style: &Style, property: Property, anchored: bool) -> Option<Timing> {
         })
 }
 
+/// How far, in points, the incoming contents of a menu panel settle from as they fade in. The
+/// outgoing contents drift half as far the other way as they fade out.
+const MENU_SETTLE: f32 = 6.0;
+
 impl Layer {
     /// Exchange the contents of a menu without moving the common panel.
     /// Departing children retain only their last layout for paint. The hit
     /// tester and focus search walk the new children from the first tick.
-    pub fn exchange_menu(&mut self, screen: crate::element::Element) {
+    /// Going deeper, the incoming contents rise into place from below and the
+    /// outgoing drift up; `returning` to a parent reverses both directions.
+    pub fn exchange_menu(&mut self, screen: crate::element::Element, returning: bool) {
         fn panel(root: &mut Node) -> Option<&mut Node> {
             if root.element.style.surface == Some(kit_base::paint::MenuSurface::Panel) {
                 Some(root)
@@ -443,6 +449,7 @@ impl Layer {
             self.show(Some(screen));
             return;
         }
+        let rise = if returning { -MENU_SETTLE } else { MENU_SETTLE };
         let mut old = self.screen.take();
         // Gallery and Testing have their own region names. Reconcile the
         // shared panel under the new name so the old rows can finish fading.
@@ -452,7 +459,10 @@ impl Layer {
             root.element.name.clone_from(&screen.name);
         }
         if let Some(node) = old.as_mut().and_then(panel) {
-            let fade = Presence::fade(crate::widgets::screen::screen_timing(100.0));
+            let fade = Presence {
+                translation: Some(Vec2::new(0.0, -rise * 0.5)),
+                ..Presence::fade(crate::widgets::screen::screen_timing(100.0))
+            };
             for mut child in std::mem::take(&mut node.children) {
                 self.remove_layout(&child);
                 // Only the current viewport owns the scroll locator. The old
@@ -470,8 +480,11 @@ impl Layer {
         self.screen = old;
         self.show(Some(screen));
         if let Some(node) = self.screen.as_mut().and_then(panel) {
-            // Delay the new lettering until the old lettering has almost faded.
-            let fade = Presence::fade(Timing::new(140.0, 60.0, kit_base::pose::Curve::EASE_OUT));
+            // The incoming contents start at once, so a press in the first frames reaches them.
+            let fade = Presence {
+                translation: Some(Vec2::new(0.0, rise)),
+                ..Presence::fade(Timing::new(180.0, 0.0, kit_base::pose::Curve::EASE_OUT))
+            };
             for child in &mut node.children {
                 child.presence(fade, true);
             }

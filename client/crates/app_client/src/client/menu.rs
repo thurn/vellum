@@ -37,6 +37,9 @@ pub(super) struct Menu {
     press: Option<input::Press>,
     pub motion: kit_fx::effects::menu::Motion,
     pub pointer: Option<Vec2>,
+    /// The last page change went back to a parent page, so the page exchange settles in the
+    /// reverse direction (`Layer::exchange_menu`).
+    pub(super) returning: bool,
 }
 
 /// Retained IDs survive a resize. A remount can replace them and changing
@@ -163,6 +166,7 @@ impl Client {
             press: None,
             motion: kit_fx::effects::menu::Motion::default(),
             pointer: None,
+            returning: false,
         };
         menu.path_to(page);
         self.features.menu = Some(menu);
@@ -285,11 +289,13 @@ impl Client {
                 menu.parents.push((parent, menu.position(&self.layer)));
                 menu.page = page;
                 menu.arriving = Some(Position::default());
+                menu.returning = false;
             }
             MenuAction::Back => {
                 if !menu.back() {
                     return false;
                 }
+                menu.returning = true;
             }
             MenuAction::Quit => unreachable!(),
         }
