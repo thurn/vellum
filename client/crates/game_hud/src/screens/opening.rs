@@ -420,9 +420,13 @@ pub fn present(shown: &Presentation, profile: Profile, style: OpeningStyle) -> E
         }
         coin_row = coin_row.child(label);
     }
+    // A translation longer than the window wraps within the same width the note line uses,
+    // instead of running off both edges.
     let mut heading = text(shown.title)
         .style(sizes.title)
         .color(color::TEXT)
+        .text_align(TextAlign::Center)
+        .max_width(sizes.note_width)
         .passes(true);
     if let Some(scale) = sizes.header_scale {
         heading = heading

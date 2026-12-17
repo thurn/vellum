@@ -72,8 +72,8 @@ pub(super) struct Sizes {
     pub(super) coin: TypeStyle,
     pub(super) title: TypeStyle,
     pub(super) title_gap: f32,
-    /// The line under the title about the opponent's declaration ([`super::note`]), and the width it
-    /// wraps at.
+    /// The line under the title about the opponent's declaration ([`super::note`]), and the width
+    /// that it and the title wrap at.
     pub(super) note: TypeStyle,
     pub(super) note_width: f32,
     /// The width of each card of the hand, and of each card on its way to the bottom.
