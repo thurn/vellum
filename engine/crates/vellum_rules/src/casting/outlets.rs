@@ -71,15 +71,18 @@ pub(super) fn is_outlet<L: Layout>(
 }
 
 /// Whether the rest of the cost of the spell or ability being cast is payable in `after`: with
-/// its other costs too, for a spell that sacrifices a permanent as it is cast.
+/// its other costs too, for a spell that sacrifices a permanent as it is cast, and the
+/// alternative of its choice of costs that the casting `c` chose.
 fn casting_keeps<L: Layout>(
     t: &GameTable,
+    c: &Casting<L>,
 ) -> impl Fn(&State<L>, PaymentCost<L>) -> Result<bool, Full> {
+    let choice = c.cost_choice();
     move |after, cost| {
         let entry = top(after);
         let paying = Paying::entry(after, t, entry);
         let spent = spent_by_entry(after, t, entry);
-        if let Some(other) = PermanentCost::of_entry(t, entry) {
+        if let Some(other) = PermanentCost::of_entry(t, entry, choice) {
             return other.payable(after, t, cost, spent, paying);
         }
         if let Some(payment) = ActivationPayment::of_entry(after, t, entry, cost) {
@@ -339,7 +342,7 @@ pub(super) fn pay_mana<L: Layout>(
 ) -> Result<(), Full> {
     let greedy = payment == Payment::Greedy;
     let mut matched = cost;
-    let plans = mana_payment::plans(s, t, sink, top(s), &mut matched, greedy)?;
+    let plans = mana_payment::plans(s, t, sink, top(s), c.cost_choice(), &mut matched, greedy)?;
     if greedy && let Some(plan) = plans.get(0) {
         let paying = Paying::entry(s, t, top(s));
         let exclude = paid_with_itself(s, t);
@@ -369,7 +372,7 @@ fn plan_options<L: Layout>(
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let entry = top(s);
     let mut matched = cost;
-    let plans = mana_payment::plans(s, t, sink, entry, &mut matched, false)?;
+    let plans = mana_payment::plans(s, t, sink, entry, c.cost_choice(), &mut matched, false)?;
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for i in 0..plans.len() {
         out.push(Opt::Plan(index::<L>(i)))?;
@@ -383,7 +386,7 @@ fn plan_options<L: Layout>(
         cost,
         exclude,
         paying,
-        &casting_keeps(t),
+        &casting_keeps(t, c),
         Found::All(&mut out),
     )?;
     Ok(out)
@@ -423,7 +426,7 @@ pub(super) fn take<L: Layout>(
     let paying = Paying::entry(s, t, entry);
     if let Opt::Plan(i) = option {
         let mut matched = cost;
-        let plans = mana_payment::plans(s, t, sink, entry, &mut matched, false)?;
+        let plans = mana_payment::plans(s, t, sink, entry, c.cost_choice(), &mut matched, false)?;
         let plan = plans.get(i.into()).expect("an offered plan");
         let exclude = paid_with_itself(s, t);
         let spent = mana::pay(s, t, sink, c.player, matched, exclude, plan, paying)?;
@@ -460,7 +463,7 @@ pub(super) fn begin_outlet<L: Layout>(
     greedy: bool,
 ) -> Result<(), Full> {
     let o = outlet(s, t, c.player, slot, ability, paid_with_itself(s, t));
-    let able = takes(s, t, &o, payment.remaining(), &casting_keeps(t))?;
+    let able = takes(s, t, &o, payment.remaining(), &casting_keeps(t, &c))?;
     if greedy || able.count() == 1 {
         let paid = able
             .min(|slot| slot)
@@ -492,7 +495,7 @@ fn choose_color<L: Layout>(
     greedy: bool,
 ) -> Result<(), Full> {
     let o = outlet(s, t, c.player, slot, ability, paid_with_itself(s, t));
-    let colors = colors(s, t, &o, paid, payment.remaining(), &casting_keeps(t))?;
+    let colors = colors(s, t, &o, paid, payment.remaining(), &casting_keeps(t, &c))?;
     debug_assert!(colors != 0, "a permanent offered keeps the cost payable");
     if greedy || colors.is_power_of_two() {
         let color = ManaColor::ALL[colors.trailing_zeros() as usize];
@@ -531,7 +534,7 @@ fn activate<L: Layout>(
         return Ok(());
     };
     let o = outlet(s, t, c.player, slot, ability, paid_with_itself(s, t));
-    let product = outcome_keeping(s, t, &o, paid, color, cost, &casting_keeps(t))?
+    let product = outcome_keeping(s, t, &o, paid, color, cost, &casting_keeps(t, &c))?
         .expect("an offered outlet has an outcome that pays the cost");
     mana::activate_outlet(s, t, sink, slot, ability, paid, color, product.0)?;
     c.step = CastStep::PlanAfterMana { cost };
@@ -554,7 +557,7 @@ pub(super) fn outlet_decision<L: Layout>(
 ) -> Result<Decision<L>, Full> {
     let cost = payment.remaining();
     let o = outlet(s, t, c.player, slot, ability, paid_with_itself(s, t));
-    let keeps = casting_keeps(t);
+    let keeps = casting_keeps(t, c);
     let about = Bitboard::single(slot);
     match paid {
         None => Ok(pick_decision(&o, c.player, takes(s, t, &o, cost, &keeps)?)),
@@ -628,12 +631,13 @@ pub(super) fn perform_outlet<L: Layout>(
 pub(super) fn manual_options<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    player: Seat,
+    c: &Casting<L>,
     remaining: PaymentCost<L>,
     paying: Paying<L>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let exclude = paid_with_itself(s, t);
-    manual_options_keeping(s, t, player, remaining, exclude, paying, &casting_keeps(t))
+    let keeps = casting_keeps(t, c);
+    manual_options_keeping(s, t, c.player, remaining, exclude, paying, &keeps)
 }
 
 /// [`manual_options`] with `keeps` judging what follows, none of the options tapping or

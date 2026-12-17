@@ -202,14 +202,43 @@ fn least_cost<L: Layout>(
     if alternatives.is_empty() {
         return base;
     }
-    let words = s.words_of(slot);
-    let mana = alternatives
-        .iter()
-        .filter(|cost| parts_payable(s, t, player, slot, cost, words))
-        .map(|cost| cost.mana)
-        .min_by_key(|mana| mana.mana_value())
-        .unwrap_or(ManaCost::generic(u8::MAX));
+    let mana = least_alternative(s, t, player, slot, alternatives)
+        .map_or(ManaCost::generic(u8::MAX), |index| {
+            alternatives[usize::from(index)].mana
+        });
     plus(base, mana)
+}
+
+/// The index of the alternative whose mana [`least_spell_cost`] adds to the cost of casting
+/// `face` of the card in `slot`: the first with the least mana among those whose parts
+/// `player` can pay. `None` where the face has no choice of costs or no alternative's parts
+/// can be paid.
+pub(super) fn least_spell_choice<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> Option<u8> {
+    if !t.can(Capability::CostChoices) || face.additional_cost.is_empty() {
+        return None;
+    }
+    least_alternative(s, t, player, slot, among(face.additional_cost))
+}
+
+fn least_alternative<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    alternatives: &'static [Cost],
+) -> Option<u8> {
+    let words = s.words_of(slot);
+    (0u8..)
+        .zip(alternatives)
+        .filter(|(_, cost)| parts_payable(s, t, player, slot, cost, words))
+        .min_by_key(|(_, cost)| cost.mana.mana_value())
+        .map(|(index, _)| index)
 }
 
 /// The least mana among the alternatives of the choice of costs of `ability`, as for a spell

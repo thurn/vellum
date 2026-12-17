@@ -32,7 +32,7 @@ impl<L: Layout> Payability<L> {
         Payability {
             exclude: spent_by_entry(s, t, entry),
             paying: mana::Paying::entry(s, t, entry),
-            other: PermanentCost::of_entry(t, entry),
+            other: PermanentCost::of_entry(t, entry, None),
         }
     }
 
@@ -59,7 +59,11 @@ impl<L: Layout> Payability<L> {
         if super::super::parts::forbids_mana(t, entry) {
             return convoke::entry_pays(s, t, c, cost);
         }
-        let available = match &self.other {
+        // A choice of costs made for `c` is read here: `self` was found before it was.
+        let chosen = c
+            .cost_choice()
+            .and_then(|choice| PermanentCost::of_entry(t, entry, Some(choice)));
+        let available = match chosen.as_ref().or(self.other.as_ref()) {
             Some(other) => other.payable(s, t, cost, self.exclude, self.paying)?,
             None => match ActivationPayment::of_entry(s, t, entry, cost) {
                 Some(payment) => payment.payable(s, t, cost)?,

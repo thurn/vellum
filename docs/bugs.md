@@ -48,6 +48,18 @@ fixed in the same session. Newest first.
   when the payment began; the reference leaves those out too.
   `an_untap_ability_is_paid_only_by_a_tapped_permanent` checks the reference,
   the prefilter and the cached funds on the same board.
+- **The search panicked on an empty blight choice after Phyrexian Altar paid for
+  Bogslither's Embrace.** Embrace's additional cost is "blight 1 or pay {3}".
+  The engine offered blight because the caster controlled a creature, and then
+  the mana planner sacrificed that creature to Phyrexian Altar, so no creature
+  was left to put the counter on. `CostPart::requires_permanent` did not look
+  inside a choice of costs or count a blight, and the planner never learned
+  which alternative was chosen. Now `requires_permanent` covers chosen
+  battlefield parts and the alternatives of a choice of costs. The planner,
+  manual payment and outlet checks are given the chosen alternative and keep its
+  parts payable. Casting legality checks the cheapest alternative whose parts
+  can be paid. Prevention: the two Phyrexian Altar scenarios in
+  `engine/crates/vellum_cards/src/library/actions/blight.rs`.
 
 - **Casting a spell with conspire could leave the player with no second creature
   to tap.** The engine counted a creature both as a mana source and as one of
