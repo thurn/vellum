@@ -85,6 +85,7 @@ mod reduce_motion;
 mod release_held;
 mod reorder;
 mod report_captures;
+mod report_sheet;
 mod revealed;
 mod screens;
 mod screens_compact;

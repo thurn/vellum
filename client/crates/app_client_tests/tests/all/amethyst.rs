@@ -17,6 +17,14 @@ use vellum_protocol::ipc::{FixtureMessage, LIST_AGENTS};
 use vellum_protocol::protocol::Side;
 
 pub(super) fn home() -> Page {
+    home_at(Size {
+        width: 1600.0,
+        height: 900.0,
+    })
+}
+
+/// The main menu in a window of `size`.
+pub(super) fn home_at(size: Size) -> Page {
     let messages = vec![
         FixtureMessage::response(
             LIST_AGENTS,
@@ -35,10 +43,7 @@ pub(super) fn home() -> Page {
         crate::test_data::data(),
         Recording(messages).into(),
         Side::YOU,
-        Size {
-            width: 1600.0,
-            height: 900.0,
-        },
+        size,
     )
     .unwrap();
     page.still();
