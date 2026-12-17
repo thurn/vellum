@@ -67,7 +67,8 @@ pub mod scenarios {
             ]),
         // The player chooses the cards delve exiles, from the bottom of the graveyard up: an
         // Island, the sorcery, a second Island, the instant and the top Island. The spell's
-        // cost is paid by the delve chooser before any land taps.
+        // cost is paid by the delve chooser before any land taps. Both XMage and Forge cast it
+        // with these picks and get the same two counters.
         Scenario::new("Murktide Regent delves the cards its caster picks")
             .battlefield(P0, &[Card::Island, Card::Island])
             .hand(P0, &[REGENT])
