@@ -462,7 +462,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
 
 /// Another player's answer: pass, decline, finish or keep where offered, else the first
 /// candidate.
-pub(super) fn passive<L: Layout>(d: &Decision<L>) -> Choice {
+pub(crate) fn passive<L: Layout>(d: &Decision<L>) -> Choice {
     (0..d.len())
         .map(|i| Choice(u16::try_from(i).unwrap_or(u16::MAX)))
         .find(|&c| {

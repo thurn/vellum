@@ -148,7 +148,6 @@ pub(crate) fn soft_rollout_capped<L: Layout>(
         t,
         soft,
         record: |_: Observation<'_, L>, _: &Decision<L>, _: Choice| {},
-        lead: no_lead,
     };
     let limit = x.counts.decision_work().saturating_add(steps);
     let combos = policy.combos();
@@ -196,7 +195,6 @@ pub(crate) fn soft_rollout_within<L: Layout>(
         t,
         soft,
         record: |_: Observation<'_, L>, _: &Decision<L>, _: Choice| {},
-        lead: no_lead,
     };
     play_within(s, t, x, &mut inline, turn, work_limit)
 }
@@ -205,12 +203,7 @@ fn play_within<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     x: &mut Scratch<L>,
-    inline: &mut SoftInline<
-        '_,
-        '_,
-        impl FnMut(Observation<'_, L>, &Decision<L>, Choice),
-        impl FnMut(Observation<'_, L>, &Decision<L>) -> Option<Choice>,
-    >,
+    inline: &mut SoftInline<'_, '_, impl FnMut(Observation<'_, L>, &Decision<L>, Choice)>,
     turn: u16,
     work_limit: u64,
 ) -> Option<RolloutEnd> {
@@ -267,27 +260,6 @@ pub(crate) fn soft_rollout_after_within<L: Layout>(
     record: impl FnMut(Observation<'_, L>, &Decision<L>, Choice),
     work_limit: u64,
 ) -> Option<Outcome> {
-    soft_rollout_led_within(s, t, x, policy, soft, choice, record, no_lead, work_limit)
-}
-
-/// [`soft_rollout_after_within`] in which `lead` answers first: a decision it answers is not
-/// put to the policy, so a rollout can play a fixed line for one player (a proven plan, say)
-/// and the policy for the rest. `record` sees only the policy's answers.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "the rollout's game, scratch, policy, randomness, root, recorder, leader and limit"
-)]
-pub(crate) fn soft_rollout_led_within<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    x: &mut Scratch<L>,
-    policy: &RolloutPolicy,
-    soft: &mut Softmax<'_>,
-    choice: Choice,
-    record: impl FnMut(Observation<'_, L>, &Decision<L>, Choice),
-    lead: impl FnMut(Observation<'_, L>, &Decision<L>) -> Option<Choice>,
-    work_limit: u64,
-) -> Option<Outcome> {
     // Applying the root through Replay can take two state copies.
     if work_limit.saturating_sub(x.counts.decision_work()) < 2 {
         return None;
@@ -300,17 +272,11 @@ pub(crate) fn soft_rollout_led_within<L: Layout>(
         t,
         soft,
         record,
-        lead,
     };
     match play_within(s, t, x, &mut inline, u16::MAX, work_limit)? {
         RolloutEnd::Outcome(outcome) => Some(outcome),
         RolloutEnd::Cutoff => None,
     }
-}
-
-/// A leader that answers nothing, for a rollout the policy plays alone.
-fn no_lead<L: Layout>(_: Observation<'_, L>, _: &Decision<L>) -> Option<Choice> {
-    None
 }
 
 /// The rollout loop: `answers` answers inline, `choose` every decision `next` returns. It stops
@@ -363,34 +329,28 @@ fn play_out<A: Answers<L>, L: Layout>(
     }
 }
 
-/// [`Inline`] for a softmax rollout, in which `lead` answers first where it answers.
-struct SoftInline<'a, 'r, R, P> {
+/// [`Inline`] for a softmax rollout.
+struct SoftInline<'a, 'r, R> {
     policy: &'a RolloutPolicy,
     t: &'a GameTable,
     soft: &'a mut Softmax<'r>,
     record: R,
-    lead: P,
 }
 
-impl<R, P> SoftInline<'_, '_, R, P> {
+impl<R> SoftInline<'_, '_, R> {
     fn choose<L: Layout>(&mut self, obs: Observation<'_, L>, d: &Decision<L>) -> Choice
     where
         R: FnMut(Observation<'_, L>, &Decision<L>, Choice),
-        P: FnMut(Observation<'_, L>, &Decision<L>) -> Option<Choice>,
     {
-        if let Some(choice) = (self.lead)(obs, d) {
-            return choice;
-        }
         let choice = self.policy.choose_soft(self.t, obs, d, self.soft);
         (self.record)(obs, d, choice);
         choice
     }
 }
 
-impl<L: Layout, R, P> Answers<L> for SoftInline<'_, '_, R, P>
+impl<L: Layout, R> Answers<L> for SoftInline<'_, '_, R>
 where
     R: FnMut(Observation<'_, L>, &Decision<L>, Choice),
-    P: FnMut(Observation<'_, L>, &Decision<L>) -> Option<Choice>,
 {
     fn inline(&self) -> bool {
         true
@@ -406,9 +366,6 @@ where
         d: &Decision<L>,
         ability: &'static Ability,
     ) -> Option<Choice> {
-        if let Some(choice) = (self.lead)(obs, d) {
-            return Some(choice);
-        }
         let choice = self.policy.inline_counter_payment(self.t, obs, d, ability);
         (self.record)(obs, d, choice);
         Some(choice)
