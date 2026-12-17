@@ -57,6 +57,14 @@ impl super::TipSet {
         self.checks.retain(&mut owned);
         self.off.retain(owned);
     }
+
+    /// Keeps only the portable checks, whose result key names no platform, so a helper's runs
+    /// count wherever the check is required. A family it could not list is left to its owner.
+    pub(super) fn portable_only(&mut self) {
+        self.unlisted.clear();
+        self.checks.retain(|check| check.key.platform.is_none());
+        self.off.retain(|check| check.key.platform.is_none());
+    }
 }
 
 pub(super) type Deferrals = BTreeMap<Os, Vec<CheckName>>;

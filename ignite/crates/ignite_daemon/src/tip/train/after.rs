@@ -23,6 +23,13 @@
 //!   train defers the failing check unless the train carries its fix (see `select`).
 //! - A check that failed at `master` in a sweep that a train preempted is filed by the next
 //!   sweep, which reads its failure from the result cache.
+//! - A `[train] helpers` machine that is not a canonical host sweeps `master`'s portable checks
+//!   (those whose result key names no platform) whenever the hub has no train batch for it, and
+//!   stops before its next batch once one is free. Trains ran back to back on December 17:
+//!   train 6 was cut 52 seconds after train 5 promoted, so the macOS host never swept, and the
+//!   checks train 5 deferred waited for helpers that had nothing to run. Each machine cuts the
+//!   same batches and claims each from the hub before running it (see `families`), so the
+//!   canonical host and the helpers split a sweep between them.
 
 use std::collections::{HashMap, HashSet};
 
@@ -55,6 +62,16 @@ impl TipVerifier {
         })
     }
 
+    /// The sweep of `master`'s portable checks on a `[train] helpers` machine that is not a
+    /// canonical host, when `[train] sweep_deferred` is on and it has not swept `master` yet.
+    pub(in crate::tip) fn helper_sweep_target(&self, ctx: &Context) -> Option<Selected> {
+        if !ctx.config.train_helper(&self.host) || self.machine_is_off() {
+            return None;
+        }
+        let master = ctx.git.tip(&ctx.config.repository.master).ok()?;
+        self.sweep_target(ctx, &master)
+    }
+
     /// The generation at `pin` when the hub `selected` its head for this platform. Otherwise
     /// the platform has passed it: it takes the train's portable batches while any is free (see
     /// `portable`), since the train waits on them, then runs the build checks of the newest
@@ -75,9 +92,13 @@ impl TipVerifier {
 
     /// The head of a train that needs this platform now: one being cut, a generation this
     /// platform has not passed, or a promotion or reconciliation a verifier must carry out.
-    /// `None` when no train needs it, or when the hub cannot say, so a sweep goes on.
+    /// `None` when no train needs it, or when the hub cannot say, so a sweep goes on. A helper
+    /// that is not a canonical host is needed when the hub has a portable batch for it, which
+    /// the hub has then leased to it, and the next round resumes that lease.
     pub(in crate::tip) fn train_waiting(&self, ctx: &Context) -> Option<Commit> {
-        let platform = self.canonical_platform(ctx)?;
+        let Some(platform) = self.canonical_platform(ctx) else {
+            return self.portable_candidate(ctx).map(|selected| selected.commit);
+        };
         let poll = || -> Result<Option<Commit>> {
             let repository = &ctx.config.repository;
             let master = ctx.git.tip(&repository.master)?;
@@ -137,17 +158,21 @@ impl TipVerifier {
         outcome
     }
 
-    /// Runs this platform's checks that have no verdict at `master`, oldest newest result
-    /// first, and files a regression for each failure (see the module documentation).
+    /// Runs this platform's checks that have no verdict at `master`, or a helper's portable
+    /// ones, oldest newest result first, and files a regression for each failure (see the
+    /// module documentation).
     fn sweep_deferred(
         &mut self,
         ctx: &Context,
         master: &Commit,
         tally: &mut meter::Tally,
     ) -> Result<TipOutcome> {
-        let platform = self
-            .canonical_platform(ctx)
-            .ok_or_else(|| Error::Conflict("this host is not a canonical train verifier".into()))?;
+        let platform = self.canonical_platform(ctx);
+        if platform.is_none() && !ctx.config.train_helper(&self.host) {
+            return Err(Error::Conflict(
+                "this host is neither a canonical train verifier nor a train helper".into(),
+            ));
+        }
         let current = ctx.git.tip(&ctx.config.repository.master)?;
         if current != *master {
             return Ok(TipOutcome::Superseded { by: current });
@@ -161,7 +186,10 @@ impl TipVerifier {
         let scope = Scope::new(ctx, self, master, master, &coverage)?;
         let mut listing = self.candidate_checks(ctx, master, ListingPhase::All)?;
         require_running()?;
-        listing.train_platform(ctx, platform);
+        match platform {
+            Some(platform) => listing.train_platform(ctx, platform),
+            None => listing.portable_only(),
+        }
         listing.checks = distinct_keys(std::mem::take(&mut listing.checks));
         self.record_listing(&listing);
         let Required { checks, cached, .. } = scope.required(
@@ -172,8 +200,14 @@ impl TipVerifier {
         )?;
         let mut pending = Vec::new();
         let mut failed_before = Vec::new();
+        // The scope marks a portable check runnable only on its family's owner. A helper runs
+        // every one of its families that it lists.
+        let runnable = |check: &TipCheck| match platform {
+            Some(_) => check.runnable,
+            None => self.runs_here(ctx, &check.family),
+        };
         for (check, hit) in checks.iter().zip(&cached) {
-            if !check.runnable || !check.reuse {
+            if !runnable(check) || !check.reuse {
                 continue;
             }
             match hit.as_ref().map(|hit| hit.outcome) {
@@ -228,6 +262,18 @@ impl TipVerifier {
         Ok(TipOutcome::Swept {
             ran: tally.ran,
             failed: names,
+        })
+    }
+
+    /// Whether this machine's `families` and `tip_families` lists, if it has them, name `family`.
+    fn runs_here(&self, ctx: &Context, family: &str) -> bool {
+        ctx.config.machine(&self.host).is_none_or(|machine| {
+            [&machine.families, &machine.tip_families]
+                .into_iter()
+                .all(|list| {
+                    list.as_ref()
+                        .is_none_or(|list| list.iter().any(|f| f == family))
+                })
         })
     }
 

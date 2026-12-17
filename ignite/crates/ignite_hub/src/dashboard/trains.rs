@@ -287,13 +287,14 @@ fn verdict_ages(ages: &VerdictAges) -> String {
     super::checks::card(
         "Oldest master verdict by family",
         &format!(
-            "For each family, the check that is on whose newest result is oldest. Checks a \
+            "For each family, the check with the oldest verdict among those the last shipped \
+             train listed: a result at the key it listed counts from the promotion. Checks a \
              train defers run on master after it ships, so none should wait over a day. \
              Measured {}.",
             local_text(ages.measured_at, pacific_offset_minutes(ages.measured_at))
         ),
         &open_table(
-            &["Family", "State", "Check", "Newest result", "Age", "Checks"],
+            &["Family", "State", "Check", "Verdict", "Age", "Checks"],
             &[5],
             &rows,
         ),

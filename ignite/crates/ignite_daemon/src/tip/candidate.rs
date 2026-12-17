@@ -146,7 +146,10 @@ impl TipVerifier {
 
     fn shared_candidate(&self, ctx: &Context) -> Result<Option<Selected>> {
         let Some(platform) = self.canonical_platform(ctx) else {
-            return Ok(self.portable_candidate(ctx));
+            // A helper sweeps `master`'s portable checks when no train batch is free for it.
+            return Ok(self
+                .portable_candidate(ctx)
+                .or_else(|| self.helper_sweep_target(ctx)));
         };
         let repository = &ctx.config.repository;
         let staging = ctx.git.tip(&repository.staging)?;
