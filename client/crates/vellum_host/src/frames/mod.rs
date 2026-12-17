@@ -423,7 +423,8 @@ impl<T: Ticks> FrameLoop<T> {
         if shown.is_some() {
             // A frame whose presentation will come is counted when it reaches the display.
             let monitor = self.monitor.samples.as_mut().filter(|_| monitoring);
-            (self.presents).drawn(draw.drawable(), now, self.last.is_some(), monitor);
+            let content = presents::Presents::content(&frame.draws);
+            (self.presents).drawn(draw.drawable(), now, self.last.is_some(), content, monitor);
         }
         // Only the first fault is told: the renderer refuses every frame after it.
         if shown.is_none()

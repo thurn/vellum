@@ -22,6 +22,9 @@ headless = ["dep:game_probe"]
 drive = ["dep:game_probe"]
 
 [dependencies]
+# Reads a frame's draw records as bytes, to tell whether a frame drawn differs from the one
+# before it (`frames::presents`), in place of comparing 80-byte records field by field.
+bytemuck.workspace = true
 kit_scene.workspace = true
 # Derives the frame trace's JSON fields in place of hand-written record encoding.
 serde.workspace = true
