@@ -204,6 +204,9 @@ pub struct Style {
     pub box_shadow: Vec<Shadow>,
     /// An optional material for the menu light, independent of layout.
     pub surface: Option<MenuSurface>,
+    /// Whether `surface` belongs to an element floating over the table with no menu card under
+    /// it. Set by `Element::table_surface` and cleared by `Element::surface`.
+    pub table: bool,
     /// Box shadows added in place of the ordinary ones while the enabled parent control is
     /// hovered or focused. The child keeps its own bounds and does not take the pointer.
     pub parent_highlight_shadow: &'static [Shadow],
@@ -299,6 +302,7 @@ impl Default for Style {
             legend: false,
             box_shadow: Vec::new(),
             surface: None,
+            table: false,
             parent_highlight_shadow: &[],
             drop_shadow: Vec::new(),
             text: type_style::BODY,
@@ -375,7 +379,6 @@ macro_rules! optional_setters {
 }
 
 optional_setters! {
-    surface: MenuSurface,
     basis: f32,
     enter: Presence,
     leave: Presence,
@@ -400,6 +403,22 @@ optional_setters! {
 }
 
 impl Element {
+    /// Opt into the menu light as a face on a menu card.
+    #[must_use]
+    pub fn surface(mut self, surface: MenuSurface) -> Self {
+        self.style.surface = Some(surface);
+        self.style.table = false;
+        self
+    }
+
+    /// Opt into the menu light as a face on an element that floats over the table with no card.
+    #[must_use]
+    pub fn table_surface(mut self, surface: MenuSurface) -> Self {
+        self.style.surface = Some(surface);
+        self.style.table = true;
+        self
+    }
+
     /// Filters the picture behind the element's box.
     #[must_use]
     pub fn backdrop_filter(mut self, filters: impl Into<Box<[Filter]>>) -> Self {

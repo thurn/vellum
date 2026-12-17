@@ -8,6 +8,7 @@ use app_client::driver::{Moment, Page};
 use game_hud::art::orb::Shape;
 use glam::{Vec2, Vec3};
 use kit_base::data::profiles::SizeClass;
+use kit_base::tokens::{color, gradient};
 use kit_frame::frame::{Draw, Frame, Material, RADIAL, Role};
 use kit_scene::hit;
 use kit_ui::input::{AssetReady, GlyphCell, Rect, Size};
@@ -165,8 +166,8 @@ fn glyph_tints(frame: &Frame, rect: Rect) -> Vec<[u8; 4]> {
 
 /// The expected face, rim and text colors of an enabled prompt button.
 struct ButtonLook {
-    faces: &'static [[u8; 4]],
-    rims: &'static [[u8; 4]],
+    faces: Vec<[u8; 4]>,
+    rims: Vec<[u8; 4]>,
     ink: [u8; 4],
     border: f32,
 }
@@ -176,28 +177,28 @@ const fn rgba(rgb: u32) -> [u8; 4] {
     [red, green, blue, 255]
 }
 
-const PRIMARY: ButtonLook = ButtonLook {
-    faces: &[
-        rgba(0xe2_83_22),
-        rgba(0xcc_6f_1c),
-        rgba(0xb4_5e_12),
-        rgba(0xa7_57_0f),
-        rgba(0xad_5b_10),
-        rgba(0xc4_6a_18),
-        rgba(0xe0_81_22),
-        rgba(0xf6_a8_3c),
-    ],
-    rims: &[rgba(0xff_f2_b1), rgba(0xeb_a0_43), rgba(0xf7_bc_56)],
-    ink: rgba(0xff_fa_f2),
-    border: 1.5,
-};
+/// The stop colors of a button gradient token, top to bottom.
+fn stops_of(gradient: kit_base::paint::Gradient) -> Vec<[u8; 4]> {
+    gradient.stops().iter().map(|stop| stop.color).collect()
+}
 
-const SECONDARY: ButtonLook = ButtonLook {
-    faces: &[rgba(0x2a_25_22), rgba(0x1d_19_17), rgba(0x26_21_20)],
-    rims: &[rgba(0xe9_e3_da), rgba(0xb9_b2_a9), rgba(0xa5_9e_96)],
-    ink: rgba(0xff_fd_fa),
-    border: 1.5,
-};
+fn primary() -> ButtonLook {
+    ButtonLook {
+        faces: stops_of(gradient::PRIMARY),
+        rims: vec![color::PRIMARY_RIM],
+        ink: color::PRIMARY_INK,
+        border: 1.5,
+    }
+}
+
+fn secondary() -> ButtonLook {
+    ButtonLook {
+        faces: stops_of(gradient::SECONDARY),
+        rims: vec![color::SECONDARY_RIM],
+        ink: color::SECONDARY_INK,
+        border: 1.5,
+    }
+}
 
 /// The box of the first button named `name` in the frame, in tree order.
 fn first_button(frame: &Frame, name: &str) -> Rect {
@@ -234,7 +235,7 @@ fn assert_button_drawn(page: &mut Page, name: &str, look: &ButtonLook, what: &st
     let mut faults = Vec::new();
     let gradient = gradient_on(frame, rect);
     if let Some((_, colors)) = &gradient {
-        if colors.as_slice() != look.faces {
+        if *colors != look.faces {
             faults.push(format!(
                 "its gradient's stops are {colors:?}, expected {:?}",
                 look.faces
@@ -319,8 +320,8 @@ fn page_at(name: &str, moment: &str) -> Page {
 #[test]
 fn the_play_or_draw_buttons_show_their_enabled_style() {
     let mut page = page_at("opening-play", "prompt:1");
-    assert_button_drawn(&mut page, "Play", &PRIMARY, "primary");
-    assert_button_drawn(&mut page, "Draw", &SECONDARY, "secondary");
+    assert_button_drawn(&mut page, "Play", &primary(), "primary");
+    assert_button_drawn(&mut page, "Draw", &secondary(), "secondary");
 }
 
 /// Both orbs draw their core fill, bezel and gold ring.

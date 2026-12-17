@@ -21,7 +21,7 @@ pub fn paw() -> Element {
                 .width(width)
                 .height(height)
                 .radius(3.0)
-                .background(color::PRIMARY_RIM)
+                .background(color::GOLD)
                 .passes(true)
         }),
     )

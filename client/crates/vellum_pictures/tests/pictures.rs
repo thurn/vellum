@@ -323,7 +323,7 @@ fn the_prompt_bar_draws_text_rasterized_on_another_thread() {
         0,
         "an icon was rasterized on the drawing thread"
     );
-    // The button is dark with a dull border; only its label's ink is near white.
+    // The button is dark with a pale blue-grey rim; only its label's ink is near white.
     let inked = (button.y as u32..(button.y + button.height) as u32)
         .flat_map(|y| (button.x as u32..(button.x + button.width) as u32).map(move |x| (x, y)))
         .filter(|&(x, y)| {

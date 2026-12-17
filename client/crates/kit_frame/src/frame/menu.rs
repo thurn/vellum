@@ -45,6 +45,9 @@ pub struct MenuFace {
     /// The light spreading from the latest press, while it lasts.
     pub ripple: Option<MenuRipple>,
     pub state: StateBits,
+    /// True for a face recorded from an element that floats over the table with no menu card, so
+    /// no panel face lies under it.
+    pub bare: bool,
     pub focus_visible: bool,
     pub band: Band,
     /// The ordinary box draws that a renderer with menu lighting replaces.
@@ -135,7 +138,7 @@ impl FrameBuilder<'_> {
         rect: Rect,
         radius: f32,
         scale: f32,
-        focus_visible: bool,
+        (focus_visible, bare): (bool, bool),
         paint: impl FnOnce(&mut Self),
     ) {
         let owner = self.owner;
@@ -165,6 +168,7 @@ impl FrameBuilder<'_> {
             elevation,
             ripple: None,
             state: node.state,
+            bare,
             focus_visible: focus_visible && node.state.has(StateBits::FOCUSED),
             band: self.layer_band,
             paint: start..end,

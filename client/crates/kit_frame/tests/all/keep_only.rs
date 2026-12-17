@@ -129,13 +129,13 @@ fn popup_paint_covers_earlier_labels_and_filtering_keeps_the_draw_ranges_valid()
     };
     builder.with_layer_band(Band::Foreground, |builder| {
         builder.resolved("list", element(2, u32::MAX));
-        builder.menu_face(MenuSurface::Popup, rect, 0.0, 1.0, false, |b| {
+        builder.menu_face(MenuSurface::Popup, rect, 0.0, 1.0, (false, false), |b| {
             b.draw(Band::Layer, quad(3));
         });
         builder.draw(Band::Layer, quad(4));
     });
     builder.resolved("row", element(1, u32::MAX));
-    builder.menu_face(MenuSurface::Button, rect, 0.0, 1.0, false, |b| {
+    builder.menu_face(MenuSurface::Button, rect, 0.0, 1.0, (false, false), |b| {
         b.draw(Band::Layer, quad(1));
     });
     builder.draw(Band::Layer, quad(2));
@@ -182,7 +182,7 @@ fn adjacent_buttons_share_a_batch_but_a_covering_control_preserves_paint_order()
             width: 50.0,
             height: 44.0,
         };
-        builder.menu_face(MenuSurface::Button, rect, 0.0, 1.0, false, |b| {
+        builder.menu_face(MenuSurface::Button, rect, 0.0, 1.0, (false, false), |b| {
             b.draw(Band::Layer, quad(tag));
         });
         builder.draw(Band::Layer, quad(tag + 1));

@@ -9,12 +9,14 @@
     {
       "name": "surface",
       "kind": "color",
-      "value": "#211f1c"
+      "value": "#171d28",
+      "note": "The ink-blue face of a panel."
     },
     {
       "name": "text",
       "kind": "color",
-      "value": "#f2e7d8"
+      "value": "#f4f2fa",
+      "note": "Primary text on the dark surfaces, a cool near-white."
     },
     {
       "name": "gold",
@@ -29,34 +31,39 @@
     {
       "name": "type",
       "kind": "color",
-      "value": "#f5f3f0",
+      "value": "#f4f2fa",
       "group": true,
-      "note": "Type on the dark surfaces renders near-neutral white, cooler than the Text swatch."
+      "note": "Type on the dark surfaces, the same cool near-white as the primary text."
     },
     {
       "name": "text-dim",
       "kind": "color",
-      "value": "rgb(242 236 225 / 62%)"
+      "value": "rgb(244 242 250 / 62%)",
+      "note": "Secondary text: the primary text at 62% opacity."
     },
     {
       "name": "text-faint",
       "kind": "color",
-      "value": "rgb(242 236 225 / 38%)"
+      "value": "rgb(244 242 250 / 38%)",
+      "note": "Tertiary text: the primary text at 38% opacity."
     },
     {
       "name": "surface-raised",
       "kind": "color",
-      "value": "#2e2c29"
+      "value": "#253241",
+      "note": "A raised ink-blue face, lighter than a panel."
     },
     {
       "name": "surface-sunk",
       "kind": "color",
-      "value": "#1b1a18"
+      "value": "#0b101b",
+      "note": "A sunken ink-blue face, darker than a panel."
     },
     {
-      "name": "gold-soft",
+      "name": "glow-soft",
       "kind": "color",
-      "value": "rgb(233 173 74 / 45%)"
+      "value": "rgb(151 117 255 / 45%)",
+      "note": "A soft violet border, such as the edge of a menu card."
     },
     {
       "name": "cyan-soft",
@@ -125,9 +132,9 @@
     {
       "name": "metal",
       "kind": "color",
-      "value": "rgb(214 192 150 / 42%)",
+      "value": "rgb(150 157 182 / 45%)",
       "group": true,
-      "note": "Thin metallic borders: a pale gold line that catches the light."
+      "note": "Thin borders: a pale blue-grey line at 45% opacity."
     },
     {
       "name": "metal-bright",
@@ -1784,60 +1791,60 @@
         "note": "`--surface-raised`: a button's face."
       },
       "PRIMARY": {
-        "value": "#b45e12",
-        "note": "A primary button's face: the middle of `.button-primary`'s amber gradient in `ui/src/design/components/buttons.css`."
+        "value": "#5d469c",
+        "note": "A primary button's violet face: the middle stop of `gradient::PRIMARY`."
       },
       "PRIMARY_RIM": {
-        "value": "#eba043",
-        "note": "A primary button's gold rim: the side of `.button-primary`'s `border-color`."
+        "value": "#d6c5ff",
+        "note": "A primary button's pale lavender rim."
       },
       "PRIMARY_INK": {
-        "value": "#fffaf2",
-        "note": "A primary button's label: the `color` of `.button-primary`."
+        "value": "#f4f2fa",
+        "note": "A primary button's label."
       },
       "SECONDARY": {
-        "value": "#1d1917",
-        "note": "Any other button's near-black face: the middle of `.button-secondary`'s gradient."
+        "value": "#101520",
+        "note": "Any other button's near-black ink-blue face."
       },
       "SECONDARY_RIM": {
-        "value": "#b9b2a9",
-        "note": "Any other button's pale rim: the side of `.button-secondary`'s `border-color`."
+        "value": "#969db6",
+        "note": "Any other button's pale blue-grey rim."
       },
       "SECONDARY_INK": {
-        "value": "#fffdfa",
-        "note": "Any other button's label: the `color` of `.button-secondary`."
+        "value": "#f4f2fa",
+        "note": "Any other button's label."
       },
       "DISABLED": {
-        "value": "#2f2b28",
-        "note": "A disabled button's flat stone face: the `background` of `.button:disabled`."
+        "value": "#1e2635",
+        "note": "A disabled button's flat ink-blue face."
       },
       "DISABLED_RIM": {
-        "value": "#57514c",
-        "note": "A disabled button's rim: the `border-color` of `.button:disabled`."
+        "value": "#3a4254",
+        "note": "A disabled button's rim."
       },
       "DISABLED_INK": {
-        "value": "#7e7873",
-        "note": "A disabled button's dim label: the `color` of `.button:disabled`."
+        "value": "#6f7890",
+        "note": "A disabled button's dim label."
       },
       "ICON_BUTTON": {
-        "value": "rgb(24 21 19 / 62%)",
-        "note": "An icon button's round face of dark glass: the `background` of `.icon-button` in `ui/src/design/components/icon-button.css`."
+        "value": "rgb(23 29 40 / 62%)",
+        "note": "An icon button's round face of dark glass."
       },
       "ICON_BUTTON_PRESSED": {
-        "value": "rgb(12 10 9 / 88%)",
-        "note": "An icon button's face while it is pressed: `.icon-button:active`."
+        "value": "rgb(11 16 27 / 88%)",
+        "note": "An icon button's face while it is pressed."
       },
       "ICON_BUTTON_RIM": {
-        "value": "rgb(214 192 150 / 16%)",
-        "note": "An icon button's faint gold rim: the inset ring of `.icon-button`'s `box-shadow`."
+        "value": "rgb(150 157 182 / 30%)",
+        "note": "An icon button's faint blue-grey rim."
       },
       "ICON_BUTTON_RIM_HOVERED": {
-        "value": "rgb(214 192 150 / 45%)",
-        "note": "An icon button's rim under the pointer: `.icon-button:hover`."
+        "value": "rgb(214 197 255 / 80%)",
+        "note": "An icon button's lavender rim under the pointer."
       },
       "SLIDER_TRACK": {
-        "value": "rgb(242 236 225 / 22%)",
-        "note": "The unfilled part of a slider's track, behind the `--gold` fill the web's `accent-color` gives a range input (`.sound-level input` in `ui/src/screens/styles/settings.css`)."
+        "value": "rgb(244 242 250 / 22%)",
+        "note": "The unfilled part of a slider's track."
       },
       "START_PANEL": {
         "value": "rgb(41 35 31)",
@@ -1852,23 +1859,23 @@
         "note": "The start panel's lighter top edge: `.start-panel`'s `border-top-color: #e9c88a`."
       },
       "MENU_ACTIVE": {
-        "value": "#3e3322",
-        "note": "The highlighted menu row: `.table-menu-row[data-active]`'s `--gold` mixed 15% into `--surface`."
+        "value": "#38256c",
+        "note": "The highlighted menu row, a deep violet."
       },
       "TIP": {
-        "value": "rgb(24 21 19 / 94%)",
-        "note": "A tooltip's face: the `background` of `.tip`."
+        "value": "rgb(23 29 40 / 94%)",
+        "note": "A tooltip's face."
       },
       "TRAY_PILE_RIM": {
-        "value": "rgb(233 173 74 / 45%)",
-        "note": "The rim of a pile's box under the cards a split holds up: `.stage-tray-pile`'s `border` in `ui/src/stage/stage.css`."
+        "value": "rgb(150 157 182 / 45%)",
+        "note": "The rim of a pile's box under the cards a split holds up."
       },
       "BACKDROP": {
-        "value": "rgb(14 13 12 / 40%)",
-        "note": "What darkens the table under an overlay: `.overlay-backdrop`'s `background`."
+        "value": "rgb(11 16 27 / 40%)",
+        "note": "What darkens the table under an overlay."
       },
       "BACKDROP_FILTER_FALLBACK": {
-        "value": "rgb(33 31 28 / 78%)",
+        "value": "rgb(23 29 40 / 78%)",
         "note": "The translucent surface drawn in Baseline in place of a panel's backdrop filter."
       },
       "LIFE": {
@@ -1880,12 +1887,12 @@
         "note": "A life orb's dark core: the `fill` of `.life-orb-core`."
       },
       "STEP": {
-        "value": "#f0e2c4",
-        "note": "A step stop's cream icon: the `fill` of `.step-icon`."
+        "value": "#dfe2ee",
+        "note": "A step stop's pale icon."
       },
       "STEP_CURRENT": {
-        "value": "#ffd27a",
-        "note": "The current step's icon, burning gold: `.step-current .step-icon`."
+        "value": "#d6c5ff",
+        "note": "The current step's icon, lavender."
       },
       "THINKING": {
         "value": "#ff9a2a",
@@ -1896,80 +1903,80 @@
         "note": "What darkens the table while a prompt covers it: `.stage-tray`'s `background` in `ui/src/stage/stage.css`."
       },
       "WAY_DISABLED_INK": {
-        "value": "#9a948d",
+        "value": "#7e86a0",
         "note": "The caption of a mode choice the player cannot use."
       },
       "ENTRY": {
-        "value": "rgb(33 31 28 / 88%)",
-        "note": "A catalog entry's face: `.stage-entry`'s `background`."
+        "value": "rgb(23 29 40 / 88%)",
+        "note": "A catalog entry's face."
       },
       "ENTRY_RIM": {
-        "value": "rgb(233 173 74 / 55%)",
-        "note": "A catalog entry's rim: `.stage-entry`'s `border`."
+        "value": "rgb(150 157 182 / 55%)",
+        "note": "A catalog entry's rim."
       },
       "ENTRY_CHOSEN": {
-        "value": "#523d20",
-        "note": "The opaque warm face of a chosen catalog entry, with a gold rim and readable light text."
+        "value": "#38256c",
+        "note": "The opaque deep-violet face of a chosen catalog entry, with readable light text."
       },
       "LOG": {
-        "value": "rgb(24 21 19 / 62%)",
-        "note": "The game log's face: the `background` of `.game-log-list` in `ui/src/screens/styles/table.css`."
+        "value": "rgb(23 29 40 / 62%)",
+        "note": "The game log's face."
       },
       "LOG_TEXT": {
-        "value": "#a39b91",
-        "note": "A line of the game log: `.game-log-list`'s `color`, `--text-dim`."
+        "value": "#969db6",
+        "note": "A line of the game log."
       },
       "LOG_LAST": {
-        "value": "#f2ece1",
-        "note": "The game log's newest line: `.game-log-entry:last-child`'s `color`, `--text`."
+        "value": "#f4f2fa",
+        "note": "The game log's newest line."
       },
       "LOG_TURN": {
-        "value": "#e9ad4a",
-        "note": "A turn's heading in the game log: `.game-log-turn`'s `color`, `--gold`."
+        "value": "#d6c5ff",
+        "note": "A turn's heading in the game log."
       },
       "LOG_COUNTER": {
-        "value": "#ffab7c",
-        "note": "A countered spell's line in the game log: `.game-log-counter`'s `color`."
+        "value": "#ff6a5e",
+        "note": "A countered spell's line in the game log."
       },
       "BANNER": {
-        "value": "rgb(12 10 9 / 70%)",
-        "note": "The smoky shade behind the step banner: the middle stop of `.step-banner`'s gradient in `ui/src/screens/styles/step-banner.css`."
+        "value": "rgb(11 16 27 / 70%)",
+        "note": "The smoky ink-blue shade behind the step banner."
       },
       "TURN_BANNER_TITLE": {
-        "value": "#fbf3e2",
-        "note": "The turn announcement's title: `.turn-banner-title`'s `color`, the same for either player."
+        "value": "#f4f2fa",
+        "note": "The turn announcement's title, the same for either player."
       },
       "BANNER_TITLE": {
-        "value": "#e2a75a",
-        "note": "The step banner's gold title: the middle stop of `.step-banner-title`'s gradient."
+        "value": "#d6c5ff",
+        "note": "The step banner's lavender title."
       },
       "OPENING_TITLE": {
-        "value": "#fbf8f4",
-        "note": "The desktop opening heading's ink in `.opening-title`."
+        "value": "#f4f2fa",
+        "note": "The desktop opening heading's ink."
       },
       "OPENING_COIN_NUMBER": {
-        "value": "#5a3a12",
-        "note": "The number on the opening coin, from `.coin`."
+        "value": "#171d28",
+        "note": "The number on the opening coin, dark on its pale face."
       },
       "BANNER_DETAIL": {
-        "value": "#f3ece0",
-        "note": "The step banner's detail: `.step-banner-detail`'s `color`."
+        "value": "#f4f2fa",
+        "note": "The step banner's detail line."
       },
       "TURN_CAPTION": {
-        "value": "#b4b2ae",
-        "note": "The caption under the prompt's primary button: `.turn-caption`'s `color`."
+        "value": "#969db6",
+        "note": "The caption under the prompt's primary button."
       },
       "QUESTION_TITLE": {
-        "value": "#fff7e6",
+        "value": "#f4f2fa",
         "note": "The question above the action dock."
       },
       "REFUSAL": {
-        "value": "rgb(27 26 24 / 88%)",
-        "note": "The face of the inspector's line that says why a card can't be played: `.inspect-refusal`'s `background`; its words are `stat-down`."
+        "value": "rgb(23 29 40 / 88%)",
+        "note": "The face of the inspector's line that says why a card can't be played; its words are `stat-down`."
       },
       "TIMING_REFUSAL": {
-        "value": "rgb(27 26 24 / 95%)",
-        "note": "The face of the word under the permanent that holds a player to sorcery speed: `.timing-refusal`'s `background`; its rim is `stat-down`."
+        "value": "rgb(23 29 40 / 95%)",
+        "note": "The face of the word under the permanent that holds a player to sorcery speed; its rim is `stat-down`."
       },
       "GALLERY_PAGE": {
         "value": "#413631",
@@ -2280,20 +2287,20 @@
         "note": "The top edge and shadow of a raised control."
       },
       "SECONDARY": {
-        "value": "inset 0 1px 1px rgb(255 255 255 / 14%), 0 0 0 1px rgb(14 9 7 / 75%), 0 4px 8px rgb(0 0 0 / 35%)",
-        "note": "An action button that is not the primary one: `.button-secondary` in `ui/src/design/components/buttons.css`, a soft highlight along its top edge inside, a dark hairline ring and a drop shadow below."
+        "value": "inset 0 1px 1px rgb(255 255 255 / 14%), 0 0 0 1px rgb(11 16 27 / 75%), 0 4px 8px rgb(0 0 0 / 35%)",
+        "note": "An action button that is not the primary one: a soft highlight along its top edge inside, an ink-blue hairline ring and a drop shadow below."
       },
       "PRIMARY": {
-        "value": "inset 0 1px 1px rgb(255 240 190 / 70%), 0 0 0 1px rgb(60 25 5 / 85%), 0 0 6px 3px rgb(240 140 50 / 55%), 0 4px 8px rgb(0 0 0 / 35%)",
-        "note": "The primary action button: `.button-primary` in `buttons.css`, a warm highlight inside, a dark brown hairline ring, an amber glow and a drop shadow below."
+        "value": "inset 0 1px 1px rgb(247 226 255 / 45%), 0 0 0 1px rgb(11 16 27 / 85%), 0 0 6px 3px rgb(151 117 255 / 55%), 0 4px 8px rgb(0 0 0 / 35%)",
+        "note": "The primary action button: a pale violet highlight inside, an ink-blue hairline ring, a violet glow and a drop shadow below."
       },
       "DISABLED": {
-        "value": "0 0 0 1px rgb(14 11 10 / 50%)",
-        "note": "Any disabled action button, whatever its style says: `.button.button:disabled` in `buttons.css`, a faint dark ring and no light or lift."
+        "value": "0 0 0 1px rgb(11 16 27 / 50%)",
+        "note": "Any disabled action button, whatever its style says: a faint dark ring and no light or lift."
       },
       "WAY_HIGHLIGHT": {
-        "value": "0 0 0 3px #e4a242, 0 0 26px rgb(233 173 74 / 55%)",
-        "note": "The gold ring and glow around a mode choice the pointer is over or the keyboard has focused."
+        "value": "0 0 0 3px #d6c5ff, 0 0 26px rgb(151 117 255 / 55%)",
+        "note": "The lavender ring and violet glow around a mode choice the pointer is over or the keyboard has focused."
       },
       "WAY_CAPTION": {
         "value": "0 1px 3px rgb(0 0 0 / 80%)",
@@ -2304,12 +2311,12 @@
         "note": "The close shadow below an action dock question."
       },
       "ICON_BUTTON": {
-        "value": "inset 0 0 0 1px rgb(214 192 150 / 16%), 0 2px 6px rgb(0 0 0 / 30%)",
-        "note": "An icon button: `.icon-button` in `ui/src/design/components/icon-button.css`, its faint gold rim (a one-point ring inside its edge) and a soft drop shadow."
+        "value": "inset 0 0 0 1px rgb(150 157 182 / 30%), 0 2px 6px rgb(0 0 0 / 30%)",
+        "note": "An icon button: its faint blue-grey rim (a one-point ring inside its edge) and a soft drop shadow."
       },
       "ICON_BUTTON_HOVERED": {
-        "value": "inset 0 0 0 1px rgb(214 192 150 / 45%), 0 2px 6px rgb(0 0 0 / 30%)",
-        "note": "An icon button under the pointer or with the focus: `.icon-button:hover`, its rim brighter."
+        "value": "inset 0 0 0 1px rgb(214 197 255 / 80%), 0 0 8px rgb(151 117 255 / 55%), 0 2px 6px rgb(0 0 0 / 30%)",
+        "note": "An icon button under the pointer or with the focus: its rim lavender, with a violet glow."
       },
       "BUG_TOOLS": {
         "value": "0 4px 12px rgb(0 0 0 / 45%)",
@@ -2344,8 +2351,8 @@
         "note": "The play or draw label's text shadow in `.opening-coin`."
       },
       "OPENING_COIN": {
-        "value": "inset 0 0 0 2.2176px #7a5320, inset 0 0 0 3.9424px #f3cf86, 0 2px 5px rgb(0 0 0 / 55%)",
-        "note": "The opening coin's brass rims and drop shadow in `.coin`. Its rims are 0.09 and 0.16 times the 24.64-point coin type size."
+        "value": "inset 0 0 0 2.2176px #4a5168, inset 0 0 0 3.9424px #dfe2ee, 0 2px 5px rgb(0 0 0 / 55%)",
+        "note": "The opening coin's silver rims and drop shadow. Its rims are 0.09 and 0.16 times the 24.64-point coin type size."
       },
       "STEP_ICON": {
         "value": "0 1px 1px rgb(0 0 0 / 75%)",
@@ -2356,16 +2363,16 @@
         "note": "A phase icon's drop shadow: `.phase-icon`'s `filter` in `phase-tracker.css`."
       },
       "CURRENT_GLOW": {
-        "value": "0 0 1.5px rgb(255 170 50), 0 0 3px rgb(255 130 20), 0 0 5px rgb(230 100 10 / 65%)",
-        "note": "The orange glow of the current phase's and the current step's icon: the three drop shadows of `.phase-current .phase-icon`'s and `.step-current .step-icon`'s `filter` in `phase-tracker.css`."
+        "value": "0 0 1.5px rgb(214 197 255), 0 0 3px rgb(151 117 255), 0 0 5px rgb(120 82 209 / 65%)",
+        "note": "The violet glow of the current phase's and the current step's icon, three drop shadows."
       },
       "FULL_CONTROL": {
         "value": "0 1px 1px rgb(0 0 0 / 70%)",
         "note": "Full control's mark's drop shadow: `.full-control svg`'s `filter` in `ui/src/screens/styles/controls.css`."
       },
       "PASS_ON": {
-        "value": "0 1px 1px rgb(70 25 4 / 75%)",
-        "note": "The pass-on button's glyph's dark brown drop shadow: `.pass-on-face > svg`'s `filter` in `controls.css`."
+        "value": "0 1px 1px rgb(20 10 50 / 75%)",
+        "note": "The pass-on button's glyph's dark violet drop shadow."
       },
       "GALLERY_PANEL": {
         "value": "inset 0 0 0 1px rgb(14 11 10 / 55%), 0 2px 6px rgb(0 0 0 / 30%)",
@@ -2498,36 +2505,36 @@
         "note": "The face of a raised control."
       },
       "PRIMARY": {
-        "value": "linear-gradient(180deg, #e28322, #cc6f1c 12%, #b45e12 30%, #a7570f 48%, #ad5b10 60%, #c46a18 74%, #e08122 87%, #f6a83c 100%)",
-        "note": "The primary action button's face: `.button-primary` in `ui/src/design/components/buttons.css`, deep amber darkest just above its middle and bright at its foot."
+        "value": "linear-gradient(180deg, #8164c9, #5d469c 42%, #503783)",
+        "note": "The primary action button's face: violet, lighter at its top and darker at its foot."
       },
       "SECONDARY": {
-        "value": "linear-gradient(180deg, #2a2522, #1d1917 55%, #262120)",
-        "note": "Any other action button's near-black face: `.button-secondary` in `buttons.css`."
+        "value": "linear-gradient(180deg, #1a202d, #101520 55%, #0b101b)",
+        "note": "Any other action button's near-black ink-blue face."
       },
       "PROMPT_HEADING_BAND": {
-        "value": "radial-gradient(ellipse 50% 50% at 50% 50%, rgb(10 9 8 / 66%), rgb(10 9 8 / 60%) 65%, rgb(10 9 8 / 0%))",
+        "value": "radial-gradient(ellipse 50% 50% at 50% 50%, rgb(11 16 27 / 66%), rgb(11 16 27 / 60%) 65%, rgb(11 16 27 / 0%))",
         "note": "The soft dark band behind what a prompt asks across the middle of the table, such as a pick from the hand or the legend rule: Arena darkens its table by about 60% under the line and keeps that across the whole text, including a second wrapped line, fading out above, below and toward the ends (3sEoP_s4DQE 39:01.5, nBj2ikeYCtk 17:02.5, krskVfn2v5Q 27:53.0)."
       },
       "TURN_BANNER_BAND": {
-        "value": "linear-gradient(90deg, rgb(10 9 8 / 0%), rgb(10 9 8 / 78%) 22%, rgb(10 9 8 / 86%) 50%, rgb(10 9 8 / 78%) 78%, rgb(10 9 8 / 0%))",
-        "note": "The dark strip underneath a turn announcement fades out toward the sides, as `.turn-banner-band` does."
+        "value": "linear-gradient(90deg, rgb(11 16 27 / 0%), rgb(11 16 27 / 78%) 22%, rgb(11 16 27 / 86%) 50%, rgb(11 16 27 / 78%) 78%, rgb(11 16 27 / 0%))",
+        "note": "The dark ink-blue strip underneath a turn announcement, fading out toward the sides."
       },
       "BANNER": {
-        "value": "radial-gradient(ellipse 52% 54% at 50% 45%, rgb(12 10 9 / 88%), rgb(12 10 9 / 70%) 45%, rgb(12 10 9 / 30%) 75%, transparent)",
-        "note": "The smoky shade under a step announcement: `.step-banner` in `ui/src/screens/styles/step-banner.css`, darkest a little above its middle and fading out before its edges."
+        "value": "radial-gradient(ellipse 52% 54% at 50% 45%, rgb(11 16 27 / 88%), rgb(11 16 27 / 70%) 45%, rgb(11 16 27 / 30%) 75%, transparent)",
+        "note": "The smoky ink-blue shade under a step announcement, darkest a little above its middle and fading out before its edges."
       },
       "PHASE_TRACKER": {
         "value": "linear-gradient(180deg, #1e1b18 40%, #2a2522 80%, #2e2926)",
         "note": "The phase tracker's dark pill, lighter toward its foot: `.phase-tracker` in `ui/src/design/components/phase-tracker.css`."
       },
       "OPENING_BACKDROP": {
-        "value": "linear-gradient(180deg, transparent 12%, rgb(14 13 12 / 65%) 28%)",
-        "note": "The opening hand's backdrop, which leaves the opponent's side of the table clear: `.opening > .overlay-backdrop` in `ui/src/screens/styles/table.css`."
+        "value": "linear-gradient(180deg, transparent 12%, rgb(11 16 27 / 65%) 28%)",
+        "note": "The opening hand's ink-blue backdrop, which leaves the opponent's side of the table clear."
       },
       "OPENING_COIN": {
-        "value": "radial-gradient(circle at 35% 30%, #fbe4a8, #e4a242 55%, #9a6a2a)",
-        "note": "The lit face of the opening coin in `.coin`."
+        "value": "radial-gradient(circle at 35% 30%, #f4f2fa, #969db6 55%, #4a5168)",
+        "note": "The lit silver face of the opening coin."
       },
       "LOG_MASK": {
         "value": "linear-gradient(to bottom, transparent, #000 40px)",

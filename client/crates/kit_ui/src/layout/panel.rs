@@ -232,7 +232,7 @@ fn plain_panel(
     if active {
         return Some(Panel {
             tint: color::MENU_ACTIVE,
-            border: Border::uniform(color::GOLD_SOFT, size::MENU_BORDER),
+            border: Border::uniform(color::GLOW_SOFT, size::MENU_BORDER),
             radius: size::MENU_ROW_RADIUS,
             gradients: false,
             lifted: false,
@@ -423,13 +423,15 @@ pub(super) fn write_box(
         paint_box(node, shadows, panel, rect, look, builder, camera);
     };
     let style = &node.element.style;
-    if let Some(surface) = style.surface {
+    // A table element (a HUD button over the table, with no menu card) keeps its ordinary paint
+    // for now: only the Enhanced renderer draws a bare face, and it is not wired up yet.
+    if let Some(surface) = style.surface.filter(|_| !style.table) {
         builder.menu_face(
             surface,
             look.zoom.rect(rect),
             style.radius,
             camera.scale(),
-            focus_shown,
+            (focus_shown, false),
             paint,
         );
     } else {

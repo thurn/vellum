@@ -226,15 +226,18 @@ fn a_field_is_named_and_its_text_fits() {
 /// The table a player was typing a bug report over when they reported that typing lagged: a
 /// shared-deck game at turn 10 with a spell resolving, in their 1728 by 1117 window, with the
 /// report open over it, its whole window chosen and its description field focused.
+/// The window the reported table was seen in.
+const REPORTED_WINDOW: Size = Size {
+    width: 1728.0,
+    height: 1117.0,
+};
+
 fn reported_table() -> Page {
     let source = include_str!("../../../game_table/stories/bug-report-typing.story");
     let Body::Capture { capture, .. } = Story::parse(source).expect("the story parses").body else {
         panic!("bug-report-typing is a capture story");
     };
-    let size = Size {
-        width: 1728.0,
-        height: 1117.0,
-    };
+    let size = REPORTED_WINDOW;
     let recording = Recording(capture.messages).into();
     let mut page = Page::new(crate::test_data::data(), recording, Side::YOU, size)
         .expect("the views can be read")
@@ -249,12 +252,26 @@ fn reported_table() -> Page {
     page
 }
 
-/// How many glyphs the flat layer draws in the color of typed text, which the sheet's other
-/// words share.
+/// How many glyphs the flat layer draws in the color of typed text inside the description
+/// field. Buttons and other words share that color, so the field's box picks out the typed ones.
 fn typed_glyphs(page: &mut Page) -> usize {
+    let field = page.find(FIELD).rect();
     let frame = page.frame();
     (frame.draws[frame.layer as usize..].iter())
         .filter(|draw| draw.material == Material::Glyph as u8 && draw.tint == color::TYPE)
+        .filter(|draw| {
+            let clip = frame.view_projection.project_point3(glam::Vec3::new(
+                draw.model[3],
+                draw.model[7],
+                draw.model[11],
+            ));
+            let x = f32::midpoint(clip.x, 1.0) * REPORTED_WINDOW.width;
+            let y = (1.0 - clip.y) / 2.0 * REPORTED_WINDOW.height;
+            x >= field.x
+                && x <= field.x + field.width
+                && y >= field.y
+                && y <= field.y + field.height
+        })
         .count()
 }
 

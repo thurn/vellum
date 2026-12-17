@@ -460,7 +460,7 @@ fn menu_row(glyph: Draw, scale: f32, popup: bool, tier: Tier) -> Frame {
                 annotations: Default::default(),
             },
         );
-        builder.menu_face(kind, rect, 6.0, scale, id == 1, |b| {
+        builder.menu_face(kind, rect, 6.0, scale, (id == 1, false), |b| {
             // Magenta makes an accidentally retained fallback visible.
             b.draw(
                 Band::Layer,

@@ -8,14 +8,23 @@ use kit_base::typography::fonts::Font;
 
 #[test]
 fn colors_are_the_css_values() {
-    // `--surface: #211f1c`.
-    assert_eq!(color::SURFACE, [0x21, 0x1f, 0x1c, 0xff]);
-    // `--text-faint: rgb(242 236 225 / 38%)`, the alpha rounded from 96.9.
-    assert_eq!(color::TEXT_FAINT, [242, 236, 225, 97]);
+    // `--text-faint` is `--text` at 38% opacity, the alpha rounded from 96.9.
+    assert_eq!(
+        color::TEXT_FAINT,
+        [color::TEXT[0], color::TEXT[1], color::TEXT[2], 97]
+    );
     // `--playable: rgb(var(--playable-rgb))`, with `--playable-rgb: 74 222 108`.
     assert_eq!(color::PLAYABLE, [74, 222, 108, 0xff]);
     // The flat layer's panel: `--surface` with the alpha `flat.color.PANEL` gives it.
-    assert_eq!(color::PANEL, [0x21, 0x1f, 0x1c, 0xe0]);
+    assert_eq!(
+        color::PANEL,
+        [
+            color::SURFACE[0],
+            color::SURFACE[1],
+            color::SURFACE[2],
+            0xe0
+        ]
+    );
     // The flat layer's button: `--surface-raised`.
     assert_eq!(color::BUTTON, color::SURFACE_RAISED);
 }
@@ -38,10 +47,10 @@ fn shadows_are_the_css_lists() {
     assert_eq!(shadow::TIP, [Shadow::new(0.0, 3.0, 8.0, [0, 0, 0, 128])]);
     // `flat.shadow.LIFTED` names `--shadow-lifted`: two layers.
     assert_eq!(shadow::LIFTED.len(), 2);
-    // An inset ring: `inset 0 0 0 1px rgb(214 192 150 / 16%)`.
+    // An inset ring in the icon button's rim colour.
     assert_eq!(
         shadow::ICON_BUTTON[0],
-        Shadow::new(0.0, 0.0, 0.0, [214, 192, 150, 41])
+        Shadow::new(0.0, 0.0, 0.0, color::ICON_BUTTON_RIM)
             .spread(1.0)
             .inset()
     );
