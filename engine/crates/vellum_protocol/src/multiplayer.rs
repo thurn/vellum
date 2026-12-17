@@ -1,0 +1,159 @@
+//! The messages between a host's app and a guest's app in a game with several human players.
+//!
+//! The host's app runs the only engine. Each guest's app sends `Hello` first, then the deck
+//! it picks, whether it is ready, and its seat's commands. The host answers with the room
+//! while players gather, and during the game with replies to the commands and the views of
+//! the guest's own seat. Frames carry one [`Message`] each as compressed JSON (the
+//! `vellum_link` crate's wire).
+
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    DecisionId, GameUpdate, SessionError, SessionId,
+    ipc::{
+        CancelRequest, ChooseRequest, ComboRequest, ConcedeRequest, DelegateRequest, PassOnRequest,
+        SetStopsRequest, UndoRequest,
+    },
+    prompt::{ClickReply, ClickRequest},
+};
+
+/// One frame between a host and a guest.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Message {
+    /// Guest to host, first: the guest's wire fingerprint ([`crate::WIRE_HASH`]), its release
+    /// commit (none in a development build) and the player's name.
+    Hello {
+        wire: String,
+        version: Option<String>,
+        name: String,
+    },
+    /// Host to guest: the guest holds `seat`.
+    Welcome {
+        seat: u8,
+        room: RoomView,
+    },
+    /// Host to guest, after which the host closes the link.
+    Refused(Refusal),
+    /// Host to each guest, whenever the room changes.
+    Room(RoomView),
+    /// Guest to host: the deck the guest's seat plays, by key from [`crate::DECKS`].
+    PickDeck {
+        deck: String,
+    },
+    /// Guest to host: whether the guest is ready to start.
+    Ready(bool),
+    /// Guest to host: the guest leaves the room.
+    Leave,
+    /// Guest to host: a command for the guest's seat, numbered so the reply can name it.
+    Command {
+        n: u64,
+        command: SeatCommand,
+    },
+    /// Host to guest: the result of the guest's command `n`.
+    Reply {
+        n: u64,
+        reply: SeatReply,
+    },
+    /// Host to guest: a view drawn for the guest's own seat.
+    /// Boxed because a view is far larger than any other message; the JSON is the same.
+    Update(Box<GameUpdate>),
+    Ping {
+        n: u64,
+    },
+    Pong {
+        n: u64,
+    },
+}
+
+/// Why the host refused a guest.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Refusal {
+    /// The two apps are different versions. `version` is the host's release commit.
+    Mismatch { version: Option<String> },
+    /// Every seat is taken.
+    Full,
+    /// The game has started, and the guest's key holds no seat in it.
+    Started,
+}
+
+/// The room as one player sees it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub struct RoomView {
+    /// The format, by the same names as [`crate::StartRequest::format`].
+    pub format: String,
+    /// Every seat, the host's first.
+    pub seats: Vec<SeatView>,
+    /// The index in `seats` of the player this view is for.
+    pub you: u8,
+    pub state: RoomState,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub struct SeatView {
+    pub player: SeatPlayer,
+    /// The seat's deck, by key from [`crate::DECKS`], once one is picked.
+    pub deck: Option<String>,
+    pub ready: bool,
+    /// Whether the seat's player is connected. The host and an AI always are.
+    pub connected: bool,
+}
+
+/// Who plays a seat.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SeatPlayer {
+    Host {
+        name: String,
+    },
+    Guest {
+        name: String,
+    },
+    /// Nobody yet: a guest who joins may take it, and at the start the AI plays it.
+    Open,
+    Agent,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RoomState {
+    /// The players are joining and picking decks.
+    Gathering,
+    Playing {
+        session: SessionId,
+    },
+    Over,
+}
+
+/// A command a guest gives for its own seat: the `Sessions` command of the same name.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SeatCommand {
+    Choose(ChooseRequest),
+    Click(ClickRequest),
+    Cancel(CancelRequest),
+    Undo(UndoRequest),
+    PassOn(PassOnRequest),
+    Delegate(DelegateRequest),
+    SetStops(SetStopsRequest),
+    Concede(ConcedeRequest),
+    Combo(ComboRequest),
+}
+
+/// The host's answer to a [`SeatCommand`], as a local session answers the same command.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SeatReply {
+    Click(Result<ClickReply, SessionError>),
+    /// The result of a `Choose`, `Cancel`, `Undo`, `Delegate` or `Combo` on `decision`. A refusal lets
+    /// the guest retry that decision.
+    DecisionAction {
+        decision: DecisionId,
+        result: Result<(), SessionError>,
+    },
+    /// The result of a `PassOn`, `SetStops` or `Concede`.
+    Done(Result<(), SessionError>),
+}

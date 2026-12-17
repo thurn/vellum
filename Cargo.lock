@@ -6201,6 +6201,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_link"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "serde",
+ "serde_json",
+ "vellum_threads",
+ "vellum_workspace_hack",
+]
+
+[[package]]
 name = "vellum_messages"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,197 @@
+//! Every multiplayer message reads back as itself from its JSON.
+
+use serde_json::json;
+use vellum_protocol::{
+    CandidateIndex, DecisionId, SessionError, SessionId, StopsSetting,
+    ipc::{
+        CancelRequest, ChooseRequest, ComboRequest, ConcedeRequest, DelegateRequest, PassOnRequest,
+        SetStopsRequest, UndoRequest,
+    },
+    multiplayer::{
+        Message, Refusal, RoomState, RoomView, SeatCommand, SeatPlayer, SeatReply, SeatView,
+    },
+    prompt::{Click, ClickReply, ClickRequest},
+    testing::ViewBuilder,
+};
+
+const DECISION: DecisionId = DecisionId {
+    session: SessionId(4),
+    seq: 12,
+};
+
+fn room() -> RoomView {
+    RoomView {
+        format: "commander".into(),
+        seats: vec![
+            SeatView {
+                player: SeatPlayer::Host {
+                    name: "Derek".into(),
+                },
+                deck: Some("mono-red".into()),
+                ready: true,
+                connected: true,
+            },
+            SeatView {
+                player: SeatPlayer::Guest {
+                    name: "Mara".into(),
+                },
+                deck: None,
+                ready: false,
+                connected: false,
+            },
+            SeatView {
+                player: SeatPlayer::Open,
+                deck: None,
+                ready: false,
+                connected: false,
+            },
+            SeatView {
+                player: SeatPlayer::Agent,
+                deck: Some("mono-blue".into()),
+                ready: true,
+                connected: true,
+            },
+        ],
+        you: 1,
+        state: RoomState::Gathering,
+    }
+}
+
+fn commands() -> Vec<SeatCommand> {
+    vec![
+        SeatCommand::Choose(ChooseRequest {
+            decision: DECISION,
+            index: CandidateIndex(2),
+            continuation: Some(true),
+        }),
+        SeatCommand::Click(ClickRequest {
+            decision: DECISION,
+            revision: 3,
+            click: Click::Entry { index: 1 },
+        }),
+        SeatCommand::Cancel(CancelRequest { decision: DECISION }),
+        SeatCommand::Undo(UndoRequest { decision: DECISION }),
+        SeatCommand::PassOn(PassOnRequest { decision: DECISION }),
+        SeatCommand::Delegate(DelegateRequest { decision: DECISION }),
+        SeatCommand::SetStops(SetStopsRequest {
+            session: SessionId(4),
+            stops: StopsSetting::SMART,
+        }),
+        SeatCommand::Concede(ConcedeRequest {
+            session: SessionId(4),
+        }),
+        SeatCommand::Combo(ComboRequest {
+            decision: DECISION,
+            offer: 1,
+            count: 20,
+        }),
+    ]
+}
+
+fn messages() -> Vec<Message> {
+    let mut messages = vec![
+        Message::Hello {
+            wire: "9c41e07ab2d35f18".into(),
+            version: Some("91c1da6805".into()),
+            name: "Mara".into(),
+        },
+        Message::Hello {
+            wire: "9c41e07ab2d35f18".into(),
+            version: None,
+            name: String::new(),
+        },
+        Message::Welcome {
+            seat: 1,
+            room: room(),
+        },
+        Message::Refused(Refusal::Mismatch {
+            version: Some("91c1da6805".into()),
+        }),
+        Message::Refused(Refusal::Mismatch { version: None }),
+        Message::Refused(Refusal::Full),
+        Message::Refused(Refusal::Started),
+        Message::Room(room()),
+        Message::Room(RoomView {
+            state: RoomState::Playing {
+                session: SessionId(4),
+            },
+            ..room()
+        }),
+        Message::Room(RoomView {
+            state: RoomState::Over,
+            ..room()
+        }),
+        Message::PickDeck {
+            deck: "mono-red".into(),
+        },
+        Message::Ready(true),
+        Message::Leave,
+        Message::Reply {
+            n: 7,
+            reply: SeatReply::Click(Ok(ClickReply::Answered)),
+        },
+        Message::Reply {
+            n: 8,
+            reply: SeatReply::Click(Err(SessionError::NotDeciding)),
+        },
+        Message::Reply {
+            n: 9,
+            reply: SeatReply::DecisionAction {
+                decision: DECISION,
+                result: Err(SessionError::NothingToUndo),
+            },
+        },
+        Message::Reply {
+            n: 10,
+            reply: SeatReply::Done(Ok(())),
+        },
+        Message::Update(Box::new(ViewBuilder::sample().update())),
+        Message::Ping { n: 3 },
+        Message::Pong { n: 3 },
+    ];
+    messages.extend(
+        commands()
+            .into_iter()
+            .enumerate()
+            .map(|(n, command)| Message::Command {
+                n: n as u64,
+                command,
+            }),
+    );
+    messages
+}
+
+#[test]
+fn every_multiplayer_message_round_trips_through_json() {
+    for message in messages() {
+        let json = serde_json::to_string(&message).unwrap();
+        assert_eq!(
+            serde_json::from_str::<Message>(&json).unwrap(),
+            message,
+            "{json}"
+        );
+    }
+}
+
+#[test]
+fn multiplayer_messages_use_snake_case_names() {
+    assert_eq!(
+        serde_json::to_value(Message::PickDeck {
+            deck: "mono-red".into()
+        })
+        .unwrap(),
+        json!({"pick_deck": {"deck": "mono-red"}})
+    );
+    assert_eq!(
+        serde_json::to_value(Message::Refused(Refusal::Full)).unwrap(),
+        json!({"refused": "full"})
+    );
+    assert_eq!(
+        serde_json::to_value(Message::Command {
+            n: 1,
+            command: SeatCommand::PassOn(PassOnRequest { decision: DECISION }),
+        })
+        .unwrap(),
+        json!({"command": {"n": 1, "command": {"pass_on": {"decision": {"session": 4, "seq": 12}}}}})
+    );
+}
