@@ -86,14 +86,7 @@ pub fn offers(
         |r| r.get(0),
     )?;
     if !existing {
-        let master: Option<String> = conn
-            .query_row(
-                "SELECT prefix_sha FROM promoted_commits ORDER BY promoted_at DESC LIMIT 1",
-                [],
-                |r| r.get(0),
-            )
-            .optional()?;
-        let Some(sha) = master else {
+        let Some(sha) = newest_promoted(conn)? else {
             return Ok(Vec::new());
         };
         let since = now.plus_seconds(-30. * 86_400.).to_string();
@@ -165,6 +158,17 @@ pub fn offers(
         }
     }
     Ok(offers)
+}
+
+/// The `master` commit promoted last, if any was.
+fn newest_promoted(conn: &Connection) -> Result<Option<String>> {
+    Ok(conn
+        .query_row(
+            "SELECT prefix_sha FROM promoted_commits ORDER BY promoted_at DESC LIMIT 1",
+            [],
+            |r| r.get(0),
+        )
+        .optional()?)
 }
 
 pub fn mark(conn: &Connection, offer: &Offer, ticket: &TicketId) -> Result<()> {
@@ -273,6 +277,18 @@ pub(super) fn claim(
         return declined(format!(
             "{family} is no longer an audit family in `[audits]`"
         ));
+    };
+    // An exploration batch runs at the newest promoted commit, not at the commit the night was
+    // filed with. A night's session runs for hours while `master` keeps moving: on 2026-12-16
+    // the `client-autoplay-explore` night was filed at 9 PM Pacific with f88a73aa, and at 2 AM a
+    // batch at that commit found a panic that a fix promoted hours earlier had already removed.
+    // Workers claimed the findings, rebuilt the current commit, saw them pass and closed the
+    // tickets with nothing to do. A finding at the newest commit is one a worker can reproduce.
+    // A matrix keeps its pin, because its report covers one commit's whole matrix.
+    let sha = if is_matrix {
+        sha
+    } else {
+        newest_promoted(conn)?.unwrap_or(sha)
     };
     let commit = sha.parse().map_err(|e| invalid(&e))?;
     // One allowance covers the whole batch. Independent commands share it and
@@ -394,7 +410,8 @@ fn matrix_idle(conn: &Connection, family: &str, now: Timestamp) -> Result<Claim>
 pub struct Night {
     pub night: String,
     pub family: String,
-    /// The pinned `master` commit the allocation audits.
+    /// The `master` commit promoted when the night was filed. A matrix audits this commit;
+    /// exploration batches run at the newest promoted commit when each starts.
     pub commit: String,
     pub matrix: bool,
     /// The nightly ticket that held the allocation, if one was filed.

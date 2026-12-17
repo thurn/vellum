@@ -149,3 +149,40 @@ fn a_family_that_runs_one_command_at_a_time_is_allowed_one_core_for_the_night() 
         assert!((capped[family] - free[family]).abs() < 1e-6, "{family}");
     }
 }
+
+/// A night is filed with the commit promoted last, and its session runs for hours while
+/// `master` moves on. Each exploration batch runs at the commit promoted last when it starts,
+/// so a failure it finds is one a worker can still reproduce.
+#[test]
+fn an_exploration_batch_runs_at_the_commit_promoted_last() {
+    use ignite_core::explore::AuditRequest;
+    use ignite_core::ids::{Commit, TicketId};
+
+    let mut db = super::tests::setup();
+    let t = super::tests::start();
+    let offers = nightly::offers(&db, t, -480, &std::collections::BTreeSet::new()).unwrap();
+    let filed_with = offers[0].commit.clone();
+    let ticket = TicketId::new("W1234").unwrap();
+    nightly::mark(&db, &offers[0], &ticket).unwrap();
+    let newer = Commit::new("b".repeat(40)).unwrap();
+    db.execute(
+        "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at) VALUES(?1,?1,?2)",
+        params![newer.as_str(), t.plus_seconds(3600.).to_string()],
+    )
+    .unwrap();
+    let request = AuditRequest::Nightly { ticket };
+    let job = super::work(&mut db, "host", &request, t.plus_seconds(5400.))
+        .unwrap()
+        .assigned
+        .unwrap();
+    assert_ne!(job.commit.as_str(), filed_with);
+    assert_eq!(job.commit, newer);
+    let recorded: String = db
+        .query_row(
+            "SELECT commit_sha FROM audit_runs WHERE id=?1",
+            [job.id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(recorded, newer.as_str());
+}

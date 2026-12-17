@@ -318,6 +318,9 @@ impl Idle {
             ));
         }
         if let Some(checkout) = checkout {
+            // The hub gives each exploration batch the newest promoted commit, which a session
+            // that cloned hours ago may not have.
+            ctx.git.fetch_commit(&job.commit)?;
             return checkout.on_master(&job.commit, job.matrix.is_none(), |tree, path| {
                 if let Some(matrix) = &job.matrix {
                     let report = self.rerun.matrix(ctx, tree, matrix)?;
@@ -442,6 +445,18 @@ impl Idle {
         let family = &self.audit_family(ctx, path, name)?;
         self.rerun.prepare_audit(ctx, tree, name, &family.needs)?;
         let key = format!("audit:{}:{name}", job.commit);
+        // A batch saved at an earlier commit is not played: the hub moves a night's batches
+        // to the newest promoted commit, and the checks are drawn afresh there.
+        let earlier = |saved: &str| {
+            saved != key
+                && saved
+                    .strip_prefix("audit:")
+                    .and_then(|rest| rest.split_once(':'))
+                    .is_some_and(|(_, family)| family == name)
+        };
+        if self.state().batches.keys().any(|saved| earlier(saved)) {
+            self.update(|state| state.batches.retain(|saved, _| !earlier(saved)))?;
+        }
         let saved = self.state().batches.get(&key).cloned();
         let batch = if let Some(saved) = saved {
             saved
