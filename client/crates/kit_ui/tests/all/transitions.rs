@@ -313,3 +313,43 @@ fn a_descendant_changing_size_stops_the_slide_of_the_rows_around_it() {
     close(upper.corners[3].y, top);
     close(lower.corners[3].y, top + 48.0);
 }
+
+#[test]
+fn a_checkbox_tick_is_drawn_short_stroke_first_and_erased_long_stroke_first() {
+    use kit_ui::widgets::amethyst::checkbox;
+    let mut layer = started(checkbox("Option", false));
+    let drawn = |layer: &Layer, name: &str| {
+        let frame = draw(layer);
+        frame
+            .resolved
+            .iter()
+            .find(|element| frame.name(element.name) == name)
+            .map(|element| element.opacity)
+    };
+    assert_eq!(drawn(&layer, "tick short"), None);
+
+    layer.show(Some(checkbox("Option", true)));
+    layer.tick(10 * MS);
+    layer.tick(35 * MS);
+    // 25 ms into a 150 ms drawing: the short stroke (a quarter, 37.5 ms) is two thirds drawn.
+    close(drawn(&layer, "tick short").expect("drawn"), 25.0 / 37.5);
+    close(drawn(&layer, "tick long").expect("drawn"), 0.0);
+    layer.tick(110 * MS);
+    close(drawn(&layer, "tick short").expect("drawn"), 1.0);
+    close(
+        drawn(&layer, "tick long").expect("drawn"),
+        (100.0 - 37.5) / 112.5,
+    );
+    layer.tick(200 * MS);
+    assert_eq!(drawn(&layer, "tick long"), Some(1.0));
+
+    layer.show(Some(checkbox("Option", false)));
+    layer.tick(210 * MS);
+    layer.tick(260 * MS);
+    // 50 ms into the erasing: the long stroke (112.5 ms) is partly gone, the short one waits.
+    close(
+        drawn(&layer, "tick long").expect("drawn"),
+        1.0 - 50.0 / 112.5,
+    );
+    close(drawn(&layer, "tick short").expect("drawn"), 1.0);
+}

@@ -2,9 +2,12 @@
 //! field state it uses on other screens. Only the presentation changes.
 
 use super::Card;
-use crate::element::{Align, Element, Justify, Position, Shown, TextAlign, column, row, text};
+use crate::element::{
+    Align, Element, Justify, Position, Presence, Shown, TextAlign, Timing, column, row, text,
+};
 use crate::widgets::{FieldState, IconId, field, icon_button, icons};
 use kit_base::paint::MenuSurface;
+use kit_base::pose::Curve;
 use kit_base::tokens::{color, gradient, ratio, shadow, size, space, type_style};
 use kit_frame::frame::Role;
 
@@ -103,18 +106,53 @@ pub fn info(name: &str, expanded: bool) -> Element {
 /// mark so an option and a checkbox can show the same saved value.
 pub(super) fn mark() -> Element {
     let short = size::AMETHYST_CHECK * ratio::QUARTER;
+    mark_row().children(strokes(short))
+}
+
+/// The mark of a checkbox that is `checked`. Its two strokes appear one after the other, short
+/// end first, as if drawn with a pen, and disappear in the reverse order. The row keeps its
+/// size without strokes so the strokes do not move while they come and go. With Reduce Motion
+/// on, the layer ignores the timings and the strokes change at once.
+pub(super) fn tick_mark(checked: bool) -> Element {
+    let short = size::AMETHYST_CHECK * ratio::QUARTER;
+    let first = ratio::AMETHYST_TICK_MS * ratio::QUARTER;
+    let rest = ratio::AMETHYST_TICK_MS - first;
+    let timed = |delay, duration| Timing::new(duration, delay, Curve::LINEAR);
+    let [mut short_stroke, mut long_stroke] = strokes(short);
+    short_stroke = short_stroke
+        .name("tick short")
+        .enter(Presence::fade(timed(0.0, first)))
+        .leave(Presence::fade(timed(rest, first)));
+    long_stroke = long_stroke
+        .name("tick long")
+        .enter(Presence::fade(timed(first, rest)))
+        .leave(Presence::fade(timed(0.0, rest)));
+    mark_row()
+        .width(short + short * 2.0 - size::AMETHYST_HAIRLINE)
+        .height(short * 2.0)
+        .children(
+            checked
+                .then_some([short_stroke, long_stroke])
+                .into_iter()
+                .flatten(),
+        )
+}
+
+fn mark_row() -> Element {
+    row().name("mark").align_items(Align::End).shrink(0.0)
+}
+
+fn strokes(short: f32) -> [Element; 2] {
     let stroke = |side, ink| row().width(side).height(side).background_image(vec![ink]);
-    row()
-        .name("mark")
-        .align_items(Align::End)
-        .shrink(0.0)
-        .child(stroke(short, gradient::AMETHYST_FALL))
-        .child(stroke(short * 2.0, gradient::AMETHYST_RISE).margin([
+    [
+        stroke(short, gradient::AMETHYST_FALL),
+        stroke(short * 2.0, gradient::AMETHYST_RISE).margin([
             0.0,
             0.0,
             0.0,
             -size::AMETHYST_HAIRLINE,
-        ]))
+        ]),
+    ]
 }
 
 #[must_use]

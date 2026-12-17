@@ -4,10 +4,11 @@
 use super::Card;
 use super::controls::{chevron, label, setting};
 use crate::element::{
-    Action, Align, Anchor, Element, Justify, Position, Presence, Shown, column, row, text,
+    Action, Align, Anchor, Element, Justify, Position, Presence, Shown, Timing, column, row, text,
 };
 use crate::widgets::{IconId, icons};
 use kit_base::paint::MenuSurface;
+use kit_base::pose::Curve;
 use kit_base::tokens::{color, gradient, ratio, shadow, size, space, type_style};
 use kit_frame::frame::Role;
 
@@ -118,23 +119,27 @@ pub(super) fn caret(open: bool) -> Element {
     arrow
 }
 
-fn tick() -> Element {
-    super::controls::mark().scale(ratio::AMETHYST_TICK_SCALE)
+/// The checked fill fades in over the empty one, so the square changes colour as the tick is
+/// drawn. A gradient cannot be interpolated by a style transition, so the checked fill is a
+/// layer of its own.
+fn checked_fill() -> Element {
+    let timing = Timing::new(ratio::AMETHYST_TICK_MS, 0.0, Curve::LINEAR);
+    row()
+        .name("checked fill")
+        .position(Position::Absolute)
+        .inset([Some(0.0); 4])
+        .radius(space::S)
+        .background_image(vec![gradient::AMETHYST_CHECKED])
+        .passes(true)
+        .enter(Presence::fade(timing))
+        .leave(Presence::fade(timing))
 }
 
 pub(super) fn square(checked: bool) -> Element {
-    let (fill, edge, shade) = if checked {
-        (
-            gradient::AMETHYST_CHECKED,
-            color::AMETHYST_HEADING,
-            shadow::AMETHYST_LIT.to_vec(),
-        )
+    let (edge, shade) = if checked {
+        (color::AMETHYST_HEADING, shadow::AMETHYST_LIT.to_vec())
     } else {
-        (
-            gradient::AMETHYST_EMPTY,
-            color::AMETHYST_RIM,
-            shadow::AMETHYST_INSET.to_vec(),
-        )
+        (color::AMETHYST_RIM, shadow::AMETHYST_INSET.to_vec())
     };
     row()
         .width(size::AMETHYST_CHECK)
@@ -144,11 +149,12 @@ pub(super) fn square(checked: bool) -> Element {
         .justify_content(Justify::Center)
         .radius(space::S)
         .border((edge, size::AMETHYST_HAIRLINE))
-        .background_image(vec![fill])
+        .background_image(vec![gradient::AMETHYST_EMPTY])
         .box_shadow(shade)
         .parent_highlight_shadow(&shadow::AMETHYST_POINTED)
         .passes(true)
-        .children(checked.then(tick))
+        .children(checked.then(checked_fill))
+        .child(super::controls::tick_mark(checked).scale(ratio::AMETHYST_TICK_SCALE))
 }
 
 pub fn heading(icon: IconId, title: &str, rows: impl IntoIterator<Item = Element>) -> Element {
