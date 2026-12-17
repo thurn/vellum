@@ -610,6 +610,50 @@ fn the_champion_with_prove_keeps_its_key_card_from_discard() {
     assert_eq!(zone, Zone::Library);
 }
 
+/// Seat 0 can cast Doomsday this turn from three lands, or Dark Ritual into Doomsday, and win
+/// next turn; seat 1 has shown Force of Will and Brainstorm, a blue card to exile for it. Every
+/// proof assumes seat 1 passes, so every plan loses wherever seat 1 counters Doomsday.
+///
+/// The paired games that choose among plans once let seat 1 play only the rollout policy, which
+/// almost never casts Force of Will at Doomsday, so every plan won all 16 worlds and the agent
+/// followed plans into counters. Now a world counts as won only if the plan also beats each
+/// response seat 1 has during the plan's turns, so no plan wins every world. The best plan
+/// casts Doomsday from lands and keeps Dark Ritual for a second try after a counter.
+#[test]
+fn the_champion_with_prove_scores_its_plans_against_force_of_will() {
+    let battlefield: &'static [&'static str] = &[UNDERGROUND_SEA, UNDERGROUND_SEA, SWAMP];
+    let hand: &'static [&'static str] = &[DARK_RITUAL, DOOMSDAY, BRAINSTORM, ISLAND];
+    let theirs: &'static [&'static str] = &[UNDERGROUND_SEA, POLLUTED_DELTA, ISLAND];
+    let shown: &'static [&'static str] = &[FORCE_OF_WILL, BRAINSTORM];
+    let scenario = Scenario::new("Doomsday into a shown Force of Will")
+        .battlefield(P0, battlefield)
+        .hand(P0, hand)
+        .library(P0, rest_of_deck(&[battlefield, hand].concat()))
+        .battlefield(P1, theirs)
+        .hand(P1, shown)
+        .library(P1, rest_of_deck(&[theirs, shown].concat()));
+    let (t, mut s, d) = at_first_decision(&scenario);
+    let their_hand = s.zone(ZoneKey::Of(P1, Zone::Hand));
+    for slot in Slot::all().filter(|&slot| their_hand.contains(slot)) {
+        s.reveal(&mut Sink::off(), P1, slot);
+    }
+    let mut agent = LongSearch::new(&t, proving_champion(3_000_000), 0);
+    let mut x = Scratch::new();
+    let c = agent.choose(observe(&s, &t, &mut x, P0), &d, AgentDecision(0));
+    let scores = agent.plan_scores();
+    let (champion, plans) = scores.split_last().expect("plans were scored");
+    assert!(plans.len() > 1, "several plans: {scores:?}");
+    assert!(
+        plans.iter().all(|&won| won < 16),
+        "a plan won every world against Force of Will: {scores:?}"
+    );
+    assert!(plans.iter().max() > Some(champion), "{scores:?}");
+    let Some(Opt::Cast { slot, .. }) = d.candidates.option(c) else {
+        panic!("no cast at the planning point");
+    };
+    assert_eq!(s.definition_name(&t, slot), DOOMSDAY, "{scores:?}");
+}
+
 /// Legacy Jeskai Control (seat 0) holds Force of Will and Brainstorm over two Islands. On their
 /// turn, the Doomsday deck (seat 1) casts Dark Ritual, then Doomsday with nothing else in hand.
 /// Doomsday puts five cards of their choice on top of their library, and two Street Wraiths

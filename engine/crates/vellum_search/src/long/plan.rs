@@ -139,7 +139,7 @@ const LETHAL_SHARE: u64 = 32;
 
 /// The prover's settings at a planning point: through the agent's next turn in a two-player
 /// game, in at most 40 of its own decisions.
-const PLAN_TURNS: u16 = 2;
+pub(super) const PLAN_TURNS: u16 = 2;
 const PLAN_DEPTH: u16 = 40;
 
 /// The threat check's share of a decision's work: a sixteenth, for all its worlds and answers.
@@ -173,6 +173,9 @@ pub(super) struct Proving {
     failed: Vec<(u64, u64)>,
     /// The prover's steps in the game so far.
     spent: u64,
+    /// At the last planning point with plans to choose among, how many worlds each plan won,
+    /// then the search's own answer ([`super::robust`]).
+    pub(super) scores: Vec<u32>,
 }
 
 impl Proving {
@@ -264,6 +267,13 @@ impl<L: Layout> LongSearch<L> {
     /// ([`Options::prove`](super::Options::prove)).
     pub fn prover_steps(&self) -> u64 {
         self.proving.spent
+    }
+
+    /// At the agent's last planning point with proven plans to choose among, how many of the
+    /// paired worlds each plan won, in the order the prover found them, and last how many the
+    /// search's own answer won ([`Options::prove`](super::Options::prove)). Empty before any.
+    pub fn plan_scores(&self) -> &[u32] {
+        &self.proving.scores
     }
 
     /// Plans for the wins proven from `d` with half of `1 / share` of the decision's work, in
