@@ -535,6 +535,9 @@ fn a_schedule_change_keeps_the_generation_and_its_evidence() {
     settings.interval_hours = 12;
     settings.defer_after_minutes = 30;
     settings.switch_off_unattributed = true;
+    settings.repair_after_verdicts = !settings.repair_after_verdicts;
+    settings.deadline_minutes += 30;
+    settings.helpers.push("helper".into());
     publish(&conn, &changed).unwrap();
     assert_eq!(policy(&conn).unwrap().unwrap(), changed);
     assert_eq!(train::status(&conn).unwrap().active.unwrap().pin, pin);

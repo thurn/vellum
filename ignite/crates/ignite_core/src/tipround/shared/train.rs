@@ -615,11 +615,12 @@ impl super::Policy {
 
     /// Whether evidence listed under `self` still verifies a train under `other`. They may
     /// differ only in the train's schedule and helpers: `interval_hours` says when the next
-    /// train is cut, `defer_after_minutes` and `switch_off_unattributed` say what happens when
-    /// a repair window ends, `deadline_minutes` says when the train stops waiting for checks
-    /// beyond the mandatory ones, and `helpers` says which machines may run portable batches. None
-    /// of them changes which checks a train needs or what their verdicts are, so changing one
-    /// must not restart a train's verification.
+    /// train is cut, `repair_after_verdicts` says when a generation's failures start a repair,
+    /// `defer_after_minutes` and `switch_off_unattributed` say what happens when a repair window
+    /// ends, `deadline_minutes` says when the train stops waiting for checks beyond the mandatory
+    /// ones, and `helpers` says which machines may run portable batches. None of them changes
+    /// which checks a train needs or what their verdicts are, so changing one must not restart a
+    /// train's verification.
     pub fn same_train_evidence(&self, other: &Self) -> bool {
         self.without_schedule() == other.without_schedule()
     }
@@ -627,11 +628,27 @@ impl super::Policy {
     fn without_schedule(&self) -> Self {
         let mut policy = self.clone();
         if let Some(settings) = &mut policy.train {
-            settings.interval_hours = 0;
-            settings.defer_after_minutes = 0;
-            settings.switch_off_unattributed = false;
-            settings.deadline_minutes = 0;
-            settings.helpers.clear();
+            // Every field is named, so a new `[train]` setting does not compile until it is
+            // sorted here: cleared if it only schedules the train, kept if evidence listed
+            // under the old value no longer proves the train. On December 17, 2026,
+            // `repair_after_verdicts` was missing from this list, and turning it off at 8:23 AM
+            // Pacific and back on at 9:17 AM restarted the verification of release trains 5 and
+            // 6, though it only says when a repair starts.
+            let Settings {
+                reference: _,
+                interval_hours,
+                defer_after_minutes,
+                switch_off_unattributed,
+                repair_after_verdicts,
+                deadline_minutes,
+                helpers,
+            } = settings;
+            *interval_hours = 0;
+            *defer_after_minutes = 0;
+            *switch_off_unattributed = false;
+            *repair_after_verdicts = false;
+            *deadline_minutes = 0;
+            helpers.clear();
         }
         policy
     }

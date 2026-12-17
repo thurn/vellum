@@ -4664,10 +4664,11 @@ are preparing, verifying, repairing, promoting, reconciling and complete. A
 blocked train keeps its phase and records why. Every change to the head bumps
 the generation and invalidates the verdict. So does a change to the published
 policy, except one to the train's schedule alone (`interval_hours`,
-`defer_after_minutes`, `switch_off_unattributed` or `deadline_minutes`), which
-decides when trains are cut and what happens when a repair window ends or the
-deadline passes but not what a train must pass: the train keeps its generation,
-its evidence and any round in progress.
+`repair_after_verdicts`, `defer_after_minutes`, `switch_off_unattributed`,
+`deadline_minutes` or `helpers`), which decides when trains are cut, when a
+repair starts, what happens when a repair window ends or the deadline passes,
+and which machines run portable batches, but not what a train must pass: the
+train keeps its generation, its evidence and any round in progress.
 
 ### The deadline
 
