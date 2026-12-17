@@ -154,7 +154,6 @@ pub(super) fn fill_glyphs(client: &mut Client) {
     })));
 }
 
-/// The index in `frame.resolved` of the element of `role` named `name`.
 /// With Settings open, moves the focus by keyboard to the Music slider, which scrolls it into
 /// view: Tab steps a section at a time (Graphics, Accessibility, then Audio's Master), and the
 /// down arrow goes on to Music.
@@ -171,6 +170,7 @@ pub(super) fn focus_music(client: &mut Client) {
     }
 }
 
+/// The index in `frame.resolved` of the element of `role` named `name`.
 pub(super) fn find(frame: &Frame, role: Role, name: &str) -> usize {
     (frame.resolved.iter())
         .position(|element| element.role == role && frame.name(element.name) == name)
