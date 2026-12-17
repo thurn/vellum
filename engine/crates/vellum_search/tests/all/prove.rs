@@ -290,6 +290,83 @@ fn the_champion_with_prove_follows_its_plan_to_the_win() {
     panic!("no end to the game");
 }
 
+/// The champion with `prove` from a position whose Doomsday needs the black mana of an
+/// Underground Sea that Polluted Delta fetches, so the proven line shuffles the library before
+/// it picks the pile. A shuffle deals the library's cards anew among its slots, so after it a
+/// slot of the proving world holds another card than it did when the agent planned, and the
+/// real game's shuffle deals the cards differently again. The plan picks the pile by the cards
+/// the line picked, and answers every later decision from the plan until it wins.
+#[test]
+fn the_champion_with_prove_follows_its_plan_past_a_shuffle() {
+    follows_its_plan_to_the_win(&fetch_for_doomsday(&[]));
+}
+
+/// The same with a Street Wraith in the graveyard, which the agent knows, besides those in the
+/// library, which it does not. A pile of Street Wraiths picked by card from the library must
+/// not take the one in the graveyard, which the line picks by its own slot.
+#[test]
+fn the_champion_with_prove_picks_by_card_around_a_known_copy() {
+    follows_its_plan_to_the_win(&fetch_for_doomsday(&[STREET_WRAITH]));
+}
+
+/// Doomsday with Polluted Delta to crack for its third black mana and Brainstorm for next turn,
+/// with `graveyard` in seat 0's graveyard.
+fn fetch_for_doomsday(graveyard: &'static [&'static str]) -> Scenario {
+    let battlefield = &[POLLUTED_DELTA, UNDERGROUND_SEA, UNDERGROUND_SEA];
+    let hand = &[DOOMSDAY, BRAINSTORM];
+    let mut out = battlefield.to_vec();
+    out.extend_from_slice(hand);
+    out.extend_from_slice(graveyard);
+    Scenario::new("Fetch a third black source for Doomsday, Brainstorm next turn")
+        .battlefield(P0, battlefield)
+        .hand(P0, hand)
+        .graveyard(P0, graveyard)
+        .library(P0, rest_of_deck(&out))
+        .battlefield(P1, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND; 20])
+}
+
+/// Plays `scenario` with the champion with `prove` in seat 0 against an opponent that passes,
+/// and checks that it proves a win at its first decision and then answers every decision with
+/// more than one candidate from its plan, never searching, until it wins.
+fn follows_its_plan_to_the_win(scenario: &Scenario) {
+    // The proof takes up to 60,000 steps, by the deal, and the prover gets a sixteenth of the
+    // decision's work.
+    let settings = proving_champion(16 * 80_000);
+    let (t, mut s, mut d) = at_first_decision(scenario);
+    let mut agent = LongSearch::new(&t, settings, 3);
+    let mut x = Scratch::new();
+    let mut at = AgentDecision(0);
+    let mut planned = 0;
+    for _ in 0..2_000 {
+        let c = if d.decider == P0 {
+            let plans_here = at == AgentDecision(0);
+            let c = agent.choose(observe(&s, &t, &mut x, P0), &d, at);
+            at = at.next();
+            if d.len() > 1 && !plans_here {
+                assert!(
+                    agent.last_search().is_none(),
+                    "searched at {:?} after {planned} answers from the plan",
+                    d.kind
+                );
+                planned += 1;
+            }
+            c
+        } else {
+            passive(&d)
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+        match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Decide(n) => d = n,
+            Step::Over(outcome) => {
+                assert_eq!(outcome, Outcome::Win(P0));
+                return;
+            }
+        }
+    }
+    panic!("no end to the game");
+}
+
 /// The champion with `prove` follows its plan from the position above until the opponent
 /// counters Doomsday. The plan passed with Doomsday on the stack, assuming the opponent would
 /// pass too, so with Counterspell on top of it the agent drops the plan and searches.
