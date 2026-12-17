@@ -8,11 +8,10 @@ use super::{Client, Features, Mounted, ViewInputs};
 
 impl Mounted for AnalyticsSheet {
     fn mounted_view<'a>(features: &'a mut Features, inputs: ViewInputs<'_>) -> Option<&'a Element> {
-        let menu = features.menu.is_some();
         Some(features.slot::<Self>().view(analytics::Inputs {
             window: inputs.window,
             words: inputs.hud.words.clone(),
-            layout: analytics::Layout::new(inputs.profile, menu),
+            compact: inputs.profile.screen_column().is_some(),
         }))
     }
 

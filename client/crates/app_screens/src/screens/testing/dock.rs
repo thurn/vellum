@@ -220,7 +220,7 @@ impl Feature for PlaygroundDock {
             entries
         });
         let error = (state.error.as_deref()).map(|error| {
-            let mut note = text(error).style(type_style::BODY).color(color::EMBER);
+            let mut note = text(error).style(type_style::BODY).color(color::STAT_DOWN);
             if let Some(width) = inputs.list_max_width {
                 note = note.max_width(width);
             }
