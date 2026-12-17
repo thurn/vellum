@@ -341,8 +341,8 @@ pub fn incoming_bottom(
 #[must_use]
 pub fn incoming_clear_top(profile: Profile, data: &kit_base::data::Data) -> f32 {
     let metrics = profile.data().hud.incoming;
-    let orb_top = orb_point(Side::YOU, profile).y
-        - orb::ART[3] * profile.data().play.life.orb_scale / 2.0;
+    let orb_top =
+        orb_point(Side::YOU, profile).y - orb::ART[3] * profile.data().play.life.orb_scale / 2.0;
     orb_top - (metrics.text * data.hud.incoming.line + 2.0 * metrics.padding_y)
 }
 
