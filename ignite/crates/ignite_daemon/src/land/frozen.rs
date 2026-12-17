@@ -1,17 +1,22 @@
-//! The emergency check of a landing, made when it starts and again once it holds the staging
-//! lease, just before it pushes (see [`crate::emergency::refusing_landing`]).
+//! The emergency check of a landing, made when it starts, about once a minute while its gate
+//! runs, and again once it holds the staging lease, just before it pushes (see
+//! [`crate::emergency::refusing_landing`]).
 //!
 //! A landing refused at the push exits with code 6, as one refused at the start does, or with
 //! code 4 when nobody could say whether an emergency is in force. Its gate
 //! passed, and the checks it ran are in the result cache, so `ignite land` once the emergency
 //! is over runs only what the commits landed meanwhile touch, and nothing when they touch
 //! nothing.
-
+//!
+//! An emergency declared while the gate runs ends the gate at once (see [`super::watch`]). In
+//! the week to 2026-12-17, 40 landings that the ticket comments say were paused at the push ran
+//! about 60 core-hours of gate, most of it after the emergency had begun, and every one of them
+//! was refused anyway. The checks that finished stay in the result cache, as they do at the push.
 use std::fmt::Write as _;
 
 use ignite_core::ids::{SessionId, TicketId};
 use ignite_core::protocol::client::{Exit, Reply};
-use ignite_core::protocol::emergency::EmergencyHeard;
+use ignite_core::protocol::emergency::{Emergency, EmergencyHeard};
 use ignite_core::tipround::shared::Command;
 
 use super::env::TicketTree;
@@ -31,39 +36,78 @@ impl Landing {
         gated: bool,
     ) -> Result<EmergencyHeard, Stop> {
         let db = self.emergency_db.as_deref();
-        let mut lines = Vec::new();
-        let mut reply =
-            match crate::emergency::refusing_landing(ctx, db, &held.tree, session, ticket) {
-                PushCheck::Clear(heard) => return Ok(heard),
-                PushCheck::Refused(emergency) => Reply::text(
-                    Exit::Paused,
-                    crate::emergency::paused_line(&emergency, waits(ctx, session)),
+        let kept = gated.then_some(
+            "the gate passed but nothing was pushed; its results are kept, so landing again runs \
+             only what the commits landed meanwhile touch",
+        );
+        match crate::emergency::refusing_landing(ctx, db, &held.tree, session, ticket) {
+            PushCheck::Clear(heard) => Ok(heard),
+            PushCheck::Refused(emergency) => Err(refusal(ctx, session, &emergency, kept)),
+            PushCheck::Unknown(error) => {
+                let mut reply = Reply::text(
+                    Exit::Unreachable,
+                    "failed   the hub did not say whether an emergency is in force, and this \
+                     machine has never heard from it, so the landing did not push",
+                );
+                let mut lines = vec![line("error", error)];
+                lines.extend(kept.map(|kept| line("kept", kept)));
+                lines.push(line("next", next_after_refusal(true, waits(ctx, session))));
+                append(&mut reply, lines);
+                Err(Box::new(reply))
+            }
+        }
+    }
+
+    /// The refusal that ends a running gate, when an emergency declared since the landing began
+    /// refuses it (see [`super::watch`]). `None` while nothing refuses the landing, and also when
+    /// nobody can say whether an emergency is in force: the check at the push then decides, so a
+    /// hub that does not answer for a moment never ends a gate.
+    pub(super) fn frozen_mid_gate(
+        &self,
+        ctx: &Context,
+        held: &TicketTree,
+        session: &SessionId,
+        ticket: &TicketId,
+    ) -> Option<Stop> {
+        let db = self.emergency_db.as_deref();
+        match crate::emergency::refusing_landing(ctx, db, &held.tree, session, ticket) {
+            PushCheck::Refused(emergency) => Some(refusal(
+                ctx,
+                session,
+                &emergency,
+                Some(
+                    "the gate was ended when the emergency began; the checks that finished are \
+                     kept, so landing again runs only the rest and what the commits landed \
+                     meanwhile touch",
                 ),
-                PushCheck::Unknown(error) => {
-                    lines.push(line("error", error));
-                    Reply::text(
-                        Exit::Unreachable,
-                        "failed   the hub did not say whether an emergency is in force, and \
-                         this machine has never heard from it, so the landing did not push",
-                    )
-                }
-            };
-        let unknown = reply.exit == Exit::Unreachable;
-        if gated {
-            lines.push(line(
-                "kept",
-                "the gate passed but nothing was pushed; its results are kept, so landing \
-                 again runs only what the commits landed meanwhile touch",
-            ));
+            )),
+            PushCheck::Clear(_) | PushCheck::Unknown(_) => None,
         }
-        lines.push(line(
-            "next",
-            next_after_refusal(unknown, waits(ctx, session)),
-        ));
-        for (label, value) in lines {
-            let _ = write!(reply.text, "\n{label:<8} {value}");
-        }
-        Err(Box::new(reply))
+    }
+}
+
+/// The reply of a landing that an emergency in force refuses, with the `kept` line when the
+/// landing ran checks whose results it keeps. Boxed, as every [`Stop`] is.
+#[allow(clippy::unnecessary_box_returns)]
+fn refusal(
+    ctx: &Context,
+    session: &SessionId,
+    emergency: &Emergency,
+    kept: Option<&str>,
+) -> Stop {
+    let mut reply = Reply::text(
+        Exit::Paused,
+        crate::emergency::paused_line(emergency, waits(ctx, session)),
+    );
+    let mut lines: Vec<_> = kept.map(|kept| line("kept", kept)).into_iter().collect();
+    lines.push(line("next", next_after_refusal(false, waits(ctx, session))));
+    append(&mut reply, lines);
+    Box::new(reply)
+}
+
+fn append(reply: &mut Reply, lines: Vec<(String, String)>) {
+    for (label, value) in lines {
+        let _ = write!(reply.text, "\n{label:<8} {value}");
     }
 }
 

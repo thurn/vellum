@@ -331,7 +331,13 @@ impl Landing {
             // `recheck_first`).
             let result = match self.recheck_first(ctx, &tree, &at.head, &options, &excused) {
                 Some(refused) => Ok(refused),
-                None => super::watch::unless_settled(ctx, &held.path, &at.head, &tip, || {
+                None => super::watch::unless_settled(
+                        ctx,
+                        &held.path,
+                        &at.head,
+                        &tip,
+                        &|| self.frozen_mid_gate(ctx, held, &session, &ticket),
+                        || {
                     self.gate_pass(ctx, &pass, &mut excused)
                 })
                 .map_err(|settled| settled.reply(ctx))?,

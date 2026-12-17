@@ -2390,5 +2390,10 @@
     "label": "A release train's portable checks run on any idle canonical host or `[train] helpers` machine (multivac, cygnus) that leases their batches from the hub, instead of only on the canonical macOS host.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing's gate ends as soon as an emergency declared while it runs refuses the landing, instead of running to the end and being refused at the push.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -15,7 +15,7 @@ use crate::steps::{self, Kind, Work};
 
 /// Runs `land` inside a landing's activity, as the server does, and returns the activity with
 /// what `land` returned.
-fn in_activity<T>(land: impl FnOnce() -> T) -> (Arc<steps::Activity>, T) {
+pub(super) fn in_activity<T>(land: impl FnOnce() -> T) -> (Arc<steps::Activity>, T) {
     let activity = steps::global().begin(Kind::Verb("land".to_owned()), Work::default());
     let entered = activity.enter();
     let result = land();
