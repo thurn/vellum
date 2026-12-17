@@ -41,19 +41,21 @@ pub struct Report {
 pub struct VerdictAges {
     /// When upkeep measured them.
     pub measured_at: Timestamp,
-    /// One entry per family with a check that is on, the oldest first.
+    /// One entry per family the shipped train listed, the oldest first.
     pub families: Vec<FamilyVerdictAge>,
 }
 
-/// One family's oldest verdict: among its checks that are on and still have a cached result,
-/// the check whose newest result, at any input hash and on any platform, is oldest.
+/// One family's oldest verdict: among the checks the newest promoted train listed at the
+/// shipped `master` that still have a cached result, the check whose verdict is oldest (see
+/// `ignite_store::hub::verdict_ages`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FamilyVerdictAge {
     pub family: String,
     pub check: CheckName,
-    /// When that check's newest result was stored.
+    /// When that check last had a verdict: for a result at the key `master` lists, the later
+    /// of its storing and the promotion; otherwise its newest result at any input hash.
     pub newest: Timestamp,
-    /// How many of the family's checks that are on have a cached result.
+    /// How many of the family's listed checks have a cached result.
     pub checks: usize,
 }
 

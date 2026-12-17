@@ -1,12 +1,14 @@
 //! After a train promotes, each canonical verifier runs the checks the train deferred at the
 //! shipped `master`, oldest newest result first, files a regression for each failure without
-//! touching a train, and yields to a new train between batches.
+//! touching a train, and yields to a new train between batches. A `[train] helpers` machine
+//! sweeps the portable ones too, while the canonical host verifies the next train.
 
 use super::selection::{fleet as selecting, scored, verify};
 use super::*;
 use ignite_core::protocol::hub::OpenRegression;
 
 const LATER: &str = "cccc006";
+const HELPER: &str = "helper";
 
 /// A check of `family`, which sorts after `unit`.
 fn other(text: &str, hash: char) -> TipCheck {
@@ -21,8 +23,14 @@ fn other(text: &str, hash: char) -> TipCheck {
 /// deferring `expensive` and `old`, and now promoting. `old`'s newest result is an hour older
 /// than `expensive`'s, so the sweep runs it first even though its family sorts last.
 fn promoting() -> (Fleet, TipCheck, TipCheck) {
+    promoting_with(|_| {})
+}
+
+/// [`promoting`], with `setup` applied to the fleet before the train is cut.
+fn promoting_with(setup: impl FnOnce(&mut Fleet)) -> (Fleet, TipCheck, TipCheck) {
     let (mut fleet, [cheap, expensive, edited]) = selecting(1);
     fleet.linux.config.train.sweep_deferred = true;
+    setup(&mut fleet);
     let old = other("old", 'd');
     {
         let mut scoring = fleet.world.work.scoring.lock().unwrap();
@@ -171,4 +179,76 @@ fn a_sweep_yields_to_a_new_train_between_batches() {
     let selected = verifier.next_candidate(&fleet.linux).unwrap().unwrap();
     assert!(selected.pin.is_some(), "{selected:?}");
     assert!(!ran_at(&fleet, CUT, before).contains(&expensive.check));
+}
+
+/// Names a third machine, `helper`, in `[train] helpers`.
+fn name_helper(fleet: &mut Fleet) {
+    fleet.linux.config.train.helpers = vec![HELPER.into()];
+    let mut policy = Policy::from_config(&fleet.linux.config);
+    policy.train_platforms = [Os::Linux].into();
+    let conn = fleet.db.lock().unwrap();
+    conn.execute(
+        "INSERT INTO machines(id,name,os,cores,memory_mb,version,last_seen,train_version)
+         VALUES ('m-3',?1,'linux',8,8192,'test',?2,?3)",
+        rusqlite::params![
+            HELPER,
+            NOW.to_string(),
+            ignite_core::tipround::shared::train::VERSION
+        ],
+    )
+    .unwrap();
+    candidate_round::publish(&conn, &policy).unwrap();
+}
+
+/// The context of the machine [`name_helper`] named.
+fn helper(fleet: &Fleet) -> Context {
+    let mut helper = fleet.linux.clone();
+    helper.machine = MachineId::new("m-3").unwrap();
+    helper.hub = Arc::new(
+        SpyHub::new(fleet.world.hub.clone())
+            .with_candidates(fleet.db.clone())
+            .with_clock(fleet.world.clock.clone())
+            .with_verifier(helper.machine.clone()),
+    );
+    helper
+}
+
+#[test]
+fn a_helper_sweeps_the_portable_deferred_checks_while_the_canonical_host_is_busy() {
+    let (fleet, expensive, old) = promoting_with(name_helper);
+    let helper = helper(&fleet);
+    let mut owner = fleet.local();
+    ship(&fleet, &mut owner);
+    let before = fleet.world.work.runs().len();
+
+    // With no train batch free, the helper's next round is the sweep at the shipped `master`.
+    let mut helping = TipVerifier::new(fleet.world.work.clone(), "test").with_host(HELPER);
+    let selected = helping.next_candidate(&helper).unwrap().unwrap();
+    assert_eq!(selected.commit, commit(CUT));
+    assert!(selected.pin.is_none() && !selected.portable, "{selected:?}");
+    let (_, outcome) = helping.round(&helper, 0).unwrap().unwrap();
+    assert_eq!(
+        outcome,
+        TipOutcome::Swept {
+            ran: 2,
+            failed: vec![]
+        }
+    );
+    let by_helper: Vec<CheckName> = fleet.world.work.runs()[before..]
+        .iter()
+        .filter(|run| run.0.as_str() == "m-3" && run.1 == commit(CUT))
+        .flat_map(|run| run.2.clone())
+        .collect();
+    assert_eq!(by_helper, [old.check, expensive.check]);
+    assert!(helping.next_candidate(&helper).unwrap().is_none());
+
+    // The canonical host's sweep finds every check answered and runs nothing.
+    assert_eq!(
+        round(&fleet, &mut owner),
+        TipOutcome::Swept {
+            ran: 0,
+            failed: vec![]
+        }
+    );
+    assert_eq!(ran_at(&fleet, CUT, before).len(), 2);
 }

@@ -4819,15 +4819,33 @@ round that moves `green` to the newest `staging` tip goes first when one is due
   next sweep, which reads it from the result cache. The sweep never holds,
   defers or reverts a train, and later trains defer the failing check until one
   carries its fix.
+- A `[train] helpers` machine that is not a canonical host sweeps the portable
+  checks at `master` (those whose result key names no platform) whenever the hub
+  has no train batch for it, and stops before its next batch once one is free.
+  On December 17 train 6 was cut 52 seconds after train 5 promoted. The macOS
+  host spent all of its time verifying trains and never swept, while the helpers
+  had nothing to run. Every machine cuts the same batches and claims each one
+  from the hub before it runs it, so the canonical host and the helpers split a
+  sweep without running a batch twice. A helper runs the families its `families`
+  list names, and files failures as the canonical host does.
 - The scheduled native families, nightly matrices, fuzzing and audits keep their
   own schedules.
 
 No check should go more than a day without a verdict at some `master`. Once an
-hour upkeep measures, for each check family, the check that is on whose newest
-result is oldest (a check whose cached results were all pruned is not counted).
+hour upkeep measures it over the checks the newest promoted train listed at its
+head: every key its last generation required or deferred. A check with a stored
+result at its exact key there has a verdict at that `master`, dated from the
+later of the result and the promotion. A check without one is dated from its
+newest result at any input hash. A check whose cached results were all pruned is
+not counted. For each family the figure names the check with the oldest verdict.
 `GET /fleet` carries it as `train.verdict_ages`, `ignite fleet` and
 `ignite train show` print the families past 24 hours (or the oldest family when
-none is), and the Trains page lists every family with its state.
+none is), and the Trains page lists every family with its state. Before December
+17 the figure counted every check that was on. That included names `master` no
+longer lists, such as renamed tests, nightly families that no train lists, and
+checks whose results `master` reused from days earlier. As a result it showed 17
+families over a day, up to 72 hours, while every listed check had a verdict
+within 19 hours.
 
 ### Repairs, deferral and reverts
 
