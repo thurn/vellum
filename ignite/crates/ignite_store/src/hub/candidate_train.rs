@@ -5,8 +5,8 @@ use ignite_core::config::Os;
 use ignite_core::ids::MachineId;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
-    Action, BranchDisposition, Effect, EffectId, Lease, Operation, Phase, Pin, Record, Remedy, Response,
-    Rollback, RoundOutcome, Status, VERSION,
+    Action, BranchDisposition, Effect, EffectId, Lease, Operation, Phase, Pin, Record, Remedy,
+    Response, Rollback, RoundOutcome, Status, VERSION,
 };
 use ignite_core::tipround::shared::{Command, Policy, Reply};
 use rusqlite::{Connection, Transaction, params};
