@@ -52,6 +52,28 @@ pub mod scenarios {
                 Resolve,
                 ME.controls(Card::WhiteKnight, 1),
             ]),
+        // Pili-Pala's "{2}, {Q}" can be paid only once the Drum has tapped it: White Knight's
+        // {W}{W} is one white from the Drum and one from Pili-Pala, paid with the Forests.
+        Scenario::new("The Drum taps Pili-Pala, which untaps for more mana")
+            .interaction(&[Card::PiliPala, Card::WhiteKnight])
+            .battlefield(
+                P0,
+                &[
+                    Card::SpringleafDrum,
+                    Card::PiliPala,
+                    Card::Forest,
+                    Card::Forest,
+                ],
+            )
+            .hand(P0, &[Card::WhiteKnight])
+            .actions(&[
+                ME.casts(Card::WhiteKnight),
+                ME.tapped(Card::SpringleafDrum, 1),
+                ME.tapped(Card::PiliPala, 0),
+                ME.tapped(Card::Forest, 2),
+                Resolve,
+                ME.controls(Card::WhiteKnight, 1),
+            ]),
         Scenario::new("The Drum and a creature tap for mana")
             .battlefield(P0, &[Card::SpringleafDrum, Prop::Vanilla])
             .actions(&[

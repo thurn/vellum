@@ -19,9 +19,11 @@ use crate::table::{Capability, GameTable, is_untap_with_mana_price};
 /// Settled limitation: the planner never taps a source for one of its abilities and then
 /// untaps it with {Q} in the same payment. A source is read once, as it stands when the
 /// payment begins, and no card needs both: Pili-Pala, whose ability this is, has no {T}
-/// ability. The same holds for an outlet whose cost taps it, as Springleaf Drum's does: the
-/// payment does not tap Pili-Pala with the outlet and then untap it. The brute-force reference
-/// (`reference::outlets`) leaves that line out too.
+/// ability. Nor does it untap one with {Q} and then tap it as an outlet's cost, as Springleaf
+/// Drum's "Tap an untapped creature you control" could tap Pili-Pala again. The other order,
+/// the outlet tapping Pili-Pala and Pili-Pala then untapping, is counted by the search over
+/// outlets (`mana::rich::outlets`), and a payment makes it with the outlet as one step and {Q}
+/// in its plan. The brute-force reference (`reference::outlets`) does the same.
 ///
 /// [CR 107.6]: https://yawgatog.com/resources/magic-rules/#R1076
 #[cold]
@@ -46,7 +48,11 @@ pub(in crate::mana) fn can_untap<L: Layout>(
 /// ([`crate::table::FaceFacts::untaps_for_mana`]), its abilities may come from another face, or
 /// one is granted to it, as Agatha's Soul Cauldron gives a creature the abilities of the
 /// creature cards it has exiled (see [`super::abilities_if`]).
-fn has_untap_ability<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+pub(in crate::mana) fn has_untap_ability<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> bool {
     s.definition(slot).facts(t).untaps_for_mana()
         || t.can(Capability::OtherFaceAbilities)
         || s.granted_abilities(t, slot)

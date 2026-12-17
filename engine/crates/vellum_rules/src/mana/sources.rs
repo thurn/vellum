@@ -20,7 +20,7 @@ pub(super) use production::{
     amount_alternatives, may_have_rich_mana, needs_change_scan, sacrifice_without_tap, source,
     source_unless_changed,
 };
-pub(super) use untap::can_untap;
+pub(super) use untap::{can_untap, has_untap_ability};
 
 use crate::bitboard::Bitboard;
 #[cfg(doc)]

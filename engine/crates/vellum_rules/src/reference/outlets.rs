@@ -312,14 +312,28 @@ struct Brute<'a, L: Layout> {
 const UNTAPPED: u8 = 0;
 const TAPPED: u8 = 1;
 const GONE: u8 = 2;
-/// Tapped by this payment, by its own {T} or an outlet's cost. The engine's payability check
-/// never untaps such a permanent with {Q} in the same payment (see
+/// Tapped by this payment for its own mana or by an outlet's own {T}. The engine's payability
+/// check never untaps such a permanent with {Q} in the same payment (see
 /// `crate::mana::sources::can_untap`), so the reference does not either.
 const TAPPED_NOW: u8 = 3;
 /// Untapped by this payment's {Q}. The payability check reads each permanent once, as it stood
 /// when the payment began, so it does not tap one it has untapped (for its {T} or as an
 /// outlet's cost) and the reference does not either.
 const UNTAPPED_NOW: u8 = 4;
+/// Tapped by this payment as an outlet's cost, as Springleaf Drum's "Tap an untapped creature
+/// you control" taps Pili-Pala. The payability check may untap it with {Q} after
+/// (`crate::mana::rich::outlets`), as the payment's plans do. It then uses it no further, since
+/// the plans activate {Q} last, so the reference makes it gone.
+const TAPPED_BY_OUTLET: u8 = 5;
+
+/// A tapped permanent's status once it untaps with {Q}.
+fn untapped(status: u8) -> u8 {
+    if status == TAPPED_BY_OUTLET {
+        GONE
+    } else {
+        UNTAPPED_NOW
+    }
+}
 
 impl<L: Layout> Brute<'_, L> {
     /// Whether the cost is paid from `pool` and `spare`, which pays only the cost, or after one
@@ -366,9 +380,10 @@ impl<L: Layout> Brute<'_, L> {
                     if own.taps && (status[i] != UNTAPPED || !p.can_tap) {
                         continue;
                     }
-                    // A {Q} is paid only by a tapped permanent that is not summoning sick,
-                    // whether it tapped for mana or an outlet's cost tapped it.
-                    if own.untaps && (status[i] != TAPPED || !p.can_tap) {
+                    // A {Q} is paid only by a tapped permanent that is not summoning sick: one
+                    // tapped as the payment began, or one an outlet's cost tapped.
+                    if own.untaps && (!matches!(status[i], TAPPED | TAPPED_BY_OUTLET) || !p.can_tap)
+                    {
                         continue;
                     }
                     if own.removes.is_some_and(|cix| counters[cix] == 0) {
@@ -382,7 +397,7 @@ impl<L: Layout> Brute<'_, L> {
                             } else if own.taps {
                                 next[i] = TAPPED_NOW;
                             } else if own.untaps {
-                                next[i] = UNTAPPED_NOW;
+                                next[i] = untapped(status[i]);
                             }
                             let mut next_counters = counters.to_vec();
                             if let Some(cix) = own.removes {
@@ -418,7 +433,7 @@ impl<L: Layout> Brute<'_, L> {
                     next[j] = if outlet.action == CostAction::Sacrifice {
                         GONE
                     } else {
-                        TAPPED_NOW
+                        TAPPED_BY_OUTLET
                     };
                     for made in &outlet.makes {
                         let mut p2 = pool.clone();

@@ -6,6 +6,24 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A player with Springleaf Drum, an untapped Pili-Pala and two Forests was not
+  offered a {W}{W} spell.** The Drum can tap Pili-Pala for white mana, and then
+  Pili-Pala's "{2}, {Q}: Add one mana of any color" can untap it for the second
+  white, which the payment carries out: the Drum is one step and the {Q} is in
+  the plan. The engine's search over outlets (mana abilities that tap or
+  sacrifice a chosen permanent) left every permanent an outlet tapped out of the
+  remaining sources, so it never counted the {Q} ability. The search now
+  activates a {Q} ability of a permanent an outlet tapped, and taps the other
+  sources into its pool to pay that ability's price. This takes back half of the
+  limitation recorded in the entry "A fuzz game reported the payability check
+  disagreeing with the outlet reference for {W/U}{W/U}": the reference for
+  outlets now lets a permanent an outlet tapped untap with {Q}, then uses it no
+  further, as the payment does. It still leaves out the other order, {Q} first
+  and then the outlet tapping the permanent, which no payment makes. Prevention:
+  the scenario "The Drum taps Pili-Pala, which untaps for more mana" in
+  Springleaf Drum's card file, which the outlet reference checks at every step,
+  and `an_untap_ability_is_paid_only_by_a_tapped_permanent`.
+
 - **A tapped creature that Agatha's Soul Cauldron lent a {Q} mana ability could
   not pay for a spell.** A fuzz game had a tapped Courser of Kruphix with
   Pili-Pala's "{2}, {Q}: Add one mana of any color", lent by the Cauldron, and

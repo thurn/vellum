@@ -737,11 +737,10 @@ static UNTAP_CREATURE: CardDef = CardDef {
 /// A {Q} ability is paid only by a permanent that is tapped, as CR 107.6 says: "A permanent
 /// that's already untapped can't be untapped again to pay the cost." The reference for outlets
 /// once let it untap a permanent that was never tapped, and so found a payment that no play
-/// makes. A tapped Scarecrow turns {C}{C} into one mana of any color. Two payments the rules
-/// allow are ones the payability check does not look for, as it reads each permanent once, as
-/// it stands when the payment begins (see `crate::mana::sources::can_untap`), so the
-/// reference leaves them out as well: the Drum taps the Scarecrow, which untaps again, and the
-/// Scarecrow untaps, which the Drum then taps.
+/// makes. A tapped Scarecrow turns {C}{C} into one mana of any color. The Drum may tap an
+/// untapped Scarecrow, which then untaps for its own mana. One payment the rules allow is one
+/// the payability check does not look for (see `crate::mana::sources::can_untap`), so the
+/// reference leaves it out as well: the Scarecrow untaps, and the Drum then taps it.
 #[test]
 fn an_untap_ability_is_paid_only_by_a_tapped_permanent() {
     static CARDS: CardTable = CardTable::new(&[&LAND, &TAP_CREATURE, &UNTAP_CREATURE, &ROCK]);
@@ -757,12 +756,12 @@ fn an_untap_ability_is_paid_only_by_a_tapped_permanent() {
     g.give(g.me, ROCK.name, Zone::Battlefield);
     crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut Sink::off()).unwrap();
 
-    // Untapped, the Scarecrow pays no {Q}: the Drum taps it for one mana of any color, and the
-    // Rock's {C}{C} cannot become a second one.
+    // Untapped, the Scarecrow pays {Q} only once the Drum has tapped it for one mana of any
+    // color: then the Rock's {C}{C} becomes a second one, though no more mana in all.
     g.s.board().set_tapped(scarecrow, false);
     for (cost, expected) in [
         ("{W}", true),
-        ("{W}{W}", false),
+        ("{W}{W}", true),
         ("{3}", true),
         ("{4}", false),
     ] {

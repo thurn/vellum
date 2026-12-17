@@ -40,6 +40,9 @@ use super::super::sources::{
 use super::super::{KINDS, max_extras};
 use super::{RichSupply, each_units_payment, pays_from_units};
 
+mod untappers;
+use untappers::{Untappers, untappers};
+
 /// One outlet mana ability that a player could activate now, and the permanents it could take.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Outlet<L: Layout> {
@@ -163,15 +166,19 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
         products: &products,
         plain: Vec::new(),
         tapped_mana: Vec::new(),
+        untappers: untappers(s, t, player, exclude, &outlets),
     };
     let search = Search {
         plain: search.plain_groups(),
         tapped_mana: search.tapped_mana(),
         ..search
     };
-    let (most, counted) = search.most(&pool);
-    if !search.rest_pays(&most, &RichSupply::NONE, counted, Bitboard::EMPTY)? {
-        return Ok(false);
+    // The bound counts no mana from {Q}, so the search alone answers where there is any.
+    if search.untappers.each.is_empty() {
+        let (most, counted) = search.most(&pool);
+        if !search.rest_pays(&most, &RichSupply::NONE, counted, Bitboard::EMPTY)? {
+            return Ok(false);
+        }
     }
     let mut seen = BTreeSet::new();
     search.dfs(
@@ -332,6 +339,8 @@ struct Search<'a, L: Layout> {
     /// ([`sacrifice_without_tap`]), and the mana it makes, so that one the search has tapped
     /// can still be sacrificed for it ([`Search::tapped_mana`]).
     tapped_mana: Vec<(L::Slot, ManaSet)>,
+    /// The permanents whose mana ability with {Q} the search activates itself.
+    untappers: Untappers<L>,
 }
 
 /// A position of the search: the permanents sacrificed, those tapped, the mana that may pay a
@@ -466,7 +475,8 @@ impl<L: Layout> Search<'_, L> {
             all
         });
         let mut groups: Vec<(Vec<bool>, Bitboard<L::Slot>)> = Vec::new();
-        for slot in (fodder & !sources & !outlets).sorted(|slot| slot) {
+        let untappers = self.untappers.all;
+        for slot in (fodder & !sources & !outlets & !untappers).sorted(|slot| slot) {
             let takers: Vec<bool> = (self.outlets.iter())
                 .map(|o| o.fodder.contains(slot))
                 .collect();
@@ -505,7 +515,10 @@ impl<L: Layout> Search<'_, L> {
     /// lowest.
     fn takes(&self, able: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
         let plain = (self.plain.iter()).fold(Bitboard::EMPTY, |all, &g| all | g);
-        let mut takes = collapse(self.s, able & !plain);
+        // A permanent the search untaps is not interchangeable with its twin: one may have
+        // been tapped and untapped already.
+        let untappers = self.untappers.all;
+        let mut takes = collapse(self.s, able & !plain & !untappers) | (able & untappers);
         for &group in &self.plain {
             if let Some(lowest) = (able & group).min(|slot| slot) {
                 takes.insert(lowest);
@@ -578,6 +591,9 @@ impl<L: Layout> Search<'_, L> {
                     return Ok(true);
                 }
             }
+        }
+        if self.untap(gone, tapped, pool, restricted, seen)? {
+            return Ok(true);
         }
         for (i, o) in self.outlets.iter().enumerate() {
             if gone.contains(o.slot) || (o.taps_self && tapped.contains(o.slot)) {
