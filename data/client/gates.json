@@ -2,7 +2,7 @@
   "materials": {
     "menu": {
       "samples": 0,
-      "expressions": 407
+      "expressions": 411
     },
     "menu_emission": {
       "samples": 0,
@@ -10,7 +10,7 @@
     },
     "menu_lit": {
       "samples": 15,
-      "expressions": 690
+      "expressions": 692
     },
     "menu_shadow": {
       "samples": 0,
