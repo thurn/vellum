@@ -664,7 +664,7 @@ skips.native-android = "its Linux results are deferred, and a container has no A
 # software Vulkan driver drew the installed host and `vellum.exe` under Wine. Running the four
 # Windows families in sequence fills a container's disk (windows-build grows to 24 GB), so a
 # session that runs them all needs about 35 GB free.
-skips.client-windows-test = "its Linux results are deferred, and a container lacks the Windows cross-build tools and Wine prefix from `just windows-setup`"
+skips.client-windows-test = "its Linux results are deferred, and in a container at a7cb8a2 (no GPU, Wine on llvmpipe) vellum_client failed: `peak_allocation` measured 41.4 MB of peak live bytes against the 35.3 MB budget in two of two runs, and `telemetry::two_failed_writes_in_one_run_send_one_save_failed_event` failed in one of three"
 skips.client-windows-swap = "its Linux results are deferred, and a container lacks the Windows cross-build tools, Wine prefix, and GPU needed to run the host under Wine"
 # The cloud is not offered a ticket that names a file under these paths, and a session's
 # `ignite check` and `ignite land` refuse a change that touches one, telling the worker to release
