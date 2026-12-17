@@ -365,9 +365,6 @@ fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
         .child(name)
 }
 
-/// The width each format button needs beside the others for its name to stay at a readable size.
-const FORMAT_WIDTH: f32 = 110.0;
-
 /// The host setup: the format, the seats where the format allows a choice, and the host's own
 /// deck, with Create at the foot of the card.
 fn host_setup(card: Card, state: &State, input: &Inputs) -> Element {
@@ -380,7 +377,7 @@ fn host_setup(card: Card, state: &State, input: &Inputs) -> Element {
             .on_press(Message::HostFormat(pick))
     });
     // Three format names side by side need room to stay readable, so a narrow card stacks them.
-    let formats = if width >= 3.0 * FORMAT_WIDTH {
+    let formats = if width >= FormatPick::ALL.len() as f32 * size::AMETHYST_FORMAT_WIDTH {
         row().shrink(0.0).gap(space::S).children(picks)
     } else {
         column().shrink(0.0).gap(space::S).children(picks)

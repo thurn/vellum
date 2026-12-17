@@ -1010,6 +1010,10 @@
         "value": 1,
         "note": "The silver rim of an Amethyst surface."
       },
+      "AMETHYST_FORMAT_WIDTH": {
+        "value": 110,
+        "note": "The width one format button needs beside the others, on the host setup card, for its name to stay at a readable size."
+      },
       "TURN_BANNER_RING_SIZE": {
         "value": 240,
         "note": "The circles of a turn announcement occupy the 240-point square of `.turn-banner-rings` in `ui/src/screens/styles/turn-banner.css`. The circles inside it use the 220-unit SVG view box from `ui/src/game/TurnBanner.tsx`."
