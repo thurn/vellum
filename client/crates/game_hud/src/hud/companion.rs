@@ -214,7 +214,14 @@ fn inspection(
         size::VIEWER_MIN_WIDTH
     };
     let width = available.min(max_width);
-    let card = width / 2.0 - space::M * 2.0;
+    // On a phone at a large text size the one-word title "Information" is wider than half the
+    // dialog, so the card takes a third of it and the words keep the rest.
+    let share = if profile.size_class() == SizeClass::Compact {
+        3.0
+    } else {
+        2.0
+    };
+    let card = width / share - space::M * 2.0;
     let words = width - card - size::TIP_PADDING_X * 2.0 - space::S;
     let face = face.map(|face| {
         let mut element = Element::new(Role::Region)
@@ -244,7 +251,7 @@ fn inspection(
 /// Arena shows both explanations next to the hovered card (3SEgIYXJgdQ 5:52).
 fn explanation(title: &str, body: &str, width: f32) -> Element {
     column()
-        .child(text(title).style(type_style::MENU_TITLE))
+        .child(text(title).width(width).style(type_style::MENU_TITLE))
         .child(
             text(body)
                 .width(width)
