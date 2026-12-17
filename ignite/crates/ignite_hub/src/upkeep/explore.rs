@@ -163,9 +163,10 @@ fn claimed_at_commit(
              ORDER BY created_at DESC, id DESC
              LIMIT 1",
         )?
-        .query_row(rusqlite::params![family_label, key, commit.as_str()], |row| {
-            row.get(0)
-        })
+        .query_row(
+            rusqlite::params![family_label, key, commit.as_str()],
+            |row| row.get(0),
+        )
         .optional()?)
 }
 

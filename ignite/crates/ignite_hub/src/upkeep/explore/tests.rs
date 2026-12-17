@@ -539,7 +539,11 @@ fn a_fault_a_worker_holds_at_the_same_commit_files_no_new_ticket() {
     let first = find(
         &mut conn,
         UPKEEP,
-        &finding("seeds", "1/aluren/0", &budget_failure(11, ["lands", "aluren"])),
+        &finding(
+            "seeds",
+            "1/aluren/0",
+            &budget_failure(11, ["lands", "aluren"]),
+        ),
         now,
     )
     .unwrap();
@@ -556,7 +560,11 @@ fn a_fault_a_worker_holds_at_the_same_commit_files_no_new_ticket() {
     // after it closed, adds nothing.
     for status in ["in_progress", "closed"] {
         claim(&mut conn, status);
-        let again = finding("seeds", "2/aluren/1", &budget_failure(7, ["hogaak", "aluren"]));
+        let again = finding(
+            "seeds",
+            "2/aluren/1",
+            &budget_failure(7, ["hogaak", "aluren"]),
+        );
         let filed = find(&mut conn, UPKEEP, &again, now).unwrap();
         assert_eq!(filed.ticket, first.ticket);
         assert_eq!(filed.change, Change::Unchanged);
@@ -573,7 +581,11 @@ fn a_fault_a_worker_holds_at_the_same_commit_files_no_new_ticket() {
     )
     .unwrap();
     assert_eq!(other.change, Change::Created);
-    let mut newer = finding("seeds", "4/aluren/0", &budget_failure(9, ["lands", "aluren"]));
+    let mut newer = finding(
+        "seeds",
+        "4/aluren/0",
+        &budget_failure(9, ["lands", "aluren"]),
+    );
     newer.commit = Commit::new("bcde").unwrap();
     let filed = find(&mut conn, UPKEEP, &newer, now).unwrap();
     assert_eq!(filed.ticket, other.ticket);

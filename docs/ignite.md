@@ -5209,8 +5209,8 @@ work.
 - A finding files nothing when a worker already holds its fault at the same
   commit, on a ticket that is in progress or closed. That worker replays on a
   newer commit, and a fault that survives is found again on the next night's
-  pin. A finding's fault is its output without the lines that name the
-  family's checks and with every number replaced, so seeds of one fault match.
+  pin. A finding's fault is its output without the lines that name the family's
+  checks and with every number replaced, so seeds of one fault match.
 - No exploration failure blocks a landing, holds `master` or starts a culprit
   search.
 
