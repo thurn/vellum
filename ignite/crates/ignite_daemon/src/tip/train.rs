@@ -7,7 +7,7 @@ use std::sync::Arc;
 use ignite_core::config::Os;
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
-use ignite_core::protocol::hub::{TipClaim, TipClaimReply};
+use ignite_core::protocol::hub::{CachedResult, TipClaim, TipClaimReply};
 use ignite_core::tipround::shared::train::{
     Action, Evidence, Lease, Mutation, Operation, Phase, Pin, Request, Response, RoundOutcome,
     VERSION,
@@ -56,7 +56,13 @@ pub(super) fn distinct_keys(checks: Vec<TipCheck>) -> Vec<TipCheck> {
         .collect()
 }
 
-fn relist(evidence: &mut Evidence, checks: &[TipCheck], attempt: &mut Attempt) {
+/// Returns the checks to verify: the listing without a check whose failure the relisting kept.
+fn relist(
+    evidence: &mut Evidence,
+    checks: Vec<TipCheck>,
+    cached: Vec<Option<CachedResult>>,
+    attempt: &mut Attempt,
+) -> (Vec<TipCheck>, Vec<Option<CachedResult>>) {
     let listed: HashSet<_> = checks.iter().map(|c| &c.key).collect();
     let missing: Vec<_> = evidence
         .required
@@ -65,7 +71,7 @@ fn relist(evidence: &mut Evidence, checks: &[TipCheck], attempt: &mut Attempt) {
         .collect();
     if missing.is_empty() {
         evidence.required = checks.iter().map(|c| c.key.clone()).collect();
-        return;
+        return (checks, cached);
     }
     let examples: Vec<_> = missing
         .iter()
@@ -91,8 +97,21 @@ fn relist(evidence: &mut Evidence, checks: &[TipCheck], attempt: &mut Attempt) {
         .filter(|key| !listed.contains(key))
         .cloned()
         .collect();
+    // A failed check listed again under a new input hash is still that failure. Listing both keys
+    // named the check twice, which the hub refuses, so every later round on the head was refused.
+    // The failed key stays and the rehashed one is neither required nor run.
+    let held: HashSet<_> = unlisted_failures
+        .iter()
+        .map(|key| (key.check.clone(), key.platform))
+        .collect();
+    let (checks, cached): (Vec<_>, Vec<_>) = checks
+        .into_iter()
+        .zip(cached)
+        .filter(|(c, _)| !held.contains(&(c.key.check.clone(), c.key.platform)))
+        .unzip();
     evidence.required = checks.iter().map(|c| c.key.clone()).collect();
     evidence.required.extend(unlisted_failures);
+    (checks, cached)
 }
 
 /// The counter survives separate round processes. A lease fences its report to the hub.
@@ -716,9 +735,10 @@ impl TipVerifier {
         self.report_still_unlisted(ctx, tip, &unlisted, waited);
         evidence.listing_complete = waiting.is_empty();
         let (checks, cached) = self.select_train(ctx, base, evidence, checks, cached);
-        relist(
+        let (checks, cached) = relist(
             evidence,
-            &checks,
+            checks,
+            cached,
             self.train.as_mut().expect("claimed train"),
         );
         let settled: HashSet<_> = evidence.passed.iter().chain(&evidence.failed).collect();

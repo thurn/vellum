@@ -127,6 +127,46 @@ fn a_failed_check_that_leaves_the_listing_still_holds_the_train() {
     assert_ne!(fleet.world.master(), tip.clone());
 }
 
+/// A failed check listed again under a new input hash once made the round report both keys. The
+/// hub refuses evidence that names a check twice, so every later round on the head was refused and
+/// the train stalled.
+#[test]
+fn a_failed_check_listed_under_a_new_hash_still_holds_the_train() {
+    let fleet = setup();
+    let (a, b) = pair();
+    let pin = fleet.active().pin;
+    let tip = &pin.head;
+    fleet.world.work.set_checks(tip, vec![a.clone(), b.clone()]);
+    fleet.world.work.set_outcome(tip, &a.check, Outcome::Fail);
+    fleet
+        .world
+        .work
+        .set_outcome(tip, &b.check, Outcome::Incomplete);
+    let first = fleet.local().verify(&fleet.linux, tip).unwrap();
+    assert!(matches!(first, TipOutcome::Waiting { .. }), "{first:?}");
+    let rehashed = check("a", 'c');
+    fleet
+        .world
+        .work
+        .set_checks(tip, vec![rehashed.clone(), b.clone()]);
+    fleet
+        .world
+        .work
+        .set_outcome(tip, &rehashed.check, Outcome::Pass);
+    fleet.world.work.set_outcome(tip, &b.check, Outcome::Pass);
+    let held = fleet.local().verify(&fleet.linux, tip);
+    assert!(
+        matches!(held, Ok(TipOutcome::Failed { .. })),
+        "the hub accepts the relisting and the failure holds: {held:?}"
+    );
+    assert_eq!(phase(&fleet), Phase::Verifying);
+    let saved = journal::evidence(&fleet.db.lock().unwrap(), &pin).unwrap();
+    assert!(saved[0].required.contains(&a.key));
+    assert_eq!(saved[0].failed, [a.key]);
+    assert!(!saved[0].required.contains(&rehashed.key));
+    assert_ne!(fleet.world.master(), tip.clone());
+}
+
 #[test]
 fn the_hub_losing_a_platforms_evidence_between_rounds_does_not_stop_the_train() {
     let fleet = setup();
