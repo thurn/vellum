@@ -114,9 +114,9 @@ impl Patience {
     }
 }
 
-/// One action from the seed. The orange button, when there is one, is pressed often enough
+/// One action from the seed. The primary button, when there is one, is pressed often enough
 /// that games end; the rest share what is left. When `hurry` is set, because the turn has gone
-/// on for `TURN_PATIENCE` ticks, the orange button takes nine in ten of the choices instead.
+/// on for `TURN_PATIENCE` ticks, the primary button takes nine in ten of the choices instead.
 pub(super) fn choose(rng: &mut Rng, targets: &[Target], hurry: bool) -> Action {
     let primary: Vec<Target> = targets.iter().filter(|t| t.primary).cloned().collect();
     let cards: Vec<Target> = targets
@@ -136,7 +136,7 @@ pub(super) fn choose(rng: &mut Rng, targets: &[Target], hurry: bool) -> Action {
     }
     let roll = rng.below(100);
     if hurry && roll < 90 {
-        // The settings sheet's tabs and choices are orange when chosen, and none of them closes
+        // The settings sheet's tabs and choices are highlighted when chosen, and none of them closes
         // the sheet. A turn that began hurrying with the sheet open pressed them for the rest
         // of the run, so a hurried turn closes the sheet first.
         if let Some(close) = targets.iter().find(|t| is_sheet_close(&t.locator)) {

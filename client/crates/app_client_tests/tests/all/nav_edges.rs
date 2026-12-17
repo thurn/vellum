@@ -1,8 +1,8 @@
 //! Edge cases of keyboard and controller focus that cross several features. Each of the seven
 //! has one test, here or in the file named:
 //!
-//! - Confirm on a focused card while Return would press the orange button:
-//!   `nav_routing::return_presses_the_focused_card_and_space_the_orange_button`.
+//! - Confirm on a focused card while Return would press the primary button:
+//!   `nav_routing::return_presses_the_focused_card_and_space_the_primary_button`.
 //! - A focused card that leaves its zone:
 //!   `focus_state::a_focused_card_that_leaves_its_zone_gives_the_focus_away`.
 //! - A prompt that opens: `focus_state::focus_lands_on_the_first_choice_when_a_prompt_opens`;

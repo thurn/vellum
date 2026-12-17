@@ -1,7 +1,7 @@
 story table 1728x1117 desktop
 // Crystal Spray resolves and asks for a word to replace. Its ten words (five colors and five
 // basic land types) overflow the list, so the list scrolls. Island is pressed, which lights
-// "Submit 1", and Space then presses that orange button as a click on it does. A press inside a
+// "Submit 1", and Space then presses that primary button as a click on it does. A press inside a
 // scrolling list gave the list the keyboard focus, and Space then went to the list, which has no
 // press of its own, so it did nothing.
 capture space-submits-scrolled-word 0 you 2 catch-up

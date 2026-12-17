@@ -200,7 +200,7 @@ fn priority_button_shortcuts_leave_the_game_alone_while_settings_are_open() {
     }
 }
 
-/// Return presses the focused control, and Space the orange button whatever is focused, so
+/// Return presses the focused control, and Space the primary button whatever is focused, so
 /// that Space passes priority as it does in Arena.
 #[test]
 fn priority_button_shortcuts_press_the_focused_control() {

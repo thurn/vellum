@@ -1,6 +1,6 @@
 //! The navigation-only policy of the autoplayer: a whole game played with `Nav` events and no
 //! pointer. Each cycle jumps to a table group, moves right a number of targets, confirms the
-//! focused target, and then presses the orange button with `Nav::Primary`. Every other cycle
+//! focused target, and then presses the primary button with `Nav::Primary`. Every other cycle
 //! goes to the hand (group 1) and moves a number of cards that grows with every hand cycle, so
 //! that each hand card is tried in turn. The cycles between go in turn to the other groups that
 //! hold cards or players, so that a creature is declared as an attacker or a blocker, an

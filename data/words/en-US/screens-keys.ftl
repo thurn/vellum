@@ -57,4 +57,4 @@ screen-key-page-down = PageDown
 # Composed: what each shortcut does, as the Input tab lists it beside its keys.
 screen-shortcut-save-report = Save report
 # Composed: as `screen-shortcut-save-report`.
-screen-shortcut-press-orange = Press the orange button
+screen-shortcut-press-primary = Press the primary button

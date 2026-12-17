@@ -1,17 +1,19 @@
-//! Action buttons: a pill of one height and type under a 1.5-point rim. The ordinary button is
-//! a near-black gradient under a pale blue-grey rim; the primary one is a violet gradient under
-//! a lavender rim, the action a prompt expects. Neither has a background color under its
-//! gradient. A disabled one of either is flat stone with dim type, and one under the pointer is
-//! a little brighter (the flat layer's `write` draws those states). A label too long for its
-//! button shrinks to fit (`Style::fit`), as the web's `TurnButton` shrinks its label.
+//! Action buttons: a rounded rectangle of one height and type under a hairline rim. The
+//! ordinary button is a near-black gradient under a blue-grey rim; the primary one is a violet
+//! gradient under a lavender rim, the action a prompt expects. Neither has a background color
+//! under its gradient. A disabled one of either is flat slate with dim type, and one under the
+//! pointer is a little brighter (the flat layer's `write` draws those states). A label too long
+//! for its button shrinks to fit (`Style::fit`). Each button is a table surface
+//! (`Element::table_surface`): the Enhanced tier lights it as a face floating over the table.
 
 use super::icons;
 use crate::element::{Align, Border, Element, Filter, Justify, Shown, TextAlign};
+use kit_base::paint::MenuSurface;
 use kit_base::tokens::{color, gradient, ratio, shadow, size, type_style};
 use kit_frame::frame::Role;
 
 /// A button showing `label`, named by it: as tall as every action button and at least 8 ems
-/// wide, with its label centred.
+/// wide, with its label centred and its corners rounded as a field's are.
 #[must_use]
 pub fn button(label: &str) -> Element {
     let mut element = Element::new(Role::Button).name(label);
@@ -27,8 +29,13 @@ pub fn button(label: &str) -> Element {
     element.style.background_image = vec![gradient::SECONDARY];
     element
         .background([0; 4])
-        .border(Border::uniform(color::SECONDARY_RIM, size::BORDER))
+        .radius(size::AMETHYST_FIELD_RADIUS)
+        .border(Border::uniform(
+            color::SECONDARY_RIM,
+            size::AMETHYST_HAIRLINE,
+        ))
         .color(color::SECONDARY_INK)
+        .table_surface(MenuSurface::Button)
 }
 
 /// The button a prompt expects to be pressed, showing `label`: violet under a lavender rim,
@@ -36,7 +43,7 @@ pub fn button(label: &str) -> Element {
 #[must_use]
 pub fn primary(label: &str) -> Element {
     let mut element = button(label)
-        .border(Border::uniform(color::PRIMARY_RIM, size::BORDER))
+        .border(Border::uniform(color::PRIMARY_RIM, size::AMETHYST_HAIRLINE))
         .color(color::PRIMARY_INK);
     element.primary = true;
     element.style.box_shadow = shadow::PRIMARY.to_vec();
@@ -44,16 +51,14 @@ pub fn primary(label: &str) -> Element {
     element
 }
 
-/// The round button that passes on to a later stop, named `name`, as the web's `PassOn`
-/// (`ui/src/stage/PromptBar.tsx`) draws it: a frameless button `side` points across that holds a
-/// face in the primary button's amber (`.pass-on-face.button-primary` in
-/// `ui/src/screens/styles/controls.css`), with the fast-forward glyph in the primary button's
-/// light ink under its shadow. The face is not a `.button`, so it stays amber when disabled.
+/// The round button that passes on to a later stop, named `name`: a violet face `side` across
+/// under the primary button's lavender rim and glow, with the fast-forward glyph in the primary
+/// button's light ink under its shadow. The face is the button itself, because the lit table
+/// surface must be the element that takes the press.
 #[must_use]
 pub fn pass_on(name: &str, side: f32) -> Element {
-    // `.pass-on-face > svg`: the glyph casts the shadow, and is nudged right because its ink
-    // leans left of its box. The face centres it, so a left margin of twice the nudge moves it
-    // right by the nudge.
+    // The glyph casts the shadow, and is nudged right because its ink leans left of its box.
+    // The face centres it, so a left margin of twice the nudge moves it right by the nudge.
     let glyph_size = icons::atlas_size(icons::PASS_ON);
     let mut glyph = Element::new(Role::Icon)
         .name("")
@@ -64,27 +69,20 @@ pub fn pass_on(name: &str, side: f32) -> Element {
         .drop_shadow(shadow::PASS_ON.to_vec())
         .passes(true);
     glyph.shows = Some(Shown::Icon(icons::PASS_ON, glyph_size));
-    let mut face = Element::new(Role::Region)
-        .name("")
-        .width(side)
-        .height(side)
-        .radius(side / 2.0)
-        .background([0; 4])
-        .border((color::PRIMARY_RIM, size::BORDER))
-        .align_items(Align::Center)
-        .justify_content(Justify::Center)
-        .passes(true)
-        .child(glyph);
-    face.style.box_shadow = shadow::PRIMARY.to_vec();
-    face.style.background_image = vec![gradient::PRIMARY];
     let mut element = Element::new(Role::Button)
         .name(name)
         .width(side)
         .height(side)
+        .radius(side / 2.0)
         .background([0; 4])
-        .child(face);
-    element.style.border = Some(Border::uniform([0; 4], 0.0));
-    // CSS brightens the face and its glyph together when the pointer is over the button.
+        .border(Border::uniform(color::PRIMARY_RIM, size::AMETHYST_HAIRLINE))
+        .align_items(Align::Center)
+        .justify_content(Justify::Center)
+        .child(glyph)
+        .table_surface(MenuSurface::Button);
+    element.style.box_shadow = shadow::PRIMARY.to_vec();
+    element.style.background_image = vec![gradient::PRIMARY];
+    // The face and its glyph brighten together while the pointer is over the button.
     element.style.hover_filter = Some(Filter::Brightness(ratio::BUTTON_HOVER_BRIGHTNESS));
     element
 }

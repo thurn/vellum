@@ -1,7 +1,7 @@
 //! What a key does once the bindings have made it a navigation action, and what wins when a
 //! focused control has its own use for it (`Client::nav_key`): Return presses the focused table
-//! card as a click does while Space presses the orange button, Return with nothing shown
-//! focused presses the orange button, a slider keeps left and right, the edited text field and
+//! card as a click does while Space presses the primary button, Return with nothing shown
+//! focused presses the primary button, a slider keeps left and right, the edited text field and
 //! a searchable catalog keep their keys until Escape leaves the field, Escape closes a sheet and
 //! then hides the focus, and the arrows in a menu stay in the menu.
 
@@ -54,7 +54,7 @@ fn clicks(client: &mut Client) -> Vec<Click> {
 }
 
 /// A mana payment on the sample table that the viewer's Counterspell in hand may be used for,
-/// played out and drawn, and that card's slot. Its orange button is "Auto Pay".
+/// played out and drawn, and that card's slot. Its primary button is "Auto Pay".
 fn paying() -> (Client, ObjectId) {
     let Input::Update(mut update) = deciding(prompt("Pay {1}{U}")) else {
         unreachable!("`deciding` makes an update")
@@ -100,7 +100,7 @@ fn focus_card(client: &mut Client, slot: ObjectId) {
 }
 
 #[test]
-fn return_presses_the_focused_card_and_space_the_orange_button() {
+fn return_presses_the_focused_card_and_space_the_primary_button() {
     let (mut client, slot) = paying();
     focus_card(&mut client, slot);
     press(&mut client, KeyCode::Enter);
@@ -120,12 +120,12 @@ fn return_presses_the_focused_card_and_space_the_orange_button() {
         [Click::Button {
             button: ButtonId::Auto
         }],
-        "Space presses the orange button, whatever is focused"
+        "Space presses the primary button, whatever is focused"
     );
 }
 
 #[test]
-fn return_with_nothing_shown_focused_presses_the_orange_button() {
+fn return_with_nothing_shown_focused_presses_the_primary_button() {
     let (mut client, _) = paying();
     assert!(!client.focus_shown());
     press(&mut client, KeyCode::Enter);

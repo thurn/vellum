@@ -1066,12 +1066,12 @@ same position.
 The completer (`vellum_client::autoplay::Completer`) finishes one decision of
 the player's through the UI alone, with the simplest legal answer, to show that
 a player can finish the prompt at all. It chooses its presses by the prompt's
-shape: the orange button where the prompt's defaults answer it, eligible cards
+shape: the primary button where the prompt's defaults answer it, eligible cards
 or players until a pick has its minimum, the first answer of a yes-or-no
 question, a mode or a catalog, and cards moved between a split's piles. With
 `reorder`, it first drags an order's first item onto its last. It never presses
 Concede, Settings, Undo, Cancel or the log, and never presses one thing twice,
-except the orange button once on each state of the prompt.
+except the primary button once on each state of the prompt.
 `Autoplay::completing` hands a run's decision to it. The run then ends once the
 decision has closed, and fails when the completer runs out of presses, or when
 the decision is still open after 40 of its actions. The failure lists what the
