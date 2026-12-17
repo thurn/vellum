@@ -4632,13 +4632,22 @@ pass: the train keeps its generation, its evidence and any round in progress.
 The train lists every enabled deterministic gate and candidate obligation, with
 the sampled cases and displaced witnesses the candidate would have run, but
 requires only part of that listing. A generation's obligations are its forced
-checks plus the best-valued other checks that fit in `[train] verify_minutes` of
-the roster's wall time, converted to billions of instructions at the day's
-`tip`-class rate as `[tip] billions` is. The forced checks are build checks,
-protected checks, checks whose own file the train's commits edit, displaced gate
-catches and witnesses, the checks whose open regression a landing in the train
-fixes, and every check that was an obligation in an earlier round or generation
-of the same train, so a repair can never select a failure away. A check that is
+checks, the checks kept from its earlier rounds and generations, and the
+best-valued other checks that fit in what `[train] verify_minutes` of the
+roster's wall time leaves after the kept ones, converted to billions of
+instructions at the day's `tip`-class rate as `[tip] billions` is. The forced
+checks are build checks, protected checks, checks whose own file the train's
+commits edit, displaced gate catches and witnesses, the checks whose open
+regression a landing in the train fixes, and every check that failed earlier in
+the train or whose failure a repair in the train fixes, so a repair can never
+select a failure away. Any other check that was an obligation in an earlier
+round or generation stays one, because the hub never lets a generation's
+obligations shrink, but its cost is charged to the budget first. Before that
+charge, each round spent the whole budget again on top of the earlier rounds'
+selection: release train 5's macOS forced count grew from 25,373 to 187,826 to
+302,569 over three rounds, until every listed check was required. The tip
+round's selection line prints the forced count by reason and the kept count. A
+check that is
 not forced and has an open regression ticket whose fix the train does not carry
 is never selected by score, so a failure already filed cannot hold the train.
 The others are taken by score (the probability of a product catch over the areas

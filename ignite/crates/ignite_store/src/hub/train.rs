@@ -36,8 +36,8 @@ pub mod switch_offs;
 pub mod timeline;
 pub use journal::{Completion, Intent, effect, entries, intent, observe, unfinished};
 pub use progress::{
-    Relisted, dispositions, earlier_obligations, evidence, exclusions, relist_evidence,
-    save_disposition, save_evidence, save_round,
+    Relisted, dispositions, earlier_failures, earlier_obligations, evidence, exclusions,
+    relist_evidence, save_disposition, save_evidence, save_round,
 };
 pub use reporting::{
     DeliveryHistory, Shipment, delivery_history, generation_since, observe_hub, report,

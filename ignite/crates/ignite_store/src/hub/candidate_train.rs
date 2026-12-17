@@ -238,6 +238,7 @@ fn require_claim(
             response.rechecks = plan.rechecks();
             if let Operation::Verify(os) = operation {
                 response.obligations = train::earlier_obligations(tx, &record.pin, *os)?;
+                response.earlier_failures = train::earlier_failures(tx, &record.pin, *os)?;
                 response.switched_off = train::switch_offs::checks(tx, record.pin.train)?;
             }
         } else {
@@ -313,6 +314,7 @@ fn response_for(policy: &Policy) -> Response {
         exclusions: Vec::new(),
         rechecks: Vec::new(),
         obligations: Vec::new(),
+        earlier_failures: Vec::new(),
         switched_off: Vec::new(),
         dispositions: Vec::new(),
         evidence: Vec::new(),

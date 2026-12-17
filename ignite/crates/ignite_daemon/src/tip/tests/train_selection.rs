@@ -216,3 +216,46 @@ fn a_train_runs_the_family_that_catches_most_per_second_first() {
     );
     assert_eq!(order.last().map(String::as_str), Some("aslow"), "{order:?}");
 }
+
+/// Train 5's macOS rounds each spent the whole budget again on top of the checks earlier rounds
+/// had selected, because those were kept as forced at no cost: its forced count grew from 25,373
+/// to 187,826 to 302,569 until every listed check was required. Here the first round selects
+/// `mid` within the budget and leaves the forced `edited` check without a verdict. The second
+/// round on the same head keeps `mid` and charges it to the budget, so `later`, which fits only
+/// in a fresh budget, stays deferred.
+#[test]
+fn a_later_round_charges_the_checks_it_keeps_to_the_budget() {
+    let (fleet, [cheap, _, edited]) = fleet(1);
+    let mid = check("mid", 'd');
+    let later = check("later", 'e');
+    // The budget in CPU seconds: `mid` and `later` each take six tenths of it, so one fits
+    // beside `cheap` and two do not.
+    let budget = 60.0 * DEFAULT_TIP_RATE / BILLIONS_PER_CPU_SECOND;
+    let mut scoring = fleet.world.work.scoring.lock().unwrap().clone().unwrap();
+    scoring.checks.push(scored(&mid, 1.0, 0.6 * budget));
+    scoring.checks.push(scored(&later, 0.5, 0.6 * budget));
+    *fleet.world.work.scoring.lock().unwrap() = Some(scoring);
+    let cut = commit(CUT);
+    let listed = vec![cheap.clone(), mid.clone(), later.clone(), edited.clone()];
+    fleet.world.work.set_checks(&cut, listed);
+    fleet
+        .world
+        .work
+        .set_outcome(&cut, &edited.check, Outcome::Incomplete);
+    assert_eq!(verify(&fleet), Exit::Success);
+    assert_eq!(fleet.active().phase, Phase::Verifying);
+    assert_eq!(evidence(&fleet).deferred, std::slice::from_ref(&later.key));
+
+    fleet
+        .world
+        .work
+        .set_outcome(&cut, &edited.check, Outcome::Pass);
+    assert_eq!(verify(&fleet), Exit::Success);
+    let evidence = evidence(&fleet);
+    let mut required = evidence.required.clone();
+    required.sort_by(|a, b| a.check.cmp(&b.check));
+    assert_eq!(required, [cheap.key, edited.key, mid.key]);
+    assert_eq!(evidence.deferred, [later.key]);
+    assert_eq!(fleet.active().phase, Phase::Promoting);
+    assert!(!ran(&fleet).contains(&later.check));
+}

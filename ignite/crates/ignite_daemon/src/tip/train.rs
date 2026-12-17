@@ -409,6 +409,7 @@ impl TipVerifier {
                     resumed: false,
                     rechecks: vec![],
                     obligations: HashSet::new(),
+                    earlier_failures: HashSet::new(),
                     switched_off: HashSet::new(),
                     tickets: HashSet::new(),
                     claim: Arc::new(Claim::new(lease, notice)),
@@ -448,6 +449,7 @@ impl TipVerifier {
                 attempt.resumed = resumed;
                 attempt.rechecks = response.rechecks;
                 attempt.obligations = response.obligations.into_iter().collect();
+                attempt.earlier_failures = response.earlier_failures.into_iter().collect();
                 attempt.switched_off = response.switched_off.into_iter().collect();
                 attempt.tickets = response
                     .groups
@@ -564,6 +566,8 @@ pub(super) struct Attempt {
     rechecks: Vec<ignite_core::protocol::hub::ResultKey>,
     /// The checks that were obligations of this platform in an earlier generation of the train.
     obligations: HashSet<CheckName>,
+    /// The checks of `obligations` that failed on this platform in an earlier generation.
+    earlier_failures: HashSet<CheckName>,
     /// The checks upkeep switched off for this train, which its listing leaves out.
     switched_off: HashSet<CheckName>,
     /// The tickets whose landings the train carries. A check whose open regression one of them

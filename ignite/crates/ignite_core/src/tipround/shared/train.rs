@@ -513,6 +513,12 @@ pub struct Response {
     /// their obligations here; any other generation lists its failures.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub obligations: Vec<CheckName>,
+    /// With a verification lease: the checks of `obligations` that failed on this platform in an
+    /// earlier generation. The verifier forces these whatever its budget, and charges the other
+    /// earlier obligations to the budget, so a generation does not spend a whole budget again
+    /// on top of the checks earlier generations selected.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub earlier_failures: Vec<CheckName>,
     /// With a verification lease: the checks upkeep switched off for this train when its repair
     /// window ended. A landing on `staging` whose gate passes such a check switches it back on,
     /// but the train does not carry that landing, so it would fail the check again and upkeep

@@ -111,6 +111,33 @@ pub fn earlier_obligations(conn: &Connection, pin: &Pin, platform: Os) -> Result
         .collect()
 }
 
+/// The checks that failed on `platform` in a generation of `pin`'s train before `pin`'s.
+pub fn earlier_failures(conn: &Connection, pin: &Pin, platform: Os) -> Result<Vec<CheckName>> {
+    let names: Vec<String> = conn
+        .prepare(
+            "SELECT DISTINCT json_extract(k.value,'$.check') FROM train_evidence e,
+                 json_each(e.evidence_json,'$.failed') k
+             WHERE e.train=?1 AND e.generation<?2 AND e.platform=?3
+             ORDER BY 1",
+        )?
+        .query_map(
+            params![
+                sql_id(pin.train.0)?,
+                sql_id(pin.generation)?,
+                platform.as_str()
+            ],
+            |row| row.get(0),
+        )?
+        .collect::<std::result::Result<_, _>>()?;
+    names
+        .iter()
+        .map(|name| {
+            CheckName::new(name)
+                .map_err(|_| reject("an earlier train failure has an invalid check name"))
+        })
+        .collect()
+}
+
 /// An attempt can fail before claiming a lease, or finish after evidence
 /// has advanced the phase. The caller authenticates the canonical platform.
 /// This record grants no authority and never changes a verdict.
