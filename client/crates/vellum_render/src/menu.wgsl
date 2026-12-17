@@ -93,7 +93,10 @@ fn fs(surface: Surface) -> @location(0) vec4<f32> {
     let panel = surface.shape.z == 0.0;
     let field = surface.shape.z == 2.0;
     let popup = surface.shape.z == 3.0;
-    let emphasis = surface.state.x;
+    // The violet emphasis of a lit primary button or field, and the neutral rise of any other
+    // lit button (`instance` in `menu.rs` writes 1 and -1).
+    let emphasis = max(surface.state.x, 0.0);
+    let raised = max(-surface.state.x, 0.0);
     let focus = surface.state.y;
     let disabled = surface.state.z;
     let compression = surface.state.w;
@@ -115,7 +118,8 @@ fn fs(surface: Surface) -> @location(0) vec4<f32> {
     ink *= (1.0 - 0.34 * disabled) * (1.0 - 0.42 * compression);
     let silver = vec3<f32>(0.80, 0.80, 0.85);
     let violet = vec3<f32>(0.54, 0.37, 1.0);
-    let edge = mix(silver * (0.74 + 0.18 * uv.y), vec3<f32>(0.81, 0.73, 1.0), 0.7 * emphasis);
+    let unlit = silver * (0.74 + 0.18 * uv.y) * (1.0 + 0.22 * raised);
+    let edge = mix(unlit, vec3<f32>(0.81, 0.73, 1.0), 0.7 * emphasis);
     ink = mix(ink, silver, inset * 0.32);
     ink = mix(ink, edge, rim * (1.0 - 0.45 * disabled));
 
@@ -126,16 +130,22 @@ fn fs(surface: Surface) -> @location(0) vec4<f32> {
     let reach = (3.2 + 0.53 * lift) * (1.0 - 0.48 * compression);
     // The pointer's light brightens the rim near the pointer and a soft pool
     // on the face of the control under it. A panel or popup behind the
-    // controls takes no pool. The halo of a hovered or focused control stays
-    // faint, so the pointer's light reads above it.
-    let local = surface.light.z * spot(p - surface.light.xy, vec2<f32>(55.0));
+    // controls takes no pool. Only the lit control takes any of that light, so
+    // hovering one button never tints the button beside it. The halo of a
+    // hovered or focused control stays faint, so the pointer's light reads
+    // above it. A button that is not the primary takes the light in silver.
     let control = !(panel || popup);
+    let reached = select(1.0, emphasis + raised, control);
+    let local = surface.light.z * spot(p - surface.light.xy, vec2<f32>(55.0)) * reached;
     let pool = surface.light.z * spot(p - surface.light.xy, vec2<f32>(80.0)) * (1.0 - disabled);
-    ink += vec3<f32>(0.16, 0.12, 0.30) * pool * select(0.0, select(0.35, 1.0, emphasis > 0.0), control);
-    ink += vec3<f32>(0.36, 0.27, 0.66) * ripple(surface) * select(0.0, 1.0, control);
+    let tone = mix(violet, silver, raised);
+    ink += mix(vec3<f32>(0.16, 0.12, 0.30), vec3<f32>(0.12, 0.13, 0.16), raised) * pool
+        * select(0.0, emphasis + raised, control);
+    ink += mix(vec3<f32>(0.36, 0.27, 0.66), vec3<f32>(0.30, 0.31, 0.36), raised) * ripple(surface)
+        * select(0.0, 1.0, control);
     let glow = emphasis * (1.0 - 0.52 * compression) * (0.18 * exp2(-abs(d) / reach) + 0.17 * exp2(-abs(d) / 1.8));
     let shine = 0.30 * local * exp2(-abs(d) / 2.0) * (1.0 - disabled);
-    let emission = violet * (glow + shine) + vec3<f32>(shine * 0.45);
+    let emission = violet * glow + tone * shine + vec3<f32>(shine * 0.45);
     let opacity = inside + (1.0 - inside) * shadow;
     let fade = 1.0 - smoothstep(12.0, select(20.0, 45.0, panel), d);
     return vec4<f32>(ink * inside + emission, opacity) * surface.shape.w * fade;
