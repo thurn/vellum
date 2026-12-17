@@ -38,6 +38,10 @@ slow-timeout = { period = "60s", terminate-after = 10 }
 # tip verification and in the gate of any landing that is not express, so a change that breaks
 # one is caught there before `master` moves. A new slow test belongs here too.
 #
+# The `express` filter below names tests relative to their binary: the `integration` binary of
+# `ignite_cli` is `binary_id(ignite_cli::integration)`, so its restart test is `restart::...` here and
+# `ignite_cli::integration::restart::...` in the `ignite` family's listing.
+#
 # Later on 2026-11-19, at a load average of 46 to 62, the express run took 26 to 61 s, and three
 # more tests were always the slowest: the two `supervise::grants` tests that drive a Cargo
 # stand-in through a growing and shrinking grant (20 to 58 s each) and the install handoff test
