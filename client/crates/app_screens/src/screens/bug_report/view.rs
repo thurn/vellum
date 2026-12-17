@@ -191,6 +191,8 @@ fn describe(
     let mut description = amethyst::text_field(DESCRIPTION, &state);
     description.style.min_height = Some(DESCRIPTION_HEIGHT);
     description.style.align_self = Some(Align::Stretch);
+    // Shift+Enter breaks the line; plain Enter sends the report (`Client::bug_key`).
+    description.multiline = true;
     if let Some(metrics) = metrics {
         // `body.phone .bug-text`: shorter, and no taller than a few lines, so the sheet leaves
         // the frozen view above it.
