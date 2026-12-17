@@ -858,12 +858,6 @@ public final class VellumForgeHarness {
             boolean stop;
             if (stopped || (mine && op(head).equals("answer")) || (mine && paysForItself(head))) {
                 stop = true;
-            } else if (head == null && next < steps.size()) {
-                // Only asserts are left, and Vellum checked them right after its last action,
-                // so check them at the first priority after it. Otherwise a player with nothing
-                // to do but pass lets the game run on, as past the trigger Thought-Knot Seer
-                // put on the stack, to a later turn.
-                stop = true;
             } else if (head != null && op(head).equals("resolve")) {
                 stop = active || hasChoice(player);
             } else if (head != null && op(head).equals("advance")) {
@@ -4034,6 +4028,14 @@ public final class VellumForgeHarness {
                 SpellAbility sa = remaining.remove(nextTrigger(remaining));
                 if (sa.isTrigger() && !sa.isCopied() && scriptedTargets(sa)) {
                     run.checkAsserts();
+                    if (run.mode == Run.Mode.RESOLVE && !run.onStack(run.resolving)) {
+                        // The object a Resolve step waited on has resolved and its trigger, such
+                        // as Thought-Knot Seer's, is going on the stack. Vellum's runner stops at
+                        // the active player's next priority, with the trigger on the stack, so
+                        // keep that stop: leaving Resolve mode here would let a player who can
+                        // only pass run the game on to a later turn.
+                        run.stopped = true;
+                    }
                     run.mode = Run.Mode.PLAY;
                     run.chooseTargets(player, sa);
                     ComputerUtil.playStack(sa, player, getGame());
