@@ -39,7 +39,6 @@ widgets! {
     PassOn = "pass-on" in button;
     SmallButton = "small-button" in start_panel;
     CompactAction = "phone-action" in screen;
-    Check = "check" in check;
     Checkbox = "checkbox" in start_panel;
     CheckSquare = "check-square" in start_panel;
     StartPanel = "start-panel" in start_panel;
@@ -65,7 +64,7 @@ impl Widget {
             | Self::IconButton
             | Self::SmallButton
             | Self::CompactAction => Role::Button,
-            Self::Check | Self::CheckSquare | Self::StartPanel | Self::Overlay => Role::Region,
+            Self::CheckSquare | Self::StartPanel | Self::Overlay => Role::Region,
             Self::Field => Role::Field,
             Self::List | Self::Menu | Self::ContextMenu | Self::SheetMenu => Role::List,
             Self::Slider => Role::Slider,

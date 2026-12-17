@@ -9,7 +9,7 @@
 use glam::Vec2;
 
 use crate::element::{Action, Align, Anchor, Element, Justify, column, row, text};
-use kit_base::tokens::{color, shadow, size, type_style};
+use kit_base::tokens::{color, ratio, shadow, size, type_style};
 use kit_frame::frame::Role;
 
 /// The folder whose contents are shown on the phone.
@@ -207,7 +207,15 @@ fn menu_row(row_view: &MenuRow, page: Option<Action>) -> Element {
     let check = row().name("check").width(size::MENU_CHECK).children(
         row_view
             .checked
-            .then(|| super::check_mark(size::MENU_CHECK * 0.5)),
+            .then(|| {
+                // A filled square: the bundled fonts have no check mark glyph.
+                row()
+                    .name("mark")
+                    .width(size::MENU_CHECK * 0.5)
+                    .height(size::MENU_CHECK * 0.5)
+                    .radius(size::MENU_CHECK * 0.5 * ratio::QUARTER)
+                    .background(color::AMETHYST_HEADING)
+            }),
     );
     let mut item = Element::new(Role::MenuItem)
         .name(&row_view.label)

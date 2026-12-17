@@ -1530,9 +1530,6 @@
       "BUG_PANEL_GAP": {
         "value": 12
       },
-      "BUG_PANEL_RADIUS": {
-        "value": 10
-      },
       "BUG_TOOLS_INSET_TOP": {
         "value": 14
       },
@@ -1563,15 +1560,6 @@
       },
       "BUG_HINT_PADDING_X": {
         "value": 14
-      },
-      "BUG_CHECKBOX_RADIUS": {
-        "value": 3
-      },
-      "BUG_CHECK_INSET": {
-        "value": 8
-      },
-      "BUG_AI_GAP": {
-        "value": 8
       },
       "BUG_TOOLS_PADDING": {
         "value": 3

@@ -151,7 +151,6 @@ pub(super) fn build_widget(
         Widget::SmallButton => widgets::start_panel::small(button()),
         Widget::CompactAction => widgets::screen::compact_action(button(), actions),
         Widget::PassOn => widgets::pass_on(name, side),
-        Widget::Check => widgets::check_mark(side),
         Widget::Checkbox => widgets::start_panel::checkbox(words, selected),
         Widget::CheckSquare => widgets::start_panel::check_square(side, selected),
         Widget::StartPanel => widgets::start_panel::panel_look(kit_ui::element::column()),

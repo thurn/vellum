@@ -15,4 +15,3 @@ toggle "Show hints" #13 216,152 180x44 interactive selected | widget=checkbox
 toggle "Show history" #14 24,216 180x44 interactive disabled | widget=checkbox
 region "Unchecked square" #15 24,280 22x22 | widget=check-square
 region "Checked square" #16 76,280 22x22 selected | widget=check-square
-region "Check mark" #17 128,280 12x12 | widget=check

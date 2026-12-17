@@ -20,11 +20,10 @@ use vellum_messages::Msg;
 
 use super::{BugStage, DESCRIPTION, Inputs, Layout, Message, State, whole_window};
 use kit_base::tokens::{color, ratio, shadow, size, type_style};
-use kit_frame::frame::Role;
 use kit_text::text::TypeStyle;
 use kit_ui::element::{Align, Anchor, Element, Justify, Position, TextAlign, column, row, text};
 use kit_ui::input::Rect;
-use kit_ui::widgets::{self, check_mark, field, icon_button, primary};
+use kit_ui::widgets::{self, amethyst, icon_button, primary};
 
 /// The least height of the description field: the `.bug-text` rule's `min-height`.
 const DESCRIPTION_HEIGHT: f32 = size::BUG_DESCRIPTION_HEIGHT;
@@ -38,11 +37,6 @@ const PANEL_PADDING: [f32; 4] = [
     size::BUG_PANEL_PADDING_X,
 ];
 const PANEL_GAP: f32 = size::BUG_PANEL_GAP;
-const PANEL_RADIUS: f32 = size::BUG_PANEL_RADIUS;
-
-/// `.bug-panel`'s and `.bug-tools`'s background: the surface at 97% and 92%.
-const PANEL: [u8; 4] = [33, 31, 28, 247];
-const TOOLS: [u8; 4] = [33, 31, 28, 235];
 
 /// The shade over the frame while nothing is dragged (`.bug-shade`, 25%), around the region
 /// being dragged (`.bug-region`, 45%) and around the region being described
@@ -61,9 +55,6 @@ const HINT_TOP: f32 = size::BUG_HINT_TOP;
 
 /// The height of the desktop hint's line of text.
 const HINT_LINE: f32 = size::BUG_HINT_LINE;
-
-/// The checkbox's side, as the start screen's fair-deal box.
-const CHECKBOX: f32 = size::CHECKBOX;
 
 /// `.bug-title`: semibold 22-point display type.
 const TITLE: TypeStyle = type_style::BUG_TITLE;
@@ -146,8 +137,8 @@ fn select(words: &Words, drag: Option<Rect>, window: Rect, layout: Layout) -> Ve
         let hint = text(&words.format(&Msg::screen_drag_to_select()))
             .style(style)
             .color(color::TEXT)
-            .background(TOOLS)
-            .border((color::METAL, 1.0));
+            .background(color::AMETHYST_PANEL)
+            .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE));
         let mut hint = hint;
         hint.style.padding = [
             size::BUG_HINT_PADDING_Y,
@@ -197,7 +188,7 @@ fn describe(
         .format(&Msg::screen_what_went_wrong())
         .clone_into(&mut state.placeholder);
     let ready = !state.text.trim().is_empty() && !saving;
-    let mut description = field(DESCRIPTION, &state);
+    let mut description = amethyst::text_field(DESCRIPTION, &state);
     description.style.min_height = Some(DESCRIPTION_HEIGHT);
     description.style.align_self = Some(Align::Stretch);
     if let Some(metrics) = metrics {
@@ -321,35 +312,20 @@ fn panel(words: &Words, children: Vec<Element>) -> Element {
         .holds_focus()
         .width(PANEL_WIDTH)
         .gap(PANEL_GAP)
-        .background(PANEL)
-        .border((color::METAL, 1.0))
-        .radius(PANEL_RADIUS)
+        .background(color::AMETHYST_PANEL)
+        .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
+        .radius(size::AMETHYST_RADIUS)
         .children(children);
     panel.style.padding = PANEL_PADDING;
+    // Flat paint: the panel stands over the table, so it has no glass surface.
+    panel.style.box_shadow = shadow::AMETHYST_PANEL.to_vec();
     panel
 }
 
 /// The "AI play" box (`.bug-ai`): a questionable play of the AI's, whose report carries the
 /// agent's latest searches.
 fn ai_box(words: &Words, on: bool) -> Element {
-    let label = words.format(&Msg::screen_ai_play());
-    let check = row()
-        .name("checkbox")
-        .width(CHECKBOX)
-        .height(CHECKBOX)
-        .radius(size::BUG_CHECKBOX_RADIUS)
-        .border((color::GOLD, size::BORDER))
-        .align_items(Align::Center)
-        .justify_content(Justify::Center)
-        .children(on.then(|| check_mark(CHECKBOX - size::BUG_CHECK_INSET)));
-    Element::new(Role::Toggle)
-        .name(&label)
-        .selected(on)
-        .gap(size::BUG_AI_GAP)
-        .align_items(Align::Center)
-        .on_press(Message::Ai)
-        .child(check)
-        .child(text(&label).style(HINT).color(color::TEXT_DIM))
+    amethyst::checkbox(&words.format(&Msg::screen_ai_play()), on)
 }
 
 /// The tools at the top right on their dark pill (`.bug-tools`): the whole window, while a
@@ -367,22 +343,17 @@ fn tools(words: &Words, whole: Option<Rect>, layout: Layout, window: Rect) -> El
         |slot| [slot.y, window.width - (slot.x + slot.width)],
     );
     let tool = |icon, name: &str, press| {
-        let mut tool = icon_button(icon, name)
+        icon_button(icon, name)
             .width(side)
             .height(side)
-            .background([0; 4])
-            .border(([0; 4], 0.0))
             .radius(side / 2.0)
-            .on_press(press);
-        // `.bug-tool` has no rim: `background: none` and no box shadow.
-        tool.style.box_shadow = Vec::new();
-        tool
+            .on_press(press)
     };
     let mut pill = row()
         .name("bug tools")
         .gap(2.0)
-        .background(TOOLS)
-        .border((color::METAL, 1.0))
+        .background(color::AMETHYST_PANEL)
+        .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
         // `border-radius: 999px` on a pill one tool tall: half its height.
         .radius(side / 2.0 + size::BUG_TOOLS_PADDING + 1.0)
         .position(Position::Absolute)
@@ -404,7 +375,7 @@ fn tools(words: &Words, whole: Option<Rect>, layout: Layout, window: Rect) -> El
     pill
 }
 
-/// `region` outlined in gold (`.bug-region`), with the rest of `window` shaded by `shade` in
+/// `region` outlined in the glow colour (`.bug-region`), with the rest of `window` shaded by `shade` in
 /// four bands around it, as the web's wide box shadow shades it.
 fn framed(region: Rect, window: Rect, shade: [u8; 4]) -> Vec<Element> {
     let right = region.x + region.width;
@@ -442,7 +413,7 @@ fn framed(region: Rect, window: Rect, shade: [u8; 4]) -> Vec<Element> {
     children.push(
         placed("region", region)
             .background([0; 4])
-            .border((color::GOLD, size::BORDER)),
+            .border((color::AMETHYST_GLOW, size::BORDER)),
     );
     children
 }
