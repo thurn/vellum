@@ -455,6 +455,7 @@ fn occupied(pill: bool) -> Vec<kit_scene::NodeQuery> {
         Group::Piles.children(),
         PlacementScene::phase_query(),
         PlacementScene::viewer_controls_query(),
+        PlacementScene::viewer_pool_query(),
         PlacementScene::prompt_stack_query(),
     ];
     if pill {

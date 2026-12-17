@@ -20,6 +20,7 @@ const VIEWER_CONTROLS: ElementId = ElementId(u32::MAX - 5);
 const PROMPT_PILL: ElementId = ElementId(u32::MAX - 6);
 const PROMPT_STACK: ElementId = ElementId(u32::MAX - 7);
 const PILES: ElementId = ElementId(u32::MAX - 8);
+const VIEWER_POOL: ElementId = ElementId(u32::MAX - 9);
 
 /// A group of table nodes whose occupied boxes can be queried by a control.
 #[derive(Clone, Copy)]
@@ -195,6 +196,24 @@ impl PlacementScene {
     #[must_use]
     pub fn viewer_controls_bounds(&self) -> Option<Rect> {
         self.bounds(VIEWER_CONTROLS)
+    }
+
+    /// Registers the box of the viewer's floating mana pool, the column of mana counts beside
+    /// the life orb while mana is unspent, so that a prompt's pill and buttons keep clear of it.
+    pub fn register_viewer_pool(&mut self, bounds: Rect) {
+        self.tree
+            .get_mut()
+            .push(Node::screen(VIEWER_POOL, "viewer mana pool", bounds));
+    }
+
+    #[must_use]
+    pub fn viewer_pool_query() -> NodeQuery {
+        NodeQuery::Node(NodeRef::Id(VIEWER_POOL))
+    }
+
+    #[must_use]
+    pub fn viewer_pool_bounds(&self) -> Option<Rect> {
+        self.bounds(VIEWER_POOL)
     }
 
     /// Registers the viewer's life orb, which remains visible on a shaded table.

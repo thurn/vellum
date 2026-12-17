@@ -661,6 +661,7 @@ fn table_rows() -> Vec<NodeQuery> {
         Group::TheirRows.children(),
         Group::Stack.children(),
         PlacementScene::viewer_controls_query(),
+        PlacementScene::viewer_pool_query(),
     ]
 }
 

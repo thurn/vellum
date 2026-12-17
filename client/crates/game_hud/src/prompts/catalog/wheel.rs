@@ -12,6 +12,7 @@ use vellum_protocol::protocol::Mana;
 
 use super::Catalog;
 use crate::hud::HudIn;
+use crate::hud::placement_scene::PlacementScene;
 
 const COLORS: [Mana; 5] = [Mana::White, Mana::Blue, Mana::Black, Mana::Red, Mana::Green];
 
@@ -70,8 +71,19 @@ pub(super) fn view(mana: &ManaSelection, decline: Option<&PromptButton>, input: 
                 .on_press(Catalog::message(Click::Button { button: decline.id })),
         );
     }
+    // The viewer's floating mana pool stands under the wheel's slot at enlarged font scales,
+    // where the wheel's glyphs grow into it. The wheel moves up to stand clear of the pool.
+    let lift = input
+        .placement_scene
+        .and_then(PlacementScene::viewer_pool_bounds)
+        .filter(|pool| {
+            pool.y > slot.y && pool.x < slot.x + slot.width && slot.x < pool.x + pool.width
+        })
+        .map_or(0.0, |pool| {
+            (slot.y + slot.height + space::S - pool.y).max(0.0)
+        });
     panel.anchor = Some(Anchor::Point(
-        Vec2::new(slot.x + slot.width / 2.0, slot.y + slot.height / 2.0),
+        Vec2::new(slot.x + slot.width / 2.0, slot.y + slot.height / 2.0 - lift),
         Vec2::splat(0.5),
     ));
     panel.layer_depth = LayerDepth::AboveCards;

@@ -10,6 +10,7 @@ use game_table::table::{Camera, Objects, PILE_IDS, PILE_SLOTS, PileShown};
 use kit_base::data::profiles::{Piece, SlotName};
 use kit_base::geometry::Rect;
 use kit_frame::frame::{ElementId, Role, ability_element};
+use kit_ui::element::floats;
 use vellum_protocol::PlayerView;
 use vellum_protocol::protocol::{Side, ZoneName};
 
@@ -58,6 +59,12 @@ impl super::Client {
             width: half_width + left,
             height: 2.0 * half_height,
         });
+        // The viewer's floating mana pool stands beside the orb while mana is unspent. Its box
+        // is the one the layer measured in the last frame, so a pool that has just appeared is
+        // kept clear of from the next frame on.
+        if let Some(pool) = self.layer.float_rect(floats::POOL[Side::YOU.index()]) {
+            layout.register_viewer_pool(pool);
+        }
         let tray = self
             .features
             .prompts

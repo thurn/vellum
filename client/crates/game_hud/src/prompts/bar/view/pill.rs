@@ -451,6 +451,7 @@ fn pill_slot(
     .into_iter()
     .flat_map(|group| scene.group(group))
     .chain(scene.viewer_controls_bounds())
+    .chain(scene.viewer_pool_bounds())
     // The stepper or stacked buttons, once placed, may stand on the strip's line, such as a
     // stepper below the stack, so the pill needs a height clear of them too.
     .chain(scene.prompt_stack())
