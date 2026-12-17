@@ -96,6 +96,7 @@ mod train_finished;
 mod train_repairs;
 mod train_stalls;
 mod train_unattributed;
+pub(crate) mod triage;
 #[cfg(test)]
 pub(crate) use regression_stalls::INACTIVE_SECONDS as REGRESSION_INACTIVE_SECONDS;
 pub mod reclaim;
@@ -549,6 +550,10 @@ impl Upkeep {
             "unproven_holds::restore_orphaned",
             unproven_holds::restore_orphaned(conn, now)
                 .map(|filed| report.tickets_filed.extend(filed)),
+        );
+        steps.keep(
+            "orphaned_off::alert_unowned",
+            orphaned_off::alert_unowned(conn, now).map(|filed| note(report, filed)),
         );
         // After every step that switches a check off, so the failed tip it held back is
         // selected again on the same pass.

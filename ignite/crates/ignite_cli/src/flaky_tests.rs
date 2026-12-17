@@ -65,6 +65,44 @@ fn assert_evidence(hub: &Hub, ticket: &str) {
     assert_eq!(reports[2]["hash"], "a".repeat(40));
 }
 
+/// `ignite flaky list` starts with how many switched-off checks have no owner.
+fn assert_listed(hub: &Hub) {
+    let listed = run(hub, "ignite flaky list");
+    assert_eq!(listed.exit, Exit::Success, "{}", listed.text);
+    assert!(
+        listed
+            .text
+            .starts_with("every switched-off check has an open owner\noff      rust:a  flaky 0"),
+        "{}",
+        listed.text
+    );
+}
+
+/// `ignite flaky off` gives the check an owner: its family's triage ticket, or `--ticket`.
+fn assert_owners(hub: &Hub, holder: impl Fn() -> String, triage: &str, ticket: &str) {
+    let with_token = hub;
+    // Switched off again with no ticket named, it stays with its family's triage ticket.
+    let off = run(with_token, "ignite flaky off rust:a -m again");
+    assert_eq!(off.exit, Exit::Success, "{}", off.text);
+    assert!(
+        off.text
+            .ends_with(&format!("owned by {triage} until it is back on or retired")),
+        "{}",
+        off.text
+    );
+    // `--ticket` names its owner, which then holds its regression.
+    let named = run(
+        with_token,
+        &format!("ignite flaky off rust:a --ticket {ticket}"),
+    );
+    assert_eq!(named.exit, Exit::Success, "{}", named.text);
+    assert_eq!(
+        named.text,
+        format!("rust:a was already off\nowned by {ticket} until it is back on or retired")
+    );
+    assert_eq!(holder(), ticket);
+}
+
 #[test]
 fn flaky_commands_read_evidence_and_switch_checks() {
     let dir = ignite_core::test_files::temp_dir()
@@ -103,6 +141,13 @@ fn flaky_commands_read_evidence_and_switch_checks() {
     let pass = Upkeep::new(None).unwrap().pass(&mut conn, now).unwrap();
     assert_eq!(pass.checks_switched_off, ["unit:other"]);
     let ticket = &pass.tickets_filed[0];
+    // The same pass gives the switched-off `rust:a` an owner: the family's triage ticket.
+    let holder = || -> String {
+        let sql = "SELECT ticket FROM regressions WHERE check_name = 'rust:a'";
+        conn.query_row(sql, [], |row| row.get(0)).unwrap()
+    };
+    let triage = holder();
+    assert!(pass.tickets_filed.contains(&triage));
     // A ticket filed by an earlier hub can still carry imported records without command IDs.
     for (legacy, hash) in [
         ("unit:tree-hash", "a".repeat(40)),
@@ -137,13 +182,7 @@ fn flaky_commands_read_evidence_and_switch_checks() {
 
     assert_evidence(&client(None), ticket);
 
-    let listed = run(&client(None), "ignite flaky list");
-    assert_eq!(listed.exit, Exit::Success, "{}", listed.text);
-    assert!(
-        listed.text.starts_with("off      rust:a  flaky 0"),
-        "{}",
-        listed.text
-    );
+    assert_listed(&client(None));
 
     let refused = run(&client(None), "ignite flaky on rust:a");
     assert_eq!(refused.exit, Exit::Usage, "{}", refused.text);
@@ -164,6 +203,7 @@ fn flaky_commands_read_evidence_and_switch_checks() {
         "{}",
         listed.text
     );
+    assert_owners(&with_token, holder, &triage, ticket);
     let missing = run(&with_token, "ignite flaky off rust:nope");
     assert_ne!(missing.exit, Exit::Success, "{}", missing.text);
 

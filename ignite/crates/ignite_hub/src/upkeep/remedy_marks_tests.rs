@@ -273,18 +273,20 @@ fn weekly_combines_candidates_with_gate_and_nightly_evidence_once() {
     weekly_evidence(&mut conn, now);
     let opened = invalid_checks::review(&mut conn, &rules, now).unwrap();
     assert_eq!(opened.filed.len(), 2);
-    let mut tickets = Vec::new();
+    let mut texts = Vec::new();
     for filed in opened.filed {
         let t = hub::tickets::load(&conn, &filed.ticket).unwrap().unwrap();
         assert!(t.labels.iter().any(|l| l == "tier:light"));
-        tickets.push(t);
+        assert!(
+            t.title.starts_with(super::triage::TITLE_PREFIX),
+            "{}",
+            t.title
+        );
+        texts.push(proposed(&conn, &filed.ticket));
     }
-    let unit = tickets
-        .iter()
-        .find(|t| t.body.contains("unit:test"))
-        .unwrap();
+    let unit = texts.iter().find(|t| t.contains("unit:test")).unwrap();
     for name in ["unit:test", "unit:auto", "unit:long"] {
-        assert!(unit.body.contains(name));
+        assert!(unit.contains(name));
     }
     for name in [
         "unit:short",
@@ -294,7 +296,7 @@ fn weekly_combines_candidates_with_gate_and_nightly_evidence_once() {
         "source:guard",
         "other:moved",
     ] {
-        assert!(!unit.body.contains(name));
+        assert!(!unit.contains(name));
     }
     assert!(
         invalid_checks::review(&mut conn, &rules, now.plus_seconds(6. * 86400.))
@@ -342,11 +344,23 @@ fn weekly_preserves_the_only_behavior_with_another_side_or_a_scoped_gate() {
     }
     let opened = invalid_checks::review(&mut conn, &Rules::default(), now).unwrap();
     assert_eq!(opened.filed.len(), 1);
-    let t = hub::tickets::load(&conn, &opened.filed[0].ticket)
-        .unwrap()
+    let t = proposed(&conn, &opened.filed[0].ticket);
+    assert!(t.contains("scenarios:two/draw/you"));
+    assert!(!t.contains("scenarios:one/"));
+}
+
+/// The checks the weekly deletion batch proposed on `ticket`, a family's triage ticket, as its
+/// comments name them.
+fn proposed(conn: &rusqlite::Connection, ticket: &str) -> String {
+    let mut select = conn
+        .prepare("SELECT text FROM comments WHERE ticket = ?1 ORDER BY n")
         .unwrap();
-    assert!(t.body.contains("scenarios:two/draw/you"));
-    assert!(!t.body.contains("scenarios:one/"));
+    let texts: Vec<String> = select
+        .query_map([ticket], |row| row.get(0))
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap();
+    texts.join("\n")
 }
 
 #[test]

@@ -376,7 +376,9 @@ pub struct CheckStatsPage {
 }
 
 /// `POST /checks/state`: switches a check on or off by hand (`ignite flaky on|off`). The hub
-/// records who did it, and comments on the check's flaky ticket if it has one.
+/// records who did it, and comments on the check's flaky ticket if it has one. A check switched
+/// off gets an owner in the same request: `ticket` when it names one, else its family's triage
+/// ticket, unless an open ticket already owns it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CheckStateChange {
     pub check: CheckName,
@@ -385,6 +387,10 @@ pub struct CheckStateChange {
     /// Why, in the words of whoever switched it.
     #[serde(default)]
     pub note: String,
+    /// The ticket, an ID or alias, that owns a check switched off: it holds the check until a
+    /// landing switches it back on or retires it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ticket: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -394,6 +400,9 @@ pub struct CheckStateChanged {
     pub state: CheckState,
     /// The flaky ticket the change was recorded on, if the check has one.
     pub ticket: Option<String>,
+    /// The open ticket that owns the check once it is switched off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
 }
 
 /// `POST /checks/drop-renamed`: drops the hub's rows for checks whose names contain `from` and
@@ -444,6 +453,10 @@ pub struct FlakyCheck {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FlakyChecksReply {
     pub checks: Vec<FlakyCheck>,
+    /// The switched-off checks that no open ticket owns. Upkeep puts each on its family's
+    /// triage ticket on its next pass, and files an alert if any is still unowned an hour later.
+    #[serde(default)]
+    pub unowned: Vec<String>,
 }
 
 /// `POST /regressions/move`: moves one check's regression onto another ticket. `ticket` is an

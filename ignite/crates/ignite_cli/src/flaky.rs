@@ -49,11 +49,15 @@ pub enum FlakyCommand {
         /// The new prefix.
         to: String,
     },
-    /// Switch a check off on every machine.
+    /// Switch a check off on every machine. A ticket owns it until a landing switches it back
+    /// on or retires it: the one `--ticket` names, else its family's triage ticket.
     Off {
         check: String,
         #[arg(short = 'm', long = "note")]
         note: Option<String>,
+        /// The ticket that owns the check while it is off, such as the one you are working.
+        #[arg(long)]
+        ticket: Option<String>,
     },
 }
 
@@ -67,7 +71,7 @@ pub fn run(command: &FlakyCommand) -> Reply {
 }
 
 pub fn execute(hub: &Hub, command: &FlakyCommand) -> Result<Reply> {
-    let (check, state, note) = match command {
+    let (check, state, note, ticket) = match command {
         FlakyCommand::List => {
             let value = hub.get(&["checks", "flaky"], &[])?.json()?;
             let reply: FlakyChecksReply = serde_json::from_value(value.clone()).map_err(usage)?;
@@ -121,14 +125,21 @@ pub fn execute(hub: &Hub, command: &FlakyCommand) -> Result<Reply> {
             );
             return Ok(answer(value, text));
         }
-        FlakyCommand::On { check, note } => (check, CheckState::On, note),
-        FlakyCommand::Off { check, note } => (check, CheckState::Off, note),
+        FlakyCommand::On { check, note } => (check, CheckState::On, note, None),
+        FlakyCommand::Off {
+            check,
+            note,
+            ticket,
+        } => (check, CheckState::Off, note, ticket.as_ref()),
     };
-    let body = json!({
+    let mut body = json!({
         "check": check,
         "state": state,
         "note": note.as_deref().unwrap_or_default(),
     });
+    if let Some(ticket) = ticket {
+        body["ticket"] = json!(ticket);
+    }
     // Setting a state twice is the same as setting it once, so a replay does no harm.
     let value = hub.post(&["checks", "state"], &body, true)?.json()?;
     let changed: CheckStateChanged = serde_json::from_value(value.clone()).map_err(usage)?;
@@ -177,17 +188,27 @@ fn evidence_text(reports: &[FlakyEvidence]) -> String {
 }
 
 fn switched_text(changed: &CheckStateChanged) -> String {
-    if changed.previous == changed.state {
-        return format!("{} was already {}", changed.check, word(changed.state));
-    }
-    let mut text = format!(
-        "switched {} {} (it was {})",
-        changed.check,
-        word(changed.state),
-        word(changed.previous)
-    );
-    if let Some(ticket) = &changed.ticket {
+    let mut text = if changed.previous == changed.state {
+        format!("{} was already {}", changed.check, word(changed.state))
+    } else {
+        format!(
+            "switched {} {} (it was {})",
+            changed.check,
+            word(changed.state),
+            word(changed.previous)
+        )
+    };
+    if changed.previous != changed.state
+        && let Some(ticket) = &changed.ticket
+    {
         let _ = write!(text, "\nrecorded on {}", spelled(ticket));
+    }
+    if let Some(owner) = &changed.owner {
+        let _ = write!(
+            text,
+            "\nowned by {} until it is back on or retired",
+            spelled(owner)
+        );
     }
     text
 }
@@ -196,7 +217,13 @@ fn list_text(reply: &FlakyChecksReply) -> String {
     if reply.checks.is_empty() {
         return "no check is switched off or has flaked".to_owned();
     }
-    let mut text = String::new();
+    let mut text = match reply.unowned.len() {
+        0 => "every switched-off check has an open owner\n".to_owned(),
+        n => format!(
+            "{n} switched-off checks have no open owner; upkeep adds them to their family's \
+             triage ticket on its next pass\n"
+        ),
+    };
     for check in &reply.checks {
         let _ = write!(
             text,

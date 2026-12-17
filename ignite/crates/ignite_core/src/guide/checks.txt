@@ -30,7 +30,20 @@ Reproducing:
 Verifying:
 - A changed or replacement check needs 10 passes under the same load. A
   deleted check needs none.
-- A check the hub switched off as flaky stays off until you run
-  `ignite flaky on <check> -m "<what you changed>"` after landing the fix.
+- A switched-off check goes back on only through a landing that changes
+  the test or the product, whose gate then runs and passes it. Switching
+  it on by hand with no change settles nothing.
+- Switching a check off by hand (`ignite flaky off`) gives it an owner:
+  the ticket `--ticket` names, else its family's triage ticket.
+
+A triage ticket ("Triage switched-off <family> checks") holds every
+switched-off check of a family that no other open ticket owns, up to 100.
+Settle each check, in this order:
+1. Retire it with `ignite land --retire-check <check>` if it is a stale
+   name that no listing of its family contains, or if it has caught no
+   product bug in 30 days and another check covers the same behavior.
+2. Rewrite it to be faster or deterministic if it covers something no
+   other check does.
+3. Fix the product if its failure is a real bug.
 - When you delete a check, make sure what it showed is still covered, and
   leave no fixture unused.

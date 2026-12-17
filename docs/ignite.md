@@ -4878,23 +4878,18 @@ without a confirmed landing" owns:
 - A check with no product catch in its record is switched off with the actor
   `train`, and the switch is written to the train's journal. A train switches a
   check off to ship, not because the check is worthless, so the weekly deletion
-  batch does not propose it. Instead upkeep attaches it at once to an open
-  restore ticket, "Restore disabled check ...", the kind orphan restoration
-  files, one per family and platform. The ticket names the train, the failing
-  result and the notes of the repair ticket. Its worker repairs the test or the
-  product and lands it, which switches the check back on through the gate, or
-  lands with `--retire-check` if the test is no longer wanted. Should that
-  ticket close with the check still off, orphan restoration files another,
-  because it treats the `train` actor as upkeep's. Once every failure at the
-  head is switched off, the train starts a new generation on the same head. Its
-  verifiers list the head without those checks, passes come back from the
-  results cache, and the train ships without them. Each verification lease names
-  the checks switched off for the train, and the verifiers leave them out
-  whatever their switch now says: a landing on `staging` whose gate passes such
-  a check switches it back on, but the train does not carry that landing. If a
-  check the train switched off fails again in a later generation, the verifier
-  ignored the lease, and every new generation would fail it again, so upkeep
-  escalates the train at once as an Ignite fault.
+  batch does not propose it. Instead upkeep puts it at once on its family's
+  triage ticket (see "Switched-off checks have one owner" below), with a comment
+  that names the train, the failing result and the notes of the repair ticket.
+  Once every failure at the head is switched off, the train starts a new
+  generation on the same head. Its verifiers list the head without those checks,
+  passes come back from the results cache, and the train ships without them.
+  Each verification lease names the checks switched off for the train, and the
+  verifiers leave them out whatever their switch now says: a landing on
+  `staging` whose gate passes such a check switches it back on, but the train
+  does not carry that landing. If a check the train switched off fails again in
+  a later generation, the verifier ignored the lease, and every new generation
+  would fail it again, so upkeep escalates the train at once as an Ignite fault.
 - A check with a product catch, one in `[rules] protected` or a build check
   keeps holding the train, and upkeep escalates the train at once with the same
   justiciar ticket it files for a train active for six hours. Past the deadline
@@ -5137,7 +5132,8 @@ midpoint of the prefix. Then, depending on the check:
   the corpus preflight passes and the staging lease is valid. The culprit ticket
   reopens and its session resumes.
 - A check with only test repairs and no product catch is switched off and joins
-  the weekly deletion batch, and `master` still moves.
+  the weekly deletion batch, and `master` still moves. Upkeep also puts it on
+  its family's triage ticket on its next pass.
 - A conflict or several culprits files an expedited repair.
 
 `[rules] auto_freeze = false` lets the candidate incident stand in for the
@@ -5173,11 +5169,48 @@ verification, the earlier repair policy and the automatic freeze.
 - Each check keeps four counts,
   `{gate, candidate} × {product catch, test repair}`. A landing that edits the
   failing check's own file or expected output counts as a test repair. Once a
-  week, upkeep files one `tier:light` deletion batch of the checks a candidate
-  switched off that week (not those a release train switched off), the
-  unprotected checks with two or more test repairs and no catch in 30 days, and
-  the checks that rotated nightly for 60 days with no failure. A retired check
-  is recorded, so renaming a test does not bring it back.
+  week, upkeep proposes for retirement the checks a candidate switched off that
+  week (not those a release train switched off), the unprotected checks with two
+  or more test repairs and no catch in 30 days, and the checks that rotated
+  nightly for 60 days with no failure. Each proposal is added to its family's
+  triage ticket as a candidate to retire, not filed as a ticket of its own, and
+  `ignite flaky deletions <ticket>` lists them. A retired check is recorded, so
+  renaming a test does not bring it back.
+
+### Switched-off checks have one owner
+
+A switched-off check runs in no tip round, so nothing can fail it and file a
+ticket about it. On December 17, 2026, 530 checks were off and none had an open
+ticket: 436 were names that renamed tests had left behind, which upkeep skipped
+because no listing named them any more, and 87 had been switched off by hand,
+which upkeep treated as deliberate. So every switched-off check now has one open
+owner, whoever switched it off.
+
+- A check already has an owner when an open ticket holds it as an active
+  regression, its flaky ticket is open, or its retirement waits only for a
+  verified tip. Every other switched-off check joins its family's triage ticket:
+  one open ticket titled "Triage switched-off <family> checks", labelled
+  `check:<family>`, `tier:light` and `hub`. A switch-off by upkeep, a candidate
+  or a release train joins on upkeep's next pass, whether or not the landings
+  freeze is in force. A switch-off by hand joins at once.
+- A ticket holds at most 100 checks, counting the weekly deletion batch's
+  candidates, and a second one opens for the rest. An open ticket filed by hand
+  whose title starts with "Triage switched-off " and that has the family's
+  `check:` label is adopted instead of filing another.
+- `ignite flaky off <check> --ticket <id>` names the owner instead, such as the
+  ticket being worked.
+- Each check is held as a regression, so its ticket cannot close while it is
+  still off. The worker settles each check, in this order: retire it with
+  `ignite land --retire-check` if it is a stale name that no listing of its
+  family contains, or if it has caught no product bug in 30 days and another
+  check covers the same behavior; rewrite it to be faster or deterministic if it
+  covers something no other check does; fix the product if its failure is a real
+  bug. A check goes back on only through a landing that changes the test or the
+  product, whose gate then runs and passes it. Switching it on by hand with no
+  change is not an outcome.
+- `ignite flaky list` and the Checks page of the dashboard show how many
+  switched-off checks have no open owner. Upkeep files a P1 alert if any has
+  been unowned for an hour, since its own pass should have owned it.
 
 ### CPU attribution
 
@@ -5263,12 +5296,16 @@ soon as the evidence is in, without waiting for an agent.
   check. Flakes in one family often share a cause, such as a loaded machine.
 - `ignite flaky on <check> -m "<why>"` switches a check back on once the ticket
   is fixed, and `ignite flaky off <check> -m "<why>"` switches one off on every
-  machine by hand. Each needs the machine's write token. The hub records who
-  switched the check, from which machine and why, and comments on the check's
-  remedy ticket if it has one. Upkeep records the ticket against the failure
-  evidence so a later pass cannot switch the check back off for that failure.
+  machine by hand. A check switched off by hand gets an owner at once: the
+  ticket `--ticket <id>` names, or else its family's triage ticket
+  ("Switched-off checks have one owner"). Each needs the machine's write token.
+  The hub records who switched the check, from which machine and why, and
+  comments on the check's remedy ticket if it has one. Upkeep records the ticket
+  against the failure evidence so a later pass cannot switch the check back off
+  for that failure.
 - `ignite flaky list` lists every check that is off, has flaked or was switched
-  by hand, with its flaky records, its ticket and the last switch by hand.
+  by hand, with its flaky records, its ticket and the last switch by hand. Its
+  first line says how many switched-off checks have no open owner.
 - A run that could not complete, because a tool was missing or a process was
   killed, is `incomplete`. It is never flaky, never a regression and never a
   culprit, and it is not stored in the result cache.

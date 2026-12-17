@@ -94,6 +94,28 @@ nothing caught.
 6. **Verify.** Run a replaced or changed check 10 times under the same load as
    step 2 and record the passes on the ticket. A deleted check needs no runs.
 
+## Switched-off checks: a triage ticket
+
+A triage ticket, "Triage switched-off <family> checks", holds up to 100
+checks of one family that are switched off and that no other ticket owned.
+Its comments say who switched each one off and why, and which ones the
+weekly deletion batch proposes to retire. Settle each check, in this order,
+and record the outcome per check on the ticket:
+
+1. **Retire it** with `ignite land --retire-check <check>` if it is a stale
+   name that no listing of its family contains, such as one a renamed test
+   left behind, or if it has caught no product bug in 30 days
+   (`ignite why <check>`) and another check covers the same behavior.
+2. **Rewrite it** to be faster or deterministic, following "A check to
+   change" above, if it covers something no other check does.
+3. **Fix the product** if its failure is a real bug, following "A failure"
+   above.
+
+A check goes back on only through a landing that changes the test or the
+product, whose gate runs and passes it. `ignite flaky on` with no change is
+not an outcome. The ticket stays open until every check it holds is back on
+or retired, so land in batches and the pool offers it again for the rest.
+
 Then land with `ignite land -m "<cause and remedy>"`. When one cause settles
 several tickets, land once and close the others with
 `ignite close -m "<cause>, landed in <commit>"`.

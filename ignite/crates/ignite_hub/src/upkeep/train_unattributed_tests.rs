@@ -185,8 +185,8 @@ fn an_attributed_failure_defers_its_landing_30_minutes_after_the_first_failure()
     assert!(response.push_authorized);
 }
 
-/// Asserts that an open restore ticket holds `unit:one` and names the train, the failed result,
-/// the repair ticket and its diagnosis.
+/// Asserts that the open triage ticket of `unit` holds `unit:one` and names the train, the
+/// failed result, the repair ticket and its diagnosis.
 fn assert_restore_ticket(conn: &Connection, train: &Record, owner: &str) {
     let (holder, state): (String, String) = conn
         .query_row(
@@ -197,16 +197,24 @@ fn assert_restore_ticket(conn: &Connection, train: &Record, owner: &str) {
         .unwrap();
     assert_eq!(state, "open");
     let restore = tickets::load(conn, &holder).unwrap().unwrap();
-    assert_eq!(restore.title, "Restore disabled check unit:one");
+    assert_eq!(restore.title, "Triage switched-off unit checks");
     assert_eq!(restore.status, Status::Open);
+    let said: Vec<String> = conn
+        .prepare("SELECT text FROM comments WHERE ticket = ?1 ORDER BY n")
+        .unwrap()
+        .query_map([&holder], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    let said = said.join("\n");
     for text in [
         format!("Release train {}", train.pin.train.0),
-        "`unit:one` failed on linux".to_owned(),
+        "`unit:one`: failed on linux".to_owned(),
         format!("repair ticket {owner}"),
-        "The diagnosis recorded on repair ticket".to_owned(),
+        "The diagnosis recorded there".to_owned(),
         "the cause is a stale fixture".to_owned(),
     ] {
-        assert!(restore.body.contains(&text), "{text}: {}", restore.body);
+        assert!(said.contains(&text), "{text}: {said}");
     }
 }
 

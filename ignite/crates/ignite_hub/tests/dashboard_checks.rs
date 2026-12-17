@@ -622,6 +622,11 @@ fn the_flaky_section_names_a_family_with_most_flaky_checks_and_counts_dots_per_d
         page.contains("<td class=\"c-num\">3</td><td>off</td>"),
         "{page}"
     );
+    // The switched-off check has no ticket, so the section counts it as unowned.
+    assert!(
+        page.contains("1 of the 1 switched-off checks have no open owner."),
+        "{page}"
+    );
 }
 
 #[test]
