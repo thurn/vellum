@@ -308,6 +308,9 @@ fn seat_command(command: &SessionCommand) -> Option<SeatCommand> {
         SessionCommand::Start(_)
         | SessionCommand::Resume
         | SessionCommand::Join(_)
+        | SessionCommand::OpenRoom(_)
+        | SessionCommand::Rejoin { .. }
+        | SessionCommand::ResumeRoom
         | SessionCommand::PlaygroundFind(_)
         | SessionCommand::PlaygroundExamples(_)
         | SessionCommand::PlaygroundStart { .. } => return None,
@@ -331,7 +334,10 @@ fn refused(command: &SessionCommand, error: SessionError) -> Reply {
         | SessionCommand::SetStops(..)
         | SessionCommand::Concede(_)
         | SessionCommand::Resume
-        | SessionCommand::Join(_) => Reply::Done(Err(error)),
+        | SessionCommand::Join(_)
+        | SessionCommand::OpenRoom(_)
+        | SessionCommand::Rejoin { .. }
+        | SessionCommand::ResumeRoom => Reply::Done(Err(error)),
     }
 }
 
