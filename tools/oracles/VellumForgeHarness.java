@@ -858,6 +858,12 @@ public final class VellumForgeHarness {
             boolean stop;
             if (stopped || (mine && op(head).equals("answer")) || (mine && paysForItself(head))) {
                 stop = true;
+            } else if (head == null && next < steps.size()) {
+                // Only asserts are left, and Vellum checked them right after its last action,
+                // so check them at the first priority after it. Otherwise a player with nothing
+                // to do but pass lets the game run on, as past the trigger Thought-Knot Seer
+                // put on the stack, to a later turn.
+                stop = true;
             } else if (head != null && op(head).equals("resolve")) {
                 stop = active || hasChoice(player);
             } else if (head != null && op(head).equals("advance")) {

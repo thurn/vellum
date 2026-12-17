@@ -1494,6 +1494,61 @@ def test_a_priced_tap_paid_from_hand_activates_the_hand_card_first() -> None:
     )
 
 
+def test_a_land_with_no_recorded_price_taps_for_its_gained_land_type() -> None:
+    # Under Yavimaya, Cradle of Growth, Talon Gates of Madara is a Forest. Its {G} matches the
+    # text of "{1}, {T}: Add one mana of any color", but the trace records no price for the
+    # tap, so the land tapped as a Forest and the export names the color instead.
+    tap = [{"action": "Tap", "of": "This"}]
+    selector = "{1}, {T}: Add one mana of any color"
+    gates = [
+        {
+            "kind": "Mana",
+            "cost": {"parts": tap},
+            "produces": {"colors": ["Colorless"], "amount": 1},
+        },
+        {
+            "kind": "Mana",
+            "cost": {"mana": "{1}", "parts": tap},
+            "produces": {
+                "colors": ["White", "Blue", "Black", "Red", "Green"],
+                "amount": 1,
+            },
+        },
+    ]
+    yavimaya = [{"kind": "Static", "changes_land_types": True}]
+    cards = Cards(
+        {
+            "Gates": {"faces": [{"name": "Gates", "abilities": gates}]},
+            "Yavimaya": {"faces": [{"name": "Yavimaya", "abilities": yavimaya}]},
+        },
+        {"Gates": f"{{T}}: Add {{C}}.\n{selector}."},
+    )
+    spell: Json = {"action": "Cast", "player": 0, "card": "Spell", "costs": 0}
+    actions: list[Json] = [spell, {"action": "Resolve"}]
+    made = {"source": "Gates", "color": "Green", "amount": 1, "restricted": False}
+    trace: list[Json] = [{}, {"taps": ["Gates"], "mana": [made]}]
+    assert forge.taps(spell, actions, trace, 0, cards, {"Gates"}) == [
+        {"card": "Gates", "color": "G", "restricted": False}
+    ]
+    # With the price recorded, the priced ability is replayed.
+    priced: list[Json] = [
+        {},
+        {
+            "taps": ["Gates"],
+            "tap_payments": [{"tap": 0, "spent": [0, 0, 0, 0, 1, 0]}],
+            "mana": [{**made, "tap": 0}],
+        },
+    ]
+    assert forge.taps(spell, actions, priced, 0, cards, {"Gates"}) == [
+        {
+            "card": "Gates",
+            "ability": selector,
+            "colors": "G",
+            "spent": [0, 0, 0, 0, 1, 0],
+        }
+    ]
+
+
 def test_a_four_seat_commander_game_seats_every_player_with_their_commander() -> None:
     scenario = commander_pod()
     assert scenario["players"] == 4

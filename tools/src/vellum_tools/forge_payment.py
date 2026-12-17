@@ -335,6 +335,19 @@ def taps(
         if recorded_prices and "tap" not in m and exiles_itself_for_mana(cards, m)
     ]
     for tap_index, name, produced, selector in payments:
+        if (
+            selector is not None
+            and land_types_change
+            and name in lands
+            and tap_index not in recorded_prices
+            and not selector.startswith(("{T}", "{Q}"))
+        ):
+            # A priced mana ability records the mana spent on its price, so a land with no
+            # recorded price made its mana another way: through the basic land type an effect
+            # gave it (CR 305.6). Under Yavimaya, Talon Gates of Madara's {G} matched its
+            # "{1}, {T}: Add one mana of any color", and replaying that spent mana Forge
+            # needed for the spell.
+            selector = None
         if selector is not None:
             colors = " ".join(
                 SYMBOLS[cast(str, m["color"])].strip("{}")
