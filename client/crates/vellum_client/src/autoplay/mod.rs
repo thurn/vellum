@@ -55,7 +55,7 @@ use std::path::PathBuf;
 use app_client::command::Reply;
 use app_client::{Client, Input};
 use game_play::play::record::ScriptRecord;
-use game_probe::agent::soft_lock::NEVER_PRESSED;
+use game_probe::agent::controls::{Control, never_pressed};
 use game_probe::agent::steps::{Found, segment_checks};
 use glam::Vec2;
 use kit_base::data::Data;
@@ -674,10 +674,10 @@ fn targets(frame: &Frame, allow_undo: bool) -> Vec<Target> {
             let element = &frame.resolved[index as usize];
             let name = frame.name(element.name);
             if element.state.has(StateBits::DISABLED)
-                || NEVER_PRESSED.contains(&name)
+                || never_pressed(name)
                 || is_combo(name)
                 || is_info_card(name)
-                || (!allow_undo && name == "Undo")
+                || (!allow_undo && Control::Undo.is(name))
             {
                 return None;
             }

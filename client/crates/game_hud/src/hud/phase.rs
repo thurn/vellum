@@ -20,6 +20,9 @@ use super::steps;
 /// The source of the phase indicator and menu button, for the client map.
 pub const SOURCE: &str = file!();
 
+/// The name of the phase icon's button (`corner`), which the probes know it by.
+pub const BUTTON: &str = "Phase";
+
 /// The menu's button, at the right end of the opponent's strip: it opens the game menu, which
 /// holds the log and the bug report (`MenuButton` in `ui/src/mobile/chrome.tsx`).
 #[must_use]
@@ -41,7 +44,7 @@ pub fn menu(profile: Profile, words: &Words, press: Action) -> Option<Element> {
 #[must_use]
 pub fn corner(view: &PlayerView, profile: Profile, open: bool) -> Option<Element> {
     let slot = profile.slot(SlotName::PhaseIcon)?.rect;
-    let mut button = icon_button(phase_icon(view.turn.step), "Phase")
+    let mut button = icon_button(phase_icon(view.turn.step), BUTTON)
         .selected(open)
         .on_press(steps::Message::Open);
     button.anchor = Some(Anchor::Point(

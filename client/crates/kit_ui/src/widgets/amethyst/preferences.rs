@@ -23,6 +23,21 @@ pub struct Help {
     pub open: bool,
 }
 
+/// The name of the information button of the row labeled `row`.
+#[must_use]
+pub fn info_name(row: &str) -> String {
+    format!("{row} info")
+}
+
+/// Whether `name` is that of an information card (`note`) that an information button
+/// (`info_name`) pins open, which the autoplayer never presses.
+#[must_use]
+pub fn is_info_card(name: &str) -> bool {
+    name.strip_suffix(" card")
+        .and_then(|of| of.strip_suffix(" info"))
+        .is_some_and(|row| !row.is_empty())
+}
+
 /// The width of an information card outside the menu page's rows: room for a few short lines.
 pub const NOTE_WIDTH: f32 = 2.0 * size::SLIDER_WIDTH;
 
@@ -54,7 +69,7 @@ pub fn note(of: &str, words: &str, close: Action, width: f32) -> Element {
 
 /// The information button of the row named `name`, whose card is the row's `width`.
 fn annotation(name: &str, help: Help, width: f32) -> Element {
-    let name = format!("{name} info");
+    let name = info_name(name);
     // The target has no face of its own: under the pointer or the focus
     // only the glyph turns violet, with no lit rim around it.
     let mut info = Element::new(Role::Button)

@@ -14,6 +14,7 @@ use vellum_protocol::protocol::{DecisionId, Status};
 use super::actions::Action;
 use super::complete::{Handing, covered};
 use super::{Target, Tick, Verdict, is_settings};
+use game_probe::agent::controls::Control;
 
 /// How many actions of the random or navigation policy a decision may take before it is
 /// handed to a `Completer`.
@@ -76,7 +77,7 @@ pub(super) fn answers(target: &Target) -> bool {
     match target.role {
         Role::Card => true,
         Role::Toggle => false,
-        _ => !is_settings(&target.locator) && !target.locator.starts_with("button \"Show log\""),
+        _ => !is_settings(&target.locator) && !Control::ShowLog.is_button(&target.locator),
     }
 }
 
@@ -122,5 +123,18 @@ impl Progress {
         if self.completer.is_none() && *action != Action::Wait {
             self.actions += 1;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// The soft-lock probe skips the failure notice by a name it cannot import from
+    /// `app_screens`, which stands above it, so this crate, which has both, holds them equal.
+    #[test]
+    fn the_probe_knows_the_failure_notice_by_its_name() {
+        assert_eq!(
+            game_probe::agent::soft_lock::FAILURE_NOTICE,
+            app_screens::failure::NOTICE
+        );
     }
 }
