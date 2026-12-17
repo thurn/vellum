@@ -215,13 +215,13 @@ fn inspection(
     };
     let width = available.min(max_width);
     // On a phone at a large text size the one-word title "Information" is wider than half the
-    // dialog, so the card takes a third of it and the words keep the rest.
-    let share = if profile.size_class() == SizeClass::Compact {
-        3.0
+    // dialog, so the card takes a quarter of it and the words keep the rest.
+    let half = width / 2.0;
+    let card = if profile.size_class() == SizeClass::Compact {
+        half / 2.0
     } else {
-        2.0
-    };
-    let card = width / share - space::M * 2.0;
+        half
+    } - space::M * 2.0;
     let words = width - card - size::TIP_PADDING_X * 2.0 - space::S;
     let face = face.map(|face| {
         let mut element = Element::new(Role::Region)
