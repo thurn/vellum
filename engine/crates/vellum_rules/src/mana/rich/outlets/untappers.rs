@@ -21,7 +21,7 @@ use crate::state::State;
 use crate::table::{FaceFacts, GameTable, is_untap_with_mana_price};
 
 use super::super::super::limits::used_up;
-use super::super::super::sources::{Sources, abilities_if, allowed, controlled, has_untap_ability};
+use super::super::super::sources::{abilities_if, allowed, controlled, has_untap_ability};
 use super::{Outlet, Position, RichSupply, Search, each_units_payment};
 
 /// One permanent's mana ability with {Q} and a mana price.
@@ -87,7 +87,8 @@ pub(super) fn untappers<L: Layout>(
 impl<L: Layout> Search<'_, L> {
     /// Whether the cost is paid after a permanent an outlet tapped untaps for its mana ability
     /// with {Q}, its price paid from `pool`, or after one of the other sources is tapped for
-    /// its mana into `pool` so that such a price can be paid.
+    /// its mana into `pool` so that such a price, or the price of the own mana ability of a
+    /// permanent an outlet could sacrifice ([`Search::price_waits`]), can be paid.
     pub(super) fn untap(
         &self,
         gone: Bitboard<L::Slot>,
@@ -97,9 +98,7 @@ impl<L: Layout> Search<'_, L> {
         seen: &mut BTreeSet<Position<L>>,
     ) -> Result<bool, Full> {
         let waiting = |u: &&Untapper<L>| !gone.contains(u.slot) && tapped.contains(u.slot);
-        if !self.untappers.each.iter().any(|u| waiting(&u)) {
-            return Ok(false);
-        }
+        let untapping = self.untappers.each.iter().any(|u| waiting(&u));
         for u in self.untappers.each.iter().filter(waiting) {
             let mut used = gone;
             used.insert(u.slot);
@@ -117,39 +116,9 @@ impl<L: Layout> Search<'_, L> {
                 return Ok(true);
             }
         }
-        // The other sources are counted only once the outlets are done, so mana for the price
-        // comes from tapping one of them now: the first of each class, one no outlet could
-        // take where there is one, since the members of a class make the same mana.
-        let sources = Sources::of(
-            self.s,
-            self.t,
-            self.player,
-            self.exclude | gone | tapped | self.untappers.all,
-            self.paying,
-        )?;
-        let fodder = (self.outlets.iter()).fold(Bitboard::EMPTY, |all, o| all | o.fodder);
-        for c in sources.classes() {
-            if c.is_twin()
-                || c.is_consumed()
-                || c.is_restricted()
-                || !(c.kinds.is_power_of_two() || c.amount == 1)
-            {
-                continue;
-            }
-            let Some(source) = (c.members & !fodder)
-                .min(|slot| slot)
-                .or_else(|| c.members.min(|slot| slot))
-            else {
-                continue;
-            };
-            let mut next_tapped = tapped;
-            next_tapped.insert(source);
-            let mut p = *pool;
-            p.add(c.kinds, c.amount.into());
-            if self.dfs(gone, next_tapped, &p, restricted, seen)? {
-                return Ok(true);
-            }
+        if !untapping && !self.price_waits(gone, tapped, pool) {
+            return Ok(false);
         }
-        Ok(false)
+        self.tap_for_price(gone, tapped, pool, restricted, seen)
     }
 }

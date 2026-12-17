@@ -6,6 +6,24 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **The payability check said {U}{U} was unpayable for a player with two Plains,
+  a tapped Pili-Pala and Phyrexian Altar, and a fuzz game failed with "the
+  payability prefilter disagrees with the outlet reference".** The lands pay
+  Pili-Pala's "{2}, {Q}: Add one mana of any color" for {U}, and the Altar then
+  sacrifices Pili-Pala for a second {U}. The engine's search over outlets (mana
+  abilities that sacrifice or tap a chosen permanent) lets a permanent activate
+  its own priced mana ability before an outlet sacrifices it, but it paid the
+  price only from mana already in its pool, and it counts the lands and other
+  sources only once the outlets are done. A creature with "{2}, {T}: Add one
+  mana of any color" had the same gap. The search now taps one of the other
+  sources into its pool while such a price is larger than the pool, the step it
+  already took for a {Q} ability after an outlet tapped the permanent.
+  Prevention: `a_sacrificed_permanent_pays_its_own_price_from_the_other_sources`
+  and `a_sacrificed_creature_pays_its_tap_ability_price_from_the_other_sources`,
+  which compare the check with the outlet reference, beside the seeded boards of
+  `outlet_payments_agree_with_the_reference_on_200_seeded_boards`, whose cards
+  have no priced mana ability.
+
 - **A player with Springleaf Drum, an untapped Pili-Pala and two Forests was not
   offered a {W}{W} spell.** The Drum can tap Pili-Pala for white mana, and then
   Pili-Pala's "{2}, {Q}: Add one mana of any color" can untap it for the second

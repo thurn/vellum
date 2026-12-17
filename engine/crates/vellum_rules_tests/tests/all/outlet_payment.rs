@@ -696,7 +696,13 @@ static SWAMP: CardDef = CardDef {
 static PRISM_OUTLET_CARDS: CardTable =
     CardTable::new(&[&SWAMP, &PRISM, &TAP_ARTIFACT, &SAC_ARTIFACT, &SPELL_3]);
 
-fn check_payment(s: &State, t: &GameTable, p: crate::facade::Seat, cost: &str, expected: bool) {
+pub(super) fn check_payment(
+    s: &State,
+    t: &GameTable,
+    p: crate::facade::Seat,
+    cost: &str,
+    expected: bool,
+) {
     let mana: ManaCost = vellum_card::mana(cost);
     let funds = mana::Funds::of(s, t, p).unwrap();
     assert_eq!(
@@ -717,7 +723,7 @@ fn check_payment(s: &State, t: &GameTable, p: crate::facade::Seat, cost: &str, e
 }
 
 /// A creature with "{2}, {Q}: Add one mana of any color." ({Q} is the untap symbol.)
-static UNTAP_CREATURE: CardDef = CardDef {
+pub(super) static UNTAP_CREATURE: CardDef = CardDef {
     name: "Outlet Scarecrow",
     shape: vellum_card::definition::Shape::Single,
     faces: &[Face {

@@ -194,6 +194,7 @@ mod off_battlefield_static;
 mod once_each_turn;
 mod opening_hand;
 mod outlet_payment;
+mod outlet_prices;
 mod paid;
 mod paid_entry;
 mod payment;
