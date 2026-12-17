@@ -220,6 +220,15 @@ impl Layer {
             .is_some_and(|node| node.element.multiline)
     }
 
+    /// Whether an input method is composing text in the focused field. Its keys, Enter among
+    /// them, belong to the input method until it commits.
+    #[must_use]
+    pub fn editing_composing(&self) -> bool {
+        self.editing
+            .as_ref()
+            .is_some_and(|editing| editing.editor.is_composing())
+    }
+
     /// Whether a text field takes a press at this point.
     #[must_use]
     pub fn field_at(&self, point: Vec2, open: bool) -> bool {
