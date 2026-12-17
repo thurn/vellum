@@ -27,7 +27,7 @@ use vellum_protocol::prompt::{PromptView, ShapeBody, shape_name};
 use vellum_protocol::protocol::{DecisionId, DecisionView, PlayerView, Status};
 use vellum_protocol::script::Mark;
 
-use super::actions::{Action, is_settings, is_undo};
+use super::actions::{Action, is_info_card, is_settings, is_undo};
 use super::soft_lock::answers;
 use super::{SOFT_LOCK, SOFT_LOCK_TICKS, Target, Tick};
 
@@ -392,14 +392,18 @@ fn within_prompt(frame: &Frame, index: u32) -> bool {
 /// viewer (the overlay that lists a library or graveyard).
 const COVERS: [&str; 4] = ["settings", "game menu", "viewer", "overlay"];
 
-/// Whether the settings sheet, the game menu, the game log or a pile viewer covers the prompt: one of the frame's pressable targets is drawn
-/// inside the sheet or viewer, or the log's hide button is pressable. A completer can press
-/// nothing of the prompt's until the overlay is closed.
+/// Whether the settings sheet, the game menu, the game log, a pile viewer or a pinned
+/// information card covers the prompt: one of the frame's pressable targets is drawn inside
+/// the sheet or viewer, the log's hide button is pressable, or an information card is
+/// interactive. The card is not among the targets, since pressing it closes it and the next
+/// press lands on the sheet under it, so it is looked for in the frame. A completer can press
+/// nothing of the prompt's until the overlay is closed, and Escape closes the card.
 pub(super) fn covered(tick: &Tick<'_>) -> bool {
     (tick.pressable.iter()).any(|target| {
         target.locator.starts_with("button \"Hide log\"")
             || within(tick.frame, target.index, &COVERS)
-    })
+    }) || (tick.frame.resolved.iter())
+        .any(|element| element.interactive && is_info_card(tick.frame.name(element.name)))
 }
 
 /// Whether the element at `index` has an ancestor named one of `names`.
