@@ -472,3 +472,55 @@ fn past_the_deadline_a_failure_with_a_product_catch_files_an_incident() {
         assert!(incident.body.contains(text), "{text}: {}", incident.body);
     }
 }
+
+/// Release train 4 recut its head three times while its verifier kept listing the checks the
+/// train had switched off, so each generation failed them again. Upkeep escalates the first
+/// time a switched-off check fails in a later generation.
+#[test]
+fn a_check_failing_again_after_the_train_switched_it_off_escalates_at_once() {
+    let clock = start();
+    let (mut conn, train, _) = hub(&clock);
+    fail_unattributed(&mut conn, &train, &clock);
+    let mut upkeep = Upkeep::new(None).unwrap();
+    clock.advance(WINDOW);
+    let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
+    assert_eq!(state_of(&conn, "unit:one"), "off");
+    let alarm = |conn: &Connection, filed: &[String]| {
+        filed
+            .iter()
+            .filter_map(|id| tickets::load(conn, id).unwrap())
+            .find(|t| {
+                t.title
+                    .ends_with("failed checks it had already switched off")
+            })
+    };
+    assert!(
+        alarm(&conn, &filed).is_none(),
+        "the first switch-off is normal"
+    );
+
+    // The next generation lists the switched-off check anyway, and it fails again.
+    let recut = active(&conn);
+    assert_eq!(recut.pin.generation, train.pin.generation + 1);
+    report(&mut conn, &recut.pin, &["unit:two"], &["unit:one"], &clock);
+    clock.advance(60.0);
+    let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
+
+    let escalation = alarm(&conn, &filed).expect("an escalation for the relisted check");
+    assert!(
+        escalation.labels.iter().any(|l| l == JUSTICIAR_LABEL),
+        "{:?}",
+        escalation.labels
+    );
+    for text in [
+        "unit:one".to_owned(),
+        format!("generation {}", recut.pin.generation),
+        "a fault in Ignite".to_owned(),
+    ] {
+        assert!(
+            escalation.body.contains(&text),
+            "{text}: {}",
+            escalation.body
+        );
+    }
+}
