@@ -50,6 +50,18 @@ impl Match {
         let k = (pair - pair / 5) as usize;
         self.positions.get(k % self.positions.len())
     }
+
+    /// The decks of pair `pair` when it starts from the shuffle in a match with positions: the
+    /// decks of a position of the set, the set cycled through one shuffle pair at a time, so
+    /// that a set of one matchup measures only that matchup. None without positions, and for a
+    /// pair that starts from a position ([`Match::position`]).
+    pub fn shuffle_decks(&self, pair: u32) -> Option<&[String; 2]> {
+        if self.positions.is_empty() || pair % 5 != 4 {
+            return None;
+        }
+        let k = (pair / 5) as usize;
+        Some(&self.positions[k % self.positions.len()].1.decks)
+    }
 }
 
 impl Match {

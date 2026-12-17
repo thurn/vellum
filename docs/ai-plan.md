@@ -261,7 +261,8 @@ Agreement with a sampled move alone cannot establish strength.
 The ladder records a candidate's family, opponent, work budget, game count,
 score, interval, and verdict. A seed pair plays the same start twice with seats
 swapped. In matches with a position set, four of every five pairs start from
-that set and the fifth starts from a shuffle. The match reports game score and
+that set and the fifth starts from a shuffle, with the decks of a position in
+the set, so a set of one matchup measures only that matchup. The match reports game score and
 its interval, and separately estimates Elo from pairs swept or lost.
 [Ladder results](ladder.md)
 
