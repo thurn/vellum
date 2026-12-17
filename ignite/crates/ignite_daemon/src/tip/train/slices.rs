@@ -22,8 +22,8 @@ use ignite_core::tipround::shared::train::{Action, Evidence};
 use ignite_core::traits::Result;
 
 use super::super::families::RunPhase;
-use super::super::verify::count;
 use super::super::run_plan::RunPlan;
+use super::super::verify::count;
 use super::super::{TipCheck, TipRun, TipVerifier, cache, meter};
 use super::{incomplete, require_running, send};
 use crate::server::Context;
