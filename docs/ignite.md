@@ -413,6 +413,15 @@ The verbs an agent uses while working:
   never listed on the machine whose listing needs a build is likewise listed
   only when some name matched no cheap family.
 
+  Before the checks run, a `matched` line names the families whose checks the
+  names matched and the products they build. When bare names matched checks in
+  more than one family, a `narrow` line gives, for each family, the
+  `ignite test <family>:*<name>*` that selects its matches alone, with the
+  products it builds. A bare name builds the products of every family that holds
+  a match: in the week to 2026-12-17, local agent runs whose bare names matched
+  two or more families spent 17.3 of their 30.1 core-hours outside the family
+  that ran the most checks, mostly building Rust and client test binaries.
+
   The families are listed, and then run, each on a thread of its own, so a
   family whose `list` needs no product is listed while another family's product
   builds, and the products of different families build at once where the

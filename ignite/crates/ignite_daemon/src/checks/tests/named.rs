@@ -561,3 +561,48 @@ fn a_panicking_play_still_fails_and_can_be_rerun_by_name() {
     assert_eq!(world.launcher.commands("runner").len(), 3);
     assert_eq!(world.launcher.commands("lister"), [vec!["lister", "red"]]);
 }
+
+/// A bare word that matches checks in two families builds both families' products. The reply
+/// names each family's checks alone, so the next run can build only the products it needs; a
+/// word that matches one family gets no such line.
+#[test]
+fn a_bare_word_matching_two_families_names_each_family_alone() {
+    let world = jsonl_world();
+    let verb = TestVerb {
+        checks: world.checks.clone(),
+        express: None,
+    };
+    let request = |args: &[&str]| Request {
+        verb: "test".to_owned(),
+        args: args.iter().map(|s| (*s).to_owned()).collect(),
+        cwd: world.dir.join("sub"),
+        session: None,
+        wait_s: 1,
+        pid: None,
+    };
+
+    // `a` is in `unit:a` and in the Rust test `rs:core::a`.
+    let both = verb.run(&world.ctx, &request(&["a"]));
+    assert!(
+        both.text.contains(
+            "narrow   Each family alone builds only its own products: \
+             `ignite test rs:*a*` (deps), `ignite test unit:*a*` (deps)."
+        ),
+        "{}",
+        both.text
+    );
+
+    // The suggested selector runs that family's match alone: `unit:a`, not `rs:core::a`.
+    let narrowed = verb.run(&world.ctx, &request(&["unit:*a*"]));
+    assert!(
+        narrowed.text.contains("ran      1 checks"),
+        "{}",
+        narrowed.text
+    );
+    assert!(!narrowed.text.contains("narrow "), "{}", narrowed.text);
+
+    // `b` is only in `unit:b`.
+    let one = verb.run(&world.ctx, &request(&["b"]));
+    assert!(one.text.contains("matched "), "{}", one.text);
+    assert!(!one.text.contains("narrow "), "{}", one.text);
+}
