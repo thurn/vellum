@@ -1,6 +1,6 @@
 //! The lit HUD buttons over the table in Enhanced (`Element::table_surface`), which have no menu
 //! card under them: a hovered one rises, a held one sinks, each catches a glint along its rim
-//! every 6 to 12 seconds, and motes drift beside the primary or pointed one, within limits.
+//! every 6 to 12 seconds, and motes drift beside the primary one, within limits.
 
 use app_client::Client;
 use app_client::Input;
