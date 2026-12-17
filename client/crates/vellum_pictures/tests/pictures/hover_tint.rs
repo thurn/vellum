@@ -10,6 +10,7 @@
 use glam::Vec2;
 use kit_base::atlas::Tier;
 use kit_base::data::profiles::SizeClass;
+use kit_frame::frame::StateBits;
 use kit_ui::input::Size;
 use vellum_host::{Headless, Scans};
 use vellum_inspect::scene::Scene;
@@ -20,8 +21,8 @@ const WINDOW: Size = Size {
     height: 1117.0,
 };
 
-/// The story played to its end in Enhanced, with the pointer where the story leaves it.
-fn open(story: &str, scans: &Scans) -> Headless {
+/// The story played in Enhanced, with the pointer on `hovered` as the report's player had it.
+fn open(story: &str, hovered: &str, scans: &Scans) -> Headless {
     let Scene::Recording(page) = Scene::open_in_tier(
         story,
         Side::YOU,
@@ -34,7 +35,16 @@ fn open(story: &str, scans: &Scans) -> Headless {
         panic!("a table story opens as a page");
     };
     let mut head = Headless::new(*page, WINDOW.width, WINDOW.height, scans).expect("a GPU");
+    head.page().hover(hovered);
     head.page().still();
+    let index = head.page().find(hovered).index as usize;
+    let frame = head.frame();
+    let id = frame.resolved[index].id;
+    let face = frame.menu_faces.iter().find(|face| face.id == id);
+    assert!(
+        face.is_some_and(|face| face.bare && face.state.has(StateBits::HOVERED)),
+        "{hovered} is a lit face under the pointer"
+    );
     head
 }
 
@@ -68,7 +78,11 @@ fn away(head: &mut Headless) {
 #[test]
 fn a_hovered_secondary_button_turns_lighter_slate_not_the_primarys_violet() {
     let scans = Scans::app();
-    let mut head = open("story/game_table/secondary-hover-slate", &scans);
+    let mut head = open(
+        "story/game_table/secondary-hover-slate",
+        r#"button "Mulligan""#,
+        &scans,
+    );
     let [red, green, blue] = face(&mut head, r#"button "Mulligan""#);
     let primary = face(&mut head, r#"button "Keep 7""#);
     away(&mut head);
@@ -95,7 +109,11 @@ fn a_hovered_secondary_button_turns_lighter_slate_not_the_primarys_violet() {
 #[test]
 fn hovering_the_primary_button_leaves_the_secondary_beside_it_at_rest() {
     let scans = Scans::app();
-    let mut head = open("story/game_table/primary-hover-keeps-neighbour", &scans);
+    let mut head = open(
+        "story/game_table/primary-hover-keeps-neighbour",
+        r#"button "All Attack""#,
+        &scans,
+    );
     let lit = face(&mut head, r#"button "No Attacks""#);
     away(&mut head);
     let rest = face(&mut head, r#"button "No Attacks""#);
