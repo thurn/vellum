@@ -416,18 +416,18 @@
         "note": "A floating mana symbol is about half the height of the life numeral on desktop."
       },
       "TITLE": {
-        "font": "Serif",
+        "font": "CrimsonPro",
         "weight": 600,
         "size": 26,
         "line_height": 1.15,
-        "note": "A prompt's question: the dock's `.prompt-title`, 26 points at weight 600, line height 1.15."
+        "note": "A prompt's question: Crimson Pro at weight 600, 26 points, line height 1.15."
       },
       "LONG_QUESTION_TITLE": {
-        "font": "Serif",
+        "font": "CrimsonPro",
         "weight": 600,
         "size": 18,
         "line_height": 1.2,
-        "note": "The compact text of a long question in the action dock."
+        "note": "The compact text of a long question in the action dock: Crimson Pro at weight 600."
       },
       "BODY": {
         "font": "OpenSans",
@@ -437,13 +437,13 @@
         "note": "Running interface text."
       },
       "BUTTON": {
-        "font": "Serif",
-        "weight": 700,
+        "font": "CrimsonPro",
+        "weight": 590,
         "size": {
           "token": "button-font"
         },
         "line_height": 1,
-        "note": "A button's label: `--button-font`, 24 points at weight 700, line height 1."
+        "note": "A button's label: Crimson Pro at weight 590, 24 points, line height 1."
       },
       "MENU": {
         "font": "OpenSans",
@@ -460,11 +460,11 @@
         "note": "A row of a testing list: the menu label's size at a line height of exactly 21 points, so a name that breaks onto several lines makes a row a whole number of points tall."
       },
       "MENU_TITLE": {
-        "font": "Serif",
-        "weight": 700,
+        "font": "Cinzel",
+        "weight": 600,
         "size": 20,
         "line_height": 1.2,
-        "note": "A menu's title: `.table-menu-title strong`, bold 20 points at line height 1.2."
+        "note": "A menu's title: Cinzel at weight 600, 20 points at line height 1.2."
       },
       "MENU_HINT": {
         "font": "OpenSans",
@@ -488,11 +488,11 @@
         "note": "A text field's words: `.bug-text` in `ui/src/screens/styles/bug-report.css`, 15 points at line height 1.45."
       },
       "OVERLAY_TITLE": {
-        "font": "Serif",
-        "weight": 700,
+        "font": "Cinzel",
+        "weight": 600,
         "size": 64.5,
         "line_height": 1.08,
-        "note": "An overlay's title: `.overlay-title` in `ui/src/design/components/overlay.css`, bold 64.5 points at line height 1.08."
+        "note": "An overlay's title: Cinzel at weight 600, 64.5 points at line height 1.08."
       },
       "OVERLAY_INSTRUCTION": {
         "font": "OpenSans",
@@ -502,11 +502,11 @@
         "note": "An overlay's instruction under its title: `.overlay-instruction`, 22.8 points at line height 1.2."
       },
       "PILL": {
-        "font": "Serif",
-        "weight": 700,
+        "font": "CrimsonPro",
+        "weight": 590,
         "size": 14,
         "line_height": 1,
-        "note": "The label of a small pill button over the table, such as Revealed Cards: `.stage-revealed .button` in `ui/src/stage/stage.css`, 14 points."
+        "note": "The label of a small pill button over the table, such as Revealed Cards: Crimson Pro at weight 590, 14 points."
       },
       "ENTRY": {
         "font": "OpenSans",
@@ -545,19 +545,18 @@
         "note": "The turn announcement's title: `.turn-banner-title` in `ui/src/screens/styles/turn-banner.css`, bold 54 points in the display face with 0.08 em of letter spacing."
       },
       "BANNER_TITLE": {
-        "font": "Serif",
-        "weight": 700,
+        "font": "Cinzel",
+        "weight": 600,
         "size": 26,
         "line_height": 1,
-        "note": "The step banner's title: `.step-banner-title`, bold 26 points, in capitals."
+        "note": "The step banner's title: Cinzel at weight 600, 26 points, in capitals."
       },
       "BANNER_DETAIL": {
-        "font": "Serif",
-        "weight": 400,
-        "italic": true,
+        "font": "CrimsonPro",
+        "weight": 450,
         "size": 20.2,
         "line_height": 1,
-        "note": "The step banner's detail: `.step-banner-detail`, 20.2 points."
+        "note": "The step banner's detail line: upright Crimson Pro at weight 450, 20.2 points."
       },
       "START_TITLE": {
         "font": "Serif",
@@ -619,10 +618,11 @@
         "line_height": 1
       },
       "GAME_OVER_TITLE": {
-        "font": "Serif",
-        "weight": 700,
+        "font": "Cinzel",
+        "weight": 600,
         "size": 72,
-        "line_height": 1.1
+        "line_height": 1.1,
+        "note": "The game-over result's title: Cinzel at weight 600, 72 points."
       },
       "GAME_OVER_REASON": {
         "font": "OpenSans",
@@ -631,23 +631,25 @@
         "line_height": 1.3
       },
       "OPENING_TITLE": {
-        "font": "Serif",
-        "weight": 700,
+        "font": "Cinzel",
+        "weight": 600,
         "size": 56,
-        "line_height": 1.05
+        "line_height": 1.05,
+        "note": "The opening hand's heading: Cinzel at weight 600, 56 points."
       },
       "OPENING_COIN": {
-        "font": "Serif",
+        "font": "CrimsonPro",
         "weight": 600,
         "size": 22,
-        "line_height": 1.2
+        "line_height": 1.2,
+        "note": "The play or draw label beside the opening coin: Crimson Pro at weight 600."
       },
       "OPENING_COIN_NUMBER": {
-        "font": "Serif",
-        "weight": 700,
+        "font": "CrimsonPro",
+        "weight": 600,
         "size": 24.64,
         "line_height": 1,
-        "note": "The first player's mark on the 44-point desktop coin, at 56 percent of its diameter."
+        "note": "The first player's mark on the 44-point desktop coin, at 56 percent of its diameter, in Crimson Pro at weight 600."
       },
       "FPS_MONITOR_NUMBER": {
         "font": "OpenSans",
@@ -664,18 +666,18 @@
         "note": "Units and secondary readings in the native client’s FPS monitor."
       },
       "STEPPER_PAY": {
-        "font": "Serif",
-        "weight": 700,
+        "font": "CrimsonPro",
+        "weight": 590,
         "size": 17,
         "line_height": 1.1,
-        "note": "Each of the two lines on a number stepper's Pay button, \"Pay\" over \"X = 2\", as Arena draws them inside a button no taller than the step buttons beside it (`0VsYGs88NXA 55:32.5`)."
+        "note": "Each of the two lines on a number stepper's Pay button, \"Pay\" over \"X = 2\", in Crimson Pro at weight 590, as Arena draws them inside a button no taller than the step buttons beside it (`0VsYGs88NXA 55:32.5`)."
       },
       "TURN_CAPTION": {
-        "font": "Serif",
-        "weight": 400,
+        "font": "CrimsonPro",
+        "weight": 450,
         "size": 17.8,
         "line_height": 1.236,
-        "note": "What the prompt's primary button says under it, such as where a pass leads: `.turn-caption` in `ui/src/screens/styles/controls.css`, 17.8 points on a 22-point line."
+        "note": "What the prompt's primary button says under it, such as where a pass leads: upright Crimson Pro at weight 450, 17.8 points on a 22-point line."
       },
       "REFUSAL": {
         "font": "OpenSans",
