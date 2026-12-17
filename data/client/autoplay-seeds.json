@@ -1883,5 +1883,10 @@
     "seed": 10666271636980021,
     "deck": "legacy-omni-aluren",
     "seat": 1
+  },
+  {
+    "seed": 10666271636980249,
+    "deck": "legacy-doomsday",
+    "seat": 1
   }
 ]
