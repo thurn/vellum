@@ -158,7 +158,9 @@ fn menu_dust_uses_display_ticks_and_freezes_across_suspension() {
         page.give_input(Input::Device(DeviceInput::Lifecycle(Lifecycle::Resumed)));
         assert_eq!(later, dust(page.frame()));
         page.give_input(Input::Update(Box::new(game_view(Status::Playing))));
-        assert!(page.frame().menu_faces.is_empty());
+        // In the game no menu card is lit. In Enhanced the table's own buttons are lit as bare
+        // faces, which float over the table with no card beneath them.
+        assert!(page.frame().menu_faces.iter().all(|face| face.bare));
         assert!(page.frame().menu_light.is_none());
     }
 }
