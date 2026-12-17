@@ -2415,5 +2415,10 @@
     "label": "A daemon restarting into a release that changed the landing code stops a landing only once its gate has ended, instead of ending the gate's running builds and tests, which the landing's run again started over.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A release train round that uses up its slice of the hub's CPU allowance reports its evidence and reserves the next slice under the same lease, instead of ending and listing, looking up and uploading every check again in a new round. It skips the cache lookup for checks its generation already settled, and an after-master sweep or `green` round gives way to a waiting train once its listing is made and within a minute during a batch.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

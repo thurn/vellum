@@ -13,9 +13,12 @@
 //!   runs first, as the tip budget's six-hour staleness rule (`ignite_core::tipround::STALE_S`)
 //!   would have run it first, so no check goes long without a verdict at some `master`.
 //! - It runs in the `tip` class on the cores train verification leaves free. Before each family
-//!   and batch it asks the hub whether a train needs this platform: a new cut, a generation this
-//!   platform has not passed, or a promotion or reconciliation. If one does, the sweep stops
-//!   there and the tip loop starts the train's round at once. The next sweep at the same
+//!   and batch, once its listing is made, and each minute while a batch runs, it asks the hub
+//!   whether a train needs this platform: a new cut, a generation this platform has not passed,
+//!   or a promotion or reconciliation. If one does, the sweep stops there, a running batch at
+//!   its next check, and the tip loop starts the train's round at once. A sweep that asked
+//!   only between batches kept a new generation waiting through its whole listing and its
+//!   longest batch; train 6's third generation waited 39 minutes for its first round. The next sweep at the same
 //!   `master` runs only what is still without a verdict.
 //! - A failure files a regression ticket through the hub's ordinary regression path, with the
 //!   culprit search bounded by the commits between the last `master` this platform swept to
@@ -139,6 +142,20 @@ impl TipVerifier {
         })
     }
 
+    /// The head of a train that needs this platform, asked once a sweep or a round for `green`
+    /// has listed its checks. Listing a new `master` can build products for many minutes, and
+    /// a train generation that began meanwhile waited until the first batch boundary after it.
+    pub(in crate::tip) fn yield_to_train(
+        &self,
+        ctx: &Context,
+        what: &str,
+        at: &Commit,
+    ) -> Option<Commit> {
+        let by = self.train_waiting(ctx)?;
+        eprintln!("ignite: {what} at {at} yielded after listing to the train at {by}");
+        Some(by)
+    }
+
     /// [`TipVerifier::sweep_deferred`], recorded as a round at `master` as every tip round is,
     /// so the time and cores it used are counted.
     pub(in crate::tip) fn metered_sweep(
@@ -192,6 +209,9 @@ impl TipVerifier {
         }
         listing.checks = distinct_keys(std::mem::take(&mut listing.checks));
         self.record_listing(&listing);
+        if let Some(by) = self.yield_to_train(ctx, "the deferred checks", master) {
+            return Ok(TipOutcome::Superseded { by });
+        }
         let Required { checks, cached, .. } = scope.required(
             ctx,
             listing.checks,

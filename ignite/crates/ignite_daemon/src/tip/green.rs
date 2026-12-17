@@ -141,6 +141,9 @@ impl TipVerifier {
         require_running()?;
         builds.checks = super::train::distinct_keys(std::mem::take(&mut builds.checks));
         self.record_listing(&builds);
+        if let Some(by) = self.yield_to_train(ctx, "the build checks for green", tip) {
+            return Ok(TipOutcome::Superseded { by });
+        }
         let mut verdicts = HashMap::new();
         Self::fill_from_cache(
             ctx,

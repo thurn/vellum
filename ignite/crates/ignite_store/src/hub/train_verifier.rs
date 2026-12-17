@@ -143,6 +143,13 @@ fn settle(
     if !evidence.listing_complete
         || evidence.passed.len() + evidence.failed.len() != evidence.required.len()
     {
+        // The verdicts the slice's reservations paid for are saved, so the verifier may reserve
+        // its next slice under the same lease, as a new round's claim would let it. Before, a
+        // round that used up its slice had to end, and the next round paid for listing, cache
+        // lookups and another upload again: train 5's first generation took 27 rounds over 6.5
+        // hours, and after the second round each added only 700 to 17,000 verdicts.
+        state.observe_costs(tx)?;
+        state.settle_slice(os);
         return Ok(());
     }
     state.observe_costs(tx)?;

@@ -6,7 +6,6 @@ use std::sync::Arc;
 
 use ignite_core::config::Os;
 use ignite_core::ids::{CheckName, Commit};
-use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{CachedResult, TipClaim, TipClaimReply};
 use ignite_core::tipround::shared::train::{
     Action, Evidence, Lease, Mutation, Operation, Phase, Pin, Request, Response, RoundOutcome,
@@ -18,9 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use super::candidate::{self, Selected};
 use super::coverage::{Required, Scope};
-use super::families::RunPhase;
 use super::round::require_running;
-use super::verify::count;
 use super::{ListingPhase, TipCheck, TipOutcome, TipVerifier, meter};
 use crate::server::Context;
 
@@ -33,6 +30,7 @@ mod portable;
 mod propagate;
 mod refused;
 mod select;
+mod slices;
 mod spent;
 mod switched_off;
 mod undo;
@@ -744,13 +742,14 @@ impl TipVerifier {
             cached,
             unlisted,
             ..
-        } = scope.required(
+        } = scope.required_except(
             ctx,
             listing.checks,
             listing.unlisted,
             &listing.defer_platforms,
+            &evidence.passed.iter().chain(&evidence.failed).cloned().collect(),
         )?;
-        let mut waiting: Vec<_> = unlisted.iter().map(|u| u.name.clone()).collect();
+        let waiting: Vec<_> = unlisted.iter().map(|u| u.name.clone()).collect();
         if checks.iter().any(|c| !c.runnable || c.check != c.key.check) {
             return Err(Error::Conflict(
                 "a required train check has no local listing".into(),
@@ -766,66 +765,18 @@ impl TipVerifier {
             cached,
             self.train.as_mut().expect("claimed train"),
         );
-        let settled: HashSet<_> = evidence.passed.iter().chain(&evidence.failed).collect();
-        let pending = checks
-            .iter()
-            .zip(cached)
-            .filter(|(c, _)| !settled.contains(&c.key));
-        let mut verdicts = HashMap::new();
-        let mut plan = self.plan_runs(ctx, tip, pending, &mut verdicts);
-        tally.cached = count(settled.len() + verdicts.len());
-        self.report_cached(ctx, evidence, &verdicts);
-        let (budget, _) = self.admit(ctx, base, tip, &mut plan)?;
-        tally.budget = budget;
-        let rate = crate::checks::plan::class_rates(ctx).tip();
-        let ran = plan.recheck.iter().chain(&plan.queued).map(|c| &c.check);
-        if let Some(attempt) = self.train.as_mut() {
-            attempt.estimate_run(rate, ran);
-        }
-        require_running()?;
-        self.require_machine_on()?;
-        let names: Vec<_> = plan.recheck.iter().map(|c| c.check.clone()).collect();
-        let mut runs = if names.is_empty() {
-            vec![]
-        } else {
-            self.work.run(ctx, tip, &names, true, true)
-        };
-        tally.ran = count(runs.len());
-        require_running()?;
-        if !plan.queued.is_empty() {
-            let (_, queued, _) = self.run_families(ctx, tip, &plan.queued, RunPhase::Train)?;
-            runs.extend(queued);
-            tally.ran = count(runs.len());
-        }
-        let admitted: HashMap<_, _> = plan
-            .recheck
-            .iter()
-            .chain(&plan.queued)
-            .map(|c| (&c.check, &c.key))
-            .collect();
-        for run in runs {
-            if let Some(&key) = admitted.get(&run.check)
-                && (run.outcome == Outcome::Incomplete
-                    || run.input_hash.as_ref() == Some(&key.hash))
-                && run.failure_key.as_ref().is_none_or(|failed| failed == key)
-            {
-                verdicts.insert(key.clone(), run);
-            }
-        }
-        self.restore_builds(ctx, tip, &checks, &repairs, &verdicts)?;
-        self.note_incomplete(ctx, tip, &checks, &verdicts, true);
-        let pending: Vec<&TipCheck> = checks
-            .iter()
-            .filter(|c| !settled.contains(&c.key))
-            .collect();
-        drop(settled);
-        incomplete::record(
+        self.verify_slices(
+            ctx,
+            slices::Slices {
+                base,
+                tip,
+                checks: &checks,
+                cached,
+                repairs: &repairs,
+                unlisted: waiting,
+            },
             evidence,
-            pending,
-            &verdicts,
-            &mut waiting,
-            tally.budget.as_mut(),
-        );
-        Ok(waiting)
+            tally,
+        )
     }
 }
