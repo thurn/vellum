@@ -529,3 +529,43 @@ fn greedy_answers_a_paused_spell_resolution_with_combo_in_hand() {
     let c = greedy.choose(obs, &d, AgentDecision(0));
     assert!(d.candidates.option(c).is_some());
 }
+
+/// With Aluren in play, Acererak back in hand and the room ability of its first venture on the
+/// stack, the greedy agent lets the room resolve before it casts Acererak again. The combo rule
+/// keeps no record of a run, so a rule that cast again here would cast above every room the
+/// loop puts on the stack, and none would ever resolve, until the turn passed its decision
+/// budget.
+#[test]
+fn greedy_lets_its_room_resolve_before_casting_acererak_again() {
+    let p = Position {
+        scenario: Scenario::setup()
+            .at(3, P0, TurnStep::PrecombatMain)
+            .library(P0, &DEEP)
+            .library(P1, &DEEP)
+            .titled("Aluren in play and Cave Entrance on the stack: let it resolve")
+            .battlefield(P0, &[ALUREN, TROPICAL_ISLAND, SWAMP])
+            .hand(P0, &[ACERERAK_THE_ARCHLICH, ISLAND]),
+        setup: TO_DARK_POOL[..4].to_vec(),
+        next: ME.passes(),
+        want: Want::Not(ACERERAK_THE_ARCHLICH),
+        champion: true,
+    };
+    let (live, d) = decide(&p);
+    assert!(
+        (0..d.len()).any(|i| right(
+            &live,
+            &d,
+            Choice(i as u16),
+            Want::Cast(ACERERAK_THE_ARCHLICH)
+        )),
+        "Acererak can be cast again"
+    );
+    assert!(!live.state().stack().is_empty(), "the room is on the stack");
+    let mut greedy = GreedyAgent::new(live.table());
+    let c = greedy.choose(
+        Observation::new(live.state(), d.decider),
+        &d,
+        AgentDecision(0),
+    );
+    assert!(right(&live, &d, c, p.want), "{:?}", d.candidates.option(c));
+}
