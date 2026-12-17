@@ -2853,13 +2853,11 @@ high-tide/tundra-tapped-for-w-under-high-tide-adds-an-additional-u
 high-tide/two-high-tides-make-an-island-produce-three-u
 high-tide/under-high-tide-paying-2b-taps-one-island-instead-of-two-plains
 high-tide/with-island-changed-to-swamp-doubles-swamps-and-not-islands-0
-hogaak-arisen-necropolis/delve-and-hybrid-convoke-cast-a-spell-from-its-own-graveyard
 hogaak-arisen-necropolis/hogaak-convokes-black-creatures-and-obeys-the-legend-rule
 hogaak-arisen-necropolis/hogaak-convokes-black-creatures-and-obeys-the-legend-rule-0
 hogaak-arisen-necropolis/hogaak-delves-and-convokes-green-creatures-from-hand
 hogaak-arisen-necropolis/mana-alone-cannot-cast-hogaak
 hogaak-arisen-necropolis/omniscience-lets-hogaak-be-cast-without-paying-mana
-hogaak-arisen-necropolis/supplier-mills-hogaak-and-feeds-a-graveyard-cast-with-dryad-arbor
 hogaak-arisen-necropolis/supplier-mills-hogaak-and-feeds-a-graveyard-cast-with-dryad-arbor-7
 hogaak-arisen-necropolis/thalia-does-not-tax-hogaak-because-it-is-a-creature-spell
 hollowsage/entering-the-battlefield-untapped-does-not-trigger
