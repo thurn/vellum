@@ -62,7 +62,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use ignite_core::config::Os;
-use ignite_core::ids::{CheckName, Commit};
+use ignite_core::ids::{CheckName, Commit, InputHash};
 use ignite_core::protocol::hub::{
     ResultKey, TipCheckFailures, TipClaim, TipClaimReply, TipUnclaimed, TipUnclaimedBatch,
 };
@@ -380,10 +380,24 @@ impl Round<'_> {
             self.claim(family, batch)
         };
         let failed = |keys: &[ResultKey]| failed(family, keys);
+        // A train round posts each batch's passes before it ends (see `train::partial`), those
+        // whose input hash is the obligation's, as its final evidence records them.
+        let train = self.verifier.train.as_ref();
+        let passed = |found: &[(CheckName, InputHash)]| {
+            if self.phase == RunPhase::Train
+                && let Some(attempt) = train
+            {
+                attempt.passed(found.iter().filter_map(|(check, hash)| {
+                    let key = *self.keys.get(check)?;
+                    (key.hash == *hash).then(|| key.clone())
+                }));
+            }
+        };
         let stop = self.family_stop(family);
         let callbacks = BatchCallbacks {
             claim: &claim,
             failed: &failed,
+            passed: &passed,
             stop: Some(&stop),
         };
         let pre_move = !self.after_master;

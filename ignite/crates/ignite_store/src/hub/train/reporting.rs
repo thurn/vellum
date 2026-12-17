@@ -235,6 +235,7 @@ fn progress(
         verdicts_at: last
             .map(|at| super::parse("last train verdict", &at))
             .transpose()?,
+        posted_at: super::partial::posted_at(conn, pin, platform)?,
         verdicts_per_hour: rate,
         estimated_finish: (remaining > 0 && rate > 0)
             .then(|| now.plus_seconds(3600.0 * remaining as f64 / rate as f64)),

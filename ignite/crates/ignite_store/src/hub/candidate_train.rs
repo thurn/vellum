@@ -193,6 +193,7 @@ fn writer(
         | Action::Verify { lease, .. }
         | Action::Evidence { lease, .. }
         | Action::EvidencePart { lease, .. }
+        | Action::Partial { lease, .. }
         | Action::Disposition { lease, .. }
         | Action::PortableQueue { lease, .. } => Some(lease),
     };
@@ -656,6 +657,10 @@ fn execute(
                     tx, state, record, machine, platform, &whole, now, reply, response,
                 )?;
             }
+        }
+        Action::Partial { lease, part } => {
+            let policy = train::policy_hash::current(tx, &state.status.policy)?;
+            train::partial::save(tx, lease, verifier(platform)?, part, &policy, now)?;
         }
         Action::VerificationBlocked { lease, reason } => {
             let os = verifier(platform)?;

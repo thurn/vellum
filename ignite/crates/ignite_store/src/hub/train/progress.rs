@@ -230,7 +230,12 @@ pub fn save_evidence(
     Ok(())
 }
 
-fn store(tx: &Transaction<'_>, report: &Evidence, previous: usize, now: Timestamp) -> Result<()> {
+pub(super) fn store(
+    tx: &Transaction<'_>,
+    report: &Evidence,
+    previous: usize,
+    now: Timestamp,
+) -> Result<()> {
     let pin = &report.pin;
     let current = report.passed.len() + report.failed.len();
     if current > previous {

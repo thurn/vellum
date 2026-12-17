@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use ignite_core::ids::{CheckName, TreeId};
+use ignite_core::ids::{CheckName, InputHash, TreeId};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::traits::Error;
@@ -17,11 +17,17 @@ use ignite_core::traits::Error;
 use super::{CheckRun, Checks, Prepared, RunOptions, incomplete};
 use crate::server::Context;
 
+/// A check that passed and the input hash it passed at.
+pub type Pass = (CheckName, InputHash);
+
 pub struct BatchCallbacks<'a> {
     /// Claims a batch immediately before it runs.
     pub claim: &'a dyn Fn(u32) -> bool,
     /// Receives the exact result keys of failures after each batch.
     pub failed: &'a dyn Fn(&[ResultKey]),
+    /// Receives each check that passed in a batch, with the input hash it passed at, after the
+    /// batch, so a train round can post its passes before it ends.
+    pub passed: &'a dyn Fn(&[Pass]),
     /// When raised (for example because a sibling family failed a required check), skips new
     /// builds and check runs in this family as well.
     pub stop: Option<&'a AtomicBool>,
@@ -156,9 +162,20 @@ impl Checks {
                 }]
             };
             let previous_failures = run.failed_keys.len();
+            let previous_outcomes = run.outcomes.len();
             checks.run_prepared_with_stop(ctx, &tree, wanted, options, &mut run, callbacks.stop);
             (callbacks.failed)(&run.failed_keys[previous_failures..]);
+            (callbacks.passed)(&passes(&run, previous_outcomes));
         }
         (run, ran)
     }
+}
+
+/// The checks that passed in `run` from its `from`th outcome on, with their verified hashes.
+fn passes(run: &CheckRun, from: usize) -> Vec<Pass> {
+    run.outcomes[from..]
+        .iter()
+        .filter(|(_, outcome)| *outcome == Outcome::Pass)
+        .filter_map(|(check, _)| Some((check.clone(), run.input_hashes.get(check)?.clone())))
+        .collect()
 }

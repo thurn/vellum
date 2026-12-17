@@ -190,6 +190,7 @@ fn a_tip_whose_ignite_toml_adds_a_family_to_this_machine_runs_it() {
             claim: &|_| true,
             failed: &|_| {},
             stop: None,
+            passed: &|_| {},
         },
     );
     assert_eq!(ran, 1, "{:?}", run.failures);
@@ -262,6 +263,7 @@ fn a_tip_uses_the_candidates_build_families_and_reserves_their_cores() {
             claim: &|_| true,
             failed: &|_| {},
             stop: None,
+            passed: &|_| {},
         },
     );
     assert_eq!(ran, 1);

@@ -22,6 +22,7 @@ pub mod deadline;
 pub(super) mod deferral;
 pub(super) mod history;
 mod journal;
+pub mod partial;
 pub(crate) mod policy_hash;
 pub mod portable;
 mod progress;

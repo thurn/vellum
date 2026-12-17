@@ -670,3 +670,25 @@ fn a_lost_lease_at_the_evidence_post_files_nothing() {
 
 #[path = "train_witnesses.rs"]
 mod witnesses;
+
+/// A round posts to the hub as it starts, so upkeep sees that a round is under way before it
+/// reports its end. The final evidence still lands after the post.
+#[test]
+fn a_round_posts_that_it_is_under_way_and_still_lands_its_evidence() {
+    let fleet = Fleet::new();
+    let mut verifier = fleet.local();
+    let selected = verifier.next_candidate(&fleet.linux).unwrap().unwrap();
+    fleet
+        .world
+        .work
+        .set_checks(&selected.commit, vec![check("portable", 'a')]);
+    verifier.verify_selected(&fleet.linux, &selected).unwrap();
+    let progress = journal::report(&fleet.db.lock().unwrap(), None, NOW)
+        .unwrap()
+        .unwrap()
+        .progress
+        .remove(0);
+    assert!(progress.posted_at.is_some());
+    assert_eq!((progress.required, progress.passed), (1, 1));
+    assert_eq!(progress.last_round.unwrap().error, None);
+}

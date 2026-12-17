@@ -37,6 +37,10 @@ crate::tables! {
     TrainVerdictGain = "train_verdict_gains" {
         train: i64, generation: i64, platform: String, at: String, gained: i64,
     }
+    /// When a platform's round last posted a part of its verdicts (see `train::partial`).
+    TrainPartialPost = "train_partial_posts" {
+        train: i64, generation: i64, platform: String, at: String,
+    }
     TrainRepair = "train_repairs" {
         train: i64, cause: String, ticket: String, repair_json: String,
     }

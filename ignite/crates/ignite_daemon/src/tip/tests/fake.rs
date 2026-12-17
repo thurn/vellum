@@ -416,6 +416,7 @@ impl TipWork for FakeWork {
                     .map(|c| c.key.clone())
                     .collect();
                 (callbacks.failed)(&failed);
+                (callbacks.passed)(&crate::tip::passes(&batch_runs));
                 runs.extend(batch_runs);
             }
         }

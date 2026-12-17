@@ -9,7 +9,7 @@ use ignite_core::traits::Clock;
 use rusqlite::TransactionBehavior;
 use std::sync::Barrier;
 
-const NOW: Timestamp = Timestamp::EPOCH;
+pub(super) const NOW: Timestamp = Timestamp::EPOCH;
 
 fn sha(text: &str) -> Commit {
     Commit::new(text).unwrap()
@@ -25,7 +25,10 @@ fn group(receipt: &str) -> LandingGroup {
     }
 }
 
-fn write<T>(conn: &mut Connection, f: impl FnOnce(&Transaction<'_>) -> Result<T>) -> Result<T> {
+pub(super) fn write<T>(
+    conn: &mut Connection,
+    f: impl FnOnce(&Transaction<'_>) -> Result<T>,
+) -> Result<T> {
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let result = f(&tx)?;
     tx.commit()?;
@@ -48,7 +51,7 @@ fn begin(tx: &Transaction<'_>) -> Result<Pin> {
     .pin)
 }
 
-fn acquire(tx: &Transaction<'_>, pin: &Pin, op: &Operation) -> Result<Lease> {
+pub(super) fn acquire(tx: &Transaction<'_>, pin: &Pin, op: &Operation) -> Result<Lease> {
     claim(
         tx,
         pin,
@@ -89,7 +92,7 @@ fn finish(tx: &Transaction<'_>, mutation: &Mutation) -> Result<()> {
     Ok(())
 }
 
-fn verifying(tx: &Transaction<'_>) -> Result<Pin> {
+pub(super) fn verifying(tx: &Transaction<'_>) -> Result<Pin> {
     let pin = begin(tx)?;
     finish(tx, &change(tx, &pin, Operation::Cut, None, "bbbb")?)?;
     Ok(pin)
@@ -310,7 +313,7 @@ fn competing_cuts_and_repairs_have_one_winner_each() {
     std::fs::remove_file(path).unwrap();
 }
 
-fn key() -> ResultKey {
+pub(super) fn key() -> ResultKey {
     ResultKey {
         check: CheckName::new("unit:test").unwrap(),
         hash: InputHash::new("a".repeat(64)).unwrap(),

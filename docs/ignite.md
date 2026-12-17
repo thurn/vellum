@@ -5023,6 +5023,16 @@ verdict count and any error. A round that returned normally prints `ok` even if
 a check failed. `verdicts_at` is the last time the total of passes and failures
 increased. A retry with no new verdicts leaves that time unchanged.
 
+A round does not wait for its end to report. As it starts, and then every five
+minutes, it posts the obligations it has listed and the passes it has so far, in
+parts of at most 10,000 keys, which the hub adds to the platform's evidence. A
+post with nothing new still says the round is running. `posted_at` is when the
+platform last posted, printed as "Last posted". Upkeep files a stall ticket for
+a round that is under way (it posted after the last round ended) and has posted
+nothing for 30 minutes, or has gained no verdict for two hours. A failure, and
+the platform's completion, come only with the round's final evidence. A daemon
+too old to post reports only at the end of each round, as before.
+
 `verdicts_per_hour` counts increases in that total over the last hour.
 `estimated_finish` projects when the currently listed checks will have verdicts
 at that rate. It is absent when the rate is zero or no listed checks remain. The

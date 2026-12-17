@@ -3,6 +3,7 @@ use ignite_core::fakes::FakeClock;
 use ignite_core::ids::{CheckName, Commit, InputHash, MachineId};
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::protocol::tickets::{Status, Ticket};
+use ignite_core::tipround::shared::train::partial::Part;
 use ignite_core::tipround::shared::train::{
     Action, Evidence, Mutation, Operation as TrainOp, Request, RoundOutcome, Settings, VERSION,
 };
@@ -299,8 +300,9 @@ fn a_new_generation_starts_a_fresh_window() {
 }
 
 /// On release train 3 the first macOS round was still building 31 minutes after the cut, and a
-/// ticket was filed for a platform that was working normally. A round reports only when it ends,
-/// so with no round ended the platform gets the longer limit, counted from the cut.
+/// ticket was filed for a platform that was working normally. A daemon that does not post during
+/// a round reports only when it ends, so with no round ended the platform gets the longer limit,
+/// counted from the cut.
 #[test]
 fn a_first_round_still_running_waits_for_the_hung_limit() {
     let (mut conn, clock, _) = verifying();
@@ -359,4 +361,64 @@ fn an_offline_helper_files_nothing() {
     }
     assert!(stall_tickets(&conn, clock.now()).is_empty());
     assert_eq!(train::status(&conn).unwrap().active.unwrap().pin, pin);
+}
+
+/// The Linux verifier's round posts a part during its round: the first `passed` of four
+/// listed checks, or only that it is alive when `passed` is `None`.
+fn post(conn: &mut Connection, pin: &Pin, passed: Option<usize>, now: Timestamp) {
+    let policy = InputHash::new("c".repeat(64)).unwrap();
+    let part = Part {
+        policy_hash: policy.clone(),
+        required: passed.map_or_else(Vec::new, |_| (0..4).map(key).collect()),
+        passed: (0..passed.unwrap_or(0)).map(key).collect(),
+    };
+    write(conn, |tx| {
+        let operation = TrainOp::Verify(Os::Linux);
+        let lease =
+            train::claim(tx, pin, &operation, &writer(), now, now.plus_seconds(60.0)).unwrap();
+        train::partial::save(tx, &lease, Os::Linux, &part, &policy, now).unwrap();
+    });
+}
+
+/// Release train 7's first macOS round ran for 74 minutes after a round of the generation had
+/// ended without a verdict. It reported only at its end, so upkeep filed a stall ticket at 72
+/// minutes. A round that posts as it goes is progress, even while it only builds.
+#[test]
+fn a_long_round_posting_its_verdicts_files_nothing() {
+    let (mut conn, clock, pin) = verifying();
+    clock.advance(MINUTE);
+    failed_round(&mut conn, &pin, clock.now());
+    for minutes in (10..=110).step_by(10) {
+        clock.advance(10.0 * MINUTE);
+        // The round builds for 50 minutes, then passes a check every half hour.
+        let passed = (minutes >= 60).then(|| (minutes - 30) / 30);
+        post(&mut conn, &pin, passed, clock.now());
+        assert!(
+            file(&mut conn, clock.now()).unwrap().is_empty(),
+            "{minutes} minutes"
+        );
+    }
+    assert!(stall_tickets(&conn, clock.now()).is_empty());
+}
+
+/// A round under way that stops posting has hung or died, even though it never reported an end.
+#[test]
+fn a_round_that_stops_posting_is_a_stall() {
+    let (mut conn, clock, pin) = verifying();
+    clock.advance(MINUTE);
+    failed_round(&mut conn, &pin, clock.now());
+    clock.advance(10.0 * MINUTE);
+    post(&mut conn, &pin, Some(1), clock.now());
+    clock.advance(STALL_SECONDS);
+    assert!(file(&mut conn, clock.now()).unwrap().is_empty());
+    clock.advance(MINUTE);
+    assert_eq!(file(&mut conn, clock.now()).unwrap().len(), 1);
+    let body = stall_tickets(&conn, clock.now())[0].body.clone();
+    assert!(body.contains("last posted the verdicts it had"), "{body}");
+
+    // It posts again, and the ticket closes.
+    clock.advance(MINUTE);
+    post(&mut conn, &pin, None, clock.now());
+    let closed = clearing::close_cleared(&mut conn, clock.now()).unwrap();
+    assert_eq!(closed.len(), 1);
 }

@@ -50,7 +50,9 @@ pub(super) fn with_cached_passes(
 impl TipVerifier {
     /// Reports `evidence` with the cached passes found for this round (see
     /// [`with_cached_passes`]). Best effort: the round goes on whatever the hub answers, and
-    /// reports again when it ends.
+    /// reports again when it ends. Also hands the round's obligations and cached passes to the
+    /// posts it makes while it runs (see `partial`), which repeat any this report could not
+    /// deliver.
     pub(super) fn report_cached(
         &self,
         ctx: &Context,
@@ -60,6 +62,9 @@ impl TipVerifier {
         let Some(attempt) = self.train.as_ref() else {
             return;
         };
+        attempt
+            .partial
+            .list(attempt.relisted, &evidence.required, cached);
         let Some(interim) = with_cached_passes(evidence, cached) else {
             return;
         };

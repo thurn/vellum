@@ -161,6 +161,14 @@ pub struct TipRun {
     pub build: Option<String>,
 }
 
+/// The runs of `runs` that passed, with the input hash each passed at.
+pub(crate) fn passes(runs: &[TipRun]) -> Vec<(CheckName, ignite_core::ids::InputHash)> {
+    runs.iter()
+        .filter(|run| run.outcome == Outcome::Pass)
+        .filter_map(|run| Some((run.check.clone(), run.input_hash.clone()?)))
+        .collect()
+}
+
 /// A regression check or family that tip verification cannot list or key on this machine. The
 /// tip waits for it, and the hub is told once unless the machine could never run it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -338,7 +346,9 @@ pub trait TipWork: Send + Sync {
         for (batch, names) in batches {
             if (callbacks.claim)(*batch) {
                 ran += 1;
-                runs.extend(self.run(ctx, target.commit, names, false, pre_move));
+                let batch_runs = self.run(ctx, target.commit, names, false, pre_move);
+                (callbacks.passed)(&passes(&batch_runs));
+                runs.extend(batch_runs);
             }
         }
         (runs, ran)

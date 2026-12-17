@@ -74,6 +74,10 @@ pub struct PlatformProgress {
     pub platform: Os,
     pub last_round: Option<RoundOutcome>,
     pub verdicts_at: Option<Timestamp>,
+    /// When the platform's round last posted a part of its verdicts during this generation
+    /// (see [`super::partial`]). `None` for a daemon that reports only at the end of a round.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub posted_at: Option<Timestamp>,
     pub verdicts_per_hour: usize,
     pub estimated_finish: Option<Timestamp>,
     /// The platform's evidence for the generation: its obligations, their verdicts, and the
@@ -140,6 +144,9 @@ impl Report {
         }
         if let Some(at) = progress.verdicts_at {
             let _ = write!(line, "Last progress {}. ", pacific(at));
+        }
+        if let Some(at) = progress.posted_at {
+            let _ = write!(line, "Last posted {}. ", pacific(at));
         }
         let _ = write!(
             line,

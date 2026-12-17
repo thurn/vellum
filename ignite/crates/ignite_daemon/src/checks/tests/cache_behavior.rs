@@ -45,6 +45,7 @@ fn batches_of_one_family_run_from_one_listing() {
             claim: &claim,
             failed: &|_| {},
             stop: None,
+            passed: &|_| {},
         },
     );
     assert_eq!(ran, 2);

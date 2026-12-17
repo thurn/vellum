@@ -4,17 +4,32 @@
 //! train alert came six hours after the cut (`escalate_at`), later than the release boundary the
 //! train was meant to meet.
 //!
-//! A platform is stalled when the train is verifying, the platform still owes verdicts (its
-//! listing is incomplete or some required check has no verdict), and its verdict count last grew
-//! either more than [`STALL_SECONDS`] ago with a round started and ended since then, or more than
-//! [`HUNG_SECONDS`] ago whatever its rounds did. A platform that has gained no verdict in this
-//! generation counts from the start of the generation: the cut for the first one.
+//! A platform is stalled when the train is verifying and the platform still owes verdicts (its
+//! listing is incomplete or some required check has no verdict), and one of these holds:
 //!
-//! A round reports to the hub only when it ends, and the first round after a cut builds and runs
-//! everything. On release train 3 the first macOS round was still building 31 minutes after the
-//! cut, and a ticket was filed for a platform that was working normally. First rounds on the
-//! macOS verifier took 27 to 98 minutes on Dec 15 and 16, so before [`HUNG_SECONDS`] only a round
-//! that ended without storing a verdict counts as a stall.
+//! - Its round is under way and posting parts of its verdicts (see
+//!   [`ignite_core::tipround::shared::train::partial`]), and it has posted nothing for
+//!   [`STALL_SECONDS`].
+//! - Its verdict count last grew more than [`STALL_SECONDS`] ago, and a round started and ended
+//!   since then, while no round is posting.
+//! - Its verdict count last grew more than [`HUNG_SECONDS`] ago, whatever its rounds did.
+//!
+//! A platform that has gained no verdict in this generation counts from the start of the
+//! generation: the cut for the first one.
+//!
+//! A round posts the verdicts it has, or only that it is alive, every five minutes while it runs,
+//! and the hub records when each platform last posted. A round is under way when its last post
+//! came after the last round the platform reported had ended. The first macOS round of release
+//! train 7 ran from 1:28 to 2:42 PM Pacific on December 17 and reported its 80,653 verdicts only
+//! at its end. An earlier round of the generation had ended without a verdict, so upkeep filed a
+//! stall ticket 72 minutes after the cut for a platform that was working. Its posts now count as
+//! progress. A round that stops posting for [`STALL_SECONDS`] has hung or died, and is a stall
+//! even though it never reported an end.
+//!
+//! A daemon from before rounds posted parts reports only when a round ends, and the first round
+//! after a cut builds and runs everything. First rounds on the macOS verifier took 27 to 98
+//! minutes on Dec 15 and 16, so for a platform that has not posted since its last round ended,
+//! only a round that ended without storing a verdict counts as a stall before [`HUNG_SECONDS`].
 //!
 //! Only the canonical hosts of the train's roster can stall it. A `[train] helpers` machine is
 //! not a platform: its portable verdicts reach the train through the evidence of the canonical
@@ -52,14 +67,18 @@ use super::signature::Signature;
 /// is the stalled platform.
 pub(crate) const CATEGORY: &str = "release-train-verdict-stall";
 
-/// How long a platform that owes verdicts may go without gaining one once a round that started
-/// after the last gain has ended: 30 minutes. A round on a loaded verifier takes about eight minutes once
-/// the train's products are built, so this allows three rounds that store nothing.
+/// How long a round under way may go without posting, and how long a platform that owes verdicts
+/// may go without gaining one once a round that started after the last gain has ended: 30
+/// minutes. A round posts every five minutes, so this allows five missed posts. A round on a
+/// loaded verifier takes about eight minutes once the train's products are built, so this also
+/// allows three rounds that store nothing.
 pub const STALL_SECONDS: f64 = 30.0 * 60.0;
 
-/// How long a platform that owes verdicts may go without gaining one while no round that started
-/// after the last gain has ended: two hours. The longest first round seen on a verifier took 98 minutes, and a
-/// round that never ends would otherwise wait for the train's six-hour escalation.
+/// How long a platform that owes verdicts may go without gaining one when neither rule of
+/// [`STALL_SECONDS`] applies: two hours. A round that keeps posting while it builds its products,
+/// or a daemon that reports only at the end of a round, gains nothing until the build is done.
+/// The longest first round seen on a verifier took 98 minutes, and a round that never gains a
+/// verdict would otherwise wait for the train's six-hour escalation.
 pub const HUNG_SECONDS: f64 = 2.0 * 3600.0;
 
 /// One platform that has gained no verdict for [`STALL_SECONDS`] or [`HUNG_SECONDS`].
@@ -121,15 +140,27 @@ pub(super) fn stalls(conn: &Connection, now: Timestamp) -> Result<Vec<Stall>> {
             .as_ref()
             .and_then(|progress| progress.verdicts_at)
             .unwrap_or(began);
+        let last_round = progress
+            .as_ref()
+            .and_then(|progress| progress.last_round.as_ref());
+        // A round is under way, and posting, when the platform posted after its last round ended.
+        let posting = progress
+            .as_ref()
+            .and_then(|progress| progress.posted_at)
+            .filter(|posted| last_round.is_none_or(|round| *posted > round.ended_at));
         // A round that started after the last verdict gain and has ended stored nothing. Its
         // `verdicts` count can't say so: the hub replaces it with the platform's total when the
         // round ended in an error.
-        let barren = progress
-            .as_ref()
-            .and_then(|progress| progress.last_round.as_ref())
-            .is_some_and(|round| round.started_at >= since);
-        let limit = if barren { STALL_SECONDS } else { HUNG_SECONDS };
-        if now.seconds_since(since) > limit {
+        let barren = last_round.is_some_and(|round| round.started_at >= since);
+        let stalled = match posting {
+            Some(posted) => {
+                now.seconds_since(posted.max(since)) > STALL_SECONDS
+                    || now.seconds_since(since) > HUNG_SECONDS
+            }
+            None if barren => now.seconds_since(since) > STALL_SECONDS,
+            None => now.seconds_since(since) > HUNG_SECONDS,
+        };
+        if stalled {
             stalls.push(Stall {
                 pin: record.pin.clone(),
                 platform: missing.platform,
@@ -170,8 +201,25 @@ pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
     Ok(filed)
 }
 
-/// What the last round on the platform reported, in one sentence.
+/// What the last round on the platform reported, and when a round last posted, if one has.
 fn last_round(stall: &Stall) -> String {
+    let posted = stall
+        .progress
+        .as_ref()
+        .and_then(|progress| progress.posted_at)
+        .map(|at| {
+            format!(
+                "\n\nA round on this platform last posted the verdicts it had, or that it was \
+                 still running, at {}.",
+                pacific(at)
+            )
+        });
+    let mut text = round_text(stall);
+    text.push_str(posted.as_deref().unwrap_or_default());
+    text
+}
+
+fn round_text(stall: &Stall) -> String {
     let Some(round) = stall
         .progress
         .as_ref()
@@ -281,8 +329,9 @@ pub(super) fn verdict(
         ),
         Some(record) if record.phase == Phase::Verifying => {
             format!(
-                "{platform} gained a verdict, owes none, or has no round in generation \
-                 {generation} that ended without storing one."
+                "{platform} gained a verdict, owes none, has a round under way that posted \
+                 recently, or has no round in generation {generation} that ended without storing \
+                 one."
             )
         }
         _ => format!("release train {id} is no longer verifying."),

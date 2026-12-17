@@ -238,6 +238,7 @@ fn tip_batches_run_from_a_kept_listing() {
                 claim: &claim,
                 failed: &|_| {},
                 stop: None,
+                passed: &|_| {},
             },
         );
         assert_eq!(ran, 2);
@@ -627,6 +628,7 @@ fn a_batch_reports_only_the_exact_keys_of_its_failed_checks() {
         },
         failed: &|reported| keys.lock().unwrap().extend_from_slice(reported),
         stop: None,
+        passed: &|_| {},
     };
 
     let (run, ran) = world.checks.run_batches(
@@ -665,6 +667,7 @@ fn run_batches_skips_remaining_batches_once_stop_is_raised() {
         },
         failed: &|_| {},
         stop: Some(&stop),
+        passed: &|_| {},
     };
     let (run, ran) = world.checks.run_batches(
         &world.ctx,

@@ -10,6 +10,7 @@ use crate::ids::{CheckName, Commit, InputHash, MachineId, TicketId};
 use crate::protocol::hub::ResultKey;
 use crate::time::Timestamp;
 
+pub mod partial;
 pub mod portable;
 mod report;
 pub mod upload;
@@ -513,6 +514,12 @@ pub enum Action {
     },
     /// Read the latest train with every platform's evidence and its journal. Changes nothing.
     Show,
+    /// Verdicts a verifier posts while its round runs (see [`partial`]). An older hub rejects
+    /// this unknown variant, and the round reports only at its end, as before.
+    Partial {
+        lease: Lease,
+        part: partial::Part,
+    },
     /// The owner of portable families publishes their batches for this generation, in run
     /// order (see [`portable`]). A batch already queued keeps its row. An older hub rejects
     /// this unknown variant, and the owner then runs its batches alone as before.

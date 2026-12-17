@@ -686,6 +686,11 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: include_str!("train_evidence_parts.sql"),
         code: None,
     },
+    Migration {
+        version: 120,
+        sql: include_str!("train_partial.sql"),
+        code: None,
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a
