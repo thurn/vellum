@@ -4845,3 +4845,17 @@ fixed in the same session. Newest first.
   permanent enters, and the scenario no longer answers a color. The oracle
   checks of that scenario are the guard: any further choice Vellum asks of an
   Aura that stays is an answer the oracles do not expect.
+- **A put-back's second pick opened with empty piles and nothing to press.** In
+  `client-autoplay-explore` seeds on `legacy-omni-aluren` and
+  `legacy-jeskai-control`, Brainstorm's put-back asks for two cards as two picks,
+  and the first was made outside the split prompt (the random policy's click on
+  a candidate). The card taken stays in the hand until every pick is made, and
+  `Split::open` collected the hand's cards with `take_while` over the offered
+  cards, so it stopped at that card and the prompt showed `exactly 0` with an
+  empty hand pile: no card could be moved and Done did not end the decision, a
+  soft lock. A hand has no top to end the cards at, so `Split::open` now keeps
+  every offered card of a hand. Prevention:
+  `cards_are_put_back_after_one_pick_was_made_for_the_player` in
+  `engine/crates/vellum_session_tests/tests/splits.rs`, which makes one pick
+  outside the prompt and checks the second prompt, as the Arrange test beside
+  it does for an order.
