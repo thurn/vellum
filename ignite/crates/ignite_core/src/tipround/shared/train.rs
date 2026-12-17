@@ -505,6 +505,13 @@ pub struct Response {
     /// their obligations here; any other generation lists its failures.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub obligations: Vec<CheckName>,
+    /// With a verification lease: the checks upkeep switched off for this train when its repair
+    /// window ended. A landing on `staging` whose gate passes such a check switches it back on,
+    /// but the train does not carry that landing, so it would fail the check again and upkeep
+    /// would switch it off again, round after round (release train 4, December 16). The verifier
+    /// leaves these checks out of the train's listing whatever their switch now says.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub switched_off: Vec<CheckName>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dispositions: Vec<Disposition>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

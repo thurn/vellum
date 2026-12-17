@@ -53,6 +53,18 @@ pub fn entries(conn: &Connection, train: TrainId) -> Result<Vec<SwitchOff>> {
     )
 }
 
+/// The distinct checks switched off for `train`. They stay out of the train's obligations even
+/// after a landing on `staging` switches one back on, since the train does not carry that landing.
+pub fn checks(conn: &Connection, train: TrainId) -> Result<Vec<CheckName>> {
+    let mut names: Vec<CheckName> = entries(conn, train)?
+        .into_iter()
+        .map(|entry| entry.check)
+        .collect();
+    names.sort();
+    names.dedup();
+    Ok(names)
+}
+
 /// Start the next generation on the train's head after its last failures were switched off, and
 /// journal it as a recut by `machine`. The head, the cut and the repair window stay.
 ///

@@ -4745,7 +4745,10 @@ without a confirmed landing" owns:
   written to the train's journal. Once every failure at the head is switched
   off, the train starts a new generation on the same head. Its verifiers list
   the head without those checks, passes come back from the results cache, and
-  the train ships without them.
+  the train ships without them. Each verification lease names the checks
+  switched off for the train, and the verifiers leave them out whatever their
+  switch now says: a landing on `staging` whose gate passes such a check
+  switches it back on, but the train does not carry that landing.
 - A check with a product catch, one in `[rules] protected` or a build check
   keeps holding the train, and upkeep escalates the train at once with the same
   justiciar ticket it files for a train active for six hours.

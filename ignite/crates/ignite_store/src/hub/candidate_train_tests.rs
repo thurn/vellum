@@ -12,6 +12,8 @@ const NOW: Timestamp = Timestamp::EPOCH;
 
 #[path = "train/portable_tests.rs"]
 mod portable;
+#[path = "train/switch_offs_tests.rs"]
+mod switch_offs_tests;
 
 fn sha(s: &str) -> Commit {
     s.parse().unwrap()

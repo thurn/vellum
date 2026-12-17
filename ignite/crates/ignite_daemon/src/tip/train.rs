@@ -31,6 +31,7 @@ mod portable;
 mod propagate;
 mod refused;
 mod select;
+mod switched_off;
 mod undo;
 mod witnesses;
 
@@ -406,6 +407,7 @@ impl TipVerifier {
                     resumed: false,
                     rechecks: vec![],
                     obligations: HashSet::new(),
+                    switched_off: HashSet::new(),
                     tickets: HashSet::new(),
                     claim: Arc::new(Claim::new(lease, notice)),
                     relisted: false,
@@ -443,6 +445,7 @@ impl TipVerifier {
                 attempt.resumed = resumed;
                 attempt.rechecks = response.rechecks;
                 attempt.obligations = response.obligations.into_iter().collect();
+                attempt.switched_off = response.switched_off.into_iter().collect();
                 attempt.tickets = response
                     .groups
                     .iter()
@@ -558,6 +561,8 @@ pub(super) struct Attempt {
     rechecks: Vec<ignite_core::protocol::hub::ResultKey>,
     /// The checks that were obligations of this platform in an earlier generation of the train.
     obligations: HashSet<CheckName>,
+    /// The checks upkeep switched off for this train, which its listing leaves out.
+    switched_off: HashSet<CheckName>,
     /// The tickets whose landings the train carries. A check whose open regression one of them
     /// fixes is an obligation.
     tickets: HashSet<ignite_core::ids::TicketId>,
@@ -707,10 +712,9 @@ impl TipVerifier {
         listing.train_platform(ctx, evidence.platform);
         let waited = self.drop_witnesses(evidence, &mut listing.dropped_witnesses);
         let repairs = listing.require_repairs(ctx, tip, self)?;
-        self.train
-            .as_ref()
-            .expect("claimed train")
-            .require_rechecks(&mut listing.checks);
+        let attempt = self.train.as_ref().expect("claimed train");
+        attempt.require_rechecks(&mut listing.checks);
+        attempt.leave_out_switched_off(&mut listing);
         listing.checks = distinct_keys(std::mem::take(&mut listing.checks));
         self.record_preflight(ctx, &listing);
         self.record_listing(&listing);
