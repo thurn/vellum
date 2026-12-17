@@ -2390,5 +2390,10 @@
     "label": "A release train's portable checks run on any idle canonical host or `[train] helpers` machine (multivac, cygnus) that leases their batches from the hub, instead of only on the canonical macOS host.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A seed rewrites the donor tree's paths in a target directory nested in a product's output, such as the phone-target clippy's, so the first phone clippy run in a seeded tree no longer reruns build scripts against the donor's files and checks every crate above them again.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

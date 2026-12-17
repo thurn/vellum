@@ -513,22 +513,32 @@ fn skipped(file_name: &str) -> bool {
         .any(|prefix| file_name.starts_with(prefix))
 }
 
-/// The directories one or two levels under `target` that hold a fingerprint folder.
+/// The profile directories of the Cargo target directory `target`: those one or two levels
+/// under it that hold a fingerprint folder (`<target>/<profile>` and
+/// `<target>/<triple>/<profile>`), and the same in each target directory nested in it, which
+/// Cargo marks with its `CACHEDIR.TAG`.
+///
+/// A check that gives its build its own target directory inside a product's output keeps its
+/// cross-compiled units three levels down (`<target>/<own>/<triple>/<profile>`). When only two
+/// levels were searched, a seed copied those units but left the donor tree's paths in them, so
+/// their build scripts' `rerun-if-changed` named the donor's files. The donor checked out other
+/// commits, those files changed, and the next run in the seeded tree reran the build scripts
+/// and checked every crate above them again: a phone-target clippy run that takes about 10 CPU
+/// seconds after a one-crate edit took about 110 in a seeded tree.
 pub(super) fn profile_dirs(target: &Path) -> Vec<PathBuf> {
-    let children = |dir: &Path| -> Vec<PathBuf> {
-        if !fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir()) {
-            return Vec::new();
+    let mut found = profiles_under(target);
+    for child in children(target) {
+        if !is_fingerprint_dir(&child) && child.join("CACHEDIR.TAG").is_file() {
+            found.extend(profiles_under(&child));
         }
-        fs::read_dir(dir)
-            .map(|entries| {
-                entries
-                    .filter_map(io::Result::ok)
-                    .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
-                    .map(|entry| entry.path())
-                    .collect()
-            })
-            .unwrap_or_default()
-    };
+    }
+    found.sort();
+    found.dedup();
+    found
+}
+
+/// The directories one or two levels under `target` that hold a fingerprint folder.
+fn profiles_under(target: &Path) -> Vec<PathBuf> {
     let mut found = Vec::new();
     for child in children(target) {
         if is_fingerprint_dir(&child) {
@@ -541,8 +551,23 @@ pub(super) fn profile_dirs(target: &Path) -> Vec<PathBuf> {
                 .filter(|grandchild| is_fingerprint_dir(grandchild)),
         );
     }
-    found.sort();
     found
+}
+
+/// The directories directly in `dir`, without following a symbolic link to it.
+fn children(dir: &Path) -> Vec<PathBuf> {
+    if !fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir()) {
+        return Vec::new();
+    }
+    fs::read_dir(dir)
+        .map(|entries| {
+            entries
+                .filter_map(io::Result::ok)
+                .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+                .map(|entry| entry.path())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn is_fingerprint_dir(profile: &Path) -> bool {

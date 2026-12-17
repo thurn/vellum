@@ -160,6 +160,36 @@ fn only_the_profile_directories_and_root_files_of_a_target_are_copied() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// A check that builds in its own target directory inside a product's output keeps its
+/// cross-compiled units three levels down. A seed copied them but left the donor's paths in
+/// their build scripts' output, so the next run in the seeded tree read the donor's files, found
+/// them changed and checked every crate above those build scripts again.
+#[test]
+fn a_nested_target_directory_is_copied_and_its_cross_target_paths_rewritten() {
+    let dir = scratch("nested");
+    let from = dir.join("from");
+    let own = "phone/aarch64-apple-ios/debug";
+    write(&from.join("phone/CACHEDIR.TAG"), "tag");
+    write(
+        &from.join(format!("{own}/.fingerprint/ring-1/lib-ring")),
+        "0",
+    );
+    write(
+        &from.join(format!("{own}/build/ring-2/output")),
+        "cargo:rerun-if-changed=/w/landing-3/data/x\n",
+    );
+
+    let to = dir.join("to");
+    copy::clone_target(&from, &to).unwrap();
+    rewrite_target(&to, &[(b"/w/landing-3/".to_vec(), b"/w/tree-05/".to_vec())]).unwrap();
+
+    assert_eq!(
+        fs::read_to_string(to.join(format!("{own}/build/ring-2/output"))).unwrap(),
+        "cargo:rerun-if-changed=/w/tree-05/data/x\n"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
 /// The file-by-file copy, the fallback where a directory cannot be cloned in one call, keeps
 /// each file's modification time, as Cargo needs.
 #[test]
