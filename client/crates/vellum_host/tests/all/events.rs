@@ -319,7 +319,7 @@ fn a_held_button_follows_the_system_pointer_not_late_moves() {
         Some(mouse(PointerPhase::Move, start, Button::None, Vec2::ZERO))
     );
     assert_eq!(
-        translator.sampled(PhysicalPosition::new(900.0, 900.0)),
+        translator.sampled(PhysicalPosition::new(900.0, 900.0), true),
         None
     );
     assert_eq!(
@@ -334,11 +334,11 @@ fn a_held_button_follows_the_system_pointer_not_late_moves() {
     // The system's pointer has gone on ahead of the events that have arrived.
     let now = Vec2::new(560.0, 250.0);
     assert_eq!(
-        translator.sampled(PhysicalPosition::new(1120.0, 500.0)),
+        translator.sampled(PhysicalPosition::new(1120.0, 500.0), true),
         Some(mouse(PointerPhase::Move, now, Button::None, Vec2::ZERO))
     );
     assert_eq!(
-        translator.sampled(PhysicalPosition::new(1120.0, 500.0)),
+        translator.sampled(PhysicalPosition::new(1120.0, 500.0), true),
         None
     );
     for (x, y) in [(806.0, 920.0), (875.0, 801.0), (987.0, 650.0)] {
@@ -355,7 +355,7 @@ fn a_held_button_follows_the_system_pointer_not_late_moves() {
         ))
     );
     assert_eq!(
-        translator.sampled(PhysicalPosition::new(1200.0, 400.0)),
+        translator.sampled(PhysicalPosition::new(1200.0, 400.0), true),
         None
     );
     assert_eq!(
@@ -369,13 +369,44 @@ fn a_held_button_follows_the_system_pointer_not_late_moves() {
     );
 }
 
+/// A player clicked Constructed on the Single Player menu and moved the mouse on at once. The
+/// host read the system's pointer before it took the release, which the system already had: the
+/// position was where the cursor went after the click. That move reached the client first, so
+/// the press seemed to leave the button, and the click did nothing. Once the system has no button
+/// down, the release goes first and the pointer moves after it.
+#[test]
+fn a_release_the_app_has_not_taken_goes_before_the_pointer_moves_on() {
+    let mut translator = translator();
+    translator.sample_while_held();
+    let button = Vec2::new(423.0, 326.0);
+    translate(&mut translator, &moved(846.0, 652.0));
+    translate(&mut translator, &left(ElementState::Pressed));
+    assert_eq!(
+        translator.sampled(PhysicalPosition::new(1916.0, 1097.0), false),
+        None
+    );
+    assert_eq!(
+        translate(&mut translator, &left(ElementState::Released)),
+        Some(mouse(PointerPhase::Up, button, Button::Primary, Vec2::ZERO))
+    );
+    assert_eq!(
+        translate(&mut translator, &moved(1916.0, 1097.0)),
+        Some(mouse(
+            PointerPhase::Move,
+            Vec2::new(958.0, 548.5),
+            Button::None,
+            Vec2::ZERO
+        ))
+    );
+}
+
 /// A host that cannot read the system's pointer gets every move event, held or not.
 #[test]
 fn without_sampling_a_drag_moves_with_its_events() {
     let mut translator = translator();
     translate(&mut translator, &left(ElementState::Pressed));
     assert_eq!(
-        translator.sampled(PhysicalPosition::new(100.0, 100.0)),
+        translator.sampled(PhysicalPosition::new(100.0, 100.0), true),
         None
     );
     assert_eq!(

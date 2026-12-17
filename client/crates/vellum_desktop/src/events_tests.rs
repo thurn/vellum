@@ -321,17 +321,36 @@ fn a_drag_follows_the_sampled_position_while_a_button_is_held() {
     translator.window_event(&button(ElementState::Pressed, MouseButton::Left));
     assert_eq!(translator.window_event(&moved(120.0, 100.0)), None);
     assert_eq!(
-        translator.sampled(PhysicalPosition::new(140.0, 100.0)),
+        translator.sampled(PhysicalPosition::new(140.0, 100.0), true),
         Some(mouse(VELLUM_PHASE_MOVE, VELLUM_BUTTON_NONE, 70.0, 50.0, 0))
     );
     assert_eq!(
-        translator.sampled(PhysicalPosition::new(140.0, 100.0)),
+        translator.sampled(PhysicalPosition::new(140.0, 100.0), true),
         None
     );
     translator.window_event(&button(ElementState::Released, MouseButton::Left));
     assert_eq!(
-        translator.sampled(PhysicalPosition::new(160.0, 100.0)),
+        translator.sampled(PhysicalPosition::new(160.0, 100.0), true),
         None
+    );
+}
+
+/// A click whose release the app has not taken yet reaches the library before the pointer
+/// moves on: once the system has no button down, the position it gives is where the cursor went
+/// after the release, and a move there first made a menu button lose its click.
+#[test]
+fn a_waiting_release_goes_before_the_sampled_position() {
+    let mut translator = translator();
+    translator.sample_while_held();
+    translator.window_event(&moved(100.0, 100.0));
+    translator.window_event(&button(ElementState::Pressed, MouseButton::Left));
+    assert_eq!(
+        translator.sampled(PhysicalPosition::new(300.0, 100.0), false),
+        None
+    );
+    assert_eq!(
+        translator.window_event(&button(ElementState::Released, MouseButton::Left)),
+        Some(mouse(VELLUM_PHASE_UP, VELLUM_BUTTON_PRIMARY, 50.0, 50.0, 0))
     );
 }
 

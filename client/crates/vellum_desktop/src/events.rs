@@ -121,14 +121,17 @@ impl Translator {
     }
 
     /// The move for the pointer the host read from the system at `position`, when a mouse
-    /// button is held and the library was told some other position; otherwise none.
+    /// button is held and the library was told some other position; otherwise none. `down` is
+    /// whether the system still has a button down: when it has none, a release is waiting for
+    /// the app, and `position` is where the cursor went after it, which must not reach the
+    /// library before the release does.
     #[cfg_attr(
         all(not(target_os = "macos"), not(test)),
         expect(dead_code, reason = "macOS only")
     )]
-    pub fn sampled(&mut self, position: PhysicalPosition<f64>) -> Option<Event> {
+    pub fn sampled(&mut self, position: PhysicalPosition<f64>, down: bool) -> Option<Event> {
         let position = self.logical(position);
-        if !self.sampling || self.held == 0 || position == self.told {
+        if !self.sampling || self.held == 0 || !down || position == self.told {
             return None;
         }
         self.told = position;

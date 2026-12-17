@@ -249,11 +249,17 @@ pub fn event_stamp() -> Option<Instant> {
 /// `mouseLocationOutsideOfEventStream` stood still too: a later capture under load showed the
 /// dragged card held in place for up to 1000 ms, then jumping 413 points, while every frame was
 /// drawn on time.
+///
+/// It also says whether the window server still has a mouse button down, read after the
+/// position. A release the app has not taken yet is already up there, and the position read
+/// after it is where the cursor went next. A player who clicked a menu button and moved on at
+/// once had that later position reach the client before the release, so the press seemed to
+/// leave the button, and the click did nothing.
 #[expect(
     unsafe_code,
     reason = "reading the content view from winit's raw AppKit handle"
 )]
-pub fn pointer_now(window: &Window) -> Option<PhysicalPosition<f64>> {
+pub fn pointer_now(window: &Window) -> Option<(PhysicalPosition<f64>, bool)> {
     MainThreadMarker::new()?;
     let RawWindowHandle::AppKit(handle) = window.window_handle().ok()?.as_raw() else {
         return None;
@@ -268,5 +274,9 @@ pub fn pointer_now(window: &Window) -> Option<PhysicalPosition<f64>> {
     // winit's view is flipped, so this is from its top left, as winit's own mouse events are.
     let in_view = view.convertPoint_fromView(in_window, None);
     let scale = window.scale_factor();
-    Some(PhysicalPosition::new(in_view.x * scale, in_view.y * scale))
+    let down = NSEvent::pressedMouseButtons() != 0;
+    Some((
+        PhysicalPosition::new(in_view.x * scale, in_view.y * scale),
+        down,
+    ))
 }
