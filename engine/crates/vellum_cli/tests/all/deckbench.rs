@@ -27,8 +27,11 @@ fn bench(agents: &[&str], games: u32, out: PathBuf) -> Bench {
     }
 }
 
+/// The records by seed (seed + game index): games run in parallel, so the file is in finishing order.
 fn records(b: &Bench) -> Vec<DeckGame> {
-    files::read(&b.out.join("games.jsonl")).unwrap()
+    let mut games: Vec<DeckGame> = files::read(&b.out.join("games.jsonl")).unwrap();
+    games.sort_by_key(|g| g.record.seed);
+    games
 }
 
 /// `pass` keeps its opening hand and plays no land: every land turn it is offered one is
