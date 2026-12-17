@@ -643,3 +643,21 @@ fn all_matches_is_separate_from_the_check_limit_override() {
     assert!(!all);
     assert_eq!(names, ["notes"]);
 }
+
+#[test]
+fn comment_is_a_top_level_shorthand_taking_text_or_dash_m() {
+    let cli = Cli::try_parse_from(["ignite", "comment", "C-1", "-m", "Landed"]).unwrap();
+    let Command::Comment { id, text, message } = cli.command else {
+        panic!("not comment");
+    };
+    assert_eq!(
+        (id.as_str(), text, message.as_deref()),
+        ("C-1", None, Some("Landed"))
+    );
+    let cli = Cli::try_parse_from(["ignite", "comment", "C-1", "Landed"]).unwrap();
+    let Command::Comment { text, .. } = cli.command else {
+        panic!("not comment");
+    };
+    assert_eq!(text.as_deref(), Some("Landed"));
+    assert!(Cli::try_parse_from(["ignite", "comment", "C-1"]).is_err());
+}

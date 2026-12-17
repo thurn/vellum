@@ -79,7 +79,7 @@ fn with_shim_verb(mut raw: Vec<String>) -> Vec<String> {
     raw
 }
 
-/// The `ticket` subcommand that a top-level `show` or `list` stands for.
+/// The `ticket` subcommand that a top-level `show`, `list` or `comment` stands for.
 fn ticket_shorthand(command: &Command) -> args::TicketCommand {
     match command {
         Command::Show {
@@ -107,7 +107,11 @@ fn ticket_shorthand(command: &Command) -> args::TicketCommand {
             limit: *limit,
             all: *all,
         },
-        _ => unreachable!("only `show` and `list` are ticket shorthands"),
+        Command::Comment { id, text, message } => args::TicketCommand::Comment {
+            id: id.clone(),
+            text: text.clone().or_else(|| message.clone()).unwrap_or_default(),
+        },
+        _ => unreachable!("only `show`, `list` and `comment` are ticket shorthands"),
     }
 }
 
@@ -133,7 +137,9 @@ fn answer(cli: &Cli, raw: &[String]) -> Reply {
     }
     match &cli.command {
         Command::Ticket { command } => ticket::run(command),
-        Command::Show { .. } | Command::List { .. } => ticket::run(&ticket_shorthand(&cli.command)),
+        Command::Show { .. } | Command::List { .. } | Command::Comment { .. } => {
+            ticket::run(&ticket_shorthand(&cli.command))
+        }
         Command::Fleet { command } => fleet::run(command.as_ref(), &current_dir()),
         Command::Shutdown(args) => shutdown::run(args, &current_dir()),
         // Answered here: a cloud session's container runs no daemon of its own.

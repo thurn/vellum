@@ -214,6 +214,16 @@ pub enum Command {
         #[arg(long, conflicts_with = "all")]
         open: bool,
     },
+    /// Comment on a ticket, like `ticket comment`. The text is an argument or `-m <text>`.
+    Comment {
+        id: String,
+        /// The comment text.
+        #[arg(required_unless_present = "message", conflicts_with = "message")]
+        text: Option<String>,
+        /// The comment text, as `git commit -m` takes it.
+        #[arg(short = 'm', long)]
+        message: Option<String>,
+    },
     /// Print a check's record: its cost, its failures, where it runs and why.
     Why {
         check: String,
@@ -588,7 +598,10 @@ impl Command {
             Command::Wait { .. } => "wait",
             Command::Stop { .. } => "stop",
             // Answered by the same code as `ticket show`.
-            Command::Ticket { .. } | Command::Show { .. } | Command::List { .. } => "ticket",
+            Command::Ticket { .. }
+            | Command::Show { .. }
+            | Command::List { .. }
+            | Command::Comment { .. } => "ticket",
             Command::Artifact { .. } => "artifact",
             Command::Delegate { .. } => "delegate",
             Command::Why { .. } => "why",
