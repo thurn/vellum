@@ -14,13 +14,22 @@ use kit_ui::layout::{DOCK_BOTTOM, DOCK_RIGHT};
 use vellum_protocol::prompt::PromptView;
 use vellum_protocol::protocol::Side;
 
-/// The length in characters over which a question takes the compact type.
-pub(super) const LONG_QUESTION: usize = 40;
+/// The length in characters over which a question takes the compact type at the standard font
+/// scale. At a larger font scale each character takes proportionally more room, so
+/// `is_long_question` counts a character as that many.
+const LONG_QUESTION: usize = 40;
+
+/// Whether a question of `title_length` characters is long enough, at `font_scale`, to take the
+/// compact type and extend left of the dock, so that it wraps to fewer lines and the dock does
+/// not grow tall enough to cover the permanents above it.
+pub(super) fn is_long_question(title_length: usize, font_scale: f32) -> bool {
+    title_length as f32 * font_scale.max(1.0) > LONG_QUESTION as f32
+}
 
 /// The question wraps above the standard-width dock. Long questions extend to its left.
-pub(super) fn question_title(asks: &str, title_length: usize, profile: Profile) -> Element {
+pub(super) fn question_title(asks: &str, long: bool, profile: Profile) -> Element {
     // PromptBar.tsx uses the length of the session's title to choose the narrowly spaced type.
-    let (style, mut extension) = if title_length > LONG_QUESTION {
+    let (style, mut extension) = if long {
         (
             type_style::LONG_QUESTION_TITLE,
             size::LONG_QUESTION_EXTENSION,

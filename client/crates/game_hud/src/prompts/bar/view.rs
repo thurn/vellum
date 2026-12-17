@@ -126,8 +126,9 @@ fn action_dock(
         let title_length = input.words.format(&prompt.title).chars().count();
         // A long question takes the compact type in any dock, so that at a large font scale
         // it does not wrap to a height that covers the permanents above the dock.
-        if fitted_dock || title_length > super::question::LONG_QUESTION {
-            question_title(asks, title_length, input.profile)
+        let long = super::question::is_long_question(title_length, input.font_scale);
+        if fitted_dock || long {
+            question_title(asks, long, input.profile)
         } else {
             text(asks)
                 .style(type_style::TITLE)
