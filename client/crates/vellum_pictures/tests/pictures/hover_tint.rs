@@ -51,10 +51,19 @@ fn open(story: &str, hovered: &str, scans: &Scans) -> Headless {
 /// The mean colour of the left quarter of `locator`'s face, between its label and its rim.
 fn face(head: &mut Headless, locator: &str) -> [u8; 3] {
     let rect = head.page().find(locator).rect();
+    mean(head, (rect.x + 8.0, rect.x + rect.width / 4.0), (rect.y + 12.0, rect.y + rect.height - 12.0))
+}
+
+/// The mean colour of `locator`'s whole face inside its rim, label included.
+fn whole(head: &mut Headless, locator: &str) -> [u8; 3] {
+    let rect = head.page().find(locator).rect();
+    mean(head, (rect.x + 3.0, rect.x + rect.width - 3.0), (rect.y + 3.0, rect.y + rect.height - 3.0))
+}
+
+/// The mean colour of the pixels between `left` and `right` and between `top` and `bottom`.
+fn mean(head: &mut Headless, (left, right): (f32, f32), (top, bottom): (f32, f32)) -> [u8; 3] {
     let pixels = head.pixels();
     let width = head.size().0;
-    let (left, right) = (rect.x + 8.0, rect.x + rect.width / 4.0);
-    let (top, bottom) = (rect.y + 12.0, rect.y + rect.height - 12.0);
     let mut sum = [0_u64; 3];
     let mut count = 0;
     for y in top as u32..bottom as u32 {
@@ -114,9 +123,10 @@ fn hovering_the_primary_button_leaves_the_secondary_beside_it_at_rest() {
         r#"button "All Attack""#,
         &scans,
     );
-    let lit = face(&mut head, r#"button "No Attacks""#);
+    let lit = whole(&mut head, r#"button "No Attacks""#);
     away(&mut head);
-    let rest = face(&mut head, r#"button "No Attacks""#);
+    let rest = whole(&mut head, r#"button "No Attacks""#);
+    eprintln!("No Attacks lit {lit:?} rest {rest:?}");
     assert!(
         lit.iter().zip(rest).all(|(&a, b)| a.abs_diff(b) <= 2),
         "No Attacks is {lit:?} with the pointer on All Attack and {rest:?} without it"
