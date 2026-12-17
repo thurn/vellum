@@ -120,3 +120,48 @@ fn a_check_switched_off_by_hand_that_the_train_lists_is_switched_off_for_the_tra
     .unwrap();
     assert_eq!(reply.switched_off, [listed]);
 }
+
+/// Past the deadline the verifier forces only builds, protected, edited and failing checks, and
+/// sends a witness with the deferred checks. Before the deadline a deferred witness still holds
+/// the train.
+#[test]
+fn past_the_deadline_a_deferred_witness_does_not_hold_promotion() {
+    let later = NOW.plus_seconds(120.0);
+    for (at, promotes) in [(NOW, false), (later, true)] {
+        let mut conn = open_in_memory().unwrap();
+        setup(&conn);
+        let mut policy = policy(&conn).unwrap().unwrap();
+        policy.train.as_mut().unwrap().deadline_minutes = 1;
+        publish(&conn, &policy).unwrap();
+        let deferred: CheckName = "unit:deferred".parse().unwrap();
+        super::super::super::accept_catches(
+            &conn,
+            &sha("bbbb"),
+            std::slice::from_ref(&deferred),
+            NOW,
+        )
+        .unwrap();
+        let train = send(&mut conn, &linux(), poll(Os::Linux, "aaaa", &["bbbb"]), NOW).unwrap();
+        let pin = train.status.active.unwrap().pin;
+        let cut = intent(&mut conn, &pin, Operation::Cut, None, "bbbb", NOW);
+        send(&mut conn, &linux(), observe(&cut), NOW).unwrap();
+        let mut result = Ok(());
+        for (machine, os) in [(linux(), Os::Linux), (mac(), Os::Macos)] {
+            let lease = claim(&mut conn, &machine, &pin, Operation::Verify(os), at);
+            let mut pass = report(&conn, &lease, os, true);
+            if let Action::Evidence { evidence, .. } = &mut pass {
+                evidence.deferred.push(ResultKey {
+                    check: deferred.clone(),
+                    hash: "cd".repeat(32).parse().unwrap(),
+                    platform: Some(os),
+                });
+            }
+            result = send(&mut conn, &machine, pass, at).map(|_| ());
+        }
+        assert_eq!(result.is_ok(), promotes, "at {at}: {result:?}");
+        if promotes {
+            let phase = train::status(&conn).unwrap().active.unwrap().phase;
+            assert_eq!(phase, Phase::Promoting);
+        }
+    }
+}

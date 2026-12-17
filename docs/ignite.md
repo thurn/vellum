@@ -4688,7 +4688,9 @@ it has proved:
   the train edits and checks that failed at the current head. Checks kept from
   earlier rounds that have no verdict yet, earlier generations' failures,
   displaced witnesses and checks whose regression a landing in the train fixes
-  are deferred, and no check is selected by value.
+  are deferred, and no check is selected by value. The hub's promotion check
+  counts a deferred witness as accounted for, like one switched off for the
+  train, because it runs on `master` after the train promotes.
 - `repair_after_verdicts` no longer applies: the first failure starts the repair
   window.
 - With `switch_off_unattributed`, upkeep settles each failure as soon as the

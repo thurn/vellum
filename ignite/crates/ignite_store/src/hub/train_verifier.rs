@@ -2,8 +2,9 @@
 //! checks survive a restart. A terminal attempt cannot release the train.
 
 use ignite_core::config::Os;
+use ignite_core::ids::CheckName;
 use ignite_core::time::Timestamp;
-use ignite_core::tipround::shared::train::{Action, Evidence, Lease, Operation, Phase};
+use ignite_core::tipround::shared::train::{Action, Evidence, Lease, Operation, Phase, Record};
 use ignite_core::tipround::shared::{Command, Reply};
 use rusqlite::{Connection, Transaction};
 use std::collections::HashSet;
@@ -92,7 +93,7 @@ pub(super) fn report(
     // lease, so evidence listed under the old policy is the train moving on, which the
     // verifier's next round follows. Checked after the hash, it read as a policy mismatch, and
     // the daemon filed it as a fault in Ignite.
-    train::authorize(tx, lease, now)?;
+    let (record, _) = train::authorize(tx, lease, now)?;
     validate(tx, state, os, evidence)?;
     if *relisted {
         let change = train::relist_evidence(tx, lease, evidence, now)?;
@@ -142,30 +143,7 @@ pub(super) fn report(
     {
         return Err(reject("incomplete or conflicting canonical train evidence"));
     }
-    let required = super::super::witnesses::for_attempt(tx, state)?;
-    if !required.is_empty() {
-        // A witness is named as it was when its landing was gated. A later commit in the train
-        // can rename or delete it, and a verifier whose complete listing of the family no longer
-        // names it reports it in `dropped_witnesses` instead of listing it. Counting only the
-        // listed names refused release train 3 for good on December 16, after every check passed.
-        // A check upkeep switched off for this train is left out of every later listing by
-        // design, so the train ships without it. A repair's witnesses name exactly such failing
-        // checks, and refusing them refused release train 4 for good on December 16.
-        let switched_off = train::switch_offs::checks(tx, lease.pin.train)?;
-        let listed: HashSet<_> = all
-            .iter()
-            .flat_map(|e| {
-                e.required
-                    .iter()
-                    .map(|k| &k.check)
-                    .chain(&e.dropped_witnesses)
-            })
-            .chain(&switched_off)
-            .collect();
-        if required.iter().any(|name| !listed.contains(name)) {
-            return Err(reject("the train listing is missing a displaced check"));
-        }
-    }
+    require_witnesses(tx, state, lease, &record, &all, now)?;
     let phase = if all.iter().any(|e| !e.failed.is_empty()) {
         Phase::Repairing
     } else {
@@ -177,6 +155,63 @@ pub(super) fn report(
         Phase::Promoting
     };
     train::set_phase(tx, lease, phase, now)
+}
+
+/// Refuses evidence that leaves out a check whose failure a landing in the train displaced, or
+/// one an audit graduated, unless the verifiers account for it another way.
+///
+/// A witness is named as it was when its landing was gated. A later commit in the train can
+/// rename or delete it, and a verifier whose complete listing of the family no longer names it
+/// reports it in `dropped_witnesses` instead of listing it. Counting only the listed names
+/// refused release train 3 for good on December 16, after every check passed.
+///
+/// A check upkeep switched off for this train is left out of every later listing by design, so
+/// the train ships without it. A repair's witnesses name exactly such failing checks, and
+/// refusing them refused release train 4 for good on December 16.
+///
+/// Past `[train] deadline_minutes` the verifier forces only builds, protected, edited and
+/// failing checks, and sends witnesses with the other deferred checks, which run on `master`
+/// after it moves. Requiring them anyway refused release train 6 for good on December 17, after
+/// every check it required passed.
+fn require_witnesses(
+    tx: &Transaction<'_>,
+    state: &State,
+    lease: &Lease,
+    record: &Record,
+    all: &[Evidence],
+    now: Timestamp,
+) -> Result<()> {
+    let required = super::super::witnesses::for_attempt(tx, state)?;
+    if required.is_empty() {
+        return Ok(());
+    }
+    let past = train::deadline::past(tx, record, now)?;
+    let switched_off = train::switch_offs::checks(tx, lease.pin.train)?;
+    let listed: HashSet<_> = all
+        .iter()
+        .flat_map(|e| {
+            let deferred = e.deferred.iter().filter(|_| past).map(|k| &k.check);
+            e.required
+                .iter()
+                .map(|k| &k.check)
+                .chain(&e.dropped_witnesses)
+                .chain(deferred)
+        })
+        .chain(&switched_off)
+        .collect();
+    let missing: Vec<_> = required
+        .iter()
+        .filter(|name| !listed.contains(name))
+        .map(CheckName::as_str)
+        .collect();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    Err(reject(&format!(
+        "the train listing is missing a displaced check ({} in all, such as {})",
+        missing.len(),
+        missing[..missing.len().min(3)].join(", ")
+    )))
 }
 
 pub(super) fn validate(
