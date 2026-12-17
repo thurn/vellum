@@ -14,14 +14,17 @@ use kit_base::pose::Curve;
 use kit_base::tokens::{color, duration, shadow, size, space, type_style};
 use kit_frame::frame::Role;
 
-/// How a dropdown's list opens, sliding out of its field as it fades in.
+/// How a dropdown's arrow turns as its list opens. The list itself has no entrance.
 pub(super) const OPEN: Timing = Timing::new(duration::AMETHYST_LIST_OPEN, 0.0, Curve::EASE_OUT);
-/// How it closes, faster than it opens so that the field answers at once.
+/// How a dropdown's list closes, fading as it slides back into its field. It has no entrance:
+/// the list is drawn in place by the frame that answers the click, so a player who pressed the
+/// field never waits for it to fade in.
 pub(super) const CLOSE: Timing = Timing::new(duration::AMETHYST_LIST_CLOSE, 0.0, Curve::EASE_IN);
 
-/// A list that comes out of its field's edge: transparent, and moved toward the field by the
-/// gap between them, so that its top starts at the field's bottom edge. The offset is up,
-/// toward a field above the list; the layer mirrors it for a list that opens above its field. Its rows enter with it rather than fading on their own.
+/// A list that goes back into its field's edge: transparent, and moved toward the field by the
+/// gap between them, so that its top ends at the field's bottom edge. The offset is up,
+/// toward a field above the list; the layer mirrors it for a list that opens above its field.
+/// Its rows leave with it rather than fading on their own.
 pub(super) fn unfold(timing: Timing) -> Presence {
     Presence {
         opacity: Some(0.0),
@@ -163,9 +166,7 @@ impl Card {
                 popup.style.padding[2] = space::M;
                 popup.style.padding[1] = space::L;
             }
-            popup = (popup.child(super::scrollbar()))
-                .enter(unfold(OPEN))
-                .leave(unfold(CLOSE));
+            popup = (popup.child(super::scrollbar())).leave(unfold(CLOSE));
             popup.anchor = Some(Anchor::Dropdown);
             field = field.child(popup);
         }
