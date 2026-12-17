@@ -302,12 +302,15 @@ fn claim(
     if let Some(mut row) = owned
         .filter(|r| r.due <= now && r.next_try <= now)
         .filter(|r| yielding != Some(r.schedule.family.as_str()))
-        // Due sweeps take turns: the one whose last turn began longest
-        // ago goes first, and one never claimed before any other. An
-        // interrupted matrix keeps its early deadline and its pin, but
-        // a later deadline still gets the next turn. Among equals,
-        // prefer the earlier deadline, then the one eligible longest.
-        .min_by_key(|r| (r.claimed, r.due, r.next_try))
+        // A sweep past its repair deadline goes first: tip verification
+        // holds master back until it passes, and the host never stops it
+        // at the end of its turn. Otherwise due sweeps take turns: the one
+        // whose last turn began longest ago goes first, and one never
+        // claimed before any other. An interrupted matrix keeps its early
+        // deadline and its pin, but a later deadline still gets the next
+        // turn. Among equals, prefer the earlier deadline, then the one
+        // eligible longest.
+        .min_by_key(|r| (!r.repair(now), r.claimed, r.due, r.next_try))
     {
         reply.reserve = row.reserve(now);
         // Counts belong to one assignment. A new inventory starts empty even when the
@@ -500,6 +503,30 @@ mod tests {
         assert_eq!(retry.schedule, second.schedule);
         assert!(apply(&mut conn, &host, &report(&second, 2), now(3601.0)).is_err());
         apply(&mut conn, &host, &report(&retry, 2), now(3602.0)).unwrap();
+    }
+
+    /// After a host was off for a day, a family past its repair deadline, which holds master
+    /// back, waited behind due families that had had their turn longer ago. It now goes first.
+    #[test]
+    fn a_sweep_past_its_repair_deadline_is_claimed_before_older_turns() {
+        use ignite_core::tipround::native::REPAIR_AFTER_S;
+
+        let (mut conn, host, _) = setup();
+        publish_families(&conn, 2);
+        let take = |conn: &mut Connection, seconds| {
+            apply(conn, &host, &claim("aaaa"), now(seconds))
+                .unwrap()
+                .job
+                .unwrap()
+        };
+        let passed = take(&mut conn, 0.0);
+        let lapsed = take(&mut conn, 60.0);
+        apply(&mut conn, &host, &report(&passed, 2), now(100.0)).unwrap();
+        // The passed family is due again six hours later, so at the lapsed family's repair
+        // deadline both are due, and the passed family's last turn began first.
+        let next = take(&mut conn, REPAIR_AFTER_S);
+        assert_eq!(next.schedule, lapsed.schedule);
+        assert_eq!(next.target, lapsed.target);
     }
 
     /// A large matrix due first and interrupted on its pin used to win every claim against
