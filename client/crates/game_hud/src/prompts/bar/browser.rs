@@ -4,6 +4,7 @@ use glam::{Vec2, Vec3};
 use kit_base::data::profiles::SlotName;
 use kit_base::tokens::{color, shadow, space, type_style};
 use kit_ui::element::{Anchor, Element, LayerDepth, TextAlign, holder, text};
+use kit_ui::input::Rect;
 use kit_ui::widgets::{button, primary};
 use vellum_messages::Msg;
 use vellum_protocol::prompt::{PromptView, Purpose};
@@ -13,55 +14,68 @@ use crate::hud::HudIn;
 use crate::prompts::has_browser;
 
 pub(super) fn toggle(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> {
+    if !has_browser(prompt) {
+        return None;
+    }
+    let (slot, y, height) = place(input)?;
+    // The chooser's upper-right button changes its label when pressed (3SEgIYXJgdQ 8:40.9,
+    // 9-iWvWANENU 34:27.7, 6aai5sMxV1o 4:33.4).
+    let toggle = if input.browser_hidden {
+        primary(&input.words.format(&Msg::hud_remaining_view_browser()))
+    } else {
+        button(&input.words.format(&Msg::hud_game_over_view_battlefield()))
+    }
+    .on_press(Message::ToggleBrowser);
+    let mut toggle = fitted(toggle, slot.width, height, input);
+    toggle.anchor = Some(Anchor::Point(Vec2::new(slot.x, y), Vec2::ZERO));
+    toggle.layer_depth = LayerDepth::AboveCards;
+    Some(toggle)
+}
+
+/// The slot of the chooser's toggle, the top of the toggle in it and the toggle's height: at
+/// least the touch target tall, above the desktop's card tray where the tray reaches into the
+/// slot, and under the phone pager's strip of opponent badges.
+pub(super) fn place(input: &HudIn<'_>) -> Option<(Rect, f32, f32)> {
     let slot = input.profile.slot(SlotName::PromptBrowser)?.rect;
-    has_browser(prompt).then(|| {
-        let height = slot.height.max(input.profile.data().checks.target_points);
-        // On the shortest desktop windows the scaled card tray reaches into the slot's fixed
-        // upper-right inset. Lift the toggle above the tray so it clears the tray cards without
-        // moving larger windows where the slot already sits to the tray's right.
-        let mut y = slot.y;
-        if input.profile.data().hud.floating_prompt.is_none() {
-            let (tray, _) = input.profile.tray().on_window(input.window.size);
-            if slot.x < tray.x + tray.width + space::S && y + height > tray.y {
-                y = (tray.y - height - space::S).max(input.window.safe_area.top + space::S);
-            }
+    let height = slot.height.max(input.profile.data().checks.target_points);
+    // On the shortest desktop windows the scaled card tray reaches into the slot's fixed
+    // upper-right inset. Lift the toggle above the tray so it clears the tray cards without
+    // moving larger windows where the slot already sits to the tray's right.
+    let mut y = slot.y;
+    if input.profile.data().hud.floating_prompt.is_none() {
+        let (tray, _) = input.profile.tray().on_window(input.window.size);
+        if slot.x < tray.x + tray.width + space::S && y + height > tray.y {
+            y = (tray.y - height - space::S).max(input.window.safe_area.top + space::S);
         }
-        // The phone pager's strip of opponent badges fills the slot's row from the first badge
-        // to the menu, so the toggle stands under the strip, at the slot's right. A badge grows
-        // down with a larger text size, about as much as the text does.
-        let pager_foot = input.pager.and_then(|pager| {
-            (pager.badges.iter())
-                .filter(|(side, _)| *side != vellum_protocol::protocol::Side::YOU)
-                .map(|(_, badge)| badge.y + badge.height * input.font_scale.max(1.0))
-                .reduce(f32::max)
-        });
-        if let Some(foot) = pager_foot {
-            y = y.max(foot + space::S);
-        }
-        // The chooser's upper-right button changes its label when pressed (3SEgIYXJgdQ 8:40.9,
-        // 9-iWvWANENU 34:27.7, 6aai5sMxV1o 4:33.4).
-        let mut toggle = if input.browser_hidden {
-            primary(&input.words.format(&Msg::hud_remaining_view_browser()))
-        } else {
-            button(&input.words.format(&Msg::hud_game_over_view_battlefield()))
-        }
-        .width(slot.width)
-        .min_width(0.0)
-        .height(height)
-        .on_press(Message::ToggleBrowser);
-        toggle.style.padding = [0.0, space::S * 2.0, 0.0, space::S * 2.0];
-        if let Some(metrics) = input.profile.data().hud.floating_prompt {
-            // Keep the toggle's two-word label readable inside the narrow phone slot instead of
-            // shrinking it to one line below `checks.text_points`: two lines at two thirds of
-            // `button_text` fit the slot height, with an ellipsis for longer translations.
-            toggle.style.text.size = metrics.button_text * (2.0 / 3.0); // scene-literals: 3.0 gives two readable lines room in the button.
-            toggle.style.fit = false;
-            toggle = toggle.line_clamp(2);
-        }
-        toggle.anchor = Some(Anchor::Point(Vec2::new(slot.x, y), Vec2::ZERO));
-        toggle.layer_depth = LayerDepth::AboveCards;
-        toggle
-    })
+    }
+    // The phone pager's strip of opponent badges fills the slot's row from the first badge
+    // to the menu, so the toggle stands under the strip, at the slot's right. A badge grows
+    // down with a larger text size, about as much as the text does.
+    let pager_foot = input.pager.and_then(|pager| {
+        (pager.badges.iter())
+            .filter(|(side, _)| *side != vellum_protocol::protocol::Side::YOU)
+            .map(|(_, badge)| badge.y + badge.height * input.font_scale.max(1.0))
+            .reduce(f32::max)
+    });
+    if let Some(foot) = pager_foot {
+        y = y.max(foot + space::S);
+    }
+    Some((slot, y, height))
+}
+
+/// `widget` sized `width` by `height`, its label kept readable in the narrow phone slot.
+pub(super) fn fitted(widget: Element, width: f32, height: f32, input: &HudIn<'_>) -> Element {
+    let mut widget = widget.width(width).min_width(0.0).height(height);
+    widget.style.padding = [0.0, space::S * 2.0, 0.0, space::S * 2.0];
+    if let Some(metrics) = input.profile.data().hud.floating_prompt {
+        // Keep a two-word label readable inside the narrow phone slot instead of shrinking it
+        // to one line below `checks.text_points`: two lines at two thirds of `button_text` fit
+        // the slot height, with an ellipsis for longer translations.
+        widget.style.text.size = metrics.button_text * (2.0 / 3.0); // scene-literals: 3.0 gives two readable lines room in the button.
+        widget.style.fit = false;
+        widget = widget.line_clamp(2);
+    }
+    widget
 }
 
 pub(super) fn battlefield(prompt: &PromptView, input: &HudIn<'_>) -> Element {

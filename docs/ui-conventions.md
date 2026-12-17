@@ -2232,6 +2232,14 @@ recordings do not show them.
   When arranging cards inside one pile or row, Confirm picks a card up, Left and
   Right move it one place, and Confirm sets it down. Arena has a few keyboard
   shortcuts and no controller support.
+- **Picking a land on the phone.** The phone draws lands too small to press one
+  at a time. While a prompt marks a land for the player to pick or target, a
+  button named for the row ("Lands", "Opponent's Lands") stands where a
+  chooser's "View Battlefield" button stands, one for each lands row the prompt
+  marks a land in. Pressing it opens the viewer of that row, as pressing a
+  crowded row's pile does ("A crowded row on the landscape layout"); pressing a
+  land there does what pressing it on the table does, and the viewer closes when
+  dismissed or when the prompt ends. Arena's recordings show no phone.
 - **Playing a Plains Mountain.** Plateau enters through the ordinary land play
   animation. Its white and red mana abilities use the normal mana controls and
   payment animation.

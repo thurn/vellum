@@ -122,8 +122,11 @@ things cannot all keep that size, such as a crowded row of permanents, collapse
 the group into one target that opens a browser of all of them. Never shrink them
 below the target, and never show a count of the ones left out. Lands are read by
 pressing them and are not targets of their own, so their row may draw them
-smaller. A card's press area has a margin of up to 3 points
-(`kit_scene::hit::PRESS_MARGIN`), so a 36-point card is pressed over 40.
+smaller. While a prompt marks a land on the phone, a button in the chooser
+toggle's slot opens that lands row's viewer, where the land is pressed
+(`game_hud/src/prompts/bar/lands.rs`). A card's press area has a margin of up to
+3 points (`kit_scene::hit::PRESS_MARGIN`), so a 36-point card is pressed over
+40\.
 
 ## Frame budgets
 

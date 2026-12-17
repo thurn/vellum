@@ -123,6 +123,10 @@ fn route_prompt<F: PromptSlotOwner>(client: &mut Client, action: &Action) -> Opt
             Effect::Command(prompts::Command::Choose(index)) => client.choose(index),
             Effect::Command(prompts::Command::Undo) => client.undo(),
             Effect::Command(prompts::Command::Combo(offer)) => changed |= client.combo(offer),
+            Effect::Command(prompts::Command::View(viewed)) => {
+                client.view(Some(viewed));
+                changed = true;
+            }
             Effect::Command(prompts::Command::ToggleBrowser) => {
                 if client
                     .features

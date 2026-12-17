@@ -156,6 +156,8 @@ pub enum Command {
     ToggleBrowser,
     /// Starts the open decision's combo shortcut numbered so (`DecisionView::combos`).
     Combo(u16),
+    /// Opens a viewer, which lets the player answer the prompt it was opened under.
+    View(crate::inspect::Viewed),
 }
 
 type Update<F> = (
