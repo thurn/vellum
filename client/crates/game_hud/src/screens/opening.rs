@@ -420,19 +420,7 @@ pub fn present(shown: &Presentation, profile: Profile, style: OpeningStyle) -> E
         }
         coin_row = coin_row.child(label);
     }
-    // A translation longer than the window wraps within the same width the note line uses,
-    // instead of running off both edges.
-    let mut heading = text(shown.title)
-        .style(sizes.title)
-        .color(color::TEXT)
-        .text_align(TextAlign::Center)
-        .max_width(sizes.note_width)
-        .passes(true);
-    if let Some(scale) = sizes.header_scale {
-        heading = heading
-            .color(color::OPENING_TITLE)
-            .drop_shadow(scaled_shadows(&shadow::OPENING_TITLE, scale));
-    }
+    let mut heading = title_line(shown.title, &sizes);
     let note = note_line(shown.note, &sizes);
     let title_gap = if note.is_some() { 0.0 } else { sizes.title_gap };
     heading.style.margin = [0.0, 0.0, title_gap, 0.0];
@@ -479,6 +467,23 @@ pub fn present(shown: &Presentation, profile: Profile, style: OpeningStyle) -> E
                 .background_image(vec![gradient::OPENING_BACKDROP]),
         )
         .child(screen)
+}
+
+/// The opening's title. A translation longer than the window wraps within the same width the
+/// note line uses, instead of running off both edges.
+fn title_line(words: &str, sizes: &Sizes) -> Element {
+    let mut heading = text(words)
+        .style(sizes.title)
+        .color(color::TEXT)
+        .text_align(TextAlign::Center)
+        .max_width(sizes.note_width)
+        .passes(true);
+    if let Some(scale) = sizes.header_scale {
+        heading = heading
+            .color(color::OPENING_TITLE)
+            .drop_shadow(scaled_shadows(&shadow::OPENING_TITLE, scale));
+    }
+    heading
 }
 
 /// The line under the title, such as the opponent's declaration ([`note`]), which takes the
