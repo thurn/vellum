@@ -221,7 +221,7 @@ fn pace_color(rates: FrameRates) -> [u8; 4] {
     if hundredths >= expected * 95 {
         color::STAT_UP
     } else if hundredths >= expected * 80 {
-        color::GOLD
+        color::AMETHYST_HEADING
     } else {
         color::STAT_DOWN
     }

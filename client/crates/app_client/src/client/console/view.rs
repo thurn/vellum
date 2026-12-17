@@ -22,8 +22,6 @@ use super::{CONSOLE_INPUT_FIELD, CONSOLE_SCROLLBACK, Message, State};
 
 /// The overlay's background panel: dark translucent surface from Vellum's palette.
 const PANEL_BG: [u8; 4] = [22, 20, 18, 244];
-/// Background of the highlighted completion chip.
-const COMPLETION_SELECTED_BG: [u8; 4] = [66, 56, 40, 255];
 /// Background of an unselected phone completion chip.
 const CHIP_BG: [u8; 4] = [42, 39, 35, 255];
 /// Subtle divider line between console sections.
@@ -347,7 +345,7 @@ fn compact_completion_strip(menu: &CompletionMenu, max_width: f32) -> Element {
                 token_color(TokenClass::Plain)
             })
             .background(if is_selected {
-                COMPLETION_SELECTED_BG
+                color::MENU_ACTIVE
             } else {
                 CHIP_BG
             })

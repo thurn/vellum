@@ -6,11 +6,9 @@
 
 mod view;
 
-use game_table::profiles::Profile;
 use game_table::table::Window;
 use game_table::words::Words;
-use kit_base::data::profiles::SlotName;
-use kit_scene::{Context, Feature, Slot};
+use kit_scene::{Context, Feature};
 use kit_ui::element::Element;
 
 pub struct AnalyticsSheet;
@@ -51,31 +49,8 @@ pub struct Inputs {
     pub window: Window,
     /// Turns the prompt's messages into text.
     pub words: Words,
-    pub layout: Layout,
-}
-
-/// The prompt's geometry for this window: the panel takes the settings sheet's slot width.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Layout {
-    Panel(Slot),
-    Card { compact: bool },
-}
-
-impl Layout {
-    #[must_use]
-    pub fn new(profile: Profile<'_>, menu: bool) -> Self {
-        if menu {
-            Self::Card {
-                compact: profile.screen_column().is_some(),
-            }
-        } else {
-            Self::Panel(
-                profile
-                    .slot(SlotName::SettingsSheet)
-                    .expect("validated settings slot"),
-            )
-        }
-    }
+    /// Whether the window uses the phone layout, which narrows the card.
+    pub compact: bool,
 }
 
 impl Feature for AnalyticsSheet {
