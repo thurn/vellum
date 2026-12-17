@@ -8,7 +8,7 @@ use app_client::driver::{Moment, Page};
 use game_hud::art::orb::Shape;
 use glam::{Vec2, Vec3};
 use kit_base::data::profiles::SizeClass;
-use kit_base::tokens::{color, gradient};
+use kit_base::tokens::{color, gradient, size};
 use kit_frame::frame::{Draw, Frame, Material, RADIAL, Role};
 use kit_scene::hit;
 use kit_ui::input::{AssetReady, GlyphCell, Rect, Size};
@@ -187,7 +187,7 @@ fn primary() -> ButtonLook {
         faces: stops_of(gradient::PRIMARY),
         rims: vec![color::PRIMARY_RIM],
         ink: color::PRIMARY_INK,
-        border: 1.5,
+        border: size::AMETHYST_HAIRLINE,
     }
 }
 
@@ -196,7 +196,7 @@ fn secondary() -> ButtonLook {
         faces: stops_of(gradient::SECONDARY),
         rims: vec![color::SECONDARY_RIM],
         ink: color::SECONDARY_INK,
-        border: 1.5,
+        border: size::AMETHYST_HAIRLINE,
     }
 }
 

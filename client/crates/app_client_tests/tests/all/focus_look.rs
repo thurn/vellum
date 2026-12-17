@@ -207,7 +207,8 @@ fn focused_icon_toggle_and_menu_row_gate_focus_look_on_focus_shown() {
     struct DummyAction;
 
     // 1. Focused icon toggle and icon button: neither highlights when focus_shown is false,
-    // and both show ICON_BUTTON_HOVERED and bright TEXT ink when focus_shown is true.
+    // and both show bright TEXT ink when focus_shown is true. The toggle's rim brightens to
+    // ICON_BUTTON_HOVERED; the icon button, a table surface, wears the Amethyst focus halo.
     let mut layer = Layer::new();
     layer.show(Some(
         row()
@@ -223,9 +224,14 @@ fn focused_icon_toggle_and_menu_row_gate_focus_look_on_focus_shown() {
     let mute_id = frame.resolved[find(&frame, Role::Toggle, "Mute")].id;
     let settings_id = frame.resolved[find(&frame, Role::Button, "Settings")].id;
 
-    for (role, name, id) in [
-        (Role::Toggle, "Mute", mute_id),
-        (Role::Button, "Settings", settings_id),
+    for (role, name, id, focused) in [
+        (Role::Toggle, "Mute", mute_id, shadow::ICON_BUTTON_HOVERED),
+        (
+            Role::Button,
+            "Settings",
+            settings_id,
+            shadow::AMETHYST_FOCUS,
+        ),
     ] {
         layer.focus(Some(id));
         layer.show_focus(false);
@@ -243,10 +249,7 @@ fn focused_icon_toggle_and_menu_row_gate_focus_look_on_focus_shown() {
         let index = find(&shown, role, name);
         assert!(shown.resolved[index].state.has(StateBits::FOCUSED));
         assert_eq!(element_look(&shown, index).color, color::TEXT);
-        assert_eq!(
-            element_box_shadows(&shown, index),
-            shadow::ICON_BUTTON_HOVERED.to_vec()
-        );
+        assert_eq!(element_box_shadows(&shown, index), focused.to_vec());
     }
 
     // 2. Focused menu row: does not draw MENU_ACTIVE when focus_shown is false, and draws

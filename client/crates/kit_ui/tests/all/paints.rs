@@ -75,13 +75,13 @@ fn focused_button_panels(shown: bool) -> Vec<kit_frame::frame::Draw> {
 
 #[test]
 fn a_focused_text_button_wears_a_ring_only_while_the_focus_highlight_shows() {
-    let rim = kit_base::tokens::color::GOLD.map(u16::from);
+    let rim = kit_base::tokens::color::AMETHYST_HEADING.map(u16::from);
     let ringed = |draw: &kit_frame::frame::Draw| {
         draw.uv == rim && draw.params[3] >= kit_base::tokens::size::BORDER
     };
     assert!(
         focused_button_panels(true).iter().any(ringed),
-        "the focused button's panel has a gold rim at the border width"
+        "the focused button's panel has a lavender rim at the border width"
     );
     assert!(
         !focused_button_panels(false).iter().any(ringed),
