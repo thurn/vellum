@@ -348,7 +348,26 @@ fn orb_pill(layer: &Layer, table: &Table, id: FloatId, player: Side, slide: Vec2
     let clear = orb::ART[3] * table.layout().play.life.orb_scale / 2.0 + space::S;
     let life = HudAnchor::Life(player);
     if player != Side::YOU {
-        return life.at(Vec2::ZERO, Vec2::new(0.5, 0.0), slide + Vec2::Y * clear);
+        let mut top = slide.y + clear;
+        // The opponent's life change floats down from their orb through the column the pill
+        // stands in, so a pill of a wide name, such as a card the opponent named, was drawn
+        // through "Opponent -2", or left no gap under it. The pill stands a gap under a change that began above it. A change
+        // that began at or below the pill's top, as one placed under an incoming-damage badge or
+        // a scry pill is, keeps its place and the pill keeps its own, so the two never chase
+        // each other from one frame to the next.
+        if let Some(change) = layer.float_rect(floats::LIFE_CHANGE[player.index()]) {
+            let centre = table.life_centre(player);
+            let half = layer.float_size(id).unwrap_or_default().x / 2.0;
+            let natural = centre.y + top;
+            if change.x < centre.x + half
+                && change.x + change.width > centre.x - half
+                && change.y < natural
+                && change.y + change.height + space::S > natural
+            {
+                top = change.y + change.height + space::S - centre.y;
+            }
+        }
+        return life.at(Vec2::ZERO, Vec2::new(0.5, 0.0), Vec2::Y * top);
     }
     let mut bottom = slide.y - clear;
     if let Some(change) = layer.float_rect(floats::LIFE_CHANGE[player.index()]) {

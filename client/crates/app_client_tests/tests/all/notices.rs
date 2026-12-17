@@ -66,6 +66,14 @@ fn scripted(beats: Vec<Vec<Act>>, change: impl FnOnce(&mut GameUpdate)) -> [Game
 /// `updates[1]`, whose script starts at the frame at 1 ms; and when each step of that script
 /// begins and ends, in nanoseconds since the client started.
 fn client(updates: [GameUpdate; 2]) -> (Client, Vec<(u64, u64)>) {
+    client_with(updates, app_client::settings::Settings::default())
+}
+
+/// `client` for a player who saved `settings`, such as an enlarged font.
+fn client_with(
+    updates: [GameUpdate; 2],
+    settings: app_client::settings::Settings,
+) -> (Client, Vec<(u64, u64)>) {
     let mut client = Client::new(
         crate::test_data::data(),
         Config {
@@ -82,6 +90,7 @@ fn client(updates: [GameUpdate; 2]) -> (Client, Vec<(u64, u64)>) {
         scale: 2.0,
         safe_area: Insets::default(),
     }));
+    client.handle(Input::Settings(settings));
     client.record();
     let [start, after] = updates;
     client.handle(Input::Update(Box::new(start)));
@@ -379,6 +388,63 @@ fn a_scry_pill_clears_its_players_life_total_toward_the_table() {
             "{name}'s pill is centred over their total"
         );
     }
+}
+
+/// An opponent who names a card shows the name in a pill under their orb, and a creature that
+/// costs them life at the same moment (an Orcish Bowmasters trigger, say) floats "Opponent -2"
+/// down from the orb through the same column. The change was drawn through the name's text on the
+/// frames where the two met.
+#[test]
+fn the_opponents_chosen_pill_stands_clear_of_their_life_loss() {
+    use vellum_protocol::script::Tally;
+    let settings = app_client::settings::Settings {
+        font_scale: app_client::settings::FontScale::Percent150,
+        ..app_client::settings::Settings::default()
+    };
+    let (mut client, steps) = client_with(
+        scripted(
+            vec![vec![
+                Act::Announce {
+                    notice: Notice::Chosen {
+                        player: Side::OPPONENT,
+                        value: "Orcish Bowmasters".to_owned(),
+                    },
+                },
+                Act::Count {
+                    tally: Tally::Life {
+                        player: Side::OPPONENT,
+                        life: 18,
+                    },
+                },
+            ]],
+            |after| after.view.players.at_mut(Side::OPPONENT).life = 18,
+        ),
+        settings,
+    );
+    let (from, to) = steps[0];
+    let mut met = 0;
+    for step in 0..=400 {
+        let frame = client.frame(from + (to - from + 2_000 * MS) * step / 400);
+        let (Some(pill), Some(change)) = (
+            text_box(frame, "Orcish Bowmasters"),
+            text_box(frame, "Opponent -2"),
+        ) else {
+            continue;
+        };
+        met += 1;
+        // Either the columns differ or the pill stands a gap (`space::S`) under the loss.
+        let apart = pill.1.x <= change.0.x
+            || change.1.x <= pill.0.x
+            || pill.0.y >= change.1.y + kit_base::tokens::space::S - 0.5;
+        assert!(
+            apart,
+            "the pill {pill:?} stands too near the loss {change:?} at step {step}"
+        );
+    }
+    assert!(
+        met > 0,
+        "the pill and the loss were never on screen together"
+    );
 }
 
 #[test]
