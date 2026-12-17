@@ -4880,7 +4880,10 @@ without a confirmed landing" owns:
   results cache, and the train ships without them. Each verification lease names
   the checks switched off for the train, and the verifiers leave them out
   whatever their switch now says: a landing on `staging` whose gate passes such
-  a check switches it back on, but the train does not carry that landing.
+  a check switches it back on, but the train does not carry that landing. If a
+  check the train switched off fails again in a later generation, the verifier
+  ignored the lease, and every new generation would fail it again, so upkeep
+  escalates the train at once as an Ignite fault.
 - A check with a product catch, one in `[rules] protected` or a build check
   keeps holding the train, and upkeep escalates the train at once with the same
   justiciar ticket it files for a train active for six hours. Past the deadline

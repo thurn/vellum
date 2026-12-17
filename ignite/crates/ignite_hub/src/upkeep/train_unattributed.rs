@@ -22,6 +22,11 @@
 //!   record, the next generation listed it again and failed it again: on release train 5 a
 //!   client test that was already off held a generation until the incident commander switched it
 //!   back on so that upkeep could switch it off for the train.
+//! - A check that fails again in a later generation after this train switched it off is an
+//!   Ignite fault: the verifier listed a check the hub told it to leave out, so every new
+//!   generation fails it again. Release train 4 (December 16) recut its head three times this
+//!   way, and each generation failed the same 20 switched-off checks, for 2 hours 25 minutes
+//!   before anyone looked. Upkeep now escalates the train the first time it happens.
 //!
 //! Past the train's deadline (`[train] deadline_minutes` from the cut, see the store's
 //! `train::deadline`) upkeep does not wait for the repair window: it settles each failure as soon
@@ -93,6 +98,7 @@ pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Re
     };
     let owners = train::repairs::owners(&tx, record.pin.train)?;
     let policy = candidate_round::policy(&tx)?;
+    let relisted = relisted(&tx, &record)?;
     let mut recorded: BTreeSet<_> = switch_offs::checks(&tx, record.pin.train)?
         .into_iter()
         .collect();
@@ -143,13 +149,36 @@ pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Re
         )?;
     }
     tx.commit()?;
+    let mut filed = relisted_alarm(conn, &record, &relisted, now)?;
     if held.is_empty() {
-        return Ok(Vec::new());
+        return Ok(filed);
     }
     if settings.past_deadline(&record, now) {
-        return incident(conn, &record, &held, now);
+        filed.extend(incident(conn, &record, &held, now)?);
+    } else {
+        filed.extend(escalate(conn, &record, &held, now)?);
     }
-    escalate(conn, &record, &held, now)
+    Ok(filed)
+}
+
+/// The checks failed at the current generation that this train switched off in an earlier one.
+fn relisted(conn: &Connection, record: &Record) -> Result<BTreeSet<String>> {
+    let earlier: BTreeSet<String> = switch_offs::entries(conn, record.pin.train)?
+        .into_iter()
+        .filter(|entry| entry.pin.generation < record.pin.generation)
+        .map(|entry| entry.check.to_string())
+        .collect();
+    let mut relisted = BTreeSet::new();
+    for snapshot in train::evidence(conn, &record.pin)? {
+        relisted.extend(
+            snapshot
+                .failed
+                .iter()
+                .map(|key| key.check.to_string())
+                .filter(|check| earlier.contains(check)),
+        );
+    }
+    Ok(relisted)
 }
 
 /// Switches `key`'s check off for `record`'s train, journals it, and returns what [`hold`]
@@ -493,6 +522,52 @@ fn incident(
     filing.fields.ticket_type = Some(TicketType::Bug);
     filing.fields.priority = Some(0);
     filing.fields.labels = Some(vec![INCIDENT_LABEL.into(), "tier:high".into()]);
+    Ok(filing::file_if(conn, UPKEEP, &filing, now, |tx| {
+        Ok(train::status(tx)?
+            .active
+            .is_some_and(|live| live.pin.train == id))
+    })?
+    .into_iter()
+    .collect())
+}
+
+/// File the train's escalation for checks that failed at the current generation although the
+/// train switched them off in an earlier one. A new generation cannot help, because the
+/// verifier will list them again, so this is an Ignite fault for the justiciar to fix.
+fn relisted_alarm(
+    conn: &mut Connection,
+    record: &Record,
+    relisted: &BTreeSet<String>,
+    now: Timestamp,
+) -> Result<Vec<Filed>> {
+    if relisted.is_empty() {
+        return Ok(Vec::new());
+    }
+    let id = record.pin.train;
+    let generation = record.pin.generation;
+    let checks = relisted.iter().cloned().collect::<Vec<_>>().join(", ");
+    let filing = trains::alert(
+        id,
+        format!(
+            "{}\nrelisted at generation {generation}\n{checks}",
+            record.started_at
+        ),
+        format!(
+            "Release train {} failed checks it had already switched off",
+            id.0
+        ),
+        format!(
+            "Release train {} switched off {checks} in an earlier generation, and generation \
+             {generation} at head {} listed and failed them again. The hub sends a train's \
+             switch-offs with each verification lease, and the verifier must leave those checks \
+             out of its listing. Since that did not happen, every new generation will fail them \
+             again, so this is a fault in Ignite, not in the checks. Find why the verifier \
+             listed them (its tip-round log, and the `switched_off` field of the hub's train \
+             claim response), fix it, deploy the fix, and then start a new generation with \
+             `ignite train recut`.",
+            id.0, record.pin.head,
+        ),
+    );
     Ok(filing::file_if(conn, UPKEEP, &filing, now, |tx| {
         Ok(train::status(tx)?
             .active
