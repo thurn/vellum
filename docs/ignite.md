@@ -2225,6 +2225,13 @@ The fields:
   starts with the prefix runs in the landing gate, outside the budget, when the
   change touches one of the patterns. It does what `own_inputs_run_in_gate`
   does, for a few named checks of a family whose other checks keep their scores.
+- `scope_dependents` lists package-name globs, such as `["*_tests"]`. With
+  `[gate] zero_extra_builds = true`, the landing gate builds and lists a
+  package-scoped family's edited packages, and with them each package of the
+  same directory that matches a glob and depends on an edited package, directly
+  or through others. A workspace that keeps a library's tests in a separate test
+  package uses it: without it, a change to the library builds only the library,
+  and every test of it is left to the tip.
 - `digest_changes_run_in_gate = true` runs a check in the landing gate, outside
   the budget, when its `digest` differs from the base commit's listing
   (requiring `adapter = "jsonl"` and non-empty `digest_inputs`). The landing
@@ -4939,7 +4946,8 @@ and runs the cheap checks that need no build (`format`, `commit`, `source`,
 `markdown`). It then takes the union of the products the landing requires, the
 type-checks of the touched workspaces and the test binaries of the edited
 packages, and builds that union once. A package-scoped family lists and runs
-only the packages the diff touches and the packages that depend on them. With
+only the packages the diff touches, and the packages that depend on them whose
+names match the family's `scope_dependents`. With
 `[gate] zero_extra_builds = true`, an optional check runs only when its exact
 inputs match a product that is already required or built, so an engine-only
 landing never compiles the client. What the budget leaves out is printed as

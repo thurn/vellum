@@ -11,6 +11,7 @@ mod cloud_room;
 mod compile;
 mod concurrency;
 mod costs;
+mod dependents;
 mod digest_gate;
 mod early_failures;
 mod express;

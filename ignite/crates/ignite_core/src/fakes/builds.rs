@@ -103,9 +103,14 @@ impl Builds for FakeBuilds {
         if let Some(result) = lock(&self.scripted).get(&key) {
             return matches!(result, BuildResult::Current);
         }
-        lock(&self.built)
-            .iter()
-            .any(|(t, p, pkgs)| t == tree && p == product && (pkgs.is_empty() || pkgs == packages))
+        // As in the real builder, a build of some packages covers any subset of them.
+        lock(&self.built).iter().any(|(t, p, pkgs)| {
+            t == tree
+                && p == product
+                && (pkgs.is_empty()
+                    || pkgs == packages
+                    || !packages.is_empty() && packages.iter().all(|name| pkgs.contains(name)))
+        })
     }
 
     fn has_built(&self, tree: &TreeId, product: &str) -> bool {

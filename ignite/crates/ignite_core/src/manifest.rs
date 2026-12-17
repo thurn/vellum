@@ -275,13 +275,17 @@ pub struct Family {
     /// checks must keep their scores.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub gate_inputs: BTreeMap<String, Vec<String>>,
+    /// Package-name globs (`*_tests`). A gate that builds only the edited packages also builds
+    /// and lists each member of the listing product's directory that matches one and depends
+    /// on an edited member, directly or not, so a library's separate test package runs too.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scope_dependents: Vec<String>,
     /// A check whose `digest` differs from the base commit's listing runs in the landing gate,
     /// outside the budget, and requires passing results on every non-deferred platform of its
     /// family. Requires `adapter = "jsonl"` and non-empty `digest_inputs`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub digest_changes_run_in_gate: bool,
-    /// Check-name globs mapped to paths that trigger digest comparison for those checks.
-    /// When set, these replace the default trigger from `digest_inputs`.
+    /// Check-name globs mapped to paths that trigger digest comparison instead of `digest_inputs`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub digest_gate_inputs: BTreeMap<String, Vec<String>>,
     /// Blocks every landing its inputs touch.
