@@ -1,6 +1,6 @@
 //! A game played through `SyncSession` is a function of its seed and the client's inputs: the
-//! same seeded game, answered by pressing the orange button whenever the client shows a
-//! decision, plays to the same end twice. A decision whose orange button is off, such as the
+//! same seeded game, answered by pressing the primary button whenever the client shows a
+//! decision, plays to the same end twice. A decision whose primary button is off, such as the
 //! discard to hand size, is answered by clicking the first card it marks as eligible.
 
 use app_client::command::{Reply, SessionCommand};
@@ -18,7 +18,7 @@ use vellum_protocol::protocol::{DecisionId, PlayerView, Status};
 use vellum_protocol::script::{Mark, Subject};
 use vellum_session::CandidateIndex;
 
-/// The ticks a decision may stay open, with the orange button pressed on each, before the
+/// The ticks a decision may stay open, with the primary button pressed on each, before the
 /// first card it marks as eligible is clicked.
 const PATIENCE: u32 = 60;
 
@@ -87,7 +87,7 @@ const TICKS: u32 = 200_000;
 /// The length of a tick: 60 frames a second, in nanoseconds.
 const TICK: u64 = 16_666_667;
 
-/// Plays the game of `deck` against the greedy agent dealt from `seed`, pressing the orange
+/// Plays the game of `deck` against the greedy agent dealt from `seed`, pressing the primary
 /// button on every tick at which the latest view asks the human to decide, and returns the
 /// view of the game's end.
 fn play(deck: &str, seed: u64) -> PlayerView {

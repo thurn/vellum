@@ -196,7 +196,7 @@ fn declared_shortcuts_are_labelled_as_they_were_before_they_were_messages() {
         "Report bug",
         "Save report",
         "Undo",
-        "Press the orange button",
+        "Press the primary button",
         "Play",
         "Gallery",
         "Testing",

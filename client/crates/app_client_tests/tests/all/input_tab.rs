@@ -277,7 +277,7 @@ fn reset_restores_defaults_for_both_devices_and_shows_notice() {
 #[test]
 fn new_binding_takes_effect_at_once_and_survives_save_and_load() {
     let mut live = in_game();
-    // Before rebinding, P does not press the orange button.
+    // Before rebinding, P does not press the primary button.
     while live.next_command().is_some() {}
     key_down(&mut live, KeyCode::P);
     assert!(live.next_command().is_none());

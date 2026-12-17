@@ -148,16 +148,14 @@ impl Panel {
 /// them; a radius of 0 keeps the usual one, a panel's or a button's, and is square on any other
 /// element.
 ///
-/// The widgets' states change it as `buttons.css` and `icon-button.css` do: a disabled button
-/// is flat stone under a dim rim whatever its style says; under the pointer a button is 10%
-/// brighter (`filter: brightness(1.1)`), while an icon button's rim brightens instead, and
-/// an icon button held down darkens. A highlighted menu row, `active`, is drawn on the gold
-/// tint of `.table-menu-row[data-active]` under a soft gold rim.
+/// The widgets' states change it: a disabled button is flat slate under a dim rim whatever its
+/// style says; under the pointer a button is 10% brighter, while an icon button's rim turns
+/// lavender instead, and an icon button held down darkens. A highlighted menu row, `active`, is
+/// drawn on the deep violet of `color::MENU_ACTIVE` under a soft violet rim.
 ///
 /// With `ring` (`Layer::rings`), the panel's border is the focus ring: every side at least the
-/// border width token wide, in the gold a checked box or a slider's fill is drawn in. An icon
-/// button's rim under the pointer is nearly the color of a text button's usual rim, so a ring in
-/// it would not be seen on a text button. A border is
+/// border width token wide, in the lavender of Amethyst's headings, on a menu card and over the
+/// table alike. A border is
 /// drawn inside the box, so the ring changes neither the layout nor what the box covers. An
 /// element with no panel is given a clear one to carry the ring.
 pub(super) fn panel(
@@ -169,7 +167,8 @@ pub(super) fn panel(
 ) -> Option<Panel> {
     // A card uses the same ring for fields, icons and options. Keep
     // the option's saved fill when a different row takes the focus.
-    let card = node.element.style.surface.is_some();
+    let style = &node.element.style;
+    let card = style.surface.is_some() && !style.table;
     let panel = plain_panel(node, top, state, active && !card, focus_shown);
     if !ring {
         return panel;
@@ -183,11 +182,7 @@ pub(super) fn panel(
         legend: None,
     });
     panel.border = Border {
-        color: [if card {
-            color::AMETHYST_HEADING
-        } else {
-            color::GOLD
-        }; 4],
+        color: [color::AMETHYST_HEADING; 4],
         width: panel.border.width.map(|width| width.max(size::BORDER)),
     };
     Some(panel)
@@ -325,10 +320,9 @@ pub(super) fn padding_box(rect: Rect, radius: f32, border: [f32; 4]) -> (Rect, f
     (inside, (radius - widest).max(0.0))
 }
 
-/// The box shadows `node` is drawn with in `state`, as `buttons.css` and `icon-button.css`
-/// change them: a disabled button with words has a faint dark ring whatever its style says, and
-/// an icon button or toggle's rim brightens under the pointer or with the focus while navigation
-/// is shown. Any other element has its style's.
+/// The box shadows `node` is drawn with in `state`, as the widgets' states change them: a
+/// disabled button with words has a faint dark ring whatever its style says, and an icon button
+/// or toggle's rim brightens under the pointer or with the focus while navigation is shown. Any other element has its style's.
 pub(super) fn box_shadows(
     node: &Node,
     state: StateBits,

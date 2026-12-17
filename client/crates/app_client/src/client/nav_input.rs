@@ -10,17 +10,17 @@
 //!   highlight, a slider takes left and right, and the scroll area that holds the focus
 //!   scrolls (`Client::control_key`). Once it is at its end that way, the move goes on to the
 //!   nearest target (`focus_search::nearest`). With nothing focused, the first move focuses the
-//!   first pressable hand card, else the orange button.
+//!   first pressable hand card, else the primary button.
 //! - Confirm (Return) presses the focused table object as a click on it does
 //!   (`Client::confirm`) while the focus highlight shows. A focused flat control, or nothing
 //!   shown focused, leaves Return to its meaning before navigation: the focused control's
-//!   press, else the orange button (`features::keys::PROMPT_BAR`). On a card that a split
+//!   press, else the primary button (`features::keys::PROMPT_BAR`). On a card that a split
 //!   prompt lets the player carry between its piles, Confirm picks the card up instead; while
 //!   it is held, the moves go among the places it can be dropped and Confirm drops it
 //!   (`crate::client::pickup`). A card of an order tray and an item of an order prompt's row
 //!   are picked up the same way, and left and right move them one place along the row
 //!   (`crate::client::item_pickup`).
-//! - Primary (Space) always presses the orange button, whatever is focused.
+//! - Primary (Space) always presses the primary button, whatever is focused.
 //! - Cancel (Escape) closes what is open, in this order: an object picked up by a press goes
 //!   back, the text field being edited (which takes every other key) is left, the bug report
 //!   closes, the enlarged card closes, the open sheet or menu closes, the decline button of the prompt a card opened is
@@ -61,7 +61,7 @@ use super::Client;
 impl Client {
     /// Takes a navigation action or a controller event from the host and acts on it. An action
     /// that applies to nothing on the navigation stage gets the meaning its usual key would
-    /// have: Confirm presses the focused control or the orange button, and the group actions
+    /// have: Confirm presses the focused control or the primary button, and the group actions
     /// walk the open sheet's controls.
     pub(super) fn nav_input(&mut self, event: DeviceInput) {
         if self.menu_location().is_some() {

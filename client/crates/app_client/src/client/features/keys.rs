@@ -107,15 +107,15 @@ pub(super) fn bug_report(client: &mut Client, pressed: Pressed) -> Option<KeyRes
     }
 }
 
-/// The game's undo, and the keys that press the prompt's primary (orange) button: Space and
+/// The game's undo, and the keys that press the prompt's primary button: Space and
 /// Return, as Space presses it in Arena whatever the prompt asks, whether that is to pass
 /// priority, to submit a choice or to confirm a selection. The bindings give Space and Return
 /// to the Primary and Confirm navigation actions first (`Client::nav_key`); these rows answer
 /// when no binding does.
 pub(super) const PROMPT_BAR: [Shortcut; 3] = [
     Shortcut::action_said("undo", MessageId::ScreenUndo).on_every_screen(),
-    Shortcut::action_said("primary", MessageId::ScreenShortcutPressOrange),
-    Shortcut::action_said("confirm", MessageId::ScreenShortcutPressOrange),
+    Shortcut::action_said("primary", MessageId::ScreenShortcutPressPrimary),
+    Shortcut::action_said("confirm", MessageId::ScreenShortcutPressPrimary),
 ];
 
 /// The index in `PROMPT_BAR` of the Confirm row, whose key is Return.
@@ -130,9 +130,9 @@ pub(super) fn prompt_bar(client: &mut Client, pressed: Pressed) -> Option<KeyRes
     }
     // Return goes to the focused control before it reaches here, and a disabled one keeps it,
     // so that Return never passes priority behind a control the player chose. Space always
-    // presses the orange button, focused control or not. A scrolling list that holds the
+    // presses the primary button, focused control or not. A scrolling list that holds the
     // focus after a press on one of its entries is not a control (it has no press), so Return
-    // still presses the orange button there.
+    // still presses the primary button there.
     let prompts = &client.features.prompts;
     let quiet = client.features.sheet.is_none()
         && client.show.settled()
@@ -149,9 +149,9 @@ pub(super) fn prompt_bar(client: &mut Client, pressed: Pressed) -> Option<KeyRes
 }
 
 impl Client {
-    /// The press of the open prompt's primary (orange) button, when the game screen shows it
+    /// The press of the open prompt's primary button, when the game screen shows it
     /// enabled with no sheet over it and nothing in motion. Every prompt with an enabled primary
-    /// button has one, not only priority: a choice's "Submit 1" is the same orange button as
+    /// button has one, not only priority: a choice's "Submit 1" is the same primary button as
     /// "Next" or "Resolve".
     pub(in crate::client) fn primary_press(&self) -> Option<Action> {
         let prompts = &self.features.prompts;

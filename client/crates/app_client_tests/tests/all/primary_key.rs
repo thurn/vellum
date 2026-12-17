@@ -1,4 +1,4 @@
-//! Space presses the prompt's primary (orange) button in every prompt, as it does in Arena, not
+//! Space presses the prompt's primary button in every prompt, as it does in Arena, not
 //! only at a priority. Each prompt state that the embedded prompt stories hold is given to a
 //! fresh client: Space must send the same command as a click on the enabled primary button,
 //! nothing when that button is disabled or absent, and nothing while a text field has the focus,
@@ -123,7 +123,7 @@ fn space(client: &mut app_client::Client) -> Option<SessionCommand> {
 }
 
 #[test]
-fn space_presses_the_orange_button_of_every_prompt_story_as_a_click_does() {
+fn space_presses_the_primary_button_of_every_prompt_story_as_a_click_does() {
     let states = prompt_states();
     for story in ["space-submits-word", "space-submits-scrolled-word"] {
         assert!(
@@ -170,7 +170,7 @@ fn space_presses_the_orange_button_of_every_prompt_story_as_a_click_does() {
             assert_eq!(
                 space(&mut client),
                 None,
-                "{name}: with no enabled orange button, Space does nothing"
+                "{name}: with no enabled primary button, Space does nothing"
             );
             continue;
         };
@@ -181,14 +181,14 @@ fn space_presses_the_orange_button_of_every_prompt_story_as_a_click_does() {
         let by_click = client.next_command();
         assert!(
             by_click.is_some(),
-            "{name}: a click on the orange button sends a command"
+            "{name}: a click on the primary button sends a command"
         );
         assert_eq!(by_key, by_click, "{name}: Space sends what the click sends");
         pressed += 1;
     }
     assert!(
         pressed > 0,
-        "some prompt story shows an enabled orange button"
+        "some prompt story shows an enabled primary button"
     );
 }
 
@@ -225,7 +225,7 @@ fn pressed_entry(picked: &Picked) -> app_client::Client {
 /// focus, and Space then went to the list, which has no press, so Space did nothing although
 /// "Submit 1" was lit (Crystal Spray's ten words).
 #[test]
-fn space_presses_the_orange_button_after_a_press_on_a_catalog_entry() {
+fn space_presses_the_primary_button_after_a_press_on_a_catalog_entry() {
     let mut pressed = 0;
     for (name, _, picked) in prompt_states() {
         let Some(picked) = picked else {
@@ -246,20 +246,20 @@ fn space_presses_the_orange_button_after_a_press_on_a_catalog_entry() {
                 element.role == Role::Button
                     && Words::english().format(&primary.label) == frame.name(element.name)
             })
-            .unwrap_or_else(|| panic!("{name}: the orange button {:?} is shown", primary.label));
+            .unwrap_or_else(|| panic!("{name}: the primary button {:?} is shown", primary.label));
         let at = centre(frame, button);
         client.handle(pointer(PointerPhase::Down, at));
         client.handle(pointer(PointerPhase::Up, at));
         let by_click = client.next_command();
         assert!(
             by_click.is_some(),
-            "{name}: a click on the orange button sends a command"
+            "{name}: a click on the primary button sends a command"
         );
         assert_eq!(by_key, by_click, "{name}: Space sends what the click sends");
         pressed += 1;
     }
     assert!(
         pressed >= 2,
-        "both word catalogs reach a lit orange button after a press on an entry"
+        "both word catalogs reach a lit primary button after a press on an entry"
     );
 }

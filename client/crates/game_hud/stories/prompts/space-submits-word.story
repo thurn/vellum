@@ -1,7 +1,7 @@
 story table 1728x1117 desktop
 // Magical Hack resolves at the end of turn 8 and asks for a word to replace. Island is
-// pressed, which lights "Submit 1", and Space then presses that orange button as a click
-// on it does. Space used to press the orange button only at a priority, so it did nothing
+// pressed, which lights "Submit 1", and Space then presses that primary button as a click
+// on it does. Space used to press the primary button only at a priority, so it did nothing
 // here.
 capture space-submits-word 1125000012 you 2 catch-up
 story-catalog []

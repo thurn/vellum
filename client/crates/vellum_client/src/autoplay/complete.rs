@@ -3,9 +3,9 @@
 //! answer is good.
 //!
 //! It reads the open `DecisionView` from the tick's view and the frame's pressable targets, and
-//! picks its next action by the prompt's `ShapeBody`: the orange button (Primary) where the
+//! picks its next action by the prompt's `ShapeBody`: the primary button where the
 //! prompt's defaults answer it, eligible cards or players until a pick reaches its minimum,
-//! the confirming answer where a pick of the viewer's own object is asked about (whose orange
+//! the confirming answer where a pick of the viewer's own object is asked about (whose primary
 //! button takes the pick back), cards moved between a split's piles, and the first answer button of a yes-or-no question, a
 //! mode or a catalog. With `reorder`, an `Order` prompt, or a split that orders one row of cards
 //! on the library (Doomsday's "Order Cards"), first has its first item dragged onto the last. It never presses a target twice, except Primary once per state of the prompt
@@ -130,7 +130,7 @@ impl Completer {
             } => {
                 if !picked.is_empty() && picked.iter().all(|on| warned.contains(on)) {
                     // The prompt asks whether to aim at the viewer's own object (UI
-                    // Conventions, exception 7), and its orange button is the "No" that takes
+                    // Conventions, exception 7), and its primary button is the "No" that takes
                     // the pick back. The confirming answer is its other button.
                     &[Step::Answers, Step::Primary]
                 } else if picked.len() < usize::from(*least) && !tray.is_empty() {
