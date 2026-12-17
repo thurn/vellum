@@ -1,5 +1,5 @@
-### The words that name a key, and what each keyboard shortcut does, as the settings sheet's
-### Input tab and the menus' key hints list them.
+### The words that name a key, and what each keyboard shortcut does, as the Settings card's
+### Input section and the menus' key hints list them.
 ###
 ### The rules at the top of screens.ftl hold here.
 

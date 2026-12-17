@@ -2152,7 +2152,7 @@
       },
       "LABEL_CHARACTER_WIDTH": {
         "value": 0.55,
-        "note": "About how wide a character of a label is, as a share of its type's size: an estimate on the generous side, which decides only whether a row of labels fits, such as the settings sheet's tabs."
+        "note": "About how wide a character of a label is, as a share of its type's size: an estimate on the generous side, which decides only whether a row of labels fits, such as the game menu card's rows."
       },
       "PUBLIC_TOP_SCALE": {
         "value": 1.25,
