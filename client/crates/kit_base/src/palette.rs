@@ -89,6 +89,9 @@ impl Palette {
         hostile_target_core: [255, 226, 190, 255],
         mark_friendly_target: [40, 110, 230, 255],
         mark_hostile_target: [225, 85, 0, 255],
+        // A deeper violet than `color::AMETHYST_GLOW`: under simulated deuteranopia the glow
+        // is too close to the hover highlight's blue, and a darker ring differs in lightness.
+        mark_suggested: [120, 66, 225, 255],
         ..Self::DEFAULT
     };
 
