@@ -137,6 +137,11 @@ class Payments:
                     "a payment after one XMage chose the sources of, onto a stack"
                 )
             # XMage chooses these sources, so a later payment may find one already tapped.
+            if any(_any_color_mana(self.cards, t) for t in taps):
+                raise Unsupported(
+                    "a payment XMage chooses the sources of, with a source that asks "
+                    "for a color"
+                )
             if taps:
                 self.require_no_mana_type_prompt(who)
                 self.left_to_xmage.add(who)
@@ -351,6 +356,18 @@ def _any_type_mana(cards: Cards, source: str) -> bool:
     produce, whose color XMage asks with a choice prompt when two or more types exist.
     """
     return any("any type that" in p for p in cards.paragraphs(source))
+
+
+def _any_color_mana(cards: Cards, source: str) -> bool:
+    """Whether `source` has a mana ability making one mana of any color, whose color XMage
+    asks with a choice prompt each time it taps the source. A payment XMage chooses the
+    sources of can tap it, and the script has no choice queued to answer the prompt
+    ("Missing CHOICE def", as with Gemstone Mine as the only source of the needed color).
+    """
+    return any(
+        ": Add " in p and "mana of any color" in p.partition(": Add ")[2]
+        for p in cards.paragraphs(source)
+    )
 
 
 def _multiple_land_mana_types(cards: Cards, names: set[str]) -> bool:
