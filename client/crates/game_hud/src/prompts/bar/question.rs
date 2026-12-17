@@ -1,10 +1,11 @@
 //! The desktop question dock, sized and placed in Vellum web's stage coordinates.
 
 use super::captioned_dock;
+use crate::hud::HudIn;
 use crate::hud::players::face_centre;
 use game_table::profiles::Profile;
 use game_table::words::Words;
-use glam::Vec2;
+use glam::{Vec2, Vec3};
 use kit_base::data::profiles::{Piece, SlotName};
 use kit_base::tokens::{color, shadow, size, space, type_style};
 use kit_text::text::TypeStyle;
@@ -89,7 +90,62 @@ pub(super) fn bar_column(profile: Profile) -> Element {
 /// On short windows (< `size::SHORT_WINDOW_HEIGHT`), wraps `dock` in an unscaled holder so
 /// the dock itself scales down into the bottom-right corner without pulling or scaling any
 /// anchored prompt controls (such as divide steppers or pile overlays) later added as siblings.
-pub(super) fn scale_short_dock(mut dock: Element, profile: Profile) -> Element {
+pub(super) fn scale_short_dock(dock: Element, profile: Profile) -> Element {
+    scale_short_dock_above(dock, profile, 0.0)
+}
+
+/// `scale_short_dock` for a dock of `rows` stacked rows, which stands above the viewer's back
+/// row of permanents where its corner place would cover them. On a short window the five
+/// buttons of a payment with many ways to pay reached up over that row, and a permanent under
+/// them had no area left to press. The row's edges come from the table's camera, so the dock
+/// does not depend on a placement scene, which the desktop profile does not build. A dock that
+/// does not reach the row stays in its corner.
+pub(super) fn scale_short_dock_clear(
+    mut dock: Element,
+    profile: Profile,
+    rows: usize,
+    input: &HudIn,
+) -> Element {
+    let Some(slot) = profile.slot(SlotName::PromptBar) else {
+        return dock;
+    };
+    let window = profile.window();
+    let scale = (window.size.height / size::SHORT_WINDOW_HEIGHT).min(1.0);
+    let bounds = slot.rect;
+    // The dock's box as the corner place gives it, estimated from its row count.
+    let height = rows as f32 * (size::BUTTON_HEIGHT + space::S) * scale;
+    let foot = if scale < 1.0 {
+        let t = ((size::SHORT_WINDOW_HEIGHT - window.size.height)
+            / (size::SHORT_WINDOW_HEIGHT - size::MIN_WINDOW_HEIGHT))
+            .clamp(0.0, 1.0);
+        bounds.y + bounds.height + DOCK_BOTTOM
+            - (DOCK_BOTTOM * scale - t * size::SHORT_DOCK_BOTTOM_TIGHTEN)
+    } else {
+        window.size.height - window.safe_area.bottom - DOCK_BOTTOM
+    };
+    let camera = profile.layout().fit(input.window);
+    let table = &profile.data().table;
+    let half = table.camera.card.height / 2.0;
+    let on_screen = |y: f32| camera.to_screen(Vec3::new(0.0, y, 0.0)).y;
+    let (row_top, row_bottom) = (
+        on_screen(table.others.y + half),
+        on_screen(table.others.y - half),
+    );
+    let (row_top, row_bottom) = (row_top.min(row_bottom), row_top.max(row_bottom));
+    let lift = if foot > row_top && foot - height < row_bottom {
+        foot - (row_top - space::S)
+    } else {
+        0.0
+    };
+    if window.size.height >= size::SHORT_WINDOW_HEIGHT {
+        // A full-height window keeps the dock in the root's layout, offset from its corner.
+        dock.style.inset[0] = dock.style.inset[0].map(|top| top - lift);
+        return dock;
+    }
+    scale_short_dock_above(dock, profile, lift)
+}
+
+fn scale_short_dock_above(mut dock: Element, profile: Profile, lift: f32) -> Element {
     let Some(slot) = profile.slot(SlotName::PromptBar) else {
         return dock;
     };
@@ -105,7 +161,7 @@ pub(super) fn scale_short_dock(mut dock: Element, profile: Profile) -> Element {
     let bottom_inset = DOCK_BOTTOM * scale - t * size::SHORT_DOCK_BOTTOM_TIGHTEN;
     let corner = Vec2::new(
         bounds.x + bounds.width + DOCK_RIGHT * (1.0 - scale),
-        bounds.y + bounds.height + DOCK_BOTTOM - bottom_inset,
+        bounds.y + bounds.height + DOCK_BOTTOM - bottom_inset - lift,
     );
     // Because the scaled dock is anchored, Taffy lays it out under `MaxContent` width; give
     // unconstrained text children the dock's `max_width` so long titles wrap during measurement
