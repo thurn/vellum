@@ -42,45 +42,52 @@ pub fn serve() {
     let name = wide_null(&pipe_name());
     let spawned = std::thread::Builder::new()
         .name("invite-pipe".into())
-        .spawn(move || loop {
-            // SAFETY: `name` is NUL-terminated UTF-16 and the security attributes are null,
-            // which gives the pipe the creating user's default access.
-            let handle = unsafe {
-                CreateNamedPipeW(
-                    name.as_ptr(),
-                    PIPE_ACCESS_INBOUND,
-                    PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-                    PIPE_UNLIMITED_INSTANCES,
-                    0,
-                    4096,
-                    0,
-                    ptr::null(),
-                )
-            };
-            if handle == INVALID_HANDLE_VALUE {
-                eprintln!("vellum: the invite pipe could not be created");
-                return;
-            }
-            // SAFETY: `handle` is a pipe this thread just created.
-            let connected = unsafe { ConnectNamedPipe(handle, ptr::null_mut()) } != 0
-                || std::io::Error::last_os_error().raw_os_error() == Some(535);
-            if connected {
-                // SAFETY: `File` takes over `handle` and closes it when dropped.
-                let mut pipe = unsafe { File::from_raw_handle(handle.cast()) };
-                // A malformed or oversized message is dropped, never a panic: `take` stops
-                // reading past the limit and `push` checks the scheme.
-                let mut bytes = Vec::new();
-                let read = (&mut pipe).take(invite::MAX_LINK as u64 + 1).read_to_end(&mut bytes);
-                if read.is_ok()
-                    && let Ok(link) = std::str::from_utf8(&bytes)
-                {
-                    invite::push(link);
+        .spawn(move || {
+            loop {
+                // SAFETY: `name` is NUL-terminated UTF-16 and the security attributes are null,
+                // which gives the pipe the creating user's default access.
+                let handle = unsafe {
+                    CreateNamedPipeW(
+                        name.as_ptr(),
+                        PIPE_ACCESS_INBOUND,
+                        PIPE_TYPE_BYTE
+                            | PIPE_READMODE_BYTE
+                            | PIPE_WAIT
+                            | PIPE_REJECT_REMOTE_CLIENTS,
+                        PIPE_UNLIMITED_INSTANCES,
+                        0,
+                        4096,
+                        0,
+                        ptr::null(),
+                    )
+                };
+                if handle == INVALID_HANDLE_VALUE {
+                    eprintln!("vellum: the invite pipe could not be created");
+                    return;
                 }
-                // SAFETY: the handle is still the pipe's; disconnect before the drop closes it.
-                unsafe { DisconnectNamedPipe(pipe_handle(&pipe)) };
-            } else {
-                // SAFETY: the handle is ours and not wrapped.
-                unsafe { CloseHandle(handle) };
+                // SAFETY: `handle` is a pipe this thread just created.
+                let connected = unsafe { ConnectNamedPipe(handle, ptr::null_mut()) } != 0
+                    || std::io::Error::last_os_error().raw_os_error() == Some(535);
+                if connected {
+                    // SAFETY: `File` takes over `handle` and closes it when dropped.
+                    let mut pipe = unsafe { File::from_raw_handle(handle.cast()) };
+                    // A malformed or oversized message is dropped, never a panic: `take` stops
+                    // reading past the limit and `push` checks the scheme.
+                    let mut bytes = Vec::new();
+                    let read = (&mut pipe)
+                        .take(invite::MAX_LINK as u64 + 1)
+                        .read_to_end(&mut bytes);
+                    if read.is_ok()
+                        && let Ok(link) = std::str::from_utf8(&bytes)
+                    {
+                        invite::push(link);
+                    }
+                    // SAFETY: the handle is still the pipe's; disconnect before the drop closes it.
+                    unsafe { DisconnectNamedPipe(pipe_handle(&pipe)) };
+                } else {
+                    // SAFETY: the handle is ours and not wrapped.
+                    unsafe { CloseHandle(handle) };
+                }
             }
         });
     if let Err(error) = spawned {
