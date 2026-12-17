@@ -1,0 +1,86 @@
+//! The payability prefilter: whether a player can pay a cost at all, from the funds scan.
+//!
+//! Implements: none. Checks whether the pool and available sources can cover a cost.
+
+use vellum_card::mana::SymbolCount;
+use vellum_kernel::UnsignedNumber;
+
+use super::Outlets;
+use super::Sources;
+use crate::bitboard::Bitboard;
+use crate::card::ManaCost;
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::{Layout, Table};
+use crate::mana::remembered::Paying;
+use crate::state::State;
+use crate::table::{Capability, GameTable};
+
+/// The payability prefilter: whether `player` can pay `cost` for what `paying` is for at all.
+pub fn payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+    exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
+) -> Result<bool, Full> {
+    payable_counting(s, t, player, cost, exclude, paying, Outlets::Count)
+}
+
+/// [`payable`] for a payment that offers no outlet (see [`Funds::pays_without_outlets`]).
+pub(crate) fn payable_without_outlets<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+    exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
+) -> Result<bool, Full> {
+    payable_counting(s, t, player, cost, exclude, paying, Outlets::Skip)
+}
+
+fn payable_counting<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+    exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
+    outlets: Outlets,
+) -> Result<bool, Full> {
+    let sources = Sources::of(s, t, player, exclude, paying)?;
+    let pool = s.player(player).mana().amounts();
+    if sources.pays(pool, &Table::filled(0), cost) {
+        return Ok(true);
+    }
+    if !t.can_either(Capability::PricedMana, Capability::ManaChanges) {
+        return Ok(false);
+    }
+    Ok(
+        crate::mana::rich::pays_with_sources(s, player, cost, &sources)?
+            || (outlets == Outlets::Count
+                && t.can(Capability::PricedMana)
+                && crate::mana::rich::pays_through_outlets(s, t, player, cost, exclude, paying)?),
+    )
+}
+
+/// The most of `phyrexian` Phyrexian symbols `player` can pay with 2 life each, which the
+/// checks of a cost with them try one by one, each with the rest of the cost paid with mana
+/// (see
+/// [CR 107.4f]): "A Phyrexian mana symbol represents a cost that can be paid either with one
+/// mana of its color or by paying 2 life." Life is paid only if the player has as much (see CR 119.4), so
+/// a player with 1 life pays none.
+///
+/// [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
+pub(crate) fn life_symbols<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    phyrexian: u8,
+) -> u8 {
+    (0..=phyrexian)
+        .rev()
+        .find(|&n| crate::game::life::can_pay(s, t, player, 2 * n))
+        .unwrap_or(0)
+}

@@ -65,7 +65,8 @@ fn click(client: &mut Client, role: Role, name: &str) {
     client.handle(pointer(PointerPhase::Up, at));
 }
 
-/// The words a binding cell shows, which its own lines or its text's hold.
+/// The words a binding cell shows, which its own lines or its text's hold, or else the names
+/// of the controller button icons inside it.
 fn cell_label(client: &mut Client, name: &str) -> String {
     reveal(client, Role::Button, name);
     let frame = client.frame(1);
@@ -79,11 +80,22 @@ fn cell_label(client: &mut Client, name: &str) -> String {
             None => return false,
         }
     };
-    frame
+    let words = frame
         .lines
         .iter()
         .filter(|line| inside(line.element as usize))
         .map(|line| frame.name(line.words))
+        .collect::<Vec<_>>()
+        .join(" ");
+    if !words.is_empty() {
+        return words;
+    }
+    frame
+        .resolved
+        .iter()
+        .enumerate()
+        .filter(|(at, element)| element.role == Role::Icon && inside(*at))
+        .map(|(_, element)| frame.name(element.name).to_owned())
         .collect::<Vec<_>>()
         .join(" ")
 }

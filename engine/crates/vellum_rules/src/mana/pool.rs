@@ -15,7 +15,11 @@ use crate::layout::{Layout, Queue, Small, Table};
 use crate::state::{Derived, State};
 use crate::table::{Capability, GameTable};
 
+mod payable;
 mod shares;
+
+pub use self::payable::payable;
+pub(crate) use self::payable::{life_symbols, payable_without_outlets};
 
 use self::shares::Shares;
 use super::changes::ChangeScan;
@@ -481,6 +485,20 @@ impl<L: Layout> Funds<L> {
         if !any_source && entries.is_empty() {
             return false;
         }
+        // A live mana change (a Damping Sphere turning a Temple's {C}{C} into one {C}) changes
+        // how much a restricted source makes, which its printed ability does not say. Say no
+        // and let the rich path, which applies the changes, answer. The rich path is always
+        // asked in such a game: a source a change matches sets `may_have_rich`.
+        if t.can(Capability::ManaChanges)
+            && s.has_mana_changes()
+            && restricted.iter().any(|r| {
+                !exclude.contains(r.slot)
+                    && paying.accepts(t, r.restriction, r.chosen_type)
+                    && super::changes::matches_any(s, t, r.slot)
+            })
+        {
+            return false;
+        }
         let mut either = Vec::new();
         let units = self.restricted_units(s, t, exclude, paying, restricted, Some(&mut either));
         if either.is_empty() {
@@ -728,71 +746,4 @@ pub(crate) enum Outlets {
 fn stack_units<L: Layout>(amount: u8, stack: u64) -> L::ManaSupply {
     let total = u64::from(amount).saturating_mul(stack);
     L::ManaSupply::saturating_from_i64(i64::try_from(total).unwrap_or(i64::MAX))
-}
-
-/// The payability prefilter: whether `player` can pay `cost` for what `paying` is for at all.
-pub fn payable<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
-    exclude: Bitboard<L::Slot>,
-    paying: Paying<L>,
-) -> Result<bool, Full> {
-    payable_counting(s, t, player, cost, exclude, paying, Outlets::Count)
-}
-
-/// [`payable`] for a payment that offers no outlet (see [`Funds::pays_without_outlets`]).
-pub(crate) fn payable_without_outlets<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
-    exclude: Bitboard<L::Slot>,
-    paying: Paying<L>,
-) -> Result<bool, Full> {
-    payable_counting(s, t, player, cost, exclude, paying, Outlets::Skip)
-}
-
-fn payable_counting<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
-    exclude: Bitboard<L::Slot>,
-    paying: Paying<L>,
-    outlets: Outlets,
-) -> Result<bool, Full> {
-    let sources = Sources::of(s, t, player, exclude, paying)?;
-    let pool = s.player(player).mana().amounts();
-    if sources.pays(pool, &Table::filled(0), cost) {
-        return Ok(true);
-    }
-    if !t.can_either(Capability::PricedMana, Capability::ManaChanges) {
-        return Ok(false);
-    }
-    Ok(super::rich::pays_with_sources(s, player, cost, &sources)?
-        || (outlets == Outlets::Count
-            && t.can(Capability::PricedMana)
-            && super::rich::pays_through_outlets(s, t, player, cost, exclude, paying)?))
-}
-
-/// The most of `phyrexian` Phyrexian symbols `player` can pay with 2 life each, which the
-/// checks of a cost with them try one by one, each with the rest of the cost paid with mana
-/// (see
-/// [CR 107.4f]): "A Phyrexian mana symbol represents a cost that can be paid either with one
-/// mana of its color or by paying 2 life." Life is paid only if the player has as much (see CR 119.4), so
-/// a player with 1 life pays none.
-///
-/// [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
-pub(crate) fn life_symbols<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    phyrexian: u8,
-) -> u8 {
-    (0..=phyrexian)
-        .rev()
-        .find(|&n| crate::game::life::can_pay(s, t, player, 2 * n))
-        .unwrap_or(0)
 }

@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::input::IconCell;
+use crate::input::{IconCell, PadButton};
 use kit_frame::frame::Sprite;
 
 pub use kit_base::atlas::IconId;
@@ -66,6 +66,18 @@ pub const D20_SIDE: u16 = 48;
 pub const SADDLED: IconId = IconId(61);
 /// A wrench, the About page's button that opens the developer tools.
 pub const WRENCH: IconId = IconId(62);
+/// The first of the controller buttons' icons, one for each of `PadButton::ALL` in its order,
+/// which the Input settings show in the Controller column.
+const PAD_FIRST: u16 = WRENCH.0 + 1;
+/// The atlas size of a controller button's icon, in logical points.
+pub const PAD_SIDE: u16 = 24;
+
+/// The icon of the controller button `button`.
+#[must_use]
+pub const fn pad_icon(button: PadButton) -> IconId {
+    IconId(PAD_FIRST + button as u16)
+}
+
 /// The corner badges' icons and the counter marks, each drawn at [`LOCK_SIDE`].
 pub const CORNER_MARKS: [IconId; 9] = [
     LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD, SADDLED,
@@ -111,6 +123,8 @@ pub const fn atlas_size(icon: IconId) -> u16 {
         LOCK_SIDE
     } else if icon.0 >= PHASES[0].0 && icon.0 <= PHASES[4].0 {
         PHASE_SIDE
+    } else if icon.0 >= PAD_FIRST && icon.0 < PAD_FIRST + PadButton::ALL.len() as u16 {
+        PAD_SIDE
     } else if icon.0 >= CARDS.0 && icon.0 <= KEYBOARD.0 {
         SECTION_SIDE
     } else {
