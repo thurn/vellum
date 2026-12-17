@@ -416,9 +416,8 @@ impl Landing {
                         &rebased.head,
                         &tip,
                         &|| self.frozen_mid_gate(ctx, held, &session, &ticket),
-                        || {
-                        self.gate_pass(ctx, &pass, &mut excused)
-                    })
+                        || self.gate_pass(ctx, &pass, &mut excused),
+                    )
                     .map_err(|settled| settled.reply(ctx))?,
                 };
                 let gated = match gated {

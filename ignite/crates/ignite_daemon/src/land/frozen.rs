@@ -89,12 +89,7 @@ impl Landing {
 /// The reply of a landing that an emergency in force refuses, with the `kept` line when the
 /// landing ran checks whose results it keeps. Boxed, as every [`Stop`] is.
 #[allow(clippy::unnecessary_box_returns)]
-fn refusal(
-    ctx: &Context,
-    session: &SessionId,
-    emergency: &Emergency,
-    kept: Option<&str>,
-) -> Stop {
+fn refusal(ctx: &Context, session: &SessionId, emergency: &Emergency, kept: Option<&str>) -> Stop {
     let mut reply = Reply::text(
         Exit::Paused,
         crate::emergency::paused_line(emergency, waits(ctx, session)),

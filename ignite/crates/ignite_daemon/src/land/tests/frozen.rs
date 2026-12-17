@@ -296,11 +296,16 @@ fn an_emergency_declared_while_the_gate_runs_ends_the_gate() {
     assert_eq!(refused.exit, Exit::Paused, "{}", refused.text);
     assert!(refused.text.contains("i.1"), "{}", refused.text);
     assert!(
-        refused.text.contains("the gate was ended when the emergency began"),
+        refused
+            .text
+            .contains("the gate was ended when the emergency began"),
         "{}",
         refused.text
     );
-    assert!(ended.load(Ordering::SeqCst), "the held family was never stopped");
+    assert!(
+        ended.load(Ordering::SeqCst),
+        "the held family was never stopped"
+    );
     // The landing's own stop is withdrawn, so the server keeps its reply.
     assert!(!activity.stop_requested());
     assert!(world.git.pushes().is_empty());
