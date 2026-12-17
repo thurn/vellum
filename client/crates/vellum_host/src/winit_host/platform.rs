@@ -25,7 +25,8 @@ pub(super) fn sample_pointer(running: &mut Running) {
 }
 
 /// When the operating system stamped the mouse or key event behind `event`, where the host can
-/// learn it: on macOS, for a pointer move or button and for a key going down or up. The frame log
+/// learn it: on macOS, for a pointer move or button, a scroll, a trackpad pinch or rotation, and
+/// for a key going down or up. The frame log
 /// keeps it beside the time the client took the event.
 pub(super) fn event_stamp(event: &WindowEvent) -> Option<Instant> {
     if !matches!(
@@ -33,6 +34,9 @@ pub(super) fn event_stamp(event: &WindowEvent) -> Option<Instant> {
         WindowEvent::CursorMoved { .. }
             | WindowEvent::MouseInput { .. }
             | WindowEvent::KeyboardInput { .. }
+            | WindowEvent::MouseWheel { .. }
+            | WindowEvent::PinchGesture { .. }
+            | WindowEvent::RotationGesture { .. }
     ) {
         return None;
     }

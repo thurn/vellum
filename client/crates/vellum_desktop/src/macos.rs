@@ -278,14 +278,14 @@ pub fn pointer_now(window: &Window) -> Option<PhysicalPosition<f64>> {
     Some(PhysicalPosition::new(in_view.x * scale, in_view.y * scale))
 }
 
-/// How long ago macOS stamped the mouse or key event `AppKit` is dispatching, or `None`
-/// outside such an event or off the main thread. winit turns the event into a window event while
-/// `AppKit` dispatches it, so the host calls this from the window event, and the frame log keeps
-/// the stamp beside the time the client took the event.
+/// How long ago macOS stamped the mouse, scroll, gesture or key event `AppKit` is dispatching, or
+/// `None` outside such an event or off the main thread. winit turns the event into a window event
+/// while `AppKit` dispatches it, so the host calls this from the window event, and the frame log
+/// keeps the stamp beside the time the client took the event.
 ///
-/// Another app's event tap sits between the stamp and the app: a filtering tap on mouse drags or
-/// keys (as `BetterTouchTool` installs) holds each event until that app's thread returns it, and
-/// macOS gives up on a tap only after about a second. A player's capture under load showed a
+/// Another app's event tap sits between the stamp and the app: a filtering tap on mouse drags,
+/// scrolls or keys (as `BetterTouchTool` installs) holds each event until that app's thread
+/// returns it, and macOS gives up on a tap only after about a second. A player's capture under load showed a
 /// dragged card standing still for up to 1000 ms while every frame was drawn on time.
 pub fn event_age() -> Option<Duration> {
     let mtm = MainThreadMarker::new()?;
@@ -303,6 +303,11 @@ pub fn event_age() -> Option<Duration> {
         NSEventType::OtherMouseDragged,
         NSEventType::KeyDown,
         NSEventType::KeyUp,
+        // Scrolls and trackpad gestures pass through event taps as clicks and keys do, so their
+        // age is the scroll's lag on screen.
+        NSEventType::ScrollWheel,
+        NSEventType::Magnify,
+        NSEventType::Rotate,
     ];
     if !stamped.contains(&event.r#type()) {
         return None;

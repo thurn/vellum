@@ -483,13 +483,17 @@ impl Running {
 }
 
 /// How long ago the operating system stamped the mouse or key event behind `event`, where the
-/// host can learn it: on macOS, for a pointer move or button and a key going down or up.
+/// host can learn it: on macOS, for a pointer move or button, a scroll, a trackpad pinch or
+/// rotation, and a key going down or up.
 fn event_age(event: &WindowEvent) -> Option<std::time::Duration> {
     if !matches!(
         event,
         WindowEvent::CursorMoved { .. }
             | WindowEvent::MouseInput { .. }
             | WindowEvent::KeyboardInput { .. }
+            | WindowEvent::MouseWheel { .. }
+            | WindowEvent::PinchGesture { .. }
+            | WindowEvent::RotationGesture { .. }
     ) {
         return None;
     }
