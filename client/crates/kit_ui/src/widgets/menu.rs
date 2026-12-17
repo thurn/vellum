@@ -204,19 +204,18 @@ fn menu_row(row_view: &MenuRow, page: Option<Action>) -> Element {
     } else {
         Some("›".to_owned())
     };
-    let check = row().name("check").width(size::MENU_CHECK).children(
-        row_view
-            .checked
-            .then(|| {
-                // A filled square: the bundled fonts have no check mark glyph.
-                row()
-                    .name("mark")
-                    .width(size::MENU_CHECK * 0.5)
-                    .height(size::MENU_CHECK * 0.5)
-                    .radius(size::MENU_CHECK * 0.5 * ratio::QUARTER)
-                    .background(color::AMETHYST_HEADING)
-            }),
-    );
+    let check = row()
+        .name("check")
+        .width(size::MENU_CHECK)
+        .children(row_view.checked.then(|| {
+            // A filled square: the bundled fonts have no check mark glyph.
+            row()
+                .name("mark")
+                .width(size::MENU_CHECK * 0.5)
+                .height(size::MENU_CHECK * 0.5)
+                .radius(size::MENU_CHECK * 0.5 * ratio::QUARTER)
+                .background(color::AMETHYST_HEADING)
+        }));
     let mut item = Element::new(Role::MenuItem)
         .name(&row_view.label)
         .enabled(enabled)
