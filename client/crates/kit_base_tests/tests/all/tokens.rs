@@ -118,6 +118,7 @@ fn colourblind_palette_swaps_only_the_target_colours() {
             hostile_target_core: Palette::DEFAULT.hostile_target_core,
             mark_friendly_target: Palette::DEFAULT.mark_friendly_target,
             mark_hostile_target: Palette::DEFAULT.mark_hostile_target,
+            mark_suggested: Palette::DEFAULT.mark_suggested,
             ..*palette
         },
         Palette::DEFAULT
