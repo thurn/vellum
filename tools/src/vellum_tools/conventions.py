@@ -373,7 +373,7 @@ def problems(data: dict[str, Any]) -> list[str]:
         found += evidence_problems(where, entry)
     # A removed exception leaves its number unused, because other pages and code cite the
     # remaining exceptions by number.
-    if numbers != sorted(set(numbers)) or numbers[:1] != [1]:
+    if numbers != sorted(set(numbers)) or (numbers and numbers[0] != 1):
         found.append(f"exceptions: numbered {numbers}, want strictly increasing from 1")
     if not found:
         entries = data.get("entries", [])

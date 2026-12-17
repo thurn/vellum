@@ -298,8 +298,7 @@ impl Layer {
     pub fn float_unplaced(&self, id: FloatId) -> bool {
         self.floats
             .binary_search_by_key(&id, |float| float.id)
-            .ok()
-            .is_some_and(|at| {
+            .is_ok_and(|at| {
                 let float = &self.floats[at];
                 float.key.is_some() && float.binding.is_some() && float.placed.is_none()
             })
