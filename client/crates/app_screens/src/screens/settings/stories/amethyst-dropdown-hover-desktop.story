@@ -1,7 +1,7 @@
 story table 1728x1117 desktop
 // The pointer rests over the Quality Level dropdown ("Automatic"). Its
 // light and halo stay soft while the control still stands out.
-message {"kind":"event","event":"vellum-client-open","payload":"amethyst"}
+message {"kind":"event","event":"vellum-client-open","payload":"start"}
 action still
 action press button "Settings"
 action still

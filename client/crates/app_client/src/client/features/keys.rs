@@ -180,25 +180,6 @@ impl Client {
     }
 }
 
-pub(super) fn start(client: &mut Client, pressed: Pressed) -> Option<KeyResponse<Action>> {
-    let screen = client.features.screen;
-    if !client.screen_shown(screen) {
-        return None;
-    }
-    let in_progress = start::in_progress(client.show.latest().map(|update| &update.view));
-    let input = start::KeyInputs {
-        screen,
-        page: client.menu_page(),
-        in_progress,
-        session: client.session,
-        has_recordings: !(client.features)
-            .state_of::<TestingScreen>()
-            .recordings
-            .is_empty(),
-    };
-    start::shortcut_press(pressed.index, input).map(KeyResponse::Action)
-}
-
 impl Client {
     /// Whether the screen `screen` is shown and takes keys: it is the current screen, and
     /// neither the settings sheet nor the bug report has taken its place, and the Analytics

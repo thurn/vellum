@@ -13,10 +13,5 @@
     "delay_ms": 500,
     "fade_ms": 120,
     "gap": 8
-  },
-  "gallery": {
-    "catalog_width": 240,
-    "stacked_catalog_share": 0.35,
-    "row_height": 44
   }
 }

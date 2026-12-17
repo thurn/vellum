@@ -1,6 +1,6 @@
 story table 780x360 phone
 // The compact list takes focus above the scrolled field and returns it on Back.
-message {"kind":"event","event":"vellum-client-open","payload":"amethyst"}
+message {"kind":"event","event":"vellum-client-open","payload":"start"}
 action still
 action nav confirm
 action still

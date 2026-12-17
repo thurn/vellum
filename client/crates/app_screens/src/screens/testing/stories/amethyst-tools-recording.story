@@ -1,7 +1,7 @@
 story table 1600x900 desktop
 // The seat is chosen before a separate press requests playback.
 message {"kind":"event","event":"vellum-client-recordings","payload":["counterspell/default","other","dissipate/default"]}
-message {"kind":"event","event":"vellum-client-open","payload":"amethyst"}
+message {"kind":"event","event":"vellum-client-open","payload":"start"}
 action still
 action nav down
 action nav down

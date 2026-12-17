@@ -1,8 +1,8 @@
-//! Shared flat-layer and story gallery tuning.
+//! Shared flat-layer and manual-table tuning.
 
 use serde::Deserialize;
 
-use super::tuning::{fraction, nonnegative, positive, positive_fraction};
+use super::tuning::{nonnegative, positive_fraction};
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -16,7 +16,6 @@ pub struct Flat {
     #[serde(deserialize_with = "nonnegative")]
     pub menu_edge: f32,
     pub tooltip: Tooltip,
-    pub gallery: Gallery,
     pub badge: Badge,
 }
 
@@ -46,17 +45,6 @@ pub struct Tooltip {
     pub fade_ms: f32,
     #[serde(deserialize_with = "nonnegative")]
     pub gap: f32,
-}
-
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct Gallery {
-    #[serde(deserialize_with = "positive")]
-    pub catalog_width: f32,
-    #[serde(deserialize_with = "fraction")]
-    pub stacked_catalog_share: f32,
-    #[serde(deserialize_with = "positive")]
-    pub row_height: f32,
 }
 
 impl Flat {

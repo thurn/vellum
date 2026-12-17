@@ -9,7 +9,7 @@ message {"kind":"event","event":"vellum-client-recordings","payload":["countersp
 message {"kind":"response","command":"playground_find","value":"Counterspell"}
 message {"kind":"response","command":"playground_examples","value":{"name":"Counterspell","slug":"counterspell","examples":[{"title":"Play from hand","label":"Default","name":"playground-hand"},{"title":"Play from hand","label":"Counter a creature spell","name":"playground-counter-a-creature-spell-0"},{"title":"Triggers & effects","label":"Counter an instant","name":"playground-counter-an-instant-0"}],"missing":[]}}
 message {"kind":"response","command":"playground_start","value":1}
-message {"kind":"event","event":"vellum-client-open","payload":"amethyst"}
+message {"kind":"event","event":"vellum-client-open","payload":"start"}
 action still
 action nav down
 action nav down

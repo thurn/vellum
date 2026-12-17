@@ -194,7 +194,7 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
     // Dandân's players share one deck, so there is no deck to choose.
     let decks = (state.format != FormatPick::Dandan).then(|| {
         [
-            super::deck_pickers(words, state, None, Some(card)),
+            super::deck_pickers(words, state, card),
             preferences::rule(),
         ]
     });

@@ -55,7 +55,7 @@ impl Mounted for StartScreen {
         let has_recordings = inputs.start?;
         let in_progress = start::in_progress(inputs.view);
         let saved_game = features.saved_game && !in_progress;
-        let page = features.menu.as_ref().map(|menu| menu.page);
+        let page = features.menu.as_ref()?.page;
         let build = start::menu::Build {
             version: features.update_notice.version,
             commit: features.settings_state().short_commit(),

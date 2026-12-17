@@ -501,7 +501,7 @@ fn menu_card_preserves_its_shape_and_touch_targets_across_rotation_and_insets() 
             FixtureMessage::response(LIST_AGENTS, &agents()),
             FixtureMessage::Event {
                 event: app_client::driver::OPEN.to_owned(),
-                payload: "amethyst".into(),
+                payload: "start".into(),
             },
         ],
         portrait,

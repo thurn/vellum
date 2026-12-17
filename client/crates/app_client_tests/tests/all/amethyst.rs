@@ -28,7 +28,7 @@ pub(super) fn home() -> Page {
         ),
         FixtureMessage::Event {
             event: OPEN.to_owned(),
-            payload: "amethyst".into(),
+            payload: "start".into(),
         },
     ];
     let mut page = Page::new(

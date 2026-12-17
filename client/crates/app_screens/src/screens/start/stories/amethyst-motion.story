@@ -1,6 +1,6 @@
 story table 1600x900 desktop
 // Keep a press in flight, then exchange pages without moving the panel.
-message {"kind":"event","event":"vellum-client-open","payload":"amethyst"}
+message {"kind":"event","event":"vellum-client-open","payload":"start"}
 action still
 action nav down
 action nav down

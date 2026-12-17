@@ -60,7 +60,7 @@ const REGISTRY: &[Registration] = &[
         .keys(&keys::SETTINGS_KEYS, keys::settings),
     Registration::of::<GameLog>("game-log", Placement::GameLog),
     Registration::of::<StartScreen>("start", Placement::Screen(Screen::Start))
-        .keys(&start::SHORTCUTS, keys::start),
+        .keys(&start::SHORTCUTS, keys::none),
     Registration::of::<TestingScreen>("testing", Placement::Screen(Screen::Testing)),
     Registration::of::<PlaygroundDock>("playground-dock", Placement::TableTools)
         .keys(&dock::SHORTCUTS, playground::keys),

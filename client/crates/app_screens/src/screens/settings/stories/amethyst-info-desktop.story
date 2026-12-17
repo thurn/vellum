@@ -1,5 +1,5 @@
 story table 1600x900 desktop
-message {"kind":"event","event":"vellum-client-open","payload":"amethyst"}
+message {"kind":"event","event":"vellum-client-open","payload":"start"}
 action still
 action press button "Settings"
 action still

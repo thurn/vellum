@@ -9,7 +9,7 @@ use super::Card;
 use super::tuning::{fraction, nonnegative, positive, read, vector};
 use crate::geometry::{Insets, Size, Window};
 mod screen;
-pub use screen::{BugScreen, GalleryArrangement, ScreenMetrics, StartScreen};
+pub use screen::{BugScreen, ScreenMetrics};
 
 pub mod anchored;
 mod banded;
@@ -434,7 +434,6 @@ pub struct ProfileData {
     pub slots: BTreeMap<SlotName, SlotSpec>,
     /// Tuning for screens that use a scrolling column.
     pub screen: Option<ScreenMetrics>,
-    pub gallery_arrangement: GalleryArrangement,
     pub settings_quick_action_min_width: Option<f32>,
     test_matrix: Matrix,
     /// Width, height, scale and font-scale percent tested as font-scale variants.

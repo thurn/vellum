@@ -10,7 +10,7 @@ mod keys;
 pub mod menu;
 mod view;
 
-pub use keys::{KeyInputs, SHORTCUTS, press as shortcut_press, tool_press};
+pub use keys::{SHORTCUTS, tool_press};
 
 use game_table::table::Window;
 use game_table::words::Words;
@@ -291,7 +291,7 @@ pub enum Request {
 
 #[derive(Clone, Copy)]
 pub struct Inputs<'a> {
-    pub page: Option<menu::Page>,
+    pub page: menu::Page,
     pub build: menu::Build,
     pub tooltip: kit_base::data::flat::Tooltip,
     pub window: Window,
@@ -309,7 +309,7 @@ pub struct Inputs<'a> {
 
 #[derive(PartialEq)]
 pub struct ViewKey {
-    page: Option<menu::Page>,
+    page: menu::Page,
     build: menu::Build,
     tooltip: kit_base::data::flat::Tooltip,
     window: Window,

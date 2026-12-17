@@ -1,7 +1,7 @@
 story table 1728x1117 desktop
 // The pointer rests over a setting's info target. Only the glyph turns
 // violet, with no lit rim around it.
-message {"kind":"event","event":"vellum-client-open","payload":"amethyst"}
+message {"kind":"event","event":"vellum-client-open","payload":"start"}
 action still
 action press button "Settings"
 action still

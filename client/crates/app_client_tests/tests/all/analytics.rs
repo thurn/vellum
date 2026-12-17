@@ -177,8 +177,8 @@ fn the_menu_waits_for_an_explicit_answer_before_showing_the_hand() {
 
     for (collect, fair) in [(true, true), (false, false)] {
         let mut client = on_start(Settings::default());
-        client.dispatch(&Action::new(start::Message::Menu(
-            start::menu::MenuAction::Preview,
+        client.dispatch(&Action::new(start::Message::Open(
+            app_screens::screens::Screen::Start,
         )));
         if !fair {
             client.dispatch(&Action::new(start::Message::FairDeal));

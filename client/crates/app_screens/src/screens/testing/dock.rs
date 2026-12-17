@@ -12,14 +12,14 @@ use game_table::table::Window;
 use game_table::words::Words;
 use glam::Vec2;
 use kit_base::tokens::{color, size, space, type_style};
+use kit_frame::frame::Role;
 use kit_scene::{Context, Feature, Shortcut};
-use kit_ui::element::{Anchor, Element, column, text};
+use kit_ui::element::{Align, Anchor, Element, column, text};
 use kit_ui::widgets::{button, list};
 use vellum_messages::{MessageId, Msg};
 use vellum_protocol::SessionId;
 
 use super::playground::Card;
-use super::view::list_row;
 
 /// The name of the dock's element, and of its open list.
 pub const DOCK: &str = "playground dock";
@@ -181,7 +181,7 @@ impl Feature for PlaygroundDock {
         }
         let fit_rows = inputs.list_max_width.is_some();
         let make_row = |message, label: &str, selected| {
-            let mut row = list_row(message, label, None).selected(selected);
+            let mut row = list_row(message, label).selected(selected);
             if fit_rows && let Some(child) = row.children.first_mut() {
                 child.style.fit = true;
             }
@@ -238,4 +238,34 @@ impl Feature for PlaygroundDock {
             .children(error)
             .children(entries)
     }
+}
+
+/// The dock remains over the game while the player chooses an example.
+/// Whole-point line heights keep adjacent rows separate when labels wrap: `LIST_ROW` is exactly
+/// 21 points a line, where `type_style::MENU` has 19.6, which made a two-line row 45.2 points
+/// tall and put the rows after it at fractions of a point.
+fn list_row(message: impl Clone + PartialEq + std::fmt::Debug + 'static, name: &str) -> Element {
+    let mut row = Element::new(Role::Button)
+        .name(name)
+        .min_height(size::MENU_ROW_HEIGHT)
+        .shrink(0.0)
+        .align_items(Align::Center)
+        .on_press(message)
+        .child(
+            text(name)
+                .style(type_style::LIST_ROW)
+                .color(color::TYPE)
+                .grow(1.0)
+                .shrink(1.0)
+                .passes(true),
+        );
+    row.style.padding = [
+        size::MENU_ROW_PADDING_Y,
+        size::MENU_ROW_PADDING_END,
+        size::MENU_ROW_PADDING_Y,
+        size::MENU_ROW_PADDING_START,
+    ];
+    // The list's keys move through its rows.
+    row.focus = true;
+    row
 }

@@ -1,6 +1,6 @@
 story table 780x360 phone
 // Reduce Motion opens above its field when the list would cross the bottom edge.
-message {"kind":"event","event":"vellum-client-open","payload":"amethyst"}
+message {"kind":"event","event":"vellum-client-open","payload":"start"}
 action still
 action key ArrowDown
 action key Enter

@@ -59,8 +59,6 @@ impl Page {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MenuAction {
-    /// Only the story driver supplies this entry until the menu replaces Start.
-    Preview,
     Visit(Page),
     Quit,
     Back,

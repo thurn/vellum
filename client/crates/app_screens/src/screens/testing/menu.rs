@@ -9,13 +9,13 @@ use kit_ui::widgets::amethyst::{self, Card};
 use vellum_messages::Msg;
 use vellum_protocol::protocol::Side;
 
-pub(super) fn view(state: &State, input: &Inputs, tool: Tool) -> Element {
+pub(super) fn view(state: &State, input: &Inputs) -> Element {
     let words = &input.words;
     let card = Card::fit(input.window, input.column.is_some());
     let body = card
         .body()
         .gap(if card.stacked() { space::M } else { space::L });
-    let body = match tool {
+    let body = match input.tool {
         Tool::Scenarios => return scenarios(state, input, card, body),
         Tool::Recording => recording(state, input, card, body),
         Tool::Playground => {
@@ -34,9 +34,10 @@ pub(super) fn view(state: &State, input: &Inputs, tool: Tool) -> Element {
                 )
         }
         Tool::Examples => examples(state, input, body),
-        Tool::Stories | Tool::Preview => return super::view::testing(state, input),
+        // The gallery owns the story pages; the testing screen never mounts them.
+        Tool::Stories | Tool::Preview => body,
     };
-    tool.show(card, words, body, None)
+    input.tool.show(card, words, body, None)
 }
 
 // The full library can contain thousands of recordings. Build only the
@@ -67,7 +68,7 @@ fn scenarios(state: &State, input: &Inputs, card: Card, body: Element) -> Elemen
     let body = body
         .child(amethyst::text_field(super::FILTER, &field))
         .child(Tool::Playground.link(card, words))
-        .children((!state.stories.is_empty()).then(|| Tool::Stories.link(card, words)))
+        .children(state.has_stories.then(|| Tool::Stories.link(card, words)))
         .child(results);
     let more = matches.next().is_some();
     let footer = (state.offset > 0 || more).then(|| {
