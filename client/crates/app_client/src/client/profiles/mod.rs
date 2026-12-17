@@ -76,12 +76,15 @@ impl super::Client {
                 height,
             });
         }
-        if let Some(band) = middle_band(profile, &update.view).filter(|_| {
-            self.features.screen == Screen::Game
-                && profile.data().hud.table.contains(&Piece::Phase)
-                && profile.slot(SlotName::PhaseIcon).is_none()
-        }) {
-            layout.phase(phase_box(band, update.view.shared.is_some()));
+        // The phase icon stands in the middle band, or in a slot of its own on a profile that
+        // gives it one (the phone's corner button). Either way the prompt's controls keep clear.
+        if self.features.screen == Screen::Game && profile.data().hud.table.contains(&Piece::Phase)
+        {
+            if let Some(slot) = profile.slot(SlotName::PhaseIcon) {
+                layout.phase(slot.rect);
+            } else if let Some(band) = middle_band(profile, &update.view) {
+                layout.phase(phase_box(band, update.view.shared.is_some()));
+            }
         }
         Some(layout)
     }
