@@ -38,6 +38,17 @@ pub struct LineChanges {
     pub removed: Vec<String>,
 }
 
+/// A file that a landing puts back the way it was before a recently landed commit changed it,
+/// as [`Git::undone`] finds it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Undone {
+    pub path: String,
+    /// The commit whose change to the file the landing undoes.
+    pub commit: Commit,
+    /// That commit's subject.
+    pub subject: String,
+}
+
 /// How a push ended.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Push {
@@ -256,6 +267,15 @@ pub trait Git: Send + Sync {
         let _ = (base, head, revert, landed);
         Err(git_not_supported(
             "tell whether a reverted change was restored",
+        ))
+    }
+
+    /// The files the landing from `base` to `head` puts back the way they were before a recent
+    /// commit changed them, without naming that commit. See `ignite_git::stale`.
+    fn undone(&self, base: &Commit, head: &Commit) -> Result<Vec<Undone>> {
+        let _ = (base, head);
+        Err(git_not_supported(
+            "tell which recent commits a landing undoes",
         ))
     }
 

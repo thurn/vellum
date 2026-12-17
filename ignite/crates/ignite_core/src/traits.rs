@@ -162,7 +162,7 @@ pub trait Builds: Send + Sync {
 }
 
 mod git;
-pub use git::{Git, LineChanges, Push, Rebase, RevertOutcome};
+pub use git::{Git, LineChanges, Push, Rebase, RevertOutcome, Undone};
 
 pub trait Hub: Send + Sync {
     fn lookup(&self, keys: &[ResultKey]) -> Result<Vec<Option<CachedResult>>>;
