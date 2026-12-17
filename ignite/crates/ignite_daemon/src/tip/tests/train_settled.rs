@@ -81,3 +81,63 @@ fn an_early_failure_leaves_no_obligation_without_a_verdict_and_files_one_repair(
         repair.body
     );
 }
+
+/// Past the train's deadline, a failure starts the repair window at once, even with
+/// `repair_after_verdicts` and a platform that has not reported: the train ships what it has
+/// proved, so it no longer waits for every verdict before repairing.
+#[test]
+fn past_the_deadline_a_failure_starts_the_repair_before_every_verdict() {
+    let mut fleet = Fleet::new();
+    for ctx in [&mut fleet.linux, &mut fleet.windows] {
+        ctx.config.train.repair_after_verdicts = true;
+        ctx.config.train.deadline_minutes = 10;
+    }
+    {
+        // Windows verifies too, and never reports, so the generation never settles.
+        let mut policy = Policy::from_config(&fleet.linux.config);
+        policy.train_platforms = [Os::Linux, Os::Windows].into();
+        candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
+    }
+    fleet.receipts();
+    let tip = commit(CUT);
+    fleet.world.work.set_checks(
+        &tip,
+        vec![
+            family_check("unit", "fails"),
+            family_check("unit", "passes"),
+        ],
+    );
+    fleet
+        .world
+        .work
+        .set_outcome(&tip, &name("unit:fails"), Outcome::Fail);
+    // The deadline passes while the Linux round runs, before it reports, and within its lease.
+    let clock = fleet.world.clock.clone();
+    let once = std::sync::atomic::AtomicBool::new(false);
+    let hook: fake::BeforeBatches = Arc::new(move || {
+        if !once.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            clock.advance(11.0 * 60.0);
+        }
+    });
+    fleet
+        .world
+        .work
+        .before_batches
+        .lock()
+        .unwrap()
+        .insert("unit".into(), hook);
+
+    assert!(matches!(fleet.recover(), TipOutcome::Failed { .. }));
+    let record = fleet.active();
+    assert_eq!(record.phase, Phase::Verifying, "Windows has not reported");
+    assert!(record.first_failure_at.is_some(), "{record:?}");
+    assert!(record.defer_at.is_some(), "{record:?}");
+    assert!(
+        ignite_store::hub::train::settled::repairable(
+            &fleet.db.lock().unwrap(),
+            &record,
+            fleet.world.clock.now()
+        )
+        .unwrap()
+    );
+}

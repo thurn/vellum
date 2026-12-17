@@ -247,6 +247,7 @@ impl CheckRun {
             listing_build_failures,
             incomplete_families,
             out_of_scope,
+            touched_families,
             skipped,
             unlisted,
             cold_families,
@@ -277,6 +278,7 @@ impl CheckRun {
         self.listing_build_failures.extend(listing_build_failures);
         self.incomplete_families.extend(incomplete_families);
         self.out_of_scope.extend(out_of_scope);
+        self.touched_families.extend(touched_families);
         self.skipped += skipped;
         self.unlisted.extend(unlisted);
         self.cold_families.extend(cold_families);

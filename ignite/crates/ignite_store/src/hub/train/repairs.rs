@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use ignite_core::config::Os;
-use ignite_core::ids::{Commit, MachineId, TicketId};
+use ignite_core::ids::{CheckName, Commit, MachineId, TicketId};
 use ignite_core::protocol::hub::{RegressionReport, ResultKey, TrainRepairTarget};
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
@@ -203,6 +203,15 @@ pub(crate) fn append(
         .ok_or_else(|| reject("empty repair"))?;
     let operation = Operation::Repair(current.source.unwrap_or_else(|| head.clone()));
     let mut record = super::current(tx, pin)?;
+    // Past the deadline, a repair that reruns most of the generation costs more than the train
+    // has left (see `deadline`).
+    let fixes: Vec<CheckName> = owned(tx, &ticket.id)?
+        .into_iter()
+        .flat_map(|(_, repair)| repair.evidence)
+        .filter(|seen| seen.pin == *pin)
+        .filter_map(|seen| seen.result.map(|key| key.check))
+        .collect();
+    super::deadline::refuse_wide_repair(tx, &record, request, &fixes, now)?;
     // An exclusion may block repairs. A new repair can resolve a verifier's conflict.
     if record.blocked.is_some() && record.blocked.as_deref() != super::verification_reason(&record)
     {
@@ -213,7 +222,7 @@ pub(crate) fn append(
     if record.phase == Phase::Verifying {
         // A repair ends the generation's verification, so it waits for every verdict (see
         // `settled`).
-        if !super::settled::repairable(tx, &record)? {
+        if !super::settled::repairable(tx, &record, now)? {
             return Err(reject(
                 "the train generation is still verifying; land the repair once it is repairing",
             ));

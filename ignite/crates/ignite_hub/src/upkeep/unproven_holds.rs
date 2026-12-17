@@ -384,24 +384,7 @@ pub(super) fn caught_a_defect(conn: &Connection, rules: &Rules, check: &str) -> 
     if rules.fixes_catch_no_defect(check) {
         return Ok(false);
     }
-    Ok(conn.query_row(
-        "SELECT EXISTS (
-             SELECT 1 FROM check_fix_history o
-             WHERE o.check_name = ?1 AND o.outcome = 'product'
-               AND NOT EXISTS (
-                   SELECT 1 FROM check_fix_history peer
-                   WHERE peer.ticket = o.ticket AND peer.close_seq = o.close_seq
-                     AND CASE WHEN instr(peer.check_name, ':') > 0
-                              THEN substr(peer.check_name, 1, instr(peer.check_name, ':') - 1)
-                              ELSE peer.check_name END
-                      != CASE WHEN instr(o.check_name, ':') > 0
-                              THEN substr(o.check_name, 1, instr(o.check_name, ':') - 1)
-                              ELSE o.check_name END
-               )
-         )",
-        [check],
-        |row| row.get(0),
-    )?)
+    Ok(!ignite_store::hub::train::deadline::product_catches(conn, check)?.is_empty())
 }
 
 /// Files a regression for `check`, which has none open, over the range from the newest

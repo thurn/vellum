@@ -4613,6 +4613,7 @@ share a writer.
 | `[train] switch_off_unattributed` | `false`; `true` live       | settle a failure no landing was attributed to when the window ends |
 | `[train] repair_after_verdicts`   | `false`; `true` live       | repair a generation only once it has every verdict                 |
 | `[train] verify_minutes`          | `0`; `60` live             | wall time for the checks a generation selects by value; 0 is all   |
+| `[train] deadline_minutes`        | `150`                      | minutes from the cut by which the train should promote; 0 is none  |
 | `[train] sweep_deferred`          | `false`; `true` live       | run the deferred checks at the shipped `master` (see below)        |
 | `[train] helpers`                 | `[]`; two machines live    | machines besides the canonical hosts that may verify portable work |
 | `repository.train`                | unset; `refs/ignite/train` | a full ref outside `refs/heads/`, separate from every other        |
@@ -4643,9 +4644,47 @@ are preparing, verifying, repairing, promoting, reconciling and complete. A
 blocked train keeps its phase and records why. Every change to the head bumps
 the generation and invalidates the verdict. So does a change to the published
 policy, except one to the train's schedule alone (`interval_hours`,
-`defer_after_minutes` or `switch_off_unattributed`), which decides when trains
-are cut and what happens when a repair window ends but not what a train must
-pass: the train keeps its generation, its evidence and any round in progress.
+`defer_after_minutes`, `switch_off_unattributed` or `deadline_minutes`), which
+decides when trains are cut and what happens when a repair window ends or the
+deadline passes but not what a train must pass: the train keeps its generation,
+its evidence and any round in progress.
+
+### The deadline
+
+The deadline is the train's governing bound: `[train] deadline_minutes` (150)
+after the cut, the train should have promoted. That is 60 minutes of
+verification, plus builds and one repair generation. Every earlier rule chose
+completeness over time, and nothing measured how long a train had run: train 4
+took more than eight hours, and train 5 was cut at 11:54 PM Pacific on December
+16 and was still verifying its fifth generation at 8:51 AM on December 17. The
+only other time bound is the six-hour escalation, which changes nothing about
+how a train verifies.
+
+Before the deadline, each round's selection spends no more than the minutes left
+before it (see [What can ship](#what-can-ship)). Past it, the train ships what
+it has proved:
+
+- Selection forces only build checks, protected checks, checks whose own file
+  the train edits and checks that failed at the current head. Checks kept from
+  earlier rounds that have no verdict yet, earlier generations' failures,
+  displaced witnesses and checks whose regression a landing in the train fixes
+  are deferred, and no check is selected by value.
+- `repair_after_verdicts` no longer applies: the first failure starts the repair
+  window.
+- With `switch_off_unattributed`, upkeep settles each failure as soon as the
+  generation has one, without waiting for the window to end, and starts the new
+  generation even while a platform is still verifying. A failure with a product
+  catch still holds the train, and upkeep files it as a P0 `incident` ticket
+  that names the check, its catch record and the elapsed time, under the
+  six-hour escalation's signature, which then only comments on it.
+- The hub refuses a repair whose changed files touch the families of more than a
+  quarter of the generation's verdicts, unless a check it fixes has caught a
+  product defect before. A repair of client code, for one, would rerun every
+  interface check. The refusal says that upkeep switches the check off instead
+  and names the restore ticket.
+
+`ignite train show`, `ignite fleet` and the train's dashboard page show the
+deadline and the train's elapsed time against it.
 
 ### What can ship
 
@@ -4653,20 +4692,30 @@ The train lists every enabled deterministic gate and candidate obligation, with
 the sampled cases and displaced witnesses the candidate would have run, but
 requires only part of that listing. A generation's obligations are its forced
 checks, the checks kept from its earlier rounds and generations, and the
-best-valued other checks that fit in what `[train] verify_minutes` of the
-roster's wall time leaves after the kept ones, converted to billions of
-instructions at the day's `tip`-class rate as `[tip] billions` is. The forced
-checks are build checks, protected checks, checks whose own file the train's
-commits edit, displaced gate catches and witnesses, the checks whose open
-regression a landing in the train fixes, and every check that failed earlier in
-the train or whose failure a repair in the train fixes, so a repair can never
-select a failure away. Any other check that was an obligation in an earlier
-round or generation stays one, because the hub never lets a generation's
+best-valued other checks that fit in what the round's budget leaves after the
+kept ones, converted to billions of instructions at the day's `tip`-class rate
+as `[tip] billions` is. The budget is `[train] verify_minutes` of the roster's
+wall time, or the minutes left before the train's deadline if fewer, less what
+the generation's earlier rounds on the platform spent: the larger of their
+measured wall time and the estimated cost of the kept checks that already have a
+verdict. Each verifier remembers its rounds' wall time and the estimated cost of
+the checks they ran, and later rounds of the generation multiply every estimate
+by the ratio of the two (at least 1, at most 8), so an underestimate shrinks the
+later selections instead of overrunning. On train 5, 162,453 checks were
+selected "within 60 minutes", and 77,801 of them took 1 hour 36 minutes. The
+forced checks are build checks, protected checks, checks whose own file the
+train's commits edit, displaced gate catches and witnesses, the checks whose
+open regression a landing in the train fixes, and every check that failed
+earlier in the train or whose failure a repair in the train fixes, so a repair
+can never select a failure away. Any other check that was an obligation in an
+earlier round or generation stays one, because the hub never lets a generation's
 obligations shrink, but its cost is charged to the budget first. Before that
 charge, each round spent the whole budget again on top of the earlier rounds'
 selection: release train 5's macOS forced count grew from 25,373 to 187,826 to
 302,569 over three rounds, until every listed check was required. The tip
-round's selection line prints the forced count by reason and the kept count. A
+round's selection line prints the forced count by reason, the kept count, the
+round's budget against `verify_minutes`, the minutes earlier rounds used, the
+minutes left before the deadline and the factor the estimates were scaled by. A
 check that is not forced and has an open regression ticket whose fix the train
 does not carry is never selected by score, so a failure already filed cannot
 hold the train. The others are taken by score (the probability of a product
@@ -4803,12 +4852,12 @@ checks it has attributed even if time runs out before it finishes the rest.
 
 A confirmed broken build is reverted at once. Otherwise the repair window starts
 at the first confirmed failure, or with `repair_after_verdicts` when the
-generation has every verdict, and later failures or retries never reset it. When
-`defer_after_minutes` ends, the hub defers each unresolved landing group that
-caused a failure and the groups that depend on it. It undoes them in reverse
-order, verifies the result, and never guesses a culprit or reverts for an
-infrastructure failure. A blocker that is unsafe or has no owner escalates at
-once.
+generation has every verdict or the train is past its deadline, whichever comes
+first, and later failures or retries never reset it. When `defer_after_minutes`
+ends, the hub defers each unresolved landing group that caused a failure and the
+groups that depend on it. It undoes them in reverse order, verifies the result,
+and never guesses a culprit or reverts for an infrastructure failure. A blocker
+that is unsafe or has no owner escalates at once.
 
 With `switch_off_unattributed = true`, upkeep then applies the candidate rule
 ("Candidates, budgets and recovery") to each failing check that no landing could
@@ -4834,7 +4883,22 @@ without a confirmed landing" owns:
   a check switches it back on, but the train does not carry that landing.
 - A check with a product catch, one in `[rules] protected` or a build check
   keeps holding the train, and upkeep escalates the train at once with the same
-  justiciar ticket it files for a train active for six hours.
+  justiciar ticket it files for a train active for six hours. Past the deadline
+  it files a P0 `incident` ticket instead (see [The deadline](#the-deadline)).
+- A failing check that is already switched off, by hand or by a candidate, gets
+  a train switch-off record too, and its switch is left as it is. Without the
+  record the next generation listed it again: on train 5 a client test that was
+  already off failed a generation again, until the incident commander switched
+  it back on so that upkeep could switch it off for the train.
+
+`ignite flaky off` on a check that the active train lists in any generation
+records a train switch-off for it as well, so the next generation leaves it out
+even when the train would force it as an earlier failure or a displaced witness.
+On train 5 two checks switched off by hand still ran and failed in generation 2.
+
+Past the deadline, upkeep does not wait for the window to end, and the hub
+refuses a repair that would rerun most of the generation (see
+[The deadline](#the-deadline)).
 
 The hub tries the matching revert on `staging` on its own, through the gate. If
 that is unsafe, the change stays on `staging` and a P0 ticket fixes it there.
@@ -5032,6 +5096,13 @@ deferred to the candidate round.
   former reporting.
 
 ### Candidates, budgets and recovery
+
+While release trains are enabled, the train's deadline
+(`[train] deadline_minutes`, see [The deadline](#the-deadline)) is the bound on
+how long `master` waits: past it the train stops spending on anything but
+builds, protected, edited and failing checks, repairs start at the first
+failure, and failures are switched off or escalated at once under the candidate
+rule below.
 
 With `[candidate] enabled = true`, `staging` is verified in fixed prefixes. A
 round starts when `landings = 12` have arrived or the oldest waiting landing has

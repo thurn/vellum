@@ -54,7 +54,7 @@ pub(super) fn file(
     let mut group = None;
     match &request.failure {
         TrainFailure::Check { result, report } => {
-            if train.phase == Phase::Verifying && !settled::repairable(&tx, &train)? {
+            if train.phase == Phase::Verifying && !settled::repairable(&tx, &train, now)? {
                 return Err(reject(
                     "the train generation has checks without a verdict; report its failures \
                      once it is repairing",
@@ -108,7 +108,7 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
     // them, a few per family, because only a repair of the train's own copy can answer them. An
     // unavailable verifier is filed at once below, since without it the generation never
     // settles.
-    let settled = settled::repairable(&tx, &train)?;
+    let settled = settled::repairable(&tx, &train, now)?;
     for snapshot in evidence.iter().filter(|_| settled) {
         let failures = snapshot.failed.iter().map(|result| (result, false));
         let unanswered = no_verdict_sample(snapshot).into_iter().map(|r| (r, true));

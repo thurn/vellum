@@ -259,3 +259,138 @@ fn a_later_round_charges_the_checks_it_keeps_to_the_budget() {
     assert_eq!(fleet.active().phase, Phase::Promoting);
     assert!(!ran(&fleet).contains(&later.check));
 }
+
+/// Calls `act` once, when the Linux verifier starts the batches of `unit` in its next round.
+fn during_the_next_round(fleet: &Fleet, act: impl Fn() + Send + Sync + 'static) {
+    let once = std::sync::atomic::AtomicBool::new(false);
+    let hook: fake::BeforeBatches = Arc::new(move || {
+        if !once.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            act();
+        }
+    });
+    fleet
+        .world
+        .work
+        .before_batches
+        .lock()
+        .unwrap()
+        .insert("unit".into(), hook);
+}
+
+/// [`verify`], with the verifier's memory kept in `memory` between rounds, as the daemon keeps
+/// it.
+fn verify_remembering(fleet: &Fleet, memory: &std::path::Path) -> Exit {
+    let selected = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+    let request = TipRoundVerb::selected_request(&selected, Seq(0), &fleet.linux.repo);
+    let verb = TipRoundVerb::new(
+        fleet.world.work.clone(),
+        "test",
+        "local",
+        Some(memory.to_owned()),
+    );
+    verb.run(&fleet.linux, &request).exit
+}
+
+/// Publishes the Linux verifier's train settings again, after a test changed them.
+fn republish(fleet: &Fleet) {
+    let mut policy = Policy::from_config(&fleet.linux.config);
+    policy.train_platforms = [Os::Linux].into();
+    candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
+}
+
+/// The first round leaves `mid`, which it selected by value, and the forced `edited` without a
+/// verdict, and the train then passes its deadline. Past the deadline the second round forces
+/// only the mandatory set: `edited`, whose own file the train edits, runs again, `cheap` keeps
+/// the verdict it has, and `mid` is deferred instead of kept, so the train ships what it has
+/// proved.
+#[test]
+fn a_round_past_the_deadline_forces_only_the_mandatory_set() {
+    let (mut fleet, [cheap, _, edited]) = fleet(60);
+    fleet.linux.config.train.deadline_minutes = 30;
+    republish(&fleet);
+    let mid = check("mid", 'd');
+    let mut scoring = fleet.world.work.scoring.lock().unwrap().clone().unwrap();
+    scoring.checks.push(scored(&mid, 1.0, 1.0));
+    *fleet.world.work.scoring.lock().unwrap() = Some(scoring);
+    let cut = commit(CUT);
+    fleet
+        .world
+        .work
+        .set_checks(&cut, vec![cheap.clone(), mid.clone(), edited.clone()]);
+    for unfinished in [&mid, &edited] {
+        fleet
+            .world
+            .work
+            .set_outcome(&cut, &unfinished.check, Outcome::Incomplete);
+    }
+    assert_eq!(verify(&fleet), Exit::Success);
+    let first = evidence(&fleet);
+    assert!(first.required.contains(&mid.key), "{first:?}");
+    assert!(first.deferred.is_empty(), "{first:?}");
+
+    fleet.world.clock.advance(31.0 * 60.0);
+    fleet.world.work.runs.lock().unwrap().clear();
+    for check in [&mid, &edited] {
+        fleet
+            .world
+            .work
+            .set_outcome(&cut, &check.check, Outcome::Pass);
+    }
+    assert_eq!(verify(&fleet), Exit::Success);
+    let evidence = evidence(&fleet);
+    let mut required = evidence.required.clone();
+    required.sort_by(|a, b| a.check.cmp(&b.check));
+    assert_eq!(required, [cheap.key, edited.key]);
+    assert_eq!(evidence.deferred, [mid.key]);
+    assert_eq!(ran(&fleet), [edited.check]);
+    assert_eq!(fleet.active().phase, Phase::Promoting);
+}
+
+/// The first round takes four times as long as its checks were estimated to. The second round
+/// of the same generation lists `later`, which fits in what is left of the budget at its
+/// estimated cost, but not at four times that, so it is deferred.
+#[test]
+fn estimates_are_scaled_by_the_wall_time_of_the_generations_earlier_rounds() {
+    let (fleet, [cheap, _, edited]) = fleet(60);
+    let memory =
+        ignite_core::test_files::temp_dir().join(format!("train-spent-{}.db", std::process::id()));
+    let _ = std::fs::remove_file(&memory);
+    // One roster minute, in CPU seconds.
+    let minute = 60.0 * DEFAULT_TIP_RATE / BILLIONS_PER_CPU_SECOND;
+    let (mid, later) = (check("mid", 'd'), check("later", 'e'));
+    let mut scoring = fleet.world.work.scoring.lock().unwrap().clone().unwrap();
+    scoring.checks.push(scored(&mid, 1.0, 0.5 * minute));
+    scoring.checks.push(scored(&later, 0.5, 20.0 * minute));
+    *fleet.world.work.scoring.lock().unwrap() = Some(scoring);
+    let cut = commit(CUT);
+    fleet
+        .world
+        .work
+        .set_checks(&cut, vec![cheap.clone(), mid.clone(), edited.clone()]);
+    fleet
+        .world
+        .work
+        .set_outcome(&cut, &edited.check, Outcome::Incomplete);
+    // `cheap` takes one CPU second and `edited` 200; the round takes four times their estimate,
+    // which stays within the verifier's lease.
+    let estimated = (1.0 + 0.5 * minute + 200.0) * BILLIONS_PER_CPU_SECOND / DEFAULT_TIP_RATE;
+    assert!(4.0 * estimated < 600.0);
+    let clock = fleet.world.clock.clone();
+    during_the_next_round(&fleet, move || clock.advance(4.0 * estimated));
+    assert_eq!(verify_remembering(&fleet, &memory), Exit::Success);
+    assert!(evidence(&fleet).deferred.is_empty());
+
+    // At its estimate `later` (20 minutes) would fit in the 52 minutes left after the first
+    // round's eight; at four times its estimate it does not.
+    fleet.world.work.set_checks(
+        &cut,
+        vec![cheap.clone(), mid.clone(), later.clone(), edited.clone()],
+    );
+    fleet
+        .world
+        .work
+        .set_outcome(&cut, &edited.check, Outcome::Pass);
+    assert_eq!(verify_remembering(&fleet, &memory), Exit::Success);
+    assert_eq!(evidence(&fleet).deferred, [later.key]);
+    let _ = std::fs::remove_file(&memory);
+}

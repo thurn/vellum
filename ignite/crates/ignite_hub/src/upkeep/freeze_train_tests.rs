@@ -57,6 +57,7 @@ fn enable(conn: &Connection, now: Timestamp) {
                 defer_after_minutes: 120,
                 switch_off_unattributed: false,
                 repair_after_verdicts: false,
+                deadline_minutes: 0,
                 helpers: Vec::new(),
             }),
             auto_freeze: false,

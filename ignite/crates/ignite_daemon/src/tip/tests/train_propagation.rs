@@ -48,6 +48,7 @@ pub(super) fn interrupted() -> (Fleet, Action) {
             }),
             ..Default::default()
         },
+        touched_families: None,
     };
     let (_, grant) = train::send(&fleet.linux, Action::Append(Box::new(repair))).unwrap();
     assert!(grant.push_authorized);

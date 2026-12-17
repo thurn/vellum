@@ -33,8 +33,10 @@ fn report(pin: &Pin) -> Report {
         escalate_at: at("2026-12-16T04:01:00.000Z"),
         verification_blocks: std::collections::BTreeMap::new(),
     };
+    let deadline = record.started_at.plus_seconds(180.0 * 60.0);
     Report {
         latest: Some(record),
+        deadline: Some(deadline),
         wait_hours: Some(2.5),
         pending_boundary: None,
         next_boundary: None,
@@ -128,6 +130,7 @@ fn show_prints_the_record_the_evidence_counts_and_the_journal() {
     let expected = format!(
         "Release train 1 is verifying. Cut {cut} at Tue Dec 15 2:00 PM Pacific. Head {head} \
          (generation 2). Active for 2.50 h.
+  Deadline Tue Dec 15 5:01 PM Pacific: 150 of 180 min since the cut.
   Evidence for cygnus (listing incomplete, 1 without a verdict, 0 failed). Waiting for unit:waiting.
   Oldest master verdict in unit: unit:stale at Mon Dec 14 1:00 PM Pacific (27.0 h old, over the 24-hour bound; measured Tue Dec 15 4:00 PM Pacific).
   Expected master {master}. Started Tue Dec 15 2:01 PM Pacific. Escalates Tue Dec 15 8:01 PM Pacific.

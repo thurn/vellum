@@ -412,6 +412,15 @@ switch_off_unattributed = true
 # generation took 140 minutes; with 60, plus builds and one repair generation, a train fits in
 # about 2.5 hours. 0 requires every listed check.
 verify_minutes = 60
+# The train should promote within this many minutes of its cut: 60 of verification, plus builds
+# and one repair generation. Train 4 took more than eight hours and train 5 more than nine, each
+# through rules that chose completeness over time. Each generation's selection spends no more than
+# the minutes left before the deadline. Past it, the train ships what it has proved: it forces only
+# builds, protected checks, checks whose own file it edits and checks failing at its head, repairs
+# start at the first failure, upkeep switches off an unattributed failure without a product catch
+# at once and files an incident for one with a catch, and the hub refuses a repair that would
+# invalidate more than a quarter of the generation's cached verdicts. 0 sets no deadline.
+deadline_minutes = 150
 # A generation reports a verdict for every obligation before the train enters repairing, so one
 # repair ticket lists every failure of the generation. Train 3's first generation went to
 # repairing 35 minutes after its first Rust failure, with 4,183 of 4,191 Rust checks never run, and

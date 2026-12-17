@@ -32,6 +32,7 @@ mod portable;
 mod propagate;
 mod refused;
 mod select;
+mod spent;
 mod switched_off;
 mod undo;
 mod witnesses;
@@ -40,6 +41,7 @@ pub(super) use after::oldest_first;
 pub(super) use lease::Claim;
 use lease::VerifyNotice;
 pub(crate) use lease::verifying;
+pub(super) use spent::Spent;
 pub(super) use witnesses::log_waiting;
 
 /// A check switched off, or an Ignite deployed during the train that lists a family differently,
@@ -402,6 +404,10 @@ impl TipVerifier {
                     .filter(|r| r.pin == *pin && r.phase == Phase::Verifying)
                     .ok_or_else(|| Error::Conflict("the train generation changed".into()))?;
                 let base = &record.expected_master;
+                let deadline = ignite_core::tipround::shared::train::deadline(
+                    record,
+                    ctx.config.train.deadline_minutes,
+                );
                 let attempt = self.train.insert(Attempt {
                     base: base.clone(),
                     retrying_conflict: record.verification_blocks.contains_key(&platform),
@@ -414,6 +420,9 @@ impl TipVerifier {
                     tickets: HashSet::new(),
                     claim: Arc::new(Claim::new(lease, notice)),
                     relisted: false,
+                    deadline,
+                    estimates: HashMap::new(),
+                    estimated_seconds: 0.0,
                 });
                 // Reserve the retry before fetching. A fetch conflict still ends a claimed round.
                 ctx.git.fetch_commit(&pin.head)?;
@@ -576,6 +585,12 @@ pub(super) struct Attempt {
     claim: Arc<Claim>,
     /// This attempt's listing replaced obligations the hub recorded earlier for this head.
     relisted: bool,
+    /// When the train should have promoted, from `[train] deadline_minutes` and its cut.
+    deadline: Option<ignite_core::time::Timestamp>,
+    /// The estimated billions of each check the selection required, and the roster wall seconds
+    /// estimated for the checks this round ran (see `spent`).
+    estimates: HashMap<CheckName, f64>,
+    estimated_seconds: f64,
 }
 
 impl Attempt {
@@ -762,6 +777,11 @@ impl TipVerifier {
         tally.cached = count(settled.len() + verdicts.len());
         let (budget, _) = self.admit(ctx, base, tip, &mut plan)?;
         tally.budget = budget;
+        let rate = crate::checks::plan::class_rates(ctx).tip();
+        let ran = plan.recheck.iter().chain(&plan.queued).map(|c| &c.check);
+        if let Some(attempt) = self.train.as_mut() {
+            attempt.estimate_run(rate, ran);
+        }
         require_running()?;
         self.require_machine_on()?;
         let names: Vec<_> = plan.recheck.iter().map(|c| c.check.clone()).collect();

@@ -25,6 +25,7 @@
 
 use std::collections::HashSet;
 
+use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{Evidence, Record};
 use rusqlite::{Connection, Transaction};
 
@@ -83,10 +84,13 @@ pub fn settled(conn: &Connection, record: &Record) -> Result<bool> {
     }))
 }
 
-/// Whether the failures of the generation at `record.pin` may be repaired now: the policy does
-/// not hold repairs for verdicts, or the generation is settled.
-pub fn repairable(conn: &Connection, record: &Record) -> Result<bool> {
-    Ok(!waits(conn)? || settled(conn, record)?)
+/// Whether the failures of the generation at `record.pin` may be repaired at `now`: the policy
+/// does not hold repairs for verdicts, the generation is settled, or the train is past its
+/// deadline. Past the deadline the train ships what it has proved, so its first failure starts
+/// the repair (see `deadline`): on train 5 a generation failed two checks at 8:13 AM with
+/// 149,951 checks still to run, and waiting for them would have held the repair until noon.
+pub fn repairable(conn: &Connection, record: &Record, now: Timestamp) -> Result<bool> {
+    Ok(!waits(conn)? || super::deadline::past(conn, record, now)? || settled(conn, record)?)
 }
 
 /// Starts the repair window of `record` once the generation has a failure and may be repaired.
@@ -95,13 +99,13 @@ pub fn repairable(conn: &Connection, record: &Record) -> Result<bool> {
 pub(super) fn start_window(
     tx: &Transaction<'_>,
     record: &mut Record,
-    now: ignite_core::time::Timestamp,
+    now: Timestamp,
 ) -> Result<()> {
     if record.first_failure_at.is_some()
         || !evidence(tx, &record.pin)?
             .iter()
             .any(|report| !report.failed.is_empty())
-        || !repairable(tx, record)?
+        || !repairable(tx, record, now)?
     {
         return Ok(());
     }

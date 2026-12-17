@@ -46,6 +46,11 @@ fn write(conn: &mut Connection, f: impl FnOnce(&Transaction<'_>) -> ignite_store
 /// from 9:00 after `lint:x` failed on Linux. Two rounds ran; `unit:b` has no verdict, and
 /// `unit:c` and `unit:d` were deferred past the verification budget.
 fn seeded() -> Connection {
+    seeded_with(None)
+}
+
+/// [`seeded`], with a published policy whose `[train] deadline_minutes` is `deadline`.
+fn seeded_with(deadline: Option<u32>) -> Connection {
     let mut conn = hub::open_in_memory().unwrap();
     conn.execute_batch(
         "INSERT INTO tickets (id, parent, title, type, status, labels, notes, created_at,
@@ -56,6 +61,9 @@ fn seeded() -> Connection {
            VALUES ('m-1', 'linuxbox', 'linux', 8, 16384, '[]', 'abc1234', '2026-12-16T11:00:00.000Z');",
     )
     .unwrap();
+    if let Some(minutes) = deadline {
+        publish_deadline(&conn, minutes);
+    }
     let group = LandingGroup {
         receipt: sha("cccc"),
         accepted_at: at(-30.),
@@ -108,6 +116,38 @@ fn seeded() -> Connection {
         train::set_phase(tx, &lease, Phase::Repairing, at(60.))
     });
     conn
+}
+
+/// Publishes a train policy verified by `m-1` on Linux, with `deadline_minutes`.
+fn publish_deadline(conn: &Connection, minutes: u32) {
+    use ignite_core::config::Candidate;
+    use ignite_core::tipround::shared::Policy;
+    use ignite_core::tipround::shared::train::{Settings, VERSION};
+
+    conn.execute("UPDATE machines SET train_version=?1", [VERSION])
+        .unwrap();
+    hub::candidate_round::publish(
+        conn,
+        &Policy {
+            candidate: Candidate {
+                enabled: true,
+                canonical_hosts: [(Os::Linux, "linuxbox".into())].into(),
+                ..Candidate::default()
+            },
+            train_version: Some(VERSION),
+            train: Some(Settings {
+                reference: "refs/builds/cut".into(),
+                interval_hours: 6,
+                defer_after_minutes: 30,
+                switch_off_unattributed: true,
+                repair_after_verdicts: false,
+                deadline_minutes: minutes,
+                helpers: Vec::new(),
+            }),
+            ..Policy::default()
+        },
+    )
+    .unwrap();
 }
 
 fn get(conn: &Connection, path: &str) -> (u16, String) {
@@ -239,7 +279,7 @@ fn a_train_journal_names_a_check_switched_off_at_the_end_of_the_repair_window() 
                 check: CheckName::new("lint:x").unwrap(),
                 result: key("lint:x"),
                 pin,
-                ticket: "T2".parse().unwrap(),
+                ticket: Some("T2".parse().unwrap()),
                 reason: "No fix of this check has changed product behavior.".into(),
                 at: at(90.),
             },
@@ -282,4 +322,21 @@ fn an_unknown_train_or_family_is_not_found() {
     let conn = seeded();
     assert_eq!(get(&conn, "/trains/9").0, 404);
     assert_eq!(get(&conn, "/trains/1/7/linux/unit").0, 404);
+}
+
+#[test]
+fn a_train_page_shows_its_elapsed_time_against_its_deadline() {
+    let conn = seeded_with(Some(150));
+    let body = page(&conn, "/trains/1");
+    let facts = body.split("Deadline").nth(1).expect("a deadline fact");
+    // Cut at 12:00 AM Pacific and still repairing at 4:00 AM, with a deadline of 2:30 AM.
+    assert!(facts.contains("Wed Dec 16 2:30 AM"), "{facts}");
+    assert!(facts.contains("past it by"), "{facts}");
+
+    let without = page(&seeded(), "/trains/1");
+    assert!(
+        without.contains("Deadline"),
+        "the fact is there with no deadline"
+    );
+    assert!(!without.contains("past it by"));
 }

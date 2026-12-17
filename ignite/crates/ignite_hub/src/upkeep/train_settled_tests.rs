@@ -38,6 +38,7 @@ fn hub(clock: &FakeClock, wait: bool) -> (Connection, Record, ignite_core::ids::
                 defer_after_minutes: 30,
                 switch_off_unattributed: false,
                 repair_after_verdicts: wait,
+                deadline_minutes: 0,
                 helpers: Vec::new(),
             }),
             ..Policy::default()
@@ -224,7 +225,7 @@ fn checks_given_up_without_a_verdict_settle_the_generation_for_a_repair() {
         &clock,
     );
     assert!(train::settled::settled(&conn, &active(&conn)).unwrap());
-    assert!(train::settled::repairable(&conn, &active(&conn)).unwrap());
+    assert!(train::settled::repairable(&conn, &active(&conn), clock.now()).unwrap());
     clock.advance(60.0);
     let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
     assert_eq!(filed.len(), 1, "{filed:?}");
