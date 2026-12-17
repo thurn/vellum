@@ -56,11 +56,17 @@ fn bounds() -> Bounds {
 /// The scenarios to search: every card's, hand-written and generated
 /// ([`vellum_cards::derive`]), and the rules library's scenarios of the shared-deck format by
 /// the card that has the effect, so that the search also starts from positions with one shared
-/// library and graveyard; or those of the one card `VELLUM_EXHAUST_CARD` names.
+/// library and graveyard; or those of the one card `VELLUM_EXHAUST_CARD` names, by its whole name
+/// (`Fire // Ice`) or by the name of one face (`Fire`), which is all a card file's header holds.
 fn scenarios() -> Vec<(&'static str, &'static Scenario)> {
     let card = var("VELLUM_EXHAUST_CARD");
     let mut chosen = Vec::new();
-    let wanted = |name: &str| card.as_deref().is_none_or(|c| c.eq_ignore_ascii_case(name));
+    let wanted = |name: &str| {
+        card.as_deref().is_none_or(|c| {
+            c.eq_ignore_ascii_case(name)
+                || name.split(" // ").any(|face| c.eq_ignore_ascii_case(face))
+        })
+    };
     for &(name, scenarios) in vellum_cards::scenarios()
         .iter()
         .chain(vellum_cards::derive::all())
