@@ -2,7 +2,9 @@
 //!
 //! Desktop: drops down from the top and covers 40% of the window height, or 85% once the player
 //! expands it, with an Expand or Shrink button over the scrollable transcript and the input line
-//! under it. Tab cycles candidates inside the input line, so the desktop shows no list of them.
+//! under it. Tab puts each candidate in the input line in turn, like zsh's menu completion, and
+//! while several candidates match, a row above the line lists all of them with the current one
+//! marked.
 //! Phone: sits above the keyboard inside the safe area, with a horizontal strip of tappable
 //! (>= 40 pt) completions above the input field, since a phone has no Tab key.
 //!
@@ -137,11 +139,13 @@ fn regular_panel(
         REGULAR_HEIGHT_SHARE
     };
     let panel_height = (h * share).round().max(180.0).min(h);
-    let children = vec![
-        size_button(&input.size_label),
-        scrollback_area(state),
-        input_row(state, input, false),
-    ];
+    let mut children = vec![size_button(&input.size_label), scrollback_area(state)];
+    if let Some(menu) = input.completion
+        && !menu.items.is_empty()
+    {
+        children.push(completion_strip(menu, w - 24.0, false));
+    }
+    children.push(input_row(state, input, false));
 
     let mut panel = column()
         .name("console panel")
@@ -175,7 +179,7 @@ fn compact_panel(
     if let Some(menu) = input.completion
         && !menu.items.is_empty()
     {
-        children.push(compact_completion_strip(menu, usable_w - 16.0));
+        children.push(completion_strip(menu, usable_w - 16.0, true));
     }
     children.push(input_row(state, input, true));
 
@@ -304,7 +308,10 @@ fn size_button(label: &str) -> Element {
     button
 }
 
-fn compact_completion_strip(menu: &CompletionMenu, max_width: f32) -> Element {
+/// The row of candidates above the input line. On a phone the chips are touch targets; on the
+/// desktop they are smaller, and the current candidate has the highlighted background.
+fn completion_strip(menu: &CompletionMenu, max_width: f32, compact: bool) -> Element {
+    let touch = if compact { COMPACT_TOUCH_TARGET } else { 0.0 };
     let selected = menu.selected.unwrap_or(0);
     let total = menu.items.len();
     // Show a window of tappable >= 40pt chips starting near the selected item so it fits inside
@@ -354,9 +361,13 @@ fn compact_completion_strip(menu: &CompletionMenu, max_width: f32) -> Element {
         chip.text = Some(item.text.clone());
         chip.style.align_items = Some(Align::Center);
         chip.style.justify_content = Some(Justify::Center);
-        chip.style.padding = [8.0, 12.0, 8.0, 12.0];
-        chip.style.min_width = Some(COMPACT_TOUCH_TARGET);
-        chip.style.min_height = Some(COMPACT_TOUCH_TARGET);
+        chip.style.padding = if compact {
+            [8.0, 12.0, 8.0, 12.0]
+        } else {
+            [3.0, 10.0, 3.0, 10.0]
+        };
+        chip.style.min_width = Some(touch);
+        chip.style.min_height = Some(touch);
         chip.style.radius = 6.0;
         chip.style.shrink = 0.0;
         chips.push(chip);

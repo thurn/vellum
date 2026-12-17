@@ -469,8 +469,8 @@ impl Client {
                 .format(&Msg::screen_console_reverse_search(rs.query.clone()))
         });
         let compact = matches!(self.show.table().profile().size_class(), SizeClass::Compact);
-        // A phone has no Tab key, so it shows the candidates as a strip of buttons to tap. The
-        // desktop shows none: Tab puts each candidate in the line in turn.
+        // A phone has no Tab key, so it shows the candidates as a strip of buttons to tap before
+        // any is chosen. The desktop lists them only once Tab has put the first in the line.
         let live_menu = if compact
             && state.editor.completion_menu().is_none()
             && state.editor.reverse_search().is_none()
@@ -503,7 +503,7 @@ impl Client {
                 completion: if compact {
                     state.editor.completion_menu().or(live_menu.as_ref())
                 } else {
-                    None
+                    state.editor.completion_menu()
                 },
             },
         );
