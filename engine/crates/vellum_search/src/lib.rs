@@ -21,6 +21,7 @@ mod mcts;
 mod opponents;
 mod overlay;
 pub mod pace;
+mod pass;
 mod portable;
 pub mod prove;
 mod rollout;
@@ -33,8 +34,10 @@ mod wide;
 
 use serde::{Deserialize, Serialize};
 use vellum_engine::rng::SplitMix64;
-use vellum_engine::{Choice, Decision, GameTable, Observation, Opt};
+use vellum_engine::{Choice, Decision, GameTable, Observation};
 use vellum_engine::{Large, Layout, Small};
+
+pub use pass::PassAgent;
 
 pub use eval::{
     FEATURES, Features, NAMES, Values, WEIGHTS, evaluate, features, linear, logit, outcome_values,
@@ -278,21 +281,6 @@ impl RandomAgent {
 impl<L: Layout> Agent<L> for RandomAgent {
     fn choose(&mut self, _obs: Observation<'_, L>, d: &Decision<L>, at: AgentDecision) -> Choice {
         Choice(at.rng(self.seed).below(d.len() as u64) as u16)
-    }
-}
-
-/// Answers `Keep`, `Pass`, `No` or `Done` if the decision offers one, else its first candidate.
-/// It keeps its opening hand and plays no land, so a deck facing it is a goldfish's opponent.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct PassAgent;
-
-impl<L: Layout> Agent<L> for PassAgent {
-    fn choose(&mut self, _obs: Observation<'_, L>, d: &Decision<L>, _at: AgentDecision) -> Choice {
-        let declines = d
-            .candidates
-            .options()
-            .position(|o| matches!(o, Opt::Keep | Opt::Pass | Opt::No | Opt::Done));
-        Choice(declines.unwrap_or(0) as u16)
     }
 }
 
