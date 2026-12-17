@@ -45,6 +45,10 @@ pub(crate) struct GameSession {
     /// The seats whose humans requested a concession, one bit each by seat index, which the
     /// game takes at the next decision even while it plays on without them.
     conceded: Arc<AtomicU32>,
+    /// The hand-overs and take-backs requested and not yet made ([`Handing`]).
+    handing: Handing,
+    /// The seats humans play ([`crate::StartGame::humans`]).
+    humans: Vec<Seat>,
     /// The local human's seat ([`crate::StartGame::humans`]), for whom the commands without a
     /// seat act: the first seat in a game with no human.
     local: Seat,
@@ -106,6 +110,11 @@ pub struct Progress {
     pub stalls: usize,
 }
 
+/// The hand-overs of human seats to the agent (true) and take-backs (false) requested and not
+/// yet made, oldest first ([`GameSession::hand_to_agent`]). The game makes them at its next
+/// decision, even while it plays on without asking any human.
+pub(crate) type Handing = Arc<Mutex<Vec<(Seat, bool)>>>;
+
 pub(crate) type GameEdit = Box<dyn FnOnce(&mut Game) -> Option<PlayerView> + Send>;
 
 pub(crate) enum Command {
@@ -122,6 +131,8 @@ pub(crate) enum Command {
     Combo(u16, u32),
     /// Wakes the thread waiting on the human to take their concession.
     Concede,
+    /// Wakes the thread waiting on a human to make the hand-overs and take-backs requested.
+    Hand,
     /// Pauses the game thread until `resume` is sent or dropped.
     Pause {
         ack: Sender<()>,
@@ -240,6 +251,8 @@ impl GameSession {
         let stop = game.stop_flag();
         let open = Arc::new(Mutex::new(None));
         let conceded = Arc::new(AtomicU32::new(0));
+        let handing = Handing::default();
+        let humans = game.humans().to_vec();
         let local = game.human().unwrap_or(Seat::P0);
         let detached = Arc::new(AtomicBool::new(false));
         // Each game has its own writer: a conceded game can still be saving its end after the
@@ -252,6 +265,7 @@ impl GameSession {
             writer: writer.clone(),
             open: Arc::clone(&open),
             conceded: Arc::clone(&conceded),
+            handing: Arc::clone(&handing),
             detached: Arc::clone(&detached),
             latest,
             ledger,
@@ -331,6 +345,8 @@ impl GameSession {
             stop,
             detached,
             conceded,
+            handing,
+            humans,
             local,
             thread,
             writer,
@@ -447,6 +463,8 @@ pub(super) struct Shared {
     pub(super) open: Arc<Mutex<Option<OpenDecision>>>,
     /// The seats whose concessions are pending, one bit each ([`GameSession::concede_as`]).
     pub(super) conceded: Arc<AtomicU32>,
+    /// The hand-overs and take-backs pending ([`GameSession::hand_to_agent`]).
+    pub(super) handing: Handing,
     pub(super) detached: Arc<AtomicBool>,
     pub(super) latest: Option<LatestReplay>,
     pub(super) ledger: Option<Arc<Ledger>>,
@@ -585,7 +603,14 @@ impl<E: FnMut(PlayerView)> Play<E> {
             if self.game.is_stopped() {
                 return Some("stopped");
             }
-            while let Some(view) = self.game.next_view() {
+            loop {
+                // A hand-over takes effect before the game's next decision is made or shown.
+                if self.handing() {
+                    return Some("replaced");
+                }
+                let Some(view) = self.game.next_view() else {
+                    break;
+                };
                 if self.publish(view, true) {
                     return Some("replaced");
                 }
@@ -625,6 +650,34 @@ impl<E: FnMut(PlayerView)> Play<E> {
             return Some("replaced");
         }
         over.then_some("conceded")
+    }
+
+    /// Makes the hand-overs and take-backs requested, if the game stands at a decision, and
+    /// emits the view of the game after them. Returns whether a new session replaced this one.
+    fn handing(&mut self) -> bool {
+        if !self.game.at_decision() {
+            return false;
+        }
+        let pending = std::mem::take(
+            &mut *self
+                .shared
+                .handing
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner),
+        );
+        let mut shown = None;
+        for (seat, hand) in pending {
+            let made = if hand {
+                self.game.hand_to_agent(seat)
+            } else {
+                self.game.take_back(seat)
+            };
+            match made {
+                Ok(view) => shown = view.or(shown),
+                Err(e) => refused(&e),
+            }
+        }
+        shown.is_some_and(|view| self.publish(view, true))
     }
 
     /// Takes one of the human's commands while they decide, and plays on from it.
@@ -680,7 +733,8 @@ impl<E: FnMut(PlayerView)> Play<E> {
                 .map_err(|e| refused(&e))
                 .ok()
                 .map(|v| (v, false)),
-            Command::Pause { .. } | Command::WithGame(_) | Command::Edit(_) => None,
+            // `play_on` makes the hand-overs before it plays on.
+            Command::Hand | Command::Pause { .. } | Command::WithGame(_) | Command::Edit(_) => None,
         };
         if let Some((view, reopen)) = shown
             && self.publish(view, reopen)

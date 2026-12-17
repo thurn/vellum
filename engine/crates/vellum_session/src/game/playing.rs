@@ -69,7 +69,7 @@ impl Game {
             .to_owned();
         let seed = SplitMix64::new(self.replay.seed ^ 0x6a09_e667 ^ self.replay.log.len() as u64)
             .next_u64();
-        let seats = self.agents.len() + self.humans.len().max(1);
+        let seats = self.seat_count();
         let mut agent = match ai::seat_agent(&name, &self.table, seed, budget, seats) {
             Ok(agent) => agent,
             Err(e) => {

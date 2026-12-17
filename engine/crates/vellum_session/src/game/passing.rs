@@ -58,7 +58,7 @@ impl Game {
         seat: Seat,
         stops: StopsSetting,
     ) -> Result<PlayerView, SessionError> {
-        if self.open().is_none() || !self.human_decides(seat) || self.has_left(seat) {
+        if self.open().is_none() || !self.humans.contains(&seat) || self.has_left(seat) {
             return Err(SessionError::NotDeciding);
         }
         self.change_stops(seat, stops);

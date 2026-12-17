@@ -157,6 +157,33 @@ impl GameSession {
         self.send(Command::SetStops(seat, stops))
     }
 
+    /// Puts the champion agent on the human seat `seat` from its next decision
+    /// ([`Game::hand_to_agent`]), even while the game plays on without asking any human. The
+    /// seat's open decision, if one is open, closes: the agent answers it.
+    pub(crate) fn hand_to_agent(&self, seat: Seat) -> Result<(), SessionError> {
+        self.request_handing(seat, true)
+    }
+
+    /// Gives the human seat `seat` back to its human from its next decision
+    /// ([`Game::take_back`]), even while the game plays on without asking any human.
+    pub(crate) fn take_back(&self, seat: Seat) -> Result<(), SessionError> {
+        self.request_handing(seat, false)
+    }
+
+    fn request_handing(&self, seat: Seat, hand: bool) -> Result<(), SessionError> {
+        if !self.humans.contains(&seat) {
+            return Err(SessionError::NotHuman { seat: seat.get() });
+        }
+        (self.handing.lock().unwrap_or_else(PoisonError::into_inner)).push((seat, hand));
+        if hand {
+            let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
+            if open.is_some_and(|open| open.decider() == Some(seat)) {
+                *open = None;
+            }
+        }
+        self.send(Command::Hand)
+    }
+
     /// [`GameSession::concede_as`] the local human.
     pub(crate) fn concede(&self) -> Result<(), SessionError> {
         self.concede_as(self.local)

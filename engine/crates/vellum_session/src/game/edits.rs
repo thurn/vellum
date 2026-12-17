@@ -172,7 +172,7 @@ impl Game {
             .find(|(s, _)| *s == seat)
             .map(|(_, name)| name.clone())
             .ok_or_else(|| self.parted(&format!("seat {seat} has no agent to reseed")))?;
-        let seats = self.replay.decks.len().max(self.agents.len() + 1);
+        let seats = self.replay.decks.len().max(self.seat_count());
         let new_agent = ai::seat_agent(&name, &self.table, seed, self.budget, seats)?;
         let slot = self.agent_mut(seat_id);
         slot.agent = new_agent;

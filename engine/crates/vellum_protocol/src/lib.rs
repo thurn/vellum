@@ -88,6 +88,10 @@ pub enum SessionError {
         seat: u8,
         decider: u8,
     },
+    /// The command names seat `seat`, which no human of the game plays.
+    NotHuman {
+        seat: u8,
+    },
     /// The answer names a decision other than the open one.
     StaleDecision {
         decision: DecisionId,
@@ -166,6 +170,7 @@ impl fmt::Display for SessionError {
             SessionError::NotYourDecision { seat, decider } => {
                 write!(f, "seat {seat} does not decide: seat {decider} does")
             }
+            SessionError::NotHuman { seat } => write!(f, "no human plays seat {seat}"),
             SessionError::StaleDecision { decision, open } => write!(
                 f,
                 "decision {} of game {} is not the open one, {} of game {}",

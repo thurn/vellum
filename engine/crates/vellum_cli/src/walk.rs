@@ -48,6 +48,9 @@ pub struct Walk {
     /// `Game::undo` keeps them: the state at each decision or halt they answered, the oldest
     /// dropped beyond `UNDO_POINTS`.
     points: VecDeque<(State, DecisionKind)>,
+    /// Whether the human has handed their decisions to the agent (`Game::hand_to_agent`), whose
+    /// answers are no undo points.
+    handed: bool,
 }
 
 impl Walk {
@@ -94,6 +97,7 @@ impl Walk {
             log: log.into(),
             stops,
             points: VecDeque::new(),
+            handed: false,
         }
     }
 
@@ -130,10 +134,20 @@ impl Walk {
                     | Entry::Pick { .. },
                 ) => {}
                 Some(Entry::Concede { .. }) => return Ok(Walked::Conceded),
+                // Handing the seat to the agent and taking it back changes who answers, not
+                // the game, and drops every undo point, as `Game::hand_to_agent` does.
+                Some(Entry::HandToAgent { .. }) => {
+                    self.handed = true;
+                    self.points.clear();
+                }
+                Some(Entry::TakeBack { .. }) => {
+                    self.handed = false;
+                    self.points.clear();
+                }
                 entry => break entry,
             }
         };
-        if matches!(entry, Some(Entry::Choice(_))) && d.decider == self.human {
+        if matches!(entry, Some(Entry::Choice(_))) && d.decider == self.human && !self.handed {
             self.keep(&before, d.kind);
         }
         let c = match entry {

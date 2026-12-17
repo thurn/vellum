@@ -12,9 +12,10 @@ use vellum_cards::names::{ISLAND, SWAMP};
 use vellum_engine::Seat;
 use vellum_session::ipc::ChooseRequest;
 use vellum_session::protocol::{GameEvent, LossReason, Side, Status, ZoneName};
+use vellum_session::replay::Entry;
 use vellum_session::{
-    CandidateIndex, DecisionId, Format, GameUpdate, PlayerView, SessionError, Sessions, StartGame,
-    StopsSetting, start_commander,
+    CandidateIndex, DecisionId, Format, Game, GameUpdate, PlayerView, ReplayFile, SessionError,
+    Sessions, StartGame, StopsSetting, start_commander,
 };
 
 /// The views each human seat was sent, from the sessions' callback (the first seat's) and
@@ -296,4 +297,69 @@ fn a_saved_game_of_two_human_seats_resumes_and_plays_to_its_end() {
             "seat {seat:?} is shown the end"
         );
     }
+}
+
+/// Seat 1 of a game of two human seats, handed to the agent while its decision waits, is
+/// asked nothing more while the agent plays it; taken back, its next decision is its human's
+/// again. The saved replay records both and replays to the same end.
+#[test]
+fn a_human_seat_handed_to_the_agent_and_taken_back_replays() {
+    let replays = tempfile::tempdir().unwrap();
+    let start = islands_and_swamps();
+    let (sessions, mut seats) = Seats::new(&start, Some(replays.path().to_owned()));
+    let session = sessions.start_game(&start, None).unwrap();
+    seats.take();
+    while seats.decider().expect("a human seat decides").0 != Seat::P1 {
+        play(&sessions, &mut seats, 1);
+    }
+    let turn = |seats: &Seats| seats.views[0].last().unwrap().turn.number;
+    let handed_at = turn(&seats);
+    sessions.hand_to_agent(Seat::P1, session).unwrap();
+    seats.take();
+    // The agent answers seat 1's decisions, through its next turn: only seat 0 is asked.
+    while turn(&seats) < handed_at + 2 {
+        let (decider, _) = seats.decider().expect("seat 0 decides");
+        assert_eq!(decider, Seat::P0, "the agent answers seat 1's decisions");
+        play(&sessions, &mut seats, 1);
+    }
+    assert_eq!(
+        sessions.hand_to_agent(Seat::P2, session),
+        Err(SessionError::NotHuman { seat: 2 }),
+        "a seat no human plays cannot be handed over"
+    );
+    sessions.take_back(Seat::P1, session).unwrap();
+    seats.take();
+    let mut answers = 0;
+    while seats.decider().expect("a human seat decides").0 != Seat::P1 {
+        play(&sessions, &mut seats, 1);
+        answers += 1;
+        assert!(answers < 50, "seat 1 decides again once taken back");
+    }
+    let answered = play(&sessions, &mut seats, 2_000);
+    assert!(answered < 2_000 && seats.over(), "the game ends");
+    let end = seats.views[0].last().unwrap().status.clone();
+    sessions.close();
+    drop(sessions);
+
+    let saved = (std::fs::read_dir(replays.path()).unwrap())
+        .map(|entry| entry.unwrap().path())
+        .find(|path| {
+            path.extension().is_some_and(|ext| ext == "json")
+                && !vellum_session::is_backup_generation(path)
+        })
+        .expect("the game was saved");
+    let file = ReplayFile::load(&saved, &CARDS).unwrap();
+    let handings: Vec<&Entry> = (file.log.iter())
+        .filter(|e| matches!(e, Entry::HandToAgent { .. } | Entry::TakeBack { .. }))
+        .collect();
+    assert_eq!(
+        handings,
+        [
+            &Entry::HandToAgent { seat: 1 },
+            &Entry::TakeBack { seat: 1 }
+        ]
+    );
+    let (replayed, view) = Game::from_replay(&CARDS, &file, session).unwrap();
+    assert_eq!(view.status, end, "the replay plays back to the same end");
+    assert_eq!(replayed.replay().log, file.log);
 }

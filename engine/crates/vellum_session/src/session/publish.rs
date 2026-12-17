@@ -115,8 +115,12 @@ pub(super) fn publish_view(
             .status
             .publish_inspect(game.session(), Arc::new(snap));
     }
-    // A pending concession closes the current decision.
-    if reopen && open.is_some() && shared.conceded.load(Ordering::Relaxed) == 0 {
+    // A pending concession closes the current decision, and so does a pending hand-over,
+    // which may give it to the agent: the view after the hand-over opens it again.
+    let handing = !(shared.handing.lock())
+        .unwrap_or_else(PoisonError::into_inner)
+        .is_empty();
+    if reopen && open.is_some() && shared.conceded.load(Ordering::Relaxed) == 0 && !handing {
         *shared.open.lock().unwrap_or_else(PoisonError::into_inner) = open;
     }
     if shared.detached.load(Ordering::Relaxed) {

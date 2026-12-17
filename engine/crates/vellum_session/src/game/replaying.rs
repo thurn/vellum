@@ -526,6 +526,14 @@ impl Game {
                 self.undo()
                     .map_err(|_| self.parted("an undo with nothing to take back"))?;
             }
+            (At::Agent(_) | At::Human(..), &Entry::HandToAgent { seat }) => {
+                let seat = self.recorded_seat(seat)?;
+                self.hand(seat)?;
+            }
+            (At::Agent(_) | At::Human(..), &Entry::TakeBack { seat }) => {
+                let seat = self.recorded_seat(seat)?;
+                self.give_back(seat)?;
+            }
             (At::Agent(_) | At::Human(..), &Entry::Concede { seat }) => {
                 let seat = self.recorded_seat(seat)?;
                 self.concede_as(seat);
@@ -566,7 +574,7 @@ impl Game {
     /// The seat an entry of the record names, which must be a seat of the game.
     fn recorded_seat(&self, seat: u8) -> Result<Seat, SessionError> {
         Seat::try_new(seat)
-            .filter(|&seat| self.human_decides(seat))
+            .filter(|&seat| self.humans.contains(&seat))
             .ok_or_else(|| self.parted(&format!("an entry of seat {seat}, which no human plays")))
     }
 

@@ -174,6 +174,14 @@ pub enum Entry {
     /// The human at `seat` took back their latest answer from their open decision
     /// ([`crate::Game::undo`]), including any grouped follow-ups.
     Undo { seat: u8 },
+    /// The human at `seat` handed their decisions to the champion agent from the decision
+    /// the game stood at ([`crate::Game::hand_to_agent`]): the agent answers each of that
+    /// seat's decisions from here, each recorded as a [`Entry::Choice`], until a
+    /// [`Entry::TakeBack`] of the seat.
+    HandToAgent { seat: u8 },
+    /// The human at `seat` took their decisions back from the agent, from the decision the
+    /// game stood at ([`crate::Game::take_back`]).
+    TakeBack { seat: u8 },
     /// The human at `seat` passed on to their next stop from their open priority
     /// ([`crate::Game::pass_on`]): the pass follows, and the session passes for them after it.
     PassOn { seat: u8 },

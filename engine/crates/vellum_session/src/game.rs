@@ -32,6 +32,7 @@ mod boards;
 mod checks;
 mod combo;
 mod edits;
+mod handing;
 mod inspect;
 mod passing;
 mod playing;
@@ -250,8 +251,11 @@ pub struct Game {
     /// answers its own decisions. Empty in a game every seat of which an agent plays, which
     /// `viewer` only watches.
     humans: Vec<Seat>,
+    /// The human seats whose decisions the champion agent answers ([`Game::hand_to_agent`]).
+    handed: PlayerSet,
     session: SessionId,
-    /// The agent of each seat the human does not play, in seat order.
+    /// The agent of each seat no human answers for, in seat order: each AI seat's, and the
+    /// champion of each human seat that has been handed to it ([`Game::hand_to_agent`]).
     agents: Vec<SeatAgent>,
     /// The search budget used when creating or reseeding agents.
     budget: Budget,
@@ -511,6 +515,7 @@ impl Game {
             board: Boards::dealt(state),
             viewer: humans.first().copied().unwrap_or(Seat::P0),
             humans: humans.to_vec(),
+            handed: PlayerSet::NOBODY,
             session,
             agents,
             budget,

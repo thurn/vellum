@@ -52,9 +52,10 @@ impl Game {
         &self.humans
     }
 
-    /// Whether `seat` is a human's, who answers its decisions.
+    /// Whether `seat` is a human's who answers its decisions: one they have not handed to the
+    /// agent ([`Game::hand_to_agent`]).
     pub(super) fn human_decides(&self, seat: Seat) -> bool {
-        self.humans.contains(&seat)
+        self.humans.contains(&seat) && !self.handed.contains(seat)
     }
 
     /// The seat that answers `open`, a human's open decision: the decider of the engine's
@@ -171,7 +172,8 @@ impl Game {
         .map(SearchView::of);
         let name = (self.replay.agents.iter())
             .find(|(s, _)| *s == seat.get())
-            .map(|(_, name)| name.clone());
+            .map(|(_, name)| name.clone())
+            .or_else(|| (self.handed.contains(seat)).then(|| vellum_search::CHAMPION.to_owned()));
         let turn = self.board.turn();
         let (ms, wall_ms) = ai::times(started);
         let (candidates, chosen) = match c {
@@ -218,7 +220,7 @@ impl Game {
     /// Whether a concession from `seat` has nothing to take while another human plays on:
     /// no human plays `seat`, or theirs has left the game already.
     pub(crate) fn concedes_nothing(&self, seat: Seat) -> bool {
-        (!self.human_decides(seat) || self.has_left(seat))
+        (!self.humans.contains(&seat) || self.has_left(seat))
             && self.humans.iter().any(|&human| !self.has_left(human))
     }
 
@@ -235,7 +237,7 @@ impl Game {
         // A human who has left the game watches it from their seat, and a game of agents alone
         // has nobody to concede: once no human is left in the game, a concession ends the
         // watching, and the game stops. While another human plays on, it does nothing.
-        if !self.human_decides(seat) || self.has_left(seat) {
+        if !self.humans.contains(&seat) || self.has_left(seat) {
             if self.concedes_nothing(seat) {
                 return None;
             }

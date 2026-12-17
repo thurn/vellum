@@ -148,6 +148,25 @@ impl Sessions {
         })
     }
 
+    /// Puts the champion agent, at the default effort, on the human seat `seat` of game
+    /// `session` from that seat's next decision: its open decision, if one is open, or the
+    /// next it is asked. The seat's views go on, and its human may concede or take it back
+    /// ([`Sessions::take_back`]). The replay records it.
+    pub fn hand_to_agent(&self, seat: Seat, session: SessionId) -> Result<(), SessionError> {
+        let data = json!({ "seat": seat.get() });
+        self.with("hand_to_agent", data, session, |game| {
+            game.hand_to_agent(seat)
+        })
+    }
+
+    /// Gives the human seat `seat` of game `session`, handed to the agent
+    /// ([`Sessions::hand_to_agent`]), back to its human from its next decision. The replay
+    /// records it.
+    pub fn take_back(&self, seat: Seat, session: SessionId) -> Result<(), SessionError> {
+        let data = json!({ "seat": seat.get() });
+        self.with("take_back", data, session, |game| game.take_back(seat))
+    }
+
     /// Runs the human's `command` on game `session`, journaling it with `data` and how it
     /// went: a refused command is how a UI out of step with the game shows itself, though
     /// most are a double click, so they go to the journal without a warning.
