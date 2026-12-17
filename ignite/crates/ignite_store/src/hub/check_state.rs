@@ -139,20 +139,30 @@ pub fn recover_imported_flakes(
 pub fn flaky_ticket(conn: &Connection, check: &str) -> Result<Option<String>> {
     Ok(conn
         .query_row(
-            &format!(
-                "SELECT ticket FROM (
-                   SELECT filed AS ticket, at FROM flaky
-                   WHERE check_name = ?1 AND filed IS NOT NULL AND {}
-                   UNION ALL
-                   SELECT remedy_ticket, at FROM check_fix_outcomes
-                   WHERE check_name = ?1 AND source='regression' AND remedy_ticket != ''
-                 ) ORDER BY at DESC LIMIT 1",
-                not_machine_fault()
-            ),
+            &format!("SELECT {}", ticket_of("?1")),
             params![check],
             |row| row.get(0),
         )
-        .optional()?)
+        .optional()?
+        .flatten())
+}
+
+/// A scalar subquery for the newest remedy ticket of the check named by the SQL expression
+/// `check`. `flaky_checks` runs it inside its own statement rather than calling `flaky_ticket`
+/// per row: the machine-fault filter scans the whole `flaky` table, including its stored output,
+/// and SQLite does that once per statement. Calling it once per check made `ignite flaky list`
+/// take minutes on a hub with 1,600 listed checks.
+fn ticket_of(check: &str) -> String {
+    format!(
+        "(SELECT ticket FROM (
+           SELECT filed AS ticket, at FROM flaky
+           WHERE check_name = {check} AND filed IS NOT NULL AND {fault}
+           UNION ALL
+           SELECT remedy_ticket, at FROM check_fix_outcomes
+           WHERE check_name = {check} AND source='regression' AND remedy_ticket != ''
+         ) ORDER BY at DESC LIMIT 1)",
+        fault = not_machine_fault()
+    )
 }
 
 /// The last recorded switch of `check`.
@@ -187,11 +197,13 @@ fn last_switch(conn: &Connection, check: &str) -> Result<Option<HandSwitch>> {
 /// Every check that is switched off, has a flaky record about itself or has a recorded switch,
 /// by name.
 pub fn flaky_checks(conn: &Connection) -> Result<Vec<FlakyCheck>> {
-    let rows: Vec<(String, String, String, u32, Option<String>)> = {
+    type Row = (String, String, String, u32, Option<String>, Option<String>);
+    let rows: Vec<Row> = {
         let mut select = conn.prepare(&format!(
             "SELECT c.name, c.family, c.state,
                     (SELECT COUNT(*) FROM flaky f WHERE f.check_name = c.name AND {fault}),
-                    (SELECT MAX(at) FROM flaky f WHERE f.check_name = c.name AND {fault})
+                    (SELECT MAX(at) FROM flaky f WHERE f.check_name = c.name AND {fault}),
+                    {ticket}
              FROM checks c
              WHERE c.state = 'off'
                 OR EXISTS (SELECT 1 FROM flaky f WHERE f.check_name = c.name AND {fault})
@@ -199,7 +211,8 @@ pub fn flaky_checks(conn: &Connection) -> Result<Vec<FlakyCheck>> {
                 OR EXISTS (SELECT 1 FROM check_fix_outcomes o
                            WHERE o.check_name = c.name AND o.source='regression' AND o.remedy_ticket != '')
              ORDER BY c.name",
-            fault = not_machine_fault()
+            fault = not_machine_fault(),
+            ticket = ticket_of("c.name")
         ))?;
         select
             .query_map([], |row| {
@@ -209,12 +222,13 @@ pub fn flaky_checks(conn: &Connection) -> Result<Vec<FlakyCheck>> {
                     row.get(2)?,
                     row.get(3)?,
                     row.get(4)?,
+                    row.get(5)?,
                 ))
             })?
             .collect::<rusqlite::Result<_>>()?
     };
     rows.into_iter()
-        .map(|(name, family, state, flaky_records, last_flaky)| {
+        .map(|(name, family, state, flaky_records, last_flaky, ticket)| {
             Ok(FlakyCheck {
                 check: parse::<CheckName>("check", &name)?,
                 family,
@@ -224,7 +238,7 @@ pub fn flaky_checks(conn: &Connection) -> Result<Vec<FlakyCheck>> {
                     .as_deref()
                     .map(|at| parse("time", at))
                     .transpose()?,
-                ticket: flaky_ticket(conn, &name)?,
+                ticket,
                 switched: last_switch(conn, &name)?,
             })
         })
