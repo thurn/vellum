@@ -23,7 +23,8 @@ use ignite_core::traits::Result;
 
 use super::super::families::RunPhase;
 use super::super::verify::count;
-use super::super::{TipCheck, TipVerifier, cache, meter};
+use super::super::run_plan::RunPlan;
+use super::super::{TipCheck, TipRun, TipVerifier, cache, meter};
 use super::{incomplete, require_running, send};
 use crate::server::Context;
 
@@ -61,12 +62,7 @@ impl TipVerifier {
         let mut ran = 0;
         let mut estimated: Vec<CheckName> = Vec::new();
         loop {
-            let settled: HashSet<ResultKey> = evidence
-                .passed
-                .iter()
-                .chain(&evidence.failed)
-                .cloned()
-                .collect();
+            let settled = settled_keys(evidence);
             let pending = checks
                 .iter()
                 .zip(std::mem::take(&mut cached))
@@ -90,38 +86,7 @@ impl TipVerifier {
             if let Some(attempt) = self.train.as_mut() {
                 attempt.estimate_run(rate, estimated.iter());
             }
-            require_running()?;
-            self.require_machine_on()?;
-            let names: Vec<_> = plan.recheck.iter().map(|c| c.check.clone()).collect();
-            let mut runs = if names.is_empty() {
-                vec![]
-            } else {
-                self.work.run(ctx, tip, &names, true, true)
-            };
-            tally.ran = count(ran + runs.len());
-            require_running()?;
-            if !plan.queued.is_empty() {
-                let (_, queued, _) = self.run_families(ctx, tip, &plan.queued, RunPhase::Train)?;
-                runs.extend(queued);
-                tally.ran = count(ran + runs.len());
-            }
-            ran += runs.len();
-            let admitted: HashMap<_, _> = plan
-                .recheck
-                .iter()
-                .chain(&plan.queued)
-                .map(|c| (&c.check, &c.key))
-                .collect();
-            for run in runs {
-                if let Some(&key) = admitted.get(&run.check)
-                    && (run.outcome == Outcome::Incomplete
-                        || run.input_hash.as_ref() == Some(&key.hash))
-                    && run.failure_key.as_ref().is_none_or(|failed| failed == key)
-                {
-                    verdicts.insert(key.clone(), run);
-                }
-            }
-            drop(admitted);
+            self.run_slice(ctx, tip, &plan, &mut verdicts, &mut ran, tally)?;
             drop(plan);
             self.restore_builds(ctx, tip, checks, repairs, &verdicts)?;
             self.note_incomplete(ctx, tip, checks, &verdicts, true);
@@ -145,16 +110,55 @@ impl TipVerifier {
                 return Ok(waiting);
             }
             first = false;
-            let settled: HashSet<ResultKey> = evidence
-                .passed
-                .iter()
-                .chain(&evidence.failed)
-                .cloned()
-                .collect();
+            let settled = settled_keys(evidence);
             // Other machines may have stored results meanwhile, such as helpers running the
             // train's portable batches. Only the keys still without a verdict are looked up.
             cached = cache::lookup_except(ctx, checks, &settled)?;
         }
+    }
+
+    /// Runs the checks `plan` admitted and adds the verdicts of their runs to `verdicts`.
+    fn run_slice(
+        &mut self,
+        ctx: &Context,
+        tip: &Commit,
+        plan: &RunPlan<'_>,
+        verdicts: &mut HashMap<ResultKey, TipRun>,
+        ran: &mut usize,
+        tally: &mut meter::Tally,
+    ) -> Result<()> {
+        require_running()?;
+        self.require_machine_on()?;
+        let names: Vec<_> = plan.recheck.iter().map(|c| c.check.clone()).collect();
+        let mut runs = if names.is_empty() {
+            vec![]
+        } else {
+            self.work.run(ctx, tip, &names, true, true)
+        };
+        tally.ran = count(*ran + runs.len());
+        require_running()?;
+        if !plan.queued.is_empty() {
+            let (_, queued, _) = self.run_families(ctx, tip, &plan.queued, RunPhase::Train)?;
+            runs.extend(queued);
+            tally.ran = count(*ran + runs.len());
+        }
+        *ran += runs.len();
+        let admitted: HashMap<_, _> = plan
+            .recheck
+            .iter()
+            .chain(&plan.queued)
+            .map(|c| (&c.check, &c.key))
+            .collect();
+        for run in runs {
+            if let Some(&key) = admitted.get(&run.check)
+                && (run.outcome == Outcome::Incomplete
+                    || run.input_hash.as_ref() == Some(&key.hash))
+                && run.failure_key.as_ref().is_none_or(|failed| failed == key)
+            {
+                verdicts.insert(key.clone(), run);
+            }
+        }
+        Ok(())
     }
 
     /// Whether a build check this round ran has failed, which the round reports on its own.
@@ -183,4 +187,14 @@ impl TipVerifier {
         attempt.relisted = false;
         Ok(())
     }
+}
+
+/// The keys the generation's evidence already holds a verdict for.
+fn settled_keys(evidence: &Evidence) -> HashSet<ResultKey> {
+    evidence
+        .passed
+        .iter()
+        .chain(&evidence.failed)
+        .cloned()
+        .collect()
 }
