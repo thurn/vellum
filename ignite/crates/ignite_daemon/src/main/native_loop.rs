@@ -158,7 +158,8 @@ impl NativeSweep {
         let tracked = crate::steps::current().and_then(|a| a.handle()).is_some();
         let lease = if reserve && tracked {
             // A sweep past its repair deadline first takes a spare tree that no landing
-            // may stop, and only then the last free tree, which a landing can take back.
+            // may stop, stopping an idle audit for it if need be, and only then the last
+            // free tree, which a landing can take back.
             let spare = if job.repair(ctx.clock.now()) {
                 self.trees.lease_landing_keeping(REPAIR_HOLDER, target, 1)
             } else {
