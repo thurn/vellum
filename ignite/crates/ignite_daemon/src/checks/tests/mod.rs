@@ -414,6 +414,7 @@ fn world(manifest: &str, changed: &[&str], history: FakeHistory) -> World {
         Manifest::from_files(&[(PathBuf::from("checks/test.toml"), manifest.to_owned())]).unwrap();
     let settings = CheckSettings {
         manifest,
+        declared: std::collections::BTreeSet::new(),
         os: Os::Macos,
         families: None,
         tip_families: None,

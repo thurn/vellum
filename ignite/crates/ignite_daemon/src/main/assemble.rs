@@ -301,6 +301,7 @@ pub fn checking_with(
     let checks = Arc::new(Checks::new(
         CheckSettings {
             manifest: base.manifest.clone(),
+            declared: std::collections::BTreeSet::new(),
             os: base.os,
             families: base.families(),
             tip_families: base.declared.tip_families.clone(),

@@ -123,3 +123,31 @@ fn a_verified_tip_reports_whether_its_listing_names_each_retired_check() {
     assert_eq!(reported.regression_listed, Some(vec![name("unit:kept")]));
     assert_eq!(reported.regression_absences, Some(vec![name("unit:gone")]));
 }
+
+/// A retired check whose family the tip's manifests no longer declare is reported absent: no
+/// listing of that family can run again, so none can confirm it any other way, and it stayed
+/// switched off on its ticket for good.
+#[test]
+fn a_verified_tip_reports_a_retired_check_of_an_undeclared_family_absent() {
+    let world = World::new();
+    let ctx = world.ctx("m-1");
+    let tip = commit("bbbb000");
+    world.land(&tip);
+    world.work.set_checks(&tip, vec![check("a", 'a')]);
+    *world.work.declared_families.lock().unwrap() = ["unit".to_owned()].into();
+    world.hub.set_open_regressions(vec![OpenRegression {
+        check: name("python:pytest"),
+        ticket: ticket("tk.7"),
+        off: true,
+        retiring: true,
+    }]);
+
+    let outcome = world.verifier().verify(&ctx, &tip).unwrap();
+
+    assert_eq!(outcome, TipOutcome::Verified);
+    let reported = world.hub.tip_states().pop().unwrap();
+    assert_eq!(
+        reported.regression_absences,
+        Some(vec![name("python:pytest")])
+    );
+}

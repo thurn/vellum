@@ -192,6 +192,8 @@ pub struct TipSet {
     /// Checks listed by each family whose authoritative listing succeeded with no broken check
     /// inputs and readable check states, including checks that are switched off or non-runnable.
     pub authoritative_listings: BTreeMap<String, std::collections::BTreeSet<CheckName>>,
+    /// Every family the candidate's manifests declare (see `CheckSettings::declared`).
+    pub declared_families: std::collections::BTreeSet<String>,
     /// Train witnesses that a complete local listing of their family no longer names.
     pub dropped_witnesses: Vec<CheckName>,
 }

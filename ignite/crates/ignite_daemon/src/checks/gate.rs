@@ -185,6 +185,10 @@ impl Checks {
         let started = Stopwatch::start(ctx);
         let snapshot = drain::begin(self, ctx, tree);
         let mut gated = self.gate_stages(ctx, tree, options, carried, excused);
+        gated
+            .run
+            .declared_families
+            .clone_from(&self.settings.declared);
         drain::finish(self, ctx, tree, options, snapshot, &mut gated.run);
         tree.gate_paths.clear();
         gated.deferred = self.deferred_families(ctx, tree);

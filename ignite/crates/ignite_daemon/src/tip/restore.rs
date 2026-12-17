@@ -100,6 +100,7 @@ impl TipSet {
         self.unlisted.extend(other.unlisted);
         self.off.extend(other.off);
         self.dropped_witnesses.extend(other.dropped_witnesses);
+        self.declared_families.extend(other.declared_families);
         for (family, listed) in other.authoritative_listings {
             self.authoritative_listings
                 .entry(family)

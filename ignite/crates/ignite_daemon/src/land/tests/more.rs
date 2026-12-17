@@ -661,6 +661,22 @@ fn retiring_a_check_without_an_authoritative_listing_refuses_the_landing() {
     assert!(world.landings().is_empty());
 }
 
+/// Two switched-off checks named a family, `python`, that a rename had removed from the
+/// manifests. No listing of `python` could ever run, so `--retire-check` refused them forever.
+/// A family the candidate's manifests no longer declare now counts as listing none of its checks.
+#[test]
+fn retiring_a_check_of_a_family_the_manifests_no_longer_declare_lands() {
+    let world = regression_with_an_off_check(&["gone:x"]);
+    *world.gate.declared.lock().unwrap() = vec!["unit"];
+
+    let reply = land_with_args(&world, &["--retire-check", "gone:x"]);
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let landings = world.landings();
+    assert_eq!(landings.len(), 1);
+    assert_eq!(landings[0].retire, vec!["gone:x".parse().unwrap()]);
+}
+
 #[test]
 fn an_incomplete_listing_clears_authoritative_evidence_and_blocks_retirement() {
     use crate::checks::CheckRun;
