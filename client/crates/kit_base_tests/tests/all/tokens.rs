@@ -81,7 +81,7 @@ fn default_palette_keeps_the_state_colours() {
     assert_eq!(palette.mark_eligible, [51, 220, 254, 255]);
     assert_eq!(palette.mark_hover, [90, 175, 255, 255]);
     assert_eq!(palette.mark_selected, [255, 205, 96, 255]);
-    assert_eq!(palette.mark_suggested, color::EMBER);
+    assert_eq!(palette.mark_suggested, color::AMETHYST_GLOW);
     assert_eq!(palette.mark_paying, [243, 234, 215, 255]);
     assert_eq!(palette.mark_friendly_target, [116, 240, 136, 255]);
     assert_eq!(palette.mark_hostile_target, [255, 92, 74, 255]);

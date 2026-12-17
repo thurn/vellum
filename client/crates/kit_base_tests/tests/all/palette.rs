@@ -90,13 +90,14 @@ fn colourblind_pairs_stay_distinguishable() {
     ];
     // The colours that mean a state. What may attack and what may be played share
     // `mark_eligible`; what was chosen to attack is `mark_selected`.
-    let states: [(&str, [u8; 4]); 6] = [
+    let states: [(&str, [u8; 4]); 7] = [
         ("own arrow", p.friendly_target),
         ("opposing arrow", p.hostile_target),
         ("own target mark", p.mark_friendly_target),
         ("opposing target mark", p.mark_hostile_target),
         ("playable or attacker outline", p.mark_eligible),
         ("chosen attacker outline", p.mark_selected),
+        ("suggested default ring", p.mark_suggested),
     ];
     let mut pairs: Vec<(String, [u8; 4], [u8; 4])> = Vec::new();
     pairs.push((
@@ -109,6 +110,13 @@ fn colourblind_pairs_stay_distinguishable() {
             pairs.push((format!("{} vs {}", a.0, b.0), a.1, b.1));
         }
     }
+    // The hover highlight is only compared with the suggested ring: the ring has to stay
+    // distinct from the highlight that appears over the same choices.
+    pairs.push((
+        "hover highlight vs suggested default ring".into(),
+        p.mark_hover,
+        p.mark_suggested,
+    ));
     for (name, colour) in states {
         for (bg_name, bg) in backgrounds {
             pairs.push((format!("{name} vs {bg_name}"), colour, bg));

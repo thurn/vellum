@@ -38,8 +38,7 @@ pub struct Palette {
     pub mark_hover: [u8; 4],
     /// The outline of what has been picked: the `--tone` of `.stage-mark-selected`.
     pub mark_selected: [u8; 4],
-    /// The ring round what the offered default would use: the border of
-    /// `.stage-mark-suggested`, the `--ember` token.
+    /// The ring round what the offered default would use: the violet of `color::AMETHYST_GLOW`.
     pub mark_suggested: [u8; 4],
     /// The tap symbol on a permanent picked to pay a cost: the `color` of
     /// `.stage-mark-paying::after`.
@@ -71,7 +70,7 @@ impl Palette {
         mark_eligible: [51, 220, 254, 255],
         mark_hover: [90, 175, 255, 255],
         mark_selected: [255, 205, 96, 255],
-        mark_suggested: color::EMBER,
+        mark_suggested: color::AMETHYST_GLOW,
         mark_paying: [243, 234, 215, 255],
         mark_friendly_target: [116, 240, 136, 255],
         mark_hostile_target: [255, 92, 74, 255],
