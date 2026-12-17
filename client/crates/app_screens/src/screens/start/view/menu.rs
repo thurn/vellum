@@ -192,12 +192,8 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
         Action::new(Message::FairDeal),
     );
     // Dandân's players share one deck, so there is no deck to choose.
-    let decks = (state.format != FormatPick::Dandan).then(|| {
-        [
-            super::deck_pickers(words, state, card),
-            preferences::rule(),
-        ]
-    });
+    let decks = (state.format != FormatPick::Dandan)
+        .then(|| [super::deck_pickers(words, state, card), preferences::rule()]);
     // Keep Start in the same scroll and focus order as the fields, so that even a
     // keyboard-sized window can reveal the active control in full. The space above Start
     // takes what the rows leave, which puts Start at the foot of the card.

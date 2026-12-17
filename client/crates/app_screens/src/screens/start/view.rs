@@ -7,9 +7,7 @@ use vellum_protocol::SessionId;
 use vellum_protocol::{COMMANDER_FORMAT, DECKS};
 
 use super::super::settings::Message as SettingsMessage;
-use super::{
-    DeckPick, FormatPick, Inputs, Message, OPPONENTS, Screen, Side, State, effort_label,
-};
+use super::{DeckPick, FormatPick, Inputs, Message, OPPONENTS, Screen, Side, State, effort_label};
 use game_table::words::Words;
 use kit_ui::element::{Action, Align, Element, column};
 use kit_ui::widgets::amethyst::{Card, preferences};
