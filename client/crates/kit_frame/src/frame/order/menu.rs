@@ -27,7 +27,10 @@ pub(super) fn group(keys: &mut [u64], faces: &mut Vec<MenuFace>, batch: bool) {
     for at in 1..faces.len() {
         let face = &faces[at];
         let previous = &faces[at - 1];
+        // The records between two sheets include the overlay's own flat paint, which the
+        // later sheet's faces must stay above.
         if face.band != previous.band
+            || face.sheet != previous.sheet
             || face.opacity.to_bits() != previous.opacity.to_bits()
             || matches!(face.material, MenuSurface::Popup | MenuSurface::Panel)
             || faces[first..at]

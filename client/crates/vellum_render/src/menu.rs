@@ -48,17 +48,9 @@ impl Menu {
         let light = frame.menu_light.map_or([0.0; 3], |light| {
             [light.position.x, light.position.y, light.intensity]
         });
-        // Popup children rise from the list surface. The list itself sits
-        // above the page and casts onto any rows it overlaps.
-        let mut seat = 0.0;
-        for face in frame.menu_faces.iter().take(LAYER_ELEMENTS) {
-            if matches!(face.material, MenuSurface::Panel | MenuSurface::Popup) {
-                seat = 0.0;
-            }
+        let faces = frame.menu_faces.iter().zip(frame.menu_seats());
+        for (face, seat) in faces.take(LAYER_ELEMENTS) {
             self.instances.push(instance(face, display, light, seat));
-            if face.material == MenuSurface::Popup {
-                seat = face.elevation;
-            }
         }
         queue.write_buffer(&self.buffer, 0, bytemuck::cast_slice(&self.instances));
     }

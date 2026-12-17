@@ -1,6 +1,7 @@
 //! Menu faces replace only their own box paint. The ordinary draw records
 //! between faces include labels, icons and checks. They keep tree order, so
-//! the next popup covers the lettering of a row beneath it.
+//! the next popup covers the lettering of a row beneath it. A modal overlay
+//! opens a new sheet of faces, which stands above every face written before it.
 
 use std::ops::Range;
 
@@ -54,6 +55,10 @@ pub struct MenuFace {
     pub bare: bool,
     pub focus_visible: bool,
     pub band: Band,
+    /// The sheet the face lies on: 0 for the screen, and one more for each modal overlay
+    /// written over it, such as the Report bug window (`FrameBuilder::open_menu_sheet`). A face
+    /// never shares a draw call with a face of an earlier sheet, and it stands above them all.
+    pub sheet: u16,
     /// The ordinary box draws that a renderer with menu lighting replaces.
     /// This interval never includes the element's content.
     pub paint: Range<u32>,
@@ -95,6 +100,36 @@ impl Frame {
     }
 }
 
+/// The highest seat a modal sheet starts at, in logical points. The Enhanced shadow map holds
+/// heights up to 32 points, so a popup's buttons on a sheet this high still fit.
+const MAX_FLOOR: f32 = 20.0;
+
+impl Frame {
+    /// The height in logical points that each menu face stands on, in the order of
+    /// `menu_faces`: its elevation is added to it. A popup's children rise from the list
+    /// surface, and the list itself sits above the page and casts onto any rows it overlaps. A
+    /// modal sheet (`MenuFace::sheet`) starts above the highest face beneath it, so no control
+    /// of the screen behind casts a shadow onto the sheet's own.
+    pub fn menu_seats(&self) -> impl Iterator<Item = f32> + '_ {
+        let (mut seat, mut floor, mut top, mut sheet) = (0.0, 0.0, 0.0_f32, 0);
+        self.menu_faces.iter().map(move |face| {
+            if face.sheet != sheet {
+                (sheet, floor) = (face.sheet, top.min(MAX_FLOOR));
+                seat = floor;
+            }
+            if matches!(face.material, MenuSurface::Panel | MenuSurface::Popup) {
+                seat = floor;
+            }
+            let at = seat;
+            top = top.max(at + face.elevation);
+            if face.material == MenuSurface::Popup {
+                seat = floor + face.elevation;
+            }
+            at
+        })
+    }
+}
+
 impl FrameBuilder<'_> {
     /// Sample depth and reflections after layout has written the menu.
     pub fn menu_faces_mut(&mut self) -> &mut [MenuFace] {
@@ -132,6 +167,14 @@ impl FrameBuilder<'_> {
     /// Set the local light once for all surfaces in this frame.
     pub fn menu_light(&mut self, light: MenuLight) {
         self.frame.menu_light = Some(light);
+    }
+
+    /// Starts a new sheet of menu faces for a modal overlay. The overlay's own box paint, such
+    /// as a flat panel, is not a face, so without the sheet the faces written after it would
+    /// batch with the screen's faces beneath it and draw under that paint, and the screen's
+    /// raised buttons would cast shadows onto the overlay's controls.
+    pub fn open_menu_sheet(&mut self) {
+        self.menu_sheet = self.menu_sheet.saturating_add(1);
     }
 
     /// Record an opted-in box while retaining the existing fallback paint.
@@ -176,6 +219,7 @@ impl FrameBuilder<'_> {
             bare,
             focus_visible: focus_visible && node.state.has(StateBits::FOCUSED),
             band: self.layer_band,
+            sheet: self.menu_sheet,
             paint: start..end,
         });
     }
