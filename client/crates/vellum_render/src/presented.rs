@@ -39,16 +39,17 @@ pub(crate) fn take(_layer: usize, _into: &mut Vec<Presentation>) {}
 #[allow(unsafe_code)]
 mod apple {
     use std::cell::Cell;
+    use std::ffi::CString;
     use std::ptr::NonNull;
-    use std::sync::{Mutex, PoisonError};
+    use std::sync::{Mutex, OnceLock, PoisonError};
     use std::time::{Duration, Instant};
 
     use block2::RcBlock;
     use objc2::rc::Retained;
-    use objc2::runtime::{AnyObject, NSObject, ProtocolObject};
-    use objc2::{ClassType, define_class, msg_send};
+    use objc2::runtime::{AnyClass, AnyObject, ClassBuilder, ProtocolObject, Sel};
+    use objc2::{ClassType, msg_send, sel};
     use objc2_metal::MTLDrawable;
-    use objc2_quartz_core::{CACurrentMediaTime, CALayer, CAMetalDrawable, CAMetalLayer};
+    use objc2_quartz_core::{CACurrentMediaTime, CAMetalDrawable, CAMetalLayer};
 
     use super::Presentation;
 
@@ -68,29 +69,72 @@ mod apple {
         static ACQUIRED: Cell<Option<(usize, u64)>> = const { Cell::new(None) };
     }
 
-    define_class!(
-        // SAFETY: a subclass of `CAMetalLayer` that adds no instance variables, so an existing
-        // layer may take its class (`watch`). Its one override returns what `CAMetalLayer`'s
-        // own `nextDrawable` returned.
-        #[unsafe(super(CAMetalLayer, CALayer, NSObject))]
-        #[name = "VellumPresentationTimedLayer"]
-        struct TimedLayer;
+    /// The prefix of the name of the `CAMetalLayer` subclass that reports presentations.
+    const CLASS_PREFIX: &str = "VellumPresentationTimedLayer";
 
-        impl TimedLayer {
-            // SAFETY: `nextDrawable` takes nothing and returns an optional drawable, as
-            // `CAMetalLayer` declares it.
-            #[unsafe(method_id(nextDrawable))]
-            fn next_drawable(&self) -> Option<Retained<ProtocolObject<dyn CAMetalDrawable>>> {
-                // SAFETY: `CAMetalLayer`'s own `nextDrawable`, as declared above.
-                let drawable: Option<Retained<ProtocolObject<dyn CAMetalDrawable>>> =
-                    unsafe { msg_send![super(self), nextDrawable] };
-                if let Some(drawable) = &drawable {
-                    observe(address(self), drawable);
-                }
-                drawable
+    /// This library's `CAMetalLayer` subclass whose `nextDrawable` adds a presented handler to
+    /// each drawable it returns, made the first time a surface is watched.
+    ///
+    /// The class is made at run time under a name no class in the process has yet, not with
+    /// `define_class!` and a fixed name. When a new copy of the library takes over the window
+    /// (the in-app update swap), the old copy stays loaded with its class registered. A second
+    /// class of the same name cannot be registered, and `define_class!` panics when it tries.
+    /// The new copy cannot reuse the old copy's class either: that class's method records
+    /// presentations in the old copy's `PRESENTED`, which the new copy never reads.
+    static TIMED_LAYER: OnceLock<&'static AnyClass> = OnceLock::new();
+
+    fn timed_layer() -> &'static AnyClass {
+        TIMED_LAYER.get_or_init(|| {
+            let superclass = CAMetalLayer::class();
+            let mut builder = (1..)
+                .find_map(|copy: u32| {
+                    let name = if copy == 1 {
+                        CLASS_PREFIX.to_owned()
+                    } else {
+                        format!("{CLASS_PREFIX}{copy}")
+                    };
+                    let name = CString::new(name).expect("a class name has no NUL");
+                    ClassBuilder::new(&name, superclass)
+                })
+                .expect("some class name is free");
+            // SAFETY: `next_drawable` takes the receiver and selector and returns an optional
+            // autoreleased drawable, as `CAMetalLayer` declares `nextDrawable`. The class adds
+            // no instance variables, so an existing `CAMetalLayer` may take it (`watch`).
+            unsafe {
+                builder.add_method(
+                    sel!(nextDrawable),
+                    next_drawable as unsafe extern "C-unwind" fn(_, _) -> _,
+                );
             }
+            builder.register()
+        })
+    }
+
+    /// The subclass's `nextDrawable`: returns what `CAMetalLayer`'s own `nextDrawable` returned,
+    /// after adding a presented handler to it.
+    unsafe extern "C-unwind" fn next_drawable(layer: &AnyObject, _: Sel) -> *mut AnyObject {
+        // SAFETY: the receiver is a `CAMetalLayer` (the class is its subclass), and its own
+        // `nextDrawable` takes nothing and returns an optional drawable.
+        let drawable: Option<Retained<ProtocolObject<dyn CAMetalDrawable>>> =
+            unsafe { msg_send![super(layer, CAMetalLayer::class()), nextDrawable] };
+        match drawable {
+            Some(drawable) => {
+                observe(address(layer), &drawable);
+                Retained::autorelease_return(drawable).cast()
+            }
+            None => std::ptr::null_mut(),
         }
-    );
+    }
+
+    /// Whether `class` is the presentation-reporting subclass of another copy of this library,
+    /// loaded earlier in the process.
+    fn other_copys(class: &AnyClass) -> bool {
+        class.superclass() == Some(CAMetalLayer::class())
+            && class
+                .name()
+                .to_str()
+                .is_ok_and(|name| name.starts_with(CLASS_PREFIX))
+    }
 
     fn address<T>(layer: &T) -> usize {
         std::ptr::from_ref(layer).addr()
@@ -107,16 +151,20 @@ mod apple {
         let layer = hal.render_layer().lock();
         let object: &AnyObject = &layer;
         let class = object.class();
-        if class == TimedLayer::class() {
+        let timed = timed_layer();
+        if class == timed {
             return Some(address(object));
         }
-        if class != CAMetalLayer::class() {
+        // A layer an earlier copy of the library watched takes this copy's class, so that its
+        // presentations reach this copy's `PRESENTED`.
+        if class != CAMetalLayer::class() && !other_copys(class) {
             return None;
         }
-        // SAFETY: `TimedLayer` is a subclass of the layer's class, adds no instance variables
-        // and overrides one method compatibly (`define_class!` above). Nothing else changes
-        // this layer's class: wgpu made it, or the host made it a plain `CAMetalLayer`.
-        unsafe { AnyObject::set_class(object, TimedLayer::class()) };
+        // SAFETY: the class is a subclass of `CAMetalLayer`, adds no instance variables and
+        // overrides one method compatibly (`timed_layer`). The layer's class is `CAMetalLayer`
+        // or another copy's subclass of it with the same layout: wgpu made the layer, or the host
+        // made it a plain `CAMetalLayer`.
+        unsafe { AnyObject::set_class(object, timed) };
         Some(address(object))
     }
 
