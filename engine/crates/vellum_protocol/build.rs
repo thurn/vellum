@@ -8,16 +8,19 @@ use std::path::{Path, PathBuf};
 
 use vellum_card_build::catalogs::Catalogs;
 
-// The envelope's Value payload is GameUpdate. Include
-// the modules that define their fields and the custom serializers and macros they
-// use. Add new sources here when a wire type starts depending on another module.
+// The session sends GameUpdate to the client, and the multiplayer messages carry it and the
+// IPC requests between two apps. Include the modules that define their fields and the custom
+// serializers and macros they use. Add new sources here when a wire type starts depending on
+// another module.
 const WIRE_SOURCES: &[&str] = &[
     "../vellum_card/src/counter.rs",
     "../vellum_card/src/ids.rs",
     "../vellum_card/src/prompt.rs",
     "../vellum_messages/src/json.rs",
     "../vellum_messages/src/lib.rs",
+    "src/ipc.rs",
     "src/lib.rs",
+    "src/multiplayer.rs",
     "src/prompt/view.rs",
     "src/protocol",
     "src/script/act.rs",

@@ -234,6 +234,8 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.vellum_kernel]
 opt-level = 1
+[profile.dev.package.vellum_link]
+opt-level = 1
 [profile.dev.package.vellum_messages]
 opt-level = 1
 [profile.dev.package.vellum_net]
@@ -423,6 +425,8 @@ debug = "line-tables-only"
 [profile.test.package.vellum_cli]
 debug = "line-tables-only"
 [profile.test.package.vellum_kernel]
+debug = "line-tables-only"
+[profile.test.package.vellum_link]
 debug = "line-tables-only"
 [profile.test.package.vellum_messages]
 debug = "line-tables-only"

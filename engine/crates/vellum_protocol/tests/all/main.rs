@@ -135,6 +135,7 @@ fn a_prompt_view_with_plain_strings_reads_as_literals() {
     assert!(written.get("subtitle").is_none(), "{written}");
 }
 
+mod multiplayer;
 mod side;
 
 /// A request from before `StartRequest::deck` existed names no deck, and plays a random one.

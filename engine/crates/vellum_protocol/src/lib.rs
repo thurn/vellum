@@ -6,6 +6,7 @@
 
 pub mod card_records;
 pub mod ipc;
+pub mod multiplayer;
 mod performance_probe;
 pub mod prompt;
 pub mod protocol;
