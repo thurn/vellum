@@ -187,10 +187,10 @@ impl Drop for DisplayLink {
     }
 }
 
-/// When macOS stamped the mouse or key event `AppKit` is dispatching, as an `Instant`, or `None`
-/// outside such an event or off the main thread. winit turns the event into a window event while
-/// `AppKit` dispatches it, so a host calls this from the window event to learn how long the event
-/// took to reach the app.
+/// When macOS stamped the mouse, scroll, gesture or key event `AppKit` is dispatching, as an
+/// `Instant`, or `None` outside such an event or off the main thread. winit turns the event into a
+/// window event while `AppKit` dispatches it, so a host calls this from the window event to learn
+/// how long the event took to reach the app.
 ///
 /// `AppKit` merges the mouse moves waiting in the app's queue into the latest one, which carries
 /// the latest one's stamp, and the host leaves that merging on. Key presses once reached the app
@@ -215,6 +215,11 @@ pub fn event_stamp() -> Option<Instant> {
         NSEventType::OtherMouseDragged,
         NSEventType::KeyDown,
         NSEventType::KeyUp,
+        // Scrolls and trackpad gestures pass through event taps as clicks and keys do, so their
+        // age is the scroll's lag on screen.
+        NSEventType::ScrollWheel,
+        NSEventType::Magnify,
+        NSEventType::Rotate,
     ];
     if !stamped.contains(&event.r#type()) {
         return None;
