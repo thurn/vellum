@@ -119,7 +119,9 @@ def shared_units(graph: list[Unit]) -> dict[UnitKey, set[Settings]]:
 
 
 def differences(
-    left: dict[UnitKey, set[Settings]], right: dict[UnitKey, set[Settings]]
+    left: dict[UnitKey, set[Settings]],
+    right: dict[UnitKey, set[Settings]],
+    labels: tuple[str, str] = ("engine", "client"),
 ) -> list[str]:
     lines: list[str] = []
     for key in sorted(left.keys() & right.keys(), key=str):
@@ -131,11 +133,11 @@ def differences(
             for one, two in zip(x, y, strict=True):
                 if one != two:
                     lines.append(
-                        f"{key[0]} {key[1]} ({key[2]}): engine {one}, client {two}"
+                        f"{key[0]} {key[1]} ({key[2]}): {labels[0]} {one}, {labels[1]} {two}"
                     )
         if len(a) != len(b):
             lines.append(
-                f"{key[0]} {key[1]} ({key[2]}): {len(a)} engine units, {len(b)} client"
+                f"{key[0]} {key[1]} ({key[2]}): {len(a)} {labels[0]} units, {len(b)} {labels[1]}"
             )
     return lines
 
@@ -178,6 +180,42 @@ def test_the_shared_build_and_the_engines_builds_compile_shared_packages_alike()
         "the engine's and the client's builds give these packages different profile settings or"
         " features, so the build directory they share holds each of them twice:\n"
         + "\n".join(found)
+    )
+
+
+def all_units(graph: list[Unit]) -> dict[UnitKey, set[Settings]]:
+    """Every unit of `graph` by its identity, the client's own packages included."""
+    found: dict[UnitKey, set[Settings]] = {}
+    for unit in graph:
+        name, version, source = package(unit["pkg_id"])
+        identity = f"{name} {version}" if source.startswith("registry+") else name
+        target = unit["target"]
+        key = (
+            identity,
+            f"{','.join(target['kind'])}:{target['name']}",
+            unit["mode"],
+            unit["platform"] or "host",
+            None,
+        )
+        found.setdefault(key, set()).add(settings(unit))
+    return found
+
+
+def test_the_client_tests_build_compiles_the_shared_builds_libraries_alike() -> None:
+    # `client-tests` (`cargo nextest run --no-run`, which runs `cargo test --no-run`) and `client`
+    # write to the same build directory. A library that the two compile with different features
+    # or profile settings gets a second hash there, and each gate builds it twice.
+    tests = all_units(
+        unit_graph(
+            ["cargo", "test", "--no-run", "--locked", *workspace.CLIENT_SCOPE],
+            CLIENT_DIR,
+        )
+    )
+    shared = all_units(unit_graph(client.SHARED_BUILD, CLIENT_DIR))
+    found = differences(shared, tests, ("client", "client-tests"))
+    assert not found, (
+        "`client` and `client-tests` compile these units differently, so the build directory"
+        " holds each of them twice:\n" + "\n".join(found)
     )
 
 
