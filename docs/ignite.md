@@ -4740,15 +4740,23 @@ With `switch_off_unattributed = true`, upkeep then applies the candidate rule
 be attributed to, which a repair ticket titled "needs a repair for checks
 without a confirmed landing" owns:
 
-- A check with no product catch in its record is switched off with the
-  candidate's actor, so it joins the weekly deletion batch, and the switch is
-  written to the train's journal. Once every failure at the head is switched
-  off, the train starts a new generation on the same head. Its verifiers list
-  the head without those checks, passes come back from the results cache, and
-  the train ships without them. Each verification lease names the checks
-  switched off for the train, and the verifiers leave them out whatever their
-  switch now says: a landing on `staging` whose gate passes such a check
-  switches it back on, but the train does not carry that landing.
+- A check with no product catch in its record is switched off with the actor
+  `train`, and the switch is written to the train's journal. A train switches a
+  check off to ship, not because the check is worthless, so the weekly deletion
+  batch does not propose it. Instead upkeep attaches it at once to an open
+  restore ticket, "Restore disabled check ...", the kind orphan restoration
+  files, one per family and platform. The ticket names the train, the failing
+  result and the notes of the repair ticket. Its worker repairs the test or the
+  product and lands it, which switches the check back on through the gate, or
+  lands with `--retire-check` if the test is no longer wanted. Should that
+  ticket close with the check still off, orphan restoration files another,
+  because it treats the `train` actor as upkeep's. Once every failure at the
+  head is switched off, the train starts a new generation on the same head. Its
+  verifiers list the head without those checks, passes come back from the
+  results cache, and the train ships without them. Each verification lease names
+  the checks switched off for the train, and the verifiers leave them out
+  whatever their switch now says: a landing on `staging` whose gate passes such
+  a check switches it back on, but the train does not carry that landing.
 - A check with a product catch, one in `[rules] protected` or a build check
   keeps holding the train, and upkeep escalates the train at once with the same
   justiciar ticket it files for a train active for six hours.
@@ -5004,10 +5012,11 @@ verification, the earlier repair policy and the automatic freeze.
 - Each check keeps four counts,
   `{gate, candidate} × {product catch, test repair}`. A landing that edits the
   failing check's own file or expected output counts as a test repair. Once a
-  week, upkeep files one `tier:light` deletion batch of the checks switched off
-  that week, the unprotected checks with two or more test repairs and no catch
-  in 30 days, and the checks that rotated nightly for 60 days with no failure. A
-  retired check is recorded, so renaming a test does not bring it back.
+  week, upkeep files one `tier:light` deletion batch of the checks a candidate
+  switched off that week (not those a release train switched off), the
+  unprotected checks with two or more test repairs and no catch in 30 days, and
+  the checks that rotated nightly for 60 days with no failure. A retired check
+  is recorded, so renaming a test does not bring it back.
 
 ### CPU attribution
 

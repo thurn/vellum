@@ -1,24 +1,26 @@
 //! The 30-minute repair window, and what upkeep does at its end with a failure that no landing
 //! could be attributed to.
 
-use ignite_core::config::{Candidate, Os};
+use ignite_core::config::{Candidate, Os, Rules};
 use ignite_core::fakes::FakeClock;
 use ignite_core::ids::InputHash;
-use ignite_core::protocol::hub::ResultKey;
-use ignite_core::protocol::tickets::{JUSTICIAR_LABEL, TicketType};
+use ignite_core::protocol::hub::{CheckState, ResultKey};
+use ignite_core::protocol::tickets::{JUSTICIAR_LABEL, Status, TicketType};
 use ignite_core::tipround::shared::train::{
     Action, Evidence, Lease, Mutation, Operation as TrainOperation, Phase, Pin, Record, Request,
     Settings, VERSION, sealed,
 };
 use ignite_core::tipround::shared::{Command, Policy};
 use ignite_core::traits::Clock;
+use ignite_store::hub::check_state::{self, Switch};
 use ignite_store::hub::train::switch_offs;
 use ignite_store::hub::{candidate_round, open_in_memory, tickets, train};
 use rusqlite::Connection;
 
 use super::super::train_repairs::tests::{attribute, lease, register, setup_on, sha, write};
 use crate::upkeep::Upkeep;
-use crate::upkeep::tests::{check_state, list_check, start};
+use crate::upkeep::invalid_checks::review;
+use crate::upkeep::tests::{check_state as state_of, list_check, start};
 
 const WINDOW: f64 = 30.0 * 60.0;
 
@@ -173,22 +175,82 @@ fn an_attributed_failure_defers_its_landing_30_minutes_after_the_first_failure()
     assert!(response.push_authorized);
 }
 
+/// Asserts that an open restore ticket holds `unit:one` and names the train, the failed result,
+/// the repair ticket and its diagnosis.
+fn assert_restore_ticket(conn: &Connection, train: &Record, owner: &str) {
+    let (holder, state): (String, String) = conn
+        .query_row(
+            "SELECT ticket, state FROM regressions WHERE check_name='unit:one'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(state, "open");
+    let restore = tickets::load(conn, &holder).unwrap().unwrap();
+    assert_eq!(restore.title, "Restore disabled check unit:one");
+    assert_eq!(restore.status, Status::Open);
+    for text in [
+        format!("Release train {}", train.pin.train.0),
+        "`unit:one` failed on linux".to_owned(),
+        format!("repair ticket {owner}"),
+        "The diagnosis recorded on repair ticket".to_owned(),
+        "the cause is a stale fixture".to_owned(),
+    ] {
+        assert!(restore.body.contains(&text), "{text}: {}", restore.body);
+    }
+}
+
+/// Switches `check` off with the candidate's actor and returns the checks the next weekly
+/// deletion batch proposes.
+fn weekly_proposals(conn: &mut Connection, check: &str, clock: &FakeClock) -> Vec<String> {
+    list_check(conn, check);
+    check_state::switch(
+        conn,
+        &Switch {
+            check,
+            state: CheckState::Off,
+            actor: "candidate",
+            machine: "m-1",
+            note: "",
+            ticket: None,
+            at: clock.now(),
+        },
+    )
+    .unwrap();
+    let mut policy = candidate_round::policy(conn).unwrap().unwrap();
+    policy.family_shares = true;
+    candidate_round::publish(conn, &policy).unwrap();
+    clock.advance(60.0);
+    review(conn, &Rules::default(), clock.now()).unwrap();
+    conn.prepare("SELECT check_name FROM deletion_batch ORDER BY check_name")
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap()
+}
+
 #[test]
 fn an_unattributed_check_with_no_product_catch_is_switched_off_and_the_train_promotes() {
     let clock = start();
     let (mut conn, train, _) = hub(&clock);
     let owner = fail_unattributed(&mut conn, &train, &clock);
+    conn.execute(
+        "UPDATE tickets SET notes='Diagnosis: the cause is a stale fixture.' WHERE id=?1",
+        [&owner],
+    )
+    .unwrap();
     let mut upkeep = Upkeep::new(None).unwrap();
 
     // The window is still open: the check holds the train.
     clock.advance(WINDOW - 120.0);
     upkeep.pass(&mut conn, clock.now()).unwrap();
-    assert_eq!(check_state(&conn, "unit:one"), "on");
+    assert_eq!(state_of(&conn, "unit:one"), "on");
     assert_eq!(active(&conn).pin, train.pin);
 
     clock.advance(60.0);
     upkeep.pass(&mut conn, clock.now()).unwrap();
-    assert_eq!(check_state(&conn, "unit:one"), "off");
+    assert_eq!(state_of(&conn, "unit:one"), "off");
     let actor: String = conn
         .query_row(
             "SELECT actor FROM check_state_changes WHERE check_name='unit:one' AND state='off'",
@@ -196,7 +258,11 @@ fn an_unattributed_check_with_no_product_catch_is_switched_off_and_the_train_pro
             |row| row.get(0),
         )
         .unwrap();
-    assert_eq!(actor, "candidate", "the weekly deletion batch collects it");
+    assert_eq!(
+        actor, "train",
+        "a train switches a check off to ship, not to delete it"
+    );
+    assert_restore_ticket(&conn, &train, &owner);
     let journal = switch_offs::entries(&conn, train.pin.train).unwrap();
     assert_eq!(journal.len(), 1);
     assert_eq!(journal[0].check.as_str(), "unit:one");
@@ -229,6 +295,13 @@ fn an_unattributed_check_with_no_product_catch_is_switched_off_and_the_train_pro
         switch_offs::entries(&conn, train.pin.train).unwrap().len(),
         1
     );
+
+    // The weekly deletion batch proposes a check that a candidate switched off, but not the one
+    // the train switched off.
+    assert_eq!(
+        weekly_proposals(&mut conn, "unit:three", &clock),
+        ["unit:three"]
+    );
 }
 
 #[test]
@@ -246,7 +319,7 @@ fn an_unattributed_check_with_a_product_catch_holds_the_train_and_escalates_at_o
     clock.advance(WINDOW);
     let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
 
-    assert_eq!(check_state(&conn, "unit:one"), "on");
+    assert_eq!(state_of(&conn, "unit:one"), "on");
     assert!(
         switch_offs::entries(&conn, train.pin.train)
             .unwrap()

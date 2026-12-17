@@ -18,12 +18,15 @@
 //! - Preserves retirements (`regressions.state = 'retired'`, unconfirmed `check_retirements`,
 //!   and `retired_names`).
 //! - Preserves manual overrides: a check whose latest recorded switch is `off` by an actor
-//!   other than upkeep or candidate deferral stays unowned.
+//!   other than upkeep, candidate deferral or a release train stays unowned.
 //! - Preserves platform eligibility (`fleet_settings::unavailable_platforms`) and the landings
 //!   freeze (`emergency::in_force`).
 //! - Groups orphaned checks by `(family, platform)` onto one P1 regression ticket and attaches
 //!   new orphans in the same group to an existing open orphan-ownership ticket, so repeated
 //!   upkeep passes are idempotent.
+//!
+//! A release train that switches a check off to ship (`train_unattributed`) files the same kind
+//! of ticket through `assign_group` at once, so such a check is never off without an owner.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -46,6 +49,7 @@ use crate::routes::dispatch::family_platforms;
 
 use super::filing::UPKEEP;
 use super::regressions::ADDED_KEY;
+use super::train_unattributed::TRAIN_ACTOR;
 
 /// Metadata key marking an open regression ticket that holds orphaned switched-off checks for
 /// one family.
@@ -68,11 +72,11 @@ struct StoredCheck {
     check: String,
 }
 
-struct Candidate {
-    name: String,
-    family: String,
-    platform: Option<Os>,
-    had_regression: bool,
+pub(super) struct Candidate {
+    pub(super) name: String,
+    pub(super) family: String,
+    pub(super) platform: Option<Os>,
+    pub(super) had_regression: bool,
 }
 
 struct LatestListing {
@@ -115,12 +119,28 @@ pub(crate) fn restore(conn: &mut Connection, now: Timestamp) -> Result<Vec<Strin
         if still_orphaned.is_empty() {
             continue;
         }
-        let created = assign_group(
+        let names: Vec<&str> = still_orphaned
+            .iter()
+            .map(|item| item.name.as_str())
+            .collect();
+        let (_, created) = assign_group(
             &mut tx,
-            &family,
-            platform,
-            &still_orphaned,
-            &verified_tip,
+            &Hold {
+                family: &family,
+                platform,
+                group: &still_orphaned,
+                first_bad: &verified_tip,
+                why: format!(
+                    "These checks in `{family}` are switched off with no open repair ticket, \
+                     while the latest listing of `{family}` still requires them:\n\n{}",
+                    bullets(&names)
+                ),
+                attached: format!(
+                    "Attached orphaned switched-off check(s) still required by the latest \
+                     `{family}` listing: {}.",
+                    names.join(", ")
+                ),
+            },
             now,
         )?;
         tx.commit()?;
@@ -281,8 +301,8 @@ fn has_open_flaky_owner(conn: &Connection, check: &str) -> Result<bool> {
     Ok(tickets::load(conn, &ticket)?.is_some_and(|t| t.status != Status::Closed))
 }
 
-/// True when the latest recorded switch for `check` turned it off by an actor other than upkeep
-/// or candidate deferral (an explicit manual override).
+/// True when the latest recorded switch for `check` turned it off by an actor other than upkeep,
+/// candidate deferral or a release train (an explicit manual override).
 fn is_manual_override(conn: &Connection, check: &str) -> Result<bool> {
     let latest: Option<(String, String)> = conn
         .query_row(
@@ -295,7 +315,10 @@ fn is_manual_override(conn: &Connection, check: &str) -> Result<bool> {
     Ok(matches!(
         latest,
         Some((state, actor))
-            if state == "off" && actor != UPKEEP.actor && actor != CANDIDATE_ACTOR
+            if state == "off"
+                && actor != UPKEEP.actor
+                && actor != CANDIDATE_ACTOR
+                && actor != TRAIN_ACTOR
     ))
 }
 
@@ -384,14 +407,52 @@ fn load_listing_text(conn: &Connection, family: &str, hash: &str) -> Result<Opti
     Ok(Some(whole))
 }
 
-fn assign_group(
+/// A group of switched-off checks of one family and platform to hold on a restore ticket.
+pub(super) struct Hold<'a> {
+    pub(super) family: &'a str,
+    pub(super) platform: Option<Os>,
+    pub(super) group: &'a [Candidate],
+    /// The commit recorded as the first bad and last good one of a new regression row.
+    pub(super) first_bad: &'a str,
+    /// Why the checks are off, naming them: the opening of a new ticket's body.
+    pub(super) why: String,
+    /// The comment that attaches the checks to an existing open restore ticket.
+    pub(super) attached: String,
+}
+
+/// A bulleted list of check names in backticks.
+pub(super) fn bullets(names: &[&str]) -> String {
+    names
+        .iter()
+        .map(|name| format!("- `{name}`"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Whether `check` has a row in `regressions`, which a hold updates instead of inserting.
+pub(super) fn has_regression(conn: &Connection, check: &str) -> Result<bool> {
+    Ok(conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM regressions WHERE check_name = ?1)",
+        [check],
+        |row| row.get(0),
+    )?)
+}
+
+/// Attach `hold`'s checks to the open restore ticket of their family and platform, filing one
+/// ("Restore disabled check ...") when there is none. Returns the ticket that holds them, and
+/// its ID again when this filed it.
+pub(super) fn assign_group(
     tx: &mut Transaction<'_>,
-    family: &str,
-    platform: Option<Os>,
-    group: &[Candidate],
-    verified_tip: &str,
+    hold: &Hold<'_>,
     now: Timestamp,
-) -> Result<Option<String>> {
+) -> Result<(String, Option<String>)> {
+    let Hold {
+        family,
+        platform,
+        group,
+        first_bad: verified_tip,
+        ..
+    } = *hold;
     let names: Vec<&str> = group.iter().map(|item| item.name.as_str()).collect();
     let existing = find_open_group_ticket(tx, family, platform)?;
     let (ticket_id, created) = if let Some(id) = existing {
@@ -408,11 +469,7 @@ fn assign_group(
                 },
                 Operation::Comment {
                     id: id.clone(),
-                    text: format!(
-                        "Attached orphaned switched-off check(s) still required by the latest \
-                         `{family}` listing: {}.",
-                        names.join(", ")
-                    ),
+                    text: hold.attached.clone(),
                 },
             ],
         };
@@ -425,16 +482,11 @@ fn assign_group(
             format!("Restore {} disabled checks in {family}", names.len())
         };
         let body = format!(
-            "These checks in `{family}` are switched off with no open repair ticket, while the \
-             latest listing of `{family}` still requires them:\n\n{}\n\n\
+            "{}\n\n\
              Verify each check on an eligible host, repair any failure, and let `ignite land` \
              run it in the gate and switch it back on once it passes. If a check was deleted, \
-             land with `--retire-check`.",
-            names
-                .iter()
-                .map(|name| format!("- `{name}`"))
-                .collect::<Vec<_>>()
-                .join("\n")
+             or is no longer wanted, land with `--retire-check`.",
+            hold.why
         );
         let mut metadata = BTreeMap::new();
         metadata.insert(ORPHAN_FAMILY_KEY.to_owned(), json!(family));
@@ -492,7 +544,7 @@ fn assign_group(
             )?;
         }
     }
-    Ok(created)
+    Ok((ticket_id, created))
 }
 
 fn find_open_group_ticket(
