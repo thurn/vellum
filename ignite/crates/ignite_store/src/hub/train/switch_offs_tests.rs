@@ -52,3 +52,31 @@ fn a_verify_claim_names_each_check_switched_off_for_the_train_once() {
     let names: Vec<_> = reply.switched_off.iter().map(CheckName::as_str).collect();
     assert_eq!(names, ["unit:one", "unit:two"]);
 }
+
+/// A repair's witnesses name the failing checks it displaced. When upkeep switches one off, every
+/// later listing leaves it out, so the hub must not refuse the evidence for lacking it.
+#[test]
+fn a_witness_switched_off_for_the_train_does_not_hold_promotion() {
+    let mut conn = open_in_memory().unwrap();
+    setup(&conn);
+    let switched: CheckName = "unit:switched".parse().unwrap();
+    super::super::super::accept_catches(&conn, &sha("bbbb"), &[switched], NOW).unwrap();
+    let train = send(&mut conn, &linux(), poll(Os::Linux, "aaaa", &["bbbb"]), NOW).unwrap();
+    let pin = train.status.active.unwrap().pin;
+    let cut = intent(&mut conn, &pin, Operation::Cut, None, "bbbb", NOW);
+    send(&mut conn, &linux(), observe(&cut), NOW).unwrap();
+    let lease = claim(&mut conn, &linux(), &pin, Operation::Verify(Os::Linux), NOW);
+    let linux_pass = report(&conn, &lease, Os::Linux, true);
+    send(&mut conn, &linux(), linux_pass, NOW).unwrap();
+    let lease = claim(&mut conn, &mac(), &pin, Operation::Verify(Os::Macos), NOW);
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .unwrap();
+    switch_off(&tx, &pin, "unit:switched");
+    tx.commit().unwrap();
+
+    let mac_pass = report(&conn, &lease, Os::Macos, true);
+    let train = send(&mut conn, &mac(), mac_pass, NOW).unwrap();
+
+    assert_eq!(train.status.active.unwrap().phase, Phase::Promoting);
+}

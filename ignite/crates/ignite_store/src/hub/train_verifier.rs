@@ -148,6 +148,10 @@ pub(super) fn report(
         // can rename or delete it, and a verifier whose complete listing of the family no longer
         // names it reports it in `dropped_witnesses` instead of listing it. Counting only the
         // listed names refused release train 3 for good on December 16, after every check passed.
+        // A check upkeep switched off for this train is left out of every later listing by
+        // design, so the train ships without it. A repair's witnesses name exactly such failing
+        // checks, and refusing them refused release train 4 for good on December 16.
+        let switched_off = train::switch_offs::checks(tx, lease.pin.train)?;
         let listed: HashSet<_> = all
             .iter()
             .flat_map(|e| {
@@ -156,6 +160,7 @@ pub(super) fn report(
                     .map(|k| &k.check)
                     .chain(&e.dropped_witnesses)
             })
+            .chain(&switched_off)
             .collect();
         if required.iter().any(|name| !listed.contains(name)) {
             return Err(reject("the train listing is missing a displaced check"));
