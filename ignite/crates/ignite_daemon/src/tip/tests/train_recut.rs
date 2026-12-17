@@ -20,7 +20,12 @@ fn a_verifying_round_stops_within_one_tick_after_a_recut() {
     let pin = fleet.active().pin;
     let world = &fleet.world;
     world.work.set_checks(&pin.head, vec![check("long", 'a')]);
-    world.work.until_stopped.lock().unwrap().insert(pin.head.clone());
+    world
+        .work
+        .until_stopped
+        .lock()
+        .unwrap()
+        .insert(pin.head.clone());
     // Once the round has claimed the generation and starts the family's batches, upkeep moves
     // the train to the next generation on the same head.
     let db = fleet.db.clone();
