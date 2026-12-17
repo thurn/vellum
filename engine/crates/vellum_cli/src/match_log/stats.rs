@@ -7,8 +7,7 @@ use vellum_engine::card::{Behavior, CardDef};
 use vellum_engine::event::{Event, Reason};
 use vellum_engine::state::{CounterKind, StackItem};
 use vellum_engine::{
-    Choice, Decision, DecisionKind, GameTable, Layout, Opt, Outcome, Seat, SlotId, State,
-    Zone,
+    Choice, Decision, DecisionKind, GameTable, Layout, Opt, Outcome, Seat, SlotId, State, Zone,
 };
 use vellum_search::ProverStats;
 
@@ -90,9 +89,10 @@ pub struct Tally {
 
 /// Whether some ability of some face of `def` empties its controller's library.
 fn is_pile_spell(def: &CardDef) -> bool {
-    def.faces.iter().flat_map(|f| f.abilities).any(|a| {
-        matches!(a.body(), Behavior::Data(effect) if effect.empties_own_library())
-    })
+    def.faces
+        .iter()
+        .flat_map(|f| f.abilities)
+        .any(|a| matches!(a.body(), Behavior::Data(effect) if effect.empties_own_library()))
 }
 
 impl Tally {
@@ -142,7 +142,10 @@ impl Tally {
         if d.kind != DecisionKind::Priority
             || d.decider != d.player
             || s.turn().active() != d.player
-            || !d.candidates.options().any(|o| matches!(o, Opt::PlayLand(_)))
+            || !d
+                .candidates
+                .options()
+                .any(|o| matches!(o, Opt::PlayLand(_)))
         {
             return;
         }

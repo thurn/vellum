@@ -10,9 +10,9 @@ use super::sprt::{Bar, Pairs, Sprt, Verdict, elo_of_swept_share, spread};
 use crate::match_log::game::GameDecision;
 use crate::match_log::stats::End;
 use crate::match_log::{GameRecord, Verdict as GameVerdict};
-use vellum_search::ProverStats;
 use crate::positions::Position;
 use crate::tournament::wilson;
+use vellum_search::ProverStats;
 
 /// A match to play.
 #[derive(Clone, Debug)]
