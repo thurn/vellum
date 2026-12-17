@@ -32,7 +32,8 @@ pub struct ReachableReuse<'a> {
 /// returns it, or is uncovered and at least that large with the press margin around it
 /// (`hit::press_area`), as a card drawn 36 points wide on a touch layout is pressed over 40.
 /// Cards are judged only on a frame where nothing on the table moves: a card passing over another
-/// covers it for a moment, which leaves no card out of reach. A hand card the pointer has up out
+/// covers it for a moment, which leaves no card out of reach. A control that only a moving or held
+/// card covers is likewise left unjudged for that frame. A hand card the pointer has up out
 /// of the fan is judged where it rests in the fan (`Frame::lifted`), as the pointer's hit test
 /// finds it: a press on a card the raised card covers moves the pointer there first, which lowers
 /// the raised card and raises the one beneath.
@@ -103,6 +104,15 @@ pub fn reachable_with(
                 );
                 faults.push(fault(Rule::Reachable, context, message, subjects));
             }
+            continue;
+        }
+        // A card in flight or in the pointer's hand passes over the controls for a moment, as it
+        // passes over other cards, and leaves no control out of reach.
+        if reached.is_some_and(|at| {
+            let over = &frame.resolved[at as usize];
+            over.role == Role::Card
+                && (over.state.has(StateBits::MOVING) || over.state.has(StateBits::HELD))
+        }) {
             continue;
         }
         let mut subjects = vec![subject(frame, index)];
