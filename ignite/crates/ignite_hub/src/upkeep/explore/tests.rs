@@ -504,3 +504,78 @@ fn a_finding_from_a_fleet_mac_goes_wherever_its_family_can_run() {
     assert_eq!(paired.labels, ["found-by:paired", "hub"]);
     assert_eq!(paired.needs_os, None);
 }
+
+/// Two seeds of one budget failure, as a family's runner prints them: the failing game's line,
+/// then a progress line for each game in the batch.
+fn budget_failure(turn: u32, decks: [&str; 2]) -> String {
+    format!(
+        "vellum: session: the game passed a budget of the engine \
+         {{\"reason\":\"decisionsPerTurn\",\"session\":1,\"turn\":{turn}}}\n\
+         seeds:10666271636985060/{}/0: pass in 4.1 s (1 of 2)\n\
+         seeds:10666271636985061/{}/1: fail in 77.6 s (2 of 2)",
+        decks[0], decks[1]
+    )
+}
+
+#[test]
+fn a_findings_signature_leaves_out_its_seed_numbers_and_batch() {
+    use crate::upkeep::signature::Signature;
+
+    let one = Signature::of_finding("seeds", &budget_failure(11, ["lands", "aluren"]), "jarvis");
+    let two = Signature::of_finding("seeds", &budget_failure(7, ["hogaak", "aluren"]), "cygnus");
+    assert_eq!(one.key(), two.key());
+    let other = Signature::of_finding("seeds", "vellum: panic: a cost is unpayable", "jarvis");
+    assert_ne!(one.key(), other.key());
+    // An output that is nothing but lines naming checks keeps them, so it is not merged with
+    // every other such output.
+    let named = Signature::of_finding("seeds", "seeds:1/lands/0: fail", "jarvis");
+    assert_ne!(named.diagnostic, "(no diagnostic output)");
+}
+
+#[test]
+fn a_fault_a_worker_holds_at_the_same_commit_files_no_new_ticket() {
+    let now = start().now();
+    let mut conn = hub::open_in_memory().unwrap();
+    let first = find(
+        &mut conn,
+        UPKEEP,
+        &finding("seeds", "1/aluren/0", &budget_failure(11, ["lands", "aluren"])),
+        now,
+    )
+    .unwrap();
+    assert_eq!(first.change, Change::Created);
+    let claim = |conn: &mut rusqlite::Connection, status: &str| {
+        conn.execute(
+            "UPDATE tickets SET status = ?2, assignee = 'w-1', session = 'w-1' WHERE id = ?1",
+            [&first.ticket, status],
+        )
+        .unwrap();
+    };
+
+    // Another seed of the same fault on the same commit, while a worker holds the ticket and
+    // after it closed, adds nothing.
+    for status in ["in_progress", "closed"] {
+        claim(&mut conn, status);
+        let again = finding("seeds", "2/aluren/1", &budget_failure(7, ["hogaak", "aluren"]));
+        let filed = find(&mut conn, UPKEEP, &again, now).unwrap();
+        assert_eq!(filed.ticket, first.ticket);
+        assert_eq!(filed.change, Change::Unchanged);
+        assert_eq!(all_tickets(&conn, now).len(), 1);
+    }
+    assert!(tickets::comments(&conn, &first.ticket).unwrap().is_empty());
+
+    // A different fault on that commit, and the same fault on a newer commit, are new.
+    let other = find(
+        &mut conn,
+        UPKEEP,
+        &finding("seeds", "3/lands/0", "vellum: panic: a cost is unpayable"),
+        now,
+    )
+    .unwrap();
+    assert_eq!(other.change, Change::Created);
+    let mut newer = finding("seeds", "4/aluren/0", &budget_failure(9, ["lands", "aluren"]));
+    newer.commit = Commit::new("bcde").unwrap();
+    let filed = find(&mut conn, UPKEEP, &newer, now).unwrap();
+    assert_eq!(filed.ticket, other.ticket);
+    assert_eq!(filed.change, Change::Commented);
+}

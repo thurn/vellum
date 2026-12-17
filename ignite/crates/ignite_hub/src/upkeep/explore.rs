@@ -4,6 +4,18 @@
 //! still filed with their original commit and replay so confirmed failures keep an owner;
 //! each ticket requires reproducing the finding on the current commit before changing
 //! product behavior.
+//!
+//! A finding whose fault (its [`Signature::of_finding`]) a worker already holds at the same
+//! commit, on a ticket that is in progress or closed, files nothing. That worker replays on a
+//! newer commit than the finding's, so a second ticket only asks the next worker to repeat the
+//! replay. Between 3 PM on 2026-12-16 and 1 AM on 2026-12-17 (Pacific), nightly runs pinned to
+//! one commit filed eight tickets, each new one waiting on the one a worker held. Three led to
+//! fixes or follow-up tickets. Four of the other five held more seeds of faults that an earlier
+//! ticket on that commit already had: a mana payment panic fixed on `staging` after the pinned
+//! commit, layout overlaps, and a `decisionsPerTurn` budget failure that passed when replayed on
+//! the pinned commit. Their workers closed them with nothing to land. The reports were right about
+//! their commit, but the tickets had nothing left to do. A fault that survives into a newer commit
+//! is found again by the next night's run, which is pinned to that commit.
 
 use rusqlite::{Connection, OptionalExtension};
 
@@ -43,9 +55,15 @@ pub fn find(
         find.replay,
         tail(&find.output, OUTPUT_LINES)
     );
+    let signature = Signature::of_finding(family, &find.output, &find.host);
+    if let Some(ticket) = claimed_at_commit(conn, &family_label, &signature.key(), &find.commit)? {
+        return Ok(Filed {
+            ticket,
+            change: filing::Change::Unchanged,
+        });
+    }
     let (needs, needs_os) = route(conn, family)?;
     let deps = in_progress_for_family(conn, &family_label)?;
-    let signature = Signature::of_output(family, "found", "", &find.output, &find.host);
     // Two runs of a check on one commit can fail in different ways.
     let evidence = format!("{}:{}@{}", signature.key(), find.replay, find.commit);
     let filing = Filing {
@@ -66,7 +84,9 @@ pub fn find(
                  Reproduce each finding on the current commit before changing product behavior, \
                  and record which findings reproduce, what was fixed, and any follow-up needed. \
                  When a product defect is confirmed, add its smallest regression case and put \
-                 that case's full check name in ticket metadata under minimized_reproducer."
+                 that case's full check name in ticket metadata under minimized_reproducer. \
+                 The replay line runs the family's command and builds nothing, so first build \
+                 what the family needs in your tree, or the replay tests an old build."
                     .to_owned(),
             ),
             ticket_type: Some(TicketType::Bug),
@@ -120,6 +140,33 @@ fn stale_note(conn: &Connection, commit: &Commit, now: Timestamp) -> Result<Opti
     Ok(Some(format!(
         "Note: {reason}; reproduce this check on the current commit before changing product behavior.\n\n"
     )))
+}
+
+/// The newest exploration ticket of the family that a worker has claimed (in progress or closed)
+/// and that holds a sighting of the fault with key `key` at `commit`. Evidence is
+/// `<key>:<replay>@<commit>`, and both key and commit are hexadecimal, so neither holds a `LIKE`
+/// wildcard.
+fn claimed_at_commit(
+    conn: &Connection,
+    family_label: &str,
+    key: &str,
+    commit: &Commit,
+) -> Result<Option<String>> {
+    Ok(conn
+        .prepare_cached(
+            "SELECT id FROM tickets
+             WHERE status IN ('in_progress', 'closed')
+               AND json_extract(metadata, '$.ignite_fault.category') = 'found'
+               AND EXISTS (SELECT 1 FROM json_each(labels) WHERE value = ?1)
+               AND EXISTS (SELECT 1 FROM json_each(metadata, '$.ignite_sightings')
+                           WHERE value LIKE ?2 || ':%' AND value LIKE '%@' || ?3)
+             ORDER BY created_at DESC, id DESC
+             LIMIT 1",
+        )?
+        .query_row(rusqlite::params![family_label, key, commit.as_str()], |row| {
+            row.get(0)
+        })
+        .optional()?)
 }
 
 /// Active (`in_progress`) exploration tickets for the same family. A new batch ticket created

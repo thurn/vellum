@@ -55,6 +55,34 @@ impl Signature {
         }
     }
 
+    /// The signature of an exploration finding of `family`: its category is `found` and its
+    /// diagnostic leaves out two things that differ between seeds of one fault. A family's runner
+    /// prints a line for each check it plays ("<family>:<seed>/...: pass in 4.1 s"), and the
+    /// lines that name a check are dropped, unless nothing else is left. Every number becomes
+    /// `<n>`, since the seed, turn and tick a fault is reached at are the run's, not the fault's.
+    ///
+    /// Without this, the `decisionsPerTurn` budget failure of one deck had a new signature on
+    /// every seed (its turn number and the other games in its batch differed), so the hub could
+    /// not tell that a worker had already looked at it.
+    pub fn of_finding(family: &str, output: &str, host: &str) -> Self {
+        let check_prefix = format!("{family}:");
+        let own: Vec<&str> = output
+            .lines()
+            .filter(|line| !line.contains(&check_prefix))
+            .collect();
+        let kept = if own.iter().all(|line| line.trim().is_empty()) {
+            output.to_owned()
+        } else {
+            own.join("\n")
+        };
+        Signature {
+            subject: family.to_owned(),
+            category: "found".to_owned(),
+            platform: String::new(),
+            diagnostic: numbers(&diagnostic(&kept, host)),
+        }
+    }
+
     /// The kind of automatic ticket this fault files, which [`super::filing_loops`] counts
     /// closes by: see [`kind`].
     pub fn kind(&self) -> String {
@@ -223,6 +251,24 @@ fn normalize_noise(line: &str) -> String {
         })
         .collect();
     words.join(" ")
+}
+
+/// Each run of digits becomes `<n>`.
+fn numbers(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut in_number = false;
+    for c in text.chars() {
+        if c.is_ascii_digit() {
+            if !in_number {
+                out.push_str("<n>");
+            }
+            in_number = true;
+        } else {
+            out.push(c);
+            in_number = false;
+        }
+    }
+    out
 }
 
 /// Each run of more than three digits becomes `<n>`.
