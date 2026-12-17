@@ -193,8 +193,9 @@ impl Landing {
         }
         // Landing by verdict asks about an emergency at its start and its push as a checked
         // landing does. Before it did, a cloud session, whose daemon hears no heartbeat, landed
-        // three tickets by verdict through a landings-only emergency.
-        self.refuse_if_frozen(ctx, held, &session, &ticket, false)?;
+        // three tickets by verdict through a landings-only emergency. `land_in_mode` sends every
+        // change to Ignite's source to the checked landing, so this one is never Ignite-only.
+        self.refuse_if_frozen(ctx, held, &session, &ticket, false, &|| false)?;
 
         let Start {
             mut tip,
@@ -526,7 +527,7 @@ impl Landing {
                 last_cause = format!("the tip moved from {} to {}", short(&tip), short(&now));
                 continue;
             }
-            let heard = self.refuse_if_frozen(ctx, held, &session, &ticket, true)?;
+            let heard = self.refuse_if_frozen(ctx, held, &session, &ticket, true, &|| false)?;
 
             let note = match &args.note {
                 Some(note) => note.clone(),

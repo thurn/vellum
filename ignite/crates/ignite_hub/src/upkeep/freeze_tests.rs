@@ -120,6 +120,19 @@ fn six_hours_of_lag_freezes_landings_except_for_fixes() {
     assert_eq!(filed.status, Status::Open);
     assert!(filed.labels.contains(&"justiciar".to_owned()));
     assert!(filed.body.contains(&stuck), "{}", filed.body);
+    // The justiciar owns getting `master` moving, not a checklist: it searches for a fix and
+    // reads the landings the freeze refused. A train's freeze body says the same.
+    for body in [filed.body.as_str(), &freeze::train_recovery("R1", 12.0)] {
+        for phrase in [
+            "You are responsible for getting `master` moving",
+            "`ignite ticket search`",
+            "Each landing this freeze refuses is posted as a comment",
+            "`ignite emergency allow <ticket>`",
+            "why the delay is not an Ignite defect",
+        ] {
+            assert!(body.contains(phrase), "missing {phrase}: {body}");
+        }
+    }
 
     // The postmortem waits on the freeze's ticket, and its fixes to Ignite may land.
     let postmortem = ticket(&conn, &report.filed[1].ticket);

@@ -84,13 +84,15 @@ pub fn change(
     }
     let current = stored(&tx)?;
     // Another session may have declared an emergency since the caller declared its own, so
-    // only holding the emergency's own ticket lets a caller end it unnamed.
+    // only holding the emergency's own ticket lets a caller end it unnamed, or allow tickets
+    // through one it did not declare, such as the landings freeze that upkeep declares.
     let holds = match (change, &current) {
         (
             EmergencyChange::End {
                 session: Some(session),
                 ..
-            },
+            }
+            | EmergencyChange::Allow { session, .. },
             Some(current),
         ) => tickets::load(&tx, current.ticket.as_str())?.is_some_and(|held| {
             held.status == Status::InProgress && held.session.as_ref() == Some(session)

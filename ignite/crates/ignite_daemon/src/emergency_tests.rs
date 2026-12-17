@@ -313,7 +313,7 @@ impl Verb for HubCheckedLand {
         let row = trees::get(&lock(&self.0), tree.as_str()).unwrap().unwrap();
         let ticket = TicketId::new(row.ticket.unwrap()).unwrap();
         let session = req.session.as_ref().unwrap();
-        match refusing_landing(ctx, Some(&self.0), &tree, session, &ticket) {
+        match refusing_landing(ctx, Some(&self.0), &tree, session, &ticket, &|| false) {
             PushCheck::Refused(emergency) => refusal_reply(&emergency, Some(session)),
             PushCheck::Clear(_) => Reply::text(Exit::Success, "landed"),
             PushCheck::Unknown(error) => Reply::text(Exit::Unreachable, error),
@@ -637,4 +637,141 @@ fn a_cloud_session_waits_for_the_emergency_by_asking_the_hub() {
     .unwrap();
     let waited = server.handle(&waiting());
     assert_eq!(waited.exit, Exit::Success, "{}", waited.text);
+}
+
+/// A ticket for the fake hub with `title`.
+fn detail(id: &str, title: &str) -> ignite_core::protocol::tickets::TicketDetail {
+    serde_json::from_value(serde_json::json!({
+        "id": id, "parent": null, "next_child": 1, "title": title, "body": "",
+        "type": "task", "status": "in_progress", "priority": 0, "assignee": null, "labels": [],
+        "defer_until": null, "close_reason": null, "created_at": "2027-01-01T00:00:00.000Z",
+        "created_by": "test", "updated_at": "2027-01-01T00:00:00.000Z", "closed_at": null,
+        "version": 1, "edges": [], "children": [], "ready": false, "blocked_by": [],
+    }))
+    .unwrap()
+}
+
+/// What `refusing_landing` says about a landing of `work` by a worker, with no local database.
+fn push_check(ctx: &Context, work: &str, ignite_only: bool) -> PushCheck {
+    let tree = ignite_core::ids::TreeId::new("tree-01").unwrap();
+    refusing_landing(
+        ctx,
+        None,
+        &tree,
+        &session("local_w"),
+        &ticket(work),
+        &|| ignite_only,
+    )
+}
+
+/// A change to Ignite's own source deploys through the release ref and never waits for
+/// `master`, so a landings freeze lets it through: on 2026-12-17 the fix for the release train
+/// that caused a freeze sat behind that freeze for two and a half hours. A full emergency still
+/// stops it, and a product change is refused by both.
+#[test]
+fn an_ignite_only_landing_passes_a_landings_freeze_but_not_a_full_emergency() {
+    use ignite_core::protocol::emergency::EmergencyChange;
+
+    for scope in [EmergencyScope::Landings, EmergencyScope::All] {
+        let hub = Arc::new(FakeHub::default());
+        let ctx = context(hub.clone());
+        hub.emergency(&EmergencyChange::Declare {
+            ticket: ticket("TJUS1"),
+            session: session("local_j"),
+            machine: MachineId::new("m-2").unwrap(),
+            scope,
+        })
+        .unwrap();
+        let ignite = push_check(&ctx, "TFIX1", true);
+        assert_eq!(
+            matches!(ignite, PushCheck::Clear(_)),
+            scope == EmergencyScope::Landings,
+            "{scope:?}"
+        );
+        let product = push_check(&ctx, "TPROD", false);
+        assert!(matches!(product, PushCheck::Refused(_)), "{scope:?}");
+    }
+
+    // Ignite-only means every changed path is under `[express] paths` in a repository with a
+    // release ref, as for the express lane.
+    let mut ctx = context(Arc::new(FakeHub::default()));
+    let tree = ignite_core::test_files::temp_dir().join("ignite-only-no-ignite-toml");
+    let ignite = ["ignite/crates/a.rs".to_owned()];
+    let mixed = ["ignite/crates/a.rs".to_owned(), "engine/b.rs".to_owned()];
+    assert!(!ignite_only(&ctx, &tree, &ignite));
+    ctx.config.repository.release = Some("release".to_owned());
+    ctx.config.repository.release_family = Some("rel".to_owned());
+    ctx.config.express = Some(ignite_core::config::Express {
+        paths: vec!["ignite/**".to_owned()],
+        tree: PathBuf::from("trees/express"),
+        dir: "ignite".to_owned(),
+        commands: vec!["cargo test".to_owned()],
+        families: Vec::new(),
+        inert: Vec::new(),
+    });
+    assert!(ignite_only(&ctx, &tree, &ignite));
+    assert!(!ignite_only(&ctx, &tree, &mixed));
+    assert!(!ignite_only(&ctx, &tree, &[]));
+}
+
+/// The justiciars working a landings freeze never learned that a fix for its cause had been
+/// refused. Each refused landing is posted once on the emergency's ticket, and the worker's
+/// refusal names that ticket.
+#[test]
+fn a_refused_landing_is_posted_once_on_the_emergencys_ticket() {
+    use ignite_core::protocol::emergency::EmergencyChange;
+
+    let hub = Arc::new(FakeHub::default());
+    let ctx = context(hub.clone());
+    hub.insert_ticket(detail("TJUS1", "Landings frozen"));
+    hub.insert_ticket(detail("TFIX1", "Charge earlier rounds for kept checks"));
+    hub.emergency(&EmergencyChange::Declare {
+        ticket: ticket("TJUS1"),
+        session: session("local_j"),
+        machine: MachineId::new("m-2").unwrap(),
+        scope: EmergencyScope::Landings,
+    })
+    .unwrap();
+
+    for _ in 0..2 {
+        let PushCheck::Refused(emergency) = push_check(&ctx, "TFIX1", false) else {
+            panic!("a product landing is refused");
+        };
+        let reply = refusal_reply(&emergency, Some(&session("cli-worker")));
+        assert!(reply.text.contains("`ignite tell TJUS1`"), "{}", reply.text);
+    }
+    let comments = || {
+        hub.ticket(&ticket("TJUS1"))
+            .unwrap()
+            .comments
+            .unwrap_or_default()
+    };
+    let posted = comments();
+    let [comment] = posted.as_slice() else {
+        panic!("one comment for two refusals: {posted:?}");
+    };
+    assert!(comment.text.contains("TFIX1"), "{}", comment.text);
+    assert!(
+        comment
+            .text
+            .contains("Charge earlier rounds for kept checks"),
+        "{}",
+        comment.text
+    );
+    assert!(
+        comment.text.contains(
+            "If this change bears on the emergency, allow it with `ignite emergency allow TFIX1`."
+        ),
+        "{}",
+        comment.text
+    );
+
+    // Another ticket gets its own comment, and the emergency's own ticket is never refused.
+    let _ = push_check(&ctx, "TPROD", false);
+    assert_eq!(comments().len(), 2);
+    assert!(matches!(
+        push_check(&ctx, "TJUS1", false),
+        PushCheck::Clear(_)
+    ));
+    assert_eq!(comments().len(), 2);
 }

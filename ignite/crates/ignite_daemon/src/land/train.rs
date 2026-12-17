@@ -102,7 +102,9 @@ impl Landing {
         let session = held.session.as_ref().expect("held_tree checks the session");
         steps::set_class(Class::Land);
         steps::set_ticket(&held.ticket, Some(session));
-        self.refuse_if_frozen(ctx, &held, session, &held.ticket, false)?;
+        // A repair lands on the train's integration ref, never on the release ref, so a
+        // landings-only emergency holds it whatever it changes.
+        self.refuse_if_frozen(ctx, &held, session, &held.ticket, false, &|| false)?;
         for _ in 0..super::MAX_PASSES {
             let current = target(ctx, &held, train)?;
             let (tip, reference) = crate::claim::base::train_base(ctx, &current).map_err(io)?;
@@ -153,7 +155,8 @@ impl Landing {
                     &[line("refused", "The gated range or train policy changed.")],
                 ));
             }
-            let heard = self.refuse_if_frozen(ctx, &held, session, &held.ticket, true)?;
+            let heard =
+                self.refuse_if_frozen(ctx, &held, session, &held.ticket, true, &|| false)?;
             let touched_families = Some(gated.run.touched_families.iter().cloned().collect());
             let request = Append {
                 reference: reference.clone(),

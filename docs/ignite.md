@@ -7613,6 +7613,22 @@ ticket the evidence it will need.
   command that is already running, use `ignite stop --force`. Use
   `--landings-only` once the hub and daemons support it. Older daemons enforce
   the landings-only scope as a full pause.
+- A landings-only emergency lets through a landing whose every changed path is
+  Ignite's own source: the change that `ignite land` sends down the express lane
+  to `repository.release` (every path under `[express] paths`, in a repository
+  with a release ref). That change deploys through the release ref and never
+  waits for `master`, so holding it does nothing for a landings freeze, and it
+  may be the fix for the freeze's own cause. A full emergency still refuses it.
+  On 2026-12-17 a release train that ignored its `verify_minutes` budget froze
+  landings at 2:12 AM Pacific; the fix for the train's check selection was ready
+  by 3:08 AM, was refused by the freeze, and waited until the operator noticed
+  it at 5:40 AM.
+- Each landing an emergency refuses is posted once as a comment on the
+  emergency's ticket, with the refused ticket's ID and title and the line "If
+  this change bears on the emergency, allow it with
+  `ignite emergency allow <ticket>`." The refusal the worker sees names the
+  emergency's ticket and tells a worker whose change fixes the emergency's cause
+  to `ignite tell <emergency ticket>` why, rather than only waiting.
 - A full pause also keeps each daemon's own loops from starting new work: a
   round of tip verification, a historical landing attribution, an idle job or an
   idle prebuild. A round or search already running goes on. A landings-only
@@ -7621,7 +7637,10 @@ ticket the evidence it will need.
   rounds and an attribution in the 15 minutes after a full emergency began.
 - The session that declared the emergency, any session working the emergency
   ticket, and tickets allowed with `ignite emergency allow <ticket> [<verb>]`
-  can still run those verbs.
+  can still run those verbs. The declaring session or the session holding the
+  emergency's ticket may allow tickets. Upkeep declares the landings freeze as
+  `ignite-upkeep`, which no worker is, so the freeze's justiciar allows tickets
+  without adopting the freeze first.
 - `ignite wait emergency` returns when the flag clears and prints the all-clear.
 - The flag lapses two hours after it was declared unless the holder renews it. A
   renewal sets the scope for the next two hours. `ignite status` and
@@ -7762,7 +7781,15 @@ on (the delay is `[rules] freeze_after_hours`, described below):
   ticket with the same signature for a week after it closes, and its worker
   began by syncing a repair that had already landed. Every daemon enforces it
   like any other emergency, so `ignite land` refuses with exit code 6. That
-  ticket's worker gets `master` moving and records each mitigation.
+  ticket's worker is responsible for getting `master` moving, and a train back
+  within its budget, by the fastest safe means: finding no stalled verifier and
+  no unowned blocker does not end the job. Ignite acting against its own
+  configuration, such as a train that defers no checks while `verify_minutes` is
+  above zero, is a fault the worker fixes, or finds the existing fix for and
+  lands. The worker searches open tickets for the symptom, reads the landings
+  the freeze refused on its ticket, and holds the ticket to look again later
+  only after recording, with numbers, why the delay is not an Ignite defect. It
+  records each mitigation.
 - Every six-hour stall also gets a P1 justiciar postmortem ticket under the
   signature `master-stall-postmortem`, which waits on the freeze's ticket. The
   postmortem of a declared freeze has a signature of its own that names the

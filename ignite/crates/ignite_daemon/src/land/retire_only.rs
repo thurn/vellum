@@ -49,7 +49,8 @@ impl Landing {
                 &[line("conflict", "no session holds the ticket")],
             )
         })?;
-        self.refuse_if_frozen(ctx, held, &session, &ticket, false)?;
+        // Retiring changes no source, so it is never an Ignite-only landing.
+        self.refuse_if_frozen(ctx, held, &session, &ticket, false, &|| false)?;
         let tip = ctx.git.tip(&staging).map_err(io)?;
         steps::step(format!("rebasing onto {staging} {}", short(&tip)));
         let at = Self::rebase(ctx, held, &tip)?;
