@@ -454,7 +454,10 @@ fn cards_are_put_back_after_one_pick_was_made_for_the_player() {
     // The first card in the hand's order, which the pick leaves in the hand, unoffered.
     let taken = hand[0];
     play.choose(|c| *c == Candidate::Object { slot: taken });
-    assert!(play.decision().prompt.is(Purpose::PutBack), "still putting back");
+    assert!(
+        play.decision().prompt.is(Purpose::PutBack),
+        "still putting back"
+    );
     let offered: Vec<ObjectId> = (play.decision().candidates.iter())
         .filter_map(|c| match c.option {
             Candidate::Object { slot } => Some(slot),
