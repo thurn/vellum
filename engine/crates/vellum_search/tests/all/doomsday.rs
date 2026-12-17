@@ -411,7 +411,7 @@ fn rest_of(deck: &[(u8, &'static str)], out: &[&str]) -> Vec<&'static str> {
 }
 
 /// The land position from a Doomsday mirror: on turn 6 seat 0 has played no land and holds
-/// three lands among counterspells and a tutor, while seat 1 controls Cavern of Souls and holds
+/// two lands among counterspells and a tutor, while seat 1 controls Cavern of Souls and holds
 /// Dark Ritual, Thassa's Oracle and lands. Each library is the rest of the deck.
 fn land_position() -> Scenario {
     const MINE: [&str; 8] = [
@@ -434,7 +434,7 @@ fn land_position() -> Scenario {
     ];
     let mut theirs = THEIRS.to_vec();
     theirs.push(CAVERN_OF_SOULS);
-    Scenario::new("Turn 6 with no land on the battlefield and three in hand")
+    Scenario::new("Turn 6 with no land on the battlefield and two in hand")
         .at(6, P0, TurnStep::PrecombatMain)
         .hand(P0, &MINE)
         .library(P0, rest_of(LEGACY_DOOMSDAY, &MINE).leak())
