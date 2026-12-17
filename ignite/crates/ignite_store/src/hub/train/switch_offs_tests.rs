@@ -123,7 +123,7 @@ fn a_check_switched_off_by_hand_that_the_train_lists_is_switched_off_for_the_tra
 
 /// Past the deadline the verifier forces only builds, protected, edited and failing checks, and
 /// sends a witness with the deferred checks. Before the deadline a deferred witness still holds
-/// the train.
+/// the train: the hub keeps the evidence, but does not promote.
 #[test]
 fn past_the_deadline_a_deferred_witness_does_not_hold_promotion() {
     let later = NOW.plus_seconds(120.0);
@@ -145,7 +145,6 @@ fn past_the_deadline_a_deferred_witness_does_not_hold_promotion() {
         let pin = train.status.active.unwrap().pin;
         let cut = intent(&mut conn, &pin, Operation::Cut, None, "bbbb", NOW);
         send(&mut conn, &linux(), observe(&cut), NOW).unwrap();
-        let mut result = Ok(());
         for (machine, os) in [(linux(), Os::Linux), (mac(), Os::Macos)] {
             let lease = claim(&mut conn, &machine, &pin, Operation::Verify(os), at);
             let mut pass = report(&conn, &lease, os, true);
@@ -156,12 +155,14 @@ fn past_the_deadline_a_deferred_witness_does_not_hold_promotion() {
                     platform: Some(os),
                 });
             }
-            result = send(&mut conn, &machine, pass, at).map(|_| ());
+            send(&mut conn, &machine, pass, at).unwrap();
         }
-        assert_eq!(result.is_ok(), promotes, "at {at}: {result:?}");
-        if promotes {
-            let phase = train::status(&conn).unwrap().active.unwrap().phase;
-            assert_eq!(phase, Phase::Promoting);
-        }
+        let phase = train::status(&conn).unwrap().active.unwrap().phase;
+        let expected = if promotes {
+            Phase::Promoting
+        } else {
+            Phase::Verifying
+        };
+        assert_eq!(phase, expected, "at {at}");
     }
 }

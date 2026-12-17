@@ -10,6 +10,8 @@ use serde_json::json;
 
 const NOW: Timestamp = Timestamp::EPOCH;
 
+#[path = "train/evidence_tests.rs"]
+mod evidence_tests;
 #[path = "train/portable_tests.rs"]
 mod portable;
 #[path = "train/switch_offs_tests.rs"]
@@ -599,13 +601,20 @@ fn a_witness_a_verifier_dropped_does_not_hold_promotion() {
     send(&mut conn, &linux(), linux_pass, NOW).unwrap();
     let lease = claim(&mut conn, &mac(), &pin, Operation::Verify(Os::Macos), NOW);
     let silent = report(&conn, &lease, Os::Macos, true);
-    let refused = send(&mut conn, &mac(), silent, NOW).unwrap_err();
-    assert!(refused.to_string().contains("missing a displaced check"));
+    // The evidence is kept, and the verifiers list the head again instead of promoting.
+    let kept = send(&mut conn, &mac(), silent, NOW).unwrap();
+    assert_eq!(kept.status.active.unwrap().phase, Phase::Verifying);
+    assert_eq!(train::evidence(&conn, &pin).unwrap().len(), 2);
+    let lease = claim(&mut conn, &mac(), &pin, Operation::Verify(Os::Macos), NOW);
     let mut dropped = report(&conn, &lease, Os::Macos, true);
     if let Action::Evidence { evidence, .. } = &mut dropped {
         evidence.dropped_witnesses = vec!["unit:renamed".parse().unwrap()];
     }
-    let train = send(&mut conn, &mac(), dropped, NOW).unwrap();
+    send(&mut conn, &mac(), dropped, NOW).unwrap();
+    // Linux lists the same family, so it was asked to list the head again too.
+    let lease = claim(&mut conn, &linux(), &pin, Operation::Verify(Os::Linux), NOW);
+    let again = report(&conn, &lease, Os::Linux, true);
+    let train = send(&mut conn, &linux(), again, NOW).unwrap();
     assert_eq!(train.status.active.unwrap().phase, Phase::Promoting);
 }
 

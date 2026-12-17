@@ -192,6 +192,7 @@ fn writer(
         | Action::Observed { lease, .. }
         | Action::Verify { lease, .. }
         | Action::Evidence { lease, .. }
+        | Action::EvidencePart { lease, .. }
         | Action::Disposition { lease, .. }
         | Action::PortableQueue { lease, .. } => Some(lease),
     };
@@ -324,6 +325,8 @@ fn response_for(policy: &Policy) -> Response {
         report: None,
         journal: Vec::new(),
         remedies: Vec::new(),
+        evidence_parts: Vec::new(),
+        refused: Vec::new(),
         portable: None,
     }
 }
@@ -642,9 +645,16 @@ fn execute(
         }
         Action::Evidence { lease, .. } => {
             let os = verifier(platform)?;
-            verifier::report(tx, state, os, action, now)?;
+            response.refused = verifier::report(tx, state, os, action, now)?;
             if record.verification_blocks.contains_key(&os) {
                 train::clear_verification_block(tx, &lease.pin, os)?;
+            }
+        }
+        Action::EvidencePart { lease, part } => {
+            if let Some(whole) = evidence_part(tx, lease, part, now, response)? {
+                execute(
+                    tx, state, record, machine, platform, &whole, now, reply, response,
+                )?;
             }
         }
         Action::VerificationBlocked { lease, reason } => {
@@ -668,8 +678,9 @@ fn execute(
             }
             // The lease first, as for `Action::Evidence`: a new policy revokes it.
             train::authorize(tx, lease, now)?;
-            verifier::validate(tx, state, verifier(platform)?, evidence)?;
-            train::save_evidence(tx, lease, evidence, now)?;
+            let (evidence, refused) = verifier::validate(tx, state, verifier(platform)?, evidence)?;
+            train::save_evidence(tx, lease, &evidence, now)?;
+            response.refused = refused;
             train::deferral::broken(tx, lease, build, now)?;
         }
         Action::Forward {
@@ -704,6 +715,28 @@ fn execute(
         _ => journal(tx, record, platform, action, now, response)?,
     }
     Ok(())
+}
+
+/// Stores one part of a verifier's evidence. Returns the joined evidence once the hub holds
+/// every part, for the caller to handle as [`Action::Evidence`].
+fn evidence_part(
+    tx: &Transaction<'_>,
+    lease: &Lease,
+    part: &ignite_core::tipround::shared::train::upload::Part,
+    now: Timestamp,
+    response: &mut Response,
+) -> Result<Option<Action>> {
+    Ok(match train::upload::receive(tx, lease, part, now)? {
+        train::upload::Received::Held(held) => {
+            response.evidence_parts = held;
+            None
+        }
+        train::upload::Received::Joined(upload) => Some(Action::Evidence {
+            lease: lease.clone(),
+            evidence: upload.evidence,
+            relisted: upload.relisted,
+        }),
+    })
 }
 
 #[allow(clippy::too_many_arguments)]

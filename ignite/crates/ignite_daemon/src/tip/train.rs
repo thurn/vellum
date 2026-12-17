@@ -36,6 +36,7 @@ mod select;
 mod spent;
 mod switched_off;
 mod undo;
+mod upload;
 mod witnesses;
 
 pub(super) use after::oldest_first;
@@ -685,17 +686,14 @@ impl TipVerifier {
             });
         }
         let relisted = self.train.as_ref().is_some_and(|attempt| attempt.relisted);
-        claim.with_lease(ctx, |lease| {
-            send(
-                ctx,
-                Action::Evidence {
-                    lease,
-                    evidence,
-                    relisted,
-                },
-            )
-            .map_err(refusal)
-        })?;
+        let upload = upload::Upload { evidence, relisted };
+        let response = upload::deliver(ctx, &claim, &upload).map_err(refusal)?;
+        if !response.refused.is_empty() {
+            eprintln!(
+                "ignite: the hub kept the train evidence without some checks: {}",
+                response.refused.join("; ")
+            );
+        }
         tally.train_verdicts = verdicts;
         if !waiting.is_empty() {
             self.request(

@@ -206,6 +206,7 @@ impl Hub for SpyHub {
             && matches!(
                 request.action,
                 ignite_core::tipround::shared::train::Action::Evidence { .. }
+                    | ignite_core::tipround::shared::train::Action::EvidencePart { .. }
             )
         {
             self.gate("train_evidence")?;

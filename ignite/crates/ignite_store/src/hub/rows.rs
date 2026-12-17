@@ -57,6 +57,12 @@ crate::tables! {
         machine: Option<String>, expires_at: Option<String>, done_at: Option<String>,
     }
 
+    /// A part of a verifier's train evidence the hub holds until it has every part.
+    TrainEvidencePart = "train_evidence_parts" {
+        train: i64, generation: i64, platform: String, upload: String, part: i64, count: i64,
+        text: String,
+    }
+
     NightlyStreak = "nightly_streak" {
         check_name: String, first_pass: String, last_pass: String,
     }

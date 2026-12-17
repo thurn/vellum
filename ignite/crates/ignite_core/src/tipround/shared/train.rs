@@ -12,6 +12,7 @@ use crate::time::Timestamp;
 
 pub mod portable;
 mod report;
+pub mod upload;
 pub use report::{
     BranchDecision, FamilyVerdictAge, HubLag, MissingEvidence, PlatformProgress, Report,
     VERDICT_BOUND_HOURS, VerdictAges,
@@ -310,6 +311,21 @@ pub struct Evidence {
     pub incomplete: Vec<ResultKey>,
 }
 
+impl Evidence {
+    /// Removes every key `drop` names from each of the evidence's lists.
+    pub fn forget(&mut self, drop: impl Fn(&ResultKey) -> bool) {
+        for keys in [
+            &mut self.required,
+            &mut self.passed,
+            &mut self.failed,
+            &mut self.deferred,
+            &mut self.incomplete,
+        ] {
+            keys.retain(|k| !drop(k));
+        }
+    }
+}
+
 /// One host's [`Evidence`] reduced to its counts and failures, for `ignite train show`. The
 /// full lists name every check of a generation, over 300,000 keys on macOS, which made the
 /// show reply larger than the 64 MB the CLI reads.
@@ -420,6 +436,14 @@ pub enum Action {
         /// field and refuses the report, as it did before.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         relisted: bool,
+    },
+    /// One part of an [`Action::Evidence`] too large to send whole (see [`upload`]). The hub
+    /// stores the part and answers with the parts it holds. Once it holds every part, it
+    /// handles the joined evidence as it handles [`Action::Evidence`]. An older hub rejects this
+    /// unknown variant, and the verifier then sends the evidence whole.
+    EvidencePart {
+        lease: Lease,
+        part: upload::Part,
     },
     BrokenBuild {
         lease: Lease,
@@ -597,6 +621,14 @@ pub struct Response {
     /// For [`Action::Show`]: the operator remedies applied to the latest train, oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub remedies: Vec<RemedyEntry>,
+    /// For [`Action::EvidencePart`]: the indices of the upload's parts the hub holds, while it
+    /// still lacks one. Empty once the hub has handled the joined evidence.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub evidence_parts: Vec<u32>,
+    /// For evidence: why the hub left out some of its checks, one sentence each. The hub keeps
+    /// the rest of the evidence instead of refusing all of it (see the hub's `validate`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub refused: Vec<String>,
     /// For the portable actions: the lease granted and the batches still open.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub portable: Option<portable::Reply>,

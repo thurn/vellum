@@ -7,7 +7,9 @@ use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{Action, Evidence, Lease, Operation, Phase, Record};
 use ignite_core::tipround::shared::{Command, Reply};
 use rusqlite::{Connection, Transaction};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+
+use ignite_core::protocol::hub::ResultKey;
 
 use super::super::{State, dispatch};
 use super::{reject, train};
@@ -74,13 +76,15 @@ pub(super) fn verify(
     dispatch(tx, state, Some(&lease.writer), command, now)
 }
 
+/// Stores a verifier's evidence and, once every verifier has finished, moves the train on.
+/// Returns why the hub left some of the evidence's checks out (see [`validate`]).
 pub(super) fn report(
     tx: &Transaction<'_>,
     state: &mut State,
     os: Os,
     action: &Action,
     now: Timestamp,
-) -> Result<()> {
+) -> Result<Vec<String>> {
     let Action::Evidence {
         lease,
         evidence,
@@ -94,9 +98,17 @@ pub(super) fn report(
     // verifier's next round follows. Checked after the hash, it read as a policy mismatch, and
     // the daemon filed it as a fault in Ignite.
     let (record, _) = train::authorize(tx, lease, now)?;
-    validate(tx, state, os, evidence)?;
+    let (evidence, refused) = validate(tx, state, os, evidence)?;
+    if !refused.is_empty() {
+        eprintln!(
+            "ignite hub: train {} generation {} kept {os}'s evidence without some checks: {}",
+            lease.pin.train.0,
+            lease.pin.generation,
+            refused.join("; ")
+        );
+    }
     if *relisted {
-        let change = train::relist_evidence(tx, lease, evidence, now)?;
+        let change = train::relist_evidence(tx, lease, &evidence, now)?;
         let examples: Vec<_> = change
             .removed
             .iter()
@@ -112,8 +124,22 @@ pub(super) fn report(
             change.added,
         );
     } else {
-        train::save_evidence(tx, lease, evidence, now)?;
+        train::save_evidence(tx, lease, &evidence, now)?;
     }
+    settle(tx, state, os, lease, &record, &evidence, now)?;
+    Ok(refused)
+}
+
+/// Moves the train on once `evidence`, which the hub has stored, completes the last verifier.
+fn settle(
+    tx: &Transaction<'_>,
+    state: &mut State,
+    os: Os,
+    lease: &Lease,
+    record: &Record,
+    evidence: &Evidence,
+    now: Timestamp,
+) -> Result<()> {
     if !evidence.listing_complete
         || evidence.passed.len() + evidence.failed.len() != evidence.required.len()
     {
@@ -143,7 +169,24 @@ pub(super) fn report(
     {
         return Err(reject("incomplete or conflicting canonical train evidence"));
     }
-    require_witnesses(tx, state, lease, &record, &all, now)?;
+    let missing = missing_witnesses(tx, state, lease, record, &all, now)?;
+    if !missing.is_empty() {
+        reopen(state, &all, &missing);
+        eprintln!(
+            "ignite hub: train {} generation {} is missing displaced checks ({} in all, such as \
+             {}); its verifiers list the head again",
+            lease.pin.train.0,
+            lease.pin.generation,
+            missing.len(),
+            missing
+                .iter()
+                .take(3)
+                .map(CheckName::as_str)
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        return train::release(tx, lease, now);
+    }
     let phase = if all.iter().any(|e| !e.failed.is_empty()) {
         Phase::Repairing
     } else {
@@ -157,8 +200,8 @@ pub(super) fn report(
     train::set_phase(tx, lease, phase, now)
 }
 
-/// Refuses evidence that leaves out a check whose failure a landing in the train displaced, or
-/// one an audit graduated, unless the verifiers account for it another way.
+/// The checks whose failure a landing in the train displaced, or that an audit graduated, which
+/// no verifier's evidence accounts for.
 ///
 /// A witness is named as it was when its landing was gated. A later commit in the train can
 /// rename or delete it, and a verifier whose complete listing of the family no longer names it
@@ -173,17 +216,17 @@ pub(super) fn report(
 /// failing checks, and sends witnesses with the other deferred checks, which run on `master`
 /// after it moves. Requiring them anyway refused release train 6 for good on December 17, after
 /// every check it required passed.
-fn require_witnesses(
+fn missing_witnesses(
     tx: &Transaction<'_>,
     state: &State,
     lease: &Lease,
     record: &Record,
     all: &[Evidence],
     now: Timestamp,
-) -> Result<()> {
+) -> Result<Vec<CheckName>> {
     let required = super::super::witnesses::for_attempt(tx, state)?;
     if required.is_empty() {
-        return Ok(());
+        return Ok(vec![]);
     }
     let past = train::deadline::past(tx, record, now)?;
     let switched_off = train::switch_offs::checks(tx, lease.pin.train)?;
@@ -199,27 +242,50 @@ fn require_witnesses(
         })
         .chain(&switched_off)
         .collect();
-    let missing: Vec<_> = required
-        .iter()
+    Ok(required
+        .into_iter()
         .filter(|name| !listed.contains(name))
-        .map(CheckName::as_str)
-        .collect();
-    if missing.is_empty() {
-        return Ok(());
-    }
-    Err(reject(&format!(
-        "the train listing is missing a displaced check ({} in all, such as {})",
-        missing.len(),
-        missing[..missing.len().min(3)].join(", ")
-    )))
+        .collect())
 }
 
+/// Every verifier finished, but no evidence accounts for some displaced checks (see
+/// [`missing_witnesses`]). A verifier learns the displaced checks when its round begins, so one
+/// that began before the hub knew of a check never listed it. Refusing the last verifier's
+/// evidence threw away its whole round (train 4 generation 8 on December 16 lost 23 minutes and
+/// every verdict of the round) and the next round was refused the same way. The hub keeps the
+/// evidence and asks again instead: each verifier that lists the check's family (or every
+/// verifier, when none does) is no longer complete, so its next round begins afresh, learns the
+/// check and lists it, keeping every verdict it already reported.
+fn reopen(state: &mut State, all: &[Evidence], missing: &[CheckName]) {
+    for check in missing {
+        let family = check.family();
+        let owners: Vec<_> = all
+            .iter()
+            .filter(|e| e.required.iter().any(|k| k.check.family() == family))
+            .map(|e| e.platform)
+            .collect();
+        if owners.is_empty() {
+            state.status.completed.clear();
+            return;
+        }
+        for os in owners {
+            state.status.completed.remove(&os);
+        }
+    }
+}
+
+/// Checks `evidence` against the policy and the verifier's lease. Evidence for another platform
+/// or listed under another policy is refused whole, since none of it holds. A fault in single
+/// checks leaves those checks out instead and the rest is kept: on December 16 four rounds of
+/// train 4 generation 3 were refused whole because one `client-test` key was wrong, and each
+/// threw away every verdict of its round. Returns the evidence the hub keeps and, for each
+/// fault, a sentence saying what it left out.
 pub(super) fn validate(
     conn: &Connection,
     state: &State,
     os: Os,
     evidence: &Evidence,
-) -> Result<()> {
+) -> Result<(Evidence, Vec<String>)> {
     let policy = &state.status.policy;
     let refuse = |why: String| {
         Err(reject(&format!(
@@ -235,40 +301,77 @@ pub(super) fn validate(
     if evidence.policy_hash != train::policy_hash::current(conn, policy)? {
         return refuse("it was listed under another train policy".into());
     }
-    if let Some(key) = evidence
+    let mut kept = evidence.clone();
+    let mut refused = Vec::new();
+    // A key for another platform is that platform's obligation, which its own verifier lists.
+    let foreign: Vec<_> = kept
         .required
         .iter()
-        .find(|k| k.platform.is_some_and(|p| p != os))
-    {
-        return refuse(format!("it requires {} on another platform", key.check));
-    }
-    let mut seen = HashSet::new();
-    if let Some(key) = evidence
-        .required
-        .iter()
-        .find(|k| !seen.insert((&k.check, k.platform)))
-    {
-        return refuse(format!(
-            "it requires {} more than once ({} of {} required checks are distinct)",
-            key.check,
-            evidence
-                .required
-                .iter()
-                .map(|k| (&k.check, k.platform))
-                .collect::<HashSet<_>>()
-                .len(),
-            evidence.required.len()
-        ));
-    }
-    let required: HashSet<_> = evidence.required.iter().collect();
-    if let Some(key) = evidence.deferred.iter().find(|k| required.contains(k)) {
-        return refuse(format!("it both requires and defers {}", key.check));
-    }
-    for (list, keys) in [("passed", &evidence.passed), ("failed", &evidence.failed)] {
-        let mut seen = HashSet::new();
-        if let Some(key) = keys.iter().find(|k| !seen.insert(*k)) {
-            return refuse(format!("its {list} list holds {} twice", key.check));
+        .filter(|k| k.platform.is_some_and(|p| p != os))
+        .cloned()
+        .collect();
+    note(
+        &mut refused,
+        "required checks were for another platform",
+        &foreign,
+    );
+    let foreign: HashSet<_> = foreign.into_iter().collect();
+    kept.forget(|k| foreign.contains(k));
+    // One check (on one platform) is one obligation. A second key for it, such as the same check
+    // under another input hash, is dropped, keeping a failure over a pass over no verdict.
+    let failed: HashSet<_> = kept.failed.iter().cloned().collect();
+    let passed: HashSet<_> = kept.passed.iter().cloned().collect();
+    let rank = |k: &ResultKey| (!failed.contains(k), !passed.contains(k));
+    let mut best: HashMap<_, &ResultKey> = HashMap::new();
+    for key in &kept.required {
+        let slot = best.entry((&key.check, key.platform)).or_insert(key);
+        if rank(key) < rank(slot) {
+            *slot = key;
         }
     }
-    Ok(())
+    let keep: HashSet<ResultKey> = best.into_values().cloned().collect();
+    let mut seen = HashSet::new();
+    let twice: Vec<_> = kept
+        .required
+        .iter()
+        .filter(|k| !keep.contains(k) || !seen.insert(*k))
+        .cloned()
+        .collect();
+    note(&mut refused, "required checks were listed twice", &twice);
+    if !twice.is_empty() {
+        let mut seen = HashSet::new();
+        kept.required
+            .retain(|k| keep.contains(k) && seen.insert(k.clone()));
+        kept.forget(|k| !keep.contains(k));
+    }
+    let required: HashSet<_> = kept.required.iter().cloned().collect();
+    let both: Vec<_> = kept
+        .deferred
+        .iter()
+        .filter(|k| required.contains(k))
+        .cloned()
+        .collect();
+    note(
+        &mut refused,
+        "checks were both required and deferred, and stay required",
+        &both,
+    );
+    kept.deferred.retain(|k| !required.contains(k));
+    for (list, keys) in [("passed", &mut kept.passed), ("failed", &mut kept.failed)] {
+        let mut seen = HashSet::new();
+        let before = keys.clone();
+        keys.retain(|k| seen.insert(k.clone()));
+        if keys.len() < before.len() {
+            refused.push(format!("its {list} list named a check twice"));
+        }
+    }
+    // A key that both passed and failed is not a fault of the listing but of the verdicts, and
+    // `save_evidence` still refuses it whole rather than guess which verdict holds.
+    Ok((kept, refused))
+}
+
+fn note(refused: &mut Vec<String>, what: &str, keys: &[ResultKey]) {
+    if let Some(first) = keys.first() {
+        refused.push(format!("{} {what}, such as {}", keys.len(), first.check));
+    }
 }

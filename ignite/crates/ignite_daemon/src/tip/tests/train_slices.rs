@@ -147,7 +147,17 @@ fn a_missing_listing_cannot_finish_the_generation_and_a_changed_key_is_relisted(
         fleet.peer().verify(&fleet.windows, tip).unwrap(),
         TipOutcome::TrainChecked
     );
-    assert!(local().is_err());
+    // No listing names the late witness. The hub keeps Linux's evidence but does not promote,
+    // and asks Linux, whose listing holds the witness's family, to list the head again.
+    local().unwrap();
+    assert_eq!(fleet.active().phase, Phase::Verifying);
+    assert_eq!(
+        journal::evidence(&db.lock().unwrap(), &current.pin)
+            .unwrap()
+            .len(),
+        2
+    );
+    local().unwrap();
     assert_eq!(fleet.active().phase, Phase::Verifying);
 }
 
