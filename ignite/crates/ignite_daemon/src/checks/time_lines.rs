@@ -10,7 +10,7 @@
 
 use std::collections::BTreeMap;
 
-use ignite_core::ids::{RecordId, TreeId};
+use ignite_core::ids::{Commit, RecordId, TreeId};
 use ignite_core::protocol::hub::{CompileUnit, Record};
 use ignite_core::protocol::{Outcome, Usage};
 use ignite_core::time::Timestamp;
@@ -24,6 +24,17 @@ const KEPT_S: f64 = 1.0;
 
 /// The shortest step the `slow` line names, in seconds.
 const SHOWN_S: f64 = 5.0;
+
+/// The commit `head`'s branch is based on: its merge base with the integration branch as this
+/// checkout last fetched it, which `ignite start` and `ignite sync` both move the tree onto.
+/// Two builds of one tree with the same base differ only by the agent's own commits and edits;
+/// with different bases, the tree was moved onto a newer integration branch between them. A
+/// head commit alone cannot say which: a later rebase rewrites the commits, so git ancestry
+/// between two builds' heads is lost. `None` when git cannot answer, so the record still goes.
+fn base_of(ctx: &Context, tree: &OpenTree, head: &Commit) -> Option<Commit> {
+    let tip = ctx.git.known_tip(&ctx.config.repository.staging).ok()?;
+    ctx.git.merge_base(&tree.path, head, &tip).ok()
+}
 
 /// When a step started, read from the context's clock.
 #[derive(Clone, Copy)]
@@ -76,6 +87,14 @@ impl Checks {
         let operation_id = self
             .cache
             .operation_id(ticket.as_ref(), options.session.as_ref());
+        // A listing may be repeated on every poll. Only a check
+        // command or a real build is progress on the candidate.
+        let commit = if matches!(verb, "build" | "test") || (verb == "tip" && ran_checks) {
+            crate::trees::head::commit_at(&tree.path).or_else(|| self.trees.head(&tree.path).ok())
+        } else {
+            None
+        };
+        let base = commit.as_ref().and_then(|head| base_of(ctx, tree, head));
         #[allow(clippy::cast_precision_loss)]
         let record = Record {
             machine: ctx.machine.clone(),
@@ -91,14 +110,8 @@ impl Checks {
             instructions: usage.instructions.map(|n| n as f64),
             peak_mb: usage.peak_mb,
             outcome,
-            // A listing may be repeated on every poll. Only a check
-            // command or a real build is progress on the candidate.
-            commit: if matches!(verb, "build" | "test") || (verb == "tip" && ran_checks) {
-                crate::trees::head::commit_at(&tree.path)
-                    .or_else(|| self.trees.head(&tree.path).ok())
-            } else {
-                None
-            },
+            commit,
+            base,
             ignite: self.settings.ignite.clone(),
             at: ctx.clock.now(),
             bytes_freed: None,

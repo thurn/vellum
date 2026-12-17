@@ -138,6 +138,7 @@ fn record(machine: &str, ticket: &str, verb: &str, family: &str, at: f64) -> Rec
         operation_id: None,
         build_reason: None,
         build_for: None,
+        base: None,
         disk: None,
         compile_units: Vec::new(),
     }

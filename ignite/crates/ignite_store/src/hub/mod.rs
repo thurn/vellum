@@ -676,6 +676,11 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: include_str!("train_portable.sql"),
         code: None,
     },
+    Migration {
+        version: 118,
+        sql: "ALTER TABLE records ADD COLUMN base_sha TEXT;",
+        code: None,
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a

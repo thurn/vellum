@@ -63,6 +63,7 @@ pub fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
         record.operation_id,
         record.build_reason,
         record.build_for,
+        record.base.as_ref().map(ToString::to_string),
     ];
     let existing: Option<i64> = tx
         .query_row(
@@ -72,7 +73,8 @@ pub fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
                AND queued_s = ?9 AND wall_s = ?10 AND cpu_s = ?11 AND instructions IS ?12
                AND peak_mb = ?13 AND outcome IS ?14 AND commit_sha IS ?15 AND ignite = ?16
                AND bytes_freed IS ?17 AND disk IS ?18
-               AND operation_id IS ?19 AND build_reason IS ?20 AND build_for IS ?21",
+               AND operation_id IS ?19 AND build_reason IS ?20 AND build_for IS ?21
+               AND base_sha IS ?22",
             values,
             |row| row.get(0),
         )
@@ -83,9 +85,10 @@ pub fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
     tx.execute(
         "INSERT INTO records (machine, at, verb, class, ticket, session, tree, family, queued_s,
                               wall_s, cpu_s, instructions, peak_mb, outcome, commit_sha, ignite,
-                              bytes_freed, disk, operation_id, build_reason, build_for)
+                              bytes_freed, disk, operation_id, build_reason, build_for,
+                              base_sha)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                 ?17, ?18, ?19, ?20, ?21)",
+                 ?17, ?18, ?19, ?20, ?21, ?22)",
         values,
     )?;
     let id = tx.last_insert_rowid();
@@ -120,19 +123,12 @@ pub fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
 
 /// The records of one ticket, oldest first.
 pub fn of_ticket(conn: &Connection, ticket: &str) -> Result<Vec<Record>> {
-    let column = if conn.query_row(
-        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('records') WHERE name='build_for')",
-        [],
-        |row| row.get::<_, bool>(0),
-    )? {
-        "build_for"
-    } else {
-        "NULL"
-    };
+    let build_for = column_or_null(conn, "build_for")?;
+    let base = column_or_null(conn, "base_sha")?;
     let mut statement = conn.prepare(&format!(
         "SELECT id, machine, ticket, session, tree, verb, class, family, queued_s, wall_s, cpu_s,
                 instructions, peak_mb, outcome, commit_sha, ignite, at, bytes_freed, disk,
-                operation_id, build_reason, {column}
+                operation_id, build_reason, {build_for}, {base}
          FROM records WHERE ticket = ?1 ORDER BY id",
     ))?;
     let rows = statement
@@ -163,6 +159,16 @@ pub fn of_ticket(conn: &Connection, ticket: &str) -> Result<Vec<Record>> {
         .collect()
 }
 
+/// `column` of `records` for a select list, or `NULL` in a database copied before its migration.
+pub(crate) fn column_or_null(conn: &Connection, column: &'static str) -> Result<&'static str> {
+    let exists = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('records') WHERE name = ?1)",
+        [column],
+        |row| row.get::<_, bool>(0),
+    )?;
+    Ok(if exists { column } else { "NULL" })
+}
+
 /// A row of `records`, before its text columns are parsed.
 struct RawRecord {
     machine: String,
@@ -186,6 +192,7 @@ struct RawRecord {
     operation_id: Option<String>,
     build_reason: Option<String>,
     build_for: Option<String>,
+    base: Option<String>,
 }
 
 impl RawRecord {
@@ -212,6 +219,7 @@ impl RawRecord {
             operation_id: row.get(19)?,
             build_reason: row.get(20)?,
             build_for: row.get(21)?,
+            base: row.get(22)?,
         })
     }
 
@@ -237,6 +245,7 @@ impl RawRecord {
             operation_id: self.operation_id,
             build_reason: self.build_reason,
             build_for: self.build_for,
+            base: self.base.as_deref().map(id).transpose()?,
             disk: self
                 .disk
                 .as_deref()
@@ -299,6 +308,7 @@ mod tests {
             operation_id: None,
             build_reason: None,
             build_for: None,
+            base: Some("7d02e4b".parse().unwrap()),
             disk: Some(ignite_core::protocol::hub::DiskObservation::Progress {
                 min_free_bytes: Some(17_000_000_000),
                 total_bytes: None,

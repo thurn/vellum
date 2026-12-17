@@ -390,6 +390,7 @@ fn the_cloud_ledger_lists_a_cloud_landing_with_its_peaks() {
         operation_id: None,
         build_reason: None,
         build_for: None,
+        base: None,
         disk: Some(DiskObservation::Progress {
             min_free_bytes: Some(40 * GB),
             total_bytes: Some(100 * GB),

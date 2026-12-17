@@ -350,6 +350,8 @@ fn a_product_build_is_recorded_with_its_compile_units() {
             units: vec![unit("small", 2.0), unit("large", 40.0)],
         },
     );
+    let base = Commit::new("0ba5e00").unwrap();
+    world.git.script_merge_base(base.clone());
     let tree = world.checks.open(&world.ctx, &tree_id).unwrap().1;
     let mut run = CheckRun::default();
     let who = execute::build_for(&options(false), None);
@@ -369,6 +371,9 @@ fn a_product_build_is_recorded_with_its_compile_units() {
     assert_eq!(build.family.as_deref(), Some("deps"));
     assert_eq!(build.tree, Some(tree_id));
     assert_eq!(build.commit, world.checks.trees.head(&tree.path).ok());
+    // The merge base of the head with the known integration tip, so a later build can tell a
+    // base move from the agent's own edit.
+    assert_eq!(build.base, Some(base));
     assert_eq!(build.compile_units.len(), 2);
 }
 

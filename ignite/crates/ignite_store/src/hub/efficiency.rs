@@ -20,20 +20,21 @@ pub struct FleetRecord {
 
 /// Command records in hub ID order, including records whose machine has no fleet row.
 pub fn records(conn: &Connection, after: i64, limit: i64) -> Result<Vec<FleetRecord>> {
-    let column = if conn.query_row(
-        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('records') WHERE name='build_for')",
-        [],
-        |r| r.get::<_, bool>(0),
-    )? {
-        "r.build_for"
-    } else {
-        "NULL"
+    let prefixed = |column: &'static str| -> Result<String> {
+        let found = super::records::column_or_null(conn, column)?;
+        Ok(if found == "NULL" {
+            found.to_owned()
+        } else {
+            format!("r.{found}")
+        })
     };
+    let build_for = prefixed("build_for")?;
+    let base = prefixed("base_sha")?;
     let mut statement = conn.prepare(&format!(
         "SELECT r.id, r.machine, r.ticket, r.session, r.tree, r.verb, r.class, r.family,
                 r.queued_s, r.wall_s, r.cpu_s, r.instructions, r.peak_mb, r.outcome,
                 r.commit_sha, r.ignite, r.at, m.name, m.cores, r.bytes_freed, r.disk,
-                r.operation_id, r.build_reason, {column}
+                r.operation_id, r.build_reason, {build_for}, {base}
          FROM records r LEFT JOIN machines m ON m.id = r.machine
          WHERE r.id > ?1 ORDER BY r.id LIMIT ?2",
     ))?;
@@ -73,6 +74,7 @@ pub fn records(conn: &Connection, after: i64, limit: i64) -> Result<Vec<FleetRec
                 operation_id: row.get(21)?,
                 build_reason: row.get(22)?,
                 build_for: row.get(23)?,
+                base_sha: row.get(24)?,
             },
             machine_name: row.get(17)?,
             machine_cores: row.get(18)?,

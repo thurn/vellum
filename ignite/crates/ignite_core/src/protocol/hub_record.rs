@@ -22,6 +22,12 @@ pub struct Record {
     pub peak_mb: u64,
     pub outcome: Option<Outcome>,
     pub commit: Option<Commit>,
+    /// The commit the tree's branch is based on, for a record that has a `commit`: its merge
+    /// base with the integration branch. A build whose base differs from the tree's previous
+    /// build of the same product follows a base move (`ignite sync` or `ignite start`), not the
+    /// agent's own edit. Older daemons and other commands omit it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<Commit>,
     /// The Ignite commit that produced the record.
     pub ignite: String,
     pub at: Timestamp,
@@ -69,6 +75,7 @@ impl Record {
             operation_id: None,
             build_reason: None,
             build_for: None,
+            base: None,
             disk: None,
             compile_units: Vec::new(),
         }
