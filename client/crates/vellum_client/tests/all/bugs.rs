@@ -265,10 +265,10 @@ fn exchange_within(socket: &str, request: &str) -> String {
     std::thread::spawn(move || {
         let _ = send.send(super::live::try_exchange(Path::new(&path), &text));
     });
-    match receive.recv_timeout(ANSWER_LIMIT) {
-        Ok(reply) => reply.unwrap_or_else(|error| panic!("{request}: the socket failed: {error}")),
-        Err(_) => panic!("{request}: no answer within {ANSWER_LIMIT:?}"),
-    }
+    let reply = receive
+        .recv_timeout(ANSWER_LIMIT)
+        .unwrap_or_else(|error| panic!("{request}: no answer within {ANSWER_LIMIT:?}: {error}"));
+    reply.unwrap_or_else(|error| panic!("{request}: the socket failed: {error}"))
 }
 
 struct QuitOnDrop<'a> {
