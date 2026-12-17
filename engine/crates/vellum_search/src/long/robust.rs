@@ -53,15 +53,16 @@ const ADOPT: f64 = 0.5;
 impl<L: Layout> LongSearch<L> {
     /// Which of `plans`, each proven from `d`, the agent follows, or none to play the search's
     /// own answer: each replayed in up to [`WORLDS`] worlds with every single response of the
-    /// opponent's, within `budget` engine steps. Also the steps spent.
+    /// opponent's, within `budget` engine steps. Also the steps spent and the worlds counted,
+    /// which go in [`ProverStats`](super::plan::ProverStats).
     pub(super) fn robust_plan(
-        &self,
+        &mut self,
         obs: Observation<'_, L>,
         d: &Decision<L>,
         decision: AgentDecision,
         plans: &[Plan<L>],
         budget: u64,
-    ) -> (Option<usize>, u64) {
+    ) -> Option<usize> {
         let worlds = self.paired_rollouts(obs, decision);
         let mut check = Check {
             t: &self.table,
@@ -119,7 +120,9 @@ impl<L: Layout> LongSearch<L> {
         let adopted = best.filter(|&i| {
             counted >= MIN_WORLDS && f64::from(survived[i]) >= ADOPT * f64::from(counted)
         });
-        (adopted, spent)
+        self.proving.stats.check_steps += spent;
+        self.proving.stats.worlds += u64::from(counted);
+        adopted
     }
 }
 

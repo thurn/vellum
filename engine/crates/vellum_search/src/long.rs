@@ -71,6 +71,7 @@ use crate::{Agent, AgentDecision, ExpertAgent, Search, Sight, Widen};
 mod adaptive;
 mod paired;
 mod plan;
+pub use plan::ProverStats;
 mod prior;
 mod robust;
 mod trace;
@@ -1287,8 +1288,7 @@ impl<L: Layout> LongSearch<L> {
         if plans.is_empty() {
             return champion;
         }
-        let (chosen, _) = self.robust_plan(obs, d, decision, &plans, spend - proving);
-        match chosen {
+        match self.robust_plan(obs, d, decision, &plans, spend - proving) {
             Some(i) => (self.adopt(plans.swap_remove(i), obs, d)).unwrap_or(champion),
             None => champion,
         }
@@ -1426,6 +1426,10 @@ impl<L: Layout> Agent<L> for LongSearch<L> {
 
     fn last_search(&self) -> Option<&Search> {
         self.last.as_ref()
+    }
+
+    fn prover_stats(&self) -> Option<ProverStats> {
+        Some(LongSearch::prover_stats(self))
     }
 
     fn resume_point(&self) -> Option<AgentDecision> {

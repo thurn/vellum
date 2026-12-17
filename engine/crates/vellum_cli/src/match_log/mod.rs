@@ -11,6 +11,7 @@
 
 pub mod files;
 pub mod game;
+pub mod stats;
 
 use std::path::PathBuf;
 
@@ -18,6 +19,7 @@ use serde::{Deserialize, Serialize};
 use vellum_search::AgentDecision;
 
 use game::GameDecision;
+use stats::{End, SeatStats};
 
 /// How a finished game went for its first side.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -62,6 +64,13 @@ pub struct GameRecord {
     /// `positions/`; none for a game from the shuffle.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position: Option<String>,
+    /// How the game ended; none for a draw, a stalled or crashed game, and in a record made
+    /// before the ladder kept it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end: Option<End>,
+    /// The counts of `a` and `b`; none in a record made before the ladder kept them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stats: Option<[SeatStats; 2]>,
 }
 
 /// A line of `decisions.jsonl`.

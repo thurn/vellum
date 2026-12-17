@@ -8,6 +8,9 @@ use serde::{Deserialize, Serialize};
 
 use super::sprt::{Bar, Pairs, Sprt, Verdict, elo_of_swept_share, spread};
 use crate::match_log::game::GameDecision;
+use crate::match_log::stats::End;
+use crate::match_log::{GameRecord, Verdict as GameVerdict};
+use vellum_search::ProverStats;
 use crate::positions::Position;
 use crate::tournament::wilson;
 
@@ -150,7 +153,113 @@ pub struct Report {
     /// The games whose process died twice at the same decision, by name, with that decision.
     /// Their pairs are not counted.
     pub crashed: BTreeMap<String, GameDecision>,
+    /// The challenger's and the champion's counts over the counted games that recorded them:
+    /// none from a match played before the ladder kept them.
+    pub sides: [SideStats; 2],
     pub out: String,
+}
+
+/// One side's counts over the games of a match that recorded them ([`side_stats`]).
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct SideStats {
+    /// The games counted, and the points the side scored in them (a draw is half).
+    pub games: u32,
+    pub points: f64,
+    /// The games the side won, and the games it lost, by how they ended.
+    pub won_by: BTreeMap<String, u32>,
+    pub lost_by: BTreeMap<String, u32>,
+    pub land_turns: u32,
+    pub skipped_land_turns: u32,
+    /// The games in which the side resolved a spell that empties its library, and how many of
+    /// them it won.
+    pub pile_games: u32,
+    pub pile_games_won: u32,
+    /// The prover's counts summed, for a side whose agent has a prover.
+    pub prover: Option<ProverStats>,
+}
+
+/// The two sides' counts over `records`, the games of a match that are counted.
+pub fn side_stats<'a>(records: impl Iterator<Item = &'a GameRecord>) -> [SideStats; 2] {
+    let mut sides = [SideStats::default(), SideStats::default()];
+    for r in records {
+        let Some(stats) = r.stats else { continue };
+        for (i, side) in sides.iter_mut().enumerate() {
+            let (win, loss) = if i == 0 {
+                (GameVerdict::Win, GameVerdict::Loss)
+            } else {
+                (GameVerdict::Loss, GameVerdict::Win)
+            };
+            let mine = stats[i];
+            side.games += 1;
+            side.points += match r.outcome {
+                o if o == win => 1.0,
+                o if o == loss => 0.0,
+                _ => 0.5,
+            };
+            if let Some(end) = r.end {
+                if r.outcome == win {
+                    *side.won_by.entry(end.name().to_owned()).or_default() += 1;
+                } else if r.outcome == loss {
+                    *side.lost_by.entry(end.name().to_owned()).or_default() += 1;
+                }
+            }
+            side.land_turns += mine.land_turns;
+            side.skipped_land_turns += mine.skipped_land_turns;
+            side.pile_games += u32::from(mine.pile_spells > 0);
+            side.pile_games_won += u32::from(mine.pile_spells > 0 && r.outcome == win);
+            if let Some(p) = mine.prover {
+                side.prover = Some(side.prover.unwrap_or_default().plus(p));
+            }
+        }
+    }
+    sides
+}
+
+/// `part` of `whole` as a percentage, or `-` of none.
+fn share(part: u32, whole: u32) -> String {
+    if whole == 0 {
+        "-".to_owned()
+    } else {
+        format!("{:.1}%", 100.0 * f64::from(part) / f64::from(whole))
+    }
+}
+
+impl SideStats {
+    /// The side's lines for [`Report::text`]: its score, its endings, its skipped land turns,
+    /// its pile-spell games and its prover's counts.
+    fn text(&self, name: &str) -> String {
+        let ends = |by: &BTreeMap<String, u32>| {
+            End::ALL
+                .iter()
+                .map(|e| format!("{} {}", e.name(), by.get(e.name()).copied().unwrap_or(0)))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        let score = format!("{:.1}%", 100.0 * self.points / f64::from(self.games));
+        let mut out = format!(
+            "{name} over {} games: score {}; won by {}; lost by {}\n  land turns {}, skipped {} \
+             ({}); pile-spell games {}, won {} ({})\n",
+            self.games,
+            score,
+            ends(&self.won_by),
+            ends(&self.lost_by),
+            self.land_turns,
+            self.skipped_land_turns,
+            share(self.skipped_land_turns, self.land_turns),
+            self.pile_games,
+            self.pile_games_won,
+            share(self.pile_games_won, self.pile_games),
+        );
+        if let Some(p) = self.prover {
+            let _ = writeln!(
+                out,
+                "  prover: attempts {}, proofs {}, adopted {}, completed {}, steps {}, check \
+                 steps {}, worlds {}",
+                p.attempts, p.proofs, p.adopted, p.completed, p.steps, p.check_steps, p.worlds
+            );
+        }
+        out
+    }
 }
 
 impl Report {
@@ -265,6 +374,11 @@ impl Report {
                 self.verdict
             );
         }
+        for (side, name) in self.sides.iter().zip([&self.challenger, &self.champion]) {
+            if side.games > 0 {
+                out.push_str(&side.text(name));
+            }
+        }
         if !self.crashed.is_empty() {
             let games: Vec<String> = self
                 .crashed
@@ -340,6 +454,7 @@ mod tests {
             bounds: None,
             verdict: Verdict::Pass,
             crashed: BTreeMap::new(),
+            sides: Default::default(),
             out: "/tmp/x".to_owned(),
         };
         r.tally();
