@@ -1,6 +1,6 @@
 story table 1600x900 desktop
 
-// With a decision open, the game menu offers Choose for me between Settings and Concede.
+// With a decision open, the game menu offers Return to Game, Settings and Concede.
 card "Island" hand.yours
 card "Counterspell" hand.yours
 card "Island" battlefield.yours.lands

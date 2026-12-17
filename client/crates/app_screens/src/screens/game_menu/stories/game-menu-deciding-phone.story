@@ -1,6 +1,6 @@
 story table 393x759 phone
 
-// With a decision open on a phone, the game menu lists Choose for me, Log, Report bug and Concede.
+// With a decision open on a phone, the game menu lists Return to Game, Settings, Log, Report bug and Concede.
 card "Island" hand.yours
 card "Counterspell" hand.yours
 card "Island" battlefield.yours.lands

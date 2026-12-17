@@ -29,9 +29,6 @@ pub(super) fn view(state: State, input: &Inputs) -> Element {
             Some(action(Msg::screen_return_to_game(), Message::Close)),
             Some(action(Msg::screen_settings(), Message::Settings)),
             input
-                .can_delegate
-                .then(|| action(Msg::screen_choose_for_me(), Message::Delegate)),
-            input
                 .compact
                 .then(|| action(Msg::screen_log(), Message::ShowLog)),
             input

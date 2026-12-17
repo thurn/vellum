@@ -31,14 +31,7 @@ const NARROW: Size = Size {
 };
 
 /// Every action the card can show, in the contract's order.
-const ACTIONS: [&str; 6] = [
-    "Return to Game",
-    "Settings",
-    "Choose for me",
-    "Log",
-    "Report bug",
-    "Concede",
-];
+const ACTIONS: [&str; 5] = ["Return to Game", "Settings", "Log", "Report bug", "Concede"];
 
 /// The sample table at rest, with the viewer deciding a mana payment when `decision`, or the
 /// game over when `over`.
@@ -111,19 +104,19 @@ fn shown(page: &mut Page, locator: &str) -> bool {
 }
 
 #[test]
-fn the_gear_opens_the_actions_in_order_with_choose_for_me_at_a_decision() {
+fn the_gear_opens_the_actions_in_order() {
     let mut page = game(WIDE, true, false);
     open(&mut page);
     page.find("text \"Menu\"");
     assert_eq!(
         actions(&mut page),
-        ["Return to Game", "Settings", "Choose for me", "Concede"]
+        ["Return to Game", "Settings", "Concede"]
     );
     assert_eq!(focused(&mut page), "Return to Game");
 }
 
 #[test]
-fn without_a_decision_the_card_leaves_out_choose_for_me() {
+fn without_a_decision_the_card_lists_the_same_actions() {
     let mut page = game(WIDE, false, false);
     open(&mut page);
     assert_eq!(
@@ -354,7 +347,7 @@ fn settings_in_a_game_is_the_main_menu_s_card() {
     page.find("region \"menu body\"");
     assert_eq!(focused(&mut page), "Auto Tap");
     assert!(!shown(&mut page, "button \"Gameplay\""));
-    for name in ["Concede", "Choose for me", "Return to Game"] {
+    for name in ["Concede", "Return to Game"] {
         assert!(!shown(&mut page, &format!("button \"{name}\"")), "{name}");
     }
 }

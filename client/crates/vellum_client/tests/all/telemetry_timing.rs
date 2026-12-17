@@ -452,27 +452,6 @@ fn press(hooks: &mut Hooks, decision: DecisionId) {
 }
 
 #[test]
-fn a_delegated_decision_writes_one_warning_with_the_replay_and_tags() {
-    let _guard = super::write_failures::hook_lock();
-    let (mut hooks, clock, _data) = warning_hooks("delegate-warning", true, false);
-    let id = DecisionId {
-        session: SessionId(1),
-        seq: 1,
-    };
-    hooks.input(&deciding_view(SessionId(1), 1, Purpose::Target));
-    clock.advance(Duration::from_secs(3));
-    hooks.command(&SessionCommand::Delegate(id));
-    let events = sentry_warnings(&hooks);
-    assert_eq!(events.len(), 1);
-    let (event, replay) = &events[0];
-    assert_eq!(event["message"], "Vellum player delegated a decision");
-    assert_eq!(event["level"], "warning");
-    assert_eq!(event["tags"]["shape"], "candidates");
-    assert_eq!(event["tags"]["purpose"], "target");
-    assert!(replay, "the replay is attached");
-}
-
-#[test]
 fn a_decision_open_two_minutes_with_eight_presses_writes_one_stuck_warning() {
     let _guard = super::write_failures::hook_lock();
     let (mut hooks, clock, _data) = warning_hooks("stuck-warning", true, false);
@@ -590,7 +569,6 @@ fn the_decision_warnings_obey_crash_report_consent() {
             seq: 1,
         };
         hooks.input(&deciding_view(SessionId(1), 1, Purpose::Target));
-        hooks.command(&SessionCommand::Delegate(id));
         for _ in 0..8 {
             press(&mut hooks, id);
         }
@@ -602,7 +580,7 @@ fn the_decision_warnings_obey_crash_report_consent() {
             .collect();
         assert_eq!(
             messages.len(),
-            if crash_reports { 2 } else { 0 },
+            usize::from(crash_reports),
             "{name}: {messages:?}"
         );
     }

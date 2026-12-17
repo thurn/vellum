@@ -89,11 +89,9 @@ or removes an entry; nothing else does.
     Twist, 0VsYGs88NXA 55:32.0) (0VsYGs88NXA 55:32.0, WQiYBv23buw 1:03:49.0,
     3sEoP_s4DQE 25:01.0, FHDdnadkX70 6:47.0, GMOLhMTuijg 10:08.5, Qrd11-wXZrk
     20:44.5, SN9QFe2kM4Y 22:49.0, 0VsYGs88NXA 20:39.0).
-12. **Choose for me.** While you are deciding, the game menu offers Choose for
-    me between Settings and Concede. It has the AI answer the open decision for
-    you, so that a prompt you cannot finish never costs you the game. Arena has
-    no way to hand a decision to the computer; Concede is the only way out of a
-    prompt that cannot be finished.
+
+<!-- Number 12 was removed and stays unused. -->
+
 13. **Picks counted across zones.** In a choice of cards from several zones,
     such as Doomsday's search of a library and a graveyard, "Done" counts the
     cards picked in every zone over how many the choice takes ("Done 4/5"), and

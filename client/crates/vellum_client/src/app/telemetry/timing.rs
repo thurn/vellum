@@ -1,8 +1,7 @@
 //! Match-time counting for the first-hour rule (`State::match_tenths`) and prompt answer timing
-//! (`prompt_answered`), and the two Sentry warnings about a decision: "Vellum player delegated a
-//! decision" when the player sends `Delegate`, and "Vellum decision looks stuck" for a viewer
-//! decision that stayed open for [`STUCK_AFTER`] of foreground time through [`STUCK_PRESSES`] or
-//! more presses that did not close it.
+//! (`prompt_answered`), and the Sentry warning about a decision: "Vellum decision looks stuck" for a
+//! viewer decision that stayed open for [`STUCK_AFTER`] of foreground time through
+//! [`STUCK_PRESSES`] or more presses that did not close it.
 //!
 //! A press is an answer sent for the decision (`Choose` or `PassOn`), or a click that did not move
 //! the prompt on: one the session refused, one whose reply is the state it was made on, or one
@@ -25,9 +24,6 @@ const TENTH_MINUTE_NS: u128 = 6_000_000_000;
 
 /// How often an active match's accumulated tenths are persisted to `state.json`.
 const SAVE_INTERVAL: Duration = Duration::from_secs(30);
-
-/// The warning written when the player sends `Delegate`.
-const DELEGATED: &str = "Vellum player delegated a decision";
 
 /// The warning written for a decision that looks stuck.
 const STUCK: &str = "Vellum decision looks stuck";
@@ -330,31 +326,22 @@ impl Timing {
         let decision = match command {
             SessionCommand::Choose(request) => request.decision,
             SessionCommand::Click(request) => request.decision,
-            SessionCommand::PassOn(decision) | SessionCommand::Delegate(decision) => *decision,
+            SessionCommand::PassOn(decision) => *decision,
             _ => return,
         };
         let now = self.clock.now();
         self.accumulate(now, telemetry);
         self.maybe_save(now, telemetry, may_save);
-        let delegated = matches!(command, SessionCommand::Delegate(_));
         if let Some(prompt) = &mut self.prompt
             && prompt.id == decision
         {
-            if delegated {
-                // A delegation is the player's way out, not a press on the prompt.
-                if let Some(telemetry) = telemetry {
-                    telemetry.report_warning(DELEGATED, prompt.tags());
-                }
-            } else if let SessionCommand::Click(request) = command {
+            if let SessionCommand::Click(request) = command {
                 prompt.clicked = Some((request.revision, prompt.state.1));
             } else {
                 prompt.presses = prompt.presses.saturating_add(1);
             }
         }
         self.check_stuck(now, telemetry);
-        if delegated {
-            return;
-        }
         let Some(prompt) = &mut self.prompt else {
             return;
         };
