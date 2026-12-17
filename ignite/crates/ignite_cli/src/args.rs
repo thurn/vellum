@@ -98,7 +98,9 @@ pub enum Command {
         /// What the ticket needs: `person` (which needs a note) sets it aside for a person, an
         /// operating system such as `windows` records the required system. A capability from
         /// `[capabilities]` such as `arena` adds `needs:arena`. A machine name sets
-        /// the `machine:<name>` label, replacing any machine pin on the ticket.
+        /// the `machine:<name>` label, replacing any machine pin on the ticket. A system or
+        /// capability that the ticket's machine pin cannot offer removes that pin, and a
+        /// release that no machine could take even then is refused.
         #[arg(long)]
         needs: Option<String>,
         /// Return the landings freeze's recovery ticket to upkeep while its repaired tip verifies.

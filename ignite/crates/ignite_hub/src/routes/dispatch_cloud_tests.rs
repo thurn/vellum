@@ -22,7 +22,7 @@ use super::tests::{Parent, at, file, file_under, free, open, post, register, sta
 /// `rust` family for `engine/**`, a macOS-only `mac` family for `client/**` and a Linux-capable
 /// `bench` family for `bench/**` that the cloud skips; `ignite/**` needing `fleet`; and a cloud
 /// that offers no capability. No machine offers `person`.
-fn hub_with_cloud() -> Connection {
+pub(super) fn hub_with_cloud() -> Connection {
     let mut conn = open();
     register(&mut conn);
     let second = json!({"machine": "m-2", "name": "multivac", "os": "macos",
@@ -429,7 +429,7 @@ fn manual_launch(
     (response.status, body)
 }
 
-fn change_log(conn: &Connection) -> Vec<String> {
+pub(super) fn change_log(conn: &Connection) -> Vec<String> {
     hub::fleet_settings::changes(conn, 20)
         .unwrap()
         .into_iter()

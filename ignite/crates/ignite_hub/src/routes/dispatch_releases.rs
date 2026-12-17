@@ -25,7 +25,7 @@
 use std::collections::BTreeMap;
 
 use rusqlite::{Connection, TransactionBehavior, params};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use ignite_core::config::Os;
 
@@ -38,9 +38,10 @@ use ignite_core::protocol::tickets::{Operation, Status, Ticket, TicketFields};
 use ignite_core::time::Timestamp;
 use ignite_store::StoreError;
 use ignite_store::hub::releases::{self, Releases};
-use ignite_store::hub::{emergency, pins, tickets};
+use ignite_store::hub::{emergency, fleet_settings, pins, tickets};
 
 use super::landing_move::LANDING_MOVED;
+use super::placeable::Placement;
 use super::{
     Answer, Response, SAVED_BRANCH, SAVED_FILES, apply_in, done, failure, holds, load, set_columns,
     sql_failure, store_failure,
@@ -165,6 +166,7 @@ pub(super) fn release(conn: &mut Connection, release: &Release, now: Timestamp) 
     ];
     ops.extend(last_holder::update(&ticket, holder.as_ref()));
     apply_in(&mut tx, ops, &release.session, &release.machine, now)?;
+    let unpinned = keep_placeable(&mut tx, &ticket.id, release, now)?;
     let cleared = ["session", "tree", "machine", "claimed_at", "provider"]
         .map(|column| (column, Value::Null));
     set_columns(&tx, id, release.session.as_str(), &cleared, now).map_err(|e| store_failure(&e))?;
@@ -190,7 +192,85 @@ pub(super) fn release(conn: &mut Connection, release: &Release, now: Timestamp) 
     if let Some(releases) = held_back {
         file_after(conn, &ticket, &releases, now);
     }
-    Ok(done())
+    Ok(match unpinned {
+        Some(note) => Response::json(200, &json!({ "ok": true, "note": note })),
+        None => done(),
+    })
+}
+
+/// Keeps a release with `needs` from leaving a ticket that no declared machine or the cloud
+/// could ever take. The release's update is already applied in `tx`. When the ticket is
+/// unplaceable only because of an older `machine:` pin, the pin is removed, and the returned
+/// note says so; it also goes in the fleet change log and on the ticket. When the ticket is
+/// unplaceable even without its pins, the release is refused with the reason, which undoes it.
+///
+/// On 2026-12-17 a P0 ticket pinned `machine:cloud` was released with `--needs fleet`, which
+/// only fleet machines offer. It carried both labels for 1.7 hours, offered to nobody, while
+/// a fleet machine had room for three workers.
+fn keep_placeable(
+    tx: &mut rusqlite::Transaction,
+    id: &TicketId,
+    release: &Release,
+    now: Timestamp,
+) -> Result<Option<String>, Response> {
+    let Some(needs) = release.needs.as_deref().map(str::trim) else {
+        return Ok(None);
+    };
+    let placement = Placement::load(tx, now).map_err(|e| store_failure(&e))?;
+    if placement.declares_nothing() {
+        return Ok(None);
+    }
+    let refused = |tx: &rusqlite::Transaction| {
+        placement
+            .refusal(tx, id, now)
+            .map_err(|e| store_failure(&e))
+    };
+    let Some(reason) = refused(tx)? else {
+        return Ok(None);
+    };
+    // A machine named by `--needs <machine>` is the pin the worker asked for; any other
+    // `machine:` label was there before the release.
+    let requested = machine_label(needs);
+    let pins: Vec<String> = load(tx, id.as_str())?
+        .labels
+        .into_iter()
+        .filter(|label| label.starts_with("machine:") && *label != requested)
+        .collect();
+    let refuse = |reason: &str| {
+        failure(
+            409,
+            &format!("Released with --needs {needs}, no machine could ever take {id}: {reason}."),
+        )
+    };
+    if pins.is_empty() {
+        return Err(refuse(&reason));
+    }
+    let note = format!(
+        "{id} released with --needs {needs}: removed {}, which no machine that meets the need \
+         matches",
+        pins.join(", ")
+    );
+    let ops = vec![
+        Operation::Update {
+            id: id.to_string(),
+            set: None,
+            add_labels: Vec::new(),
+            remove_labels: pins,
+            set_meta: BTreeMap::new(),
+            unset_meta: Vec::new(),
+        },
+        Operation::Comment {
+            id: id.to_string(),
+            text: format!("{note}."),
+        },
+    ];
+    apply_in(tx, ops, &release.session, &release.machine, now)?;
+    if let Some(reason) = refused(tx)? {
+        return Err(refuse(&reason));
+    }
+    fleet_settings::note(tx, release.session.as_str(), &note, now)
+        .map_err(|e| store_failure(&e))?;
+    Ok(Some(note))
 }
 
 /// Returns the ticket to the queue with the saved work, any requested pin and any hold.
@@ -449,3 +529,7 @@ fn file_after(conn: &mut Connection, ticket: &Ticket, releases: &Releases, now: 
 #[cfg(test)]
 #[path = "dispatch_release_hold_tests.rs"]
 mod hold_tests;
+
+#[cfg(test)]
+#[path = "dispatch_release_pin_tests.rs"]
+mod pin_tests;
