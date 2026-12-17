@@ -165,6 +165,10 @@ def wine_environment(wine: Path, base: dict[str, str] | None = None) -> dict[str
 def wine_ready() -> tuple[Path | None, str | None]:
     """The compatible Wine binary when its prefix is initialized, or an error naming setup."""
     wine = wine_executable()
+    if (
+        wine is None or not (wine_prefix() / "system.reg").is_file()
+    ) and cloud_provision():
+        wine = wine_executable()
     if wine is None or not (wine_prefix() / "system.reg").is_file():
         return (
             None,
@@ -266,10 +270,47 @@ def have_target() -> bool:
     return TARGET in installed.stdout.split()
 
 
+def in_cloud() -> bool:
+    """Whether this is a cloud container, which Ignite names `cloud-<session>` and a command run
+    by hand sees as `CLAUDE_CODE_REMOTE=true` (as `calibration.verifier` decides)."""
+    return os.environ.get("IGNITE_MACHINE", "").startswith("cloud-") or (
+        os.environ.get("CLAUDE_CODE_REMOTE") == "true"
+    )
+
+
+def cloud_provision() -> bool:
+    """In a cloud container on Linux, installs the cross-build and Wine with `tools/cloud/setup.sh
+    windows` (a no-op once they are in place). The snapshot leaves them out because only the
+    `client-windows-*` families use them, so the first of those families to run in a session
+    installs them here. Elsewhere it does nothing: a fleet machine is set up by hand with
+    `just windows-setup`. Returns whether it ran the script."""
+    if not (sys.platform.startswith("linux") and in_cloud()):
+        return False
+    print(
+        "windows-setup: installing the Windows cross-build and Wine in this container"
+    )
+    subprocess.run(
+        ["bash", str(paths.REPO / "tools" / "cloud" / "setup.sh"), "windows"],
+        stdout=sys.stderr,
+        check=False,
+    )
+    return True
+
+
 def missing() -> str | None:
     """What a cross-build lacks, as a message that names the command that provides it, or `None`
-    when it has everything. The SDK itself is fetched by the first build if it is not cached.
+    when it has everything. The SDK itself is fetched by the first build if it is not cached. In a
+    cloud container the first call installs what is missing (`cloud_provision`).
     """
+    lacking = _lacking()
+    if lacking and cloud_provision():
+        lacking = _lacking()
+    if not lacking:
+        return None
+    return f"cannot cross-build for Windows: missing {'; '.join(lacking)}. Run `{SETUP_COMMAND}`."
+
+
+def _lacking() -> list[str]:
     lacking = []
     if not have_target():
         lacking.append(f"the Rust target {TARGET}")
@@ -277,9 +318,7 @@ def missing() -> str | None:
         lacking.append(f"cargo-xwin {XWIN_VERSION}")
     if llvm_bin() is None:
         lacking.append(f"LLVM's {', '.join(LLVM_TOOLS)}")
-    if not lacking:
-        return None
-    return f"cannot cross-build for Windows: missing {'; '.join(lacking)}. Run `{SETUP_COMMAND}`."
+    return lacking
 
 
 # Clang 18's MSVC headers expose the enum only with AVX-512 or modules enabled.
