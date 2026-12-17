@@ -281,6 +281,7 @@ impl Client {
                             Page::Home,
                             Page::SinglePlayer | Page::Multiplayer | Page::About
                         ) | (Page::SinglePlayer, Page::Format(_) | Page::Draft)
+                            | (Page::Multiplayer, Page::HostGame)
                             | (Page::About, Page::DeveloperTools)
                     )
                 {

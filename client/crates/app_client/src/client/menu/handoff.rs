@@ -9,11 +9,12 @@ use app_screens::screens::{
 };
 use serde_json::{Map, Value, json};
 
-const PAGES: [(Page, &str); 9] = [
+const PAGES: [(Page, &str); 10] = [
     (Page::Home, "home"),
     (Page::SinglePlayer, "single-player"),
     (Page::Draft, "draft"),
     (Page::Multiplayer, "multiplayer"),
+    (Page::HostGame, "host-game"),
     (Page::Format(FormatPick::Dandan), "dandan"),
     (Page::Format(FormatPick::Constructed), "constructed"),
     (Page::Format(FormatPick::Commander), "commander"),
@@ -87,6 +88,9 @@ impl Menu {
         } else if matches!(page, Page::Format(_) | Page::Draft) {
             self.parent(Page::Home, Page::SinglePlayer);
             self.parent(Page::SinglePlayer, page);
+        } else if page == Page::HostGame {
+            self.parent(Page::Home, Page::Multiplayer);
+            self.parent(Page::Multiplayer, page);
         } else if page != Page::Home {
             self.parent(Page::Home, page);
         }

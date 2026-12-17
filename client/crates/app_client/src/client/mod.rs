@@ -251,6 +251,10 @@ impl Client {
                 self.show_focus();
                 self.show_screen();
             }
+            Input::Multiplayer { rejoin, resumable } => {
+                self.update_start(&start::Message::Offers { rejoin, resumable });
+                self.show_screen();
+            }
             Input::Agents(agents) => {
                 self.update_start(&start::Message::Agents(agents, self.views == 0));
                 self.show_screen();

@@ -471,3 +471,36 @@ screen-updated = Updated to v{ $serial }
 # Composed: in the corner of the start screen whenever no update notice shows there;
 # the release number of the version that is running.
 screen-version = v{ $serial }
+
+# Composed: the button on the Multiplayer page that opens the host setup, and that setup's title.
+screen-host-game = Host game
+
+# Composed: the heading of the Multiplayer page's card for joining a game someone else hosts.
+screen-join-game = Join game
+
+# Composed: the placeholder of the field that takes an invite link or its code.
+screen-invite-placeholder = Invite link or code
+
+# Composed: the button that fills the join field from the clipboard.
+screen-paste = Paste
+
+# Composed: the button that joins the game the join field names.
+screen-join = Join
+
+# Composed: the label of the field holding the player's name, shown to the other players.
+screen-your-name = Your name
+
+# Composed: what other players see when the player's name is empty.
+screen-player-name = Player
+
+# Composed: the button that goes back to the game of the last host this app joined.
+screen-rejoin = Rejoin { $host }
+
+# Composed: the button that resumes a hosted game that was left unfinished.
+screen-resume = Resume
+
+# Composed: the host setup's button that opens the room.
+screen-create = Create
+
+# Composed: the label of the host setup's number of seats.
+screen-seats = Seats

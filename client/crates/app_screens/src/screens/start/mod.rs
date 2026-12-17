@@ -8,6 +8,7 @@
 
 mod keys;
 pub mod menu;
+mod multiplayer;
 mod view;
 
 pub use keys::{SHORTCUTS, tool_press};
@@ -24,6 +25,16 @@ use vellum_protocol::{
 };
 
 use super::Screen;
+
+/// The name of the Multiplayer page's field holding the player's name.
+pub const NAME: &str = "your name";
+
+/// The name of the Multiplayer page's field holding the invite link or code to join.
+pub const INVITE: &str = "invite";
+
+/// The fewest and most seats of a hosted game that has no fixed count: a two-player game up to
+/// the table's six seats.
+pub const SEATS: std::ops::RangeInclusive<u8> = 2..=6;
 
 /// The name of the seed field that earlier versions of the screen showed, which the focus an
 /// earlier version handed over can still name.
@@ -106,6 +117,8 @@ pub struct State {
     seed: String,
     /// What a view from a new session should do while the start screen is up.
     waiting: Waiting,
+    /// The Multiplayer page's state: the host setup's choices and what the page offers.
+    multiplayer: multiplayer::Multiplayer,
 }
 
 /// A deck a dropdown of the start screen offers.
@@ -244,6 +257,32 @@ pub enum Message {
     FairDeal,
     /// Set the seed the next game is dealt from, as text (`State::seed`).
     Seed(String),
+    /// The player's name as the settings hold it, which fills the Your name field.
+    SavedName(Option<String>),
+    /// The Your name field changed. The name is saved.
+    Name(String),
+    /// The Join game field changed.
+    Invite(String),
+    /// Fill the Join game field from the clipboard.
+    Paste,
+    /// Join the game the Join game field names.
+    Join,
+    /// Choose the format of the hosted game.
+    HostFormat(FormatPick),
+    /// Choose how many seats the hosted game has, from `SEATS`.
+    Seats(u8),
+    /// Open the room the host setup describes.
+    Create,
+    /// Go back to the game of this host, which the app joined last.
+    Rejoin,
+    /// Resume the hosted game that was left unfinished.
+    ResumeHosted,
+    /// What the Multiplayer page offers besides hosting and joining: Rejoin and the host's name
+    /// it names, and whether Resume is offered.
+    Offers {
+        rejoin: Option<String>,
+        resumable: bool,
+    },
     /// Set every control of the new-game form at once, as when a new version of the library
     /// takes over the form the previous version showed.
     Restore(Form),
@@ -273,6 +312,22 @@ pub enum Command {
     /// Resume the newest unfinished saved game.
     Continue,
     Start(StartRequest),
+    /// Join the room of the invite link or code, under the name saved in settings.
+    Join(String),
+    /// Open a room for a hosted game, played by this host under this name. `deck` is the host's
+    /// deck key (`DeckPick::key`), as in a `StartRequest`.
+    OpenRoom {
+        format: FormatPick,
+        seats: u8,
+        deck: String,
+        name: String,
+    },
+    /// Rejoin the game this app last joined, under this name.
+    Rejoin {
+        name: String,
+    },
+    /// Resume the hosted game that was left unfinished.
+    ResumeHosted,
 }
 
 pub enum Request {
@@ -287,6 +342,10 @@ pub enum Request {
     ResumeGame,
     /// Save this level as the player's own effort (`Settings::effort`).
     SaveEffort(u8),
+    /// Save the player's name (`Settings::name`).
+    SaveName(String),
+    /// Focus the Join game field and read the clipboard into it.
+    PasteInvite,
 }
 
 #[derive(Clone, Copy)]
@@ -338,6 +397,9 @@ impl Feature for StartScreen {
     ) -> bool {
         // Leaving or changing the setup requires a fresh confirmation.
         let reset = !matches!(message, Message::Start(_)) && state.confirming.take().is_some();
+        if multiplayer::handles(message) {
+            return multiplayer::update(state, message, context);
+        }
         match message {
             Message::Menu(action) => return navigate(state, *action, context, reset),
             Message::Agents(agents, before_view) => {
@@ -426,6 +488,8 @@ impl Feature for StartScreen {
             Message::FairDeal => state.fair = !state.fair,
             Message::Seed(text) => state.seed.clone_from(text),
             Message::Restore(form) => restore(state, form),
+            // The Multiplayer page's messages went to `multiplayer::update` above.
+            _ => {}
         }
         true
     }
@@ -466,6 +530,7 @@ impl Default for State {
             confirming: None,
             seed: String::new(),
             waiting: Waiting::Nothing,
+            multiplayer: multiplayer::Multiplayer::default(),
         }
     }
 }

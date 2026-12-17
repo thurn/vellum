@@ -73,6 +73,9 @@ pub struct Settings {
     pub calibrated_brand: Option<String>,
     /// The number of processor cores `calibrated_effort` was measured with.
     pub calibrated_cores: Option<u32>,
+    /// The name the player gave on the Multiplayer page, or `None` until they type one. An
+    /// empty name shows to other players as "Player". Not shown on the settings sheet.
+    pub name: Option<String>,
     /// Whether safe mode is enabled (Baseline tier, muted audio, reduced motion).
     pub safe_mode: bool,
 }
@@ -109,6 +112,7 @@ impl Default for Settings {
             calibrated_effort: None,
             calibrated_brand: None,
             calibrated_cores: None,
+            name: None,
             safe_mode: false,
         }
     }

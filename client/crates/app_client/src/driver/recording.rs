@@ -28,7 +28,8 @@ use vellum_protocol::{AgentView, CandidateIndex, SessionId};
 
 use game_hud::navigation::{Screen, Sheet};
 use game_probe::driver::{
-    ARRIVE, COLOURBLIND, EFFORT, FAILURE, HANDOFF, OPEN, RECORDINGS, SAVED_GAME, UPDATE,
+    ARRIVE, COLOURBLIND, EFFORT, FAILURE, HANDOFF, MULTIPLAYER, OPEN, RECORDINGS, SAVED_GAME,
+    UPDATE,
 };
 
 /// One recording's messages for one seat: the session's views, as `game-update` events, and
@@ -182,6 +183,26 @@ impl Recording {
         self.0.iter().any(
             |message| matches!(message, FixtureMessage::Event { event, .. } if event == SAVED_GAME),
         )
+    }
+
+    /// The Multiplayer page's offers its `MULTIPLAYER` event gives, if it has one.
+    #[must_use]
+    pub fn multiplayer(&self) -> Option<client::Input> {
+        self.0.iter().find_map(|message| match message {
+            FixtureMessage::Event { event, payload } if event == MULTIPLAYER => {
+                Some(client::Input::Multiplayer {
+                    rejoin: payload
+                        .get("rejoin")
+                        .and_then(Value::as_str)
+                        .map(str::to_owned),
+                    resumable: payload
+                        .get("resumable")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false),
+                })
+            }
+            _ => None,
+        })
     }
 
     /// The inputs its `UPDATE` events stand for, in order.
@@ -436,6 +457,12 @@ pub const PLAYGROUND_START: &str = "playground_start";
 /// never joined one.
 pub const JOIN: &str = "join";
 
+/// The names a story's recorded answers to the Multiplayer page's commands go by: the web app's
+/// IPC has no multiplayer.
+pub const OPEN_ROOM: &str = "open_room";
+pub const REJOIN_ROOM: &str = "rejoin_room";
+pub const RESUME_ROOM: &str = "resume_room";
+
 /// The command's name as the app's IPC knows it, and its request as the app would receive it.
 fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
     fn value(request: &impl Serialize) -> Option<Value> {
@@ -461,5 +488,11 @@ fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
             (PLAYGROUND_START, value(&[card, variant]))
         }
         SessionCommand::Join(invite) => (JOIN, value(invite)),
+        SessionCommand::OpenRoom(room) => (
+            OPEN_ROOM,
+            value(&(&room.format, room.seats, &room.deck, &room.name)),
+        ),
+        SessionCommand::Rejoin { name } => (REJOIN_ROOM, value(name)),
+        SessionCommand::ResumeRoom => (RESUME_ROOM, None),
     }
 }

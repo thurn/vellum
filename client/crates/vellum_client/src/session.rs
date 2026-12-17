@@ -740,6 +740,12 @@ impl Session for Live {
                 Reply::PlaygroundStarted(self.start_playground(card, variant))
             }
             SessionCommand::Join(_) => unreachable!("joining answers it"),
+            // The host session is built by the tickets that follow the Multiplayer page. Until
+            // it lands, the page's buttons only log.
+            SessionCommand::OpenRoom(_) | SessionCommand::Rejoin { .. } | SessionCommand::ResumeRoom => {
+                eprintln!("vellum: hosting is not built yet");
+                Reply::Done(Ok(()))
+            }
         }
     }
 

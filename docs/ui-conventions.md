@@ -2428,6 +2428,11 @@ recordings do not show them.
   badges, after the monarch's when they hold both. It glides to the other
   player's half when the initiative changes hands, and its tip shows the card
   "The Initiative" at full size. No recording shows the initiative.
+- **The Multiplayer page and host setup.** The recordings show no Direct
+  Challenge screen. The Multiplayer page (Host game, Join game with Paste and
+  Join, Your name, Rejoin and Resume) and the host setup (format, seats, the
+  host's deck, Create) are built from Amethyst cards, buttons, text fields and
+  dropdowns, and wording follows the rest of the menu.
 - **The opponent's draws and discards.** A card the opponent draws flies face
   down from their library to their hand, as long as any card flies and never
   spinning round on the way. One they discard flies to their graveyard and turns

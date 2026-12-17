@@ -9,11 +9,12 @@ use kit_ui::element::{
     Action, Align, Element, Justify, Position, TextAlign, TipPlacement, TipSide, column, row, text,
 };
 use kit_ui::widgets::amethyst::{self, Card, preferences};
-use kit_ui::widgets::{hover_tip, icon_button, icons};
+use kit_ui::widgets::{FieldState, hover_tip, icon_button, icons};
 use vellum_messages::Msg;
 
 use super::super::menu::{MenuAction, Page};
 use super::{Chosen, FormatPick, Inputs, Message, Screen, SettingsMessage, State};
+use crate::screens::start::{INVITE, NAME, SEATS};
 
 pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
     let words = input.words;
@@ -78,7 +79,8 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
         Page::SinglePlayer => formats(card, link),
         Page::Format(_) => setup(card, state, input),
         Page::Draft => draft(card, input),
-        Page::Multiplayer => card.body(),
+        Page::Multiplayer => multiplayer(card, state, input),
+        Page::HostGame => host_setup(card, state, input),
         Page::About => about::view(card, input),
         Page::DeveloperTools | Page::Tool(_) => about::tools(card, input),
     };
@@ -235,17 +237,34 @@ fn option(card: Card, name: &str, selected: bool) -> Element {
 
 fn opponents(card: Card, state: &State, input: &Inputs, width: f32) -> Element {
     let label = input.words.format(&Msg::screen_opponents());
-    let caption = text(&label)
+    count_row(
+        card,
+        &label,
+        (super::OPPONENTS, state.opponents, Message::Opponents),
+        width,
+    )
+}
+
+/// A row of buttons, one for each count in `counts`, with `chosen` selected and each pressing
+/// `press` with its count. They sit beside the `label` where the card is wide enough, and
+/// under it, in one or two lines, where it is not.
+fn count_row(
+    card: Card,
+    label: &str,
+    (counts, chosen, press): (std::ops::RangeInclusive<u8>, u8, fn(u8) -> Message),
+    width: f32,
+) -> Element {
+    let caption = text(label)
         .style(type_style::AMETHYST_CAPTION)
         .color(color::AMETHYST_TEXT)
         .min_width(0.0);
-    let counts = |range: std::ops::RangeInclusive<u8>| {
-        row().shrink(0.0).gap(space::S).children(range.map(|count| {
-            option(card, &count.to_string(), state.opponents == count)
-                .on_press(Message::Opponents(count))
-        }))
-    };
-    let (first, last) = super::OPPONENTS.into_inner();
+    let buttons =
+        |range: std::ops::RangeInclusive<u8>| {
+            row().shrink(0.0).gap(space::S).children(range.map(|count| {
+                option(card, &count.to_string(), chosen == count).on_press(press(count))
+            }))
+        };
+    let (first, last) = counts.into_inner();
     let gaps = f32::from(last - first);
     let minimum = (gaps + 1.0) * size::AMETHYST_TARGET + gaps * space::S;
     // Reserve a full target for every count before giving the label its column.
@@ -255,22 +274,144 @@ fn opponents(card: Card, state: &State, input: &Inputs, width: f32) -> Element {
             .align_items(Align::Center)
             .gap(space::M)
             .child(caption.grow(1.0).basis(0.0))
-            .child(counts(super::OPPONENTS).width(minimum.max(width * ratio::AMETHYST_FIELD_SHARE)))
+            .child(buttons(first..=last).width(minimum.max(width * ratio::AMETHYST_FIELD_SHARE)))
     } else {
         let group = column()
             .gap(space::S)
             .margin([space::S, 0.0, space::M, 0.0])
             .child(caption);
         if width >= minimum {
-            group.child(counts(super::OPPONENTS))
+            group.child(buttons(first..=last))
         } else {
             let middle = first.midpoint(last);
             group
-                .child(counts(first..=middle))
-                .child(counts(middle + 1..=last))
+                .child(buttons(first..=middle))
+                .child(buttons(middle + 1..=last))
         }
     };
     let mut group = column().shrink(0.0).child(line).child(preferences::rule());
     group.role = Role::Custom("setting");
     group
+}
+
+/// A text field of the Multiplayer page: what the layer's `Fields` hold under `name`, with
+/// `placeholder` shown while it is empty.
+fn field(input: &Inputs, name: &str, placeholder: String) -> Element {
+    let state = FieldState {
+        placeholder,
+        ..input.fields.get(name)
+    };
+    amethyst::text_field(name, &state).margin([0.0, 0.0, space::S, 0.0])
+}
+
+/// A small heading over a group of controls.
+fn caption(words: &str) -> Element {
+    text(words)
+        .style(type_style::AMETHYST_CAPTION)
+        .color(color::AMETHYST_TEXT)
+        .min_width(0.0)
+        .margin([space::S, 0.0, 0.0, 0.0])
+}
+
+/// The Multiplayer page: Host game, Rejoin and Resume when there is a game to go back to, the
+/// Join game field with Paste and Join, and the player's name.
+fn multiplayer(card: Card, state: &State, input: &Inputs) -> Element {
+    let words = input.words;
+    let rejoin = state.multiplayer.rejoin.as_ref().map(|host| {
+        card.action(&words.format(&Msg::screen_rejoin(host.as_str())))
+            .on_press(Message::Rejoin)
+    });
+    let resume = state.multiplayer.resumable.then(|| {
+        card.action(&words.format(&Msg::screen_resume()))
+            .on_press(Message::ResumeHosted)
+    });
+    let host = card
+        .action(&words.format(&Page::HostGame.title()))
+        .on_press(Message::Menu(MenuAction::Visit(Page::HostGame)));
+    let join = card
+        .button(&words.format(&Msg::screen_join()))
+        .enabled(!state.multiplayer.invite.trim().is_empty())
+        .grow(1.0)
+        .basis(0.0)
+        .on_press(Message::Join);
+    let paste = card
+        .button(&words.format(&Msg::screen_paste()))
+        .grow(1.0)
+        .basis(0.0)
+        .on_press(Message::Paste);
+    let invite = field(
+        input,
+        INVITE,
+        words.format(&Msg::screen_invite_placeholder()),
+    );
+    let name = field(input, NAME, words.format(&Msg::screen_player_name()));
+    card.body()
+        .child(host)
+        .children(rejoin)
+        .children(resume)
+        .child(preferences::rule())
+        .child(caption(&words.format(&Msg::screen_join_game())))
+        .child(invite)
+        .child(
+            row()
+                .shrink(0.0)
+                .gap(space::M)
+                .justify_content(Justify::Center)
+                .child(paste)
+                .child(join),
+        )
+        .child(preferences::rule())
+        .child(caption(&words.format(&Msg::screen_your_name())))
+        .child(name)
+}
+
+/// The width each format button needs beside the others for its name to stay at a readable size.
+const FORMAT_WIDTH: f32 = 110.0;
+
+/// The host setup: the format, the seats where the format allows a choice, and the host's own
+/// deck, with Create at the foot of the card.
+fn host_setup(card: Card, state: &State, input: &Inputs) -> Element {
+    let words = input.words;
+    let body = card.body().gap(0.0);
+    let width = card.width - 2.0 * (body.style.padding[1] + size::AMETHYST_HAIRLINE);
+    let format = state.multiplayer.format;
+    let picks = FormatPick::ALL.map(|pick| {
+        option(card, &words.format(&pick.title()), pick == format)
+            .on_press(Message::HostFormat(pick))
+    });
+    // Three format names side by side need room to stay readable, so a narrow card stacks them.
+    let formats = if width >= 3.0 * FORMAT_WIDTH {
+        row().shrink(0.0).gap(space::S).children(picks)
+    } else {
+        column().shrink(0.0).gap(space::S).children(picks)
+    };
+    let formats = column()
+        .shrink(0.0)
+        .gap(space::S)
+        .margin([space::S, 0.0, space::M, 0.0])
+        .child(caption(&words.format(&Msg::screen_format())))
+        .child(formats);
+    // A shared deck is for two players, and Dandân's players share one deck.
+    let seats = (format != FormatPick::Dandan).then(|| {
+        let line = count_row(
+            card,
+            &words.format(&Msg::screen_seats()),
+            (SEATS, state.multiplayer.seats, Message::Seats),
+            width,
+        );
+        [line]
+    });
+    let deck = super::host_deck(words, state, card);
+    let create = card
+        .action(&words.format(&Msg::screen_create()))
+        .on_press(Message::Create);
+    body.child(formats)
+        .child(preferences::rule())
+        .children(seats.into_iter().flatten())
+        .children(
+            deck.into_iter()
+                .flat_map(|deck| [deck, preferences::rule()]),
+        )
+        .child(row().grow(1.0).min_height(space::L))
+        .child(create)
 }

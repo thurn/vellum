@@ -51,6 +51,12 @@ pub enum Input {
     /// The newest unfinished saved game was not resumed at launch, because the player quit the
     /// desktop app on purpose, and the main menu offers to continue it (`SessionCommand::Resume`).
     SavedGame,
+    /// What the Multiplayer page offers besides hosting and joining: the host the last joined game
+    /// had, which Rejoin names, and whether a hosted game was left unfinished, which Resume resumes.
+    Multiplayer {
+        rejoin: Option<String>,
+        resumable: bool,
+    },
     /// The agents a person may play, in the order they are offered (`vellum_session::agents`).
     /// The client shows the start screen when they arrive before any view of a game.
     Agents(Vec<AgentView>),

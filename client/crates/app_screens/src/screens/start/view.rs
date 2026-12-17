@@ -145,6 +145,41 @@ fn deck_pickers(words: &Words, state: &State, card: Card) -> Element {
         .child(theirs)
 }
 
+/// The host's own deck dropdown for the format of the room being set up, or none for Dandân,
+/// whose players share one deck.
+fn host_deck(words: &Words, state: &State, card: Card) -> Option<Element> {
+    let (chosen, offered, press): (DeckPick, Vec<DeckPick>, fn(DeckPick) -> Message) =
+        match state.multiplayer.format {
+            FormatPick::Dandan => return None,
+            FormatPick::Commander => (
+                state.commander,
+                (DECKS.iter().enumerate())
+                    .filter(|(_, deck)| deck.format == Some(COMMANDER_FORMAT))
+                    .map(|(at, _)| DeckPick::At(at))
+                    .collect(),
+                Message::Deck,
+            ),
+            FormatPick::Constructed => (
+                state.deck,
+                std::iter::once(DeckPick::Random)
+                    .chain(
+                        (DECKS.iter().enumerate())
+                            .filter(|(_, deck)| deck.format.is_none() && !deck.shared)
+                            .map(|(at, _)| DeckPick::At(at)),
+                    )
+                    .collect(),
+                Message::Deck,
+            ),
+        };
+    Some(deck_picker(
+        words,
+        (Side::Own, &words.format(&Msg::screen_deck_legend())),
+        (chosen, &offered, press),
+        state.open == Some(Side::Own),
+        card,
+    ))
+}
+
 /// One deck dropdown under its `legend`: `chosen` among `offered`, whose rows send `press`.
 /// While `open`, its list shows under it.
 fn deck_picker(

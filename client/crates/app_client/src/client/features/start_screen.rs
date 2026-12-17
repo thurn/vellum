@@ -7,6 +7,7 @@ use app_screens::screens::{Screen, start::menu::Page, tools::Tool};
 use kit_ui::element::Element;
 
 use super::{Client, Features, Mounted, SessionCommand, ViewInputs};
+use crate::command::OpenRoom;
 
 impl Client {
     /// The session refused the game the start screen asked for. No view will follow, so the
@@ -82,6 +83,21 @@ impl Mounted for StartScreen {
                 client.features.saved_game = false;
                 SessionCommand::Resume
             }
+            start::Command::Join(invite) => SessionCommand::Join(invite),
+            start::Command::OpenRoom {
+                format,
+                seats,
+                deck,
+                name,
+            } => SessionCommand::OpenRoom(OpenRoom {
+                format: (format == start::FormatPick::Commander)
+                    .then(|| vellum_protocol::COMMANDER_FORMAT.to_owned()),
+                seats,
+                deck,
+                name,
+            }),
+            start::Command::Rejoin { name } => SessionCommand::Rejoin { name },
+            start::Command::ResumeHosted => SessionCommand::ResumeRoom,
             start::Command::Start(request) => {
                 client.features.saved_game = false;
                 client.update_analytics(AnalyticsMessage::MatchChosen(true));
@@ -126,6 +142,15 @@ impl Mounted for StartScreen {
                 }
                 client.features.screen = Screen::Game;
                 true
+            }
+            start::Request::SaveName(name) => {
+                client.save_name(name);
+                false
+            }
+            start::Request::PasteInvite => {
+                client.layer.focus_field(start::INVITE);
+                client.requests.push_back(crate::command::Request::Paste);
+                false
             }
             start::Request::SaveEffort(level) => {
                 client.save_own_effort(level);

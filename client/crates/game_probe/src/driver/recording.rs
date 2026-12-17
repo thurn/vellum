@@ -31,6 +31,11 @@ pub const UPDATE: &str = "vellum-client-update";
 /// (`Input::SavedGame`), so that the main menu shows Continue. Its payload is ignored.
 pub const SAVED_GAME: &str = "vellum-client-saved-game";
 
+/// The event that a story holds to give the Multiplayer page its offers (`Input::Multiplayer`).
+/// Its payload is an object with an optional `rejoin`, the name of the host of the game last
+/// joined, and an optional `resumable`, whether a hosted game was left unfinished.
+pub const MULTIPLAYER: &str = "vellum-client-multiplayer";
+
 /// A story's startup value for Colourblind indicators, as a JSON boolean.
 pub const COLOURBLIND: &str = "vellum-client-colourblind";
 

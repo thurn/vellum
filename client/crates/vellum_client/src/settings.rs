@@ -108,6 +108,7 @@ struct Saved {
     calibrated_effort: Option<u8>,
     calibrated_brand: Option<String>,
     calibrated_cores: Option<u32>,
+    name: Option<String>,
     safe_mode: bool,
     /// Every field this build does not know (`Unknown`).
     #[serde(flatten)]
@@ -228,6 +229,7 @@ impl From<Settings> for Saved {
             calibrated_effort: settings.calibrated_effort,
             calibrated_brand: settings.calibrated_brand,
             calibrated_cores: settings.calibrated_cores,
+            name: settings.name,
             safe_mode: settings.safe_mode,
             unknown: Map::new(),
         }
@@ -265,6 +267,7 @@ impl From<Saved> for Settings {
             calibrated_effort: saved.calibrated_effort,
             calibrated_brand: saved.calibrated_brand,
             calibrated_cores: saved.calibrated_cores,
+            name: saved.name,
             safe_mode: saved.safe_mode,
         }
     }

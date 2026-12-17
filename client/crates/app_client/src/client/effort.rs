@@ -31,8 +31,28 @@ impl Client {
             .push_back(Request::SaveSettings(self.settings.clone()));
     }
 
+    /// Saves the name typed in the Multiplayer page's Your name field. An empty name is no name.
+    pub(super) fn save_name(&mut self, name: String) {
+        let name = Some(name).filter(|name| !name.is_empty());
+        if self.settings.name == name {
+            return;
+        }
+        self.settings.name = name;
+        self.requests
+            .push_back(Request::SaveSettings(self.settings.clone()));
+    }
+
     /// Gives the start screen the effort levels the settings hold.
     pub(super) fn show_saved_effort(&mut self) {
+        let name = self.settings.name.clone();
+        self.layer.set_field(
+            start::NAME,
+            kit_ui::widgets::FieldState {
+                text: name.clone().unwrap_or_default(),
+                ..self.layer.field(start::NAME)
+            },
+        );
+        self.update_start(&start::Message::SavedName(name));
         self.update_start(&start::Message::SavedEffort {
             own: self.settings.effort,
             calibrated: self.settings.calibrated_effort,

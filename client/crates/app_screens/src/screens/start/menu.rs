@@ -23,8 +23,11 @@ pub enum Page {
     Format(FormatPick),
     /// The page Draft opens, which says that Draft has no game yet.
     Draft,
-    /// A stub page until multiplayer exists; it holds the button's place in the menu.
+    /// The page for playing with friends: host a game, join one by its invite, and the
+    /// player's name.
     Multiplayer,
+    /// The host's setup card under Multiplayer: the format, the seats and the host's deck.
+    HostGame,
     About,
     DeveloperTools,
     Tool(Tool),
@@ -50,6 +53,7 @@ impl Page {
             Self::Format(format) => format.title(),
             Self::Draft => Msg::screen_draft(),
             Self::Multiplayer => Msg::screen_multiplayer(),
+            Self::HostGame => Msg::screen_host_game(),
             Self::About => Msg::screen_about(),
             Self::DeveloperTools => Msg::screen_developer_tools(),
             Self::Tool(tool) => tool.title(),

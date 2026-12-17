@@ -4672,6 +4672,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "The Multiplayer page and host setup",
+      "rule": "The recordings show no Direct Challenge screen. The Multiplayer page (Host game, Join game with Paste and Join, Your name, Rejoin and Resume) and the host setup (format, seats, the host's deck, Create) are built from Amethyst cards, buttons, text fields and dropdowns, and wording follows the rest of the menu."
+    },
+    {
+      "kind": "not-seen",
       "name": "The opponent's draws and discards",
       "rule": "A card the opponent draws flies face down from their library to their hand, as long as any card flies and never spinning round on the way. One they discard flies to their graveyard and turns face up on the way, as their spells do. Only the player's own are seen."
     },

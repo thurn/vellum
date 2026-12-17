@@ -512,6 +512,8 @@ impl Client {
     pub(super) fn feature_field_changed(&mut self, change: FieldChange) {
         match change.name.as_str() {
             start::SEED => self.update_start(&start::Message::Seed(change.text)),
+            start::NAME => self.update_start(&start::Message::Name(change.text)),
+            start::INVITE => self.update_start(&start::Message::Invite(change.text)),
             gallery::SEARCH => self.update_gallery(&gallery::Message::Filter(change.text)),
             testing::FILTER => self.update_testing(&testing::Message::Filter(change.text)),
             testing::CARD => self.update_testing(&testing::Message::Card(change.text)),

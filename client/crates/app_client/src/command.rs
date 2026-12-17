@@ -46,6 +46,28 @@ pub enum SessionCommand {
         card: String,
         variant: String,
     },
+    /// Open a room for a game of several human players, hosted by this app.
+    OpenRoom(OpenRoom),
+    /// Go back to the room or game of the host this app last joined (`last.json`).
+    Rejoin {
+        name: String,
+    },
+    /// Resume the hosted game that was left unfinished, with its original invite.
+    ResumeRoom,
+}
+
+/// The host setup's choices.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OpenRoom {
+    /// The format, as `StartRequest::format` names it: none for constructed decklists and for
+    /// Dandân.
+    pub format: Option<String>,
+    /// How many seats the room has.
+    pub seats: u8,
+    /// The host's deck, by key from `DECKS`.
+    pub deck: String,
+    /// The host's name. Empty shows as "Player".
+    pub name: String,
 }
 
 /// The session's answer to a `SessionCommand`. `Sessions::click` returns the prompt's next

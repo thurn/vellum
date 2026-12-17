@@ -223,6 +223,9 @@ impl Page {
         if self.recording.saved_game() {
             self.give(Input::SavedGame);
         }
+        if let Some(offers) = self.recording.multiplayer() {
+            self.give(offers);
+        }
         for failure in self.recording.failures() {
             self.give(Input::Failure(failure));
         }
