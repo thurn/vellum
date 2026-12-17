@@ -457,7 +457,7 @@ fn dust(
     }
 }
 
-/// Motes drift beside each bare button that is hovered, focused or primary: at most
+/// Motes drift beside each bare primary button: at most
 /// `FACE_MOTES` for one face and `FRAME_MOTES` in the frame, each with its halo within
 /// `MOTE_REACH` points of the face's edge, above or below it, and never over a label or
 /// another control.
@@ -466,12 +466,12 @@ fn motes(builder: &mut FrameBuilder<'_>, plane: &ScreenPlane, elapsed: u64) {
     let mut drawn = 0;
     for index in 0..builder.menu_faces_mut().len() {
         let face = &builder.menu_faces_mut()[index];
+        // The motes are violet, the primary's light, so a hovered or focused button that is not
+        // the primary has none: it would read as a second primary.
         let lit = face.bare
             && face.material == MenuSurface::Button
             && !face.state.has(StateBits::DISABLED)
-            && (face.focus_visible
-                || face.state.has(StateBits::HOVERED)
-                || face.state.has(StateBits::PRIMARY));
+            && face.state.has(StateBits::PRIMARY);
         if !lit {
             continue;
         }
