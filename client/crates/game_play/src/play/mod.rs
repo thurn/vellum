@@ -83,6 +83,7 @@ use game_table::words::Words;
 use kit_base::pose::Pose;
 use kit_frame::frame::FrameBuilder;
 use kit_fx::effects::{self, EffectRun};
+use kit_space::motion::carry_through;
 use kit_text::text::{Glyphs, Text};
 
 /// How many spans, streaks and effects the show holds before holding more allocates.
@@ -689,7 +690,8 @@ impl Show {
     }
 
     /// Takes over the playing script compiled again for a new window: each segment under way at
-    /// `now` keeps the object where the old one had it.
+    /// `now` keeps the object where the old one had it, and each later one starts from there
+    /// (`carry_through`).
     fn take_recompiled(&mut self, now: u64) {
         let Some(mut compiled) = self.recompiled.take() else {
             return;
@@ -705,27 +707,21 @@ impl Show {
                 continue;
             };
             let pose = was.pose_at(t);
-            let begun = track
-                .segments()
-                .partition_point(|segment| segment.start <= t);
-            if let Some(latest) = begun.checked_sub(1) {
-                track.segments_mut()[latest].through(t, pose);
-            }
-            // The same segment in the record of the script's segments: the last added of those
-            // that begin latest by `t`.
-            let latest = compiled
-                .segments
-                .iter_mut()
-                .filter(|record| record.slot == slot && record.segment.start <= t)
-                .reduce(|kept, next| {
-                    if next.segment.start >= kept.segment.start {
-                        next
-                    } else {
-                        kept
-                    }
-                });
-            if let Some(record) = latest {
-                record.segment.through(t, pose);
+            carry_through(track.segments_mut(), t, pose);
+            // The same segments in the record of the script's segments, in track order.
+            if compiled.segments.iter().any(|record| record.slot == slot) {
+                let mut order: Vec<usize> = (0..compiled.segments.len())
+                    .filter(|&index| compiled.segments[index].slot == slot)
+                    .collect();
+                order.sort_by_key(|&index| compiled.segments[index].segment.start);
+                let mut segments: Vec<_> = order
+                    .iter()
+                    .map(|&index| compiled.segments[index].segment)
+                    .collect();
+                carry_through(&mut segments, t, pose);
+                for (index, segment) in order.into_iter().zip(segments) {
+                    compiled.segments[index].segment = segment;
+                }
             }
         }
         for (id, track) in &mut compiled.ability_tracks {
@@ -734,13 +730,7 @@ impl Show {
             else {
                 continue;
             };
-            let pose = was.pose_at(t);
-            let begun = track
-                .segments()
-                .partition_point(|segment| segment.start <= t);
-            if let Some(latest) = begun.checked_sub(1) {
-                track.segments_mut()[latest].through(t, pose);
-            }
+            carry_through(track.segments_mut(), t, was.pose_at(t));
         }
         let number = playing.number;
         playing.compiled = compiled;

@@ -630,15 +630,16 @@ impl Page {
         }
     }
 
-    /// Gives the client the next view, and every view after it that follows unasked.
+    /// Gives the client the next view, and each after it that follows unasked and is not timed.
     fn release(&mut self) {
         self.batch = self.released;
+        self.cues.released_at = self.now;
         while let Some(update) = self.views.get(self.released) {
             let update = update.clone();
             self.released += 1;
             let unasked = plays_on(&update);
             self.give(Input::Update(Box::new(update)));
-            if !unasked {
+            if !unasked || self.arrives_alone(self.released) {
                 break;
             }
         }
@@ -695,7 +696,7 @@ impl Page {
         if self.released >= self.views.len() && !self.client.seen_cards_mounted() {
             return None;
         }
-        self.rest_since.map(|rest| rest + self.reply_delay().0)
+        (self.arrival_due()).or_else(|| self.rest_since.map(|rest| rest + self.reply_delay().0))
     }
 
     /// Runs the clock to `target`, giving each recorded reply when it is due.

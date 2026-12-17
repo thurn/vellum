@@ -38,6 +38,43 @@ pub fn pose_at(segments: &[Segment], t: u64) -> Pose {
     }
 }
 
+/// Re-anchors `segments`, sorted by start, so that the object is at `pose` at `t`, when the
+/// table was laid out again during a script (`Segment::through`). The segment under way at `t`
+/// passes through `pose`, and each later segment that began where the track had the object
+/// begins where the re-anchored track has it instead.
+///
+/// Without the second part, a segment that begins while the re-anchored one is still under
+/// way, such as a `set` step's change that lands a card in flight, kept the start pose from the
+/// track before re-anchoring, so the card jumped as that segment began. An Undo that takes the
+/// game back to the opening, which holds the hand below the window, lays the table out again in
+/// the middle of a card's flight, and the card jumped 16 mm. Allocates nothing.
+pub fn carry_through(segments: &mut [Segment], t: u64, pose: Pose) {
+    let begun = segments.partition_point(|segment| segment.start <= t);
+    let Some(latest) = begun.checked_sub(1) else {
+        return;
+    };
+    let before: ArrayVec<Segment, SEGMENTS> = segments.iter().copied().take(SEGMENTS).collect();
+    segments[latest].through(t, pose);
+    for index in begun..segments.len().min(SEGMENTS) {
+        let start = segments[index].start;
+        let was = pose_at(&before[..index], start);
+        if same_place(segments[index].from, was) {
+            let now = pose_at(&segments[..index], start);
+            segments[index].start_at(now);
+        }
+    }
+}
+
+/// Whether two poses are the same to the eye, to a hundredth of a millimetre.
+fn same_place(a: Pose, b: Pose) -> bool {
+    const NEAR: f32 = 1e-3;
+    a.position.distance(b.position) < 0.01
+        && a.rotation.dot(b.rotation).abs() > 1.0 - 1e-6
+        && (a.scale - b.scale).abs() < NEAR
+        && (a.opacity - b.opacity).abs() < NEAR
+        && (a.turn - b.turn).abs() < NEAR
+}
+
 /// The most segments one object holds at once. A script laid out ahead of time can give one
 /// card several that lie in the future: drawn, held up to be read, then cast and resolved, each
 /// with the slides and holds round it.

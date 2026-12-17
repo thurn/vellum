@@ -18,6 +18,11 @@ pub(super) struct Cues {
     pub(super) end_press: Option<String>,
     pub(super) next: usize,
     pause: Option<(usize, Duration)>,
+    /// For each view, how long after the batch before it the session sent it, where the
+    /// recording says (`Recording::arrivals`).
+    pub(super) arrivals: Arc<[Option<u64>]>,
+    /// When the latest batch of views was given.
+    pub(super) released_at: u64,
 }
 
 impl Cues {
@@ -27,6 +32,8 @@ impl Cues {
             end_press: self.end_press.clone(),
             next: 0,
             pause: self.pause,
+            arrivals: Arc::clone(&self.arrivals),
+            released_at: 0,
         }
     }
 
@@ -94,6 +101,18 @@ impl Page {
         self.steps = None;
     }
 
+    /// When the next view arrives, if the recording gives it a time of its own (`ARRIVE`):
+    /// that long after the batch before it, whether or not the table has rested.
+    pub(super) fn arrival_due(&self) -> Option<u64> {
+        let after = self.cues.arrivals.get(self.released).copied().flatten()?;
+        Some(self.cues.released_at + after)
+    }
+
+    /// Whether the view at `index` arrives at a time of its own, and so begins a batch.
+    pub(super) fn arrives_alone(&self, index: usize) -> bool {
+        self.cues.arrivals.get(index).copied().flatten().is_some()
+    }
+
     /// Waits for `delay` after `released` views have been received and the table rests.
     pub fn set_reply_delay(&mut self, released: usize, delay: Duration) {
         self.cues.pause = Some((released, delay));
@@ -114,7 +133,8 @@ impl Page {
     }
 
     /// The number of views released once the batch of views given with `moment`, a view or a
-    /// prompt, has been given: views go out together up to one that asks the viewer something.
+    /// prompt, has been given: views go out together up to one that asks the viewer something,
+    /// or up to one the recording gives a time of its own.
     pub(super) fn batch_end(&self, moment: &Moment) -> Option<usize> {
         let Moment::Named { name, .. } = *moment else {
             return None;
@@ -131,7 +151,8 @@ impl Page {
             }
             _ => return None,
         };
-        let end = (first..self.views.len()).find(|&index| !plays_on(&self.views[index]))?;
+        let end = (first..self.views.len())
+            .find(|&index| !plays_on(&self.views[index]) || self.arrives_alone(index + 1))?;
         Some(end + 1)
     }
 

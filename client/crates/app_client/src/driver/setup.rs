@@ -77,6 +77,8 @@ impl Page {
     ) -> Result<Self, DriverError> {
         let views = recording.views().map_err(DriverError)?.into();
         let cards = recording.card_records().map_err(DriverError)?.map(Arc::new);
+        let mut cues = Cues::default();
+        cues.arrivals = recording.arrivals().map_err(DriverError)?.into();
         let mut page = Self {
             responses: Responses::shared(Arc::clone(&recording)),
             recording,
@@ -91,7 +93,7 @@ impl Page {
             font_scale: crate::settings::FontScale::Normal,
             words,
             tick: TICK,
-            cues: Cues::default(),
+            cues,
             client: Client::new(data, Config::LARGEST),
             now: 0,
             #[cfg(feature = "stories")]
@@ -240,6 +242,7 @@ impl Page {
         self.batch = 0;
         self.rest_since = None;
         self.cues.next = 0;
+        self.cues.released_at = 0;
         self.inputs.clear();
         self.given_at.clear();
         self.commands.clear();

@@ -103,6 +103,7 @@ fn check_resizes_in_matrix(family: &str, recording: &str, size_class: SizeClass)
                 .iter()
                 .filter(|script| script.start.is_some())
             {
+                motion_faults.extend(steps::no_jumps(script));
                 motion_faults.extend(steps::rest_equals_placement(script));
                 motion_faults.extend(steps::step_times(script));
                 motion_faults.extend(steps::crowded(script, page.data().audit));

@@ -39,6 +39,13 @@ pub const COLOURBLIND: &str = "vellum-client-colourblind";
 /// measured, `Settings::calibrated_effort`), each from 5 to 100.
 pub const EFFORT: &str = "vellum-client-effort";
 
+/// The event that a recording holds just before a view the session sent while the client was
+/// still playing the scripts before it, as live play does when an Undo or the opponent changes
+/// the game in the middle of an animation. Its payload is how many milliseconds after the view
+/// before it this view arrives. The replay driver gives the view then, whether or not the table
+/// has rested, and never in the same batch as the view before it.
+pub const ARRIVE: &str = "vellum-client-arrive";
+
 /// Whether the session follows `update` with its next view unasked, because the game plays on
 /// without the viewer, as the fixture transport's `playsOn` says.
 #[must_use]

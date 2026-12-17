@@ -58,7 +58,13 @@ impl Page {
         let mut moments = vec![(Name::Start, 0)];
         let mut prompts = 0;
         loop {
-            self.still();
+            // A view with a time of its own arrives while the scripts before it may still
+            // play, so the views before it are named at that time rather than at rest.
+            if let Some(due) = self.arrival_due() {
+                self.advance_until(due, Some(self.released));
+            } else {
+                self.still();
+            }
             if self.client.seen_cards_mounted() {
                 let due = self
                     .reply_due()
@@ -77,7 +83,7 @@ impl Page {
             if self.released >= self.views.len() {
                 break;
             }
-            let due = self.now + self.reply_delay().0;
+            let due = (self.arrival_due()).unwrap_or(self.now + self.reply_delay().0);
             self.advance_to(due);
         }
         moments.push((Name::End, self.now));

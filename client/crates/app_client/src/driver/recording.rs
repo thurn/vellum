@@ -28,7 +28,7 @@ use vellum_protocol::{AgentView, CandidateIndex, SessionId};
 
 use game_hud::navigation::{Screen, Sheet};
 use game_probe::driver::{
-    COLOURBLIND, EFFORT, FAILURE, HANDOFF, OPEN, RECORDINGS, SAVED_GAME, UPDATE,
+    ARRIVE, COLOURBLIND, EFFORT, FAILURE, HANDOFF, OPEN, RECORDINGS, SAVED_GAME, UPDATE,
 };
 
 /// One recording's messages for one seat: the session's views, as `game-update` events, and
@@ -54,6 +54,38 @@ impl Recording {
                 _ => None,
             })
             .collect()
+    }
+}
+
+impl Recording {
+    /// For each view, in order, how long after the view before it the session sent it, in
+    /// nanoseconds, where an `ARRIVE` event just before the view says so.
+    ///
+    /// # Errors
+    ///
+    /// When an `ARRIVE` event's payload is not a whole number of milliseconds, or no view
+    /// follows it.
+    pub fn arrivals(&self) -> Result<Vec<Option<u64>>, String> {
+        let mut arrivals = Vec::new();
+        let mut next = None;
+        for (at, message) in self.0.iter().enumerate() {
+            match message {
+                FixtureMessage::Event { event, payload } if event == ARRIVE => {
+                    let milliseconds = payload.as_u64().ok_or_else(|| {
+                        format!("message {at}: {ARRIVE} needs a whole number of milliseconds")
+                    })?;
+                    next = Some(milliseconds * 1_000_000);
+                }
+                FixtureMessage::Event { event, .. } if event == ipc::GAME_UPDATE => {
+                    arrivals.push(next.take());
+                }
+                _ => {}
+            }
+        }
+        match next {
+            Some(_) => Err(format!("no view follows the last {ARRIVE} event")),
+            None => Ok(arrivals),
+        }
     }
 }
 
