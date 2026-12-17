@@ -3340,13 +3340,10 @@ kozileks-command/for-x2-makes-two-spawn-scries-two-and-draws-ask-6
 kozileks-command/for-x2-makes-two-spawn-scries-two-and-draws-ask-7
 kozileks-command/in-a-graveyard-counts-as-kindred-and-instant
 kozileks-command/s-spawn-each-sacrifice-for-one-colorless-mana
-krark-clan-ironworks/a-four-mana-spell-with-no-lands-is-paid-by-sacrificing-two-artifacts
 krark-clan-ironworks/a-four-mana-spell-with-no-lands-is-paid-by-sacrificing-two-artifacts-0
 krark-clan-ironworks/an-artifact-sacrificed-to-the-ironworks-pays-mana-tithes-1
-krark-clan-ironworks/an-outlet-pays-the-signet-during-a-spell-payment
 krark-clan-ironworks/an-outlet-sacrifices-an-artifact-at-priority-and-cc-floats
 krark-clan-ironworks/an-outlet-with-no-other-artifact-sacrifices-itself-without-asking
-krark-clan-ironworks/mana-floated-by-an-outlet-pays-for-a-spell-cast-in-the-same-step
 krark-clan-ironworks/shrapnel-blast-keeps-an-artifact-for-its-own-cost-that-the-ironworks-cant-take
 krark-clan-ironworks/the-ironworks-sacrifices-a-spells-target-in-response
 krark-clan-ironworks/the-ironworks-sacrifices-a-spells-target-in-response-1
