@@ -2533,6 +2533,12 @@ cheaper. Wrapped as an `Agent`, it is also the greedy opponent:
   when its miracle cost could be paid; every action of an opening hand taken; a
   card name chosen from what the player has seen of the opponent's hand
   (`CardNameOfKind`) and cards for an exile cost taken from the least valuable.
+- With the family option `goals`, it plays toward the table's win goals. It
+  never casts a spell that empties its caster's library, such as Doomsday, whose
+  pile it cannot plan. When a search reaches beyond the library, it picks the
+  cards most relevant to a win (`GameTable::relevance`). It counts a spell that
+  wins or empties its caster's library as worth countering. The search's root
+  still scores such a cast, and the win prover's plan still casts it.
 
 Lookahead would cost about 10 µs a decision for five candidates (a copy, an
 `apply` and an evaluation each), seven times the engine. Cheap is also better:

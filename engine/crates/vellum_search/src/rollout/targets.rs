@@ -279,7 +279,7 @@ impl<L: Layout> Policy<'_, L> {
             .filter(move |&(slot, controller)| {
                 ok(slot, controller) && !(bounces && self.recastable(slot, controller))
             })
-            .map(|(slot, _)| self.value(slot));
+            .map(|(slot, _)| self.spell_worth(slot));
         let graveyard = if graveyard {
             self.obs
                 .graveyard(if friendly { me } else { self.leader() })
@@ -298,6 +298,20 @@ impl<L: Layout> Policy<'_, L> {
             .chain(on_stack)
             .chain(graveyard)
             .chain(player)
+    }
+
+    /// What the spell `slot` on the stack is worth as a target: its value, and with
+    /// [`super::Rules::goals`] at least `counter_min` for a spell that can win the game or
+    /// empties its caster's library, so that a simulated opponent counters the pieces of a
+    /// combo a real one would, however little the card is worth on its own.
+    fn spell_worth(&self, slot: L::Slot) -> i32 {
+        let v = self.value(slot);
+        match self.info(slot) {
+            Some(info) if self.rules.goals && (info.wins || info.empties_own) => {
+                v.max(self.weights.counter_min)
+            }
+            _ => v,
+        }
     }
 
     /// What hitting each permanent `spec`'s filter accepts gains a harmful effect: the value of

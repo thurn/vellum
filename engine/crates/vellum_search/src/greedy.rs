@@ -152,6 +152,7 @@ fn build<const HOLD: bool, const WASTE: bool, const COMBAT: bool, const WALKER: 
             hold: HOLD,
             waste: WASTE,
             walker: WALKER,
+            goals: false,
         },
         COMBAT,
         Knowledge::Tuned,

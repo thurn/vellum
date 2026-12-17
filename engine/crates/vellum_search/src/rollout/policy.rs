@@ -302,7 +302,7 @@ impl<L: Layout> Policy<'_, L> {
         };
         let info = self.values.get(card);
         let f = self.t.def(card).face(face);
-        if info.never_cast
+        if self.rules.never_casts(info)
             || (info.wheel && self.obs.zone(ZoneKey::Of(self.me, Zone::Hand)).count() > 3)
         {
             return 0;

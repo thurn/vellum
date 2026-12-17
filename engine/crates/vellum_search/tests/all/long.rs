@@ -370,3 +370,24 @@ fn cede_names_itself_and_requires_paired() {
         assert!(bad.parse::<Family>().is_err(), "{bad} parsed");
     }
 }
+
+/// A family with `goals` prints back as given, sets the rollout policy's `goals` rule, and
+/// takes the option only last, after `prove`.
+#[test]
+fn goals_names_itself_and_sets_the_rollout_rule() {
+    let name = "turnbudget72/hidden/rollout/tuned/anchor+prove+goals";
+    let family = name.parse::<Family>().unwrap();
+    assert_eq!(family.to_string(), name);
+    let t = vellum_engine::GameTable::new(
+        vellum_engine::Format::CONSTRUCTED,
+        &vellum_cards::CARDS,
+        [vellum_card_names::decks::LEGACY_DOOMSDAY; 2],
+    )
+    .unwrap();
+    assert!(family.rollout_policy(&t).rules().goals);
+    assert!(
+        "turnbudget72/hidden/rollout/tuned/anchor+goals+prove"
+            .parse::<Family>()
+            .is_err()
+    );
+}

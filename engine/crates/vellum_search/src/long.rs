@@ -239,6 +239,11 @@ pub struct Options {
     /// agent's plan, whose answers it then gives at each of its decisions while the decision looks like the
     /// one the answer was planned at and the answer is among its candidates ([`plan::Plan`]).
     pub prove: bool,
+    /// Simulated play follows the table's win goals ([`Rules::goals`]): it never casts a
+    /// spell that empties its caster's library, picks the cards most relevant to a win when a
+    /// search reaches beyond the library, and counters spells that win or empty a library.
+    /// The root still offers and scores such a cast, and a proven plan still casts it.
+    pub goals: bool,
 }
 
 /// A searcher's settings.
@@ -398,7 +403,7 @@ impl FromStr for Family {
                  hidden, hands or omniscient; \
                  rollout, cutN or eval; estimate, tuned or fitted; options anchor, expert, \
                  guard, mid, means, hold, waste, combat, order, sure, paired, first, walker, prior, bonus, \
-                 fitroll, fitroot, race, cede, scale-worlds and prove joined by + in that order; expert, guard, sure and \
+                 fitroll, fitroot, race, cede, scale-worlds, prove and goals joined by + in that order; expert, guard, sure and \
                  paired require anchor; first requires paired; walker requires combat; fitroll \
                  and fitroot require tuned, one at a time; race and scale-worlds require turnbudget72)"
             )
@@ -435,6 +440,7 @@ impl FromStr for Family {
                         "cede" => &mut o.cede,
                         "scale-worlds" => &mut o.scale_worlds,
                         "prove" => &mut o.prove,
+                        "goals" => &mut o.goals,
                         _ => return Err(bad()),
                     };
                     *flag = true;
@@ -541,7 +547,7 @@ fn requirements(
 impl Options {
     /// The options as a family's name spells them, joined by `+` in this order:
     /// `anchor+expert+guard+mid+means+hold+waste+combat+order+sure+paired+first+walker+prior`
-    /// `+bonus+fitroll+fitroot+race+cede+scale-worlds+prove`; empty for none.
+    /// `+bonus+fitroll+fitroot+race+cede+scale-worlds+prove+goals`; empty for none.
     fn to_name(self) -> String {
         [
             (self.anchor, "anchor"),
@@ -565,6 +571,7 @@ impl Options {
             (self.cede, "cede"),
             (self.scale_worlds, "scale-worlds"),
             (self.prove, "prove"),
+            (self.goals, "goals"),
         ]
         .into_iter()
         .filter_map(|(on, name)| on.then_some(name))
@@ -577,6 +584,7 @@ impl Options {
             hold: self.hold,
             waste: self.waste,
             walker: self.walker,
+            goals: self.goals,
         }
     }
 }
@@ -2024,8 +2032,9 @@ impl Scoring<'_> {
 /// priority decisions (some 20 a game) and by about 0.002 at targets, objects and the other
 /// questions (some 13 a game), so guarding those would cost 0.04 to 0.07 a game.
 ///
-/// Not a card `policy` is told never to cast ([`crate::CardInfo::never_cast`], Mana Crypt):
-/// greedy passes on it by tuning for its own play, not judgment, and the search keeps its say.
+/// Not a card `policy` is told never to cast ([`crate::CardInfo::never_cast`], Mana Crypt, and
+/// with [`Options::goals`] a spell that empties its caster's library): greedy passes on it by
+/// a rule for its own play, not judgment, and the search keeps its say.
 /// Those were half the switches of the fair `pimc72/hidden/rollout/tuned@30M` (by-bzy).
 ///
 /// With `guard` ([`Options::guard`]), hold against any different attacker declaration
@@ -2050,7 +2059,7 @@ pub fn guarded<L: Layout>(
 ) -> bool {
     let eligible = |slot: L::Slot| {
         obs.card(slot)
-            .is_none_or(|card| !policy.values().get(card).never_cast)
+            .is_none_or(|card| !policy.rules().never_casts(policy.values().get(card)))
     };
     if options.first {
         return search != default

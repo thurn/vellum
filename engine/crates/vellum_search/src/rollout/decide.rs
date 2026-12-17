@@ -119,12 +119,18 @@ impl RolloutPolicy {
                 }),
             // A search of more than a library, as Doomsday's of "your library and graveyard":
             // the first library card the decision lists, with nothing scored, so that a pick among sixty
-            // or more cards costs one pass over them.
+            // or more cards costs one pass over them. With `goals`, the card most relevant to
+            // its controller's win goals ([`GameTable::relevance`]), the lowest card index of
+            // equals, by fixed scores, which cost one pass too.
             DecisionKind::ChooseObject
                 if d.prompt.purpose == Purpose::Search
                     && let Some(first) = beyond_library(obs, d) =>
             {
-                pick.fixed(d, first)
+                if self.rules.goals {
+                    pick.choose_fixed(d, |c| Some(goal_pick(t, obs, c.object()?)))
+                } else {
+                    pick.fixed(d, first)
+                }
             }
             DecisionKind::ChooseObject => pick.choose(d, |c| match c {
                 Candidate::Option(Opt::Cast { slot, face, costs }) => {
@@ -282,4 +288,20 @@ impl RolloutPolicy {
             }
         }
     }
+}
+
+/// With [`Rules::goals`], the fixed score of picking `slot` in a search beyond the library:
+/// its card's relevance to its controller's win goals ([`GameTable::relevance`]) above all,
+/// then the lower card index, so that equals keep one order in every rollout. A card the
+/// observer does not know scores below every card it does.
+fn goal_pick<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> i32 {
+    use vellum_engine::CardId as _;
+    // Card indices stay below 2^23, so the relevance, a byte, always outweighs them.
+    const INDEX: i32 = 1 << 23;
+    obs.card(slot).map_or(i32::MIN, |card| {
+        let index = i32::try_from(card.index())
+            .unwrap_or(INDEX - 1)
+            .min(INDEX - 1);
+        i32::from(t.relevance(card)) * INDEX - index
+    })
 }

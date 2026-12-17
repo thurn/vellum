@@ -98,12 +98,29 @@ impl PolicyWeights {
 }
 
 /// Optional rules for the rollout policy, each off by default.
+// Independent switches by design, each set or not by a family option or a greedy variant.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Rules {
     pub hold: bool,
     pub waste: bool,
     /// Appraise alternate-win threats in the combat planner.
     pub walker: bool,
+    /// Play toward the table's win goals ([`GameTable::relevance`]): never cast a spell that
+    /// empties its caster's library ([`crate::CardInfo::empties_own`]), whose payoff a
+    /// rollout cannot plan, pick the cards most relevant to a win when a search reaches
+    /// beyond the library, and count a spell that wins or empties its caster's library as
+    /// worth countering.
+    pub goals: bool,
+}
+
+impl Rules {
+    /// Whether the policy never casts the card `info` describes: a card the overlay rules
+    /// out ([`crate::CardInfo::never_cast`]), or with [`Rules::goals`] a spell that empties
+    /// its caster's library.
+    pub(crate) fn never_casts(self, info: crate::CardInfo) -> bool {
+        info.never_cast || (self.goals && info.empties_own)
+    }
 }
 
 /// The rollout policy for one game: its per-card values and rules. Stateless between
@@ -186,6 +203,11 @@ impl RolloutPolicy {
     /// Its card values.
     pub fn values(&self) -> &CardValues {
         &self.values
+    }
+
+    /// The optional rules this policy plays by.
+    pub fn rules(&self) -> Rules {
+        self.rules
     }
 
     /// The rules' view of one decision of `me`'s, for agents that build on them: with

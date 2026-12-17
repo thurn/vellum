@@ -16,6 +16,8 @@ use crate::estimate::estimate;
 use crate::overlay;
 
 /// One card's entry.
+// Independent facts about one card, each read by its own rule of the policy.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct CardInfo {
     pub value: i16,
@@ -47,6 +49,11 @@ pub struct CardInfo {
     /// Whether a face of it wins instead of losing by drawing from an empty library, as
     /// Jace, Wielder of Mysteries does.
     pub wins_instead: bool,
+    /// Whether an ability of a face of it exiles or mills every card of its controller's
+    /// library but the ones it chose ([`Effect::empties_own_library`]), as Doomsday does.
+    pub empties_own: bool,
+    /// Whether an ability of a face of it can win the game ([`Effect::wins_game`]).
+    pub wins: bool,
 }
 
 impl CardInfo {
@@ -231,6 +238,8 @@ fn derive(def: &CardDef) -> CardInfo {
         empties: bits(|_, e| e.wins_by_drawing_out()),
         after_combat: bits(|a, _| a.is_reconfigure_unattach()),
         wins_instead: abilities().any(vellum_engine::wins_instead_of_drawing),
+        empties_own: abilities().any(|a| effect(a).is_some_and(Effect::empties_own_library)),
+        wins: abilities().any(|a| effect(a).is_some_and(Effect::wins_game)),
     }
 }
 

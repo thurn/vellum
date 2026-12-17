@@ -642,6 +642,7 @@ pub const DEEP_SEER: Family = Family {
         cede: false,
         scale_worlds: false,
         prove: false,
+        goals: false,
     },
 };
 
@@ -706,6 +707,7 @@ pub const DEEP_SEARCHER: Family = Family {
         cede: true,
         scale_worlds: false,
         prove: false,
+        goals: false,
     },
 };
 

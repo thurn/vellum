@@ -1,10 +1,20 @@
 //! The Doomsday deck (`decks::LEGACY_DOOMSDAY`): the pile, the zero-mana ways to crack it and the
-//! stack fights around it, each played from the real cards, then seeded games of the whole deck.
+//! stack fights around it, each played from the real cards, then seeded games of the whole deck,
+//! and how the rollout policy's `goals` rule plays it.
 
 use vellum_card_names::decks::{LEGACY_DOOMSDAY, LEGACY_DOOMSDAY_SIDEBOARD, named};
 use vellum_cards::CARDS;
 use vellum_cards::names::*;
+use vellum_engine::{
+    Decision, Format, GameTable, Opt, Profile, Replay, Scratch, Small, State, Step, apply, next,
+    observe,
+};
+use vellum_scenario::Live;
 use vellum_scenario::prelude::*;
+use vellum_search::{
+    Agent, AgentDecision, DEEP_SEARCHER, Family, Knowledge, LongSearch, Options, RolloutPolicy,
+    Rules, Settings,
+};
 
 fn prove(scenario: &Scenario) {
     vellum_scenario::run(&CARDS, scenario).unwrap_or_else(|error| panic!("{error}"));
@@ -340,5 +350,243 @@ fn doomsday_seeded_mainboard_and_sideboarded_games_finish() {
             seed += 1;
             crate::families::play_legacy_lands_fixture(seed, [main, opponent], [side, other_side]);
         }
+    }
+}
+
+/// Whether the Doomsday mirror of game `seed`, dealt as `just play greedy greedy --deck
+/// legacy-doomsday` deals it and played by the rollout policy with `rules` on both seats,
+/// casts Doomsday before it ends or reaches 3,000 decisions.
+fn mirror_casts_doomsday(seed: u64, rules: Rules) -> bool {
+    let deck = named("legacy-doomsday").unwrap();
+    let t = GameTable::with_sideboards(
+        Format::CONSTRUCTED,
+        &CARDS,
+        [deck.list, deck.list],
+        [deck.sideboard, deck.sideboard],
+    )
+    .unwrap();
+    let policy = RolloutPolicy::with_rules(&t, Knowledge::Tuned, rules);
+    let mut s = State::<Small>::deal(&t, seed, Profile::SMART).unwrap();
+    let mut x = Scratch::new();
+    for _ in 0..3_000 {
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            return false;
+        };
+        let c = policy.choose(&t, observe(&s, &t, &mut x, d.decider), &d);
+        if let Some(Opt::Cast { slot, .. }) = d.candidates.option(c)
+            && s.definition_name(&t, slot) == DOOMSDAY
+        {
+            return true;
+        }
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+    }
+    false
+}
+
+#[test]
+fn doomsday_mirror_under_goals_never_casts_doomsday() {
+    for seed in 1..=10 {
+        assert!(
+            !mirror_casts_doomsday(seed, goals()),
+            "seed {seed}: the rollout policy with goals cast Doomsday"
+        );
+    }
+    assert!(
+        (1..=10).any(|seed| mirror_casts_doomsday(seed, Rules::default())),
+        "without goals no seed casts Doomsday, so the test shows nothing"
+    );
+}
+
+/// `deck` without `out`, one copy a name.
+fn rest_of(deck: &[(u8, &'static str)], out: &[&str]) -> Vec<&'static str> {
+    let mut cards: Vec<&'static str> = deck
+        .iter()
+        .flat_map(|&(n, card)| std::iter::repeat_n(card, usize::from(n)))
+        .collect();
+    for card in out {
+        let i = cards.iter().position(|c| c == card).expect("in the deck");
+        cards.remove(i);
+    }
+    cards
+}
+
+/// The land position from a Doomsday mirror: on turn 6 seat 0 has played no land and holds
+/// three lands among counterspells and a tutor, while seat 1 controls Cavern of Souls and holds
+/// Dark Ritual, Thassa's Oracle and lands. Each library is the rest of the deck.
+fn land_position() -> Scenario {
+    const MINE: [&str; 8] = [
+        DAZE,
+        PERSONAL_TUTOR,
+        UNDERGROUND_SEA,
+        FORCE_OF_WILL,
+        POLLUTED_DELTA,
+        PONDER,
+        FORCE_OF_WILL,
+        THOUGHTSEIZE,
+    ];
+    const THEIRS: [&str; 6] = [
+        DARK_RITUAL,
+        THASSAS_ORACLE,
+        UNDERCITY_SEWERS,
+        UNDERGROUND_SEA,
+        UNDERGROUND_SEA,
+        THOUGHTSEIZE,
+    ];
+    let mut theirs = THEIRS.to_vec();
+    theirs.push(CAVERN_OF_SOULS);
+    Scenario::new("Turn 6 with no land on the battlefield and three in hand")
+        .at(6, P0, TurnStep::PrecombatMain)
+        .hand(P0, &MINE)
+        .library(P0, rest_of(LEGACY_DOOMSDAY, &MINE).leak())
+        .battlefield(P1, &[CAVERN_OF_SOULS])
+        .hand(P1, &THEIRS)
+        .library(P1, rest_of(LEGACY_DOOMSDAY, &theirs).leak())
+}
+
+/// The champion's answer at the land position's first decision, with `goals` or not, at 1M
+/// steps from `seed`: whether it plays a land, and a line of its means by candidate.
+fn land_answer(goals: bool, seed: u64) -> (bool, String) {
+    let (t, mut s) = vellum_scenario::position(&CARDS, &land_position()).unwrap();
+    let mut x = Scratch::new();
+    let Step::Decide(d): Step<Small> = next(&mut s, &t, &mut x, &mut Replay) else {
+        panic!("the game is over before it starts");
+    };
+    assert_eq!(
+        (d.decider, d.kind),
+        (P0, vellum_engine::DecisionKind::Priority)
+    );
+    let family = Family {
+        options: Options {
+            goals,
+            ..DEEP_SEARCHER.options
+        },
+        ..DEEP_SEARCHER
+    };
+    let settings = Settings {
+        family,
+        work: 1_000_000,
+        threads: 1,
+        miniature: None,
+    };
+    let mut agent = LongSearch::new(&t, settings, seed);
+    let c = agent.choose(observe(&s, &t, &mut x, P0), &d, AgentDecision(0));
+    let land = matches!(d.candidates.option(c), Some(Opt::PlayLand(_)));
+    (land, means(&t, &s, &d, agent.last_search()))
+}
+
+/// The search's mean for passing and for each land play, as `pass 0.41, Polluted Delta 0.44`.
+fn means(t: &GameTable, s: &State, d: &Decision, search: Option<&vellum_search::Search>) -> String {
+    let Some(search) = search else {
+        return "no search".to_owned();
+    };
+    (0..d.len())
+        .filter_map(|i| {
+            let label = match d.candidates.option(vellum_engine::Choice(i as u16))? {
+                Opt::Pass => "pass".to_owned(),
+                Opt::PlayLand(slot) => s.definition_name(t, slot).to_owned(),
+                _ => return None,
+            };
+            let mean = search.means.get(i).copied().flatten();
+            Some(format!(
+                "{label} {}",
+                mean.map_or("-".to_owned(), |m| format!("{m:.3}"))
+            ))
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+#[test]
+fn the_champion_with_goals_plays_a_land_on_turn_six() {
+    for seed in 0..=2 {
+        let (_, without) = land_answer(false, seed);
+        let (land, with) = land_answer(true, seed);
+        println!("seed {seed}: with goals {with}; without {without}");
+        assert!(land, "seed {seed}: with goals it passed the turn: {with}");
+    }
+}
+
+fn goals() -> Rules {
+    Rules {
+        goals: true,
+        ..Rules::default()
+    }
+}
+
+/// Doomsday's search of the library and graveyard: with `goals` the rollout policy takes
+/// Thassa's Oracle, the card most relevant to its win, before the library's first card.
+#[test]
+fn goals_picks_the_card_most_relevant_to_a_win_for_a_pile() {
+    const PICK: Scenario = Scenario::new("Doomsday over a library with Thassa's Oracle in it")
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[DOOMSDAY])
+        .graveyard(P0, &[BRAINSTORM])
+        .library(
+            P0,
+            &[
+                ISLAND,
+                FORCE_OF_WILL,
+                THASSAS_ORACLE,
+                PONDER,
+                PLAINS,
+                MOUNTAIN,
+            ],
+        );
+    let mut live = Live::new(&CARDS, &PICK).unwrap();
+    live.act(Action::cast(P0, DOOMSDAY)).unwrap();
+    live.act(Resolve).unwrap();
+    let Step::Decide(d) = live.position(ME.picks(ISLAND)).unwrap() else {
+        panic!("Doomsday asks for a card");
+    };
+    let t = live.table();
+    let obs = observe_of(&live);
+    let pick = |rules| {
+        live.name_of(
+            &d,
+            RolloutPolicy::with_rules(t, Knowledge::Tuned, rules).choose(t, obs, &d),
+        )
+    };
+    assert_eq!(pick(goals()), Some(THASSAS_ORACLE));
+    assert_ne!(pick(Rules::default()), Some(THASSAS_ORACLE));
+}
+
+fn observe_of(live: &Live) -> vellum_engine::Observation<'_, Small> {
+    vellum_engine::Observation::new(live.state(), P0)
+}
+
+/// With `goals`, the rollout policy counters a spell that wins or empties its caster's
+/// library, however little the card is worth on its own; without, it lets it resolve.
+#[test]
+fn goals_counters_the_pieces_of_a_combo() {
+    for piece in [THASSAS_ORACLE, DOOMSDAY] {
+        let scenario = Scenario::new("The opponent casts a combo piece into Counterspell")
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(P0, &[ISLAND, ISLAND])
+            .hand(P0, &[COUNTERSPELL])
+            .battlefield(P1, &[UNDERGROUND_SEA, UNDERGROUND_SEA, SWAMP])
+            .hand(P1, &[THASSAS_ORACLE, DOOMSDAY]);
+        let mut live = Live::new(&CARDS, &scenario).unwrap();
+        live.act(Action::cast(P1, piece)).unwrap();
+        let Step::Decide(d) = live.position(Action::pass(P0)).unwrap() else {
+            panic!("seat 0 gets priority");
+        };
+        assert_eq!(
+            (d.decider, d.kind),
+            (P0, vellum_engine::DecisionKind::Priority)
+        );
+        let t = live.table();
+        let obs = observe_of(&live);
+        let counters = |rules| {
+            let c = RolloutPolicy::with_rules(t, Knowledge::Tuned, rules).choose(t, obs, &d);
+            matches!(d.candidates.option(c), Some(Opt::Cast { .. }))
+        };
+        assert!(
+            !counters(Rules::default()),
+            "{piece}: countered without goals"
+        );
+        assert!(
+            counters(goals()),
+            "{piece}: with goals it let the spell resolve"
+        );
     }
 }
