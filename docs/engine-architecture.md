@@ -2612,6 +2612,78 @@ from DRAM takes about 630 ns. Search can replay choices from the root, or keep
 states only in nodes visited at least twice; a state is a pure function of the
 root and the choices (§2), so either is exact.
 
+**The win prover** (`vellum_search/src/prove/`) finds a line of one player's own
+decisions that wins the game while every other player passes, such as a Doomsday
+pile cracked this turn or next, a line the search's budget would never reach by
+sampling. It plays the real engine on copies of one world, so it needs no
+card-specific rules: everything it knows about cards comes from the engine and
+from facts derived from card data. The agent runs it only with `Options::prove`,
+which no champion has turned on: a challenger with it scored below the bar over
+292 paired games, so `DEEP_SEARCHER.options` is unchanged.
+
+- **Search.** Iterative deepening on the prover's own decisions, up to a maximum
+  depth. A decision with one candidate is applied without counting. Any other
+  player's decision is answered with a pass, a no, a finish or a keep where one
+  is offered, else its first candidate. A win for the prover's player proves the
+  line. A draw, a win for someone else or a turn past the settings' `turns`
+  fails it. A state shown not to win within some depth is not searched again at
+  that depth or less.
+- **Knowledge rule.** The prover never uses what its player could not know. Its
+  caller deals the world with `Observation::determinize`, as the combo trials
+  do, and before each transition the prover lists the player's library cards the
+  player does not know. If some but not all of them are known after the
+  transition, the line has learned part of the library's order, such as by
+  drawing a card or looking at unknown ones, and it is cut. Learning the whole
+  library, as a search of it does, is allowed, because the decklist already says
+  what is in it.
+- **Top-first piles.** A choice of library cards for a search or a Doomsday is a
+  pile pick, and the order in which the picks go on top is answered in pick
+  order, first pick on top. The first `free` picks of a resolution are tried
+  freely and each later pick takes the most relevant candidate, since a filler
+  card the line never draws does not change its outcome. `free` grows from 0 to
+  the most picks a resolution has made. Two proofs with different piles are
+  different plans, so a proof records its pile. Of several copies of a card in
+  the library, only the first is tried.
+- **Win goals.** `GameTable::has_win_goal` says whether a player holds a way to
+  win other than damage: a card face that can win the game, whatever its
+  condition, or a combo entry that wins. A player with no win goal runs the
+  prover only while an opponent's life is at most `LETHAL_WATCH` (10), and is
+  never checked for an opponent's proven win. A game whose table has no win goal
+  and no low life therefore costs nothing for the prover, which the count gate
+  measures.
+- **Planning points.** The agent plans at its own priority in a main phase of
+  its own turn with an empty stack, when it holds no plan already. It asks for
+  up to four proofs that differ in their first answer or their pile, through its
+  next turn (`turns` is 2 in a two-player game) in at most 40 of its own
+  decisions. It then plays each proof and the search's own answer in paired
+  worlds against the rollout policy, since a proven line assumed the opponent
+  passed and may lose to a response the opponent really has. The proof that wins
+  most becomes the plan if it wins at least as often as the search's answer. The
+  plan's answers are given while each decision looks like the one the answer was
+  planned at (the same kind, with as many opposing spells and abilities on the
+  stack) and the answer is among its candidates. A planning point at which no
+  win was found is not tried again in the same turn unless the agent's own
+  resources changed or it has more steps to spend.
+- **Threat check.** At the agent's priority, when an opponent who has a win goal
+  controls the topmost spell or ability that the agent does not control, or it
+  is that opponent's end step, the prover looks for a win for the opponent
+  instead. It deals four worlds from the agent's observation, in each of which
+  the agent passes and every decision but the opponent's is answered with a pass
+  until the opponent has a choice. If two worlds prove a win for the opponent,
+  the agent tries up to eight of its own casts and activations, best first by
+  the root policy's scores, and plays the first after which the prover finds no
+  win for the opponent. A search stopped by its budget or by the world's
+  capacity is no answer, because it did not show that no win exists.
+- **Steps.** All the prover's work is counted in engine steps, in the asking
+  search's `Scratch::counts`, as a combo's trial run is, and is paid from the
+  deciding search's own step budget, so a seed gives the same moves on any
+  machine and the work per decision does not grow. A planning point spends half
+  of an eighth of the decision's work on proofs and the rest of that eighth on
+  the paired games, or half of a thirty-second and the rest of it where only low
+  life makes the prover run. The threat check spends a sixteenth, half for its
+  worlds and half for its answers. The search gets the decision's work less what
+  the prover spent. No limit anywhere is a clock.
+
 ### 19.2 Sessions and the client (D14)
 
 `vellum_session` owns `Sessions`, which numbers games, starts each on a
