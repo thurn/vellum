@@ -144,9 +144,7 @@ impl Layer {
                 if takes_input {
                     tip.set(None);
                 }
-                if !departing && over_floats(child) {
-                    builder.backdrop(&child.element.style.filter, self.window.scale);
-                }
+                self.begin_overlay((child, departing), &dropdown, builder, drawing);
                 let look = Look {
                     point,
                     opacity: node.opacity(),
@@ -179,8 +177,9 @@ impl Layer {
         }
     }
 
-    /// Writes the open dropdown's list, if any, after the rest of the screen, in the paint band of the
-    /// subtree that holds it, and returns the element that holds input. A press outside an open
+    /// Writes the open dropdown's list, if any, after the rest of the screen (or, for a list of
+    /// the screen behind a modal, before the modal), in the paint band of the subtree that holds
+    /// it, and returns the element that holds input. A press outside an open
     /// list closes it and does nothing else, so nothing else takes input, unless a modal over the
     /// screen (`modal`, the subtree `modal_tree`) holds it. A list opened inside the modal, as an
     /// information card is inside the settings sheet, holds input itself.
@@ -192,18 +191,57 @@ impl Layer {
         builder: &mut FrameBuilder,
         drawing: Drawing<'_, 'a, impl Fn(ElementId) -> StateBits + Copy>,
     ) -> Option<u32> {
-        let Some(&(open, band)) = open else {
+        let Some(list) = open else {
             return modal;
         };
-        let written = builder.with_layer_band(band, |builder| {
-            self.write_node(open.node, open.parent, false, open.look, builder, drawing)
-        });
+        let written = self.write_list(list, builder, drawing);
+        let open = list.0;
         // A list that is closing takes no input, and leaves it to what is under it.
         if !open.look.departing && modal_tree.is_none_or(|tree| tree.find(open.node.id).is_some()) {
             written.or(modal)
         } else {
             modal
         }
+    }
+
+    /// Prepares for the overlay `child` over the screen, which is `departing` while it leaves.
+    /// One with a backdrop filter starts the backdrop. A modal stands over the whole screen
+    /// behind it: an open dropdown list of that screen, which is otherwise written last, is
+    /// written beneath the modal, as the Settings Resolution list is beneath the Report bug
+    /// window (a list inside the modal stays pending), and the modal's menu faces start a new
+    /// sheet (`FrameBuilder::open_menu_sheet`).
+    fn begin_overlay<'a>(
+        &'a self,
+        (child, departing): (&Node, bool),
+        dropdown: &Cell<Option<(super::TipDraw<'a>, Band)>>,
+        builder: &mut FrameBuilder,
+        drawing: Drawing<'_, 'a, impl Fn(ElementId) -> StateBits + Copy>,
+    ) {
+        if child.element.modal {
+            if let Some(list) = dropdown.take() {
+                if child.find(list.0.node.id).is_some() {
+                    dropdown.set(Some(list));
+                } else {
+                    self.write_list(&list, builder, drawing);
+                }
+            }
+            builder.open_menu_sheet();
+        }
+        if !departing && over_floats(child) {
+            builder.backdrop(&child.element.style.filter, self.window.scale);
+        }
+    }
+
+    /// Writes a dropdown's list in the paint band of the subtree that holds it.
+    fn write_list<'a>(
+        &'a self,
+        &(list, band): &(super::TipDraw<'a>, Band),
+        builder: &mut FrameBuilder,
+        drawing: Drawing<'_, 'a, impl Fn(ElementId) -> StateBits + Copy>,
+    ) -> Option<u32> {
+        builder.with_layer_band(band, |builder| {
+            self.write_node(list.node, list.parent, false, list.look, builder, drawing)
+        })
     }
 
     fn write_float<'a>(

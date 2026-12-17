@@ -21,6 +21,8 @@ pub struct FrameBuilder<'a> {
     /// The element added last, which the records pushed after it belong to (`Frame::owners`).
     pub(super) owner: u32,
     pub(super) layer_band: Band,
+    /// The sheet the next menu face lies on (`MenuFace::sheet`).
+    pub(super) menu_sheet: u16,
 }
 
 impl<'a> FrameBuilder<'a> {
@@ -66,6 +68,7 @@ impl<'a> FrameBuilder<'a> {
             clips: 0,
             owner: u32::MAX,
             layer_band: Band::Layer,
+            menu_sheet: 0,
         }
     }
 
