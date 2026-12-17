@@ -4,7 +4,8 @@ import argparse
 import json
 from dataclasses import replace
 from pathlib import Path
-from typing import cast
+from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
@@ -2298,3 +2299,33 @@ def test_a_tap_ability_is_not_confused_with_the_same_cost_mana_ability() -> None
     assert (
         cards.ability_text("Made-Up Land", "Own", 1) == "{T}: Return target legendary"
     )
+
+
+def test_a_payment_xmage_chooses_is_unsupported_with_a_source_that_asks_a_color() -> (
+    None
+):
+    # Gemstone Mine makes one mana of any color, and XMage asks which color when it taps the
+    # Mine. A card that triggers on tapping for mana (Manabarbs) makes the exporter leave
+    # the payment to XMage, which may tap the Mine, and the script has no choice queued
+    # for the question ("Missing CHOICE def").
+    paragraphs = {
+        "Gemstone Mine": [
+            "{T}, Remove a mana counter from this land: Add one mana of any color."
+        ],
+        "Manabarbs": [
+            "Whenever a player taps a land for mana, Manabarbs deals 1 damage to that player."
+        ],
+    }
+    abilities = {"Manabarbs": [{"kind": "Triggered"}]}
+    cards = SimpleNamespace(
+        faces={"Gemstone Mine": 0, "Manabarbs": 0},
+        paragraphs=lambda name: paragraphs.get(name, []),
+        abilities=lambda name, *a: abilities.get(name, []),
+        sacrificed_for_mana_of_any_color=lambda name: False,
+        restricted_mana=lambda name: False,
+    )
+    payments = xmage_payment.Payments(cast(Any, cards))
+    with pytest.raises(card_facts.Unsupported, match="asks for a color"):
+        payments.pay(
+            "playerA", "1, PhaseStep.PRECOMBAT_MAIN", False, ["Gemstone Mine"], [], None
+        )
