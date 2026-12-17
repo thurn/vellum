@@ -692,6 +692,8 @@ fn only_an_unfinished_game_that_still_replays_is_resumed() {
     // new game.
     let mut unknown = ReplayFile::load(&over, &CARDS).unwrap();
     unknown.log.truncate(unknown.log.len() / 2);
+    // Half its log, the game is not over, and its save must not say it ended.
+    unknown.ended = false;
     unknown.decks[1][0].1 = "No Such Card".to_owned();
     let newer = dir.join("9999999998-1.json");
     unknown.save(&newer).unwrap();
