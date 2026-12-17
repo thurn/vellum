@@ -4845,6 +4845,7 @@ fixed in the same session. Newest first.
   permanent enters, and the scenario no longer answers a color. The oracle
   checks of that scenario are the guard: any further choice Vellum asks of an
   Aura that stays is an answer the oracles do not expect.
+
 - **A put-back's second pick opened with empty piles and nothing to press.** In
   `client-autoplay-explore` seeds on `legacy-omni-aluren` and
   `legacy-jeskai-control`, Brainstorm's put-back asks for two cards as two
