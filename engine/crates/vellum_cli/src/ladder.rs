@@ -43,7 +43,8 @@
 //! With `--positions DIR`, a set of curated start positions ([`crate::positions`]), four pairs
 //! in five start from a position, both games from the same one with the libraries reshuffled
 //! by the pair's seed, and the fifth from the shuffle, so mulligans and openings stay tested
-//! (§4.1). The positions used are copied to the match's `positions/`, which each game's record
+//! (§4.1). The fifth plays the decks of a position of the set, so a set of one matchup
+//! measures only that matchup. The positions used are copied to the match's `positions/`, which each game's record
 //! names, and the report sets the spread of pair scores from positions beside the shuffle's.
 
 use std::collections::{BTreeMap, BTreeSet};

@@ -146,7 +146,19 @@ fn positions_start_four_pairs_in_five() {
     for g in &games {
         let expected = m.position(g.pair).map(|(n, _)| n.clone());
         assert_eq!(g.position, expected, "{}", g.game);
+        // A shuffle pair plays the decks of a position of the set, never a pairing of its own.
+        let decks = g.decks.clone().unwrap();
+        assert!(
+            set.iter().any(|(_, p)| p.decks == decks),
+            "{}: {decks:?}",
+            g.game
+        );
     }
+    assert_eq!(m.shuffle_decks(4), Some(&set[0].1.decks));
+    assert_eq!(
+        (m.shuffle_decks(3), m.shuffle_decks(9)),
+        (None, Some(&set[1 % set.len()].1.decks))
+    );
     let mut visited = Visits(0);
     let walked = vellum_cli::anchor_replay::walk(&TEST, &out, "greedy", &mut visited);
     assert_eq!(walked.unwrap(), 12);

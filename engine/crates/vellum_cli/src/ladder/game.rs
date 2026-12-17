@@ -191,22 +191,24 @@ fn build(
     }
 }
 
-/// The keys of the decks game `g` of match `m` is played with, by seat: its start position's,
-/// or the test deck pairing of its seed. Both games of a pair play the same decks, the
+/// The keys of the decks game `g` of match `m` is played with, by seat: its start position's;
+/// in a match with positions, a shuffle pair's decks from the set ([`Match::shuffle_decks`]);
+/// or else the test deck pairing of its seed. Both games of a pair play the same decks, the
 /// challenger in the first seat and then in the second.
 pub(super) fn decks(m: &Match, g: u32) -> [String; 2] {
-    match m.position(g / 2) {
-        Some((_, p)) => p.decks.clone(),
-        None => test_pairing_keys(game_seed(m.seed, 0, g / 2)).map(str::to_owned),
+    match (m.position(g / 2), m.shuffle_decks(g / 2)) {
+        (Some((_, p)), _) => p.decks.clone(),
+        (None, Some(decks)) => decks.clone(),
+        (None, None) => test_pairing_keys(game_seed(m.seed, 0, g / 2)).map(str::to_owned),
     }
 }
 
 /// The table game `g` of match `m` is played on ([`decks`]).
 fn table(catalog: &'static Catalog, m: &Match, g: u32) -> Result<GameTable, String> {
-    match m.position(g / 2) {
-        Some(_) => keyed_table(catalog, &decks(m, g)),
-        None => Ok(game_table(catalog, None, game_seed(m.seed, 0, g / 2))?.1),
+    if m.positions.is_empty() {
+        return Ok(game_table(catalog, None, game_seed(m.seed, 0, g / 2))?.1);
     }
+    keyed_table(catalog, &decks(m, g))
 }
 
 /// Game `g`'s record with nothing played yet: who sat where, its seed, decks and position.
