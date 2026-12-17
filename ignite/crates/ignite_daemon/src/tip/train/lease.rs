@@ -48,6 +48,18 @@ pub(crate) fn verifying(db: &Connection, now: Timestamp) -> Option<Handle> {
     (row.verb == crate::tip::ROUND_VERB && row.state == "running").then_some(handle)
 }
 
+/// How often a train lease's timer asks the hub whether the lease is still current. Upkeep
+/// recut release train 4 on December 16 moments after a round claimed the old generation, and
+/// that round ran batches for the retired generation for 19 minutes, until its renewal at half a
+/// lease ([`ignite_store::hub::tips::CLAIM_SECONDS`]) failed. No round could verify the new
+/// generation meanwhile.
+pub(in crate::tip) const CHECK_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// A lease is renewed once less than half of a claim is left on it.
+fn renewal_due(lease: &Lease, ctx: &Context) -> bool {
+    lease.expires_at.seconds_since(ctx.clock.now()) < ignite_store::hub::tips::CLAIM_SECONDS / 2.0
+}
+
 pub(in crate::tip) struct Claim {
     lease: Mutex<Lease>,
     notice: Option<VerifyNotice>,
@@ -69,9 +81,12 @@ impl Claim {
         self.lost.get().is_some()
     }
 
-    /// Renews the lease on a timer while `run` works. A renewal the hub refuses ends the
-    /// timer, and the work stops at its next check of [`Claim::require_held`]. An unreachable
-    /// hub is retried at the next tick until the lease expires.
+    /// Renews the lease on a timer while `run` works, and on every tick in between asks the hub
+    /// whether the lease is still current ([`Claim::check_current`]). The timer ticks every
+    /// `every` or [`CHECK_EVERY`], whichever is sooner. A lease the hub no longer honors ends the
+    /// timer, and the work stops at its next request under the lease or check of
+    /// [`Claim::require_held`]. An unreachable hub is retried at the next tick until the lease
+    /// expires.
     pub(super) fn renewing<T>(
         &self,
         ctx: &Context,
@@ -82,8 +97,9 @@ impl Claim {
             let (done, wait) = mpsc::channel::<()>();
             let renewer = self;
             threads.spawn(move || {
+                let every = every.min(CHECK_EVERY);
                 while let Err(mpsc::RecvTimeoutError::Timeout) = wait.recv_timeout(every) {
-                    if let Err(error) = renewer.with_lease(ctx, |_| Ok(())) {
+                    if let Err(error) = renewer.check_current(ctx) {
                         eprintln!("ignite: train verification lease renewal failed: {error}");
                         if renewer.is_lost() {
                             break;
@@ -110,6 +126,32 @@ impl Claim {
         }
     }
 
+    /// Renews the lease when renewal is due, as [`Claim::with_lease`] does. Otherwise asks the
+    /// hub, without extending the lease, whether it still honors it, and records the loss when
+    /// the train has moved to another generation or head, closed, or revoked the lease. The
+    /// lease stays locked for the question, so a batch request made meanwhile waits for the
+    /// answer and is refused once the lease is lost. A hub that cannot answer, or an older hub
+    /// that does not know the question, proves nothing.
+    fn check_current(&self, ctx: &Context) -> Result<()> {
+        let lease = self.lease.lock().unwrap_or_else(PoisonError::into_inner);
+        if self.lost.get().is_none() && !renewal_due(&lease, ctx) {
+            let (_, response) = send(ctx, Action::Held(lease.clone()))?;
+            let current = response
+                .status
+                .active
+                .is_some_and(|record| record.pin == lease.pin);
+            if !current {
+                return Err(self.lose("the train is closed or its head or generation changed"));
+            }
+            if response.lease.as_ref() != Some(&*lease) {
+                return Err(self.lose("the hub revoked the lease or gave it to another writer"));
+            }
+            return Ok(());
+        }
+        drop(lease);
+        self.with_lease(ctx, |_| Ok(()))
+    }
+
     /// A renewal revokes the previous serial. Keep a batch request and
     /// concurrent renewals in order, including those from the claim timer.
     pub(in crate::tip) fn with_lease<T>(
@@ -122,7 +164,7 @@ impl Claim {
             return Err(Error::Conflict(reason.clone()));
         }
         let now = ctx.clock.now();
-        if lease.expires_at.seconds_since(now) < ignite_store::hub::tips::CLAIM_SECONDS / 2.0 {
+        if renewal_due(&lease, ctx) {
             let renewed = match send(ctx, Action::Renew(lease.clone())) {
                 Ok((_, reply)) => reply
                     .lease
@@ -150,5 +192,12 @@ impl Claim {
         let reason = format!("the train lease was lost: {reason}");
         let _ = self.lost.set(reason.clone());
         Error::Conflict(reason)
+    }
+}
+
+impl crate::tip::TipVerifier {
+    /// Whether the hub no longer honors the lease of the train attempt this round verifies.
+    pub(in crate::tip) fn train_lease_lost(&self) -> bool {
+        self.train.as_ref().is_some_and(|a| a.claim.is_lost())
     }
 }

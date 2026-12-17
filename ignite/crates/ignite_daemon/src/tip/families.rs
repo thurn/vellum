@@ -318,7 +318,7 @@ impl Round<'_> {
             return true;
         }
         if self.phase == RunPhase::Train {
-            return false;
+            return self.verifier.train_lease_lost();
         }
         let ended = if self.phase == RunPhase::Owed && !self.owed_cap_reached() {
             None
@@ -602,6 +602,13 @@ impl Round<'_> {
         let mut last = Instant::now();
         while !done.load(Ordering::SeqCst) {
             thread::sleep(nap);
+            // The train lease's own timer records its loss (see `train::lease`). The batches
+            // under way stop then, rather than run on for a generation the hub has retired.
+            if self.phase == RunPhase::Train && self.verifier.train_lease_lost() {
+                for stop in lock(&self.failing).stops.values() {
+                    stop.store(true, Ordering::SeqCst);
+                }
+            }
             if last.elapsed() < every {
                 continue;
             }

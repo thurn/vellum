@@ -583,6 +583,9 @@ fn a_check_listed_twice_with_the_same_key_is_one_train_obligation() {
 #[path = "train_disruptions.rs"]
 mod disruptions;
 
+#[path = "train_recut.rs"]
+mod recut;
+
 #[test]
 fn only_a_running_round_with_an_unexpired_verify_lease_holds_the_restart() {
     use crate::steps::{Kind, Steps, Work};
