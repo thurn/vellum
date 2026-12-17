@@ -46,6 +46,7 @@ mod frames;
 mod gamepad;
 mod guard;
 mod instance;
+mod invite;
 mod language;
 mod library;
 #[cfg(target_os = "linux")]
@@ -55,16 +56,13 @@ mod linux_motion;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
-mod macos_motion;
-#[cfg(target_os = "macos")]
 mod macos_invite;
+#[cfg(target_os = "macos")]
+mod macos_motion;
 #[cfg(any(target_os = "macos", test))]
 mod macos_uninstall;
 #[cfg(feature = "test-hooks")]
 mod memory;
-mod invite;
-#[cfg(windows)]
-mod windows_pipe;
 mod offscreen;
 mod pacer;
 mod pad_math;
@@ -88,6 +86,8 @@ mod window_settings;
 mod windows;
 #[cfg(windows)]
 mod windows_motion;
+#[cfg(windows)]
+mod windows_pipe;
 
 use std::path::PathBuf;
 use std::process::ExitCode;

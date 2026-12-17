@@ -228,7 +228,11 @@ fn write_scheme_entry(subkey: &str, host_exe: &Path) -> Result<(), String> {
     for (key, name, value) in [
         (subkey.to_owned(), "", "URL:Vellum"),
         (subkey.to_owned(), "URL Protocol", ""),
-        (format!("{subkey}\\shell\\open\\command"), "", command.as_str()),
+        (
+            format!("{subkey}\\shell\\open\\command"),
+            "",
+            command.as_str(),
+        ),
     ] {
         let (hkey, _guard) = create_key(&key)?;
         set_reg_sz(hkey, name, value)?;

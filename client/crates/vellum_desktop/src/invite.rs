@@ -51,11 +51,16 @@ pub fn push(link: &str) {
 
 /// The links pushed since the last call, oldest first.
 pub fn take() -> Vec<String> {
-    QUEUE.lock().map(|mut queue| std::mem::take(&mut *queue)).unwrap_or_default()
+    QUEUE
+        .lock()
+        .map(|mut queue| std::mem::take(&mut *queue))
+        .unwrap_or_default()
 }
 
 /// The first launch argument that is a link, and the other arguments.
-pub fn split_arguments(arguments: impl IntoIterator<Item = String>) -> (Option<String>, Vec<String>) {
+pub fn split_arguments(
+    arguments: impl IntoIterator<Item = String>,
+) -> (Option<String>, Vec<String>) {
     let mut link = None;
     let mut rest = Vec::new();
     for argument in arguments {

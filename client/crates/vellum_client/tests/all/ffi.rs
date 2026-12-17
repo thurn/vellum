@@ -21,11 +21,12 @@ use vellum_client::ffi::{
     VELLUM_STATUS_FAILED, VELLUM_STATUS_OK, VELLUM_SUSPENDED, VELLUM_WAKE_NEVER,
     VELLUM_WHEEL_LINES, VellumClient, VellumConfig, VellumKey, VellumKeyCode, VellumPointer,
     VellumRequest, field, panic_on_next_call, reduced_motion, shows, vellum_client_close,
-    vellum_client_file_dropped, vellum_client_frame, vellum_client_invite, vellum_client_handoff, vellum_client_key,
-    vellum_client_key_code, vellum_client_lifecycle, vellum_client_new, vellum_client_next_request,
-    vellum_client_offscreen, vellum_client_open_console, vellum_client_paste,
-    vellum_client_pointer_wheel, vellum_client_reduce_motion, vellum_client_status,
-    vellum_client_text_insert, vellum_client_text_preedit, vellum_interface_version,
+    vellum_client_file_dropped, vellum_client_frame, vellum_client_handoff, vellum_client_invite,
+    vellum_client_key, vellum_client_key_code, vellum_client_lifecycle, vellum_client_new,
+    vellum_client_next_request, vellum_client_offscreen, vellum_client_open_console,
+    vellum_client_paste, vellum_client_pointer_wheel, vellum_client_reduce_motion,
+    vellum_client_status, vellum_client_text_insert, vellum_client_text_preedit,
+    vellum_interface_version,
 };
 use vellum_client::fixture;
 use vellum_client::frame_log::{self, InputLine};
@@ -654,7 +655,10 @@ fn a_vellum_link_the_host_gives_opens_the_join_card_with_its_code() {
             VELLUM_STATUS_OK
         );
         frame();
-        assert!(shows(app, INVITE), "the Multiplayer page's Join card is open");
+        assert!(
+            shows(app, INVITE),
+            "the Multiplayer page's Join card is open"
+        );
         assert_eq!(
             field(app, INVITE).expect("the app has not failed").text,
             "abc-123",
