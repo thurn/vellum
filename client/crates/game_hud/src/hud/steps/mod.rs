@@ -23,6 +23,7 @@ use crate::screens::opening;
 use game_table::words::Words;
 
 mod view;
+pub use view::INNER_EDGE;
 use view::{StopTips, game_steps};
 
 /// Where `side`'s desktop step-stop grid lies in logical points, when the profile draws it on

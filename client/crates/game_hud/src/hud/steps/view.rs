@@ -107,6 +107,21 @@ const STEP_STOPS: [StepStop; 12] = [
     },
 ];
 
+/// The columns are `STEP_GAP` apart and the rows `STEP_ROW_GAP`, but a grid here has one gap
+/// for both, so each column is wider by the difference and its icon stands in its middle.
+const MARGIN: f32 = (size::STEP_GAP - size::STEP_ROW_GAP) / 2.0;
+
+/// The orb's column takes what the web's grid, `STEPS_WIDTH` wide, leaves after its six icons
+/// and six gaps, widened by the two margins its neighbours lost.
+#[expect(clippy::cast_precision_loss, reason = "twelve icons")]
+const ORB_COLUMN: f32 = size::STEPS_WIDTH
+    - STEP_STOPS.len() as f32 / 2.0 * (size::STEP + size::STEP_GAP)
+    + 2.0 * MARGIN;
+
+/// How far the inner edge of each side's step stop icons stands from the orb's centre: half
+/// the orb's column, the grid's gap and the margin inside the next column.
+pub const INNER_EDGE: f32 = ORB_COLUMN / 2.0 + size::STEP_ROW_GAP + MARGIN;
+
 /// The steps that never stop and the icon each still shows, by index in `STEP_STOPS`.
 const NEVER: [(usize, Step); 2] = [(0, Step::Untap), (11, Step::Cleanup)];
 
@@ -233,17 +248,8 @@ fn rows(
         _ => "Opponent's steps",
     };
     let active = active == side;
-    // The columns are `STEP_GAP` apart and the rows `STEP_ROW_GAP`, but a grid here has one gap
-    // for both, so each column is wider by the difference and its icon stands in its middle.
-    let margin = (size::STEP_GAP - size::STEP_ROW_GAP) / 2.0;
-    let column = Track::Points(size::STEP + 2.0 * margin);
-    // The orb's column takes what the web's grid, `STEPS_WIDTH` wide, leaves after its six
-    // icons and six gaps, widened by the two margins its neighbours lost.
-    #[expect(clippy::cast_precision_loss, reason = "twelve icons")]
-    let icons = STEP_STOPS.len() as f32;
-    let orb = Track::Points(
-        size::STEPS_WIDTH - icons / 2.0 * (size::STEP + size::STEP_GAP) + 2.0 * margin,
-    );
+    let column = Track::Points(size::STEP + 2.0 * MARGIN);
+    let orb = Track::Points(ORB_COLUMN);
     let row = Track::Points(size::STEP);
     let mut element = Element::new(Role::Region)
         .name(name)
@@ -279,7 +285,7 @@ fn rows(
         let icon = icon
             .grid_column(column_of(at))
             .grid_row(row_of(at))
-            .margin([0.0, margin, 0.0, margin]);
+            .margin([0.0, MARGIN, 0.0, MARGIN]);
         [Some(icon), tip].into_iter().flatten()
     }))
 }
