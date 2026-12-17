@@ -6,6 +6,31 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A tapped creature that Agatha's Soul Cauldron lent a {Q} mana ability could
+  not pay for a spell.** A fuzz game had a tapped Courser of Kruphix with
+  Pili-Pala's "{2}, {Q}: Add one mana of any color", lent by the Cauldron, and
+  eight untapped lands. The payability check said {B} was unpayable, though two
+  lands pay the {2} and the {Q} untaps the Courser. `can_untap` asked only the
+  printed face whether it had a {Q} mana ability, so a lent or granted one was
+  never read. It now also reads the abilities lent or granted to the permanent,
+  as `abilities_if` does for the other rare kinds of mana ability.
+  `a_lent_untap_mana_ability_pays_for_a_tapped_borrower` checks the reference
+  and the prefilter. The class (a rare mana ability found only on the printed
+  face) is already covered by the invariant check that compares the prefilter
+  with the sequence reference over random games, which found this.
+
+- **A fuzz game reported the payability check disagreeing with the outlet
+  reference for {W/U}{W/U}.** The reference was wrong, not the engine. It let a
+  mana ability with the untap symbol {Q} (Pili-Pala's) activate on a permanent
+  that was untapped, which CR 107.6 forbids, so it found a payment that no play
+  makes (Springleaf Drum tapping Pili-Pala, then Pili-Pala untapping itself).
+  The reference for outlets now pays {Q} only with a tapped permanent. The
+  payability check still misses two legal payments that tap and untap one
+  permanent in a single payment, since it reads each permanent once as it
+  stood when the payment began; the reference leaves those out too.
+  `an_untap_ability_is_paid_only_by_a_tapped_permanent` checks the reference,
+  the prefilter and the cached funds on the same board.
+
 - **Casting a spell with conspire could leave the player with no second creature
   to tap.** The engine counted a creature both as a mana source and as one of
   the two creatures needed for conspire. It now checks that enough creatures

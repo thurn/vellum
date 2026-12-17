@@ -58,6 +58,12 @@ struct OutletCost {
 struct OwnAbility {
     activation: Activation,
     taps: bool,
+    /// Whether its cost has {Q}, which only a tapped permanent pays and which leaves it
+    /// untapped (see [CR 107.6]): "A permanent that's already untapped can't be untapped
+    /// again to pay the cost."
+    ///
+    /// [CR 107.6]: https://yawgatog.com/resources/magic-rules/#R1076
+    untaps: bool,
     sacrifices: bool,
     /// Index into the search's counter counts when the cost removes a counter from this permanent.
     removes: Option<usize>,
@@ -181,6 +187,7 @@ fn permanent<L: Layout>(
         .map(|activation| OwnAbility {
             activation,
             taps: true,
+            untaps: false,
             sacrifices: false,
             removes: None,
         })
@@ -227,6 +234,7 @@ fn permanent<L: Layout>(
         own_mana.push(OwnAbility {
             activation,
             taps: a.cost().does(CostAction::Tap),
+            untaps: a.cost().untaps(),
             sacrifices,
             removes,
         });
@@ -304,6 +312,14 @@ struct Brute<'a, L: Layout> {
 const UNTAPPED: u8 = 0;
 const TAPPED: u8 = 1;
 const GONE: u8 = 2;
+/// Tapped by this payment, by its own {T} or an outlet's cost. The engine's payability check
+/// never untaps such a permanent with {Q} in the same payment (see
+/// `crate::mana::sources::can_untap`), so the reference does not either.
+const TAPPED_NOW: u8 = 3;
+/// Untapped by this payment's {Q}. The payability check reads each permanent once, as it stood
+/// when the payment began, so it does not tap one it has untapped (for its {T} or as an
+/// outlet's cost) and the reference does not either.
+const UNTAPPED_NOW: u8 = 4;
 
 impl<L: Layout> Brute<'_, L> {
     /// Whether the cost is paid from `pool` and `spare`, which pays only the cost, or after one
@@ -350,6 +366,11 @@ impl<L: Layout> Brute<'_, L> {
                     if own.taps && (status[i] != UNTAPPED || !p.can_tap) {
                         continue;
                     }
+                    // A {Q} is paid only by a tapped permanent that is not summoning sick,
+                    // whether it tapped for mana or an outlet's cost tapped it.
+                    if own.untaps && (status[i] != TAPPED || !p.can_tap) {
+                        continue;
+                    }
                     if own.removes.is_some_and(|cix| counters[cix] == 0) {
                         continue;
                     }
@@ -359,7 +380,9 @@ impl<L: Layout> Brute<'_, L> {
                             if own.sacrifices {
                                 next[i] = GONE;
                             } else if own.taps {
-                                next[i] = TAPPED;
+                                next[i] = TAPPED_NOW;
+                            } else if own.untaps {
+                                next[i] = UNTAPPED_NOW;
                             }
                             let mut next_counters = counters.to_vec();
                             if let Some(cix) = own.removes {
@@ -390,12 +413,12 @@ impl<L: Layout> Brute<'_, L> {
                     }
                     let mut next = status.to_vec();
                     if outlet.taps_itself {
-                        next[i] = TAPPED;
+                        next[i] = TAPPED_NOW;
                     }
                     next[j] = if outlet.action == CostAction::Sacrifice {
                         GONE
                     } else {
-                        TAPPED
+                        TAPPED_NOW
                     };
                     for made in &outlet.makes {
                         let mut p2 = pool.clone();

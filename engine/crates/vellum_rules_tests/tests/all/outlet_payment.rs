@@ -716,6 +716,70 @@ fn check_payment(s: &State, t: &GameTable, p: crate::facade::Seat, cost: &str, e
     );
 }
 
+/// A creature with "{2}, {Q}: Add one mana of any color." ({Q} is the untap symbol.)
+static UNTAP_CREATURE: CardDef = CardDef {
+    name: "Outlet Scarecrow",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT.union(Types::CREATURE),
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::mana(
+            Cost::of(vellum_card::mana("{2}"), &[CostPart::UNTAP]),
+            ManaSet::any_color(1),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// A {Q} ability is paid only by a permanent that is tapped, as CR 107.6 says: "A permanent
+/// that's already untapped can't be untapped again to pay the cost." The reference for outlets
+/// once let it untap a permanent that was never tapped, and so found a payment that no play
+/// makes. A tapped Scarecrow turns {C}{C} into one mana of any color. Two payments the rules
+/// allow are ones the payability check does not look for, as it reads each permanent once, as
+/// it stands when the payment begins (see `crate::mana::sources::can_untap`), so the
+/// reference leaves them out as well: the Drum taps the Scarecrow, which untaps again, and the
+/// Scarecrow untaps, which the Drum then taps.
+#[test]
+fn an_untap_ability_is_paid_only_by_a_tapped_permanent() {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &TAP_CREATURE, &UNTAP_CREATURE, &ROCK]);
+    let deck = &[
+        (37, LAND.name),
+        (1, TAP_CREATURE.name),
+        (1, UNTAP_CREATURE.name),
+        (1, ROCK.name),
+    ];
+    let mut g = super::cast::Game::with(&CARDS, deck, Profile::EXACT);
+    g.give(g.me, TAP_CREATURE.name, Zone::Battlefield);
+    let scarecrow = g.give(g.me, UNTAP_CREATURE.name, Zone::Battlefield);
+    g.give(g.me, ROCK.name, Zone::Battlefield);
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut Sink::off()).unwrap();
+
+    // Untapped, the Scarecrow pays no {Q}: the Drum taps it for one mana of any color, and the
+    // Rock's {C}{C} cannot become a second one.
+    g.s.board().set_tapped(scarecrow, false);
+    for (cost, expected) in [
+        ("{W}", true),
+        ("{W}{W}", false),
+        ("{3}", true),
+        ("{4}", false),
+    ] {
+        check_payment(&g.s, &g.t, g.me, cost, expected);
+    }
+    // Tapped, it turns the Rock's {C}{C} into one mana of any color.
+    g.s.board().set_tapped(scarecrow, true);
+    for (cost, expected) in [
+        ("{W}", true),
+        ("{2}", true),
+        ("{W}{W}", false),
+        ("{3}", false),
+    ] {
+        check_payment(&g.s, &g.t, g.me, cost, expected);
+    }
+}
+
 /// Exiling the card in hand pays for {R} once. The outlet can add {U} only if the
 /// artifact did not already tap to attack.
 #[test]

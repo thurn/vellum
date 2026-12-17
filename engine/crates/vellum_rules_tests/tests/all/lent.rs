@@ -3,6 +3,7 @@
 //! artifact") and Necrotic Ooze ("all activated abilities of all creature cards in all
 //! graveyards").
 
+use vellum_card::CostPart;
 use vellum_card::effect::build::{add_counters, draw, exile_linked, gain_life, target, this, you};
 use vellum_card::filter::Filter;
 use vellum_card::phrases::{creature_you_control, when_enters};
@@ -135,6 +136,24 @@ static MANA_DONOR: CardDef = CardDef {
     tokens: &[],
 };
 
+/// A creature with "{2}, {Q}: Add one mana of any color." ({Q} is the untap symbol.)
+static UNTAP_DONOR: CardDef = CardDef {
+    name: "Test Untap Donor",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT.union(Types::CREATURE),
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::mana(
+            Cost::of(vellum_card::mana("{2}"), &[CostPart::UNTAP]),
+            ManaSet::any_color(1),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 /// An artifact with "{1}: You gain 2 life."
 static FONT: CardDef = CardDef {
     name: "Test Font",
@@ -194,6 +213,7 @@ static CARDS: CardTable = CardTable::new(&[
     &PLAIN,
     &MANA_DONOR,
     &FONT,
+    &UNTAP_DONOR,
 ]);
 
 const DECK: &Decklist = &[
@@ -205,6 +225,7 @@ const DECK: &Decklist = &[
     (2, "Test Plain"),
     (2, "Test Mana Donor"),
     (2, "Test Font"),
+    (1, "Test Untap Donor"),
     (10, "Test Land"),
 ];
 
@@ -370,6 +391,46 @@ fn a_lent_mana_ability_makes_the_borrower_a_mana_source() {
     assert!(g.s.object(borrower).is_tapped());
     g.pass_both();
     assert_eq!(g.s.player(g.me).life(), life_before + 2);
+}
+
+/// A lent mana ability with {Q} (as Pili-Pala's, lent by Agatha's Soul Cauldron) lets a tapped
+/// borrower untap for mana, as one printed on it does: two lands pay its {2}. The payability
+/// check once read only the printed faces for a {Q} ability, so it called the cost unpayable
+/// where the reference payer found the payment.
+#[test]
+fn a_lent_untap_mana_ability_pays_for_a_tapped_borrower() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let cauldron = g.give(g.me, "Test Cauldron", StateZone::Battlefield);
+    let borrower = g.give(g.me, "Test Borrower", StateZone::Battlefield);
+    let donor = g.give(g.me, "Test Untap Donor", StateZone::Graveyard);
+    for _ in 0..2 {
+        g.give(g.me, LAND.name, StateZone::Battlefield);
+    }
+    exile_with_cauldron(&mut g, cauldron, donor);
+    refresh(&mut g);
+    assert_eq!(lent(&g, borrower), [ObjectAbility::Lent(0, 0)]);
+    let blue = vellum_card::mana("{U}");
+    for (tapped, expected) in [(false, false), (true, true)] {
+        g.s.board().set_tapped(borrower, tapped);
+        assert_eq!(
+            reference::reference_sequences(&g.s, &g.t, g.me, blue),
+            Some(expected),
+            "reference, tapped {tapped}"
+        );
+        assert_eq!(
+            crate::facade::mana::payable(
+                &g.s,
+                &g.t,
+                g.me,
+                blue,
+                crate::facade::bitboard::Bitboard::EMPTY,
+                crate::facade::mana::Paying::NOTHING
+            )
+            .unwrap(),
+            expected,
+            "payable, tapped {tapped}"
+        );
+    }
 }
 
 /// Two lending permanents lend their own exiled cards, tracked by each row's source.
