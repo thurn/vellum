@@ -2,7 +2,7 @@
 
 use vellum_card::{
     CardDef, CastingOption, Castings, Condition, CostAction, CostPart, Filter, Governed, Objects,
-    Players, RuleChange, TargetKind, When, Zone,
+    Players, RuleChange, Stat, TargetKind, Types, When, Zone,
 };
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent};
@@ -106,6 +106,67 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
             ));
             openings.push(opening);
         }
+    }
+    openings.extend(face_spell_targets_by_mana_value(def));
+    openings
+}
+
+/// Whether a filter restricts by mana value, however deeply it is combined.
+fn restricts_mana_value(filter: Filter) -> bool {
+    match filter {
+        Filter::Stat {
+            stat: Stat::ManaValue,
+            ..
+        } => true,
+        Filter::Not(inner) => restricts_mana_value(*inner),
+        Filter::All(parts) | Filter::AnyOf(parts) => parts.iter().any(|&p| restricts_mana_value(p)),
+        _ => false,
+    }
+}
+
+/// A spell ability that targets a spell by its mana value, as a counterspell for mana value
+/// four or greater does, responds to a spell of the opponent's that the filter accepts. The
+/// default leads, a sorcery and a vanilla creature, cost too little for such a filter.
+fn face_spell_targets_by_mana_value(def: &'static CardDef) -> Vec<Opening> {
+    let mut openings = Vec::new();
+    for face_ix in def.printed_face_ixs() {
+        let face = def.face(face_ix);
+        let Some(filter) = face.spell_ability().and_then(|ability| {
+            ability
+                .targets()
+                .iter()
+                .find(|t| t.kind.spells() && restricts_mana_value(t.filter))
+                .map(|t| t.filter)
+        }) else {
+            continue;
+        };
+        // The first prop that the filter accepts and the opponent can afford with a few lands:
+        // a scenario names only its card, its tokens, basic lands and props.
+        let Some(lead) = props::ALL
+            .iter()
+            .filter_map(|prop| CARDS.get(prop.card))
+            .find(|card| {
+                let front = card.front();
+                card.name != def.name
+                    && !front.types.contains(Types::LAND)
+                    && !front.types.intersects(Types::INSTANT.union(Types::SORCERY))
+                    && front.cost.mana_value() <= 6
+                    && matches(filter, card, P1, Zone::Stack)
+            })
+        else {
+            continue;
+        };
+        let mut opening = opponent_lead(def, "respond to an expensive spell", lead.name);
+        let setup = &mut opening.start.setup.players[P1.index()];
+        let mut permanents = setup.permanents.to_vec();
+        let needed = usize::from(lead.front().cost.mana_value()).saturating_sub(permanents.len());
+        permanents.extend(std::iter::repeat_n(Permanent::new(names::PLAINS), needed));
+        setup.permanents = Vec::leak(permanents);
+        opening.stimuli.push(Stimulus::TryRespond(
+            P0,
+            Action::cast_face(P0, def.name, face_ix),
+        ));
+        openings.push(opening);
     }
     openings
 }
