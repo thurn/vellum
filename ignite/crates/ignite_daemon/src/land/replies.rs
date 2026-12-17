@@ -33,15 +33,7 @@ pub(super) fn retry_regression_filing<'a>(
 /// landing attempt retries the write. The worker fixes any failures that passed at the base
 /// before retrying.
 fn refused_next(gated: &GateRun) -> String {
-    let tip_unknown = gated
-        .base
-        .as_deref()
-        .is_some_and(|base| base.starts_with("not compared with the tip"));
-    let not_started = gated.run.build_failures.iter().any(|(_, output)| {
-        std::fs::read_to_string(output)
-            .is_ok_and(|text| text.starts_with(crate::build::NOT_STARTED))
-    });
-    if not_started {
+    if not_started(gated) {
         "a build could not start because the machine failed, not because of your change: \
          land again; if it repeats, `ignite release` with a note naming the build and its \
          record; see `ignite guide blocked`"
@@ -66,7 +58,7 @@ fn refused_next(gated: &GateRun) -> String {
                 .join(", ");
             format!("fix {checks} in your tree, then {retry}")
         }
-    } else if tip_unknown {
+    } else if tip_unknown(gated) {
         "run the failing check once with `ignite test <check>`; if it passes, land again, \
          otherwise `ignite release` with a note naming the check, the tip commit and the first \
          lines of its output; see `ignite guide blocked`"
@@ -76,6 +68,32 @@ fn refused_next(gated: &GateRun) -> String {
          nothing landed and the tree stays rebased; see `ignite guide blocked`"
             .to_owned()
     }
+}
+
+/// Whether a build could not start because the machine failed.
+fn not_started(gated: &GateRun) -> bool {
+    gated.run.build_failures.iter().any(|(_, output)| {
+        std::fs::read_to_string(output)
+            .is_ok_and(|text| text.starts_with(crate::build::NOT_STARTED))
+    })
+}
+
+/// Whether the failures could not be compared with the tip.
+fn tip_unknown(gated: &GateRun) -> bool {
+    gated
+        .base
+        .as_deref()
+        .is_some_and(|base| base.starts_with("not compared with the tip"))
+}
+
+/// Whether a refused gate's failures are the change's own: the reply that says "the failure is
+/// yours" (see [`refused_next`]), and not a machine fault, a staging regression or a failure
+/// whose result at the tip is unknown.
+pub(super) fn failure_is_yours(gated: &GateRun) -> bool {
+    !not_started(gated)
+        && only_verification(gated).is_none()
+        && gated.unfiled_regressions.is_empty()
+        && !tip_unknown(gated)
 }
 
 /// The verification ticket of a gate refused only by checks that fail on staging too and wait

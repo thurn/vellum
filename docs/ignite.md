@@ -3263,6 +3263,20 @@ releases the lease and exits with code 4.
   command works in the ticket tree.
 - In strict mode the landing tree that ran a gate already holds the new tip's
   build when the landing succeeds.
+- A gate that refuses a landing because the change's own checks failed (the
+  `next` line says "the failure is yours") leaves those checks and the commit it
+  ran on in the daemon's database. The ticket's next landing at another commit
+  first runs them alone, as `ignite test <checks>` would, building only the
+  products they need. If one still fails, the landing is refused at once with
+  the usual failed-gate reply, and no other family starts. If they all pass, the
+  full gate runs and answers them from the result cache. A check whose family
+  the change no longer reaches, and one with another ticket's open regression,
+  is left out. The record is dropped when the ticket's gate passes, when it
+  lands, and when it is released or closed. Express landings run a fixed list of
+  commands, so they do not do this. `[land] recheck_failures_first = false`
+  turns it off: in the week of December 10 to 16, 2026, 63 failed gates on
+  jarvis followed an earlier failed gate of the same session, which built every
+  product and started every family again.
 - A check with an open regression ticket is left out of other tickets' gates and
   reported as `known-failing`, so one broken check fails nobody else's landing.
   The ticket that fixes it must make it pass, and the check leaves that state

@@ -327,10 +327,15 @@ impl Landing {
             // Another landing may put a copy of the change, or a change it conflicts with, on
             // staging while the gate runs: the gate then ends early, as the push loop would find
             // nothing to land or the same conflict anyway (see `watch`).
-            let result = super::watch::unless_settled(ctx, &held.path, &at.head, &tip, || {
-                self.gate_pass(ctx, &pass, &mut excused)
-            })
-            .map_err(|settled| settled.reply(ctx))?;
+            // The checks the last gate refused the change for run alone first (see
+            // `recheck_first`).
+            let result = match self.recheck_first(ctx, &tree, &at.head, &options, &excused) {
+                Some(refused) => Ok(refused),
+                None => super::watch::unless_settled(ctx, &held.path, &at.head, &tip, || {
+                    self.gate_pass(ctx, &pass, &mut excused)
+                })
+                .map_err(|settled| settled.reply(ctx))?,
+            };
             built = at.head.clone();
             if steps::stop_requested() {
                 return Err(stopped());
@@ -375,6 +380,7 @@ impl Landing {
                 }
             };
             self.observe_gate(&options, &gated, &excused);
+            self.note_gate(ctx, &ticket, &at.head, &gated);
             if !gated.run.passed() {
                 let failed = failed_gate(&staging, &at, &gated, &held.path);
                 let failed = timeline.onto(ctx.clock.now(), failed, gated.seconds);

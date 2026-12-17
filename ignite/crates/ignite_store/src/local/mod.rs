@@ -12,6 +12,7 @@ pub mod gate_memory;
 pub mod grants;
 pub mod handle_stops;
 pub mod handles;
+pub mod land_refusals;
 pub mod listings;
 pub mod operation;
 pub mod outbox;
@@ -203,6 +204,11 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 34,
         sql: include_str!("schema_34.sql"),
+        code: None,
+    },
+    Migration {
+        version: 35,
+        sql: include_str!("schema_35.sql"),
         code: None,
     },
 ];

@@ -219,6 +219,18 @@ crate::tables! {
         at: i64,
     }
 
+    /// The checks a ticket's last landing gate refused it for, as failures the change caused
+    /// (see `land_refusals`).
+    LandRefusal = "land_refusals" {
+        ticket: String,
+        /// The check names, one per line.
+        checks: String,
+        /// The commit the refusing gate ran on.
+        head: String,
+        /// Milliseconds since the Unix epoch.
+        at: i64,
+    }
+
     /// The checks a change's last passing gate chose by score.
     GateChoice = "gate_choices" {
         /// The change's own files, sorted, one per line.

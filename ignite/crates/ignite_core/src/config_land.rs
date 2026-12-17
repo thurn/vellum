@@ -47,6 +47,12 @@ pub struct Land {
     /// age alone. `false` rebases every aged base, as before.
     #[serde(default)]
     pub keep_aged_base_with_verdict: bool,
+    /// When a ticket's gate refused it for failures the change caused, its next landing at
+    /// another commit runs those checks alone before the full gate, and refuses at once if one
+    /// still fails, without building the products or starting the families the others need.
+    /// Off, every landing starts the full gate.
+    #[serde(default = "default_recheck_failures_first")]
+    pub recheck_failures_first: bool,
 }
 
 impl Default for Land {
@@ -57,12 +63,17 @@ impl Default for Land {
             recheck_on_overlap: Vec::new(),
             recheck_builds: false,
             keep_aged_base_with_verdict: false,
+            recheck_failures_first: default_recheck_failures_first(),
         }
     }
 }
 
 fn default_max_base_age_hours() -> f64 {
     12.0
+}
+
+fn default_recheck_failures_first() -> bool {
+    true
 }
 
 /// `[candidate]`. An omitted section keeps continuous tip verification.
@@ -380,6 +391,7 @@ threshold = 0.004
         assert!((config.land.max_base_age_hours - 12.0).abs() < f64::EPSILON);
         assert!(config.land.recheck_on_overlap.is_empty());
         assert!(!config.land.recheck_builds);
+        assert!(config.land.recheck_failures_first);
         assert!(!config.revert.broken_build);
         assert!(config.revert.preflight_checks.is_empty());
         assert_eq!(config.repository.green, None);
@@ -390,7 +402,7 @@ threshold = 0.004
         let text = MINIMAL.replace(
             "checks = \"checks\"",
             "checks = \"checks\"\ngreen = \"green\"",
-        ) + "\n[land]\nmode = \"verdict\"\nmax_base_age_hours = 6\nrecheck_on_overlap = [\"lint:size\"]\nrecheck_builds = true\n\n\
+        ) + "\n[land]\nmode = \"verdict\"\nmax_base_age_hours = 6\nrecheck_on_overlap = [\"lint:size\"]\nrecheck_builds = true\nrecheck_failures_first = false\n\n\
              [revert]\nbroken_build = true\npreflight_checks = [\"catalog:references\"]\n";
         let (config, unknown) = Config::parse_with_unknown("ignite.toml", &text).unwrap();
         assert!(unknown.is_empty(), "{unknown:?}");
@@ -402,6 +414,7 @@ threshold = 0.004
             ["lint:size".parse().unwrap()]
         );
         assert!(config.land.recheck_builds);
+        assert!(!config.land.recheck_failures_first);
         assert!(config.revert.broken_build);
         assert_eq!(
             config.revert.preflight_checks,

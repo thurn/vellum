@@ -217,6 +217,19 @@ pub trait LandGate: Send + Sync {
         checks: &[CheckName],
         options: &RunOptions,
     ) -> Vec<CheckVerdict>;
+    /// Runs `checks` alone in `tree`, as `ignite test <checks>` would, building only the
+    /// products they need, before the landing's full gate (see `super::recheck_first`). A check
+    /// whose family the gate's scope of the change leaves out is left out. By default every
+    /// check runs, through [`LandGate::run_checks`].
+    fn recheck(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        checks: &[CheckName],
+        options: &RunOptions,
+    ) -> CheckRun {
+        super::recheck_first::run_of(&self.run_checks(ctx, tree, checks, options))
+    }
     /// [`LandGate::run_checks`] for `checks` and for every check of each of `families`, in one
     /// run. A family this machine does not run gives no verdicts.
     fn run_checks_and_families(
@@ -516,6 +529,16 @@ impl LandGate for ChecksGate {
 
     fn began(&self, handle: &Handle) -> Option<Timestamp> {
         self.checks.handle_began(handle)
+    }
+
+    fn recheck(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        checks: &[CheckName],
+        options: &RunOptions,
+    ) -> CheckRun {
+        self.checks.run_in_scope(ctx, &tree.tree, checks, options)
     }
 
     fn tip_unknown(&self, checks: &[CheckName], options: &RunOptions) {

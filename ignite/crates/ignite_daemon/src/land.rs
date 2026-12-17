@@ -68,6 +68,7 @@ mod message;
 mod moving;
 mod passes;
 pub(crate) mod publish;
+mod recheck_first;
 pub mod records;
 mod recovery;
 mod release;
@@ -126,7 +127,8 @@ pub struct Landing {
     /// Waits this many seconds before trying a busy lease again: a sleep in the daemon, a move
     /// of the fake clock in tests.
     pub pause: Arc<dyn Fn(f64) + Send + Sync>,
-    /// The daemon's database, where it keeps the emergency it last heard (see [`frozen`]).
+    /// The daemon's database, where it keeps the emergency it last heard (see [`frozen`]) and
+    /// the checks each ticket's last refused gate failed (see [`recheck_first`]).
     pub emergency_db: Option<Arc<std::sync::Mutex<rusqlite::Connection>>>,
 }
 
@@ -400,12 +402,19 @@ impl Landing {
                     onto_tip: true,
                     own: off.open(),
                 };
+                // The checks the last gate refused the change for run alone first, and one that
+                // still fails refuses the landing without the full gate (see `recheck_first`).
+                let rechecked =
+                    self.recheck_first(ctx, &gate_tree, &rebased.head, &options, &excused);
                 // A tip that moves to a copy of the change, or to a change it conflicts with,
                 // ends the gate at once (see `watch`).
-                let gated = watch::unless_settled(ctx, &held.path, &rebased.head, &tip, || {
-                    self.gate_pass(ctx, &pass, &mut excused)
-                })
-                .map_err(|settled| settled.reply(ctx))?;
+                let gated = match rechecked {
+                    Some(refused) => Ok(refused),
+                    None => watch::unless_settled(ctx, &held.path, &rebased.head, &tip, || {
+                        self.gate_pass(ctx, &pass, &mut excused)
+                    })
+                    .map_err(|settled| settled.reply(ctx))?,
+                };
                 let gated = match gated {
                     Ok(gated) => gated,
                     Err(moved) => {
@@ -433,6 +442,9 @@ impl Landing {
                 )));
             }
             self.observe_gate(&options, &gated, &excused);
+            if expressed.is_none() {
+                self.note_gate(ctx, &ticket, &rebased.head, &gated);
+            }
             if !gated.run.passed() {
                 let failed = failed_gate(&staging, &rebased, &gated, &gate_tree.path);
                 return Err(format_onto(timeline.onto(
@@ -654,6 +666,7 @@ impl Landing {
         record: &LandingRecord,
         park_at: &Commit,
     ) -> Settled {
+        self.forget_refusal(&held.ticket);
         let closed =
             match self
                 .records

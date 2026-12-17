@@ -580,6 +580,9 @@ impl Claims {
             state.dirty.remove(&held.ticket);
         }
         let _ = shown::clear(&lock(&self.db), held.tree.as_str());
+        // A ticket released or closed here lands from no recheck of its last gate's failures
+        // (see `crate::land::recheck_first`).
+        let _ = ignite_store::local::land_refusals::forget(&lock(&self.db), held.ticket.as_str());
         self.forget_activity(&held.tree);
         self.reset_tree(&held.tree, caller).err()
     }

@@ -75,3 +75,53 @@ impl Checks {
         run
     }
 }
+
+impl Checks {
+    /// [`Checks::run`] for a landing that reruns the checks its last gate failed before its
+    /// full gate (see `crate::land::recheck_first`). A check whose family the gate's scope of
+    /// the tree's change leaves out is left out here too, as the gate would not run it. When the
+    /// change or the families cannot be read, every check runs, and the full gate after them
+    /// reports the fault.
+    pub fn run_in_scope(
+        &self,
+        ctx: &Context,
+        tree: &TreeId,
+        names: &[CheckName],
+        options: &RunOptions,
+    ) -> CheckRun {
+        let scoped = self.scoped_families(ctx, tree);
+        let kept: Vec<CheckName> = names
+            .iter()
+            .filter(|name| {
+                scoped
+                    .as_ref()
+                    .is_none_or(|families| families.iter().any(|f| f == name.family()))
+            })
+            .cloned()
+            .collect();
+        if kept.is_empty() {
+            return CheckRun::default();
+        }
+        self.run(ctx, tree, &kept, options)
+    }
+
+    /// The families the gate's scope of the change in `tree` holds, found as the gate finds
+    /// them; `None` when they cannot be read.
+    fn scoped_families(&self, ctx: &Context, tree: &TreeId) -> Option<Vec<String>> {
+        use ignite_core::manifest::Kind;
+        let (checks, mut open) = self.open_for(ctx, tree, super::RunStage::Gate).ok()?;
+        let worktree = super::verbs::worktree_changes(&checks, ctx, &open).ok()?;
+        let mut changes = super::scope::GateChanges::from(&worktree);
+        changes.remove_deleted_paths(&mut open);
+        let families: Vec<_> = checks
+            .families()
+            .filter(|(_, f)| {
+                f.kind == Kind::Regression
+                    && !f.scheduled(&ctx.config)
+                    && f.gate_admits(changes.paths)
+            })
+            .collect();
+        let (among, _) = checks.scope_with_deletions(ctx, &open, &families, &mut changes);
+        Some(among.iter().map(|(name, _)| (*name).to_owned()).collect())
+    }
+}

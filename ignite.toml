@@ -192,6 +192,12 @@ rules = [
   # landing's `clippy` build took a median of 67 s (90th percentile 125 s) on the fleet and
   # `client-clippy` 89 s (207 s), and a cloud `clippy` build 187 s (403 s).
   recheck_builds = true
+  # In the week of December 10 to 16, 2026, 63 failed gates on jarvis followed an earlier failed
+  # gate of the same landing session (21.2 core-hours), because every gate starts every family at
+  # once and builds every product, even when the check that just failed fails again first. So a
+  # landing after a gate that refused the change for its own failures runs those checks alone
+  # first, and refuses at once if one still fails.
+  recheck_failures_first = true
 
 # Landing by verdict can leave a tip that does not compile: two changes that each build alone.
 # Until it is fixed `green` cannot move and later landings pile onto it, and a fix written by an

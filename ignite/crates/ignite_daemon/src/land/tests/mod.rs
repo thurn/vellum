@@ -11,6 +11,7 @@ mod more;
 mod moving;
 mod publish;
 mod races;
+mod recheck;
 mod release;
 mod repo;
 mod stack;
