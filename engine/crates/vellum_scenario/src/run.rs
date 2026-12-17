@@ -315,11 +315,10 @@ impl Runner {
 
 impl<L: Layout> Runner<L> {
     /// Has the game's die rolls come up as `scenario` fixes them
-    /// ([`vellum_scenario_types::Setup::rolls`]), before its first action.
+    /// ([`vellum_scenario_types::Setup::rolls`]), before its first action. A scenario that fixes
+    /// none still records the rolls it makes, so the trace tells an oracle which die results
+    /// Vellum's random play rolled.
     fn fix_rolls(&mut self, scenario: &Scenario) {
-        if scenario.setup.rolls.is_empty() {
-            return;
-        }
         let chance = self.x.events.take_chance().unwrap_or_default();
         let chance = chance.with_rolls(scenario.setup.rolls);
         if let Some(comparison) = &mut self.comparison {

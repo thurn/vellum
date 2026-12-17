@@ -41,6 +41,19 @@ pub mod scenarios {
                 Resolve,
                 THEM.has(Zone::Graveyard, Prop::Flier, 1),
             ]),
+        // Gemstone Mine has no mining counter left, so its own ability can't be paid, but Urborg
+        // makes it a Swamp, and its Swamp tap ability pays for Damn's second {B}.
+        Scenario::new("Gemstone Mine without counters taps for black as a Swamp")
+            .interaction(&[Card::Damn, Card::GemstoneMine])
+            .battlefield(P0, &[URBORG, Card::GemstoneMine, Prop::Vanilla])
+            .hand(P0, &[Card::Damn])
+            .battlefield(P1, &[Prop::Flier])
+            .actions(&[
+                ME.casts(Card::Damn),
+                ME.targets(Prop::Flier),
+                Resolve,
+                THEM.has(Zone::Graveyard, Prop::Flier, 1),
+            ]),
         // Each land, whoever controls it: the opponent's Plains taps for {B} too.
         Scenario::new("the opponent's lands are Swamps too")
             .interaction(&[Card::Damn])

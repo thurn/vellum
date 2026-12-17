@@ -2528,6 +2528,25 @@ public final class VellumForgeHarness {
                     ? playWithRecordedMana(mana, recorded.getAsJsonArray("spent"))
                     : ComputerUtil.playNoStack(player, mana, getGame(), true);
             if (!paid) {
+                // The printed ability can't be paid, as Gemstone Mine with no mining counter left.
+                // Vellum made the mana with another ability of the card, such as the tap ability a
+                // basic land type gives it, so activate the free one that makes that color.
+                String color = recorded.get("colors").getAsString();
+                for (Map.Entry<SpellAbility, String> option : manaOptions(card)) {
+                    SpellAbility other = option.getKey();
+                    forge.game.spellability.AbilityManaPart otherPart = other.getManaPart();
+                    if (other == mana || !option.getValue().equals(color) && !otherPart.isAnyMana()) {
+                        continue;
+                    }
+                    other.setActivatingPlayer(player);
+                    if (otherPart.isComboMana() || otherPart.isAnyMana()) {
+                        otherPart.setExpressChoice(color);
+                    }
+                    if (ComputerUtilCost.canPayCost(other, player, true)
+                            && ComputerUtil.playNoStack(player, other, getGame(), true)) {
+                        return;
+                    }
+                }
                 throw new StepFailed("Forge could not activate " + mana + " after its prerequisite taps");
             }
         }
