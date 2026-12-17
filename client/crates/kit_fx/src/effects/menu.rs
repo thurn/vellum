@@ -515,13 +515,16 @@ fn motes(builder: &mut FrameBuilder<'_>, plane: &ScreenPlane, elapsed: u64) {
             } else {
                 color::AMETHYST_HEADING
             };
-            mote(builder, plane, rect, color, alpha, true);
+            // These motes are Enhanced-only: Baseline draws no motes beside a HUD button, so
+            // the records are tier-only and the cross-tier parity check skips them.
+            mote(builder, plane, rect, color, alpha, false);
             drawn += 1;
         }
     }
 }
 
-/// A mote's dot inside two soft halos. Only the first motes of a card are drawn in Baseline.
+/// A mote's dot inside two soft halos. `both_tiers` says whether Baseline draws it too; a mote
+/// beside a HUD button is drawn in Enhanced only.
 fn mote(
     builder: &mut FrameBuilder<'_>,
     plane: &ScreenPlane,
