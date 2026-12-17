@@ -250,6 +250,62 @@ def previous_builds(c: Context) -> Events:
     }
 
 
+# What a warm recompile followed, from the base commits of it and the tree's previous build of
+# the same product (`ignite_records.base`).
+BASE_MOVE = "after a base move"
+OWN_EDIT = "after own edit"
+
+Bases = dict[tuple[str, str], tuple[list[float], list[tuple[str, str | None]]]]
+
+
+def build_bases(c: Context) -> Bases:
+    """When each build on each (machine, tree) ended, with its product and base commit, from
+    all time like `tree_events`. Cold builds are kept: a warm build after a cold one of the
+    same product still compiled again only what changed since it."""
+    found: dict[tuple[str, str], list[tuple[float, str, str | None]]] = defaultdict(
+        list
+    )
+    for machine, tree, family, at, base in c.db.execute(
+        """SELECT machine, tree, coalesce(family, verb), at, base FROM ignite_records
+        WHERE verb = 'build' AND tree IS NOT NULL AND tree != ''"""
+    ):
+        found[(str(machine), str(tree))].append(
+            (seconds(str(at)), str(family), None if base is None else str(base))
+        )
+    return {
+        key: (
+            [t for t, _, _ in sorted(ended, key=lambda e: e[0])],
+            [(f, b) for _, f, b in sorted(ended, key=lambda e: e[0])],
+        )
+        for key, ended in found.items()
+    }
+
+
+def warm_cause(
+    bases: Bases,
+    machine: str,
+    tree: str,
+    family: str,
+    start: float,
+    base: str | None,
+) -> str | None:
+    """Why a warm build compiled again: `after a base move` when its base differs from that of
+    the tree's latest earlier build of the same product, so `ignite sync` or `ignite start`
+    moved the tree onto a newer integration branch in between, and `after own edit` when the
+    bases match, so only the agent's commits and edits changed. None when either build has no
+    recorded base or the tree built the product for the first time."""
+    if base is None:
+        return None
+    times, labels = bases.get((machine, tree), ([], []))
+    for index in range(bisect_right(times, start) - 1, -1, -1):
+        previous, previous_base = labels[index]
+        if previous == family:
+            if previous_base is None:
+                return None
+            return OWN_EDIT if previous_base == base else BASE_MOVE
+    return None
+
+
 def previous_build(
     builds: Events, machine: str, tree: str, family: str, start: float
 ) -> float | None:
@@ -284,11 +340,14 @@ def long_builds(c: Context) -> list[Item]:
     """Agents' builds over 5 minutes, by product and class, with a cold build's class
     followed by the tree event before it and after the tree's previous build of the same
     product, or, with no such event, by whether its cold units' hashes changed or their
-    crates were new to the tree (`unknown_cold`). Reference: each at 5 minutes."""
+    crates were new to the tree (`unknown_cold`), and a recompile's class followed by
+    whether the tree's base moved since that previous build (`warm_cause`). Reference: each
+    at 5 minutes."""
     clause, given = bounds("r.at", c.scope, provider=False)
     keep = wanted(c.facts, c.scope)
     events: Events = tree_events(c)
     builds: Events = previous_builds(c)
+    bases: Bases = build_bases(c)
 
     def named(
         family: object,
@@ -302,11 +361,22 @@ def long_builds(c: Context) -> list[Item]:
         changed: float | None,
         new: float | None,
         at: object,
+        base: object,
     ) -> str:
         klass = build_class(cpu, cold, warm, low)
+        start = seconds(str(at)) - wall
+        if klass in (RECOMPILE, LOW_RECOMPILE):
+            cause = warm_cause(
+                bases,
+                str(machine),
+                str(tree or ""),
+                str(family),
+                start,
+                None if base is None else str(base),
+            )
+            return f"{family}: {klass}, {cause}" if cause else f"{family}: {klass}"
         if klass != COLD:
             return f"{family}: {klass}"
-        start = seconds(str(at)) - wall
         since = previous_build(
             builds, str(machine), str(tree or ""), str(family), start
         )
@@ -329,6 +399,7 @@ def long_builds(c: Context) -> list[Item]:
                 changed,
                 new,
                 at,
+                base,
             ),
             ticket,
             float(wall) / HOUR,
@@ -348,10 +419,11 @@ def long_builds(c: Context) -> list[Item]:
             changed,
             new,
             at,
+            base,
         ) in c.db.execute(
             f"""SELECT coalesce(r.family, r.verb), r.ticket, r.machine, r.tree,
             r.wall_seconds, r.cpu_seconds, u.cold_cpu_seconds, u.warm_cpu_seconds,
-            u.low_recompiled, u.hash_changed_cpu_seconds, u.new_cpu_seconds, r.at
+            u.low_recompiled, u.hash_changed_cpu_seconds, u.new_cpu_seconds, r.at, r.base
             FROM ignite_records AS r LEFT JOIN ignite_build_units AS u ON u.id = r.id
             WHERE r.class = 'agent' AND r.verb = 'build'
             AND r.wall_seconds > {LONG_BUILD_SECONDS}{clause}""",

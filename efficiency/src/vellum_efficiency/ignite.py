@@ -155,6 +155,8 @@ def record_rows(r: dict[str, object], host: str, cores: int) -> list[Row]:
                 "peak_mb": r["peak_mb"],
                 "outcome": r["outcome"],
                 "commit": r["commit_sha"],
+                # Absent from hubs and records older than the column.
+                "base": r.get("base_sha"),
                 "at": iso(end),
             },
         )
@@ -458,7 +460,8 @@ def units_row(
 ) -> Row:
     """The `ignite_build_units` row of one build record: its count of compile units, the
     compiler CPU of units compiled for the first time and of units compiled again, and whether
-    a low crate (`LOW_CRATES`, `LOW_PREFIXES`) was among the `rebuilt` crate names. The cold
+    a low crate (`LOW_CRATES`, `LOW_PREFIXES`) was among the `rebuilt` crate names, which are
+    kept as a JSON list. The cold
     CPU is split into `hash_changed`, units whose crate the tree held under another hash, and
     `new`, units of crates the tree had not built; units recorded before the compiler wrapper
     looked for another hash are in neither."""
@@ -473,6 +476,7 @@ def units_row(
             "low_recompiled": int(low),
             "hash_changed_cpu_seconds": hash_changed,
             "new_cpu_seconds": new,
+            "rebuilt": json.dumps(sorted(set(rebuilt))),
         },
     )
 

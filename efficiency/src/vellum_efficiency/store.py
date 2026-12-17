@@ -712,6 +712,18 @@ MIGRATIONS: tuple[str, ...] = (
     CREATE TABLE schema_floor (floor INTEGER NOT NULL);
     INSERT INTO schema_floor VALUES (27);
     """,
+    """
+    -- What a warm recompile followed. `ignite_records.base` is the commit the tree's branch
+    -- was based on when the build ran (`records.base_sha` on the hub): two builds of one tree
+    -- with different bases had `ignite sync` or `ignite start` move the tree onto a newer
+    -- integration branch between them, and two with the same base differ only by the agent's
+    -- own edits. It is null for records made before daemons sent it. `ignite_build_units.
+    -- rebuilt` is the JSON list of the crates the build compiled again, which `low_recompiled`
+    -- only summarizes. The unit sources are read again from the start to fill it.
+    ALTER TABLE ignite_records ADD COLUMN base TEXT;
+    ALTER TABLE ignite_build_units ADD COLUMN rebuilt TEXT;
+    DELETE FROM sources WHERE source IN ('ignite-build-units', 'ignite-fleet-units');
+    """,
 )
 
 

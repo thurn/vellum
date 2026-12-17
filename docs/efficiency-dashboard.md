@@ -1319,7 +1319,14 @@ The rules, each with its unit and its reference:
   left for builds whose units predate that check (Ignite has recorded it since
   2026-12-10). `recompile after a low crate`: more than half recompiled crates
   the tree had built, and `vellum_kernel` or a card crate was one of them.
-  `recompile`: the same with no such crate. `not compiling`: the compiler used
+  `recompile`: the same with no such crate. Either recompile class is followed
+  by what came before it when both it and the tree's previous build of the same
+  product recorded the commit the tree's branch was based on (`base`, the merge
+  base with `staging`). `after a base move`: the two bases differ, so
+  `ignite sync` or `ignite start` moved the tree onto a newer `staging` in
+  between. `after own edit`: the bases match, so only the agent's own commits
+  and edits changed. Builds with no recorded base keep the bare class. Ignite
+  has recorded the base since 2026-12-16. `not compiling`: the compiler used
   less than half the CPU (linking, build scripts, the recordings pack, waiting
   on Cargo's lock). `unmeasured`: no compile units, as for a command whose
   record holds none. Every machine reads the compile units of every machine's

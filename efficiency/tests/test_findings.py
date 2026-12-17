@@ -402,15 +402,16 @@ def build(
     tree: str | None = None,
     when: str | None = None,
     split: tuple[float, float] = (0.0, 0.0),
+    base: str | None = None,
 ) -> None:
     """An Ignite build record ending at `when`, else 11:00 on the 10th, with its compile
-    units' (cold, warm, low recompiled) sums and its cold CPU `split` into (hash changed,
-    new to the tree)."""
+    units' (cold, warm, low recompiled) sums, its cold CPU `split` into (hash changed,
+    new to the tree) and the `base` commit of the tree's branch."""
     db.execute(
         "INSERT INTO ignite_records (host, machine, id, ticket, tree, verb, class, family, "
-        "queued_seconds, wall_seconds, cpu_seconds, peak_mb, at) "
-        "VALUES (?, ?, ?, 'by-a', ?, 'build', ?, ?, 0, ?, ?, 100, ?)",
-        (HOST, machine, id, tree, klass, family, wall, cpu, when or at(10, 11)),
+        "queued_seconds, wall_seconds, cpu_seconds, peak_mb, at, base) "
+        "VALUES (?, ?, ?, 'by-a', ?, 'build', ?, ?, 0, ?, ?, 100, ?, ?)",
+        (HOST, machine, id, tree, klass, family, wall, cpu, when or at(10, 11), base),
     )
     if units is not None:
         cold, warm, low = units
@@ -477,7 +478,7 @@ def test_another_machine_s_long_build_is_classed_by_its_units_from_the_hub(
         (21, "client-tests", []),
     ]:
         record = fleet_record(id, "m-1", "build", family, 600, 1000, at(10, 11))
-        fleet_hub.records.append({**record, "class": "agent"})
+        fleet_hub.records.append({**record, "class": "agent", "base_sha": "ba5e"})
         fleet_hub.units.append(
             {
                 "id": id,
@@ -498,6 +499,11 @@ def test_another_machine_s_long_build_is_classed_by_its_units_from_the_hub(
         "client: recompile after a low crate",
         "client-tests: cold, no known event",
     }
+    # The base and the crates compiled again arrive too, for splitting recompiles.
+    assert db.execute(
+        "SELECT r.base, u.rebuilt FROM ignite_records AS r "
+        "JOIN ignite_build_units AS u ON u.id = r.id WHERE r.id = 20"
+    ).fetchone() == ("ba5e", '["vellum_kernel", "vellum_rules"]')
 
 
 def tree_event(
@@ -625,6 +631,47 @@ def test_warm_builds_keep_their_class_whatever_the_event(
     tree_event(db, 100, "seed", "clone", at(10, 10))
     build(db, 1, "rust-tests", 3600.0, 3000.0, (100.0, 2700.0, 0), tree="t-1")
     assert cold_names(db) == {"rust-tests: recompile"}
+
+
+def test_a_recompile_is_split_by_whether_the_tree_s_base_moved(
+    db: sqlite3.Connection,
+) -> None:
+    # A warm build compiles again what changed since the tree's previous build of the same
+    # product. When `ignite sync` moved the tree onto a newer `staging` in between, the two
+    # builds' bases differ; when only the agent edited, they match.
+    bead(db, "by-a")
+    warm = (100.0, 2700.0, 0)
+    for tree, before, now in [("t-1", "b1", "b2"), ("t-2", "b1", "b1")]:
+        build(
+            db,
+            10 if tree == "t-1" else 11,
+            "rust-tests",
+            120.0,
+            100.0,
+            tree=tree,
+            when=at(10, 9),
+            base=before,
+        )
+    build(db, 1, "rust-tests", 3600.0, 3000.0, warm, tree="t-1", base="b2")
+    build(
+        db, 2, "rust-tests", 3600.0, 3000.0, (100.0, 2700.0, 1), tree="t-2", base="b1"
+    )
+    # Another product's build with another base in between is not the previous build.
+    build(db, 12, "client", 120.0, 100.0, tree="t-3", when=at(10, 9), base="b1")
+    build(db, 13, "rust-tests", 120.0, 100.0, tree="t-3", when=at(10, 8), base="b2")
+    build(db, 14, "client", 120.0, 100.0, tree="t-3", when=at(10, 9, 30), base="b3")
+    build(db, 3, "rust-tests", 3600.0, 3000.0, warm, tree="t-3", base="b2")
+    # A build or a previous build made before daemons recorded the base keeps the bare class.
+    build(db, 15, "client", 120.0, 100.0, tree="t-4", when=at(10, 9))
+    build(db, 4, "client", 3600.0, 3000.0, warm, tree="t-4", base="b2")
+    build(db, 5, "client-tests", 3600.0, 3000.0, warm, tree="t-4")
+    assert cold_names(db) == {
+        "rust-tests: recompile, after a base move",
+        "rust-tests: recompile after a low crate, after own edit",
+        "rust-tests: recompile, after own edit",
+        "client: recompile",
+        "client-tests: recompile",
+    }
 
 
 def test_short_builds_and_other_classes_are_not_long_builds(
