@@ -1,6 +1,7 @@
 # the client, the native client's side of the repository's one Cargo workspace, client: its formatting, clippy,
 # source rules, tests, replays, interface tests and frame gates, with the build product they
 # share. See docs/ignite.md, "Declaring a family" and "Builds".
+# The old `b3d-timeline-parity-all` family no longer exists, and no family here declares it.
 #
 # Commands run from the checkout's root. The `python-env` product is in python.toml.
 # Most `jsonl` families use tools/src/vellum_tools/ignite/client.py, which runs the binaries
