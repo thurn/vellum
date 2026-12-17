@@ -6090,6 +6090,7 @@ dependencies = [
  "app_client",
  "app_screens",
  "arboard",
+ "bytemuck",
  "client_workspace_hack",
  "game_hud",
  "game_play",

@@ -42,7 +42,8 @@ pub struct GameMeasures {
     /// does not report presentations, or for fewer than ten frames.
     pub present_gap_ms: Option<Percentiles>,
     /// The time from an input's operating-system stamp to the display showing the first frame
-    /// drawn after it (`Reached::latency`): how far a dragged card trails the cursor. `None`
+    /// whose content changed after it (`Reached::latency`): how far a dragged card trails the
+    /// cursor, or how long a click that acts on release took to show. `None`
     /// where the surface does not report presentations, or for fewer than ten such frames.
     pub input_lag_ms: Option<Percentiles>,
     /// The AI's thinking time per decision, with the animation throttle's time taken out, and
