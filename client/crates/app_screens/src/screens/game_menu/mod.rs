@@ -1,5 +1,5 @@
 //! The game menu: the card that the gear (desktop) and the Menu button (phone) open over a game.
-//! It lists the game's actions, Return to Game, Settings, Choose for me, Log, Report bug and
+//! It lists the game's actions, Return to Game, Settings, Log, Report bug and
 //! Concede, and asks once before conceding.
 
 mod view;
@@ -25,8 +25,6 @@ pub enum Message {
     Close,
     /// Opens Settings over the game.
     Settings,
-    /// Has the AI answer the viewer's open decision ("Choose for me").
-    Delegate,
     ShowLog,
     ReportBug,
     /// Asks whether to concede.
@@ -43,7 +41,6 @@ pub enum Message {
 
 pub enum Command {
     Concede,
-    Delegate,
 }
 
 pub enum Request {
@@ -63,9 +60,6 @@ pub struct Inputs {
     /// Whether the window is compact, where the card also holds the log and the bug report.
     pub compact: bool,
     pub game_over: bool,
-    /// Whether the viewer has a decision open at a table with an engine, so that the AI can
-    /// answer it for them.
-    pub can_delegate: bool,
     /// The first seven characters of the commit the app was built from, if the host knows it.
     pub commit: Option<&'static str>,
 }
@@ -88,10 +82,6 @@ impl Feature for GameMenu {
         match message {
             Message::Open => context.request(Request::Open),
             Message::Settings => context.request(Request::Settings),
-            Message::Delegate => {
-                context.request(Request::Close);
-                context.command(Command::Delegate);
-            }
             Message::ShowLog => context.send(game_hud::hud::log::GameLog::action(
                 game_hud::hud::log::Message::Toggle,
             )),

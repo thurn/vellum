@@ -130,8 +130,6 @@ pub(super) struct ViewInputs<'a> {
     pub data: &'a Arc<Data>,
     pub faces: &'a FaceList,
     pub game_over: bool,
-    /// Whether the viewer has an open decision.
-    pub can_delegate: bool,
     pub settings: ScreenSettings,
     /// On the start screen: whether the app lists recordings.
     pub start: Option<bool>,

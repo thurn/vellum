@@ -1,5 +1,4 @@
-//! How the client mounts the game menu: what its card reads, and what its concession, Choose for
-//! me and its requests to open Settings or the bug report do.
+//! How the client mounts the game menu: what its card reads, and what its concession and its requests to open Settings or the bug report do.
 
 use app_screens::screens::Sheet;
 use app_screens::screens::game_menu::{self, GameMenu};
@@ -16,7 +15,6 @@ impl Mounted for GameMenu {
             words: inputs.hud.words.clone(),
             compact: inputs.profile.size_class() == SizeClass::Compact,
             game_over: inputs.game_over,
-            can_delegate: inputs.can_delegate,
             commit,
         }))
     }
@@ -26,15 +24,6 @@ impl Mounted for GameMenu {
             game_menu::Command::Concede => {
                 if let Some(session) = client.session {
                     client.commands.push_back(SessionCommand::Concede(session));
-                }
-            }
-            game_menu::Command::Delegate => {
-                // The decision the prompt answers, so that a stale press is refused by the
-                // session instead of answering a newer decision.
-                if let Some(decision) = client.open_decision().map(|decision| decision.id) {
-                    client
-                        .commands
-                        .push_back(SessionCommand::Delegate(decision));
                 }
             }
         }

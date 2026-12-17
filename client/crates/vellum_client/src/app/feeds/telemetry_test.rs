@@ -445,32 +445,20 @@ fn first_match_analytics_no_discards_the_launch_and_game_measurements() {
     assert_saved(dir.path(), false);
 }
 
-/// "Choose for me" shows on the game menu at the player's open decision, and pressing it
-/// has the session answer that decision: the next view's decision is another one.
+/// The game menu at the player's open decision offers Concede and no way to hand the decision to
+/// the AI: Arena's only way out of a prompt is Concede.
 #[test]
-fn choose_for_me_answers_the_open_decision() {
+fn the_game_menu_at_an_open_decision_has_no_choose_for_me() {
     let dir = tempfile::tempdir().unwrap();
     let stub = Stub::new();
     let mut run = PlayedMatch::new(dir.path(), stub.urls());
     run.start();
-    let opening = run.start_game();
+    run.start_game();
     run.press("No");
     run.dispatch(&Action::new(game_menu::Message::Open));
     run.draw();
-    assert!(run.has_label("Choose for me"));
-
-    run.press("Choose for me");
-    let Input::Update(next) = run.receive(|input| {
-        matches!(input, Input::Update(update) if !matches!(&update.view.status, Status::Deciding { decision } if decision.id == opening))
-    }) else {
-        unreachable!();
-    };
-    assert!(!matches!(&next.view.status, Status::Deciding { decision } if decision.id == opening));
-    run.draw();
-    assert!(
-        !run.has_label("Choose for me"),
-        "pressing closes the game menu"
-    );
+    assert!(run.has_label("Concede"));
+    assert!(!run.has_label("Choose for me"));
 }
 
 fn event<'a>(events: &'a [Value], name: &str) -> &'a Value {

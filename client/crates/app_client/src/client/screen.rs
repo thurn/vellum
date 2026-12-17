@@ -456,7 +456,6 @@ impl Client {
             input: &self.settings.input,
             faces: self.show.faces().list(),
             game_over: view.is_some_and(|view| matches!(view.status, Status::Over { .. })),
-            can_delegate: view.is_some_and(|view| matches!(view.status, Status::Deciding { .. })),
             settings: self.screen_settings(),
             data: self.show.table().data(),
             start: None,

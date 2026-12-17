@@ -30,10 +30,9 @@
 //! desktop host failed, and `update_refused` when the updater refused the published version
 //! because this install marked it bad, which leaves the install on an older version. [`Hooks::errors_seen`] counts every occurrence for `game_finished`.
 //!
-//! Two Sentry warnings, written under the crash-report switch like a stall, describe a decision
-//! with the replay attached and `shape` and `purpose` tags: "Vellum player delegated a decision"
-//! for each `Delegate` the player sends, and "Vellum decision looks stuck" once for a decision
-//! open 120 seconds of foreground time with 8 or more presses that did not close it.
+//! A Sentry warning, written under the crash-report switch like a stall, describes a decision
+//! with the replay attached and `shape` and `purpose` tags: "Vellum decision looks stuck" once for
+//! a decision open 120 seconds of foreground time with 8 or more presses that did not close it.
 //! Unattended runs and recordings start no telemetry.
 
 use std::path::{Path, PathBuf};
