@@ -574,6 +574,49 @@ fn interrupted_pressure_keeps_the_velocity_and_hit_rectangle() {
     page.find("button \"Constructed\"");
 }
 
+// A frame check sees one resolved frame. This needs a press held across frames with no
+// release, to show that a held dropdown field responds before its action runs on release.
+#[test]
+fn a_dropdown_field_is_drawn_pressed_on_the_frame_after_a_press() {
+    let mut page = home();
+    constructed(&mut page);
+    focused(&mut page, "YOUR DECK");
+    let field = page.focus().0.unwrap();
+    let face = |page: &mut Page| {
+        page.frame()
+            .menu_faces
+            .iter()
+            .find(|face| face.id == field.id)
+            .unwrap()
+            .clone()
+    };
+    page.move_to(field.press);
+    page.step(Duration::from_millis(200));
+    let hovered = face(&mut page);
+    assert!(!hovered.state.has(StateBits::HELD));
+    pointer(
+        &mut page,
+        PointerKind::Mouse,
+        PointerPhase::Down,
+        field.press,
+    );
+    page.step(Duration::from_millis(8));
+    let held = face(&mut page);
+    assert!(held.state.has(StateBits::HELD), "drawn held before release");
+    assert!(
+        held.elevation < hovered.elevation,
+        "the field sinks at once"
+    );
+    assert!(
+        page.try_find("list \"YOUR DECK\"").is_err(),
+        "opens on release"
+    );
+    pointer(&mut page, PointerKind::Mouse, PointerPhase::Up, field.press);
+    page.still();
+    assert!(!face(&mut page).state.has(StateBits::HELD));
+    page.find("list \"YOUR DECK\"");
+}
+
 #[test]
 fn the_light_follows_the_pointer_then_centers_on_the_keyboard_target() {
     let mut page = home();

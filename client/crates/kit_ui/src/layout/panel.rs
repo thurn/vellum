@@ -336,6 +336,14 @@ pub(super) fn box_shadows(
     if element.style.surface.is_some() && focused(state) && !highlights_child(node) {
         return &shadow::AMETHYST_FOCUS;
     }
+    // A toggle's square and a header button's rim carry their control's pointer light. While
+    // the control is held down they drop the bright ring for the softer light a checked square
+    // rests in, so a press shows at once although the control acts only on release.
+    if parent_control.has(StateBits::HELD)
+        && element.style.parent_highlight_shadow == shadow::AMETHYST_POINTED
+    {
+        return &shadow::AMETHYST_LIT;
+    }
     if (parent_control.has(StateBits::HOVERED) || focused(parent_control))
         && !element.style.parent_highlight_shadow.is_empty()
     {

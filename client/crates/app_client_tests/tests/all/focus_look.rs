@@ -292,3 +292,47 @@ fn focused_icon_toggle_and_menu_row_gate_focus_look_on_focus_shown() {
         Some(color::MENU_ACTIVE)
     );
 }
+
+// A frame check sees a toggle hovered or not, but never held down, so it cannot show the
+// look that answers a press before the toggle acts on release.
+#[test]
+fn a_held_amethyst_toggle_drops_its_squares_pointer_ring() {
+    use kit_base::tokens::shadow;
+    use kit_ui::element::Action;
+    use kit_ui::input::{Size, Window};
+    use kit_ui::layout::Layer;
+    use kit_ui::widgets::amethyst::Card;
+
+    let window = Window {
+        size: Size {
+            width: 1600.0,
+            height: 900.0,
+        },
+        ..Window::default()
+    };
+    let card = Card::fit(window, false);
+    let mut layer = Layer::new();
+    layer.resize(window);
+    layer.show(Some(card.body().child(card.preference_toggle(
+        "Auto Tap",
+        false,
+        None,
+        Action::new(true),
+    ))));
+    let frame = write_looking(&mut layer);
+    let toggle = frame.resolved[super::flat_layer::find(&frame, Role::Toggle, "Auto Tap")].id;
+    // The shadows of each element drawn with exactly `wanted`.
+    let drawn = |frame: &Frame, wanted: &[kit_base::paint::Shadow]| {
+        (0..frame.resolved.len())
+            .filter(|&index| element_box_shadows(frame, index) == wanted)
+            .count()
+    };
+    layer.point_at(Some(toggle), None);
+    let hovered = write_looking(&mut layer);
+    assert_eq!(drawn(&hovered, &shadow::AMETHYST_POINTED), 1);
+    let resting = drawn(&hovered, &shadow::AMETHYST_LIT);
+    layer.point_at(Some(toggle), Some(toggle));
+    let held = write_looking(&mut layer);
+    assert_eq!(drawn(&held, &shadow::AMETHYST_POINTED), 0);
+    assert_eq!(drawn(&held, &shadow::AMETHYST_LIT), resting + 1);
+}
