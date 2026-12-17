@@ -184,7 +184,21 @@ fn instance(face: &MenuFace, display: [u32; 2], light: [f32; 3], seat: f32) -> I
         MenuSurface::Field => (2.0, color::AMETHYST_FIELD),
         MenuSurface::Popup => (3.0, color::AMETHYST_PANEL),
     };
-    let base = if (selected || active) && !primary {
+    // Under the pointer, the focus or a press, a primary button and a field take the violet
+    // emphasis. Any other button rises in its own slate instead, a lighter face under a brighter
+    // silver rim, so that it never looks like the primary beside it. The shaders read the
+    // emphasis as 1 and that neutral rise as -1.
+    let raised = active && face.material == MenuSurface::Button && !primary;
+    let emphasis = match (active, raised) {
+        (true, false) => 1.0,
+        (true, true) => -1.0,
+        (false, _) => 0.0,
+    };
+    let base = if selected && !primary {
+        color::AMETHYST_SELECTION
+    } else if raised {
+        color::AMETHYST_BUTTON_HOVER
+    } else if active && !primary {
         color::AMETHYST_SELECTION
     } else {
         base
@@ -196,7 +210,7 @@ fn instance(face: &MenuFace, display: [u32; 2], light: [f32; 3], seat: f32) -> I
         [rect.x, rect.y, rect.width, rect.height],
         [face.radius, face.elevation, kind, face.opacity],
         [
-            f32::from(u8::from(active)),
+            emphasis,
             f32::from(u8::from(focused)),
             f32::from(u8::from(disabled)),
             compression,

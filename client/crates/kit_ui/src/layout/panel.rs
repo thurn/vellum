@@ -260,7 +260,8 @@ fn plain_panel(
     let icon = matches!(node.element.shows, Some(Shown::Icon(..)));
     let (mut gradients, mut lifted) = (painted, false);
     // An unselected menu row has no box at rest. Paint its face on
-    // pointer entry so it can catch the same light as a focused row.
+    // pointer entry so it can catch the same light as a focused row, in the
+    // slate of a hovered button that is not the primary.
     if tint[3] == 0 && !gradients && !visible(&border) {
         if style.surface != Some(kit_base::paint::MenuSurface::Button)
             || !state.has(StateBits::HOVERED)
@@ -268,7 +269,7 @@ fn plain_panel(
         {
             return None;
         }
-        tint = color::AMETHYST_SELECTION;
+        tint = color::AMETHYST_BUTTON_HOVER;
     }
     if state.has(StateBits::DISABLED) && node.element.role == Role::Button && !icon {
         (tint, gradients) = (color::DISABLED, false);

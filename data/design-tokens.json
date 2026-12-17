@@ -1747,6 +1747,10 @@
         "value": "#253241",
         "note": "The steel blue under the silver bevel on an idle action."
       },
+      "AMETHYST_BUTTON_HOVER": {
+        "value": "#3a4b60",
+        "note": "The lighter slate of an action that is not the primary one, under the pointer or the focus. It never takes the primary's violet, so the primary stays the one violet button."
+      },
       "AMETHYST_FIELD": {
         "value": "#303849",
         "note": "A raised control at rest."

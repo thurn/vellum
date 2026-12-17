@@ -70,9 +70,30 @@ fn light_vector(s: Surface) -> vec3<f32> {
     return vec3<f32>(s.light.xy - s.point, 35.0 - s.shape.y - s.light.w);
 }
 
+// The violet emphasis of a lit primary button or field, and the neutral rise of any other lit
+// button: `instance` in `menu.rs` writes 1 and -1.
+fn emphasis(s: Surface) -> f32 {
+    return max(s.state.x, 0.0);
+}
+
+fn raised(s: Surface) -> f32 {
+    return max(-s.state.x, 0.0);
+}
+
+// How much of the pointer's light a surface takes. A panel or popup takes all of it, and a
+// control only while it is lit, so hovering one button never tints the button beside it.
+fn reached(s: Surface) -> f32 {
+    return select(1.0, s.state.x * s.state.x, s.shape.z == 1.0 || s.shape.z == 2.0);
+}
+
+// The hue of the pointer's light on `s`: silver on a lit button that is not the primary.
+fn tone(s: Surface) -> vec3<f32> {
+    return mix(violet, silver, raised(s));
+}
+
 fn contact(s: Surface) -> f32 {
     let v = light_vector(s);
-    return (1.0 - s.state.z) * s.light.z * 1400.0 / (600.0 + dot(v, v));
+    return (1.0 - s.state.z) * s.light.z * 1400.0 / (600.0 + dot(v, v)) * reached(s);
 }
 
 // A glint runs once along a bare face's rim, from its left end to its right, so that a still
@@ -87,7 +108,7 @@ fn glint(s: Surface, d: f32) -> f32 {
 // The rim catches the local light near the pointer and, on a bare face, a passing glint. It
 // stays soft, so a hovered control shows no white hot spot on its rim.
 fn catches(s: Surface, d: f32) -> f32 {
-    let local = spot(s.point - s.light.xy, vec2<f32>(21.0)) * s.light.z;
+    let local = spot(s.point - s.light.xy, vec2<f32>(21.0)) * s.light.z * reached(s);
     return 0.45 * local * exp2(-abs(d) / 2.7) + 0.55 * glint(s, d);
 }
 
@@ -99,8 +120,9 @@ fn emit(s: Surface) -> @location(0) vec4<f32> {
     let pixel = max(fwidth(s.point.x), 0.001);
     let cover = clamp(0.5 - d / pixel, 0.0, 1.0);
     let rim = clamp(0.5 + (d + 2.4 - 0.9 * s.state.w) / pixel, 0.0, 1.0);
-    let power = s.state.x * (0.40 - 0.26 * s.state.w) + contact(s) * 0.30;
-    let light = violet * (power * rim) + vec3<f32>(0.82, 0.80, 1.0) * catches(s, d);
+    let power = emphasis(s) * (0.40 - 0.26 * s.state.w);
+    let light = (violet * power + tone(s) * contact(s) * 0.30) * rim
+        + vec3<f32>(0.82, 0.80, 1.0) * catches(s, d);
     return vec4<f32>(light, 1.0) * cover * s.shape.w;
 }
 
@@ -149,21 +171,24 @@ fn shade(s: Surface) -> @location(0) vec4<f32> {
     let local_spec = reflectance(n, normalize(light_vector(s)), 35.0);
     let base = pow((s.base.rgb + 0.055) / 1.055, vec3<f32>(2.4));
     let shade = select(0.90 - 0.48 * uv.y, 1.0 - 0.16 * uv.y, panel);
-    var ink = base * (1.0 - 0.26 * s.state.x) * (shade - select(0.0, 0.21, field)) * (0.48 + 0.77 * diffuse);
+    var ink = base * (1.0 - 0.26 * emphasis(s)) * (shade - select(0.0, 0.21, field)) * (0.48 + 0.77 * diffuse);
     ink += silver * 0.024 * exp2(-abs(d + 2.0) / 3.4);
     // A soft pool of the pointer's light on a control's face, not only its
     // rim. A panel or popup behind the controls takes no pool.
     let control = s.shape.z == 1.0 || field;
     let pool = s.light.z * spot(s.point - s.light.xy, vec2<f32>(80.0)) * (1.0 - s.state.z)
         * select(0.0, 1.0, control);
-    ink += violet * local * (0.039 + 0.032 * local_spec) + vec3<f32>(0.08, 0.05, 0.21) * pool;
-    ink += vec3<f32>(0.16, 0.10, 0.42) * ripple(s) * select(0.0, 1.0, control);
+    let lift = raised(s);
+    ink += tone(s) * local * (0.039 + 0.032 * local_spec)
+        + mix(vec3<f32>(0.08, 0.05, 0.21), vec3<f32>(0.06, 0.07, 0.10), lift) * pool * reached(s);
+    ink += mix(vec3<f32>(0.16, 0.10, 0.42), vec3<f32>(0.14, 0.15, 0.20), lift) * ripple(s)
+        * select(0.0, 1.0, control);
     // As the face sinks below its resting height it loses the broad key.
     // Leave the bevel and the reflection at the contact point legible.
     ink *= 1.0 - 0.64 * s.state.w;
-    let bevel = silver * (0.40 + 0.40 * diffuse + 0.20 * uv.y);
+    let bevel = silver * (0.40 + 0.40 * diffuse + 0.20 * uv.y) * (1.0 + 0.25 * lift);
     let highlight = vec3<f32>(0.84, 0.81, 1.0) * local * (0.21 + 1.6 * local_spec);
-    ink = mix(ink, mix(bevel, vec3<f32>(0.62, 0.49, 1.0), 0.7 * s.state.x) + highlight, rim);
+    ink = mix(ink, mix(bevel, vec3<f32>(0.62, 0.49, 1.0), 0.7 * emphasis(s)) + highlight, rim);
     let inset = select(0.0, 1.0 - smoothstep(0.15, 1.05, abs(d + 7.0)), panel);
     ink = mix(ink, silver, inset * 0.10);
     ink *= (0.26 + 0.74 * light) * (1.0 - 0.61 * s.state.z);
@@ -173,8 +198,8 @@ fn shade(s: Surface) -> @location(0) vec4<f32> {
     let spread = textureSampleLevel(blurred, linear_sampler, s.uv, 0.0).rgb * bloom.strength;
     let reach = clamp(2.0 + 0.55 * s.shape.y - 1.3 * s.state.w, 1.6, 5.8);
     let spark = catches(s, d);
-    let glow = violet * (0.09 * s.state.x + 0.04 * local) * exp2(-abs(d) / reach)
-        + spread * min(1.0, s.state.x + local + spark) + vec3<f32>(spark * 0.64);
+    let glow = (violet * 0.09 * emphasis(s) + tone(s) * 0.04 * local) * exp2(-abs(d) / reach)
+        + spread * min(1.0, emphasis(s) + local + spark) + vec3<f32>(spark * 0.64);
     let color = srgb(ink + glow) + 0.011 * (grain - 0.5);
     let floor_shadow = select(0.0, 0.30 * (1.0 - light), floor);
     // A bare face floats over the table with no panel to receive its shadow in the map, so it
