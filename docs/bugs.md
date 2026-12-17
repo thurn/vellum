@@ -4793,3 +4793,17 @@ fixed in the same session. Newest first.
   the assertion stays as the guard for the class. A permanent spell cast for its
   sneak cost also returns a creature as a cost, and no card with it was in the
   pool, so it is not covered.
+
+- **Show and Tell asked for a color for an Aura that could not enter.** When
+  Show and Tell put Utopia Sprawl onto the battlefield while its controller had
+  no Forest, Vellum still asked "choose a color" for it before finding it had
+  nothing to enchant and leaving it in hand. XMage and Forge ask nothing,
+  because an Aura that stays where it is (CR 303.4g) never enters, so none of
+  the choices made as it enters happen. The scenario "Show and Tell: an Aura
+  with no Forest to enchant stays in hand" had been written with the extra color
+  answer, and both oracle checks of it failed on release train 6. `prepare_move`
+  in `engine/crates/vellum_rules/src/replacement/event/prepare.rs` now asks
+  `has_nothing_to_enchant` before `replacement::moving` makes any choice as the
+  permanent enters, and the scenario no longer answers a color. The oracle
+  checks of that scenario are the guard: any further choice Vellum asks of an
+  Aura that stays is an answer the oracles do not expect.
