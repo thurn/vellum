@@ -67,8 +67,8 @@ mod processes;
 mod report;
 mod sprt;
 
-pub use report::{Header, Match, Report, Runner, SideStats, dropped_row};
 use report::side_stats;
+pub use report::{Header, Match, Report, Runner, SideStats, dropped_row};
 pub use sprt::{Bar, Pairs, Sprt, Verdict};
 
 /// Games played at once, one per granted core or hardware thread when run by hand.
@@ -688,9 +688,7 @@ pub fn summarize(dir: &Path, cap: u32) -> Result<Option<Report>, String> {
             Bar::Stronger | Bar::Plausible => Verdict::Undecided,
         }),
         crashed,
-        sides: side_stats(
-            (records.iter()).filter(|r| 2 * r.pair + u32::from(r.seat) < next),
-        ),
+        sides: side_stats((records.iter()).filter(|r| 2 * r.pair + u32::from(r.seat) < next)),
         out: dir.display().to_string(),
     };
     report.tally();
