@@ -73,17 +73,22 @@ impl Client {
             self.features.bug_over = None;
         }
         if opening {
-            // The report captures Settings or the Analytics prompt as they stand and closes
+            // The report captures Settings, the game menu or the Analytics prompt as they stand and closes
             // back to them.
-            self.features.bug_over = self
-                .features
-                .sheet
-                .filter(|open| matches!(open, Sheet::Settings | Sheet::Analytics));
+            self.features.bug_over = self.features.sheet.filter(|open| {
+                matches!(open, Sheet::Settings | Sheet::Analytics | Sheet::GameMenu)
+            });
+        }
+        if sheet.is_none() && self.features.sheet == Some(Sheet::GameMenu) {
+            // The game menu borrows the Start menu's navigation while it is open. Left in
+            // place under the table, it kept taking the table's presses.
+            self.cancel_menu_press();
+            self.features.menu = None;
         }
         self.features.sheet = sheet;
-        // Closing or changing the sheet resets the settings confirmation, unless the report
-        // opens over Settings or closes back to them.
-        let kept = opening || (was && sheet == Some(Sheet::Settings));
+        // Closing or changing the sheet closes the settings' lists and the game menu's
+        // question, unless the report opens over a sheet or closes back to it.
+        let kept = opening || (was && matches!(sheet, Some(Sheet::Settings | Sheet::GameMenu)));
         if !kept {
             self.features.reset_sheet();
             self.features.input_tab.clear();

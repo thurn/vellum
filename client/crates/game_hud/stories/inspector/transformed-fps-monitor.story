@@ -2,6 +2,8 @@ story table 1440x900 desktop
 // Hovering a transformed permanent with the FPS monitor open keeps "Transformed From" clear of its text.
 capture fable-of-the-mirror-breaker/reflection-creates-a-hasty-copy-and-sacrifices-it 5617500003 you 1 catch-up
 story-catalog []
+action press button "Menu"
+action still
 action press button "Settings"
 action still
 action press button "Graphics"
@@ -10,6 +12,7 @@ action wheel button "Quality Level: Automatic" 0,-400
 action still
 action press toggle "FPS monitor"
 action press button "close"
+action press button "Return to Game"
 action still
 action hover card "Reflection of Kiki-Jiki" #4
 action step 500ms

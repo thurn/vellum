@@ -1,6 +1,6 @@
-//! Navigation inside Start. The retained layout supplies the full focus order,
-//! including rows which scroll out of the frame. The page, its sheet and a
-//! dropdown each have their own return position.
+//! Navigation inside Start and the game menu. The retained layout supplies the
+//! full focus order, including rows which scroll out of the frame. The page, its
+//! sheet and a dropdown each have their own return position.
 
 mod handoff;
 mod input;
@@ -17,6 +17,8 @@ use super::Client;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Location {
     Start(Page),
+    /// The game menu's card over the game.
+    Game,
 }
 
 pub(super) struct Menu {
@@ -28,6 +30,8 @@ pub(super) struct Menu {
     arriving: Option<Position>,
     reset_focus: bool,
     covered: Option<Position>,
+    /// Where focus was on the game menu when Settings or the bug report covered it.
+    game_covered: Option<Position>,
     popup: Option<Position>,
     stops: Vec<FocusStop>,
     press: Option<input::Press>,
@@ -153,6 +157,7 @@ impl Client {
             arriving: Some(Position::default()),
             reset_focus: false,
             covered: None,
+            game_covered: None,
             popup: None,
             stops: Vec::new(),
             press: None,
@@ -172,7 +177,16 @@ impl Client {
             Screen::Start => Page::Home,
             Screen::Gallery => Page::Tool(Tool::Stories),
             Screen::Testing => Page::Tool(Tool::Scenarios),
-            Screen::Game if self.features.sheet == Some(app_screens::screens::Sheet::Analytics) => {
+            // The game menu's card shares the menu's motion and navigation.
+            Screen::Game
+                if matches!(
+                    self.features.sheet,
+                    Some(
+                        app_screens::screens::Sheet::Analytics
+                            | app_screens::screens::Sheet::GameMenu
+                    )
+                ) =>
+            {
                 Page::SinglePlayer
             }
             Screen::Game => return,
@@ -215,7 +229,13 @@ impl Client {
     }
 
     pub(super) fn menu_location(&self) -> Option<Location> {
-        self.menu_page().map(Location::Start)
+        if let Some(page) = self.menu_page() {
+            return Some(Location::Start(page));
+        }
+        (self.features.screen == Screen::Game
+            && self.features.sheet == Some(app_screens::screens::Sheet::GameMenu)
+            && self.features.menu.is_some())
+        .then_some(Location::Game)
     }
 
     /// A dialog or a new page of results starts at its first control,
@@ -294,6 +314,14 @@ impl Client {
         if previous != next || sheet != self.features.sheet {
             menu.press = None;
         }
+        if previous == Some(Location::Game) {
+            // Settings or the bug report covers the game menu, and closes back to it.
+            if next != Some(Location::Game) {
+                menu.game_covered = self.features.sheet.is_some().then_some(old);
+                return None;
+            }
+            return Some(old);
+        }
         if matches!(previous, Some(Location::Start(_))) {
             if sheet.is_none()
                 && (self.features.sheet.is_some() || !matches!(next, Some(Location::Start(_))))
@@ -322,8 +350,11 @@ impl Client {
                 || element.role == Role::Custom("section")
         });
         let popup = self.layer.menu_open();
+        let game = self.features.screen == Screen::Game;
         let entered = if std::mem::take(&mut menu.reset_focus) {
             Some(Position::default())
+        } else if game && self.features.sheet == Some(app_screens::screens::Sheet::GameMenu) {
+            menu.game_covered.take()
         } else if self.features.screen == menu.page.screen() {
             menu.arriving.take().or_else(|| {
                 if self.features.sheet.is_none() {

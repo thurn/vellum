@@ -319,6 +319,12 @@ impl Client {
             self.set_sheet(None);
             return Some(KeyResponse::Handled);
         }
+        // The game menu puts its question away first, then closes.
+        if self.features.sheet == Some(app_screens::screens::Sheet::GameMenu) {
+            return Some(KeyResponse::Action(Action::new(
+                app_screens::screens::game_menu::Message::Cancel,
+            )));
+        }
         if self.features.inspector().pinned_slot().is_some()
             || self.routes.held_protection.is_some()
         {

@@ -55,8 +55,12 @@ screen-about-symbols = Mana by Andrew Gioia uses the SIL Open Font License 1.1. 
 # Composed from the icon attribution on the download page.
 screen-about-icons = Phosphor Icons · Copyright 2023 Phosphor Icons · MIT License
 
-# Composed: the label of the gear button that opens the settings, and the settings sheet's title.
+# Composed: the settings' title, and the game menu's action that opens them.
 screen-settings = Settings
+
+# Composed: the label of the gear and of the phone's menu button, which open the game menu, and
+# the game menu's title.
+screen-menu = Menu
 
 # Composed: the label of the button that closes a sheet.
 screen-close = close

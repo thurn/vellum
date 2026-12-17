@@ -10,6 +10,7 @@ use app_screens::performance::FpsMonitor;
 use app_screens::screens::analytics::AnalyticsSheet;
 use app_screens::screens::bug_report::BugReport;
 use app_screens::screens::gallery::GalleryScreen;
+use app_screens::screens::game_menu::GameMenu;
 use app_screens::screens::settings::SettingsSheet;
 use app_screens::screens::start::StartScreen;
 use app_screens::screens::testing::TestingScreen;
@@ -76,6 +77,7 @@ macro_rules! feature_slots {
 feature_slots! {
     features {
         settings: SettingsSheet,
+        game_menu: GameMenu,
         game_log: GameLog,
         start: StartScreen,
         testing: TestingScreen,

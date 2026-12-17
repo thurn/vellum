@@ -255,10 +255,16 @@ fn a_settings_feature_story_draws_the_sheet_on_its_own() {
 
 #[test]
 fn an_authored_feature_story_uses_its_state_and_controls() {
-    let tree = tree_body(&["story/game_probe/settings-confirmation"]);
-    assert!(tree.contains("\"Confirm Concede\""));
+    let tree = tree_body(&["story/game_probe/settings-in-game"]);
     // The sheet opens on the Gameplay tab, whose switches the story's settings set.
     assert!(tree.contains("toggle \"Full Control\""));
+}
+
+#[test]
+fn the_game_menu_asks_before_conceding() {
+    let tree = tree_body(&["story/app_screens/game-menu-concede-desktop"]);
+    assert!(tree.contains("\"Confirm Concede\""));
+    assert!(tree.contains("button \"Back\""));
 }
 
 #[test]

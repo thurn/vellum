@@ -112,15 +112,29 @@ fn a_report_from_menu_settings_captures_them_and_closes_back_to_them() {
 }
 
 #[test]
-fn a_report_from_the_settings_sheet_in_a_game_closes_back_to_it() {
+fn a_report_from_the_game_menu_closes_back_to_it() {
     let mut page = sample();
-    page.press("button \"Settings\"");
+    page.press("button \"Menu\"");
     page.still();
     page.find("button \"Concede\"");
     open(&mut page);
     page.find("button \"Concede\"");
     space_describes_and_escape_closes(&mut page);
     page.find("button \"Concede\"");
+    page.find("button \"Return to Game\"");
+}
+
+#[test]
+fn a_report_from_the_settings_in_a_game_closes_back_to_them() {
+    let mut page = sample();
+    page.press("button \"Menu\"");
+    page.still();
+    page.press("button \"Settings\"");
+    page.still();
+    page.find("button \"Gameplay\"");
+    open(&mut page);
+    space_describes_and_escape_closes(&mut page);
+    page.find("button \"Gameplay\"");
 }
 
 #[test]

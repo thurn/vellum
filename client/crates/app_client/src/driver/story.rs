@@ -271,7 +271,6 @@ mod playback {
         SettingsSheet::view(
             &settings::State {
                 dropdown: None,
-                confirm_concede: input.confirm_concede,
                 enhanced_unavailable: input.enhanced_available == Some(false),
                 tab: input
                     .tab
@@ -288,8 +287,6 @@ mod playback {
                 words,
                 screen,
                 settings,
-                game_over: input.game_over,
-                can_delegate: input.deciding,
                 layout: settings::Layout::new(Profile::for_window(&data.profiles, window)),
                 data: Arc::clone(data),
                 input: input.input.clone(),

@@ -3,7 +3,6 @@
 //! how the highlight shows on a table card and hides when the mouse moves.
 
 use app_client::{Client, Input};
-use app_screens::screens::settings::Message as SettingsMessage;
 use kit_frame::frame::{ElementId, Frame, Place, Role, StateBits};
 use kit_ui::element::Action;
 use kit_ui::input::Input as DeviceInput;
@@ -161,7 +160,7 @@ fn a_sheet_keeps_the_focus_inside_it_and_gives_it_back_when_it_closes() {
     let frame = tick(&mut client, 2 * MS);
     let cancel = id_of(frame, Role::Button, "Cancel");
     assert_eq!(client.focus().map(|focus| focus.id), Some(cancel));
-    client.dispatch(&Action::new(SettingsMessage::Open));
+    client.dispatch(&Action::new(app_screens::screens::game_menu::Message::Open));
     // The sheet comes in over a few frames, and focus moves into it once a press reaches its
     // first control.
     let mut now = 3 * MS;
@@ -181,10 +180,10 @@ fn a_sheet_keeps_the_focus_inside_it_and_gives_it_back_when_it_closes() {
     })));
     let frame = tick(&mut client, now);
     assert!(
-        (frame.resolved.iter()).all(|element| frame.name(element.name) != "Music"),
-        "Escape closed the sheet"
+        (frame.resolved.iter()).all(|element| frame.name(element.name) != "Return to Game"),
+        "Escape closed the game menu"
     );
-    // The settings sheet takes the screen's place, so the game screen comes back with new
+    // The game menu takes the screen's place, so the game screen comes back with new
     // ids, and focus goes to the control nearest to where it was: Cancel again.
     let cancel = id_of(tick(&mut client, now + 2_000 * MS), Role::Button, "Cancel");
     let frame = tick(&mut client, now + 2_001 * MS).clone();

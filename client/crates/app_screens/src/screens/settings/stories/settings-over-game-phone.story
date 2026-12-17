@@ -9,3 +9,5 @@ card "Island" battlefield.yours.lands
 action still
 action press button "Menu"
 action still
+action press button "Settings"
+action still

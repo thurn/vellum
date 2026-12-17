@@ -52,6 +52,7 @@ mod focus_targets;
 mod full_control_hold;
 mod game_compact;
 mod game_log;
+mod game_menu;
 mod game_over;
 mod gesture;
 mod hand_cost;

@@ -1,5 +1,5 @@
 //! Showing the flat layer's screen or sheet, and the corner's buttons, a float at the game
-//! screen's top right: the gear that opens the settings sheet, the bug button and undo.
+//! screen's top right: the gear that opens the game menu, the bug button and undo.
 
 use glam::Vec2;
 use kit_base::data::profiles::SlotName;
@@ -43,13 +43,17 @@ impl Client {
     }
 
     /// Whether `sheet` takes the place of the screen as a menu card, the sheet the bug report
-    /// opened over, and whether the screen under them shows. The report over Settings captures
-    /// the Settings sheet, not the screen under it.
+    /// opened over, and whether the screen under them shows. The report over Settings or the
+    /// game menu captures that sheet, not the screen under it.
     fn layers(&self, sheet: Option<Sheet>) -> (bool, Option<Sheet>, bool) {
         let card = sheet == Some(Sheet::Analytics) && self.features.menu.is_some();
         let over = self.features.bug_over.filter(|_| self.bug_open());
-        let under_visible =
-            !card && over.is_none() && !matches!(sheet, Some(Sheet::Settings | Sheet::Analytics));
+        let under_visible = !card
+            && over.is_none()
+            && !matches!(
+                sheet,
+                Some(Sheet::Settings | Sheet::Analytics | Sheet::GameMenu)
+            );
         (card, over, under_visible)
     }
 
@@ -123,7 +127,7 @@ impl Client {
         let mulligan = Mulligan::of(&input.hud(), opening);
         let shown = match sheet {
             Some(_) if card => sheet_view,
-            Some(Sheet::Settings) => sheet_view,
+            Some(Sheet::Settings | Sheet::GameMenu) => sheet_view,
             Some(_) => Some(bug_report::compose(under, sheet_view)),
             None => under,
         };
@@ -367,15 +371,6 @@ impl Client {
             scale: Some(self.window.scale),
             screen: Some(self.features.screen.name().to_owned()),
             tab: Some(sheet.tab.name().to_owned()),
-            confirm_concede: sheet.confirm_concede,
-            game_over: self
-                .show
-                .latest()
-                .is_some_and(|update| matches!(update.view.status, Status::Over { .. })),
-            deciding: self
-                .show
-                .latest()
-                .is_some_and(|update| matches!(update.view.status, Status::Deciding { .. })),
             languages_open: sheet.languages_open,
             info: sheet.info.map(|info| info.name().to_owned()),
             master: Some(settings.master),
@@ -595,10 +590,10 @@ impl Client {
     }
 
     /// Shows the corner's buttons at the window's top right (`screens::corner`): the gear that
-    /// opens the settings, the bug button and undo while the open decision has an answer to
+    /// opens the game menu, the bug button and undo while the open decision has an answer to
     /// take back. Settings and undo stay visible under the bug report.
     pub(super) fn show_gear(&mut self) {
-        // The phone's menu button, part of its game screen, opens the settings instead.
+        // The phone's menu button, part of its game screen, opens the game menu instead.
         let undo = self
             .undoable()
             .map(|_| Action::new(game_hud::prompts::bar::Message::Undo));

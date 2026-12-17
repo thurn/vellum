@@ -434,7 +434,6 @@ pub struct ProfileData {
     pub slots: BTreeMap<SlotName, SlotSpec>,
     /// Tuning for screens that use a scrolling column.
     pub screen: Option<ScreenMetrics>,
-    pub settings_quick_action_min_width: Option<f32>,
     test_matrix: Matrix,
     /// Width, height, scale and font-scale percent tested as font-scale variants.
     #[serde(default)]
@@ -529,10 +528,6 @@ impl ProfileData {
             (
                 self.play.life.mark_minimum.is_none_or(is_positive),
                 "play.life.mark_minimum",
-            ),
-            (
-                self.settings_quick_action_min_width.is_none_or(is_positive),
-                "settings_quick_action_min_width",
             ),
             (
                 self.test_matrix.usual_window < self.test_matrix.windows.len(),

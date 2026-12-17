@@ -280,6 +280,13 @@ impl Client {
         let open = self.features.layer_open;
         let menu = self.menu_location().is_some();
         let nav = &mut self.features.navigation;
+        // The game menu is a menu location over the game, which the menu's navigation focuses.
+        // Save the game's focus when it first shows, as a sheet does, so that closing it gives
+        // the focus back.
+        if menu && self.features.screen == super::Screen::Game && nav.sheet == (None, None) {
+            nav.saved = nav.focus;
+            nav.sheet = (self.features.sheet, None);
+        }
         // A focus the layer took by itself, from Tab or a press on a field.
         let layer_focus = self.layer.focused();
         if layer_focus != nav.layer_seen {

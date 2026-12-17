@@ -63,14 +63,14 @@ use kit_frame::frame::{Frame, Role, StateBits};
 use kit_probe::agent::checks::KeptArrow;
 use kit_probe::agent::tree::locator_of;
 use kit_probe::agent::{Context, Fault, press_point, pressable};
-use kit_ui::input::{KeyCode, Size};
+use kit_ui::input::Size;
 use vellum_protocol::SessionError;
 use vellum_protocol::prompt::ClickReply;
 use vellum_protocol::protocol::{PlayerView, Status};
 use vellum_session::Seat;
 
-use actions::is_settings;
-use actions::{Action, Patience, Rng, choose, deliver, is_combo, is_info_card};
+use actions::{Action, Patience, Rng, deliver, is_combo, is_info_card};
+use actions::{ThroughMenu, is_settings, next_action};
 use complete::{Handing, hand_over, keep_prompt};
 use host::{client, draw, fill_faces};
 use recording::Messages;
@@ -101,14 +101,6 @@ pub const COMPACT_WINDOW: Size = Size {
 
 /// Physical pixels to a logical point in every run.
 const SCALE: f32 = 2.0;
-
-/// How many ticks the settings sheet stays open before the autoplayer presses Escape.
-const SETTINGS_OPEN: u32 = 30;
-
-/// How many ticks after pressing Undo before the autoplayer may press Undo again: ten seconds
-/// of the client's clock, so Undo is exercised without letting repeated undos during
-/// animations walk a run backwards until `MOST_TICKS`.
-const UNDO_COOLDOWN: u32 = 600;
 
 /// One run: what the seed, start, seat and window make a pure function of.
 #[derive(Clone, Debug, PartialEq)]
@@ -473,6 +465,7 @@ impl Autoplay {
         let mut kept: Vec<KeptArrow> = Vec::new();
         let mut scripts_checked = 0;
         let mut close_settings: Option<u32> = None;
+        let mut through_menu = ThroughMenu::No;
         let mut undo_after: u32 = 0;
         let (mut navigator, mut pad) = (nav::Navigator::default(), pad::Pad::new(&data.input));
         let mut now = 0;
@@ -552,6 +545,7 @@ impl Autoplay {
                             &mut rng,
                             hurry,
                             &mut close_settings,
+                            &mut through_menu,
                             &mut undo_after,
                         );
                         progress.took(&action);
@@ -581,40 +575,6 @@ fn run_context(data: &Data, size: Size) -> Context {
         safe_area: profile.test_safe_area(),
         at: 0,
     }
-}
-
-/// Picks the next action for `tick` and updates the settings-close and undo cooldowns.
-#[expect(clippy::too_many_arguments, reason = "local loop state of `ticks`")]
-fn next_action(
-    padding: bool,
-    navigating: bool,
-    tick: u32,
-    client: &Client,
-    targets: &[Target],
-    pad: &mut pad::Pad,
-    navigator: &mut nav::Navigator,
-    rng: &mut Rng,
-    hurry: bool,
-    close_settings: &mut Option<u32>,
-    undo_after: &mut u32,
-) -> Action {
-    let action = if padding {
-        pad.next(client)
-    } else if navigating {
-        Action::Nav(navigator.next(client))
-    } else if *close_settings == Some(tick) {
-        *close_settings = None;
-        Action::Key(KeyCode::Escape)
-    } else {
-        choose(rng, targets, hurry)
-    };
-    if matches!(action, Action::Settings(_)) {
-        *close_settings = Some(tick + SETTINGS_OPEN);
-    }
-    if action.presses_undo() {
-        *undo_after = tick + UNDO_COOLDOWN;
-    }
-    action
 }
 
 /// Sends the session every command the client queued.

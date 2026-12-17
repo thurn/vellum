@@ -48,8 +48,9 @@ pub(super) const BUG_REPORT_KEYS: [Shortcut; 2] = [
     Shortcut::action_said("save_report", MessageId::ScreenShortcutSaveReport),
 ];
 
-/// The `settings` row opens the settings sheet, as the gear does. It has no key until the player
-/// binds one, and Start on a controller (`Client::pad_app_action`).
+/// The `settings` row opens the game menu in a game, as the gear does, and the settings on every
+/// other screen. It has no key until the player binds one, and Start on a controller
+/// (`Client::pad_app_action`).
 pub(super) const SETTINGS_KEYS: [Shortcut; 1] =
     [Shortcut::action_said("settings", MessageId::ScreenSettings).on_every_screen()];
 
@@ -61,8 +62,13 @@ pub(super) fn settings(client: &mut Client, pressed: Pressed) -> Option<KeyRespo
 }
 
 impl Client {
-    /// The press that opens the settings sheet, unless it is already open.
+    /// The press that opens the game menu in a game, or the settings elsewhere, unless the
+    /// sheet it opens is already open.
     fn settings_press(&self) -> Option<Action> {
+        if self.features.screen == Screen::Game {
+            return (self.features.sheet != Some(Sheet::GameMenu))
+                .then(|| Action::new(app_screens::screens::game_menu::Message::Open));
+        }
         (self.features.sheet != Some(Sheet::Settings))
             .then(|| Action::new(app_screens::screens::settings::Message::Open))
     }
@@ -77,7 +83,7 @@ impl Client {
     }
 
     /// What a controller button does that is an app action rather than navigation: Undo on the
-    /// game screen, and opening the settings sheet. `None` for every other button.
+    /// game screen, and opening the game menu or the settings. `None` for every other button.
     pub(in crate::client) fn pad_app_action(&self, button: &str) -> Option<Action> {
         let rebinds = self.rebinds();
         match rebinds.action_for_button(self.nav_context(), button)? {
@@ -182,13 +188,13 @@ impl Client {
 
 impl Client {
     /// Whether the screen `screen` is shown and takes keys: it is the current screen, and
-    /// neither the settings sheet nor the bug report has taken its place, and the Analytics
-    /// prompt is not waiting for an answer over it.
+    /// neither the settings, the game menu nor the bug report has taken its place, and the
+    /// Analytics prompt is not waiting for an answer over it.
     pub(in crate::client) fn screen_shown(&self, screen: Screen) -> bool {
         self.features.screen == screen
             && !matches!(
                 self.features.sheet,
-                Some(Sheet::Settings | Sheet::Analytics)
+                Some(Sheet::Settings | Sheet::Analytics | Sheet::GameMenu)
             )
             && !self.bug_froze_closed_screen()
     }

@@ -407,9 +407,9 @@ fn closing_settings_and_ending_opening_same_tick_keeps_hand_on_screen() {
         assert_on_screen(frame, now, "opening");
     }
 
-    // Open the settings sheet so the opening's Show boxes are removed while hand_away stays true.
-    let settings = find_button(client.frame(now + TICK_NS), "Settings")
-        .expect("Settings button is visible in the opening");
+    // Open the game menu so the opening's Show boxes are removed while hand_away stays true.
+    let settings = find_button(client.frame(now + TICK_NS), "Menu")
+        .expect("the gear is visible in the opening");
     now += TICK_NS;
     press_at(&mut client, settings);
     now += TICK_NS;

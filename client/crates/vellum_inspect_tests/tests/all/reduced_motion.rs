@@ -137,7 +137,10 @@ fn play_and_observe(reduce_motion: ReduceMotion) -> Observation {
         previous_loops = current_loops;
     }
 
-    // Open the Settings sheet during the game and inspect the very next frame.
+    // Open the Settings sheet from the game menu during the game and inspect the very next
+    // frame.
+    page.press("button \"Menu\"");
+    page.step(TICK);
     page.press("button \"Settings\"");
     page.step(TICK);
     let settings_panel_opacity = settings_panel_opacity(page.frame());

@@ -5,6 +5,7 @@
 pub mod analytics;
 pub mod bug_report;
 pub mod gallery;
+pub mod game_menu;
 pub mod settings;
 pub mod start;
 pub mod testing;
@@ -173,7 +174,7 @@ pub fn screen(
             furniture,
             log,
             result,
-            Action::new(settings::Message::Open),
+            Action::new(game_menu::Message::Open),
         ),
     })
 }

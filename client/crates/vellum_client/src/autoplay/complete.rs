@@ -213,10 +213,7 @@ impl Completer {
                     return None;
                 }
                 targets
-                    .find(|target| {
-                        target.primary
-                            && !within(tick.frame, target.index, &["settings", "viewer", "overlay"])
-                    })
+                    .find(|target| target.primary && !within(tick.frame, target.index, &COVERS))
                     .cloned()
             }
             Step::Answers => targets
@@ -391,14 +388,17 @@ fn within_prompt(frame: &Frame, index: u32) -> bool {
     within(frame, index, &PROMPT_PARTS)
 }
 
-/// Whether the settings sheet, the game log or a pile viewer (the overlay that lists a
-/// library or graveyard) covers the prompt: one of the frame's pressable targets is drawn
+/// The sheets and viewers that cover the prompt: the settings sheet, the game menu, and a pile
+/// viewer (the overlay that lists a library or graveyard).
+const COVERS: [&str; 4] = ["settings", "game menu", "viewer", "overlay"];
+
+/// Whether the settings sheet, the game menu, the game log or a pile viewer covers the prompt: one of the frame's pressable targets is drawn
 /// inside the sheet or viewer, or the log's hide button is pressable. A completer can press
 /// nothing of the prompt's until the overlay is closed.
 pub(super) fn covered(tick: &Tick<'_>) -> bool {
     (tick.pressable.iter()).any(|target| {
         target.locator.starts_with("button \"Hide log\"")
-            || within(tick.frame, target.index, &["settings", "viewer", "overlay"])
+            || within(tick.frame, target.index, &COVERS)
     })
 }
 

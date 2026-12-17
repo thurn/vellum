@@ -224,6 +224,9 @@ impl Recording {
                     }
                     (None, Some(Sheet::Settings)) => Action::new(SettingsMessage::Open),
                     (None, Some(Sheet::BugReport)) => Action::new(bug_report::Message::Open),
+                    (None, Some(Sheet::GameMenu)) => {
+                        Action::new(app_screens::screens::game_menu::Message::Open)
+                    }
                     (None, Some(Sheet::Analytics)) => {
                         Action::new(app_screens::screens::analytics::Message::Open)
                     }

@@ -271,8 +271,8 @@ fn a_tap_uses_a_card_the_prompt_can_use_and_shows_any_other_whole() {
 }
 
 #[test]
-fn the_settings_sheet_blocks_taps_on_cards_and_cancels_an_in_progress_press() {
-    use app_screens::screens::settings::Message;
+fn the_game_menu_blocks_taps_on_cards_and_cancels_an_in_progress_press() {
+    use app_screens::screens::game_menu::Message;
     use kit_ui::element::Action;
 
     let mut client = paying();

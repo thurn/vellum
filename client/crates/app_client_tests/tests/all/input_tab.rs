@@ -21,6 +21,7 @@ fn in_game() -> Client {
 }
 
 fn open_input_tab(client: &mut Client) {
+    click(client, Role::Button, "Menu");
     click(client, Role::Button, "Settings");
     click(client, Role::Button, "Input");
 }
@@ -296,8 +297,9 @@ fn new_binding_takes_effect_at_once_and_survives_save_and_load() {
     key_down(&mut live, KeyCode::P);
     let settings = saved(&mut live).expect("primary rebind saved");
 
-    // Close settings and verify P now acts as Primary at once.
+    // Close settings and the game menu, and verify P now acts as Primary at once.
     click(&mut live, Role::Button, "close");
+    click(&mut live, Role::Button, "Return to Game");
     while live.next_command().is_some() {}
     key_down(&mut live, KeyCode::P);
     assert!(live.next_command().is_some());

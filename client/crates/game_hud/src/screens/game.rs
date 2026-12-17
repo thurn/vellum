@@ -78,7 +78,7 @@ pub fn game(
                 ),
                 Piece::Menu if input.sheet.is_none() && input.view.is_some() => menu
                     .take()
-                    .and_then(|press| phase::menu(input.profile, press)),
+                    .and_then(|press| phase::menu(input.profile, input.words, press)),
                 _ => None,
             };
             furniture.extend(element);

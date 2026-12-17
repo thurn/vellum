@@ -9,10 +9,9 @@ const SOFT_LOCK_HINT_AFTER: u64 = 5_000_000_000;
 
 /// The buttons the autoplayer and soft-lock probe ignore: those that end or leave the game,
 /// "Choose for me" (which hands the decision to the AI), and "Report bug".
-pub const NEVER_PRESSED: [&str; 7] = [
+pub const NEVER_PRESSED: [&str; 6] = [
     "Concede",
     "Choose for me",
-    "Confirm Concede",
     "Quit",
     "New Game",
     "Leave table",
@@ -34,7 +33,14 @@ pub fn answers_element(frame: &Frame, index: u32) -> bool {
         Role::Toggle => false,
         _ => !matches!(
             name,
-            "Settings" | "Menu" | "Phase" | "Show log" | "Hide log" | "Console" | "failure notice"
+            "Settings"
+                | "Menu"
+                | "Return to Game"
+                | "Phase"
+                | "Show log"
+                | "Hide log"
+                | "Console"
+                | "failure notice"
         ),
     }
 }

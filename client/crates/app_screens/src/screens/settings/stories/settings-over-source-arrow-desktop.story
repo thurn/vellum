@@ -16,6 +16,8 @@ script
 end-script
 
 action still
+action press button "Menu"
+action still
 action press button "Settings"
 action still
 action press button "Input"

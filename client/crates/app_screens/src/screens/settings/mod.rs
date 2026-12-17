@@ -9,7 +9,6 @@ use std::sync::Arc;
 
 use super::Screen;
 use crate::settings::{ScreenSettings, Setting};
-use game_hud::hud::log::{GameLog, Message as LogMessage};
 use game_table::profiles::Profile;
 use game_table::table::Window;
 use game_table::words::Words;
@@ -23,7 +22,6 @@ pub struct SettingsSheet;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct State {
-    pub confirm_concede: bool,
     /// Whether the host's renderer cannot draw Enhanced.
     pub enhanced_unavailable: bool,
     /// The tab whose settings the sheet shows. It is not saved, so the app starts on the first.
@@ -151,11 +149,6 @@ pub enum Message {
     Info(Info),
     /// The commit the app was built from.
     Build(&'static str),
-    Concede,
-    /// Has the AI answer the viewer's open decision ("Choose for me").
-    Delegate,
-    ShowLog,
-    ReportBug,
     /// Starts capturing a new binding for an Input tab cell, or confirms a pending conflict.
     Bind {
         action: String,
@@ -163,20 +156,16 @@ pub enum Message {
     },
     /// Restores the Input tab's keyboard and controller defaults.
     ResetInput,
-    /// Resets the confirmation when navigation replaces or closes the sheet.
+    /// Closes the open lists when navigation replaces or closes the sheet.
     Reset,
 }
 
-pub enum Command {
-    Concede,
-    Delegate,
-}
+pub enum Command {}
 
 pub enum Request {
     Open,
     Close,
     Change(Setting),
-    ReportBug,
     Bind { action: String, device: Device },
     ResetInput,
     ClearInput,
@@ -203,10 +192,6 @@ pub struct Inputs {
     pub screen: Screen,
     pub presentation: Presentation,
     pub settings: ScreenSettings,
-    pub game_over: bool,
-    /// Whether the viewer has a decision open at a table with an engine, so that the AI can
-    /// answer it for them.
-    pub can_delegate: bool,
     pub layout: Layout,
     /// Supplies the Input tab's default actions.
     pub data: Arc<Data>,
@@ -223,7 +208,6 @@ pub struct Inputs {
 pub struct Layout {
     slot: Slot,
     size_class: SizeClass,
-    quick_action_min_width: f32,
     target_points: f32,
 }
 
@@ -236,10 +220,6 @@ impl Layout {
                 .expect("validated settings slot"),
             size_class: profile.size_class(),
             target_points: profile.data().checks.target_points,
-            quick_action_min_width: profile
-                .data()
-                .settings_quick_action_min_width
-                .unwrap_or_default(),
         }
     }
 }
@@ -297,20 +277,6 @@ impl Feature for SettingsSheet {
             Message::Build(commit) => {
                 return state.build.replace(commit) != Some(commit);
             }
-            Message::Concede if state.confirm_concede => {
-                context.request(Request::Close);
-                context.command(Command::Concede);
-            }
-            Message::Concede => {
-                state.confirm_concede = true;
-                return true;
-            }
-            Message::Delegate => {
-                context.request(Request::Close);
-                context.command(Command::Delegate);
-            }
-            Message::ShowLog => context.send(GameLog::action(LogMessage::Toggle)),
-            Message::ReportBug => context.request(Request::ReportBug),
             Message::Bind { action, device } => context.request(Request::Bind {
                 action: action.clone(),
                 device: *device,
@@ -320,7 +286,7 @@ impl Feature for SettingsSheet {
             Message::Reset => {
                 let languages = std::mem::take(&mut state.languages_open);
                 let dropdown = state.dropdown.take().is_some();
-                return std::mem::take(&mut state.confirm_concede) || languages || dropdown;
+                return languages || dropdown;
             }
         }
         false

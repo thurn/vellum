@@ -1,8 +1,7 @@
 //! The settings sheet, shown over any screen. A row of tabs (Gameplay, Graphics, Audio and
 //! Input) sits under the title, the open tab's settings scroll under the tabs, and
-//! the foot stays in view on every tab: Choose for me, while the viewer has a decision open, and
-//! Concede in a game, Log and Report bug in a compact window
-//! on the game screen, the credits and the build's commit. It began as the web interface's gear
+//! the foot stays in view on every tab: the credits and the build's commit. The game's own
+//! actions are on the game menu (`screens::game_menu`). It began as the web interface's gear
 //! panel (`Settings` in `ui/src/game/Corner.tsx`, `SoundPanel` and `Credits` in
 //! `ui/src/audio/SoundControls.tsx`, `ui/src/screens/styles/settings.css`).
 
@@ -52,7 +51,7 @@ fn small_button(label: &str, chosen: bool) -> Element {
 }
 
 /// The column the client shows at the game screen's top right (UI Conventions, "Chrome"): the
-/// gear that opens the sheet, the bug button under it when `bug`, and undo under that when
+/// gear that opens the game menu, the bug button under it when `bug`, and undo under that when
 /// `undo` holds the press it sends, with no gap kept for a button left out. This is the web's `Corner` and `UndoButton`
 /// (`ui/src/game/Corner.tsx`). The web hides its bug button while the report is open.
 #[must_use]
@@ -64,8 +63,8 @@ pub fn corner(words: &Words, bug: bool, undo: Option<Action>) -> Element {
         .border(([0; 4], 0.0))
         .gap(size::CORNER_GAP)
         .child(
-            icon_button(icons::GEAR, &words.format(&Msg::screen_settings()))
-                .on_press(Message::Open),
+            icon_button(icons::GEAR, &words.format(&Msg::screen_menu()))
+                .on_press(crate::screens::game_menu::Message::Open),
         )
         .children(bug.then(|| {
             icon_button(icons::BUG, &words.format(&Msg::screen_report_bug()))
@@ -191,69 +190,11 @@ fn label_width(label: &str, scale: f32) -> f32 {
     characters * TAB_TEXT * scale * ratio::LABEL_CHARACTER_WIDTH + 2.0 * TAB_PADDING
 }
 
-/// What stays under the rows on every tab: the game's actions, the credits and the commit.
+/// What stays under the rows on every tab: the credits and the commit.
 fn foot(state: &State, input: &Inputs) -> Element {
-    let layout = input.layout;
-    let game = input.screen == crate::screens::Screen::Game;
-    let mut actions = Vec::new();
-    // In a compact window the menu opens the settings sheet, which also holds the log and
-    // bug actions.
-    let compact = layout.size_class == SizeClass::Compact;
-    let action = |mut element: Element| {
-        if compact {
-            element.style.padding = [0.0, TAB_PADDING, 0.0, TAB_PADDING];
-            element = element.min_width(layout.quick_action_min_width);
-        }
-        element
-    };
-    // The log and bug buttons share a row; the game's own actions stand in a column under it,
-    // Choose for me above Concede.
-    let mut quick = Vec::new();
-    if compact && game {
-        quick.push(
-            action(button(&input.words.format(&Msg::screen_log()))).on_press(Message::ShowLog),
-        );
-        quick.push(
-            action(button(&input.words.format(&Msg::screen_report_bug())))
-                .on_press(Message::ReportBug),
-        );
-    }
-    if game && !input.game_over {
-        if input.can_delegate {
-            actions.push(
-                action(button(&input.words.format(&Msg::screen_choose_for_me())))
-                    .on_press(Message::Delegate),
-            );
-        }
-        // Asked once in place, as the web's `ConcedeButton`: the first press turns the button
-        // into the confirmation, which closing the sheet puts back.
-        let concede = if state.confirm_concede {
-            primary(&input.words.format(&Msg::screen_concede_confirm()))
-        } else {
-            button(&input.words.format(&Msg::screen_concede()))
-        };
-        actions.push(action(concede).on_press(Message::Concede));
-    }
-    let gap = if compact { space::S } else { space::M };
-    let actions = (!quick.is_empty() || !actions.is_empty()).then(|| {
-        // On a short phone window the game's actions share a row, so that Concede stays in
-        // the safe area; the confirmation's longer label takes the row to itself.
-        let stacked = !compact || state.confirm_concede;
-        let game_actions = if stacked {
-            column().gap(space::S).children(actions)
-        } else {
-            row().gap(gap).children(actions)
-        };
-        column()
-            .name("settings actions")
-            .gap(space::S)
-            .children((!quick.is_empty()).then(|| row().gap(gap).children(quick)))
-            .children((!game_actions.children.is_empty()).then_some(game_actions))
-    });
     column()
         .name("settings foot")
         .gap(space::S)
-        .children(actions)
         .children(CREDITS.iter().map(|&(author, license, kinds, _)| {
             small(
                 &input

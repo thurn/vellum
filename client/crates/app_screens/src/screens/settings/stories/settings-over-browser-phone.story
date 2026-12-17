@@ -13,3 +13,5 @@ prompt {"id":{"session":1,"seq":1},"kind":"chooseObject","candidates":[],"resolv
 action still
 action press button "Menu"
 action still
+action press button "Settings"
+action still

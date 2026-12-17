@@ -134,7 +134,7 @@ impl Table {
 #[test]
 fn undo_shows_under_the_bug_button_and_takes_back_the_open_decisions_answer() {
     let mut table = Table::new("teferi-timing", false);
-    let gear = table.centre(Role::Button, "Settings").expect("the gear");
+    let gear = table.centre(Role::Button, "Menu").expect("the gear");
     let bug = table
         .centre(Role::Button, "Report bug")
         .expect("the bug button");
@@ -173,7 +173,7 @@ fn with_nothing_to_take_back_undo_is_left_out_with_no_gap_kept() {
     let mut table = Table::new("pay-default", true);
     table.frame();
     assert!(!table.shows("Undo"));
-    let gear = table.centre(Role::Button, "Settings").expect("the gear");
+    let gear = table.centre(Role::Button, "Menu").expect("the gear");
     let bug = table
         .centre(Role::Button, "Report bug")
         .expect("the bug button");

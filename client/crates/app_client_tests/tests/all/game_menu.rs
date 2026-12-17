@@ -1,0 +1,314 @@
+//! The game menu: the card that the gear (desktop) and the Menu button (phone) open over a
+//! game. Its actions and their order with and without an open decision, on a phone and after
+//! the game is over; Concede's question; keyboard and controller travel; Escape, which puts the
+//! question away before it closes the card; and the table beneath it, which takes no press.
+
+use app_client::command::SessionCommand;
+use app_client::driver::{Page, Recording};
+use app_screens::screens::{game_menu, settings};
+use glam::Vec2;
+use kit_frame::frame::Role;
+use kit_ui::element::Action;
+use kit_ui::input::{
+    Button, Input as Device, KeyCode, Modifiers, Nav, PadButton, PadEvent, Pointer, PointerKind,
+    PointerPhase, Size,
+};
+use vellum_protocol::GameUpdate;
+use vellum_protocol::ipc::FixtureMessage;
+use vellum_protocol::protocol::{OutcomeView, Side, Status};
+use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
+
+use super::flat_layer::deciding;
+
+const WIDE: Size = Size {
+    width: 1600.0,
+    height: 900.0,
+};
+const NARROW: Size = Size {
+    width: 393.0,
+    height: 759.0,
+};
+
+/// Every action the card can show, in the contract's order.
+const ACTIONS: [&str; 6] = [
+    "Return to Game",
+    "Settings",
+    "Choose for me",
+    "Log",
+    "Report bug",
+    "Concede",
+];
+
+/// The sample table at rest, with the viewer deciding a mana payment when `decision`, or the
+/// game over when `over`.
+fn game(size: Size, decision: bool, over: bool) -> Page {
+    let mut update = if decision {
+        let app_client::Input::Update(update) = deciding(super::flat_layer::prompt("Pay {1}{U}"))
+        else {
+            unreachable!();
+        };
+        *update
+    } else {
+        let mut view = ViewBuilder::sample();
+        view.script(ScriptBuilder::reset().build());
+        view.update()
+    };
+    if over {
+        update.view.status = Status::Over {
+            outcome: OutcomeView::Draw,
+        };
+    }
+    page_of(&update, size)
+}
+
+fn page_of(update: &GameUpdate, size: Size) -> Page {
+    let mut page = Page::new(
+        crate::test_data::data(),
+        Recording(vec![FixtureMessage::game_update(update)]).into(),
+        Side::YOU,
+        size,
+    )
+    .expect("the recording plays");
+    page.still();
+    page
+}
+
+fn open(page: &mut Page) {
+    page.press("button \"Menu\"");
+    page.still();
+}
+
+/// The card's actions the page shows, in the order the frame lists them.
+fn actions(page: &mut Page) -> Vec<String> {
+    let frame = page.frame();
+    let in_card = |mut at: u32| {
+        while let Some(element) = frame.resolved.get(at as usize) {
+            if frame.name(element.name) == app_screens::screens::game_menu::NAME {
+                return true;
+            }
+            at = element.parent;
+        }
+        false
+    };
+    (frame.resolved.iter())
+        .filter(|element| element.role == Role::Button && in_card(element.parent))
+        .map(|element| frame.name(element.name).to_owned())
+        .filter(|name| ACTIONS.contains(&name.as_str()))
+        .collect()
+}
+
+fn focused(page: &mut Page) -> String {
+    page.still();
+    page.client_mut().handoff()["focus"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned()
+}
+
+fn shown(page: &mut Page, locator: &str) -> bool {
+    page.try_find(locator).is_ok()
+}
+
+#[test]
+fn the_gear_opens_the_actions_in_order_with_choose_for_me_at_a_decision() {
+    let mut page = game(WIDE, true, false);
+    open(&mut page);
+    page.find("text \"Menu\"");
+    assert_eq!(
+        actions(&mut page),
+        ["Return to Game", "Settings", "Choose for me", "Concede"]
+    );
+    assert_eq!(focused(&mut page), "Return to Game");
+}
+
+#[test]
+fn without_a_decision_the_card_leaves_out_choose_for_me() {
+    let mut page = game(WIDE, false, false);
+    open(&mut page);
+    assert_eq!(
+        actions(&mut page),
+        ["Return to Game", "Settings", "Concede"]
+    );
+}
+
+#[test]
+fn a_compact_window_adds_the_log_and_the_bug_report() {
+    let mut page = game(NARROW, true, false);
+    open(&mut page);
+    assert_eq!(actions(&mut page), ACTIONS);
+}
+
+#[test]
+fn once_the_game_is_over_concede_is_gone() {
+    let mut page = game(WIDE, false, true);
+    // The result screen stands over the table; the menu opens over a game that goes on to be
+    // watched as well.
+    (page.client_mut()).dispatch(&Action::new(game_menu::Message::Open));
+    page.still();
+    assert_eq!(actions(&mut page), ["Return to Game", "Settings"]);
+}
+
+#[test]
+fn the_foot_shows_the_short_commit() {
+    let mut page = game(WIDE, false, false);
+    (page.client_mut()).dispatch(&Action::new(settings::Message::Build("0123456789abcdef")));
+    open(&mut page);
+    page.find("text \"0123456\"");
+}
+
+#[test]
+fn concede_asks_first_and_closing_the_card_puts_the_question_away() {
+    let concessions = |page: &mut Page| {
+        (page.take_commands().iter())
+            .filter(|command| matches!(command, SessionCommand::Concede(_)))
+            .count()
+    };
+    let mut page = game(WIDE, false, false);
+    open(&mut page);
+    page.press("button \"Concede\"");
+    page.still();
+    // A first press, perhaps a slip, only asks, and the safe answer takes the focus.
+    assert_eq!(concessions(&mut page), 0);
+    page.find("text \"Confirm Concede\"");
+    assert_eq!(focused(&mut page), "Back");
+    page.press("button \"Back\"");
+    page.still();
+    assert!(shown(&mut page, "button \"Return to Game\""));
+
+    page.press("button \"Concede\"");
+    page.still();
+    page.key(KeyCode::Escape);
+    page.key(KeyCode::Escape);
+    page.still();
+    assert!(
+        !shown(&mut page, "button \"Return to Game\""),
+        "the card closed"
+    );
+    open(&mut page);
+    assert!(!shown(&mut page, "text \"Confirm Concede\""));
+}
+
+#[test]
+fn the_question_s_concede_concedes_and_closes_the_card() {
+    use super::flat_layer::{centre, client, find, pointer};
+    let press = |client: &mut app_client::Client, name: &str| {
+        let frame = client.frame(1);
+        let at = centre(frame, find(frame, Role::Button, name));
+        client.handle(pointer(PointerPhase::Down, at));
+        client.handle(pointer(PointerPhase::Up, at));
+    };
+    let mut client = client();
+    client.handle(deciding(super::flat_layer::prompt("Pay {1}{U}")));
+    press(&mut client, "Menu");
+    press(&mut client, "Concede");
+    press(&mut client, "Concede");
+    let concessions = std::iter::from_fn(|| client.next_command())
+        .filter(|command| matches!(command, SessionCommand::Concede(_)))
+        .count();
+    assert_eq!(concessions, 1);
+    let frame = client.frame(1);
+    assert!(
+        !(frame.resolved.iter()).any(|element| frame.name(element.name) == "Return to Game"),
+        "the card closed"
+    );
+}
+
+#[test]
+fn escape_puts_the_question_away_before_it_closes_the_card() {
+    let mut page = game(WIDE, false, false);
+    open(&mut page);
+    page.press("button \"Concede\"");
+    page.still();
+    page.key(KeyCode::Escape);
+    page.still();
+    assert!(!shown(&mut page, "text \"Confirm Concede\""));
+    assert!(shown(&mut page, "button \"Return to Game\""));
+    page.key(KeyCode::Escape);
+    page.still();
+    assert!(!shown(&mut page, "button \"Return to Game\""));
+    assert!(shown(&mut page, "button \"Menu\""));
+}
+
+#[test]
+fn the_controller_cancel_unwinds_as_escape_does() {
+    let mut page = game(WIDE, false, false);
+    open(&mut page);
+    page.press("button \"Concede\"");
+    page.still();
+    page.nav(Nav::Cancel);
+    page.still();
+    assert!(shown(&mut page, "button \"Return to Game\""));
+    page.nav(Nav::Cancel);
+    page.still();
+    assert!(!shown(&mut page, "button \"Return to Game\""));
+}
+
+#[test]
+fn arrows_and_the_controller_travel_through_the_actions() {
+    let mut page = game(NARROW, true, false);
+    open(&mut page);
+    assert_eq!(focused(&mut page), "Return to Game");
+    for name in &ACTIONS[1..] {
+        page.key(KeyCode::ArrowDown);
+        assert_eq!(&focused(&mut page), name);
+    }
+    for name in ACTIONS[..ACTIONS.len() - 1].iter().rev() {
+        page.nav(Nav::Up);
+        assert_eq!(&focused(&mut page), name);
+    }
+    page.nav(Nav::Down);
+    assert_eq!(focused(&mut page), "Settings");
+    page.pad(PadEvent::Down(PadButton::South));
+    page.pad(PadEvent::Up(PadButton::South));
+    page.still();
+    page.find("button \"Gameplay\"");
+    // Closing Settings returns to the card, with the focus on Settings.
+    page.key(KeyCode::Escape);
+    page.still();
+    page.find("button \"Return to Game\"");
+    assert_eq!(focused(&mut page), "Settings");
+}
+
+#[test]
+fn a_press_on_the_table_beneath_the_card_does_nothing() {
+    let mut page = game(NARROW, true, false);
+    let card = {
+        let frame = page.frame();
+        let index = (frame.resolved.iter())
+            .position(|element| element.role == Role::Card)
+            .expect("the table shows a card");
+        super::flat_layer::centre(frame, index)
+    };
+    open(&mut page);
+    page.take_commands();
+    for phase in [PointerPhase::Down, PointerPhase::Up] {
+        page.give_input(app_client::Input::Device(Device::Pointer(Pointer {
+            id: 0,
+            kind: PointerKind::Touch,
+            phase,
+            position: Vec2::new(card.x, card.y),
+            button: Button::Primary,
+            wheel: Vec2::ZERO,
+            modifiers: Modifiers::default(),
+        })));
+    }
+    page.still();
+    assert!(page.take_commands().is_empty());
+    assert!(shown(&mut page, "button \"Return to Game\""));
+    // Space, the priority shortcut, presses nothing while the card is open.
+    page.key(KeyCode::Space);
+    page.still();
+    assert!(page.take_commands().is_empty());
+}
+
+#[test]
+fn the_settings_shortcut_opens_settings_off_the_game_screen() {
+    let mut page = game(WIDE, false, false);
+    (page.client_mut()).dispatch(&Action::new(app_screens::screens::start::Message::Open(
+        app_screens::screens::Screen::Start,
+    )));
+    (page.client_mut()).dispatch(&Action::new(settings::Message::Open));
+    page.still();
+    assert!(!shown(&mut page, "button \"Concede\""));
+    assert!(!shown(&mut page, "button \"Return to Game\""));
+}

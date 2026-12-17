@@ -12,17 +12,20 @@ use kit_frame::frame::Role;
 use kit_ui::element::{Action, Anchor, Element, Shown};
 use kit_ui::widgets::{icon_button, icons};
 
+use game_table::words::Words;
+use vellum_messages::Msg;
+
 use super::steps;
 
 /// The source of the phase indicator and menu button, for the client map.
 pub const SOURCE: &str = file!();
 
-/// The menu's button, at the right end of the opponent's strip: it opens the settings, which
-/// hold the log and the bug report (`MenuButton` in `ui/src/mobile/chrome.tsx`).
+/// The menu's button, at the right end of the opponent's strip: it opens the game menu, which
+/// holds the log and the bug report (`MenuButton` in `ui/src/mobile/chrome.tsx`).
 #[must_use]
-pub fn menu(profile: Profile, press: Action) -> Option<Element> {
+pub fn menu(profile: Profile, words: &Words, press: Action) -> Option<Element> {
     let slot = profile.slot(SlotName::Menu)?.rect;
-    let mut button = icon_button(icons::MENU, "Menu");
+    let mut button = icon_button(icons::MENU, &words.format(&Msg::screen_menu()));
     button.press = Some(press);
     button.anchor = Some(Anchor::Point(
         Vec2::new(slot.x + slot.width, slot.y + slot.height / 2.0),

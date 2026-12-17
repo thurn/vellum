@@ -332,8 +332,6 @@ mod milestone_three {
                 screen: input.screen,
                 presentation: app_screens::screens::settings::Presentation::Sheet,
                 settings: settings.screen(),
-                game_over: false,
-                can_delegate: false,
                 layout: app_screens::screens::settings::Layout::new(
                     game_table::profiles::Profile::for_window(
                         &crate::test_data::data().profiles,

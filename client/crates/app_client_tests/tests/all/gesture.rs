@@ -201,7 +201,7 @@ fn the_prompt_owns_the_press_when_its_button_covers_a_hud_control() {
     client.handle(deciding(prompt("Pay {1}{U}")));
     client.frame(0);
     let frame = client.frame(MS);
-    let at = centre(frame, find(frame, Role::Button, "Settings"));
+    let at = centre(frame, find(frame, Role::Button, "Menu"));
     let mut overlay = text("Cancel").on_press(DECLINE).modal();
     overlay.anchor = Some(kit_ui::element::Anchor::Point(at, Vec2::splat(0.5)));
     client.layer_mut().show(Some(row().child(overlay)));

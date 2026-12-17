@@ -375,7 +375,8 @@ impl features::Features {
         let background = !self.background.unfocused && !self.background.suspended;
         let mut card = false;
         if let Some(menu) = &mut self.menu {
-            card = self.screen == menu.page.screen() || self.sheet == Some(Sheet::Analytics);
+            card = self.screen == menu.page.screen()
+                || matches!(self.sheet, Some(Sheet::Analytics | Sheet::GameMenu));
             if card && background {
                 menu.motion.write(
                     now,

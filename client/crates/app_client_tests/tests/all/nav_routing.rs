@@ -192,7 +192,7 @@ fn escape_closes_the_sheet_and_then_hides_the_focus() {
     // A move key shows the focus.
     press(&mut client, KeyCode::ArrowRight);
     assert!(client.focus_shown(), "a move shows the focus");
-    client.dispatch(&Action::new(SettingsMessage::Open));
+    client.dispatch(&Action::new(app_screens::screens::game_menu::Message::Open));
     let mut now = 2 * MS;
     for _ in 0..200 {
         tick(&mut client, now);
@@ -200,9 +200,9 @@ fn escape_closes_the_sheet_and_then_hides_the_focus() {
     }
     let open = |client: &mut Client, now| {
         let frame = tick(client, now);
-        (frame.resolved.iter()).any(|element| frame.name(element.name) == "Gameplay")
+        (frame.resolved.iter()).any(|element| frame.name(element.name) == "Return to Game")
     };
-    assert!(open(&mut client, now), "the sheet is open");
+    assert!(open(&mut client, now), "the game menu is open");
     press(&mut client, KeyCode::Escape);
     assert!(
         !open(&mut client, now + MS),

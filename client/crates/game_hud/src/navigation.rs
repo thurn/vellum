@@ -36,10 +36,17 @@ pub enum Sheet {
     /// The question, asked once before the first match, whether crash reports and gameplay
     /// logs may be sent.
     Analytics,
+    /// The game menu: the card of the game's actions that the gear or the Menu button opens.
+    GameMenu,
 }
 
 impl Sheet {
-    pub const ALL: [Self; 3] = [Self::Settings, Self::BugReport, Self::Analytics];
+    pub const ALL: [Self; 4] = [
+        Self::Settings,
+        Self::BugReport,
+        Self::Analytics,
+        Self::GameMenu,
+    ];
 
     /// The sheet's name, as `data/client/screens.json` writes it.
     #[must_use]
@@ -48,6 +55,7 @@ impl Sheet {
             Self::Settings => "settings",
             Self::BugReport => "bug-report",
             Self::Analytics => "analytics",
+            Self::GameMenu => "game-menu",
         }
     }
 }

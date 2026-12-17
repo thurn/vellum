@@ -9,6 +9,7 @@ use app_screens::performance::FpsMonitor;
 use app_screens::screens::analytics::AnalyticsSheet;
 use app_screens::screens::bug_report::{self, BugReport};
 use app_screens::screens::gallery::{self, GalleryScreen};
+use app_screens::screens::game_menu::GameMenu;
 use app_screens::screens::settings::{self, SettingsSheet};
 use app_screens::screens::start::{self, StartScreen};
 use app_screens::screens::testing::dock::{self, PlaygroundDock};
@@ -39,6 +40,7 @@ use kit_ui::widgets::{FieldState, Fields};
 use super::{Client, SessionCommand};
 
 mod analytics;
+mod game_menu;
 mod hud;
 mod inspect;
 mod keys;
@@ -56,6 +58,7 @@ use slots::{SlotOwner, Slots};
 pub(super) const BUG_REPORT: &str = "bug-report";
 pub(super) const CONSOLE: &str = "console";
 const REGISTRY: &[Registration] = &[
+    Registration::of::<GameMenu>("game-menu", Placement::Sheet(Sheet::GameMenu)),
     Registration::of::<SettingsSheet>("settings", Placement::Sheet(Sheet::Settings))
         .keys(&keys::SETTINGS_KEYS, keys::settings),
     Registration::of::<GameLog>("game-log", Placement::GameLog),
@@ -239,8 +242,8 @@ pub(super) struct Features {
     /// The card under the pointer when the bug report opened, which the inspector keeps
     /// showing while the report is open: the report's shade takes the pointer from the table.
     pub bug_inspected: Option<vellum_protocol::protocol::ObjectId>,
-    /// The sheet the bug report opened over, such as Settings, which the report captures and
-    /// which comes back when the report closes.
+    /// The sheet the bug report opened over, Settings or the game menu, which the report
+    /// captures and which comes back when the report closes.
     pub bug_over: Option<Sheet>,
     /// The operating system's motion preference and whether frames reduce motion now.
     pub motion: super::motion::Motion,
@@ -414,6 +417,8 @@ impl Features {
     pub fn reset_sheet(&mut self) {
         self.slot::<SettingsSheet>()
             .update(&settings::Message::Reset);
+        self.slot::<GameMenu>()
+            .update(&app_screens::screens::game_menu::Message::Reset);
     }
 
     pub fn view(&mut self, placement: Placement, inputs: ViewInputs<'_>) -> Option<Element> {

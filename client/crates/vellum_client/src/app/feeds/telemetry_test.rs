@@ -12,7 +12,7 @@ use app_client::settings::Setting;
 use app_client::{Client, Config, Input};
 use app_screens::screens::start::FormatPick;
 use app_screens::screens::start::menu::{MenuAction, Page};
-use app_screens::screens::{settings, start};
+use app_screens::screens::{game_menu, settings, start};
 use flate2::read::GzDecoder;
 use glam::Vec2;
 use kit_frame::frame::{Frame, Role};
@@ -279,9 +279,9 @@ impl PlayedMatch {
             .expect("the first game offers an opening choice");
         self.press(choice);
         self.decision();
-        self.dispatch(&Action::new(settings::Message::Open));
-        self.dispatch(&Action::new(settings::Message::Concede));
-        self.dispatch(&Action::new(settings::Message::Concede));
+        self.dispatch(&Action::new(game_menu::Message::Open));
+        self.dispatch(&Action::new(game_menu::Message::Concede));
+        self.dispatch(&Action::new(game_menu::Message::ConfirmConcede));
         self.draw();
         let Input::Update(over) = self.receive(|input| {
             matches!(input, Input::Update(update) if matches!(update.view.status, Status::Over { .. }))
@@ -445,7 +445,7 @@ fn first_match_analytics_no_discards_the_launch_and_game_measurements() {
     assert_saved(dir.path(), false);
 }
 
-/// "Choose for me" shows in the settings sheet at the player's open decision, and pressing it
+/// "Choose for me" shows on the game menu at the player's open decision, and pressing it
 /// has the session answer that decision: the next view's decision is another one.
 #[test]
 fn choose_for_me_answers_the_open_decision() {
@@ -455,7 +455,7 @@ fn choose_for_me_answers_the_open_decision() {
     run.start();
     let opening = run.start_game();
     run.press("No");
-    run.dispatch(&Action::new(settings::Message::Open));
+    run.dispatch(&Action::new(game_menu::Message::Open));
     run.draw();
     assert!(run.has_label("Choose for me"));
 
@@ -467,7 +467,10 @@ fn choose_for_me_answers_the_open_decision() {
     };
     assert!(!matches!(&next.view.status, Status::Deciding { decision } if decision.id == opening));
     run.draw();
-    assert!(!run.has_label("Choose for me"), "pressing closes the sheet");
+    assert!(
+        !run.has_label("Choose for me"),
+        "pressing closes the game menu"
+    );
 }
 
 fn event<'a>(events: &'a [Value], name: &str) -> &'a Value {

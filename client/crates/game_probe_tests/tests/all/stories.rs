@@ -91,7 +91,7 @@ script {script}
 
 #[test]
 fn a_settings_story_round_trips_editable_feature_inputs() {
-    let source = "story feature 393x759 phone\nfeature settings\nscreen game\nconfirm-concede true\ngame-over false\nmusic 19\nmuted true\ngraphics enhanced\nenhanced-available false\nkey-binding confirm none\nbutton-binding cancel south\n";
+    let source = "story feature 393x759 phone\nfeature settings\nscreen game\nmusic 19\nmuted true\ngraphics enhanced\nenhanced-available false\nkey-binding confirm none\nbutton-binding cancel south\n";
     let story = Story::parse(source).unwrap();
     let Body::Settings(settings) = &story.body else {
         panic!("expected settings");
@@ -100,7 +100,6 @@ fn a_settings_story_round_trips_editable_feature_inputs() {
         settings,
         &SettingsStory {
             screen: Some("game".to_owned()),
-            confirm_concede: true,
             music: Some(19),
             muted: Some(true),
             graphics: Some("enhanced".to_owned()),
@@ -129,7 +128,7 @@ fn invalid_card_ids_report_the_responsible_line() {
 
 #[test]
 fn a_settings_story_round_trips_every_setting() {
-    let source = "story feature 1280x800 desktop\nfeature settings\nscreen start\ntab graphics\nconfirm-concede false\ngame-over false\ninfo gameplay-logs\nlanguages-open true\nmaster 40\nmusic 19\neffects 80\nmuted false\nmute-in-background false\nfull-control true\nauto-tap false\nauto-order false\nauto-replacement false\ncollect-crash-reports true\ncollect-gameplay-logs true\ncolourblind true\nfps-monitor true\ngraphics baseline\nlocale german\nfps-limit 60\nwindow-mode windowed\nrender-scale 85\nwindow-size 1500x1000\nfont-scale 150\nreduce-motion off\n";
+    let source = "story feature 1280x800 desktop\nfeature settings\nscreen start\ntab graphics\ninfo gameplay-logs\nlanguages-open true\nmaster 40\nmusic 19\neffects 80\nmuted false\nmute-in-background false\nfull-control true\nauto-tap false\nauto-order false\nauto-replacement false\ncollect-crash-reports true\ncollect-gameplay-logs true\ncolourblind true\nfps-monitor true\ngraphics baseline\nlocale german\nfps-limit 60\nwindow-mode windowed\nrender-scale 85\nwindow-size 1500x1000\nfont-scale 150\nreduce-motion off\n";
     let story = Story::parse(source).unwrap();
     let Body::Settings(settings) = &story.body else {
         panic!("expected settings");

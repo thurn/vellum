@@ -1,6 +1,6 @@
-//! The settings sheet (docs/vellum-3d.md, "The flat layer"): the gear that opens it, its tabs
-//! and the settings each shows, the music slider that saves a level, concede only in a game,
-//! and Escape that closes it.
+//! The settings sheet (docs/vellum-3d.md, "The flat layer"): the game menu's Settings that open
+//! it, its tabs and the settings each shows, the music slider that saves a level, and Escape that
+//! closes it back to the game menu.
 
 use app_client::Client;
 use app_client::command::Request;
@@ -9,7 +9,6 @@ use kit_ui::element::Action;
 use kit_ui::input::{Input as DeviceInput, Insets, Size};
 
 use app_client::Input;
-use app_screens::screens::Screen;
 use glam::Vec2;
 use kit_base::tokens::size;
 use kit_frame::frame::{Role, StateBits};
@@ -55,6 +54,12 @@ fn click(client: &mut Client, role: Role, name: &str) {
     client.handle(pointer(PointerPhase::Up, at));
 }
 
+/// Opens Settings in a game: the gear opens the game menu, whose Settings opens the sheet.
+fn open_settings(client: &mut Client) {
+    click(client, Role::Button, "Menu");
+    click(client, Role::Button, "Settings");
+}
+
 fn in_game() -> Client {
     let mut client = client();
     client.handle(deciding(prompt("Pay {1}{U}")));
@@ -62,16 +67,19 @@ fn in_game() -> Client {
 }
 
 #[test]
-fn the_gear_opens_the_settings_sheet() {
+fn the_game_menu_opens_the_settings_sheet_without_the_game_actions() {
     let mut client = in_game();
     assert!(!controls(&mut client).contains(&"Gameplay".to_owned()));
-    click(&mut client, Role::Button, "Settings");
+    open_settings(&mut client);
     let names = controls(&mut client);
-    for name in ["Gameplay", "Graphics", "Audio", "Input", "Concede", "close"] {
+    for name in ["Gameplay", "Graphics", "Audio", "Input", "close"] {
         assert!(
             names.contains(&name.to_owned()),
             "{name} is missing: {names:?}"
         );
+    }
+    for name in ["Concede", "Choose for me", "Return to Game"] {
+        assert!(!names.contains(&name.to_owned()), "{name}: {names:?}");
     }
 }
 
@@ -111,9 +119,9 @@ const WIDE_TABS: [(&str, &[&str]); 3] = [
 ];
 
 #[test]
-fn each_tab_shows_its_settings_and_concede_stays_on_every_tab() {
+fn each_tab_shows_its_settings() {
     let mut client = in_game();
-    click(&mut client, Role::Button, "Settings");
+    open_settings(&mut client);
     let mut seen = Vec::new();
     for (tab, fields) in WIDE_TABS {
         click(&mut client, Role::Button, tab);
@@ -133,12 +141,10 @@ fn each_tab_shows_its_settings_and_concede_stays_on_every_tab() {
                 );
             }
         }
-        assert!(names.contains(&"Concede".to_owned()), "{tab}: {names:?}");
         seen.push(names);
     }
     click(&mut client, Role::Button, "Input");
     let names = controls(&mut client);
-    assert!(names.contains(&"Concede".to_owned()), "{names:?}");
     for fields in WIDE_TABS.iter().flat_map(|(_, fields)| fields.iter()) {
         assert!(!names.contains(&(*fields).to_owned()), "{names:?}");
     }
@@ -185,7 +191,7 @@ fn a_compact_window_omits_the_settings_its_system_decides() {
         "{names:?}"
     );
     for name in ["Log", "Report bug", "Concede"] {
-        assert!(names.contains(&name.to_owned()), "{name}: {names:?}");
+        assert!(!names.contains(&name.to_owned()), "{name}: {names:?}");
     }
 }
 
@@ -263,7 +269,7 @@ fn tab_reaches_every_binding_cell_in_order_across_window_sizes() {
 #[test]
 fn info_card_toggles_with_pointer_and_keyboard() {
     let mut client = in_game();
-    click(&mut client, Role::Button, "Settings");
+    open_settings(&mut client);
     let visible = |client: &mut Client| {
         let frame = client.frame(1);
         frame
@@ -300,7 +306,7 @@ fn info_card_toggles_with_pointer_and_keyboard() {
 fn choosing_a_language_saves_it_and_closes_the_list() {
     use app_client::settings::Locale;
     let mut client = in_game();
-    click(&mut client, Role::Button, "Settings");
+    open_settings(&mut client);
     assert!(!controls(&mut client).contains(&"Card Language: Deutsch".to_owned()));
     click(&mut client, Role::Button, "Card Language");
     click(&mut client, Role::Button, "Card Language: Deutsch");
@@ -363,59 +369,18 @@ fn dragging_the_master_slider_saves_the_level_and_sends_it_to_the_audio() {
 }
 
 #[test]
-fn concede_asks_to_confirm_and_closing_the_sheet_puts_it_back() {
-    use app_client::command::SessionCommand;
-    let concessions = |client: &mut Client| {
-        std::iter::from_fn(|| client.next_command())
-            .filter(|command| matches!(command, SessionCommand::Concede(_)))
-            .count()
-    };
+fn escape_closes_the_sheet_back_to_the_game_menu() {
     let mut client = in_game();
-    click(&mut client, Role::Button, "Settings");
-    click(&mut client, Role::Button, "Concede");
-    // A first press, perhaps a slip, only asks.
-    assert_eq!(concessions(&mut client), 0);
-    let names = controls(&mut client);
-    assert!(names.contains(&"Confirm Concede".to_owned()), "{names:?}");
-
-    // Closing the sheet puts the confirmation back.
-    client.dispatch(&Action::new(SettingsMessage::Close));
-    click(&mut client, Role::Button, "Settings");
-    let names = controls(&mut client);
-    assert!(names.contains(&"Concede".to_owned()), "{names:?}");
-
-    click(&mut client, Role::Button, "Concede");
-    click(&mut client, Role::Button, "Confirm Concede");
-    assert_eq!(concessions(&mut client), 1);
-    assert!(
-        !controls(&mut client).contains(&"Gameplay".to_owned()),
-        "the sheet closed"
-    );
-}
-
-#[test]
-fn concede_is_absent_on_the_start_screen() {
-    let mut client = in_game();
-    client.dispatch(&Action::new(app_screens::screens::start::Message::Open(
-        Screen::Start,
-    )));
-    client.dispatch(&Action::new(SettingsMessage::Open));
-    let names = controls(&mut client);
-    assert!(names.contains(&"Auto Tap".to_owned()), "{names:?}");
-    assert!(!names.contains(&"Concede".to_owned()), "{names:?}");
-}
-
-#[test]
-fn escape_closes_the_sheet() {
-    let mut client = in_game();
-    click(&mut client, Role::Button, "Settings");
+    open_settings(&mut client);
     assert!(controls(&mut client).contains(&"Gameplay".to_owned()));
     client.handle(Input::Device(DeviceInput::Key(Key {
         code: KeyCode::Escape,
         phase: KeyPhase::Down,
         modifiers: Modifiers::default(),
     })));
-    assert!(!controls(&mut client).contains(&"Gameplay".to_owned()));
+    let names = controls(&mut client);
+    assert!(!names.contains(&"Gameplay".to_owned()), "{names:?}");
+    assert!(names.contains(&"Return to Game".to_owned()), "{names:?}");
 }
 
 /// The settings the client last asked to save, if it asked.
@@ -452,7 +417,7 @@ fn the_graphics_row_shows_the_saved_value() {
 fn choosing_baseline_saves_it() {
     use app_client::settings::Graphics;
     let mut client = in_game();
-    click(&mut client, Role::Button, "Settings");
+    open_settings(&mut client);
     click(&mut client, Role::Button, "Graphics");
     click(&mut client, Role::Button, "Quality Level: Baseline");
     let settings = saved(&mut client).expect("a save");
@@ -463,7 +428,7 @@ fn choosing_baseline_saves_it() {
 fn a_renderer_without_enhanced_disables_the_choice() {
     let mut client = in_game();
     client.set_enhanced_available(false);
-    click(&mut client, Role::Button, "Settings");
+    open_settings(&mut client);
     click(&mut client, Role::Button, "Graphics");
     let frame = client.frame(1);
     assert!(
@@ -492,7 +457,7 @@ fn the_fps_setting_shows_a_passive_readout_and_saves_both_states() {
         })
     };
     assert!(monitor(&mut client).is_none());
-    click(&mut client, Role::Button, "Settings");
+    open_settings(&mut client);
     click(&mut client, Role::Button, "Graphics");
     click(&mut client, Role::Toggle, "FPS monitor");
     assert!(saved(&mut client).expect("settings saved").fps_monitor);
@@ -553,12 +518,13 @@ fn the_fps_setting_shows_a_passive_readout_and_saves_both_states() {
     }
 
     click(&mut client, Role::Button, "close");
+    click(&mut client, Role::Button, "Return to Game");
     let frame = client.frame(1);
     let (left, _, _, _) = edges(frame, find(frame, Role::Region, "FPS monitor"));
     let (_, _, log_right, _) = edges(frame, find(frame, Role::Button, "Show log"));
     assert!(log_right < left);
 
-    click(&mut client, Role::Button, "Settings");
+    open_settings(&mut client);
     click(&mut client, Role::Button, "Graphics");
     click(&mut client, Role::Toggle, "FPS monitor");
     assert!(!saved(&mut client).expect("settings saved").fps_monitor);
@@ -588,10 +554,11 @@ fn the_fps_monitor_names_the_tier_and_follows_a_drop() {
     }
 
     let mut client = in_game();
-    click(&mut client, Role::Button, "Settings");
+    open_settings(&mut client);
     click(&mut client, Role::Button, "Graphics");
     click(&mut client, Role::Toggle, "FPS monitor");
     click(&mut client, Role::Button, "close");
+    click(&mut client, Role::Button, "Return to Game");
     client.set_frame_rates(app_client::FrameRates {
         current: Some(118),
         low: Some(60),
@@ -674,7 +641,7 @@ fn choosing_font_scale_reflows_buttons_and_restores_from_saved_settings() {
     use app_client::settings::FontScale;
 
     let open_graphics = |client: &mut Client| {
-        click(client, Role::Button, "Settings");
+        open_settings(client);
         click(client, Role::Button, "Graphics");
     };
     let width = |client: &mut Client| {
@@ -704,7 +671,7 @@ fn choosing_font_scale_reflows_buttons_and_restores_from_saved_settings() {
 #[test]
 fn the_back_button_closes_the_sheet_as_escape_does() {
     let mut client = in_game();
-    click(&mut client, Role::Button, "Settings");
+    open_settings(&mut client);
     assert!(controls(&mut client).contains(&"Gameplay".to_owned()));
     let mouse = |phase, button| {
         Input::Device(DeviceInput::Pointer(kit_ui::input::Pointer {
@@ -740,7 +707,7 @@ fn the_back_button_closes_the_sheet_as_escape_does() {
 #[test]
 fn a_switch_keeps_its_width_when_it_turns_on() {
     let mut client = in_game();
-    click(&mut client, Role::Button, "Settings");
+    open_settings(&mut client);
     let width = |client: &mut Client| {
         let frame = client.frame(1);
         let (left, _, right, _) = edges(frame, find(frame, Role::Toggle, "Send gameplay logs"));

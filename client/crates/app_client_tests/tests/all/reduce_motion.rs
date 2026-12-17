@@ -89,7 +89,11 @@ fn the_settings_sheet_reaches_its_open_and_closed_state_at_once_with_reduced_mot
         );
         assert_eq!(opened.corners, settled.corners);
 
+        // Settings close back to the game menu, which closes in turn.
         client.dispatch(&Action::new(SettingsMessage::Close));
+        client.dispatch(&Action::new(
+            app_screens::screens::game_menu::Message::Close,
+        ));
         let closed = client.frame(1_002 * MS);
         assert!(
             !closed

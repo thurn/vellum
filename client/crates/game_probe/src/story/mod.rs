@@ -28,10 +28,6 @@ pub struct SettingsStory {
     pub scale: Option<f32>,
     pub screen: Option<String>,
     pub tab: Option<String>,
-    pub confirm_concede: bool,
-    pub game_over: bool,
-    /// Whether the viewer has a decision open, which shows Choose for me.
-    pub deciding: bool,
     pub languages_open: bool,
     pub info: Option<String>,
     pub music: Option<u8>,
@@ -447,14 +443,6 @@ impl SettingsStory {
         if let Some(tab) = &self.tab {
             let _ = writeln!(text, "tab {tab}");
         }
-        let _ = writeln!(
-            text,
-            "confirm-concede {}\ngame-over {}",
-            self.confirm_concede, self.game_over
-        );
-        if self.deciding {
-            text.push_str("deciding true\n");
-        }
         if let Some(info) = &self.info {
             let _ = writeln!(text, "info {info}");
         }
@@ -551,9 +539,6 @@ impl SettingsStory {
                 self.tab = Some(value.to_owned());
             }
             "tab" => return Err("tab takes gameplay, graphics, audio or input".to_owned()),
-            "confirm-concede" => self.confirm_concede = boolean()?,
-            "game-over" => self.game_over = boolean()?,
-            "deciding" => self.deciding = boolean()?,
             "languages-open" => self.languages_open = boolean()?,
             "info" if matches!(value, "crash-reports" | "gameplay-logs") => {
                 self.info = Some(value.to_owned());

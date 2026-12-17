@@ -13,7 +13,7 @@ use kit_ui::input::{
 
 use vellum_protocol::protocol::PlayerView;
 
-use super::Target;
+use super::{Target, nav, pad};
 
 /// An action the autoplayer takes in one tick.
 #[derive(Clone, Debug, PartialEq)]
@@ -114,6 +114,80 @@ impl Patience {
     }
 }
 
+/// How many ticks the settings sheet stays open before the autoplayer presses Escape.
+const SETTINGS_OPEN: u32 = 30;
+
+/// How many ticks after pressing Undo before the autoplayer may press Undo again: ten seconds
+/// of the client's clock, so Undo is exercised without letting repeated undos during
+/// animations walk a run backwards until `MOST_TICKS`.
+const UNDO_COOLDOWN: u32 = 600;
+
+/// How far the settings action has gone through the game menu, which stands between the Menu
+/// button and the settings sheet in a game.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ThroughMenu {
+    /// The settings action did not open the game menu.
+    No,
+    /// The settings action pressed Menu, and the game menu's Settings is pressed next.
+    Opened,
+    /// The game menu's Settings was pressed, so closing the sheet leaves the game menu open.
+    Inside,
+}
+
+/// Picks the next action for `tick` and updates the settings-close and undo cooldowns.
+#[expect(clippy::too_many_arguments, reason = "local loop state of `ticks`")]
+pub(super) fn next_action(
+    padding: bool,
+    navigating: bool,
+    tick: u32,
+    client: &Client,
+    targets: &[Target],
+    pad: &mut pad::Pad,
+    navigator: &mut nav::Navigator,
+    rng: &mut Rng,
+    hurry: bool,
+    close_settings: &mut Option<u32>,
+    through_menu: &mut ThroughMenu,
+    undo_after: &mut u32,
+) -> Action {
+    let action = if padding {
+        pad.next(client)
+    } else if navigating {
+        Action::Nav(navigator.next(client))
+    } else if *close_settings == Some(tick) {
+        // Escape closes the settings sheet back to the game menu, and a second Escape on the
+        // next tick closes the game menu.
+        *close_settings = (*through_menu == ThroughMenu::Inside).then_some(tick + 1);
+        *through_menu = ThroughMenu::No;
+        Action::Key(KeyCode::Escape)
+    } else if *through_menu == ThroughMenu::Opened
+        && let Some(settings) = targets.iter().find(|t| is_game_menu_settings(&t.locator))
+    {
+        // In a game the Menu button opens the game menu, and its Settings opens the sheet that
+        // the settings action explores.
+        *through_menu = ThroughMenu::Inside;
+        Action::Press(settings.clone())
+    } else if *through_menu == ThroughMenu::Inside && targets.is_empty() {
+        // The sheet takes no press while it replaces the game menu, and Escape then would
+        // close it at once.
+        Action::Wait
+    } else {
+        choose(rng, targets, hurry)
+    };
+    if let Action::Settings(target) = &action {
+        *close_settings = Some(tick + SETTINGS_OPEN);
+        *through_menu = if target.locator.starts_with("button \"Menu\"") {
+            ThroughMenu::Opened
+        } else {
+            ThroughMenu::No
+        };
+    }
+    if action.presses_undo() {
+        *undo_after = tick + UNDO_COOLDOWN;
+    }
+    action
+}
+
 /// One action from the seed. The primary button, when there is one, is pressed often enough
 /// that games end; the rest share what is left. When `hurry` is set, because the turn has gone
 /// on for `TURN_PATIENCE` ticks, the primary button takes nine in ten of the choices instead.
@@ -171,10 +245,15 @@ pub(super) fn choose(rng: &mut Rng, targets: &[Target], hurry: bool) -> Action {
     chosen.unwrap_or(Action::Wait)
 }
 
-/// Whether a button's locator names the button that opens the settings sheet: the gear on the
-/// desktop and the menu on the phone.
+/// Whether a button's locator names the button that opens the settings sheet or the game menu:
+/// the game menu's Settings, and the Menu button that opens the game menu in a game.
 pub(super) fn is_settings(locator: &str) -> bool {
     locator.starts_with("button \"Settings\"") || locator.starts_with("button \"Menu\"")
+}
+
+/// Whether a button's locator names the game menu's Settings, which opens the settings sheet.
+fn is_game_menu_settings(locator: &str) -> bool {
+    locator.starts_with("button \"Settings\"")
 }
 
 /// Whether a button's locator names the button that closes the settings sheet.

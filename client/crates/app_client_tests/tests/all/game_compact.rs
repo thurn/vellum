@@ -126,8 +126,12 @@ fn idle_furniture_keeps_the_viewers_hand_clear_without_a_prompt() {
     assert!((menu.y - bands.opponent_strip.middle()).abs() < 0.5);
     let phase = centre(frame, find(frame, Role::Button, "Phase"));
     assert!((phase.x - menu.x).abs() < 0.5 && phase.y > menu.y);
-    // The desktop's gear, log column and step stops have no place on the phone.
-    assert!(!has(frame, Role::Button, "Settings"));
+    // The desktop's gear, log column and step stops have no place on the phone: the only button
+    // named Menu is the phone's own.
+    let menus = (frame.resolved.iter())
+        .filter(|element| element.role == Role::Button && frame.name(element.name) == "Menu")
+        .count();
+    assert_eq!(menus, 1);
     assert!(!has(frame, Role::Button, "Show log"));
     assert!(!(frame.resolved.iter()).any(|element| element.role == Role::Toggle));
 }
@@ -290,7 +294,7 @@ fn empty_log_sheet_can_be_closed() {
 }
 
 #[test]
-fn the_menu_opens_the_settings_with_the_log_and_the_bug_report() {
+fn the_menu_opens_the_game_menu_with_the_log_and_the_bug_report() {
     let mut client = compact(393.0, 759.0);
     let mut update = ViewBuilder::sample().update();
     update.view.events.push(GameEvent::LifeGain {
@@ -307,7 +311,7 @@ fn the_menu_opens_the_settings_with_the_log_and_the_bug_report() {
     assert!(has(frame, Role::List, "Game log"));
     assert!(
         !has(frame, Role::Button, "Report bug"),
-        "the settings closed"
+        "the game menu closed"
     );
     assert_eq!(
         layer_faults(frame, window(393.0, 759.0)),
@@ -374,10 +378,13 @@ fn every_control_is_on_screen_large_enough_and_reachable_at_every_size_and_on_re
     client.handle(surface(window(1440.0, 900.0)));
     let frame = client.frame(2 * MS);
     assert!(
-        has(frame, Role::Button, "Settings"),
+        has(frame, Role::Button, "Menu"),
         "the desktop's gear is back"
     );
-    assert!(!has(frame, Role::Button, "Menu"));
+    assert!(
+        !has(frame, Role::Button, "Phase"),
+        "the phone's buttons are gone"
+    );
     client.handle(surface(window(430.0, 932.0)));
     let frame = client.frame(3 * MS);
     assert_eq!(
@@ -424,13 +431,18 @@ fn the_compact_fps_monitor_leaves_room_for_the_table_and_settings() {
         assert!(top >= SAFE.top && bottom <= orb_top);
         assert!(layer_faults(frame, window(width, height)).is_empty());
         press(&mut client, 2 * MS, Role::Button, "Menu");
+        client.frame(300 * MS);
+        press(&mut client, 300 * MS, Role::Button, "Settings");
         let frame = client.frame(600 * MS);
         let (_, title_top, _, _) = edges(frame, find(frame, Role::Text, "Settings"));
         assert!(bottom <= title_top);
 
         client.handle(Input::Settings(Settings::default()));
+        // Settings close back to the game menu, and its own close returns to the game.
         press(&mut client, 900 * MS, Role::Button, "close");
-        let frame = client.frame(1200 * MS);
+        client.frame(1200 * MS);
+        press(&mut client, 1200 * MS, Role::Button, "close");
+        let frame = client.frame(1500 * MS);
         assert!(!has(frame, Role::Region, "FPS monitor"));
         let restored = edges(frame, find(frame, Role::Region, "opponent's orb"));
         assert_eq!(normal, restored);
