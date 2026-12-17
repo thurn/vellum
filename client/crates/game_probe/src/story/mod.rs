@@ -27,8 +27,6 @@ pub use table::TableStory;
 pub struct SettingsStory {
     pub scale: Option<f32>,
     pub screen: Option<String>,
-    pub tab: Option<String>,
-    pub languages_open: bool,
     pub info: Option<String>,
     pub music: Option<u8>,
     pub effects: Option<u8>,
@@ -68,8 +66,6 @@ pub const SETTINGS_CHOICES: &[(&str, &[&str])] = &[
     ("window-size", &[]),
     ("font-scale", &["100", "115", "130", "150"]),
     ("reduce-motion", &["system", "on", "off"]),
-    // `shown` makes the sheet's foot show a sample commit, as a host's build supplies.
-    ("build", &["shown"]),
     // Transient Input-tab capture and conflict states.
     (
         "input-state",
@@ -440,14 +436,8 @@ impl SettingsStory {
         if let Some(screen) = &self.screen {
             let _ = writeln!(text, "screen {screen}");
         }
-        if let Some(tab) = &self.tab {
-            let _ = writeln!(text, "tab {tab}");
-        }
         if let Some(info) = &self.info {
             let _ = writeln!(text, "info {info}");
-        }
-        if self.languages_open {
-            let _ = writeln!(text, "languages-open true");
         }
         for (key, level) in [
             ("master", self.master),
@@ -535,11 +525,6 @@ impl SettingsStory {
             "screen" => {
                 return Err("screen takes start, game, gallery or testing".to_owned());
             }
-            "tab" if matches!(value, "gameplay" | "graphics" | "audio" | "input") => {
-                self.tab = Some(value.to_owned());
-            }
-            "tab" => return Err("tab takes gameplay, graphics, audio or input".to_owned()),
-            "languages-open" => self.languages_open = boolean()?,
             "info" if matches!(value, "crash-reports" | "gameplay-logs") => {
                 self.info = Some(value.to_owned());
             }

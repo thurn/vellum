@@ -1,4 +1,4 @@
-//! The settings sheet's messages and transient state. Saved settings are view inputs.
+//! The Settings card's messages and transient state. Saved settings are view inputs.
 
 mod view;
 
@@ -12,9 +12,9 @@ use crate::settings::{ScreenSettings, Setting};
 use game_table::profiles::Profile;
 use game_table::table::Window;
 use game_table::words::Words;
-use kit_base::data::{Data, profiles::SlotName};
+use kit_base::data::Data;
 use kit_scene::rebinds::{Device, Overrides};
-use kit_scene::{Context, Feature, SizeClass, Slot};
+use kit_scene::{Context, Feature, SizeClass};
 use kit_ui::element::{Action, Element};
 use vellum_messages::Msg;
 
@@ -24,22 +24,11 @@ pub struct SettingsSheet;
 pub struct State {
     /// Whether the host's renderer cannot draw Enhanced.
     pub enhanced_unavailable: bool,
-    /// The tab whose settings the sheet shows. It is not saved, so the app starts on the first.
-    pub tab: Tab,
-    /// Whether the list of languages is open under the language row.
-    pub languages_open: bool,
-    /// Only the menu can open a list over the other settings.
+    /// The list open over the other settings.
     pub dropdown: Option<Dropdown>,
     pub info: Option<Info>,
-    /// The commit the app was built from, which the host supplies, shown at the sheet's foot.
+    /// The commit the app was built from, which the host supplies, shown on the About page and the game menu's foot.
     pub build: Option<&'static str>,
-}
-
-/// The menu has one continuous page. The in-game sheet keeps its tabs.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Presentation {
-    Sheet,
-    Menu,
 }
 
 /// The field owns the popup even when its choices depend on the window mode.
@@ -54,7 +43,7 @@ pub enum Dropdown {
 }
 
 impl State {
-    /// About and the settings sheet show the first seven characters when the
+    /// About and the game menu show the first seven characters when the
     /// host knows the commit from which it built this app.
     #[must_use]
     pub fn short_commit(&self) -> Option<&'static str> {
@@ -92,71 +81,24 @@ impl Info {
     }
 }
 
-/// The sheet's tabs, each holding a group of settings, in the order the row of tabs shows them.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Tab {
-    #[default]
-    Gameplay,
-    Graphics,
-    Audio,
-    /// The keyboard and controller bindings.
-    Input,
-}
-
-impl Tab {
-    pub const ALL: [Self; 4] = [Self::Gameplay, Self::Graphics, Self::Audio, Self::Input];
-
-    /// The story and settings name of this tab.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Gameplay => "gameplay",
-            Self::Graphics => "graphics",
-            Self::Audio => "audio",
-            Self::Input => "input",
-        }
-    }
-
-    /// Parses a tab name written by [`Self::name`].
-    #[must_use]
-    pub fn from_name(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|tab| tab.name() == name)
-    }
-
-    /// The words on the tab's button.
-    #[must_use]
-    pub fn label(self) -> Msg {
-        match self {
-            Self::Gameplay => Msg::screen_tab_gameplay(),
-            Self::Graphics => Msg::screen_tab_graphics(),
-            Self::Audio => Msg::screen_tab_audio(),
-            Self::Input => Msg::screen_tab_input(),
-        }
-    }
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Message {
     Open,
     Close,
     Change(Setting),
     EnhancedAvailable(bool),
-    /// Shows the tab's settings.
-    Tab(Tab),
-    /// Opens or closes the list of languages.
-    Languages,
     Dropdown(Dropdown),
     Info(Info),
     /// The commit the app was built from.
     Build(&'static str),
-    /// Starts capturing a new binding for an Input tab cell, or confirms a pending conflict.
+    /// Starts capturing a new binding for a cell of the Input section, or confirms a pending conflict.
     Bind {
         action: String,
         device: Device,
     },
-    /// Restores the Input tab's keyboard and controller defaults.
+    /// Restores the Input section's keyboard and controller defaults.
     ResetInput,
-    /// Closes the open lists when navigation replaces or closes the sheet.
+    /// Closes the open lists when navigation replaces or closes the card.
     Reset,
 }
 
@@ -168,17 +110,16 @@ pub enum Request {
     Change(Setting),
     Bind { action: String, device: Device },
     ResetInput,
-    ClearInput,
 }
 
-/// Transient Input-tab state supplied by the client for rendering.
+/// Transient state of the Input section supplied by the client for rendering.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct InputTabState {
     /// The cell currently waiting for a key or controller button press.
     pub capture: Option<(String, Device)>,
     /// The cell with a pending conflict that a second press will confirm.
     pub conflict: Option<(String, Device)>,
-    /// A conflict prompt or status notice shown at the top of the Input tab.
+    /// A conflict prompt or status notice shown at the top of the Input section.
     pub notice: Option<String>,
     /// The command whose row shows the notice. Reset has no command.
     pub notice_for: Option<String>,
@@ -190,36 +131,29 @@ pub struct Inputs {
     /// Turns the sheet's messages into text.
     pub words: Words,
     pub screen: Screen,
-    pub presentation: Presentation,
     pub settings: ScreenSettings,
     pub layout: Layout,
-    /// Supplies the Input tab's default actions.
+    /// Supplies the Input section's default actions.
     pub data: Arc<Data>,
     /// The player's saved shortcuts.
     pub input: Overrides,
-    /// Capture, conflict and notice state for the Input tab.
+    /// Capture, conflict and notice state for the Input section.
     pub input_tab: InputTabState,
     /// Whether the keys are written as the Mac writes them.
     pub mac: bool,
 }
 
-/// The settings geometry and size-dependent controls for this window.
+/// The size-dependent controls for this window.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Layout {
-    slot: Slot,
     size_class: SizeClass,
-    target_points: f32,
 }
 
 impl Layout {
     #[must_use]
     pub fn new(profile: Profile<'_>) -> Self {
         Self {
-            slot: profile
-                .slot(SlotName::SettingsSheet)
-                .expect("validated settings slot"),
             size_class: profile.size_class(),
-            target_points: profile.data().checks.target_points,
         }
     }
 }
@@ -244,11 +178,7 @@ impl Feature for SettingsSheet {
             Message::Close => context.request(Request::Close),
             Message::Change(setting) => {
                 context.request(Request::Change(*setting));
-                let open = state.dropdown.take().is_some();
-                if matches!(setting, Setting::Locale(_)) {
-                    return std::mem::take(&mut state.languages_open) || open;
-                }
-                return open;
+                return state.dropdown.take().is_some();
             }
             Message::Dropdown(field) => {
                 state.dropdown = (state.dropdown != Some(*field)).then_some(*field);
@@ -259,19 +189,8 @@ impl Feature for SettingsSheet {
                 return std::mem::replace(&mut state.enhanced_unavailable, unavailable)
                     != unavailable;
             }
-            Message::Tab(tab) => {
-                state.languages_open = false;
-                if *tab != Tab::Input {
-                    context.request(Request::ClearInput);
-                }
-                return std::mem::replace(&mut state.tab, *tab) != *tab;
-            }
             Message::Info(info) => {
                 state.info = (state.info != Some(*info)).then_some(*info);
-                return true;
-            }
-            Message::Languages => {
-                state.languages_open = !state.languages_open;
                 return true;
             }
             Message::Build(commit) => {
@@ -282,12 +201,7 @@ impl Feature for SettingsSheet {
                 device: *device,
             }),
             Message::ResetInput => context.request(Request::ResetInput),
-            // The open tab stays, so the sheet opens again where the player left it.
-            Message::Reset => {
-                let languages = std::mem::take(&mut state.languages_open);
-                let dropdown = state.dropdown.take().is_some();
-                return languages || dropdown;
-            }
+            Message::Reset => return state.dropdown.take().is_some(),
         }
         false
     }

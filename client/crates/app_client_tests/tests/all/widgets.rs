@@ -219,15 +219,21 @@ fn an_icon_button_in_an_inset_compact_window_stays_inside_the_safe_area() {
     assert_eq!(faults[0].rule, Rule::MinimumSizes);
 }
 
+/// The Settings card's width on a wide window, which sizes its volume control.
+fn card() -> widgets::amethyst::Card {
+    widgets::amethyst::Card::fit(Window::default(), false)
+}
+
 #[test]
 fn dragging_a_slider_to_its_middle_sets_the_level_to_50() {
     let mut client = client();
     client.frame(0);
     let music = Setting::Music(35);
-    (client.layer_mut()).show(Some(row().name("sound").child(widgets::slider(
+    (client.layer_mut()).show(Some(row().name("sound").child(card().volume(
         "Music",
         music.level().unwrap(),
-        SettingsMessage::Change(music),
+        "35%",
+        Action::new(SettingsMessage::Change(music)),
     ))));
     let frame = client.frame(1);
     let slider = find(frame, Role::Slider, "Music");
@@ -236,7 +242,7 @@ fn dragging_a_slider_to_its_middle_sets_the_level_to_50() {
     // The frames ask the host for the screen's music; that is not what this test is about.
     while client.next_request().is_some() {}
     // Going down on the thumb, at 35, changes nothing.
-    let thumb = size::SLIDER_THUMB;
+    let thumb = size::AMETHYST_THUMB;
     let at_35 = Vec2::new(left + thumb / 2.0 + (right - left - thumb) * 0.35, middle.y);
     client.handle(pointer(PointerPhase::Down, at_35));
     assert_eq!(client.next_request(), None);
@@ -254,10 +260,11 @@ fn dragging_a_slider_to_its_middle_sets_the_level_to_50() {
 fn a_focused_slider_moves_by_5_under_the_arrow_keys_and_is_drawn_held_while_pressed() {
     let mut client = client();
     client.frame(0);
-    (client.layer_mut()).show(Some(row().name("sound").child(widgets::slider(
+    (client.layer_mut()).show(Some(row().name("sound").child(card().volume(
         "Effects",
         100,
-        SettingsMessage::Change(Setting::Effects(100)),
+        "100%",
+        Action::new(SettingsMessage::Change(Setting::Effects(100))),
     ))));
     let frame = client.frame(1);
     let slider = find(frame, Role::Slider, "Effects");

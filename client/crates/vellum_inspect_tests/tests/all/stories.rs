@@ -241,14 +241,14 @@ fn screen_captures_replay_their_saved_story_catalog() {
 }
 
 #[test]
-fn a_settings_feature_story_draws_the_sheet_on_its_own() {
+fn a_settings_feature_story_draws_the_card_on_its_own() {
     let path = capture(&["screen/settings", "--at", "end"], Some("settings"));
     let source = std::fs::read_to_string(&path).unwrap();
     assert!(source.contains("\nfeature settings\n"));
     assert!(source.contains("\nscreen start\n"));
     let tree = tree_body(&[&path]);
     std::fs::remove_file(path).unwrap();
-    assert!(tree.contains("\"settings panel\""));
+    assert!(tree.contains("\"menu body\""));
     assert!(tree.contains("\"Full Control\""));
     assert!(!tree.contains("\"Quick Seer\""));
 }
@@ -256,8 +256,8 @@ fn a_settings_feature_story_draws_the_sheet_on_its_own() {
 #[test]
 fn an_authored_feature_story_uses_its_state_and_controls() {
     let tree = tree_body(&["story/game_probe/settings-in-game"]);
-    // The sheet opens on the Gameplay tab, whose switches the story's settings set.
-    assert!(tree.contains("toggle \"Full Control\""));
+    // The card lists every setting, and the story's settings set the values.
+    assert!(tree.contains("\"Full Control\""));
 }
 
 #[test]

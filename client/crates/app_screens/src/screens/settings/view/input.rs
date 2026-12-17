@@ -1,7 +1,8 @@
-//! The Input tab lists the current keyboard and controller bindings by context.
+//! The Input section of the Settings card lists the current keyboard and controller bindings by
+//! context.
 
-use super::super::Presentation;
-use super::{Inputs, Message, compact, small, small_button};
+use super::super::Message;
+use super::{Inputs, compact};
 use game_table::words::{Words, describe_key};
 use kit_base::data::input::CONTEXTS;
 use kit_base::tokens::{color, ratio, space, type_style};
@@ -15,13 +16,9 @@ use kit_ui::widgets::{amethyst, icons};
 use vellum_messages::Msg;
 
 pub(super) fn rows(input: &Inputs) -> Vec<Element> {
-    let menu = input.presentation == Presentation::Menu;
     let keyboard = input.words.format(&Msg::screen_input_keyboard());
     let controller = input.words.format(&Msg::screen_input_controller());
     let mut rows = Vec::new();
-    if !menu {
-        rows.push(header(input, &keyboard, &controller));
-    }
     let rebinds = Rebinds::borrow(&input.data.input.actions, &input.input);
     for &context in CONTEXTS {
         let actions = rebinds
@@ -40,53 +37,35 @@ pub(super) fn rows(input: &Inputs) -> Vec<Element> {
                 )
             });
         let title = input.words.format(&context_label(context));
-        if menu {
-            if !rebinds
-                .actions()
-                .iter()
-                .any(|action| action.context == context)
-            {
-                continue;
-            }
-            let mut group = column()
-                .name(context)
-                .gap(space::M - space::S)
-                .shrink(0.0)
-                .child(
-                    text(&title)
-                        .style(type_style::AMETHYST_LABEL)
-                        .color(color::AMETHYST_HEADING)
-                        .margin([0.0, 0.0, 0.0, space::M]),
-                )
-                .child(amethyst::preferences::rule());
-            if !stack_devices(input) {
-                group = group.child(header(input, &keyboard, &controller));
-            }
-            rows.push(group.children(actions));
+        if !rebinds
+            .actions()
+            .iter()
+            .any(|action| action.context == context)
+        {
             continue;
         }
-        let mut group = actions.peekable();
-        if group.peek().is_some() {
-            rows.push(small(&title));
-            rows.extend(group);
+        let mut group = column()
+            .name(context)
+            .gap(space::M - space::S)
+            .shrink(0.0)
+            .child(
+                text(&title)
+                    .style(type_style::AMETHYST_LABEL)
+                    .color(color::AMETHYST_HEADING)
+                    .margin([0.0, 0.0, 0.0, space::M]),
+            )
+            .child(amethyst::preferences::rule());
+        if !stack_devices(input) {
+            group = group.child(header(input, &keyboard, &controller));
         }
+        rows.push(group.children(actions));
     }
-    if menu {
-        let card = amethyst::Card::fit(input.window, compact(input));
-        let reset = card
-            .button(&input.words.format(&Msg::screen_input_reset()))
-            .margin([space::M, 0.0, 0.0, 0.0])
-            .on_press(Message::ResetInput);
-        rows.push(with_notice(input, None, reset));
-        return rows;
-    }
-    // Reset is a direct child of the scroll column, so keep its full button height.
-    rows.push(
-        focus_button(&input.words.format(&Msg::screen_input_reset()), false)
-            .on_press(Message::ResetInput)
-            .grow(0.0)
-            .shrink(0.0),
-    );
+    let card = amethyst::Card::fit(input.window, compact(input));
+    let reset = card
+        .button(&input.words.format(&Msg::screen_input_reset()))
+        .margin([space::M, 0.0, 0.0, 0.0])
+        .on_press(Message::ResetInput);
+    rows.push(with_notice(input, None, reset));
     rows
 }
 
@@ -107,32 +86,25 @@ fn with_notice(input: &Inputs, action: Option<&str>, control: Element) -> Elemen
     group
 }
 
-fn caption(input: &Inputs, label: &str) -> Element {
-    if input.presentation == Presentation::Menu {
-        text(label)
-            .style(type_style::AMETHYST_HELP)
-            .color(color::AMETHYST_HEADING)
-    } else {
-        small(label)
-    }
+fn caption(label: &str) -> Element {
+    text(label)
+        .style(type_style::AMETHYST_HELP)
+        .color(color::AMETHYST_HEADING)
 }
 
-/// The menu card is narrower than the sheet on short displays. Keep
-/// device names with their controls when the shortcuts need a whole row.
+/// The card is narrow on short displays. Keep device names with their controls when the
+/// shortcuts need a whole row.
 fn stack_devices(input: &Inputs) -> bool {
-    compact(input) && input.presentation == Presentation::Menu
+    compact(input)
 }
 
 fn header(input: &Inputs, keyboard: &str, controller: &str) -> Element {
-    let keyboard = caption(input, keyboard).text_align(TextAlign::Center);
-    let controller = caption(input, controller).text_align(TextAlign::Center);
+    let keyboard = caption(keyboard).text_align(TextAlign::Center);
+    let controller = caption(controller).text_align(TextAlign::Center);
     if compact(input) {
         binding_pair().child(keyboard).child(controller)
     } else {
-        binding_row(input.presentation == Presentation::Menu)
-            .child(row())
-            .child(keyboard)
-            .child(controller)
+        binding_row().child(row()).child(keyboard).child(controller)
     }
 }
 
@@ -149,23 +121,18 @@ fn entry_row(
 ) -> Element {
     let keyboard_cell = cell(input, id, label, key, Device::Keyboard, keyboard);
     let controller_cell = cell(input, id, label, button, Device::Controller, controller);
-    let menu = input.presentation == Presentation::Menu;
-    let label = if menu {
-        text(label)
-            .style(type_style::AMETHYST_LABEL)
-            .color(color::AMETHYST_TEXT)
-    } else {
-        small(label)
-    }
-    .min_width(0.0);
+    let label = text(label)
+        .style(type_style::AMETHYST_LABEL)
+        .color(color::AMETHYST_TEXT)
+        .min_width(0.0);
     let row = if stack_devices(input) {
         column()
             .name(id)
             .gap(space::S)
             .child(label)
-            .child(caption(input, keyboard))
+            .child(caption(keyboard))
             .child(keyboard_cell)
-            .child(caption(input, controller))
+            .child(caption(controller))
             .child(controller_cell)
     } else if compact(input) {
         column()
@@ -174,17 +141,13 @@ fn entry_row(
             .child(label)
             .child(binding_pair().child(keyboard_cell).child(controller_cell))
     } else {
-        binding_row(menu)
+        binding_row()
             .name(id)
             .child(label)
             .child(keyboard_cell)
             .child(controller_cell)
     };
-    if menu {
-        with_notice(input, Some(id), row)
-    } else {
-        row
-    }
+    with_notice(input, Some(id), row)
 }
 
 fn binding_pair() -> Element {
@@ -195,23 +158,15 @@ fn binding_pair() -> Element {
         .align_items(Align::Center)
 }
 
-fn binding_row(menu: bool) -> Element {
+fn binding_row() -> Element {
     row()
         .display(Display::Grid)
-        .grid_template_columns(if menu {
-            vec![
-                Track::Fraction(ratio::AMETHYST_BIND_ACTION),
-                Track::Fraction(ratio::AMETHYST_BIND_KEY),
-                Track::Fraction(ratio::AMETHYST_BIND_PAD),
-            ]
-        } else {
-            vec![
-                Track::Fraction(ratio::INPUT_ACTION_COLUMN),
-                Track::Fraction(1.0),
-                Track::Fraction(1.0),
-            ]
-        })
-        .gap(if menu { 2.0 * space::S } else { space::S })
+        .grid_template_columns(vec![
+            Track::Fraction(ratio::AMETHYST_BIND_ACTION),
+            Track::Fraction(ratio::AMETHYST_BIND_KEY),
+            Track::Fraction(ratio::AMETHYST_BIND_PAD),
+        ])
+        .gap(2.0 * space::S)
         .align_items(Align::Center)
 }
 
@@ -258,31 +213,11 @@ fn cell(
         device,
     };
     let lit = capturing || conflicted;
-    if input.presentation == Presentation::Menu {
-        return match icon {
-            Some(icon) => amethyst::binding_icon(&name, icon, &label, lit),
-            None => amethyst::binding(&name, &label, lit),
-        }
-        .on_press(bind);
+    match icon {
+        Some(icon) => amethyst::binding_icon(&name, icon, &label, lit),
+        None => amethyst::binding(&name, &label, lit),
     }
-    let mut button = focus_button(&label, lit).name(&name).on_press(bind);
-    if let Some(icon) = icon {
-        let side = f32::from(icons::atlas_size(icon));
-        let mut glyph = Element::new(Role::Icon)
-            .name(&label)
-            .width(side)
-            .height(side)
-            .shrink(0.0);
-        glyph.style.color = button.style.color;
-        glyph.shows = Some(Shown::Icon(icon, icons::atlas_size(icon)));
-        button.text = None;
-        button = button
-            .align_items(Align::Center)
-            .justify_content(Justify::Center)
-            .child(glyph);
-    }
-    button.style.padding = [0.0, space::S, 0.0, space::S];
-    button.min_width(input.layout.target_points)
+    .on_press(bind)
 }
 
 /// Formats a stored keyboard or controller binding for display.
@@ -301,12 +236,6 @@ fn pad_button(binding: &str) -> Option<PadButton> {
     PadButton::ALL
         .into_iter()
         .find(|button| button.name() == binding)
-}
-
-fn focus_button(label: &str, chosen: bool) -> Element {
-    let mut button = small_button(label, chosen);
-    button.focus = true;
-    button
 }
 
 fn context_label(context: &str) -> Msg {

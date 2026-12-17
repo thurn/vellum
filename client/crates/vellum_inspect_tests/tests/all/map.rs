@@ -251,7 +251,7 @@ fn map_names_the_profile_differences_and_declared_shortcuts() {
             .contains("input bug_report (Report bug)")
     );
     let profile_output = output(&["map", "profiles"]);
-    assert!(profile_output.contains("settings.sheet"));
+    assert!(profile_output.contains("prompt.browser"));
     assert!(profile_output.contains("393x759@"));
     let effect_output = output(&["map", "effects"]);
     assert!(effect_output.contains("glow"));

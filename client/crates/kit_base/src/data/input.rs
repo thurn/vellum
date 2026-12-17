@@ -39,7 +39,7 @@ pub const BUTTONS: &[&str] = &[
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Input {
-    /// Every action, in the order the Input tab of the settings sheet lists them.
+    /// Every action, in the order the Input section of the Settings card lists them.
     pub actions: Vec<InputAction>,
     pub pad: Pad,
 }

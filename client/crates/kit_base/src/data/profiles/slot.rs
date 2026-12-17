@@ -44,13 +44,12 @@ pub enum SlotName {
     RevealedPile,
     ScreenColumn,
     ScreenDock,
-    SettingsSheet,
     Viewer,
 }
 
 impl SlotName {
     /// Every slot name, in the order of their spellings.
-    pub const ALL: [Self; 37] = [
+    pub const ALL: [Self; 36] = [
         Self::BugHint,
         Self::BugSheet,
         Self::BugTools,
@@ -86,7 +85,6 @@ impl SlotName {
         Self::RevealedPile,
         Self::ScreenColumn,
         Self::ScreenDock,
-        Self::SettingsSheet,
         Self::Viewer,
     ];
 
@@ -129,7 +127,6 @@ impl SlotName {
             Self::RevealedPile => "revealed.pile",
             Self::ScreenColumn => "screen.column",
             Self::ScreenDock => "screen.dock",
-            Self::SettingsSheet => "settings.sheet",
             Self::Viewer => "viewer",
         }
     }

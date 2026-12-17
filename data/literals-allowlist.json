@@ -1,10 +1,6 @@
 {
   "comment": "Files that still build player-visible text as Msg::Literal or a format! fed to a label, outside tests. Every remaining entry is text that is data (a card, player or deck name, or a view recorded before message ids), not wording. Counts may only go down; `python -m vellum_tools.literals --shrink` lowers them.",
   "files": {
-    "client/crates/app_screens/src/screens/settings/view/mod.rs": {
-      "count": 1,
-      "reason": "text that is data: names or recorded views passed through as final text"
-    },
     "client/crates/game_hud/src/hud/counts/counters.rs": {
       "count": 2,
       "reason": "text that is data: names or recorded views passed through as final text"

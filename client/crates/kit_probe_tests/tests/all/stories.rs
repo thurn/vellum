@@ -137,11 +137,6 @@ fn diagnoses_bad_stories_at_their_source_line() {
             2,
             "button role",
         ),
-        (
-            "story element 360x240 desktop\nregion #1 0,0 1x1 | level=50\n",
-            2,
-            "widget=slider",
-        ),
     ]);
 }
 

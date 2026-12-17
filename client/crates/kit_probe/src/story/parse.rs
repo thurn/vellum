@@ -202,17 +202,6 @@ fn node(line: usize, text: &str) -> Result<Node, ParseError> {
         Ok(state)
     }).collect::<Result<_, _>>()?;
     let properties = properties.map_or_else(|| Ok(Vec::new()), |text| styles(line, text, role))?;
-    if properties
-        .iter()
-        .any(|property| matches!(property, Property::Level(_)))
-        && !properties.contains(&Property::Widget(kit_ui::widgets::Widget::Slider))
-    {
-        return Err(error(
-            line,
-            "only a slider has a level",
-            "level=0 through level=100 with widget=slider",
-        ));
-    }
     Ok(Node {
         depth,
         role,
@@ -269,7 +258,7 @@ fn styles(line: usize, mut text: &str, role: Role) -> Result<Vec<Property>, Pars
             error(
                 line,
                 why,
-                "fill=#rrggbbaa, ink=#rrggbbaa, radius=8, border=1,#rrggbbaa, linear=90,#rrggbbaa,#rrggbbaa, shadow=0,2,6,#rrggbbaa, text=\"words\", type=<title|body>, level=50 or widget=<name> (see the crate guide)",
+                "fill=#rrggbbaa, ink=#rrggbbaa, radius=8, border=1,#rrggbbaa, linear=90,#rrggbbaa,#rrggbbaa, shadow=0,2,6,#rrggbbaa, text=\"words\", type=<title|body> or widget=<name> (see the crate guide)",
             )
         };
         let (key, value) = text

@@ -33,8 +33,8 @@ and `faded(<percentage>%)`. Coverage is computed.
 After `|`, use each style property at most once. The properties include
 `fill=#rrggbbaa`, `ink=#rrggbbaa`, `radius=8`, `border=1,#rrggbbaa`,
 `linear=90,#rrggbbaa,#rrggbbaa`, `shadow=0,2,6,#rrggbbaa` and `text="words"`.
-With `widget=<name>`, use the widget's role, such as `button` for `small-button`
-or `toggle` for `checkbox`. Sliders take `level=0` through `level=100`.
+With `widget=<name>`, use the widget's role, such as `button` for `pass-on` or
+`toggle` for `toggle`.
 
 ```text
 story container 360x240 desktop

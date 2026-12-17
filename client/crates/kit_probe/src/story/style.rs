@@ -21,7 +21,6 @@ pub(super) enum Property {
     Text(String),
     Title,
     Body,
-    Level(u8),
     Widget(Widget),
     /// `surface=table`: the element is a lit button face floating over the table with no menu
     /// card (`Element::table_surface`), which only the Enhanced tier lights.
@@ -54,7 +53,6 @@ impl Property {
             "type" if value == "title" => Self::Title,
             "type" if value == "body" => Self::Body,
             "surface" if value == "table" => Self::TableSurface,
-            "level" => Self::Level(value.parse::<u8>().ok().filter(|level| *level <= 100)?),
             "widget" => Self::Widget(
                 Widget::ALL
                     .iter()
@@ -83,7 +81,7 @@ impl Property {
             }
             Self::Title => style.text = kit_base::tokens::type_style::TITLE,
             Self::Body => style.text = kit_base::tokens::type_style::BODY,
-            Self::Text(_) | Self::Widget(_) | Self::Level(_) | Self::TableSurface => {}
+            Self::Text(_) | Self::Widget(_) | Self::TableSurface => {}
         }
     }
 }
@@ -128,7 +126,6 @@ impl fmt::Display for Property {
             Self::Title => out.write_str("type=title"),
             Self::Body => out.write_str("type=body"),
             Self::TableSurface => out.write_str("surface=table"),
-            Self::Level(level) => write!(out, "level={level}"),
             Self::Widget(widget) => write!(out, "widget={}", widget.word()),
         }
     }
@@ -153,12 +150,8 @@ pub(super) fn build_widget(
     };
     match widget {
         Widget::Button => button(),
-        Widget::SmallButton => widgets::start_panel::small(button()),
         Widget::CompactAction => widgets::screen::compact_action(button(), actions),
         Widget::PassOn => widgets::pass_on(name, side),
-        Widget::Checkbox => widgets::start_panel::checkbox(words, selected),
-        Widget::CheckSquare => widgets::start_panel::check_square(side, selected),
-        Widget::StartPanel => widgets::start_panel::panel_look(kit_ui::element::column()),
         Widget::Field => widgets::field(
             name,
             &FieldState {
@@ -198,17 +191,6 @@ pub(super) fn build_widget(
             }
         }
 
-        Widget::Slider => {
-            let level = node
-                .properties
-                .iter()
-                .find_map(|property| match property {
-                    Property::Level(level) => Some(*level),
-                    _ => None,
-                })
-                .unwrap_or_default();
-            widgets::slider(name, level, 0u8)
-        }
         Widget::Overlay => widgets::screen::overlay(
             kit_base::geometry::Size {
                 width: node.rect.width,

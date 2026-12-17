@@ -655,7 +655,6 @@ impl ProfileData {
             | SlotName::PromptWheel
             | SlotName::Result
             | SlotName::ResultDock
-            | SlotName::SettingsSheet
             | SlotName::Viewer => true,
         };
         for (name, slot) in &self.slots {

@@ -4,7 +4,7 @@
     { "name": "opening", "screen": "game", "recording": "opening-keep", "built": true, "at": "prompt:1", "shows": "text \"Opening hand\"" },
     { "name": "game", "screen": "game", "recording": "pay-default", "built": true, "at": "prompt:1", "shows": "region \"game\"" },
     { "name": "game over", "screen": "game", "recording": "game-over", "built": true, "at": "end", "shows": "text \"Defeat\"" },
-    { "name": "settings", "screen": "settings", "recording": "screen/settings", "built": true, "at": "end", "shows": "region \"settings\"", "web": { "hash": "/", "click": ".sound-corner button[aria-label=\"Sound\"]" } },
+    { "name": "settings", "screen": "settings", "recording": "screen/settings", "built": true, "at": "end", "do": ["nav down", "nav down", "nav confirm"], "shows": "region \"settings\"", "web": { "hash": "/", "click": ".sound-corner button[aria-label=\"Sound\"]" } },
     { "name": "bug report", "screen": "bug-report", "recording": "screen/bug-report", "built": true, "at": "end", "shows": "region \"bug report\"", "web": { "hash": "/", "query": "bugreport=select" } },
     { "name": "analytics", "screen": "analytics", "recording": "screen/analytics", "built": true, "at": "end", "shows": "region \"analytics\"" },
     { "name": "gallery", "screen": "gallery", "recording": "screen/gallery", "built": true, "at": "end", "shows": "field \"story search\"" },

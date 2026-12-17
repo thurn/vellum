@@ -409,8 +409,6 @@ impl Client {
         game_probe::story::SettingsStory {
             scale: Some(self.window.scale),
             screen: Some(self.features.screen.name().to_owned()),
-            tab: Some(sheet.tab.name().to_owned()),
-            languages_open: sheet.languages_open,
             info: sheet.info.map(|info| info.name().to_owned()),
             master: Some(settings.master),
             music: Some(settings.music),
@@ -430,7 +428,6 @@ impl Client {
             input: self.settings.input.clone(),
             choices: choices
                 .into_iter()
-                .chain(sheet.build.map(|_| ("build", "shown".to_owned())))
                 .map(|(key, value)| (key.to_owned(), value))
                 .collect(),
         }

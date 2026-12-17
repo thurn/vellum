@@ -15,8 +15,6 @@ mod menu;
 /// Panels and actions that fill the window or its safe area.
 pub mod screen;
 mod slider;
-/// The panel and controls shared by the start and settings screens.
-pub mod start_panel;
 mod toggle;
 mod tooltip;
 mod wheel;
@@ -28,7 +26,7 @@ pub use icon_button::icon_button;
 pub use icons::IconId;
 pub use list::list;
 pub use menu::{MenuGroup, MenuPage, MenuRow, context_menu, menu, sheet_menu};
-pub use slider::{STEP, level_at, slider};
+pub use slider::{STEP, level_at};
 pub use toggle::toggle;
 pub use tooltip::{hover_tip, tip_label, tooltip};
 pub use wheel::choice_wheel;

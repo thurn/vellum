@@ -336,7 +336,6 @@ mod milestone_three {
                 window: input.window,
                 words: input.words.clone(),
                 screen: input.screen,
-                presentation: app_screens::screens::settings::Presentation::Sheet,
                 settings: settings.screen(),
                 layout: app_screens::screens::settings::Layout::new(
                     game_table::profiles::Profile::for_window(

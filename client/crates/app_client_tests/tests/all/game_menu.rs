@@ -320,7 +320,7 @@ fn the_settings_shortcut_opens_settings_off_the_game_screen() {
 
 /// The Settings view built for a screen, with the same settings and window.
 fn settings_view(screen: app_screens::screens::Screen) -> kit_ui::element::Element {
-    use app_screens::screens::settings::{Inputs, Layout, Presentation, SettingsSheet, State};
+    use app_screens::screens::settings::{Inputs, Layout, SettingsSheet, State};
     use kit_scene::Feature;
     let data = crate::test_data::data();
     let window = game_table::table::Window {
@@ -333,7 +333,6 @@ fn settings_view(screen: app_screens::screens::Screen) -> kit_ui::element::Eleme
             window,
             words: game_table::words::english(),
             screen,
-            presentation: Presentation::Menu,
             settings: app_screens::settings::Settings::default().screen(),
             layout: Layout::new(game_table::profiles::Profile::for_window(
                 &data.profiles,

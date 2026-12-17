@@ -293,13 +293,6 @@
       "inset": [0, 0, 0, 145],
       "max_width": 52
     },
-    "settings.sheet": {
-      "region": "safe_area",
-      "inset": [16, 16, 16, 16],
-      "max_width": 360,
-      "align_x": "center",
-      "align_y": "center"
-    },
     "prompt.browser": {
       "region": "opponent_strip",
       "inset": [0, 52, 0, 0],

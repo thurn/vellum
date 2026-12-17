@@ -138,9 +138,6 @@ screen-section-language-privacy = Language & Privacy
 # Composed: the credits list, one author with their license.
 screen-credit-heading = { $kinds }: { $author } { $license }
 
-# Composed: the credits at the foot of the settings sheet.
-screen-credit-line = { $kinds }: { $author } ({ $license })
-
 # Composed.
 screen-master = Master
 

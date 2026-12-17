@@ -37,11 +37,7 @@ macro_rules! widgets {
 widgets! {
     Button = "button" in button;
     PassOn = "pass-on" in button;
-    SmallButton = "small-button" in start_panel;
     CompactAction = "phone-action" in screen;
-    Checkbox = "checkbox" in start_panel;
-    CheckSquare = "check-square" in start_panel;
-    StartPanel = "start-panel" in start_panel;
     Field = "field" in field;
     IconButton = "icon-button" in icon_button;
     List = "list" in list;
@@ -49,7 +45,6 @@ widgets! {
     ContextMenu = "context-menu" in menu;
     SheetMenu = "sheet-menu" in menu;
     Overlay = "overlay" in screen;
-    Slider = "slider" in slider;
     Toggle = "toggle" in toggle;
     Tooltip = "tooltip" in tooltip;
 }
@@ -59,16 +54,11 @@ impl Widget {
     #[must_use]
     pub const fn role(self) -> Role {
         match self {
-            Self::Button
-            | Self::PassOn
-            | Self::IconButton
-            | Self::SmallButton
-            | Self::CompactAction => Role::Button,
-            Self::CheckSquare | Self::StartPanel | Self::Overlay => Role::Region,
+            Self::Button | Self::PassOn | Self::IconButton | Self::CompactAction => Role::Button,
+            Self::Overlay => Role::Region,
             Self::Field => Role::Field,
             Self::List | Self::Menu | Self::ContextMenu | Self::SheetMenu => Role::List,
-            Self::Slider => Role::Slider,
-            Self::Toggle | Self::Checkbox => Role::Toggle,
+            Self::Toggle => Role::Toggle,
             Self::Tooltip => Role::Text,
         }
     }

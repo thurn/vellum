@@ -198,9 +198,6 @@ mod playback {
         }
     }
 
-    /// The commit a settings story shows when it says `build shown`.
-    const SAMPLE_COMMIT: &str = "0123abc4def56789012345678901234567890123";
-
     /// Draws an authored settings story using the registered settings feature's view function.
     #[must_use]
     pub fn settings_element(input: &SettingsStory, window: Window, data: &Arc<Data>) -> Element {
@@ -272,17 +269,10 @@ mod playback {
             &settings::State {
                 dropdown: None,
                 enhanced_unavailable: input.enhanced_available == Some(false),
-                tab: input
-                    .tab
-                    .as_deref()
-                    .and_then(settings::Tab::from_name)
-                    .unwrap_or_default(),
-                languages_open: input.languages_open,
                 info: input.info.as_deref().and_then(settings::Info::from_name),
-                build: (input.choice("build") == Some("shown")).then_some(SAMPLE_COMMIT),
+                build: None,
             },
             settings::Inputs {
-                presentation: settings::Presentation::Sheet,
                 window,
                 words,
                 screen,

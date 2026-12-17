@@ -1,4 +1,4 @@
-//! How the client mounts the settings sheet: what its view reads, and what its requests to open,
+//! How the client mounts the Settings card, on the main menu and over a game: what its view reads, and what its requests to open,
 //! close and change settings do.
 
 use std::sync::Arc;
@@ -14,8 +14,6 @@ impl Mounted for SettingsSheet {
     fn mounted_view<'a>(features: &'a mut Features, inputs: ViewInputs<'_>) -> Option<&'a Element> {
         let input_tab = features.input_tab.view_state();
         Some(features.slot::<Self>().view(settings::Inputs {
-            // The main menu and a game show the same card.
-            presentation: settings::Presentation::Menu,
             screen: inputs.screen,
             window: inputs.window,
             words: inputs.hud.words.clone(),
@@ -46,7 +44,6 @@ impl Mounted for SettingsSheet {
             }
             settings::Request::Bind { action, device } => client.press_input_cell(action, device),
             settings::Request::ResetInput => client.reset_input_bindings(),
-            settings::Request::ClearInput => client.clear_input_tab(),
         }
     }
 }
