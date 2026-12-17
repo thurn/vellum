@@ -49,10 +49,10 @@ pub(crate) fn start_at(segment: &mut Segment, from: Pose, camera: &Camera, targe
 /// near either end a bow moves the card hardly at all, and the ends are where the card rests.
 const PUSHED_FROM: f32 = 0.2;
 
-/// `segment`, bowed down, up or left on the screen as far as it takes for its card's centre to
-/// stay inside the top, bottom and right edges of the window's safe area, by half the side of the square the
-/// "on screen" check asks to see of a card, so that at least half the card and all that square
-/// are seen, at every moment of its flight but those near its ends. The opponent's hand is held
+/// `segment`, bowed down, up, left or right on the screen as far as it takes for its card's
+/// centre to stay inside the top, bottom, left and right edges of the window's safe area, by
+/// half the side of the square the "on screen" check asks to see of a card, so that at least
+/// half the card and all that square are seen, at every moment of its flight but those near its ends. The opponent's hand is held
 /// mostly above the window, and their graveyard, exile and library lie along the top right, so a
 /// flight between them that keeps to its own line in the table's space is mostly out of sight:
 /// its ends lie at very different depths, so that line curves above the top edge on the window.
@@ -99,7 +99,7 @@ pub(super) fn kept_in_window(segment: Segment, camera: &Camera, target: f32) -> 
     // The window's projection is not linear in depth, so a push is measured again after it is
     // made, and made again for what is still short.
     for _ in 0..3 {
-        let (mut down, mut upward, mut left) = (0.0_f32, 0.0_f32, 0.0_f32);
+        let (mut down, mut upward, mut left, mut rightward) = (0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32);
         for &(straight, arch) in &moments[..count] {
             let position = straight + bow.offset * arch;
             let centre = camera.to_screen(position);
@@ -107,14 +107,17 @@ pub(super) fn kept_in_window(segment: Segment, camera: &Camera, target: f32) -> 
             let short_down = insets.top + margin - centre.y;
             let short_up = centre.y - (size.height - insets.bottom - margin);
             let short_left = centre.x - (size.width - insets.right - margin);
+            let short_right = insets.left + margin - centre.x;
             down = down.max(short_down / points / arch);
             upward = upward.max(short_up / points / arch);
             left = left.max(short_left / points / arch);
+            rightward = rightward.max(short_right / points / arch);
         }
-        if down <= 0.0 && upward <= 0.0 && left <= 0.0 {
+        if down <= 0.0 && upward <= 0.0 && left <= 0.0 && rightward <= 0.0 {
             break;
         }
-        bow.offset += up * (upward.max(0.0) - down.max(0.0)) - right * left.max(0.0);
+        bow.offset +=
+            up * (upward.max(0.0) - down.max(0.0)) + right * (rightward.max(0.0) - left.max(0.0));
         pushed = true;
     }
     if pushed { with(bow) } else { segment }
