@@ -242,9 +242,6 @@ pub(super) fn claim(
         )
         .optional()?;
     let Some((family, sha, limit_s, spent_s, expires, is_matrix)) = row else {
-        if let Some(rescue) = super::rescue::of(conn, ticket)? {
-            return super::rescue::claim(conn, machine, ticket, &rescue, now);
-        }
         return declined(format!("no nightly allocation names {ticket}"));
     };
     let expires = parse::<Timestamp>("night expiry", &expires)?;

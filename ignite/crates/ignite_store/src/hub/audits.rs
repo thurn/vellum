@@ -399,11 +399,18 @@ pub fn work(
                 reply.assigned = choose(&tx, &worker, &config, &budget, now)?;
                 reply.debt_cpu_s = budget.due.iter().map(|v| v.max(0.)).sum();
             }
-            AuditRequest::Nightly { ticket } => match nightly::claim(&tx, machine, ticket, now)? {
-                nightly::Claim::Assigned(job) => reply.assigned = Some(*job),
-                nightly::Claim::Finished => {}
-                nightly::Claim::Declined(why) => reply.declined = Some(why),
-            },
+            AuditRequest::Nightly { ticket } => {
+                // A rescue ticket names a host's overdue sweep instead of a night's allocation.
+                let claim = match rescue::of(&tx, ticket)? {
+                    Some(rescue) => rescue::claim(&tx, machine, ticket, &rescue, now)?,
+                    None => nightly::claim(&tx, machine, ticket, now)?,
+                };
+                match claim {
+                    nightly::Claim::Assigned(job) => reply.assigned = Some(*job),
+                    nightly::Claim::Finished => {}
+                    nightly::Claim::Declined(why) => reply.declined = Some(why),
+                }
+            }
             AuditRequest::Credits => progress::credits(&tx, &mut reply)?,
             AuditRequest::Health | AuditRequest::Status | AuditRequest::Finish(_) => {}
         }
