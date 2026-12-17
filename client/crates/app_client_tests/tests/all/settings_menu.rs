@@ -78,6 +78,38 @@ fn a_touch_pins_the_info_card_until_a_second_tap_or_a_tap_elsewhere() {
     assert!(saved(&mut page).unwrap().collect_crash_reports);
 }
 
+// The "text overlaps nothing" check leaves out a control with no fill or rim that holds no
+// element, and the (i) button of a reporting row is one: it draws only its glyph. So no frame
+// check sees its 40-point target lie over the end of the row's caption, and this test does.
+// The target used to start a little before the caption's last word ended.
+#[test]
+fn a_reporting_row_s_info_button_starts_where_its_caption_ends() {
+    use super::flat_layer::edges;
+    use kit_ui::input::{Size, Window};
+    for (width, height) in [(1440.0, 900.0), (1600.0, 900.0), (1180.0, 820.0)] {
+        let mut page = page();
+        page.resize(Window {
+            size: Size { width, height },
+            ..Window::default()
+        });
+        preferences::reporting(&mut page);
+        let frame = page.frame();
+        for row in ["Send crash reports", "Send gameplay logs"] {
+            let caption = find(frame, Role::Text, row);
+            let end = (frame.lines.iter())
+                .filter(|line| line.element as usize == caption)
+                .map(|line| line.rect.x + line.rect.width)
+                .next_back()
+                .unwrap_or_else(|| panic!("{row}'s caption is drawn at {width}x{height}"));
+            let (left, ..) = edges(frame, find(frame, Role::Button, &format!("{row} info")));
+            assert!(
+                left >= end - 0.5,
+                "{row} info starts at {left}, before its caption ends at {end}, at {width}x{height}"
+            );
+        }
+    }
+}
+
 /// The card that a press on the crash reports row's information button pins open.
 const CRASH_CARD: &str = "text \"Send crash reports info card\"";
 

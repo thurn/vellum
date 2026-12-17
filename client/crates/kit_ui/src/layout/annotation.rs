@@ -1,10 +1,11 @@
 //! An inline help button follows the actual end of the last shaped line.
 //! The caption reserves its width before shaping, even when translated.
+//! The button's target starts where the words end, so no part of it lies over
+//! them and a press on the last letter still reaches the row.
 
 use super::{Node, text_top};
 use crate::element::{Position, Shown};
 use crate::widgets::icons;
-use kit_base::tokens::space;
 use kit_frame::frame::Role;
 
 impl Node {
@@ -26,16 +27,13 @@ impl Node {
         let Some(line) = block.lines.last() else {
             return;
         };
-        let mut x = label.content.x + line.rect.x + line.rect.width - space::S;
-        // Leave the middle of a toggle available to a pointer aimed at the row.
+        let mut x = label.content.x + line.rect.x + line.rect.width;
+        // Leave the middle of a toggle available to a pointer aimed at the row. The button
+        // moves right past it, never left, where it would stand over the words.
         if self.element.role == Role::Toggle {
             let middle = self.rect.x + self.rect.width / 2.0;
             if x <= middle && middle < x + info.rect.width {
-                x = if middle - x > info.rect.width - space::M {
-                    middle - info.rect.width - 1.0
-                } else {
-                    (middle + 1.0).min(control.rect.x - info.rect.width)
-                };
+                x = (middle + 1.0).min(control.rect.x - info.rect.width);
             }
         }
         let baseline = label.content.y + text_top(label, block.height) + line.rect.y;
