@@ -4647,15 +4647,14 @@ charge, each round spent the whole budget again on top of the earlier rounds'
 selection: release train 5's macOS forced count grew from 25,373 to 187,826 to
 302,569 over three rounds, until every listed check was required. The tip
 round's selection line prints the forced count by reason and the kept count. A
-check that is
-not forced and has an open regression ticket whose fix the train does not carry
-is never selected by score, so a failure already filed cannot hold the train.
-The others are taken by score (the probability of a product catch over the areas
-the train touches, per cost), ties by name, until the next would pass the
-budget; a check without a recorded cost counts as its family's median. Every
-other listed check is deferred: the verifier sends its key with the evidence,
-the hub counts it, and it never holds the train. Deferred checks run after
-`master` moves (see
+check that is not forced and has an open regression ticket whose fix the train
+does not carry is never selected by score, so a failure already filed cannot
+hold the train. The others are taken by score (the probability of a product
+catch over the areas the train touches, per cost), ties by name, until the next
+would pass the budget; a check without a recorded cost counts as its family's
+median. Every other listed check is deferred: the verifier sends its key with
+the evidence, the hub counts it, and it never holds the train. Deferred checks
+run after `master` moves (see
 [Deferred checks after promotion](#deferred-checks-after-promotion)).
 `verify_minutes = 0` requires every listed check. Scheduled native sweeps,
 nightly matrices, fuzzing, generated exploration and audits keep their own
