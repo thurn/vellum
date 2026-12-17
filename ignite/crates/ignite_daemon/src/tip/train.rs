@@ -45,9 +45,9 @@ pub(super) use after::oldest_first;
 pub(super) use lease::Claim;
 use lease::VerifyNotice;
 pub(crate) use lease::verifying;
-pub(super) use spent::Spent;
 pub(super) use relist::distinct_keys;
 use relist::relist;
+pub(super) use spent::Spent;
 pub(super) use witnesses::log_waiting;
 
 /// The counter survives separate round processes. A lease fences its report to the hub.
