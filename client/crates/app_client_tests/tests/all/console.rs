@@ -455,3 +455,59 @@ fn ui_reset_drops_held_card_and_closes_open_sheet() {
         "ui reset must drop any held card"
     );
 }
+
+/// Tab on a prefix that several commands share puts the first in the line and lists all of them
+/// on the desktop with the current one marked, a second Tab moves the mark, a prefix with one
+/// match completes with no list, and typing closes the list.
+#[test]
+fn desktop_tab_lists_every_candidate_and_marks_the_current_one() {
+    let mut page = completion_test_page();
+    page.key(KeyCode::Backquote);
+    assert!(page.client().console_open());
+
+    insert_text(&mut page, "tr");
+    page.key(KeyCode::Tab);
+    let items = page.client().console_completion_items();
+    assert!(
+        items.len() > 1,
+        "`tr` should match several commands: {items:?}"
+    );
+    assert!(items.iter().all(|item| item.starts_with("tr")), "{items:?}");
+    assert_eq!(page.client().console_completion_selected(), Some(0));
+    assert_eq!(page.client().console_buffer(), items[0]);
+    // The list is drawn: one button per candidate, each findable by its name.
+    for item in &items {
+        page.find(&format!("button \"{item}\""));
+    }
+
+    page.key(KeyCode::Tab);
+    assert_eq!(page.client().console_completion_selected(), Some(1));
+    assert_eq!(page.client().console_buffer(), items[1]);
+
+    // Typing closes the list.
+    insert_text(&mut page, "x");
+    assert!(page.client().console_completion_items().is_empty());
+
+    // A prefix with a single match completes without a list.
+    press_key(
+        &mut page,
+        KeyCode::C,
+        Modifiers {
+            control: true,
+            ..Modifiers::default()
+        },
+    );
+    insert_text(&mut page, "triggers");
+    press_key(
+        &mut page,
+        KeyCode::U,
+        Modifiers {
+            control: true,
+            ..Modifiers::default()
+        },
+    );
+    insert_text(&mut page, "trigg");
+    page.key(KeyCode::Tab);
+    assert_eq!(page.client().console_buffer(), "triggers");
+    assert!(page.client().console_completion_items().is_empty());
+}
