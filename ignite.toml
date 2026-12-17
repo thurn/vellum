@@ -417,7 +417,10 @@ verify_minutes = 60
 # repairing 35 minutes after its first Rust failure, with 4,183 of 4,191 Rust checks never run, and
 # two more Rust failures then cost a repair and a full re-verification each. A failed build check
 # is still repaired at once. Off, the first failure starts the repair.
-repair_after_verdicts = true
+# Off while release train 5 is repaired: its third generation would take four hours to finish
+# while both of its failures were already known, and each client repair reruns every interface
+# check. Set it back to true once train 5 promotes.
+repair_after_verdicts = false
 # After a train promotes, each canonical verifier runs the listed checks that still have no
 # verdict at the shipped `master`, the check with the oldest newest result first, on capacity no
 # train is using, and files a regression for each failure without touching a train. A train's

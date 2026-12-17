@@ -200,7 +200,8 @@ fn the_repository_runs_six_hour_release_trains_beside_the_candidate_settings() {
     let train = config.effective_train().expect("the train is enabled");
     assert_eq!((train.interval_hours, train.defer_after_minutes), (6, 30));
     assert!(train.switch_off_unattributed);
-    assert!(train.repair_after_verdicts);
+    // Off while release train 5 is repaired; see the comment on the setting in `ignite.toml`.
+    assert!(!train.repair_after_verdicts);
     assert!(config.rules.auto_freeze);
     assert!((config.rules.freeze_after_hours - 12.0).abs() < f64::EPSILON);
     // The train reuses the candidate's obligations and canonical hosts.
