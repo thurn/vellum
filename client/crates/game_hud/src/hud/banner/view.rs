@@ -5,7 +5,7 @@ use kit_base::tokens::{color, gradient, shadow, size, type_style};
 use kit_frame::frame::Role;
 use kit_ui::element::{Align, Element, Justify, Shown, column, holder, text};
 
-/// The banner with the detail at `detail`: the gold title in capitals over the detail, on a
+/// The banner with the detail at `detail`: the lavender title in capitals over the detail, on a
 /// smoky shade that fades out toward its edges (`.step-banner`'s radial gradient).
 pub(super) fn banner(detail: usize, words_of: &Words) -> Element {
     let (title, detail) = words(detail);

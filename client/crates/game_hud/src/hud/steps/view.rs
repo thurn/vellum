@@ -15,7 +15,7 @@
 //! - Combat's two damage steps share one icon, and its stop stops in both.
 //! - The rows centre on the orb's core, each side's inner edge 70 points from it, as
 //!   `.turn-controls .step-stops` places them (`ui/src/screens/styles/controls.css`).
-//! - The current step burns gold in the active player's rows. It is the step the table shows
+//! - The current step glows violet in the active player's rows. It is the step the table shows
 //!   now (`HudIn::turn`), which each `set` step of a script that begins a step of the turn
 //!   changes as it begins (`TurnChange`), as the web draws the row from the table it shows
 //!   step by step. Until the table has shown a view, it is the latest view's step.

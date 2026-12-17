@@ -80,7 +80,7 @@ fn panel(entries: &[LogEntry], words: &Words) -> Element {
         .background(color::LOG)
 }
 
-/// One entry's row: a turn's heading in gold capitals, a countered spell in orange, anything
+/// One entry's row: a turn's heading in lavender capitals, a countered spell in orange, anything
 /// else in the dim text color, the newest in the text color. A row whose words `before` earlier
 /// rows say too is named with its count, as "Blood Artist triggered (2)".
 fn row(entry: &LogEntry, before: usize, (last, first): (bool, bool), words: &Words) -> Element {
