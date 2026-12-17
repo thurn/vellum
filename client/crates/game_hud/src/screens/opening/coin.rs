@@ -98,8 +98,10 @@ impl Motion {
             }
             Self::Land if elapsed < LAND => {
                 let progress = LAND_EASE.ease(fraction(elapsed, LAND));
+                // The coin turns in place. It used to start above its settled position, which
+                // left it higher than the "On the play" label beside it until it landed.
                 (
-                    Vec2::Y * (-ratio::OPENING_COIN_LAND_RISE * em * (1.0 - progress)),
+                    Vec2::ZERO,
                     Vec2::new(edge(ratio::OPENING_COIN_LAND_TURNS * TAU * progress), 1.0),
                     true,
                 )
@@ -115,4 +117,19 @@ impl Motion {
 )]
 fn fraction(elapsed: u64, duration: u64) -> f32 {
     elapsed as f32 / duration as f32
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The coin stays level with the "On the play" label beside it on every frame of its
+    /// landing, so only its turns change.
+    #[test]
+    fn landing_keeps_the_coin_level_with_its_label() {
+        for ms in (0..=1000).step_by(8) {
+            let (offset, _, _) = Motion::Land.pose(ms * 1_000_000, 60.0);
+            assert_eq!(offset, Vec2::ZERO, "offset {ms} ms into the landing");
+        }
+    }
 }

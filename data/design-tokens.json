@@ -2178,10 +2178,6 @@
         "value": 0.45,
         "note": "The coin rocks this many em in either direction while the opponent chooses who starts, from `coin-choose`."
       },
-      "OPENING_COIN_LAND_RISE": {
-        "value": 0.6,
-        "note": "The coin begins this many em above its settled position, from `coin-land`."
-      },
       "OPENING_COIN_LAND_TURNS": {
         "value": 3,
         "note": "The number of full turns during the 1080-degree `coin-land` animation."
