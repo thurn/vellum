@@ -230,3 +230,29 @@ fn reduced_motion_leaves_the_lit_hud_buttons_without_motes_or_glints() {
         assert_eq!(motes == 0 && glints == 0, reduced, "reduced: {reduced}");
     }
 }
+
+#[test]
+fn settings_replaces_the_main_menu_at_once_with_reduced_motion() {
+    use kit_ui::input::Nav;
+
+    let mut page = super::amethyst::home();
+    page.give_input(Input::Device(DeviceInput::ReduceMotion(true)));
+    page.press("button \"Settings\"");
+    assert!(page.try_find("button \"Single Player\"").is_err());
+    let frame = page.frame();
+    let close = frame
+        .resolved
+        .iter()
+        .find(|node| frame.name(node.name) == "close")
+        .unwrap();
+    assert_eq!(close.opacity.to_bits(), 1.0_f32.to_bits());
+    page.nav(Nav::Cancel);
+    assert!(page.try_find("button \"close\"").is_err());
+    let frame = page.frame();
+    let back = frame
+        .resolved
+        .iter()
+        .find(|node| frame.name(node.name) == "Single Player")
+        .unwrap();
+    assert_eq!(back.opacity.to_bits(), 1.0_f32.to_bits());
+}
