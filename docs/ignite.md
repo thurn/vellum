@@ -3261,11 +3261,11 @@ releases the lease and exits with code 4.
 - After the rebase, `ignite land` refuses a change that puts two or more files
   back exactly as they were before one of the last 40 commits on `staging`
   changed them, unless its messages name those commits. This is what a commit
-  looks like when the session's working files were left at an older commit
-  while its branch moved to a newer tip: the commit silently reverts everything
-  that landed in between, tests included. On 2026-12-16 one such commit undid
-  five fixes, among them the controller icons in Settings > Input. The refusal
-  exits with code 3. It names each undone commit with its files and gives the
+  looks like when the session's working files were left at an older commit while
+  its branch moved to a newer tip: the commit silently reverts everything that
+  landed in between, tests included. On 2026-12-16 one such commit undid five
+  fixes, among them the controller icons in Settings > Input. The refusal exits
+  with code 3. It names each undone commit with its files and gives the
   `git checkout` command that takes back the tip's versions. A change that means
   to undo a commit says so with an `Undoes: <commit>` line in its message.
   Reverts are exempt, and so is a change that lands a reverted commit again.
