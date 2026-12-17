@@ -479,3 +479,49 @@ fn lag_tickets_name_a_machine_whose_tip_rounds_end_without_a_verdict() {
         .body;
     assert!(freeze_body.contains(&expected), "{freeze_body}");
 }
+
+/// Upkeep declares the landings freeze as `ignite-upkeep`, which no worker is. On 2026-12-17
+/// the operator's `ignite emergency allow` of the fix for a freeze's cause was refused because
+/// only that session could allow tickets. The session holding the freeze's ticket now can,
+/// without adopting the freeze; any other session still cannot.
+#[test]
+fn the_holder_of_the_freezes_ticket_allows_tickets_without_adopting_it() {
+    use ignite_core::ids::{MachineId, SessionId, TicketId};
+    use ignite_core::protocol::emergency::{Emergency, EmergencyScope};
+
+    let mut conn = open();
+    register(&mut conn);
+    let (_, ids) = file_under(
+        &mut conn,
+        Parent::Loose,
+        &[("Landings frozen", &["justiciar"], &[]), ("Fix", &[], &[])],
+    );
+    let freeze = ids[0].as_str();
+    let freeze_ticket = TicketId::new(freeze).unwrap();
+    ignite_store::hub::emergency::impose(
+        &conn,
+        &Emergency {
+            ticket: freeze_ticket,
+            session: SessionId::new(freeze::FREEZE_SESSION).unwrap(),
+            machine: MachineId::new("m-1").unwrap(),
+            declared_at: at(0.0),
+            renewed_at: at(0.0),
+            scope: EmergencyScope::Landings,
+            allowed: Vec::new(),
+            until_master_holds: None,
+        },
+    )
+    .unwrap();
+    let (status, reply) = post(&mut conn, "/claims", &claim(freeze, "local_j"), at(1.0));
+    assert_eq!(status, 200, "{reply}");
+    let allow = |session: &str| {
+        json!({"change": "allow", "session": session,
+               "allowance": {"ticket": ids[1].as_str(), "verb": "land"}})
+    };
+    let (status, reply) = post(&mut conn, "/emergency", &allow("local_w"), at(2.0));
+    assert_eq!(status, 409, "{reply}");
+    let (status, reply) = post(&mut conn, "/emergency", &allow("local_j"), at(3.0));
+    assert_eq!(status, 200, "{reply}");
+    assert_eq!(reply["emergency"]["session"], freeze::FREEZE_SESSION);
+    assert_eq!(reply["emergency"]["allowed"][0]["ticket"], ids[1].as_str());
+}

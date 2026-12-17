@@ -236,7 +236,8 @@ pub struct EmergencyHistory {
 
 /// The emergency `change` makes of `current` at `now`, `None` once it has ended, or why it is
 /// refused. `holds_ticket` says whether the caller holds the emergency's ticket, which lets it
-/// end the emergency. The hub and the fakes both apply changes this way.
+/// end the emergency or allow tickets through it as its declaring session can. The hub and the
+/// fakes both apply changes this way.
 pub fn apply(
     current: Option<Emergency>,
     change: &EmergencyChange,
@@ -276,7 +277,7 @@ pub fn apply(
             emergency.machine = machine.clone();
             Ok(Some(emergency))
         }
-        other => declare_or_allow(current, other, now).map(Some),
+        other => declare_or_allow(current, other, now, holds_ticket).map(Some),
     }
 }
 
@@ -284,6 +285,7 @@ fn declare_or_allow(
     current: Option<Emergency>,
     change: &EmergencyChange,
     now: Timestamp,
+    holds_ticket: bool,
 ) -> Result<Emergency, String> {
     match change {
         EmergencyChange::Declare {
@@ -312,11 +314,15 @@ fn declare_or_allow(
             let Some(mut emergency) = current else {
                 return Err("no emergency is in force".to_owned());
             };
-            if &emergency.session != session {
+            // Upkeep declares the landings freeze as a session no worker is, so before the
+            // holder of the freeze's ticket could allow tickets, on 2026-12-17 the operator's
+            // `ignite emergency allow` of the fix for the freeze's cause was refused.
+            if &emergency.session != session && !holds_ticket {
                 return Err(format!(
-                    "only the declaring session {} may allow tickets. It declared emergency {}, \
-                     which is in force now; another session may have declared one since",
-                    emergency.session, emergency.ticket
+                    "only the declaring session {} or the holder of {} may allow tickets. It \
+                     declared emergency {}, which is in force now; another session may have \
+                     declared one since",
+                    emergency.session, emergency.ticket, emergency.ticket
                 ));
             }
             if !emergency.allowed.contains(allowance) {
@@ -440,6 +446,19 @@ mod tests {
         assert!(emergency.allows(&work, "land"));
         assert!(!emergency.allows(&work, "test"));
         assert!(emergency.allows(&TicketId::new("TJUS1").unwrap(), "test"));
+    }
+
+    /// Upkeep declares the landings freeze as `ignite-upkeep`, which no worker is, so the
+    /// session holding the freeze's ticket allows tickets without adopting the freeze first.
+    #[test]
+    fn the_holder_of_the_emergencys_ticket_grants_allowances() {
+        let now = Timestamp::EPOCH;
+        let freeze = applied(None, &declare("ignite-upkeep", "TJUS1"), now).unwrap();
+        let allowed = apply(Some(freeze), &allow("local_w", "TWORK", None), now, true)
+            .unwrap()
+            .unwrap();
+        assert!(allowed.allows(&TicketId::new("TWORK").unwrap(), "land"));
+        assert_eq!(allowed.session.as_str(), "ignite-upkeep");
     }
 
     #[test]

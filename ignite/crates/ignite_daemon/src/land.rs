@@ -264,7 +264,8 @@ impl Landing {
             None => {}
         }
 
-        self.refuse_if_frozen(ctx, held, &session, &ticket, false)?;
+        let from_tree = || crate::emergency::ignite_only_tree(ctx, &held.path);
+        self.refuse_if_frozen(ctx, held, &session, &ticket, false, &from_tree)?;
         let repairs = recovery::checked_repairs(ctx, &ticket)?;
         let mut lease: Option<HeldLease> = None;
         let mut home = GateHome::new(self.trees.clone(), held);
@@ -506,7 +507,8 @@ impl Landing {
                 lease = None;
                 continue;
             }
-            let heard = self.refuse_if_frozen(ctx, held, &session, &ticket, true)?;
+            let ignite_only = || crate::emergency::ignite_only(ctx, &held.path, &changed);
+            let heard = self.refuse_if_frozen(ctx, held, &session, &ticket, true, &ignite_only)?;
             let green = Self::check_scope(ctx, &ticket, &changed, lease.as_ref())?
                 && Self::green_parent(ctx, &rebased.onto)
                 && match &expressed {

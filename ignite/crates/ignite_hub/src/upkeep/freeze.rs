@@ -85,6 +85,8 @@ pub(crate) use wait::{note_reproduction, parked_recovery, release_recovery};
 
 #[path = "freeze_train.rs"]
 mod train_safety;
+#[cfg(test)]
+pub(super) use train_safety::recovery as train_recovery;
 
 /// Default delay before landings freeze: six hours. Of the five stalls past six hours in
 /// November 2026, two cleared by themselves within 20 minutes and three lasted 15 hours or more,
@@ -442,9 +444,10 @@ fn file(conn: &mut Connection, stall: &Stall<'_>, now: Timestamp) -> Result<File
          ticket {landing} landed on `staging` at {landed_at} and no tip since has been \
          verified.\n\n{ends}\
          While the freeze lasts, `ignite land` refuses every ticket except open regression, \
-         justiciar and incident tickets and this one. The freeze ends by itself once `master` \
+         justiciar and incident tickets, this one and changes to Ignite's own source. The freeze ends by itself once `master` \
          holds every landing made before it, and you can end it sooner with `ignite emergency \
          end` while you hold this ticket.\n\n\
+         {responsibility}\n\n\
          Get `master` moving: fix or revert what fails at the tip, and defer a platform whose \
          machine is off. Record each mitigation on this ticket with what it fixed and the \
          evidence that led you to it, because a postmortem ticket waits on this one and starts \
@@ -453,8 +456,11 @@ fn file(conn: &mut Connection, stall: &Stall<'_>, now: Timestamp) -> Result<File
          even after an incident commander adopts the freeze. Upkeep closes it then. If the selected tip is verifying or every \
          required failure has a progressing repair owner, run `ignite release --await-tip -m \
          \"<repair or round evidence>\"`. Upkeep keeps the freeze in force and offers recovery \
-         again if verification or a repair needs attention. Finding out why the stall happened is the \
-         postmortem's work. Read `ignite guide justiciar` before anything else."
+         again if verification or a repair needs attention. Release that way only after \
+         recording here, with numbers, why the delay is not an Ignite defect. Finding out why the \
+         stall happened is the postmortem's work. Read `ignite guide justiciar` before anything \
+         else.",
+            responsibility = train_safety::RESPONSIBILITY,
         )
     };
     let filing = Filing {

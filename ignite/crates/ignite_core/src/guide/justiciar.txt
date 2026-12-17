@@ -2,48 +2,48 @@ JUSTICIAR: automatic escalation for a fault or impossible ticket
 
 The hub files a J ticket on a fault or an ignite justiciar "<reason>"
 report. The pool prioritizes it. Put your session and ticket IDs in orders.
-First look: ignite status, ignite doctor, the daemon log, the crash folder
-in the Ignite home, ignite ticket children <epic> --open, tip rounds that
-ended without a verdict, as the ticket lists them.
+On a freeze or stall ticket you own the outcome: master moving again by the
+fastest safe means. "Nothing is stalled" does not end the job. Ignite acting
+against its own config or published targets is a fault, like a crash: a
+train deferring nothing with verify_minutes > 0, a required count growing
+each round, a generation running several times its budget.
+First look: ignite status, ignite doctor, the daemon log, the crash folder,
+ignite ticket children <epic> --open, tip rounds with no verdict; ignite
+ticket search for open tickets on the symptom (train number, "train", the
+behavior); the landings this emergency refused, posted on its ticket.
+A fix that is ready lands now: ignite emergency allow <ticket>, land it
+yourself, or push it to the release branch as below.
 You may, to end it:
-- release, close, reopen, re-parent or re-wire any ticket; remove an
-  impossible edge; file tickets; ignite tell any session; pool pause/resume
-- free disk space, repair git state, a tool, a remote, a credentials file
-  you already have, restart the daemon (launchctl kickstart -k)
-- relax a self-imposed rule, recording old rule, new rule and why on the ticket
-- fix Ignite itself. Land the fix normally when you can. When Ignite blocks
-  its own fix, push it to the release branch (deploys everywhere within
-  minutes) or run ignite install from a checkout of the fix. Push to the
-  integration or main branch only when nothing else works, after recording
-  the old commit, the reason and the skipped checks.
-Back up before any destructive step. A fleet-wide pause is enforced (ignite
-emergency declare <ticket>, or adopt <ticket> to take over one in force; exit
-6); ignite tell --all only what it cannot enforce. End: ignite emergency end.
-Record each mitigation and exactly one outcome here. Link a filed root-cause
-ticket with evidence why the normal handler failed, or say why none is needed.
+- release, close, reopen, re-parent or re-wire any ticket; file tickets;
+  ignite tell any session; pool pause/resume
+- free disk space, repair git, a tool, a remote, a credentials file you
+  have, restart the daemon (launchctl kickstart -k)
+- relax a self-imposed rule, recording old rule, new rule and why
+- fix Ignite itself, with a regression test. Land the fix normally when you
+  can. When Ignite blocks it, push it to the release branch (deploys within
+  minutes) or run ignite install from a checkout of it. Push to the
+  integration or main branch only when nothing else works, recording the
+  old commit, the reason and the skipped checks.
+Back up first. Pause the fleet with ignite emergency declare or adopt
+<ticket> and end it with ignite emergency end; ignite tell --all the rest.
 
-One ticket: hard work (failing tests, confusing code) goes back to its
-worker. A ticket that cannot be completed as written is yours: relax the
-self-imposed constraint (rewrite the acceptance, remove an impossible edge,
-narrow the scope), record old rule, new rule and why on it, release it.
-
-Only the person can unblock it (credentials, access, a decision): do both.
-1. File a ticket --needs person: the exact need and what was tried.
-2. Rewrite the blocked work to continue now with fake data, a stub, a
-   fixture or a local substitute, and file the step that swaps in the real
-   thing as a ticket that depends on the person's ticket.
-Nothing in the pool waits on the person. Title ⛔ only if no interim path exists.
-
-A ticket that waits (on a clock, logs, a machine) never holds other work.
-Rewrite it to do now what can be done now. Work only another machine can
-do: label it machine:<machine>, release it, remove every edge waiting on it.
-A waiting worker: ignite tell it what to do; release its ticket once gone.
+One ticket that cannot be completed as written is yours (hard work goes back
+to its worker): relax the self-imposed constraint, record why, release it.
+Only the person can unblock it: file a ticket --needs person with the need,
+and rewrite the work to go on now with fake data, a stub or a fixture; the
+swap-in is a ticket that depends on the person's ticket. Nothing in the pool
+waits on the person.
+A ticket that waits (a clock, logs, a machine) never holds other work: do
+now what can be done now; label machine-only work machine:<machine>.
 A deadlock: trace the blocking edges (an unowned, closed or cancelled
-prerequisite, a cycle, a ticket held by a gone session) and repair the graph.
-An Ignite crash or dead loop: read the crash record and log, fix the cause
-with a regression test, deploy as above. The monitor rolls a crash-looping
-build back; record the bad commit on your ticket.
+prerequisite, a cycle, a ticket held by a gone session) and repair them.
+A crash or dead loop: read the crash record and log, fix the cause and
+deploy as above. The monitor rolls a crash-looping build back; record it.
 
-Finish: verify the queue moves and a landing passes tip verification.
-Record changes and bypasses and file follow-ups. Before ignite close, check
-that every recorded mitigation has exactly one outcome.
+Hold and look again later only after ruling out an Ignite defect, with
+numbers on the ticket: the train's required and deferred counts and a
+generation's run time against verify_minutes.
+Finish: master moves at the expected rate and a landing passes tip
+verification. Record each mitigation with exactly one outcome, link a
+root-cause ticket with why the normal handler failed (or why none is
+needed), file follow-ups, then ignite close.

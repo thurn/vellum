@@ -4,8 +4,12 @@
 //!   flag at the hub. Each daemon hears the flag in its heartbeat reply and keeps it in the local
 //!   database across restarts and hub outages.
 //! - A full emergency pauses hand-offs and refuses the [heavy verbs](HEAVY_VERBS). With
-//!   `--landings-only`, only `land` refuses. Both use exit code 6 ([`Exit::Paused`]). Reads
-//!   and running commands continue. To stop a running command, use `ignite stop`.
+//!   `--landings-only`, only `land` refuses, and not a landing that changes only Ignite's own
+//!   source (see [`ignite_only`]). Both use exit code 6 ([`Exit::Paused`]). Reads and running
+//!   commands continue. To stop a running command, use `ignite stop`.
+//! - Each landing an emergency refuses is posted once on the emergency's ticket (see
+//!   [`report_refusal`]), and the refusal names that ticket, so a fix for the emergency's cause
+//!   is never left waiting behind it.
 //! - A full emergency also keeps the daemon's own loops from starting new work: a round of tip
 //!   verification, a historical landing attribution, an idle job or an idle prebuild (see
 //!   [`Emergencies::pausing_loops`]). Those have no session or ticket an allowance could name.
@@ -24,11 +28,10 @@ use std::time::Duration;
 
 use rusqlite::Connection;
 
-use ignite_core::ids::{SessionId, TicketId, TreeId};
+use ignite_core::ids::{SessionId, TicketId};
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::protocol::emergency::{
-    Allowance, Emergency, EmergencyChange, EmergencyHeard, EmergencyScope, HeardFrom,
-    ending_refusal,
+    Allowance, Emergency, EmergencyChange, EmergencyScope, ending_refusal,
 };
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Clock;
@@ -37,6 +40,11 @@ use ignite_store::local::{pool as settings, trees};
 use crate::doctor::{Finding, StatusSection};
 use crate::handles::lock;
 use crate::server::{Context, Verb};
+
+#[path = "emergency_landing.rs"]
+mod landing;
+pub(crate) use landing::{PushCheck, ignite_only, ignite_only_tree, refusing_landing};
+use landing::{passes_ignite_only, report_refusal};
 
 /// The reply of `ignite wait emergency` once no emergency is in force.
 fn all_clear() -> Reply {
@@ -192,7 +200,17 @@ impl Emergencies {
             return None;
         }
         let ticket = caller_ticket(db, ctx, req);
-        let refusal = self.refusal(&req.verb, req.session.as_ref(), ticket.as_ref());
+        let mut refusal = self.refusal(&req.verb, req.session.as_ref(), ticket.as_ref());
+        if req.verb == "land"
+            && let Some(emergency) = &refusal
+        {
+            let tree = || caller_tree(db, ctx).is_some_and(|path| ignite_only_tree(ctx, &path));
+            if passes_ignite_only(emergency, &tree) {
+                refusal = None;
+            } else if let Some(ticket) = &ticket {
+                report_refusal(ctx, emergency, ticket);
+            }
+        }
         if req.verb == "land"
             && let (Some(db), Some(tree), Some(session), Some(ticket)) =
                 (db, &ctx.tree, &ctx.session, ticket)
@@ -339,17 +357,22 @@ pub(crate) const RELEASE_UNTIL_THAW: &str = "ignite release --hold-until freeze 
 
 /// The first line of an emergency's refusal. `wait` says to point the caller at
 /// `ignite wait emergency`, which only a caller whose process outlives the emergency can use.
+///
+/// It names the emergency's ticket and asks a caller whose change fixes the emergency's cause to
+/// say so there: a worker who only waits leaves the fix unlanded while the emergency lasts.
 pub(crate) fn paused_line(emergency: &Emergency, wait: bool) -> String {
     format!(
-        "paused   emergency {} (declared by {}) pauses {}.{} Commands already running continue.",
-        emergency.ticket,
+        "paused   emergency {ticket} (declared by {}) pauses {}.{} Commands already running \
+         continue. If your change fixes the cause of the emergency, do not sit it out: \
+         `ignite tell {ticket}` why.",
         emergency.session,
         paused_work(emergency.scope),
         if wait {
             " `ignite wait emergency` returns when it ends."
         } else {
             ""
-        }
+        },
+        ticket = emergency.ticket,
     )
 }
 
@@ -406,99 +429,10 @@ fn caller_ticket(
     TicketId::new(tree.ticket?).ok()
 }
 
-/// What the emergency check of a landing found (see [`refusing_landing`]).
-pub(crate) enum PushCheck {
-    /// No emergency refuses the landing; this is what the check heard.
-    Clear(EmergencyHeard),
-    /// An emergency in force refuses the landing.
-    Refused(Emergency),
-    /// The hub did not answer and this machine has never heard from it about an emergency,
-    /// so nobody can say whether one is in force. The text is the hub's error.
-    Unknown(String),
-}
-
-/// Whether an emergency refuses a landing of `ticket` by `session`, asked when the landing
-/// starts and again just before it pushes.
-///
-/// The emergency is checked when `ignite land` starts (see [`Emergencies::before_verb`]), but a
-/// gate can run for an hour after that. On 2026-12-04 four landings that a landings-only
-/// emergency did not allow reached `staging` after it was declared, one of them from a gate
-/// that had started an hour and a half before. So the landing asks again once it holds the
-/// staging lease. It asks the hub, because the landing runs in a verb process that hears no
-/// heartbeat, and a cloud session hears none at all. An emergency lifted on this machine with
-/// `ignite emergency clear --local` refuses nothing here either.
-///
-/// When the hub cannot answer, a fleet machine uses the emergency its heartbeats last brought,
-/// kept in `db`. A machine that has never heard one, which is every cloud session, cannot know,
-/// so the landing is refused as [`PushCheck::Unknown`]: before this, such a landing went ahead
-/// as if no emergency were in force.
-///
-/// A refused landing is recorded on the ticket tree's lease as a refusal at the start is, so a
-/// release of the ticket during a landings freeze keeps its saved branch for a retry.
-pub(crate) fn refusing_landing(
-    ctx: &Context,
-    db: Option<&Mutex<Connection>>,
-    tree: &TreeId,
-    session: &SessionId,
-    ticket: &TicketId,
-) -> PushCheck {
-    let at = ctx.clock.now();
-    let (from, heard) = match ctx.hub.emergency_in_force() {
-        Ok(emergency) => (HeardFrom::Hub, emergency),
-        Err(error) => {
-            let kept = db.and_then(|db| {
-                let conn = lock(db);
-                let ever = settings::setting(&conn, EVER_HEARD).ok().flatten()?;
-                let heard = settings::setting(&conn, HEARD)
-                    .ok()
-                    .flatten()
-                    .and_then(|json| serde_json::from_str::<Emergency>(&json).ok());
-                Some((ever, heard))
-            });
-            let Some((_, heard)) = kept else {
-                return PushCheck::Unknown(error.to_string());
-            };
-            eprintln!(
-                "ignite: the hub did not say whether an emergency is in force, so the landing \
-                 uses the one the last heartbeat brought: {error}"
-            );
-            (HeardFrom::Heartbeat, heard)
-        }
-    };
-    let Some(emergency) = heard.filter(|e| e.active(at)) else {
-        return PushCheck::Clear(EmergencyHeard {
-            at,
-            from,
-            emergency: None,
-        });
-    };
-    let cleared = db.and_then(|db| {
-        settings::setting(&lock(db), CLEARED)
-            .ok()
-            .flatten()
-            .and_then(|at| Timestamp::parse(&at).ok())
-    });
-    if cleared == Some(emergency.declared_at)
-        || !emergency.refuses_landing(Some(session), Some(ticket))
-    {
-        return PushCheck::Clear(EmergencyHeard {
-            at,
-            from,
-            emergency: Some(emergency),
-        });
-    }
-    if let Some(db) = db
-        && let Err(error) = trees::set_landing_refused_by_freeze(
-            &lock(db),
-            tree.as_str(),
-            session.as_str(),
-            ticket.as_str(),
-            emergency.scope == EmergencyScope::Landings,
-        )
-    {
-        eprintln!("ignite: the refused landing of {ticket} was not recorded: {error}");
-    }
-    PushCheck::Refused(emergency)
+/// The working directory of the ticket tree the request comes from.
+fn caller_tree(db: Option<&Arc<Mutex<Connection>>>, ctx: &Context) -> Option<std::path::PathBuf> {
+    let tree = trees::get(&lock(db?), ctx.tree.as_ref()?.as_str()).ok()??;
+    Some(std::path::PathBuf::from(tree.path))
 }
 
 /// The emergency this machine enforces at `now`, read from the local database `db`, where

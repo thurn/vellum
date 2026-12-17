@@ -21,7 +21,9 @@ use crate::server::Context;
 
 impl Landing {
     /// What the emergency check heard when no emergency refuses this landing, or `Err` with the
-    /// refusal. `gated` says the gate has passed.
+    /// refusal. `gated` says the gate has passed. `ignite_only` says whether the landing changes
+    /// only Ignite's own source, which a landings-only emergency lets through (see
+    /// [`crate::emergency::ignite_only`]); it is asked only during such an emergency.
     pub(super) fn refuse_if_frozen(
         &self,
         ctx: &Context,
@@ -29,25 +31,27 @@ impl Landing {
         session: &SessionId,
         ticket: &TicketId,
         gated: bool,
+        ignite_only: &dyn Fn() -> bool,
     ) -> Result<EmergencyHeard, Stop> {
         let db = self.emergency_db.as_deref();
         let mut lines = Vec::new();
-        let mut reply =
-            match crate::emergency::refusing_landing(ctx, db, &held.tree, session, ticket) {
-                PushCheck::Clear(heard) => return Ok(heard),
-                PushCheck::Refused(emergency) => Reply::text(
-                    Exit::Paused,
-                    crate::emergency::paused_line(&emergency, waits(ctx, session)),
-                ),
-                PushCheck::Unknown(error) => {
-                    lines.push(line("error", error));
-                    Reply::text(
-                        Exit::Unreachable,
-                        "failed   the hub did not say whether an emergency is in force, and \
+        let check =
+            crate::emergency::refusing_landing(ctx, db, &held.tree, session, ticket, ignite_only);
+        let mut reply = match check {
+            PushCheck::Clear(heard) => return Ok(heard),
+            PushCheck::Refused(emergency) => Reply::text(
+                Exit::Paused,
+                crate::emergency::paused_line(&emergency, waits(ctx, session)),
+            ),
+            PushCheck::Unknown(error) => {
+                lines.push(line("error", error));
+                Reply::text(
+                    Exit::Unreachable,
+                    "failed   the hub did not say whether an emergency is in force, and \
                          this machine has never heard from it, so the landing did not push",
-                    )
-                }
-            };
+                )
+            }
+        };
         let unknown = reply.exit == Exit::Unreachable;
         if gated {
             lines.push(line(
