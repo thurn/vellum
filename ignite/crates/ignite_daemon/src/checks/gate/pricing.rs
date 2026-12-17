@@ -215,7 +215,12 @@ impl Prices {
             let repair = catches.regressions.iter().any(|(check, ticket)| {
                 check.family() == name && Some(ticket) == options.ticket.as_ref()
             });
-            if (family.always_for(changes.paths) && !family.scheduled(&ctx.config)) || repair {
+            // A family that lists checks from a file the change edits, and must run those
+            // checks in the gate, builds what it needs as the always set does.
+            let own = family.lists_edited_own_inputs(changes.paths);
+            if ((family.always_for(changes.paths) || own) && !family.scheduled(&ctx.config))
+                || repair
+            {
                 whole.extend(all.cloned());
                 continue;
             }

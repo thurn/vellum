@@ -295,6 +295,7 @@ impl Checks {
             }
             let needs = family.list_needs.as_ref().unwrap_or(&family.needs);
             let required = family.always_for(changes.paths)
+                || family.lists_edited_own_inputs(changes.paths)
                 || !family.digest_gate_patterns(changes.paths).is_empty()
                 || required.contains(name)
                 || changes.deleted_input_families.contains(name);
