@@ -82,6 +82,10 @@ struct TextLeaf {
 
 /// One kept element, with its layout.
 #[derive(Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each flag is an independent fact about the node's last layout or input state"
+)]
 struct Node {
     id: ElementId,
     /// The element as the screen function returned it, without its children.
