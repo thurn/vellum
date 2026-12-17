@@ -192,7 +192,7 @@ fn check_windowless_report_retry() {
             let mut guard = QuitOnDrop::new(&socket);
             let socket = socket.to_str().expect("a UTF-8 socket path");
             let ask = |request: &str| {
-                let reply = super::live::exchange(socket, request);
+                let reply = exchange_within(socket, request);
                 assert!(reply.starts_with("ok\n"), "{request}: {reply}");
                 reply
             };
@@ -249,6 +249,27 @@ fn check_windowless_report_retry() {
 }
 
 const PATIENCE: Duration = Duration::from_secs(20);
+
+/// How long the app may take to answer one console request. A request the frame loop never
+/// answers would otherwise block until the app's own `--for` limit ends it, two minutes later,
+/// and the failure would not say which request stalled.
+const ANSWER_LIMIT: Duration = Duration::from_secs(60);
+
+/// Sends `request` on the console socket and returns the reply, or fails naming the request
+/// when no reply comes within `ANSWER_LIMIT`.
+fn exchange_within(socket: &str, request: &str) -> String {
+    let (send, receive) = std::sync::mpsc::channel();
+    let (path, text) = (socket.to_owned(), request.to_owned());
+    // The thread ends with the app, which closes the socket, so a stalled request cannot outlive
+    // the test process.
+    std::thread::spawn(move || {
+        let _ = send.send(super::live::try_exchange(Path::new(&path), &text));
+    });
+    match receive.recv_timeout(ANSWER_LIMIT) {
+        Ok(reply) => reply.unwrap_or_else(|error| panic!("{request}: the socket failed: {error}")),
+        Err(_) => panic!("{request}: no answer within {ANSWER_LIMIT:?}"),
+    }
+}
 
 struct QuitOnDrop<'a> {
     socket: &'a Path,
