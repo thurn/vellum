@@ -3,8 +3,10 @@ on the current tree from the report's own capture, and writes it as a story.
 
 Fixes have been checked on states the player never reported, such as a card built by hand in
 the stack zone when the player saw a resolved creature still drawn at the stack's position. So
-this draws the reported moment itself, in the report's window size, scale and seat, cut to the
-box the player selected, beside the report's own `screenshot.png`.
+this draws the reported moment itself, in the report's window size, scale and seat, beside the
+whole window the player saw, the report's `window.png`. A report saved before the screenshot
+showed the whole window has only the selected box in `screenshot.png`; the drawing is cut to
+that box when no `window.png` is there to compare with.
 
 The capture is one of two things. A report saved while a recording replayed names the recording
 and the moment in its `ui.json` log. A report saved in a live game holds `fixture.json`, the
@@ -199,6 +201,18 @@ def story_text(text: str, name: str, words: str) -> str:
     return "".join(out)
 
 
+def compared(folder: Path, shape: Window) -> tuple[list[str], list[str]]:
+    """The `--beside` and `--region` arguments that put the report's picture beside the drawn
+    one at the same extent: the whole window from `window.png`, or, without one, the drawing
+    cut to the player's box beside `screenshot.png`, which then holds only that box."""
+    window_png = folder / "window.png"
+    if window_png.is_file():
+        return ["--beside", str(window_png)], []
+    screenshot = folder / "screenshot.png"
+    beside = ["--beside", str(screenshot)] if screenshot.is_file() else []
+    return beside, (["--region", shape.region] if shape.region else [])
+
+
 def run(opened: Opened, args: argparse.Namespace, words: str) -> int:
     """Draws, films or writes as a story the report's moment, as `args` asks."""
     ui = opened.report.folder / "ui.json"
@@ -215,9 +229,7 @@ def run(opened: Opened, args: argparse.Namespace, words: str) -> int:
     moment = args.at or reported_moment(opened, found, shape)
     actions = [part for action in args.do for part in ("--do", action)]
     scene = [*scene_arguments(found, shape), *actions]
-    screenshot = opened.report.folder / "screenshot.png"
-    beside = ["--beside", str(screenshot)] if screenshot.is_file() else []
-    region = ["--region", shape.region] if shape.region else []
+    beside, region = compared(opened.report.folder, shape)
     if args.png:
         done = run_program(
             "client-render", ["png", *scene, "--at", moment, *region, *beside]
@@ -239,9 +251,7 @@ def run(opened: Opened, args: argparse.Namespace, words: str) -> int:
         if done.returncode:
             return done.returncode
     if beside and (args.png or args.film is not None):
-        print(
-            "the report's screenshot is on the left, this tree's picture on the right"
-        )
+        print("the report's picture is on the left, this tree's picture on the right")
     if args.story is not None:
         return write_story(args.story, scene, moment, words)
     return 0

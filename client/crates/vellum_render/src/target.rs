@@ -260,23 +260,44 @@ impl Picture {
         Ok(bytes.into_inner())
     }
 
-    /// The part of the picture `width` by `height` pixels from (`x`, `y`), cut to the picture's
-    /// edges.
+    /// A copy of the picture with a band `thickness` pixels wide and of colour `rgba` drawn
+    /// just outside the box at `x`, `y`, `width` by `height` pixels, so that the box's own
+    /// pixels stay as they were. The band is cut at the picture's edges, so a box that fills
+    /// the picture gets no band.
     #[must_use]
-    pub fn crop(&self, x: u32, y: u32, width: u32, height: u32) -> Picture {
-        let x = x.min(self.width);
-        let y = y.min(self.height);
-        let width = width.min(self.width - x);
-        let height = height.min(self.height - y);
-        let mut pixels = Vec::with_capacity((width * height * 4) as usize);
-        for row in y..y + height {
-            let start = ((row * self.width + x) * 4) as usize;
-            pixels.extend_from_slice(&self.pixels[start..start + (width * 4) as usize]);
+    pub fn outlined(
+        &self,
+        (x, y, width, height): (u32, u32, u32, u32),
+        thickness: u32,
+        rgba: [u8; 4],
+    ) -> Picture {
+        let mut pixels = self.pixels.clone();
+        let left = x.saturating_sub(thickness);
+        let top = y.saturating_sub(thickness);
+        let right = x
+            .saturating_add(width)
+            .saturating_add(thickness)
+            .min(self.width);
+        let bottom = y
+            .saturating_add(height)
+            .saturating_add(thickness)
+            .min(self.height);
+        let inside = |column: u32, row: u32| {
+            (x..x.saturating_add(width)).contains(&column)
+                && (y..y.saturating_add(height)).contains(&row)
+        };
+        for row in top..bottom {
+            for column in left..right {
+                if !inside(column, row) {
+                    let at = ((row * self.width + column) * 4) as usize;
+                    pixels[at..at + 4].copy_from_slice(&rgba);
+                }
+            }
         }
         Picture {
             pixels,
-            width,
-            height,
+            width: self.width,
+            height: self.height,
         }
     }
 }

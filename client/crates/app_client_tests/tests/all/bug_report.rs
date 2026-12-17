@@ -271,8 +271,11 @@ fn assert_drawn_over(frame: &Frame, front: usize, behind: usize) {
 }
 
 #[test]
-fn the_two_frames_after_cmd_b_show_nothing_of_the_report() {
-    // The host sees `FreezeFrame` after the first frame and reads back the second.
+fn the_two_frames_after_cmd_b_are_the_frame_on_screen_at_the_press() {
+    // The host reads back one of them for the report's picture. Opening the report clears
+    // hover and focus and freezes the table, so a frame built afterwards could lose what the
+    // player was reporting: both must be the frame that was on screen, without its sounds,
+    // which already played.
     let mut client = Client::new(crate::test_data::data(), Config::LARGEST);
     client.handle(Input::Device(DeviceInput::Surface {
         size: SIZE,
@@ -282,7 +285,8 @@ fn the_two_frames_after_cmd_b_show_nothing_of_the_report() {
     let mut view = ViewBuilder::sample();
     view.script(ScriptBuilder::reset().build());
     client.handle(Input::Update(Box::new(view.update())));
-    client.frame(0);
+    let mut on_screen = client.frame(0).clone();
+    on_screen.sounds.clear();
     let command = Modifiers {
         command: true,
         ..Modifiers::default()
@@ -295,9 +299,11 @@ fn the_two_frames_after_cmd_b_show_nothing_of_the_report() {
         })));
     }
     for tick in 1..=2 {
+        let held = client.frame(tick * 16_000_000);
+        assert!(!shows_report(held), "frame {tick}");
         assert!(
-            !shows_report(client.frame(tick * 16_000_000)),
-            "frame {tick}"
+            *held == on_screen,
+            "frame {tick} is the frame on screen at the press"
         );
         assert_eq!(
             client.wake(),
