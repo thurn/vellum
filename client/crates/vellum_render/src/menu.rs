@@ -11,8 +11,8 @@ use crate::draw::Draws;
 use crate::enhanced::menu::Lighting;
 use crate::pipeline::{DEPTH, Pipelines};
 
-/// Clip bounds, face bounds, shape, state, colour, projection, contact light and
-/// the ripple of a press.
+/// Clip bounds, face bounds, shape, state, colour (with 1 in w for a bare face, which floats over
+/// the table with no panel beneath it), projection, contact light and the ripple of a press.
 type Instance = [[f32; 4]; 8];
 const STRIDE: u64 = size_of::<Instance>() as u64;
 
@@ -182,13 +182,16 @@ fn instance(face: &MenuFace, display: [u32; 2], light: [f32; 3], seat: f32) -> I
         MenuSurface::Panel | MenuSurface::Popup => 0.0,
     };
     let compression = (resting_height * face.opacity - face.elevation).clamp(0.0, 1.0);
+    // The button a prompt expects to be pressed keeps its violet face under the light.
+    let primary = face.state.has(StateBits::PRIMARY);
     let (kind, base) = match face.material {
         MenuSurface::Panel => (0.0, color::AMETHYST_PANEL),
+        MenuSurface::Button if primary => (1.0, color::PRIMARY),
         MenuSurface::Button => (1.0, color::AMETHYST_BUTTON),
         MenuSurface::Field => (2.0, color::AMETHYST_FIELD),
         MenuSurface::Popup => (3.0, color::AMETHYST_PANEL),
     };
-    let base = if selected || active {
+    let base = if (selected || active) && !primary {
         color::AMETHYST_SELECTION
     } else {
         base
@@ -204,7 +207,7 @@ fn instance(face: &MenuFace, display: [u32; 2], light: [f32; 3], seat: f32) -> I
             f32::from(u8::from(disabled)),
             compression,
         ],
-        [r, g, b, 0.0],
+        [r, g, b, f32::from(u8::from(face.bare))],
         [2.0 / width, -2.0 / height, -1.0, 1.0],
         [light[0], light[1], light[2], seat],
         face.ripple.map_or([0.0, 0.0, -1.0, 0.0], |ripple| {

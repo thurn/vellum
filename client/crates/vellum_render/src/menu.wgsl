@@ -52,6 +52,16 @@ fn distance_to_edge(p: vec2<f32>, extent: vec2<f32>, radius: f32) -> f32 {
     return length(max(q, vec2<f32>(0.0))) + min(max(q.x, q.y), 0.0) - radius;
 }
 
+// The analytic shadow a face raised `lift` points casts on whatever lies under it: a tight
+// contact line at its edge and a penumbra, offset down and right, that widens as it rises.
+// `d` is the distance from `p` to the face's edge.
+fn lifted_shadow(p: vec2<f32>, h: vec2<f32>, radius: f32, d: f32, lift: f32) -> f32 {
+    let shifted = p - vec2<f32>(0.34, 1.08) * lift;
+    let distance = max(0.0, distance_to_edge(shifted, h, radius));
+    let contact = 0.32 * exp2(-max(d, 0.0) / 2.0);
+    return min(0.73, contact + 0.46 * exp2(-distance / (1.2 + lift)));
+}
+
 fn spot(delta: vec2<f32>, size: vec2<f32>) -> f32 {
     let offset = delta / size;
     return exp2(-dot(offset, offset));
@@ -112,10 +122,7 @@ fn fs(surface: Surface) -> @location(0) vec4<f32> {
     // The penumbra grows as a face rises. Only a small strip outside the
     // rounded edge receives violet spill. The inner half falls off faster.
     let lift = select(elevation, 8.0, panel);
-    let shifted = p - vec2<f32>(0.34, 1.08) * lift;
-    let distance = max(0.0, distance_to_edge(shifted, h, radius));
-    let contact = 0.32 * exp2(-max(d, 0.0) / 2.0);
-    let shadow = min(0.73, contact + 0.46 * exp2(-distance / (1.2 + lift)));
+    let shadow = lifted_shadow(p, h, radius, d, lift);
     let reach = (3.2 + 0.53 * lift) * (1.0 - 0.48 * compression);
     // The pointer's light brightens the rim near the pointer and a soft pool
     // on the face of the control under it. A panel or popup behind the

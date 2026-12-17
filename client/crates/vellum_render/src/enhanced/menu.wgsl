@@ -168,7 +168,11 @@ fn shade(s: Surface) -> @location(0) vec4<f32> {
         + spread * min(1.0, s.state.x + local + spark) + vec3<f32>(spark * 0.64);
     let color = srgb(ink + glow) + 0.011 * (grain - 0.5);
     let floor_shadow = select(0.0, 0.30 * (1.0 - light), floor);
-    let contact_shadow = 0.32 * exp2(-max(0.0, d) / select(2.2, 14.0, panel));
+    // A bare face floats over the table with no panel to receive its shadow in the map, so it
+    // draws the Baseline shader's analytic shadow, which widens with its elevation.
+    let radius = min(s.shape.x, min(s.extent.x, s.extent.y));
+    let contact_shadow = select(0.32 * exp2(-max(0.0, d) / select(2.2, 14.0, panel)),
+        lifted_shadow(s.point, s.extent, radius, d, s.shape.y), s.base.w > 0.5);
     let shadow = min(0.74, floor_shadow + contact_shadow);
     let fade = 1.0 - smoothstep(10.0, select(20.0, 45.0, panel), d);
     let spill = srgb(glow) * 0.57;

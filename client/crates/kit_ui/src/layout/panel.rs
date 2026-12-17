@@ -11,6 +11,7 @@ use super::{Layer, Node};
 use crate::element::paint::{blur_of, filtered};
 use crate::element::{BackgroundBox, Border, Filter, Gradient, Property, Shadow, Shown, Stop};
 use crate::input::Rect;
+use kit_base::atlas::Tier;
 use kit_base::geometry::plane::ScreenPlane;
 use kit_base::tokens::{color, ratio, shadow, size};
 use kit_frame::frame::text::faded;
@@ -417,15 +418,18 @@ pub(super) fn write_box(
         paint_box(node, shadows, panel, rect, look, builder, camera);
     };
     let style = &node.element.style;
-    // A table element (a HUD button over the table, with no menu card) keeps its ordinary paint
-    // for now: only the Enhanced renderer draws a bare face, and it is not wired up yet.
-    if let Some(surface) = style.surface.filter(|_| !style.table) {
+    // A table element (a HUD button over the table, with no menu card) records a bare face only
+    // in Enhanced, whose renderer lights it and draws its own contact shadow. In Baseline it is
+    // ordinary paint, so a Baseline frame of the table holds no face and needs no menu pipeline.
+    let lit = !style.table || builder.tier() == Tier::Enhanced;
+    if let Some(surface) = style.surface.filter(|_| lit) {
         builder.menu_face(
             surface,
             look.zoom.rect(rect),
-            style.radius,
+            // The radius the ordinary paint uses, such as an action button's pill.
+            panel.map_or(style.radius, |panel| panel.radius),
             camera.scale(),
-            (focus_shown, false),
+            (focus_shown, style.table),
             paint,
         );
     } else {

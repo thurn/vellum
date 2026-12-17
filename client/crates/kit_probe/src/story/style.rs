@@ -23,6 +23,9 @@ pub(super) enum Property {
     Body,
     Level(u8),
     Widget(Widget),
+    /// `surface=table`: the element is a lit button face floating over the table with no menu
+    /// card (`Element::table_surface`), which only the Enhanced tier lights.
+    TableSurface,
 }
 
 type Color = [u8; 4];
@@ -50,6 +53,7 @@ impl Property {
             ),
             "type" if value == "title" => Self::Title,
             "type" if value == "body" => Self::Body,
+            "surface" if value == "table" => Self::TableSurface,
             "level" => Self::Level(value.parse::<u8>().ok().filter(|level| *level <= 100)?),
             "widget" => Self::Widget(
                 Widget::ALL
@@ -79,7 +83,7 @@ impl Property {
             }
             Self::Title => style.text = kit_base::tokens::type_style::TITLE,
             Self::Body => style.text = kit_base::tokens::type_style::BODY,
-            Self::Text(_) | Self::Widget(_) | Self::Level(_) => {}
+            Self::Text(_) | Self::Widget(_) | Self::Level(_) | Self::TableSurface => {}
         }
     }
 }
@@ -123,6 +127,7 @@ impl fmt::Display for Property {
             ),
             Self::Title => out.write_str("type=title"),
             Self::Body => out.write_str("type=body"),
+            Self::TableSurface => out.write_str("surface=table"),
             Self::Level(level) => write!(out, "level={level}"),
             Self::Widget(widget) => write!(out, "widget={}", widget.word()),
         }

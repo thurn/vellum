@@ -13,8 +13,13 @@ const SCALE: f32 = 2.0;
 
 /// The frame `layer` writes on its own, with the layout work done since the last one.
 fn write(layer: &mut Layer) -> Frame {
+    write_in(layer, Tier::Baseline)
+}
+
+/// The frame `layer` writes on its own in `tier`.
+fn write_in(layer: &mut Layer, tier: Tier) -> Frame {
     let mut frame = Frame::with_capacity(64, 256, 4096);
-    let mut builder = FrameBuilder::new(&mut frame, Tier::Baseline, crate::card());
+    let mut builder = FrameBuilder::new(&mut frame, tier, crate::card());
     let (layout_nodes, text_runs) = layer.take_work();
     builder.layout_work(layout_nodes, text_runs);
     let plane = ScreenPlane::new(Affine3A::IDENTITY, window(), 1.0, 1.0);
@@ -452,4 +457,43 @@ fn a_clipped_menu_button_keeps_one_stationary_target_during_a_press() {
             .press_at(Vec2::new(clip.x + 1.0, clip.y + clip.height + 1.0), true)
             .is_none()
     );
+}
+
+/// A HUD button floats over the table with no menu card. Only the Enhanced renderer lights it, so
+/// only an Enhanced frame records its face, marked bare; a Baseline frame draws the same records
+/// and holds no face, so it needs no menu pipeline.
+#[test]
+fn a_table_surface_has_a_bare_face_only_in_enhanced() {
+    use kit_base::paint::MenuSurface;
+    use kit_base::tokens::color;
+
+    let button = || {
+        column().child(
+            text("Pass")
+                .name("Pass")
+                .width(120.0)
+                .height(40.0)
+                .background(color::AMETHYST_BUTTON)
+                .table_surface(MenuSurface::Button)
+                .on_press(1_u8),
+        )
+    };
+    let mut enhanced = layer();
+    enhanced.show(Some(button()));
+    let lit = write_in(&mut enhanced, Tier::Enhanced);
+    let mut baseline = layer();
+    baseline.show(Some(button()));
+    let flat = write_in(&mut baseline, Tier::Baseline);
+
+    let [face] = lit.menu_faces.as_slice() else {
+        panic!(
+            "expected one bare face in Enhanced, found {:?}",
+            lit.menu_faces
+        );
+    };
+    assert!(face.bare);
+    assert_eq!(face.material, MenuSurface::Button);
+    assert!(!face.paint.is_empty());
+    assert!(flat.menu_faces.is_empty());
+    assert_eq!(flat.draws, lit.draws);
 }

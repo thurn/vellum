@@ -432,6 +432,9 @@ fn element(node: &Node, origin: Vec2, actions: &ScreenMetrics) -> (Element, Stat
     if interactive && element.press.is_none() && !element.focus {
         element = element.on_press(());
     }
+    if node.properties.contains(&Property::TableSurface) {
+        element = element.table_surface(kit_base::paint::MenuSurface::Button);
+    }
     for property in &node.properties {
         property.apply(&mut element);
     }

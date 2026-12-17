@@ -43,7 +43,7 @@ fn every_gated_board_draws_in_enhanced_on_a_full_device() {
 // Only a renderer can count the submissions that split ordinary text
 // and icons around lit controls. Use the same limit as the board gate.
 #[test]
-fn the_menu_stays_inside_the_draw_budget_with_an_open_list() {
+fn the_menu_and_table_surfaces_stay_inside_the_draw_budget() {
     use app_client::driver::Page;
     use kit_base::data::profiles::SizeClass;
     use kit_ui::input::{KeyCode, Nav};
@@ -84,6 +84,22 @@ fn the_menu_stays_inside_the_draw_budget_with_an_open_list() {
         // 85% of the 1600 x 900 pixels the display draws, as the list labels it.
         page.find("menuitem \"1360 x 765\"");
         measure(&mut page, "Resolution");
+        // HUD buttons over the table with no card: lit faces only in Enhanced.
+        let mut table = vellum_inspect::scene::Scene::open_in_tier(
+            "story/kit_ui/table-surfaces",
+            Side::YOU,
+            Some(SizeClass::Regular),
+            super::WINDOW,
+            1.0,
+            tier,
+        )
+        .unwrap();
+        let frame = table.frame();
+        let bare = frame.menu_faces.iter().filter(|face| face.bare).count();
+        assert_eq!(bare, if tier == Tier::Enhanced { 3 } else { 0 });
+        assert_eq!(bare, frame.menu_faces.len());
+        let drawn = renderer.render(frame, &mut target);
+        counts.push((tier, "Table surfaces", drawn.draw_calls));
     }
     renderer.finish();
     assert_eq!(renderer.fault(), None);

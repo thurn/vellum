@@ -603,6 +603,38 @@ fn the_nearest_bevel_follows_the_light_and_the_shadow_follows_height() {
     assert!(open[2] > shadow[2] + 5, "high {shadow:?}, low {open:?}");
 }
 
+/// A HUD button over the table has no panel face beneath it to take its shadow from the shadow
+/// map, so a bare face draws its own analytic shadow below its edge, as the Baseline menu shader
+/// does. The same face on a card leaves the pale table below it nearly untouched.
+#[test]
+fn a_bare_face_casts_its_own_shadow_on_the_table() {
+    let mut renderer = super::enhanced::enhanced();
+    let empty = Draw::panel(
+        over(Vec2::ZERO, Vec2::ONE),
+        [0; 4],
+        [0; 4],
+        Vec2::ONE,
+        0.0,
+        0.0,
+    );
+    let mut frame = menu_row(empty, 1.0, false, Tier::Enhanced);
+    for record in &mut frame.draws {
+        if record.material == kit_frame::frame::Material::Table as u8 {
+            record.tint = [200, 200, 200, 255];
+        }
+    }
+    let [carded, bare] = [false, true].map(|bare| {
+        frame.menu_faces[0].bare = bare;
+        render_menu(&mut renderer, &frame)
+    });
+    // The face's bottom edge is at y = 160.
+    let (under, beside) = (at(&bare, 100, 166), at(&carded, 100, 166));
+    assert!(
+        u16::from(beside[1]) > u16::from(under[1]) + 25,
+        "bare {under:?}, on a card {beside:?}"
+    );
+}
+
 // The layout and the label stay still. Only rendered pixels distinguish
 // a sunken face with a narrow rim from a raised, focused one.
 #[test]
