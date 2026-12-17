@@ -20,6 +20,7 @@ use rusqlite::Connection;
 use super::super::train_repairs::tests::{attribute, lease, register, setup_on, sha, write};
 use crate::upkeep::Upkeep;
 use crate::upkeep::invalid_checks::review;
+use crate::upkeep::justiciar;
 use crate::upkeep::tests::{check_state as state_of, list_check, start};
 
 const WINDOW: f64 = 30.0 * 60.0;
@@ -455,7 +456,7 @@ fn past_the_deadline_a_failure_with_a_product_catch_files_an_incident() {
         [],
     )
     .unwrap();
-    fail_unattributed(&mut conn, &train, &clock);
+    let owner = fail_unattributed(&mut conn, &train, &clock);
     clock.advance(60.0);
     let filed = Upkeep::new(None)
         .unwrap()
@@ -479,6 +480,19 @@ fn past_the_deadline_a_failure_with_a_product_catch_files_an_incident() {
     for text in ["unit:one", "T-old", "was cut 0 h 2 min ago"] {
         assert!(incident.body.contains(text), "{text}: {}", incident.body);
     }
+
+    // While the repair ticket is open, the incident waits for it. Once the repair closes and
+    // the check still holds the train, dispatch offers the incident, hours before the six-hour
+    // escalation would.
+    let parked = || justiciar::parked_master_lag(&conn, &incident, clock.now()).unwrap();
+    assert!(parked(), "the open repair ticket owns the failure");
+    conn.execute(
+        "UPDATE tickets SET status='closed' WHERE id=?1",
+        [owner.as_str()],
+    )
+    .unwrap();
+    assert!(clock.now() < active(&conn).escalate_at);
+    assert!(!parked(), "past the deadline the incident is offered");
 }
 
 /// Release train 4 recut its head three times while its verifier kept listing the checks the

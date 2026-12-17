@@ -161,10 +161,19 @@ pub(super) fn pending(conn: &Connection, id: TrainId) -> Result<Option<String>> 
     Ok(train::safety::oldest(conn, false)?.map(|receipt| receipt.commit.to_string()))
 }
 
+/// Whether dispatch leaves the train's stall ticket alone at `now`. Its ticket is filed either
+/// six hours after the cut (`record.escalate_at`) or, by `train_unattributed`, as a P0 incident
+/// once the train is past `[train] deadline_minutes`, and it waits until the earlier of the two.
+/// Release train 6 (December 17) filed its deadline incident 2 h 30 min after the cut, but this
+/// waited for the six-hour mark alone, so dispatch never offered the incident to any worker
+/// before the train shipped two hours later.
 pub(super) fn parked(conn: &Connection, id: TrainId, now: Timestamp) -> Result<bool> {
     if let Some(record) = train::record(conn, id)? {
+        let past_deadline = candidate_round::policy(conn)?
+            .and_then(|policy| policy.train)
+            .is_some_and(|settings| settings.past_deadline(&record, now));
         return Ok(record.phase == Phase::Complete
-            || now < record.escalate_at
+            || (now < record.escalate_at && !past_deadline)
             || owned(conn, id, now)?);
     }
     Ok(freeze::covers_master_lag(conn, now)?
