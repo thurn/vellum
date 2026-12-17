@@ -350,6 +350,62 @@ fetch_cargo() {
   bounded 60 cargo fetch --quiet --locked --manifest-path "$REPO/Cargo.toml"
 }
 
+# `setup.sh windows`: the Windows cross-build and Wine, which only the `client-windows-*`
+# families use. The snapshot never runs this mode, so a session that runs none of them pays
+# nothing for it. `windows_cross.cloud_provision` in tools/src/vellum_tools/windows_cross.py runs
+# it in a container the first time one of those families finds a tool missing. It has a budget
+# of its own (`WINDOWS_BUDGET_SECONDS`, 1,500 s by default) and its own record,
+# `/var/lib/vellum/setup-windows.json`, so that `tools/cloud/session_start.sh`, which reruns the
+# snapshot steps when their record has a failed step, never sees it. A second run waits for the
+# first under a lock and then finds everything in place.
+#
+# The steps are the system libraries that the portable Wine build loads at run time (FreeType
+# and Fontconfig, without which Wine cannot render any font), the `cargo-xwin` release binary
+# (`cargo install` compiles it for minutes), and then `vl windows-setup`, which adds the Rust
+# target, LLVM, Microsoft's runtime and SDK in `$VELLUM_CACHE/xwin` and Wine Staging with its
+# prefix in `$VELLUM_CACHE/wine`, each only when missing.
+WINDOWS_PACKAGES=(libfreetype6 libfontconfig1)
+install_windows_packages() {
+  command -v apt-get > /dev/null 2>&1 || return 0
+  dpkg -s "${WINDOWS_PACKAGES[@]}" > /dev/null 2>&1 && return 0
+  local install=(apt-get install -y -qq --no-install-recommends "${WINDOWS_PACKAGES[@]}")
+  DEBIAN_FRONTEND=noninteractive bounded 150 "${install[@]}" > /dev/null 2>&1 \
+    || { bounded 60 apt-get update -qq > /dev/null 2>&1 \
+      && DEBIAN_FRONTEND=noninteractive bounded 150 "${install[@]}" > /dev/null 2>&1; }
+}
+# The version is `XWIN_VERSION` in windows_cross.py, which `windows-setup` checks for. Only
+# x86-64 is fetched: the pinned Wine build runs on nothing else, so an ARM container could not
+# run the families anyway, and `windows-setup` builds `cargo-xwin` from source there.
+install_xwin() {
+  local version
+  version=$(sed -n 's/^XWIN_VERSION = "\(.*\)"$/\1/p' "$REPO/tools/src/vellum_tools/windows_cross.py")
+  [ -n "$version" ] || return 1
+  cargo xwin --version 2> /dev/null | grep -qF "$version" && return 0
+  [ "$JUST_TARGET" = x86_64-unknown-linux-musl ] || return 0
+  local base=https://github.com/rust-cross/cargo-xwin/releases/download/v$version
+  bounded 60 curl -LsSf "$base/cargo-xwin-v$version.x86_64-unknown-linux-musl.tar.gz" \
+    | tar -xzf - -C "$BIN" cargo-xwin
+}
+windows_setup() {
+  (cd "$REPO" && bounded 1200 uv run --quiet --project tools vl windows-setup)
+}
+if [ "${1:-}" = windows ]; then
+  BUDGET=${WINDOWS_BUDGET_SECONDS:-1500}
+  RECORD=${SETUP_WINDOWS_RECORD:-/var/lib/vellum/setup-windows.json}
+  mkdir -p "$(dirname "$RECORD")" || exit 1
+  exec 9> "$RECORD.lock"
+  flock 9
+  # The budget starts once the lock is held, not while waiting for another run.
+  START=$(date +%s)
+  step "windows packages" 10 install_windows_packages
+  step "cargo-xwin" 10 install_xwin
+  step "windows-setup" 60 windows_setup
+  log "windows done in $(( $(date +%s) - START )) seconds; record in $RECORD"
+  # Fails when a step did, so that the caller reports the family's own `missing` message.
+  ! grep -qE '"outcome":"(failed|skipped)"' "$RECORD"
+  exit
+fi
+
 step "cargo settings" 1 configure_cargo
 step "just" 10 install_just
 step "uv" 10 install_uv

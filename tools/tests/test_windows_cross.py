@@ -44,11 +44,55 @@ def test_missing_tools_name_the_setup_command(
     monkeypatch.setattr(windows_cross, "have_target", lambda: True)
     monkeypatch.setattr(windows_cross, "have_xwin", lambda: False)
     monkeypatch.setattr(windows_cross, "llvm_bin", lambda: None)
+    monkeypatch.setattr(windows_cross, "cloud_provision", lambda: False)
 
     message = windows_cross.missing()
 
     assert message is not None and "just windows-setup" in message
     assert "cargo-xwin" in message
+
+
+def test_a_cloud_container_installs_missing_windows_tools_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A container's snapshot has no cross-build tools, so the first Windows family to look for
+    them runs `tools/cloud/setup.sh windows` and then looks again."""
+    installed: list[bool] = []
+    ran: list[list[str]] = []
+    monkeypatch.setattr(windows_cross.sys, "platform", "linux")
+    monkeypatch.setenv("IGNITE_MACHINE", "cloud-session")
+    monkeypatch.setattr(windows_cross, "have_target", lambda: True)
+    monkeypatch.setattr(windows_cross, "have_xwin", lambda: bool(installed))
+    monkeypatch.setattr(windows_cross, "llvm_bin", lambda: Path())
+
+    def run(command: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        ran.append(command)
+        installed.append(True)
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(windows_cross.subprocess, "run", run)
+
+    assert windows_cross.missing() is None
+    assert windows_cross.missing() is None
+    assert len(ran) == 1 and ran[0][-2:] == [
+        str(windows_cross.paths.REPO / "tools" / "cloud" / "setup.sh"),
+        "windows",
+    ]
+
+
+def test_a_fleet_machine_never_runs_the_cloud_setup(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(windows_cross.sys, "platform", "linux")
+    monkeypatch.setenv("IGNITE_MACHINE", "cygnus")
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    monkeypatch.setattr(
+        windows_cross.subprocess,
+        "run",
+        lambda *_, **__: pytest.fail("ran a command"),
+    )
+
+    assert windows_cross.cloud_provision() is False
 
 
 @pytest.mark.parametrize(
