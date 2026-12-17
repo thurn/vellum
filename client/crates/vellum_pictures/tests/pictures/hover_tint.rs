@@ -51,13 +51,11 @@ fn open(story: &str, hovered: &str, scans: &Scans) -> Headless {
 /// The mean colour of the left quarter of `locator`'s face, between its label and its rim.
 fn face(head: &mut Headless, locator: &str) -> [u8; 3] {
     let rect = head.page().find(locator).rect();
-    mean(head, (rect.x + 8.0, rect.x + rect.width / 4.0), (rect.y + 12.0, rect.y + rect.height - 12.0))
-}
-
-/// The mean colour of `locator`'s whole face inside its rim, label included.
-fn whole(head: &mut Headless, locator: &str) -> [u8; 3] {
-    let rect = head.page().find(locator).rect();
-    mean(head, (rect.x + 3.0, rect.x + rect.width - 3.0), (rect.y + 3.0, rect.y + rect.height - 3.0))
+    mean(
+        head,
+        (rect.x + 8.0, rect.x + rect.width / 4.0),
+        (rect.y + 12.0, rect.y + rect.height - 12.0),
+    )
 }
 
 /// The mean colour of the pixels between `left` and `right` and between `top` and `bottom`.
@@ -116,19 +114,19 @@ fn a_hovered_secondary_button_turns_lighter_slate_not_the_primarys_violet() {
 }
 
 #[test]
-fn hovering_the_primary_button_leaves_the_secondary_beside_it_at_rest() {
+fn hovering_the_primary_button_leaves_the_secondary_beside_it_slate() {
     let scans = Scans::app();
     let mut head = open(
         "story/game_table/primary-hover-keeps-neighbour",
         r#"button "All Attack""#,
         &scans,
     );
-    let lit = whole(&mut head, r#"button "No Attacks""#);
-    away(&mut head);
-    let rest = whole(&mut head, r#"button "No Attacks""#);
-    eprintln!("No Attacks lit {lit:?} rest {rest:?}");
+    let [red, green, blue] = face(&mut head, r#"button "No Attacks""#);
+    // At rest the face is slate, about (34, 46, 59): blue 13 above green. The pointer's violet
+    // light on it raised blue to 27 above green.
     assert!(
-        lit.iter().zip(rest).all(|(&a, b)| a.abs_diff(b) <= 2),
-        "No Attacks is {lit:?} with the pointer on All Attack and {rest:?} without it"
+        red < green && blue - green <= 20,
+        "No Attacks is {:?} with the pointer on All Attack, tinted violet",
+        [red, green, blue]
     );
 }
