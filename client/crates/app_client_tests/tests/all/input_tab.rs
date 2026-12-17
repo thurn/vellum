@@ -25,7 +25,9 @@ fn open_input_tab(client: &mut Client) {
     click(client, Role::Button, "Input");
 }
 
-fn click(client: &mut Client, role: Role, name: &str) {
+/// Scrolls the settings rows until the named element is inside them. Text of a row that is
+/// scrolled out of view has no visible lines, so a label read before this is empty.
+fn reveal(client: &mut Client, role: Role, name: &str) {
     for _ in 0..160 {
         let frame = client.frame(1);
         let index = find(frame, role, name);
@@ -52,6 +54,10 @@ fn click(client: &mut Client, role: Role, name: &str) {
         }
         client.handle(wheel);
     }
+}
+
+fn click(client: &mut Client, role: Role, name: &str) {
+    reveal(client, role, name);
     let frame = client.frame(1);
     let at = centre(frame, find(frame, role, name));
     client.handle(pointer(PointerPhase::Down, at));
@@ -59,6 +65,7 @@ fn click(client: &mut Client, role: Role, name: &str) {
 }
 
 fn cell_label(client: &mut Client, name: &str) -> String {
+    reveal(client, Role::Button, name);
     let frame = client.frame(1);
     let index = find(frame, Role::Button, name);
     frame
