@@ -170,13 +170,12 @@ fn reducing_motion_mid_exchange_finishes_the_page_and_preserves_focus_and_press(
     use kit_ui::input::{Nav, PadButton, PadEvent};
 
     let mut page = super::amethyst::home();
-    page.nav(Nav::Down);
-    page.nav(Nav::Down);
+    // Single Player opens the format list, whose first button takes the focus.
     page.nav(Nav::Confirm);
     page.step(Duration::from_millis(80));
     page.give_input(Input::Device(DeviceInput::ReduceMotion(true)));
     assert!(page.try_find("button \"Single Player\"").is_err());
-    page.find("button \"Developer Tools\"");
+    page.find("button \"Constructed\"");
     assert!(!page.frame().ambient_motion);
     assert!(
         page.frame()

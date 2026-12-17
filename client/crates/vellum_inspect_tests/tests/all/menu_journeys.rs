@@ -96,6 +96,7 @@ fn keyboard_cancels_the_resolution_list_then_restores_settings_on_home() {
     for &scale in FontScale::ALL {
         let mut page = start(regular, Locale::English, scale);
         down(&mut page);
+        down(&mut page);
         page.key(KeyCode::Enter);
         check(&mut page);
         page.key(KeyCode::Tab);
@@ -144,6 +145,7 @@ fn the_motion_list_keeps_its_choice_on_rotation_and_cancels_without_saving() {
             continue;
         }
         let mut page = start(portrait, Locale::English, FontScale::Percent150);
+        down(&mut page);
         down(&mut page);
         page.key(KeyCode::Enter);
         check(&mut page);

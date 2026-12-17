@@ -100,7 +100,11 @@ fn arrows_and_controller_visit_the_three_actions_and_return_from_settings() {
     let mut page = home();
     focused(&mut page, "Single Player");
     page.key(KeyCode::ArrowDown);
+    focused(&mut page, "Multiplayer");
+    page.key(KeyCode::ArrowDown);
     focused(&mut page, "Settings");
+    page.key(KeyCode::ArrowUp);
+    focused(&mut page, "Multiplayer");
     page.key(KeyCode::ArrowUp);
     focused(&mut page, "Single Player");
     page.pad(PadEvent::Move(kit_ui::input::PadMove {
@@ -108,6 +112,8 @@ fn arrows_and_controller_visit_the_three_actions_and_return_from_settings() {
         direction: kit_ui::input::PadDirection::Down,
         phase: kit_ui::input::NavPhase::Down,
     }));
+    focused(&mut page, "Multiplayer");
+    page.nav(Nav::Down);
     focused(&mut page, "Settings");
     page.pad(PadEvent::Down(PadButton::South));
     page.find("button \"Settings\"");
@@ -184,7 +190,7 @@ fn a_parked_mouse_and_a_released_touch_leave_only_the_active_source_highlighted(
     page.nav(Nav::Down);
     page.move_to(point);
     page.pad(PadEvent::Scroll(0.0));
-    focused(&mut page, "Settings");
+    focused(&mut page, "Multiplayer");
     assert!(page.focus().1);
     let frame = page.frame();
     assert!(
@@ -636,9 +642,10 @@ fn the_exit_belongs_to_its_own_group_and_quits_once_on_release() {
     assert!((exit.width - 54.0).abs() < 1.0);
     let action = page.find("button \"Single Player\"").rect();
     assert!((action.width - 398.0).abs() <= 2.0);
-    assert!((action.height - 71.0).abs() <= 1.0);
-    let next = page.find("button \"Settings\"").rect();
-    assert!((next.y - action.y - action.height - 24.0).abs() <= 1.0);
+    // The four actions share the card's height, so each is shorter than with three.
+    assert!((action.height - 62.4).abs() <= 1.0);
+    let next = page.find("button \"Multiplayer\"").rect();
+    assert!((next.y - action.y - action.height - 19.8).abs() <= 1.0);
     for _ in 0..5 {
         page.nav(Nav::Down);
     }
