@@ -82,7 +82,7 @@ fn a_game_of_agents_alone_runs_to_its_end() {
             "nobody is asked anything"
         );
         let replay = game.replay();
-        assert_eq!(replay.human, None);
+        assert!(replay.humans.is_empty());
         assert_eq!(replay.agents.len(), sizes.len());
     }
 }

@@ -505,8 +505,13 @@ impl Game {
                 // prompt's run did, in a cast or out of one.
                 self.answer_as(answer, chosen.continuation);
             }
-            (At::Human(..), Entry::Stops(stops)) => self.change_stops(*stops),
-            (At::Human(_, Open::Decision(_)), Entry::PassOn) => {
+            (At::Human(..), &Entry::Stops { seat, stops }) => {
+                let seat = self.recorded_seat(seat)?;
+                self.change_stops(seat, stops);
+            }
+            (At::Human(_, open @ Open::Decision(_)), &Entry::PassOn { seat })
+                if self.open_seat(&open).get() == seat =>
+            {
                 if !self.start_passing() {
                     return Err(self.parted("a pass on where there is none"));
                 }
@@ -517,12 +522,13 @@ impl Game {
                 self.replay_combo(run)?;
             }
             (At::Human(_, Open::Halt), Entry::Halt) => self.answer_first(),
-            (At::Human(..), Entry::Undo) => {
+            (At::Human(_, open), &Entry::Undo { seat }) if self.open_seat(&open).get() == seat => {
                 self.undo()
                     .map_err(|_| self.parted("an undo with nothing to take back"))?;
             }
-            (At::Agent(_) | At::Human(..), Entry::Concede) => {
-                self.concede();
+            (At::Agent(_) | At::Human(..), &Entry::Concede { seat }) => {
+                let seat = self.recorded_seat(seat)?;
+                self.concede_as(seat);
             }
             (At::Agent(_) | At::Human(..) | At::Stopped, Entry::Edit(edit)) => {
                 self.replay_edit(edit)?;
@@ -555,6 +561,13 @@ impl Game {
             }
         }
         Ok(true)
+    }
+
+    /// The seat an entry of the record names, which must be a seat of the game.
+    fn recorded_seat(&self, seat: u8) -> Result<Seat, SessionError> {
+        Seat::try_new(seat)
+            .filter(|&seat| self.human_decides(seat))
+            .ok_or_else(|| self.parted(&format!("an entry of seat {seat}, which no human plays")))
     }
 
     /// The candidate of `d` that does what `chosen` did, if any; one found elsewhere than its

@@ -838,7 +838,7 @@ fn a_quiet_pointless_activation_makes_no_stop() {
     );
     assert_eq!(
         first_stop(Profile {
-            quiet_pointless: Some(Seat::P0),
+            quiet_pointless: vellum_engine::PlayerSet::only(Seat::P0),
             ..offered
         }),
         (5, TurnStep::PrecombatMain, true),
@@ -917,7 +917,7 @@ fn each_payment_mode_finishes_mana_before_exile_choices() {
         s.set_profile(Profile {
             payment,
             stops: vellum_engine::Stops::Forced,
-            full_control: Some(P0),
+            full_control: vellum_engine::PlayerSet::only(P0),
             ..Profile::EXACT
         });
         let mut x = Scratch::recording();

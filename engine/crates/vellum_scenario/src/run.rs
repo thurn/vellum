@@ -375,12 +375,12 @@ impl<L: Layout> Runner<L> {
         let mana_priority = self.mana_priority.take();
         self.set_profile(Profile {
             breakpoint,
-            taps_mana,
+            taps_mana: vellum_engine::PlayerSet::of(taps_mana),
             // `only_idle` passes a priority whose only non-pass options are standalone mana
             // abilities, so a scenario activating one with nothing else to do holds priority.
             // Also stop after a standalone activation or its mana choice, before stepping
             // past the mana an assertion or the next action can use.
-            full_control: taps_mana.or(mana_priority),
+            full_control: vellum_engine::PlayerSet::of(taps_mana.or(mana_priority)),
             ..TRACED
         });
         loop {

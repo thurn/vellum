@@ -242,7 +242,7 @@ fn game() -> Game {
     let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
     let me = g.me;
     g.s.set_profile(Profile {
-        taps_mana: Some(me),
+        taps_mana: crate::facade::PlayerSet::only(me),
         ..Profile::EXACT
     });
     g

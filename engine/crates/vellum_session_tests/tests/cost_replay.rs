@@ -88,7 +88,7 @@ fn setup(scenario: &Scenario) -> (Game, PlayerView) {
         format: vellum_session::Format::CONSTRUCTED,
         decks: decks.into(),
         sideboards: Vec::new(),
-        human: Some(0),
+        humans: vec![0],
         agents: vec![(1, "random".to_owned())],
         stops: StopsSetting::EXACT,
         chooser: None,

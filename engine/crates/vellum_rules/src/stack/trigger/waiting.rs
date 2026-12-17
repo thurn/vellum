@@ -61,10 +61,7 @@ pub fn next_to_stack<L: Layout>(
     let named = OnceCell::new();
     let batches =
         t.can(Capability::GrantsTriggers) && s.profile().passes_identical_triggers.contains(player);
-    let asks_order = s
-        .profile()
-        .asks_trigger_order
-        .is_some_and(|seat| seat == s.decider(player));
+    let asks_order = s.profile().asks_trigger_order.contains(s.decider(player));
     for (i, tr) in s.triggers().iter().enumerate() {
         if tr.of.controller.seat() != player
             || (!asks_order

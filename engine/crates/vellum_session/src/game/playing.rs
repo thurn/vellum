@@ -208,8 +208,10 @@ impl Game {
                 }
                 Some(Step::Decide(d)) => At::Agent(d),
             };
-            if matches!(self.at, At::Human(..)) {
-                self.passing = None;
+            // A human asked a decision has reached their stop: their pass on ends there.
+            if let At::Human(_, open) = &self.at {
+                let seat = self.open_seat(open);
+                self.passing[seat.index()] = None;
             }
             return;
         }
@@ -262,11 +264,13 @@ impl Game {
     /// each as an [`Entry::Auto`]. Replays play recorded damage assignments and targets
     /// directly, including any manual choices made before the session took them.
     pub(super) fn auto_answer(&self, d: &Decision<Large>, replaying: bool) -> Option<Choice> {
-        if d.kind == DecisionKind::Priority && self.passing.is_some_and(|p| self.passes_for(p)) {
+        if d.kind == DecisionKind::Priority && self.passes_for(d.decider) {
             debug_assert_eq!(d.candidates.option(Choice(0)), Some(Opt::Pass));
             return Some(Choice(0));
         }
-        if self.stops.full_control {
+        // Each human seat's own stops say which of these the session gives them.
+        let stops = self.stops_of(d.decider);
+        if stops.full_control {
             return None;
         }
         match d.kind {
@@ -274,22 +278,20 @@ impl Game {
                 debug_assert_eq!(d.candidates.option(Choice(0)), Some(Opt::Pass));
                 Some(Choice(0))
             }
-            DecisionKind::TriggerOrder if self.stops.auto_order => {
-                Some(on_board!(&self.board, b => {
-                    crate::prompt::trigger_to_stack(&b.state, &self.table, &d.relayout())
-                }))
-            }
+            DecisionKind::TriggerOrder if stops.auto_order => Some(on_board!(&self.board, b => {
+                crate::prompt::trigger_to_stack(&b.state, &self.table, &d.relayout())
+            })),
             DecisionKind::DamageDivision if !replaying => on_board!(&self.board, b => {
                 vellum_engine::preferred_damage(&b.state, &self.table, &d.relayout())
                     .and_then(|(choice, unambiguous)| unambiguous.then_some(choice))
             }),
             DecisionKind::Target if !replaying => self.lone_target(d),
             DecisionKind::PaymentPlan
-                if self.stops.auto_tap && !replaying && d.prompt.purpose == Purpose::Mana =>
+                if stops.auto_tap && !replaying && d.prompt.purpose == Purpose::Mana =>
             {
                 on_board!(&self.board, b => plain_plan(&b.state, &self.table, &d.relayout()))
             }
-            DecisionKind::ManaPayment if self.stops.auto_tap && !replaying => {
+            DecisionKind::ManaPayment if stops.auto_tap && !replaying => {
                 on_board!(&self.board, b => {
                     crate::prompt::forced_convoke(&b.state, &self.table, &d.relayout())
                 })
@@ -305,9 +307,7 @@ impl Game {
             //
             // [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
             DecisionKind::ChooseObject
-                if self.stops.auto_replacement
-                    && !replaying
-                    && d.prompt.purpose == Purpose::Replace =>
+                if stops.auto_replacement && !replaying && d.prompt.purpose == Purpose::Replace =>
             {
                 Some(Choice(0))
             }
@@ -454,11 +454,11 @@ impl Game {
         let active = turn.active();
         let halting_step = turn.step() == TurnStep::PrecombatMain
             && self.human_decides(active)
-            && self.stops.yours.has(TurnStep::PrecombatMain);
+            && self.stops_of(active).yours.has(TurnStep::PrecombatMain);
         // A human who left the game is asked nothing more.
         if !halting_step
             || self.review.is_some()
-            || self.stops.full_control
+            || self.stops_of(active).full_control
             || self.has_left(active)
         {
             return false;
@@ -511,7 +511,7 @@ impl Game {
     /// once their triggers are ordered, and what chance produced is logged.
     pub(super) fn after_apply(&mut self, d: &Decision<Large>) {
         if d.kind == DecisionKind::TriggerOrder {
-            let profile = super::with_stops_for(self.board.profile(), self.stops, self.human());
+            let profile = super::with_seat_stops(self.board.profile(), &self.seat_stops());
             self.board.set_profile(profile);
         }
         self.log_chance();

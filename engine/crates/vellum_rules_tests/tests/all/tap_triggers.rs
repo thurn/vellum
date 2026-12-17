@@ -428,7 +428,7 @@ fn the_untap_step_triggers_and_the_trigger_goes_on_the_stack_in_the_upkeep() {
         .unwrap();
     // Under full control the starting player gets priority in their upkeep.
     g.s.set_profile(Profile {
-        full_control: Some(g.me),
+        full_control: crate::facade::PlayerSet::only(g.me),
         ..g.s.profile()
     });
     g.at(g.them, TurnStep::End);

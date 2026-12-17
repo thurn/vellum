@@ -233,7 +233,7 @@ fn a_land_sacrificed_by_a_mana_ability_triggers() {
         },
     );
     g.s.set_profile(crate::facade::Profile {
-        full_control: Some(g.me),
+        full_control: crate::facade::PlayerSet::only(g.me),
         ..g.s.profile()
     });
     mine(&mut g, LAND_EATER.name);

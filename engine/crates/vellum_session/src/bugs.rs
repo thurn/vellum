@@ -321,7 +321,7 @@ fn write_report(
                 "seed {}, {} against `{}`, {} log entries: reproduces the game",
                 replay.seed,
                 replay
-                    .human
+                    .human()
                     .map_or_else(|| "no human".to_owned(), |seat| format!("P{seat}")),
                 replay.agent(),
                 replay.log.len()

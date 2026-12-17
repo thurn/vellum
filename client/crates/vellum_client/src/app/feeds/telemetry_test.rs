@@ -573,7 +573,7 @@ fn assert_finished_replay(requests: &[HttpRequest], data: &Path, install: &str, 
     );
     assert!(matches!(
         replay.log.last(),
-        Some(vellum_session::replay::Entry::Concede)
+        Some(vellum_session::replay::Entry::Concede { .. })
     ));
 }
 

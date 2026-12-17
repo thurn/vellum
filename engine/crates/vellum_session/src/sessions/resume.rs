@@ -282,17 +282,17 @@ impl Sessions {
                 return Ok(None);
             }
             // Check whether it ended before starting a session that could rewrite it.
-            let (_, view) = Game::from_replay_with_combos(
+            let (game, view) = Game::from_replay_with_combos(
                 self.cards,
                 &file,
                 SessionId(0),
                 self.budget,
                 self.combos,
             )?;
-            // A game the human has left goes on without them in a game of more than two, but
+            // A game every human has left goes on without them in a game of more than two, but
             // it is over for them: resuming it would only show them the others playing, and
             // with each launch resuming it again they could never get back to the start screen.
-            let left = file.human.is_some() && view.players.you().left.is_some();
+            let left = game.every_human_left();
             let over = matches!(view.status, Status::Over { .. }) || left;
             Ok((!over).then_some(file))
         })?;

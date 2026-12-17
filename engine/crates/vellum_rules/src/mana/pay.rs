@@ -156,7 +156,7 @@ fn pay_units<L: Layout, const MEMORY: bool>(
     paying: Paying<L>,
     sources: &Sources<L>,
 ) -> Result<[L::Mana; KINDS], Full> {
-    let human = s.profile().taps_mana == Some(player);
+    let human = s.profile().taps_mana.contains(player);
     let mut units: L::Queue<Unit<L::Slot, L::Mana>, 64> = Default::default();
     units_of::<L, MEMORY>(sources, cost, plan, &mut units, |c, n| {
         payment_members(s, c, n, human)

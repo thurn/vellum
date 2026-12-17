@@ -279,7 +279,7 @@ impl Game {
         self.keep_undo_point(false);
         self.replay
             .log
-            .push(Entry::Combo(ComboEntry::new(combo, count)));
+            .push(Entry::Combo(ComboEntry::new(d.decider.get(), combo, count)));
         let turn = self.board.turn().number();
         let decisions = on_board!(&self.board, b => b.state.budgets().decisions);
         self.combos.running = Some(Running {
@@ -290,7 +290,7 @@ impl Game {
             began: (turn, decisions),
         });
         self.combos.offers = None;
-        self.passing = None;
+        self.passing = [None; Seat::MAX];
         journal::info(
             "session",
             "combo started",
@@ -417,6 +417,11 @@ impl Game {
 
     /// Starts again, in a replay, the run its record has at the human's priority `d`.
     pub(super) fn replay_combo(&mut self, entry: &ComboEntry) -> Result<(), SessionError> {
+        let started_here =
+            matches!(&self.at, At::Human(_, open) if self.open_seat(open).get() == entry.seat);
+        if !started_here {
+            return Err(self.parted("a combo from a seat that does not decide"));
+        }
         let index = (self.combos.kept.iter().position(|c| entry.is_of(c)))
             .filter(|&i| self.combo_begins(i))
             .ok_or_else(|| self.parted("a combo the game can't start"))?;

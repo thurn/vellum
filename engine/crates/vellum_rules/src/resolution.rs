@@ -208,7 +208,7 @@ impl<'a, L: Layout> Resolution<'a, L> {
         game: &mut Game<'_, L>,
         d: &Decision<L>,
     ) -> Result<Choice, Stop> {
-        let ask_lone = game.state.profile().asks_payment.is_some()
+        let ask_lone = !game.state.profile().asks_payment.is_empty()
             && d.kind == DecisionKind::PaymentPlan
             && d.prompt.purpose == crate::card::Purpose::Mana
             && crate::turn::stops::asks_payment(game.state, d.player);

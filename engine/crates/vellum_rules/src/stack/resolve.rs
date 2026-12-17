@@ -16,6 +16,7 @@
 use crate::bitboard::Bitboard;
 use vellum_card::definition::Shape;
 
+use crate::PlayerSet;
 use crate::card::{
     Ability, AbilityKind, CastingKind, CastingOption, Face, FaceIx, OptionTrigger, Stop,
 };
@@ -24,7 +25,6 @@ use crate::chance;
 use crate::decision::{Answers, Choice, Decision, Outcome, StallReason};
 use crate::fixed::Full;
 use crate::game::Game;
-use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::observation::Observation;
 use crate::replacement::event::{self, Entry, Event, Reason, Sink, Tagged};
@@ -321,7 +321,7 @@ struct Run<'a, L: Layout> {
 /// keeps ([`State::resume_resolution`]), and with the cards its earlier runs revealed beyond
 /// that in the sink, so chance does not count them as revealed again ([`chance`]). The
 /// caller [`unwind`]s the sink once the run returns.
-fn rewind<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>) -> Option<Seat> {
+fn rewind<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>) -> PlayerSet {
     let payment = s.profile().asks_payment;
     if let Pending::Resolving(r) = s.pending()
         && r.asks_payment != payment
@@ -336,7 +336,7 @@ fn rewind<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>) -> Option<Seat> {
 
 /// Leaves the sink as it was before a run [`rewind`] readied it for: forgets the cards the
 /// earlier runs revealed, and closes the scope [`run`] opened.
-fn unwind<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>, payment: Option<Seat>) {
+fn unwind<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>, payment: PlayerSet) {
     if s.profile().asks_payment != payment {
         let mut profile = s.profile();
         profile.asks_payment = payment;

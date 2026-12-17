@@ -139,7 +139,7 @@ fn pass(g: &mut Game) -> Decision {
 fn the_opponent_may_only_pass_or_make_mana_while_a_split_second_spell_is_on_the_stack() {
     let (mut g, split, counter) = prepare(&SPLIT);
     let mut profile = g.s.profile();
-    profile.taps_mana = Some(g.them);
+    profile.taps_mana = crate::facade::PlayerSet::only(g.them);
     g.s.set_profile(profile);
     g.pick(cast(split));
     let mine = g.current();

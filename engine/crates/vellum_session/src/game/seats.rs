@@ -81,6 +81,13 @@ impl Game {
         on_board!(&self.board, b => !b.state.players().contains(seat))
     }
 
+    /// Whether every human seat has left the game, which goes on without them (a game of more
+    /// than two): the game has ended for its humans, though not over. False in a game with no
+    /// human.
+    pub fn every_human_left(&self) -> bool {
+        !self.humans.is_empty() && self.humans.iter().all(|&seat| self.has_left(seat))
+    }
+
     /// Sends the view of the latest update of each human seat after the viewer's to `emit`,
     /// with its script, just after the viewer's own: what a remote player at that seat is
     /// shown. The game plays as it would without it.
@@ -251,7 +258,7 @@ impl Game {
         }
         self.before_cast = None;
         on_board!(&mut self.board, b => vellum_engine::concede(&mut b.state, &self.table, &mut b.scratch, seat));
-        self.replay.log.push(Entry::Concede);
+        self.replay.log.push(Entry::Concede { seat: seat.get() });
         if self.board.subgame_depth() > 0 {
             self.at = At::Playing;
             return Some(self.view());

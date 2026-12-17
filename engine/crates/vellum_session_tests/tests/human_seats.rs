@@ -4,6 +4,7 @@
 //! decides: an answer from another seat is refused.
 
 use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 
 use vellum_cards::CARDS;
@@ -37,10 +38,31 @@ struct Seats {
 impl Seats {
     /// Starts `start` on the calling thread of new sessions, with its human seats' views kept.
     fn start(start: &StartGame) -> (Sessions, Seats) {
+        let (sessions, mut seats) = Seats::new(start, None);
+        sessions.start_game(start, None).unwrap();
+        seats.take();
+        (sessions, seats)
+    }
+
+    /// Resumes the newest unfinished game saved in `replays`, which `start` began, on the
+    /// calling thread of new sessions, with its human seats' views kept.
+    fn resume(start: &StartGame, replays: &Path) -> (Sessions, Seats) {
+        let (sessions, mut seats) = Seats::new(start, Some(replays.to_owned()));
+        assert!(
+            sessions.resume_latest().session.is_some(),
+            "the game resumes"
+        );
+        seats.take();
+        (sessions, seats)
+    }
+
+    /// New sessions saving games in `replays`, if given, that keep the views of `start`'s
+    /// human seats, before any game begins.
+    fn new(start: &StartGame, replays: Option<PathBuf>) -> (Sessions, Seats) {
         let (sent, local) = channel();
         let (sent_other, others) = channel();
         let sessions =
-            Sessions::new(&CARDS, None, move |u| sent.send(u).unwrap()).on_calling_thread();
+            Sessions::new(&CARDS, replays, move |u| sent.send(u).unwrap()).on_calling_thread();
         sessions.set_seat_views(Box::new(move |seat, u| sent_other.send((seat, u)).unwrap()));
         let cards = (start.humans.iter())
             .map(|seat| {
@@ -52,7 +74,7 @@ impl Seats {
                     .collect()
             })
             .collect();
-        let mut seats = Seats {
+        let seats = Seats {
             humans: start.humans.clone(),
             local,
             others,
@@ -61,8 +83,6 @@ impl Seats {
             revealed: vec![BTreeSet::new(); start.humans.len()],
             cards,
         };
-        sessions.start_game(start, None).unwrap();
-        seats.take();
         (sessions, seats)
     }
 
@@ -175,12 +195,9 @@ fn play(sessions: &Sessions, seats: &mut Seats, answers: usize) -> usize {
     answers
 }
 
-/// A game of two human seats, Islands against Swamps, plays to its end with each seat
-/// answering only its own decisions and shown only its own hand. Both seats were asked
-/// something.
-#[test]
-fn two_human_seats_each_answer_their_own_decisions() {
-    let start = StartGame {
+/// A game of two human seats, Islands against Swamps.
+fn islands_and_swamps() -> StartGame {
+    StartGame {
         seed: 3,
         format: Format::CONSTRUCTED,
         decks: vec![vec![(10, ISLAND.to_owned())], vec![(11, SWAMP.to_owned())]],
@@ -188,7 +205,15 @@ fn two_human_seats_each_answer_their_own_decisions() {
         agents: Vec::new(),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
-    };
+    }
+}
+
+/// A game of two human seats, Islands against Swamps, plays to its end with each seat
+/// answering only its own decisions and shown only its own hand. Both seats were asked
+/// something.
+#[test]
+fn two_human_seats_each_answer_their_own_decisions() {
+    let start = islands_and_swamps();
     let (sessions, mut seats) = Seats::start(&start);
     let answered = play(&sessions, &mut seats, 2_000);
     assert!(
@@ -243,4 +268,32 @@ fn two_human_seats_at_a_commander_table_of_four() {
             decider: 0,
         })
     );
+}
+
+/// A game of two human seats saved part way through resumes in new sessions with both seats
+/// human, each still answering only its own decisions, and plays to its end.
+#[test]
+fn a_saved_game_of_two_human_seats_resumes_and_plays_to_its_end() {
+    let replays = tempfile::tempdir().unwrap();
+    let start = islands_and_swamps();
+    let (sessions, mut seats) = Seats::new(&start, Some(replays.path().to_owned()));
+    sessions.start_game(&start, None).unwrap();
+    seats.take();
+    assert_eq!(play(&sessions, &mut seats, 12), 12);
+    sessions.close();
+    drop(sessions);
+
+    let (sessions, mut seats) = Seats::resume(&start, replays.path());
+    assert!(
+        seats.decider().is_some(),
+        "the game resumes at a human's decision"
+    );
+    let answered = play(&sessions, &mut seats, 2_000);
+    assert!(answered < 2_000 && seats.over(), "the resumed game ends");
+    for (seat, views) in seats.humans.iter().zip(&seats.views) {
+        assert!(
+            matches!(views.last().unwrap().status, Status::Over { .. }),
+            "seat {seat:?} is shown the end"
+        );
+    }
 }

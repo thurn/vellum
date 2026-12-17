@@ -142,7 +142,10 @@ fn a_cast_taken_back_at_its_target_returns_to_priority_as_it_was() {
     assert_eq!(game.replay().log[..log.len()], log[..]);
     assert_eq!(
         game.replay().log[log.len()..],
-        [Entry::Stops(StopsSetting::EXACT)]
+        [Entry::Stops {
+            seat: 0,
+            stops: StopsSetting::EXACT
+        }]
     );
 
     // Cast again and see it through: once its costs are paid, it stays cast.

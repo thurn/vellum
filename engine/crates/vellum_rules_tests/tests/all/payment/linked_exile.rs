@@ -164,8 +164,8 @@ fn linked_exile_pays_only_with_colors_of_the_exiled_card() {
     }
 
     g.s.set_profile(Profile {
-        taps_mana: Some(g.me),
-        full_control: Some(g.me),
+        taps_mana: crate::facade::PlayerSet::only(g.me),
+        full_control: crate::facade::PlayerSet::only(g.me),
         ..Profile::EXACT
     });
     g.pick(Opt::Activate {

@@ -201,7 +201,7 @@ fn solver_and_manual_mana_apply_the_same_replacement() {
     let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
     let me = g.me;
     g.s.set_profile(Profile {
-        taps_mana: Some(me),
+        taps_mana: crate::facade::PlayerSet::only(me),
         ..Profile::EXACT
     });
     g.give(g.them, SPHERE.name, Zone::Battlefield);
@@ -223,8 +223,8 @@ fn counted_mana_is_replaced_before_the_attached_mana_trigger() {
     let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
     let me = g.me;
     g.s.set_profile(Profile {
-        taps_mana: Some(me),
-        full_control: Some(me),
+        taps_mana: crate::facade::PlayerSet::only(me),
+        full_control: crate::facade::PlayerSet::only(me),
         ..Profile::EXACT
     });
     g.give(g.them, SPHERE.name, Zone::Battlefield);
@@ -257,7 +257,7 @@ fn mana_replacements_are_rechecked_after_doubling_one() {
     let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
     let me = g.me;
     g.s.set_profile(Profile {
-        taps_mana: Some(me),
+        taps_mana: crate::facade::PlayerSet::only(me),
         ..Profile::EXACT
     });
     g.give(g.them, SPHERE.name, Zone::Battlefield);
@@ -291,7 +291,7 @@ fn affected_player_chooses_mana_replacement_order() {
         let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
         let me = g.me;
         g.s.set_profile(Profile {
-            taps_mana: Some(me),
+            taps_mana: crate::facade::PlayerSet::only(me),
             ..Profile::EXACT
         });
         let sphere = g.give(g.them, SPHERE.name, Zone::Battlefield);
@@ -350,7 +350,7 @@ fn manual_payment_can_choose_replacement_order() {
         let me = g.me;
         g.s.set_profile(Profile {
             payment: crate::facade::profile::Payment::Manual,
-            taps_mana: Some(me),
+            taps_mana: crate::facade::PlayerSet::only(me),
             ..Profile::EXACT
         });
         let sphere = g.give(g.them, SPHERE.name, Zone::Battlefield);

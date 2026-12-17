@@ -392,7 +392,7 @@ fn a_game_of_four_the_human_left_is_saved_and_never_resumed() {
         let path = only_replay(dir.path());
         let saved = ReplayFile::load(&path, &CARDS).unwrap();
         assert_eq!(
-            saved.log.contains(&Entry::Concede),
+            saved.log.contains(&Entry::Concede { seat: 0 }),
             concede,
             "the save is the one the human left"
         );

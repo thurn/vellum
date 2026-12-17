@@ -1,7 +1,8 @@
-//! The migrations to version 17, from which a game seats as many players as it has decks, and
-//! to version 18, which adds the entry of a combo shortcut's run.
+//! The migrations to version 17, from which a game seats as many players as it has decks, to
+//! version 18, which adds the entry of a combo shortcut's run, and to version 20, which names
+//! every human seat and the seat of each human's own entry.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use vellum_engine::CardTable;
 
 use super::set_version;
@@ -32,6 +33,60 @@ pub(super) fn v17_to_v18(mut file: Value, _: &'static CardTable) -> Result<Value
 pub(super) fn v18_to_v19(mut file: Value, _: &'static CardTable) -> Result<Value, SessionError> {
     set_version(&mut file, 19)?;
     Ok(file)
+}
+
+/// Version 19 to 20: version 20 seats several humans. The file's `human`, one seat or none,
+/// becomes the list `humans`, and each entry a human makes of their own accord (a change of
+/// stops, a concession, an undo, a pass on and a combo's run) names that human's seat. A file
+/// before it had one human at most, whose seat each such entry takes.
+pub(super) fn v19_to_v20(mut file: Value, _: &'static CardTable) -> Result<Value, SessionError> {
+    humans_to_list(&mut file);
+    set_version(&mut file, 20)?;
+    Ok(file)
+}
+
+/// Rewrites `file`'s one human seat and its own entries as version 20 names them
+/// ([`v19_to_v20`]). A file a re-recording step wrote names them already, and a field or
+/// entry in that form is left as it is.
+pub(super) fn humans_to_list(file: &mut Value) {
+    let Some(fields) = file.as_object_mut() else {
+        return;
+    };
+    if let Some(human) = fields.remove("human") {
+        let humans = if human.is_null() {
+            Vec::new()
+        } else {
+            vec![human]
+        };
+        fields
+            .entry("humans")
+            .or_insert_with(|| Value::Array(humans));
+    }
+    let seat = (fields.get("humans").and_then(Value::as_array))
+        .and_then(|humans| humans.first())
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let Some(log) = fields.get_mut("log").and_then(Value::as_array_mut) else {
+        return;
+    };
+    for entry in log {
+        // A unit entry, written as its name alone.
+        if let Some(name @ ("concede" | "undo" | "passOn")) = entry.as_str() {
+            *entry = json!({ name: { "seat": seat } });
+            continue;
+        }
+        let Some(entry) = entry.as_object_mut() else {
+            continue;
+        };
+        if let Some(stops) = entry.get_mut("stops")
+            && stops.get("seat").is_none()
+        {
+            *stops = json!({ "seat": seat, "stops": stops.take() });
+        }
+        if let Some(Value::Object(combo)) = entry.get_mut("combo") {
+            combo.entry("seat").or_insert_with(|| seat.into());
+        }
+    }
 }
 
 /// Rewrites the two-seat fields of `file`, a file before version 17, as version 17 names them
@@ -89,7 +144,7 @@ mod tests {
         assert!(v17.get("opponent").is_none() && v17.get("sharedDeck").is_none());
         let file = to_current(v16(0, false), &CARDS).unwrap();
         assert_eq!(file.agents, [(1, "greedy".to_owned())]);
-        assert_eq!(file.human, Some(0));
+        assert_eq!(file.humans, [0]);
         assert_eq!(file.format, vellum_engine::Format::CONSTRUCTED);
         assert_eq!(file.decks.len(), 2);
     }
@@ -114,5 +169,50 @@ mod tests {
         assert_eq!(file.format_version, crate::replay::FORMAT_VERSION);
         assert!(!file.edited);
         assert_eq!(file.seed, 7);
+    }
+
+    /// A version 19 file names its one human as `human`, and its stops, concession, undo,
+    /// pass on and combo entries name no seat. Version 20 lists the human seats and names the
+    /// human's seat in each of those entries, and a file already in that form, as a
+    /// re-recording step writes it, is left as it is.
+    #[test]
+    fn version_19_to_20_names_each_humans_seat() {
+        let stops = json!({ "fullControl": true, "yours": [], "theirs": [] });
+        let combo = json!({ "card": "Aluren", "pieces": [], "ran": 2 });
+        let v19 = json!({
+            "formatVersion": 19,
+            "seed": 7,
+            "format": "constructed",
+            "decks": [[[60, "Island"]], [[60, "Island"]]],
+            "human": 1,
+            "agents": [[0, "random"]],
+            "stops": stops,
+            "log": ["passOn", { "stops": stops }, "undo", { "combo": combo }, "halt", "concede"]
+        });
+        let v20 = v19_to_v20(v19.clone(), &CARDS).unwrap();
+        assert_eq!(v20["formatVersion"], 20);
+        assert_eq!(v20["humans"], json!([1]));
+        assert!(v20.get("human").is_none());
+        assert_eq!(
+            v20["log"],
+            json!([
+                { "passOn": { "seat": 1 } },
+                { "stops": { "seat": 1, "stops": stops } },
+                { "undo": { "seat": 1 } },
+                { "combo": { "seat": 1, "card": "Aluren", "pieces": [], "ran": 2 } },
+                "halt",
+                { "concede": { "seat": 1 } },
+            ])
+        );
+        let mut again = v20.clone();
+        again["formatVersion"] = 19.into();
+        let mut twice = v19_to_v20(again, &CARDS).unwrap();
+        twice["formatVersion"] = 20.into();
+        assert_eq!(twice, v20, "a file in version 20's form is left as it is");
+        let file = to_current(v19, &CARDS).unwrap();
+        assert_eq!(file.humans, [1]);
+
+        let no_human = json!({ "formatVersion": 19, "human": null, "log": [] });
+        assert_eq!(v19_to_v20(no_human, &CARDS).unwrap()["humans"], json!([]));
     }
 }

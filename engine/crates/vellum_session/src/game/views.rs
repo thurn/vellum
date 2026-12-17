@@ -164,7 +164,7 @@ impl Game {
             self.departed = Default::default();
             self.exiled_this_turn = (0, Vec::new());
             self.before_cast = None;
-            self.passing = None;
+            self.passing = [None; Seat::MAX];
             self.run = None;
             for screen in &mut self.screens {
                 screen.forget();
@@ -195,6 +195,7 @@ impl Game {
         let reviewing = self.reviewing();
         let cancellable = self.cancellable();
         let halted = self.halted_seat();
+        let stops = self.stops_of(viewer);
         let (mut view, heard) = on_board!(&mut self.board, b => {
             // The session's decision, stack entry and events, in the game's layout.
             let decision = match &self.at {
@@ -232,7 +233,7 @@ impl Game {
             let obs = observe(&b.state, &self.table, &mut b.scratch, viewer);
             let shown = obs.shown();
             let mut view =
-                player_view_said(&self.table, obs, moment, self.stops, &events, &self.said);
+                player_view_said(&self.table, obs, moment, stops, &events, &self.said);
             view.turn.flip_winner = self.flip_winner.map(|p| side(obs, p));
             // Each player who left the game, with why: a game rebuilt from a turn's board
             // has no record of the events of one who left before that turn.

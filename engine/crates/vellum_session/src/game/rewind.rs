@@ -128,13 +128,14 @@ impl ReplayFile {
             Entry::Choice(chosen) => {
                 let decider = chosen.what.as_ref().map(|w| w.decider.unwrap_or(w.player));
                 !chosen.continuation
-                    && (self.human.is_none() || decider.is_none() || decider == self.human)
+                    && (self.humans.is_empty()
+                        || decider.is_none_or(|decider| self.humans.contains(&decider)))
             }
             Entry::Halt
-            | Entry::PassOn
+            | Entry::PassOn { .. }
             | Entry::Combo(_)
-            | Entry::Undo
-            | Entry::Concede
+            | Entry::Undo { .. }
+            | Entry::Concede { .. }
             | Entry::Edit(_) => true,
             _ => false,
         }

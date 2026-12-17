@@ -97,7 +97,7 @@ fn returning_a_permanent_reads_the_basic_land_type_through_text_changes() {
 
     // Pause at payment even though only one permanent is eligible.
     g.s.set_profile(Profile {
-        taps_mana: Some(g.me),
+        taps_mana: crate::facade::PlayerSet::only(g.me),
         ..Profile::EXACT
     });
     let choice = super::cast::index_of(&g.decide(), alternative).unwrap();
@@ -123,7 +123,7 @@ fn interchangeable_islands_share_one_return_choice() {
     let first = g.give(g.me, ISLAND.name, Zone::Battlefield);
     let second = g.give(g.me, ISLAND.name, Zone::Battlefield);
     g.s.set_profile(Profile {
-        taps_mana: Some(g.me),
+        taps_mana: crate::facade::PlayerSet::only(g.me),
         ..Profile::EXACT
     });
     let choice = super::cast::index_of(&g.decide(), alternative).unwrap();
@@ -927,7 +927,7 @@ fn manual_payment_offers_the_treasure_as_a_source() {
 /// The exact profile, with `g.me` tapping their mana sources at priority as a human may.
 fn tapping(g: &Game) -> Profile {
     Profile {
-        taps_mana: Some(g.me),
+        taps_mana: crate::facade::PlayerSet::only(g.me),
         ..Profile::EXACT
     }
 }
@@ -993,7 +993,7 @@ fn floating_mana_no_source_left_could_make_is_still_a_choice() {
 fn only_the_named_player_is_offered_mana_at_priority() {
     let mut g = Game::new(Profile::EXACT);
     g.s.set_profile(Profile {
-        taps_mana: Some(g.them),
+        taps_mana: crate::facade::PlayerSet::only(g.them),
         ..Profile::EXACT
     });
     let bear = g.give(g.me, "Test Bear", Zone::Hand);
@@ -2345,7 +2345,7 @@ fn mana_flare_two_type_land_asks_choice_at_priority() {
     super::begin(&t, &mut s);
     let p = s.turn().starting_player();
     let mut profile = Profile::EXACT;
-    profile.taps_mana = Some(p);
+    profile.taps_mana = crate::facade::PlayerSet::only(p);
     let mut s = crate::facade::State::new(&t, 1, profile).unwrap();
     super::begin(&t, &mut s);
     let p = s.turn().starting_player();
@@ -2894,8 +2894,8 @@ fn zero_output_mana_activation_adds_no_extra_mana() {
         g.s.permanent_at(land).unwrap(),
     );
     g.s.set_profile(Profile {
-        taps_mana: Some(g.me),
-        full_control: Some(g.me),
+        taps_mana: crate::facade::PlayerSet::only(g.me),
+        full_control: crate::facade::PlayerSet::only(g.me),
         ..Profile::EXACT
     });
     g.pick(Opt::Activate {
@@ -3485,7 +3485,7 @@ fn filter_land_offers_plain_mana_and_each_kind_of_priced_mana_at_priority() {
     );
     let land = g.give(g.me, TEST_FILTER_LAND.name, Zone::Battlefield);
     g.s.set_profile(Profile {
-        full_control: Some(g.me),
+        full_control: crate::facade::PlayerSet::only(g.me),
         ..tapping(&g)
     });
     let plain = Opt::Activate {
@@ -3569,7 +3569,7 @@ fn uniform_priority_mana_continues_to_later_terms_and_triggered_mana() {
     g.give(g.me, TEST_FLARE_CREATURE.name, Zone::Battlefield);
     g.give(g.me, TEST_MANA_REFLECTION.name, Zone::Battlefield);
     g.s.set_profile(Profile {
-        full_control: Some(g.me),
+        full_control: crate::facade::PlayerSet::only(g.me),
         ..tapping(&g)
     });
     g.pick(Opt::Activate {
@@ -3634,7 +3634,7 @@ fn priced_source_at_priority_offered_while_price_payable_and_activates() {
     super::begin(&t, &mut s);
     let p = s.turn().starting_player();
     s.set_profile(Profile {
-        taps_mana: Some(p),
+        taps_mana: crate::facade::PlayerSet::only(p),
         ..Profile::EXACT
     });
     let hand = s
@@ -3859,7 +3859,7 @@ fn priced_source_not_offered_without_taps_mana_and_idle_priority_passes_silently
 
     // With taps_mana and nothing to spend mana on, only_idle passes silently.
     s.set_profile(Profile {
-        taps_mana: Some(p),
+        taps_mana: crate::facade::PlayerSet::only(p),
         ..Profile::EXACT
     });
     let crate::facade::Step::Decide(d) =
@@ -3907,7 +3907,7 @@ fn lookahead_keeps_later_two_color_spell_payable_through_priced_source() {
     super::begin(&t, &mut s);
     let p = s.turn().starting_player();
     s.set_profile(Profile {
-        taps_mana: Some(p),
+        taps_mana: crate::facade::PlayerSet::only(p),
         ..Profile::EXACT
     });
     let hand = s

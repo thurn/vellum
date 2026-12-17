@@ -788,7 +788,7 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
             kept.entries.pop();
         }
     }
-    if s.profile().taps_mana == Some(player) {
+    if s.profile().taps_mana.contains(player) {
         looking_ahead(s, t, player, cost, &sources, &mut kept, accepted)?;
         if failed.get() {
             return Err(Full::here());

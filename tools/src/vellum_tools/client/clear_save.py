@@ -8,8 +8,9 @@ command moves that file into `replays/cleared/`, which the apps never read, so t
 put back by moving the file back.
 
 A replay records the players' choices, not the result, so a game that ended by a win cannot be
-told apart from one in progress without replaying it. A conceded game ends its log with
-`"concede"`, and that one is left alone; any other newest game is moved aside.
+told apart from one in progress without replaying it. A conceded game ends its log with a
+concession, `{"concede": {"seat": n}}` (or `"concede"` in a file from before format version
+20), and that one is left alone; any other newest game is moved aside.
 """
 
 from __future__ import annotations
@@ -70,7 +71,10 @@ def conceded(path: Path) -> bool:
         log = json.loads(path.read_text(encoding="utf-8")).get("log")
     except (OSError, ValueError, AttributeError):
         return False
-    return isinstance(log, list) and bool(log) and log[-1] == "concede"
+    if not isinstance(log, list) or not log:
+        return False
+    last = log[-1]
+    return last == "concede" or (isinstance(last, dict) and "concede" in last)
 
 
 def clear(replays: Path) -> str:

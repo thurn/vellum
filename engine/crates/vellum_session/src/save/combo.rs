@@ -14,6 +14,8 @@ use super::ZoneName;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ComboEntry {
+    /// The seat of the human who started the run, since version 20.
+    pub seat: u8,
     /// The card the loop repeats ([`ComboDef::card`]).
     pub card: String,
     /// The cards the combo needs, and the zones they must be in ([`ComboDef::pieces`]).
@@ -26,9 +28,11 @@ pub struct ComboEntry {
 }
 
 impl ComboEntry {
-    /// The entry of a run of `combo` for `count` iterations, before any has run.
-    pub fn new(combo: &ComboDef, count: Option<u32>) -> ComboEntry {
+    /// The entry of a run of `combo` by the human at `seat` for `count` iterations, before any
+    /// has run.
+    pub fn new(seat: u8, combo: &ComboDef, count: Option<u32>) -> ComboEntry {
         ComboEntry {
+            seat,
             card: combo.card.to_owned(),
             pieces: (combo.pieces.iter())
                 .map(|&(card, zone)| (card.to_owned(), zone.into()))
@@ -44,7 +48,7 @@ impl ComboEntry {
             == ComboEntry {
                 ran: self.ran,
                 count: self.count,
-                ..ComboEntry::new(combo, None)
+                ..ComboEntry::new(self.seat, combo, None)
             }
     }
 }

@@ -230,7 +230,7 @@ fn playing_another_land_triggers_and_putting_one_onto_the_battlefield_does_not()
 fn keeps_the_plains_with_a_land_played(explorer: bool) -> bool {
     let mut g = game();
     g.s.set_profile(Profile {
-        taps_mana: Some(g.me),
+        taps_mana: crate::facade::PlayerSet::only(g.me),
         ..Profile::EXACT
     });
     let diver = g.give(g.me, "Test Diver", Zone::Hand);

@@ -62,7 +62,7 @@ impl Game {
             state,
             table: self.table.clone(),
             human: self.viewer,
-            stops: self.stops,
+            stops: self.stops_of(self.viewer),
             phase,
             open_decision,
             events,

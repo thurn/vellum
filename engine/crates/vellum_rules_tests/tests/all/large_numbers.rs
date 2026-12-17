@@ -337,7 +337,7 @@ fn large_mana_production_with_multiplier_emits_single_event_in_o1() {
     let mut g = Game::with(&TABLE, DECK, Profile::EXACT);
     let me = g.me;
     g.s.set_profile(Profile {
-        taps_mana: Some(me),
+        taps_mana: crate::facade::PlayerSet::only(me),
         ..Profile::EXACT
     });
     let creature = g.give(me, COUNTER_SOURCE.name, StateZone::Battlefield);

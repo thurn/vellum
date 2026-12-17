@@ -328,8 +328,8 @@ fn a_mana_ability_makes_two_while_a_card_is_exiled_with_its_permanent() {
 fn artifacts(third: bool) -> (Game, Slot, Slot) {
     let mut g = game();
     g.s.set_profile(Profile {
-        taps_mana: Some(g.me),
-        full_control: Some(g.me),
+        taps_mana: crate::facade::PlayerSet::only(g.me),
+        full_control: crate::facade::PlayerSet::only(g.me),
         ..Profile::EXACT
     });
     let mox = g.give(g.me, MOX.name, Zone::Battlefield);

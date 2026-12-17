@@ -52,7 +52,7 @@ fn from_checkpoint(scenario: &Scenario, stops: StopsSetting) -> Play {
         format: vellum_session::Format::CONSTRUCTED,
         decks: decks.into(),
         sideboards: Vec::new(),
-        human: Some(0),
+        humans: vec![0],
         agents: vec![(1, "random".to_owned())],
         stops,
         chooser: None,
@@ -161,7 +161,7 @@ fn auto_tap_controls_multiple_plans_and_replays_a_switch_change() {
                 .replay()
                 .log
                 .iter()
-                .any(|e| matches!(e, Entry::Stops(value) if *value == stops))
+                .any(|e| matches!(e, Entry::Stops { stops: value, .. } if *value == stops))
         );
         assert_eq!(
             play.game

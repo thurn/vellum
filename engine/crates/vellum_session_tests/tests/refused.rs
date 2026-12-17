@@ -84,7 +84,7 @@ fn at_decisions(scenario: &Scenario) -> Vec<Vec<Seen>> {
 fn at_halt(scenario: &Scenario) -> Vec<Seen> {
     let (t, mut s) = vellum_scenario::position(&CARDS, scenario).unwrap();
     s.set_profile(Profile {
-        full_control: Some(Seat::P0),
+        full_control: vellum_engine::PlayerSet::only(Seat::P0),
         ..s.profile()
     });
     let Step::Decide(d) = next(&mut s, &t, &mut Scratch::new(), &mut Replay) else {

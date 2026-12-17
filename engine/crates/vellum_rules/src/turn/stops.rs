@@ -21,10 +21,14 @@ use crate::table::GameTable;
 use crate::turn::any_attacking;
 use vellum_card::TriggerEvent;
 
-/// Whether `player`'s priority now is a decision, given they have a legal action.
+/// Whether `player`'s priority now is a decision, given they have a legal action: always
+/// under the exact stops, and under the smart stops for a player in full control
+/// ([`Profile::full_control`]), as a game of several humans holds one who is beside one who
+/// is not.
 pub fn stops_for<L: Layout>(profile: Profile, s: &State<L>, player: Seat) -> bool {
     match profile.stops {
         Stops::Exact | Stops::Forced => true,
+        Stops::Smart if profile.full_control.contains(player) => true,
         Stops::Smart => {
             is_smart_stop(s, player, profile.step_stops(player))
                 && !passes_quiet_main(profile, s, player)
@@ -47,9 +51,7 @@ fn passes_quiet_main<L: Layout>(profile: Profile, s: &State<L>, player: Seat) ->
 
 /// Whether the player making this mana payment must confirm a lone plan.
 pub(crate) fn asks_payment<L: Layout>(s: &State<L>, player: crate::ids::Seat) -> bool {
-    s.profile()
-        .asks_payment
-        .is_some_and(|seat| seat == s.decider(player))
+    s.profile().asks_payment.contains(s.decider(player))
 }
 
 /// Whether `d`, a decision with one candidate, is still asked: a target of a spell its
@@ -66,18 +68,16 @@ pub(crate) fn asks_payment<L: Layout>(s: &State<L>, player: crate::ids::Seat) ->
 /// (see [CR 603.3d](https://yawgatog.com/resources/magic-rules/#R6033d)).
 pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> bool {
     let profile = s.profile();
-    (profile.taps_mana == Some(d.player)
+    (profile.taps_mana.contains(d.player)
         && (matches!(
             d.prompt.purpose,
             Purpose::Waterbend | Purpose::ReturnToHandCost
         ) || matches!(d.prompt.part, Part::CostedMode)))
-        || (profile
-            .asks_payment
-            .is_some_and(|seat| seat == s.decider(d.player))
+        || (profile.asks_payment.contains(s.decider(d.player))
             && d.kind == DecisionKind::PaymentPlan
             && d.prompt.purpose == Purpose::Mana)
         || d.prompt.purpose == Purpose::Modes
-            && profile.asks_targets == Some(d.player)
+            && profile.asks_targets.contains(d.player)
             && d.prompt.count > 1
             && d.prompt.most == d.prompt.count
             && s.stack()
@@ -87,7 +87,7 @@ pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
                     !modal.spree && modal.extra.is_none() && modal.choose.is_range()
                 })
         || d.kind == DecisionKind::Target
-            && profile.asks_targets == Some(d.player)
+            && profile.asks_targets.contains(d.player)
             && (matches!(s.pending(), Pending::Casting(c) if !c.triggered())
                 // A lone retarget is already answered inside the resolution. A paused
                 // lone target here belongs to a cast asking under this stop setting.
@@ -119,7 +119,7 @@ pub(crate) fn pointless_trigger_target<L: Layout>(
         return false;
     }
     let profile = s.profile();
-    if !(profile.hides_pointless.contains(d.player) || profile.quiet_pointless == Some(d.player)) {
+    if !(profile.hides_pointless.contains(d.player) || profile.quiet_pointless.contains(d.player)) {
         return false;
     }
     let Some(cost) = s

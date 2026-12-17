@@ -318,7 +318,7 @@ fn other_lands<L: Layout>(
 /// legal (see [CR 602.2](https://yawgatog.com/resources/magic-rules/#R6022)), but no reason to stop.
 pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> bool {
     let floats = s.profile().floats_for(d.player);
-    let quiet = s.profile().quiet_pointless == Some(d.player);
+    let quiet = s.profile().quiet_pointless.contains(d.player);
     if d.kind != DecisionKind::Priority || !(floats || quiet) {
         return false;
     }

@@ -31,12 +31,12 @@ pub(super) fn publish_view(
     let open = game.open();
     let over = matches!(view.status, Status::Over { .. });
     // A human who loses or concedes a game of more than two leaves it, and the game goes on
-    // without them, so no decision of theirs follows to save at. The replay is saved at the
-    // first agent's decision after they leave, so that it records that they left and the next
-    // launch does not resume the game from their decision before it
+    // without them. Once every human has left, no decision of theirs follows to save at. The
+    // replay is saved at the first agent's decision after the last leaves, so that it records
+    // that they left and the next launch does not resume the game from a decision before it
     // (`Sessions::resume_latest`). A replay saved between decisions, part way through a step,
     // does not replay.
-    let leaving = view.players.you().left.is_some()
+    let leaving = game.every_human_left()
         && matches!(view.status, Status::Thinking | Status::Stopped)
         && !shared.left_saved.replace(true);
     let decides = open.is_some() || over || leaving;

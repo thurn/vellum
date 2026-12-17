@@ -337,7 +337,7 @@ fn granted_mana_activation_and_trigger_read_the_grantors_words() {
 
     // Green mana comes from the grant even though the Grunt's text reads "Mountain."
     g.s.set_profile(Profile {
-        taps_mana: Some(g.me),
+        taps_mana: crate::facade::PlayerSet::only(g.me),
         ..Profile::EXACT
     });
     g.pick(Opt::Activate {

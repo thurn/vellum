@@ -98,7 +98,7 @@ impl Game {
         };
 
         self.before_cast = None;
-        self.passing = None;
+        self.passing = [None; Seat::MAX];
         self.passes_on = None;
         self.prompt = None;
         self.run = None;

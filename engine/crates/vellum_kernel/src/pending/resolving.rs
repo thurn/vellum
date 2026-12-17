@@ -4,8 +4,9 @@
 
 use crate::bitboard::Bitboard;
 use crate::decision::Decision;
-use crate::ids::{Seat, SlotId};
+use crate::ids::SlotId;
 use crate::layout::{Layout, Queue, Small};
+use crate::player_set::PlayerSet;
 
 /// A paused resolution (architecture §7.3), or a step's paused turn-based actions
 /// ([`Pending::StepActions`]): the answers it has been given so far, and the question it
@@ -56,9 +57,9 @@ pub struct Resolving<L: Layout = Small> {
     /// Whether the question is a hidden pick, whose answer [`State::record_answer`] marks as
     /// one.
     pub(crate) asks_hidden: bool,
-    /// The seat that confirmed lone mana plans when this resolution began. Replaying the
-    /// body to a question must consume the same answers after the player changes stops.
-    pub asks_payment: Option<Seat>,
+    /// The seats that confirmed lone mana plans when this resolution began. Replaying the
+    /// body to a question must consume the same answers after a player changes stops.
+    pub asks_payment: PlayerSet,
 }
 
 impl Copy for Resolving<Small> {}
@@ -84,8 +85,11 @@ impl<L: Layout> std::hash::Hash for Resolving<L> {
         if *random != 0 {
             random.hash(h);
         }
-        if let Some(seat) = asks_payment {
-            seat.hash(h);
+        // A resolution no seat confirms payments in hashes as it did before the field.
+        match asks_payment.sole() {
+            Some(seat) => seat.hash(h),
+            None if !asks_payment.is_empty() => asks_payment.hash(h),
+            None => {}
         }
     }
 }

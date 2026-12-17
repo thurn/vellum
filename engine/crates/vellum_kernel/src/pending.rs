@@ -471,7 +471,7 @@ impl<L: Layout> State<L> {
             hidden: 0,
             random: 0,
             asks_hidden: false,
-            asks_payment: None,
+            asks_payment: crate::player_set::PlayerSet::NOBODY,
         };
         self.pending = if starting_turn {
             Pending::TurnStart(paused)

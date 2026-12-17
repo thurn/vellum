@@ -226,7 +226,10 @@ fn check_undo(game: &Game, points: &[Answered], now: &PlayerView, all: bool) -> 
         );
         assert_eq!(deciding(&back).unwrap().undo_depth as usize, undo);
         assert_eq!(without_id(back.clone()), without_id(point.view.clone()));
-        assert_eq!(probe.replay().log.last(), Some(&Entry::Undo));
+        assert!(matches!(
+            probe.replay().log.last(),
+            Some(Entry::Undo { .. })
+        ));
     }
     if all {
         assert_eq!(probe.undo(), Err(SessionError::NothingToUndo));
@@ -345,7 +348,10 @@ fn passing_on_goes_past_the_stops_in_its_step() {
             let resumed = view.clone();
             view = to_human(&mut game);
             assert!(
-                game.replay().log.contains(&Entry::PassOn),
+                game.replay()
+                    .log
+                    .iter()
+                    .any(|e| matches!(e, Entry::PassOn { .. })),
                 "the log records the pass on"
             );
             passed += 1;
@@ -527,9 +533,8 @@ fn undo_goes_back_across_turns_to_teferis_untap() {
     assert!(back.undone && back.events.is_empty());
     assert_eq!(without_id(back.clone()), without_id(untap.clone()));
     let asked_before_undo = log.lock().unwrap().asked.len();
-    assert_eq!(
-        game.replay().log.last(),
-        Some(&Entry::Undo),
+    assert!(
+        matches!(game.replay().log.last(), Some(Entry::Undo { .. })),
         "the log records the undo"
     );
 

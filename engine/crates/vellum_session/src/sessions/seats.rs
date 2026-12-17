@@ -108,8 +108,8 @@ impl Sessions {
         })
     }
 
-    /// [`Sessions::set_stops`] from the human at `seat`. Until each human seat has a setting
-    /// of its own, the game refuses it from any seat but the first.
+    /// [`Sessions::set_stops`] from the human at `seat`: its own stops, which change no other
+    /// seat's.
     pub fn set_stops_as(
         &self,
         seat: Seat,

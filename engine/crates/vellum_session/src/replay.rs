@@ -33,7 +33,8 @@ use crate::{migrate, perturb};
 )]
 pub struct ReplayFile {
     /// The file's format: 1 recorded each choice as its index alone, 2 by what it does, 3
-    /// also what chance produced, and 4 also the board as each turn begins. A file without one
+    /// also what chance produced, 4 also the board as each turn begins, and 20 names every
+    /// human seat and the seat of each human's own entry. A file without one
     /// is version 1.
     #[serde(default = "version_1")]
     pub format_version: u8,
@@ -56,12 +57,13 @@ pub struct ReplayFile {
     /// field needs no format version.
     #[serde(default, skip_serializing_if = "no_sideboards")]
     pub sideboards: Vec<Vec<(u8, String)>>,
-    /// The human's seat, or none in a game every seat of which an agent played.
-    pub human: Option<u8>,
-    /// The agent that played each seat but the human's, by seat, in seat order, since
+    /// The human seats, the local player's first, since version 20: empty in a game every seat
+    /// of which an agent played. A file before it named one seat or none, as `human`.
+    pub humans: Vec<u8>,
+    /// The agent that played each seat but the humans', by seat, in seat order, since
     /// version 17.
     pub agents: Vec<(u8, String)>,
-    /// The priority stops the game began with.
+    /// The priority stops each human seat began the game with.
     pub stops: StopsSetting,
     /// Who won the coin flip and chose to play or draw
     /// ([CR 103.1](https://yawgatog.com/resources/magic-rules/#R1031)), since version 3.
@@ -85,8 +87,8 @@ pub struct ReplayFile {
     /// since version 19.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub edited: bool,
-    /// Whether the game had ended for the human when the file was saved: it was over, or the
-    /// human had left a game of more than two, which goes on without them. A launch never
+    /// Whether the game had ended for its humans when the file was saved: it was over, or
+    /// every human had left a game of more than two, which goes on without them. A launch never
     /// resumes such a game ([`crate::Sessions::resume_latest`]), even when a newer build
     /// replays the log differently and rebuilds the game from a turn's beginning, where it is
     /// not over yet. A file without the field, as every file before it was, leaves that to
@@ -108,7 +110,7 @@ pub struct StallReport {
 }
 
 /// The format this build writes. Raising it adds a migration ([`crate::migrate`]).
-pub const FORMAT_VERSION: u8 = 19;
+pub const FORMAT_VERSION: u8 = 20;
 
 fn version_1() -> u8 {
     1
@@ -158,24 +160,26 @@ mod format_name {
 pub enum Entry {
     /// The answer to the open decision, whichever seat made it.
     Choice(Chosen),
-    /// The human changed their stops while their decision was open.
-    Stops(StopsSetting),
+    /// The human at `seat` changed their stops while a human's decision was open, since
+    /// version 20 names the seat.
+    Stops { seat: u8, stops: StopsSetting },
     /// The human went on from a halt, which the session, not the engine, asked.
     Halt,
     /// The answer the session gave to the human's decision for them (a priority passed, a
     /// trigger ordered under the smart stops), which it finds again as a replay plays on. A
     /// damage assignment or a target it took is played as recorded.
     Auto(Chosen),
-    /// The human conceded, at the open decision, theirs or the agent's.
-    Concede,
-    /// The human took back their latest answer from their open decision
+    /// The human at `seat` conceded, at the open decision, a human's or an agent's.
+    Concede { seat: u8 },
+    /// The human at `seat` took back their latest answer from their open decision
     /// ([`crate::Game::undo`]), including any grouped follow-ups.
-    Undo,
-    /// The human passed on to their next stop from their open priority
+    Undo { seat: u8 },
+    /// The human at `seat` passed on to their next stop from their open priority
     /// ([`crate::Game::pass_on`]): the pass follows, and the session passes for them after it.
-    PassOn,
+    PassOn { seat: u8 },
     /// The human started a combo shortcut from their open priority, and the session ran its
-    /// loop for them ([`crate::Game::combo`]), since version 18: the whole run in one entry.
+    /// loop for them ([`crate::Game::combo`]), since version 18: the whole run in one entry,
+    /// which names the human's seat since version 20.
     Combo(crate::save::ComboEntry),
     /// A card no player knew became known, as the entry before it played out: `card` is the
     /// name of what player `player`'s card was. A replay deals it there ([`Random::Reveal`]).
@@ -300,7 +304,9 @@ impl ReplayFile {
             seed: self.seed,
             format: self.format,
             decks: self.decks.clone(),
-            humans: self.human.map(seat).transpose()?.into_iter().collect(),
+            humans: (self.humans.iter())
+                .map(|&s| seat(s))
+                .collect::<Result<_, SessionError>>()?,
             agents: (self.agents.iter())
                 .map(|(s, name)| Ok((seat(*s)?, name.clone())))
                 .collect::<Result<_, SessionError>>()?,
@@ -309,13 +315,18 @@ impl ReplayFile {
         })
     }
 
-    /// The seat at `side` of the views the game published, which are the human's (or the
-    /// first seat's, in a game with no human): the position `side` after that seat in turn
+    /// The seat at `side` of the views the game published, which are the local human's (or
+    /// the first seat's, in a game with no human): the position `side` after that seat in turn
     /// order, which is ascending seat order around the table.
     pub fn seat_of(&self, side: crate::protocol::Side) -> u8 {
         let seats = self.decks.len().max(1);
-        let viewer = usize::from(self.human.unwrap_or(0));
+        let viewer = usize::from(self.human().unwrap_or(0));
         u8::try_from((viewer + side.index()) % seats).expect("a seat fits in u8")
+    }
+
+    /// The local human's seat, the first of [`ReplayFile::humans`], if any.
+    pub fn human(&self) -> Option<u8> {
+        self.humans.first().copied()
     }
 
     /// The agent that played the first AI seat: in a game a human played against the AI, the
@@ -335,8 +346,7 @@ impl ReplayFile {
             format: start.format,
             decks: start.decks.clone(),
             sideboards: start.sideboards.clone(),
-            // A replay records the first human seat until its format names them all.
-            human: start.human().map(Seat::get),
+            humans: start.humans.iter().map(|seat| seat.get()).collect(),
             agents: (start.agents.iter())
                 .map(|(seat, name)| (seat.get(), name.clone()))
                 .collect(),
@@ -452,7 +462,7 @@ impl ReplayFile {
         let profile = with_stops_for(
             vellum_engine::Profile::SMART,
             self.stops,
-            self.start()?.human(),
+            &self.start()?.humans,
         );
         let state = perturb::new_game(&table, self.seed, profile)?;
         Ok((table, state))

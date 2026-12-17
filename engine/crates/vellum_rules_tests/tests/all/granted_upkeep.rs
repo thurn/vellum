@@ -179,7 +179,7 @@ fn game(passes: bool, mine: usize, lands: usize) -> (Game, Vec<Slot>, Slot, Slot
     let mut g = Game::with(&CARDS, DECK, Profile::SMART);
     let (me, them) = (g.me, g.them);
     g.s.set_profile(Profile {
-        full_control: Some(me),
+        full_control: crate::facade::PlayerSet::only(me),
         passes_identical_triggers: if passes {
             PlayerSet::EVERYONE
         } else {

@@ -270,16 +270,16 @@ pub(crate) fn smart<L: Layout>(s: &mut State<L>) {
         stops: Stops::Smart,
         limits: s.search_limits(),
         breakpoint: None,
-        full_control: None,
-        asks_targets: None,
-        taps_mana: None,
-        asks_payment: None,
-        asks_trigger_order: None,
+        full_control: PlayerSet::NOBODY,
+        asks_targets: PlayerSet::NOBODY,
+        taps_mana: PlayerSet::NOBODY,
+        asks_payment: PlayerSet::NOBODY,
+        asks_trigger_order: PlayerSet::NOBODY,
         hides_pointless: PlayerSet::EVERYONE,
         group_picks: PlayerSet::EVERYONE,
         passes_identical_triggers: PlayerSet::EVERYONE,
         passes_quiet_main: PlayerSet::EVERYONE,
-        quiet_pointless: None,
+        quiet_pointless: PlayerSet::NOBODY,
         ..s.profile()
     });
 }

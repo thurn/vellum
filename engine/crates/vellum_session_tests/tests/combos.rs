@@ -55,6 +55,16 @@ fn recorded(scenario: &Scenario) -> (Game, PlayerView) {
 
 /// [`recorded`], played on until `ready` holds of the human's view.
 fn recorded_until(scenario: &Scenario, ready: impl Fn(&PlayerView) -> bool) -> (Game, PlayerView) {
+    recorded_with(scenario, &[0], ready)
+}
+
+/// [`recorded_until`], with human seats `humans`, the first the one whose view is kept, and
+/// the random agent in each other seat.
+fn recorded_with(
+    scenario: &Scenario,
+    humans: &[u8],
+    ready: impl Fn(&PlayerView) -> bool,
+) -> (Game, PlayerView) {
     let (table, state) = vellum_scenario::position(&CARDS, scenario).unwrap();
     let decks = [Seat::P0, Seat::P1].map(|p| {
         let mut cards = BTreeMap::new();
@@ -71,8 +81,11 @@ fn recorded_until(scenario: &Scenario, ready: impl Fn(&PlayerView) -> bool) -> (
         format: vellum_session::Format::CONSTRUCTED,
         decks: decks.into(),
         sideboards: Vec::new(),
-        human: Some(0),
-        agents: vec![(1, "random".to_owned())],
+        humans: humans.to_vec(),
+        agents: (!humans.contains(&1))
+            .then(|| (1, "random".to_owned()))
+            .into_iter()
+            .collect(),
         // Exact stops stop the replay of the empty record at the upkeep, before the draw it
         // has no card for: the game plays live from there.
         stops: StopsSetting::EXACT,
@@ -87,12 +100,16 @@ fn recorded_until(scenario: &Scenario, ready: impl Fn(&PlayerView) -> bool) -> (
     let (mut game, mut view) =
         Game::from_replay_with_combos(&CARDS, &file, SESSION, Budget::DEFAULT, COMBOS).unwrap();
     view = to_human_or(&mut game, view);
-    // On from the turn's beginning to the human's priority where the combo can be started.
-    while !ready(&view) {
-        game.choose(game.answer(decision(&view).id, CandidateIndex(0)).unwrap());
+    // On from the turn's beginning to the human's priority where the combo can be started,
+    // each other human seat passing.
+    loop {
+        let open = game.open().expect("a human decides");
+        if open.decider() == Some(Seat::P0) && ready(&view) {
+            return (game, view);
+        }
+        game.choose(open.answer(open.id(), CandidateIndex(0)).unwrap());
         view = to_human_or(&mut game, view);
     }
-    (game, view)
 }
 
 /// `scenario`'s position played from the human's first decision, against `opponent`, with the
@@ -226,6 +243,20 @@ fn acererak_with_omniscience_is_offered() {
 
 /// With ten cards in the library, the Temple of Dumathoin draws run out before the drains
 /// finish the opponent, so the trial run loses and nothing is offered.
+/// A combo's run passes for the opponents, so a game of two human seats offers it to
+/// neither: where a game of one human against the AI offers Acererak with Aluren, the same
+/// priority offers nothing when the opponent is a human.
+#[test]
+fn no_combo_is_offered_with_two_human_seats() {
+    let casts = |view: &PlayerView| {
+        (decision(view).candidates.iter()).any(|c| matches!(c.option, Candidate::Cast { .. }))
+    };
+    let (_, alone) = recorded_with(&acererak(ALUREN, 30), &[0], casts);
+    assert!(offer(&alone).is_some(), "one human is offered the combo");
+    let (_, two) = recorded_with(&acererak(ALUREN, 30), &[0, 1], casts);
+    assert!(casts(&two) && decision(&two).combos.is_empty());
+}
+
 #[test]
 fn acererak_with_a_short_library_is_not_offered() {
     let (_, view) = recorded(&acererak(ALUREN, 10));

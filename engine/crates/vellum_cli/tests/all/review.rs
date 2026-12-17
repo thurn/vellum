@@ -93,7 +93,7 @@ fn reviewed(file: &ReplayFile, name: &str) -> String {
 #[test]
 fn review_goes_back_with_an_undo() {
     let (with_undo, undone) = play(40, true);
-    assert!(undone && with_undo.log.contains(&Entry::Undo));
+    assert!(undone && (with_undo.log.iter()).any(|e| matches!(e, Entry::Undo { .. })));
     let (straight, _) = play(40, false);
     let with_undo = reviewed(&with_undo, "undo");
     let straight = reviewed(&straight, "straight");

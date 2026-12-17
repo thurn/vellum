@@ -57,8 +57,13 @@ impl Walk {
         if file.from.is_some() {
             return Err("a game rebuilt from a turn's beginning cannot be replayed".to_owned());
         }
+        // The walk follows one human's stops and undos: a game of several humans cannot be
+        // walked.
+        if file.humans.len() > 1 {
+            return Err("a game of several human seats cannot be walked".to_owned());
+        }
         let human = file
-            .human
+            .human()
             .and_then(Seat::try_new)
             .ok_or("no such human seat")?;
         let (t, s) = file
@@ -107,7 +112,7 @@ impl Walk {
         let before = self.s;
         let entry = loop {
             match self.log.pop_front() {
-                Some(Entry::Stops(changed)) => {
+                Some(Entry::Stops { stops: changed, .. }) => {
                     self.stops = changed;
                     self.update_profile(d.kind);
                 }
@@ -118,13 +123,13 @@ impl Walk {
                 // plays from the seed on the build that wrote the file, which deals and flips
                 // as the game did.
                 Some(
-                    Entry::PassOn
+                    Entry::PassOn { .. }
                     | Entry::Reveal { .. }
                     | Entry::Flip { .. }
                     | Entry::SubgameStarter(_)
                     | Entry::Pick { .. },
                 ) => {}
-                Some(Entry::Concede) => return Ok(Walked::Conceded),
+                Some(Entry::Concede { .. }) => return Ok(Walked::Conceded),
                 entry => break entry,
             }
         };
@@ -144,7 +149,7 @@ impl Walk {
                         shown.join(" | ")
                     )
                 })?,
-            Some(Entry::Undo) => {
+            Some(Entry::Undo { .. }) => {
                 let Some((point, kind)) = self.points.pop_back() else {
                     return Err("an undo with nothing to take back".to_owned());
                 };

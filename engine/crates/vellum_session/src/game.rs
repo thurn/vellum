@@ -45,7 +45,7 @@ mod views;
 
 use boards::{Boards, Snapshot, on_board};
 use passing::PassingOn;
-pub use passing::{with_stops, with_stops_for};
+pub use passing::{with_seat_stops, with_stops, with_stops_for};
 pub use rewind::{Rewind, RewindTo};
 use seats::SeatAgent;
 pub use undo::UNDO_POINTS;
@@ -283,7 +283,8 @@ pub struct Game {
     /// entry's stack index, item, and whether the player accepted (`true`) or declined (`false`).
     may_answers: Vec<(usize, StackItem<Large>, bool)>,
     seq: u32,
-    stops: StopsSetting,
+    /// Each human seat's priority stops, by seat ([`Game::stops_of`]).
+    stops: [StopsSetting; Seat::MAX],
     replay: ReplayFile,
     /// Set from another thread to stop the agent at its next decision.
     stop: Arc<AtomicBool>,
@@ -321,8 +322,8 @@ pub struct Game {
     undo: VecDeque<UndoPoint>,
     /// How many undo points were dropped, the oldest first, to keep within [`UNDO_POINTS`].
     undo_dropped: usize,
-    /// The human's pass on to their next stop, while it lasts.
-    passing: Option<PassingOn>,
+    /// Each human seat's pass on to their next stop, by seat, while it lasts.
+    passing: [Option<PassingOn>; Seat::MAX],
     /// Where the human's open decision passes on to, if it can ([`Game::pass_on`]).
     passes_on: Option<vellum_engine::StepTarget>,
     /// The coin flip's winner, who chooses who takes the first turn
@@ -421,7 +422,7 @@ impl Game {
             format: vellum_engine::Format::CONSTRUCTED,
             decks: Vec::new(),
             sideboards: Vec::new(),
-            human: Some(human.get()),
+            humans: vec![human.get()],
             agents: Vec::new(),
             stops,
             chooser: None,
@@ -505,7 +506,7 @@ impl Game {
             seen,
             answered: None,
             may_answers: Vec::new(),
-            stops: replay.stops,
+            stops: [replay.stops; Seat::MAX],
             table,
             board: Boards::dealt(state),
             viewer: humans.first().copied().unwrap_or(Seat::P0),
@@ -537,7 +538,7 @@ impl Game {
             before_cast: None,
             undo: VecDeque::new(),
             undo_dropped: 0,
-            passing: None,
+            passing: [None; Seat::MAX],
             passes_on: None,
             flip_winner,
             chance: Chance::default(),

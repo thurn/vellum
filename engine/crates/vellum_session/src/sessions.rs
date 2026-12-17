@@ -459,7 +459,7 @@ impl Sessions {
         let about = json!({
             "seed": file.seed,
             "agents": file.agents,
-            "human": file.human,
+            "humans": file.humans,
             "replay": path,
             "resumed": file.log.len(),
         });

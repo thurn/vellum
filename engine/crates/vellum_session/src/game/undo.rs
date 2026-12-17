@@ -20,7 +20,8 @@ pub(super) struct BeforeCast {
     pub(super) answered: Option<Vec<StackEntry<Large>>>,
     /// The length of the choice log then.
     pub(super) log: usize,
-    pub(super) stops: StopsSetting,
+    /// Each human seat's stops then, by seat.
+    pub(super) stops: [StopsSetting; Seat::MAX],
     /// How many undo points had been kept by then, counting those dropped since
     /// ([`Game::undo_depth`]).
     pub(super) undo: usize,
@@ -38,6 +39,9 @@ pub const UNDO_POINTS: usize = 500;
 /// going back is exact: the library and every random stream are as they were, so the cards
 /// drawn since come out again in the same order, and a shuffle falls the same way.
 pub(super) struct UndoPoint {
+    /// The human seat whose answer this point takes back: the decider of the decision or the
+    /// halt there.
+    pub(super) seat: Seat,
     pub(super) state: Snapshot,
     pub(super) continuation: bool,
     /// The open decision there.
@@ -101,8 +105,10 @@ impl Game {
         self.undo
             .truncate(before.undo.saturating_sub(self.undo_dropped));
         // Stops changed during the cast stay changed, recorded again at the priority.
-        if self.stops != before.stops {
-            self.change_stops(self.stops);
+        for &seat in &self.humans.clone() {
+            if self.stops_of(seat) != before.stops[seat.index()] {
+                self.change_stops(seat, self.stops_of(seat));
+            }
         }
         // The priority asked again is a new decision: an answer sent to the cast's is stale.
         let At::Human(_, open) = before.at else {
@@ -119,9 +125,19 @@ impl Game {
         Ok(self.draw())
     }
 
-    /// Whether the human, at their open decision, may take back an answer ([`Game::undo`]).
+    /// Whether the human, at their open decision, may take back an answer ([`Game::undo`]):
+    /// the latest answer kept is their own. A seat may take back only its own answers that no
+    /// other human seat has answered a decision after, so that one player's undo never takes
+    /// back another's answer. In a review game, where either seat answers, any answer may be
+    /// taken back.
     pub(super) fn undoable(&self) -> bool {
-        matches!(self.at, At::Human(..)) && !self.undo.is_empty()
+        let At::Human(_, open) = &self.at else {
+            return false;
+        };
+        let seat = self.open_seat(open);
+        self.undo
+            .back()
+            .is_some_and(|point| self.reviewing() || point.seat == seat)
     }
 
     /// Takes back the human's latest answer, at their open decision, and returns the view of
@@ -142,6 +158,10 @@ impl Game {
         if !self.undoable() {
             return Err(SessionError::NothingToUndo);
         }
+        let At::Human(_, open) = &self.at else {
+            unreachable!("an undo is taken at the human's decision");
+        };
+        let seat = self.open_seat(open);
         let mut point = self.undo.pop_back().expect("an undoable game has a point");
         while point.continuation {
             let Some(previous) = self.undo.pop_back() else {
@@ -159,11 +179,11 @@ impl Game {
         self.before_cast = point.before_cast;
         self.hurt_by = point.hurt_by;
         self.exiled_this_turn = point.exiled_this_turn;
-        self.passing = None;
+        self.passing[seat.index()] = None;
         for (agent, next) in self.agents.iter_mut().zip(point.agents) {
             agent.next = next;
         }
-        self.replay.log.push(Entry::Undo);
+        self.replay.log.push(Entry::Undo { seat: seat.get() });
         let At::Human(_, open) = point.at else {
             unreachable!("an undo point is at the human's decision");
         };
@@ -198,7 +218,12 @@ impl Game {
     /// Keeps the position at the human's open decision, before their answer is applied, as one
     /// they may go back to, dropping the oldest beyond [`UNDO_POINTS`].
     pub(super) fn keep_undo_point(&mut self, continuation: bool) {
+        let At::Human(_, open) = &self.at else {
+            unreachable!("an undo point is kept at the human's decision");
+        };
+        let seat = self.open_seat(open);
         self.undo.push_back(UndoPoint {
+            seat,
             state: self.board.snapshot(),
             continuation,
             at: self.at.clone(),

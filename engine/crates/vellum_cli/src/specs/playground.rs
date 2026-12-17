@@ -588,7 +588,7 @@ pub fn prepare(
         .and_then(|action| vellum_scenario::mana_activation(&table, &state, action));
     state.set_profile(vellum_engine::Profile {
         stops: vellum_engine::Stops::Forced,
-        taps_mana,
+        taps_mana: vellum_engine::PlayerSet::of(taps_mana),
         ..state.profile()
     });
     let mut agents = [
@@ -612,7 +612,7 @@ pub fn prepare(
                 .and_then(|action| vellum_scenario::mana_activation(&table, &state, action));
             if taps_mana.is_some() {
                 state.set_profile(vellum_engine::Profile {
-                    taps_mana,
+                    taps_mana: vellum_engine::PlayerSet::of(taps_mana),
                     ..state.profile()
                 });
             }
@@ -634,7 +634,7 @@ pub fn prepare(
             });
         if ready {
             state.set_profile(vellum_engine::Profile {
-                taps_mana,
+                taps_mana: vellum_engine::PlayerSet::of(taps_mana),
                 ..vellum_engine::Profile::EXACT
             });
             return Ok((table, state));

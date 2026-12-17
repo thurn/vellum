@@ -257,7 +257,7 @@ fn a_payment_with_charge_counters_exiles_only_the_chosen_hand_card() {
         let mut g = Game::with(&CARDS, deck, Profile::EXACT);
         g.s.set_profile(Profile {
             payment,
-            taps_mana: human.then_some(g.me),
+            taps_mana: crate::facade::PlayerSet::of(human.then_some(g.me)),
             ..Profile::EXACT
         });
         let guide = g.give(g.me, GUIDE.name, Zone::Hand);
@@ -404,7 +404,7 @@ fn pay_one_with_plains_and_island(with_guide: bool) -> (bool, bool) {
     let one = g.give(g.me, ONE.name, Zone::Hand);
     g.s.set_profile(Profile {
         payment: Payment::KeepMostPayable,
-        taps_mana: Some(g.me),
+        taps_mana: crate::facade::PlayerSet::only(g.me),
         ..Profile::EXACT
     });
     g.pick(cast(one));

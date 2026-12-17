@@ -476,7 +476,7 @@ pub(super) fn walk(
                     // otherwise silent priority. A scripted pass would not set that breakpoint.
                     if matches!(probe, Action::Resolve)
                         && d.len() == 1
-                        && walk.live.state().profile().full_control != Some(d.player)
+                        && !walk.live.state().profile().full_control.contains(d.player)
                     {
                         walk.live.act(pass)?;
                         continue;

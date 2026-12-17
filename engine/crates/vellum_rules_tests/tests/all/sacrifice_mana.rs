@@ -218,8 +218,8 @@ fn with_priced_source(payment: Payment) -> (Game, Slot, Slot) {
         },
     );
     g.s.set_profile(Profile {
-        full_control: Some(g.me),
-        taps_mana: Some(g.me),
+        full_control: crate::facade::PlayerSet::only(g.me),
+        taps_mana: crate::facade::PlayerSet::only(g.me),
         ..g.s.profile()
     });
     let source = g.give(g.me, PRICED_SOURCE.name, Zone::Battlefield);
@@ -315,7 +315,7 @@ fn priced_sacrifice_solver_agrees_with_reference_and_consumes_the_source() {
         assert_eq!(g.s.object(source).zone(), Zone::Graveyard);
         assert_eq!(g.s.player(g.me).mana().amounts(), [0; 6]);
         g.s.set_profile(Profile {
-            full_control: Some(g.me),
+            full_control: crate::facade::PlayerSet::only(g.me),
             ..g.s.profile()
         });
         g.decide();
@@ -339,8 +339,8 @@ fn priced_sacrifice_manual_payment_keeps_the_activated_source_excluded() {
         },
     );
     g.s.set_profile(Profile {
-        full_control: Some(g.me),
-        taps_mana: Some(g.me),
+        full_control: crate::facade::PlayerSet::only(g.me),
+        taps_mana: crate::facade::PlayerSet::only(g.me),
         ..g.s.profile()
     });
     let land = g.give(g.me, LAND.name, Zone::Battlefield);

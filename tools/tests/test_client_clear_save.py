@@ -34,6 +34,16 @@ def test_a_conceded_newest_game_is_left_alone(tmp_path: Path) -> None:
     assert newest.exists()
 
 
+def test_a_game_conceded_by_a_named_seat_is_left_alone(tmp_path: Path) -> None:
+    newest = replay(
+        tmp_path,
+        "1794686649.691298000-5.json",
+        [{"choice": {}}, {"concede": {"seat": 0}}],
+    )
+    assert "conceded" in clear_save.clear(tmp_path)
+    assert newest.exists()
+
+
 def test_files_the_apps_would_not_resume_are_ignored(tmp_path: Path) -> None:
     replay(tmp_path, "notes.json", [])
     (tmp_path / "1794882140.1-4.txt").write_text("")

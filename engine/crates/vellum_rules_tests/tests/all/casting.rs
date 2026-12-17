@@ -65,7 +65,7 @@ fn asking(asks: impl FnOnce(&Game) -> Option<crate::facade::ids::Seat>) -> Game 
     let mut g = Game::new(Profile::EXACT);
     let asks_targets = asks(&g);
     g.s.set_profile(Profile {
-        asks_targets,
+        asks_targets: crate::facade::PlayerSet::of(asks_targets),
         ..Profile::EXACT
     });
     g
@@ -415,7 +415,7 @@ fn a_mana_ability_taps_for_the_color_chosen() {
     });
     // A priority with only mana to make passes silently but under full control.
     g.s.set_profile(Profile {
-        full_control: Some(g.me),
+        full_control: crate::facade::PlayerSet::only(g.me),
         ..g.s.profile()
     });
     let island = g.give(g.me, "Test Island", Zone::Battlefield);

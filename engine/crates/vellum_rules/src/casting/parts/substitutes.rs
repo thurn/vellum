@@ -52,7 +52,7 @@ pub(super) fn substitute_options<L: Layout>(
     // for mana preserves at least as much payment as leaving it untapped.
     let may_activate = !no_mana
         && action == CostAction::Tap
-        && s.profile().taps_mana == Some(c.player)
+        && s.profile().taps_mana.contains(c.player)
         && c.substituted == 0;
     let manual_mana =
         may_activate && cost.symbols.iter().all(|&n| n.is_zero()) && cost.hybrid.is_empty();
