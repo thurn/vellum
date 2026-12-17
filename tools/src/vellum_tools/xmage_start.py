@@ -3,11 +3,33 @@ step trigger, each player's life as the start step begins (`xmage_java.at_start`
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Mapping
 from typing import cast
 
-from .card_facts import Cards
+from .card_facts import Cards, Unsupported
 from .xmage_java import ORDER, STEPS, Json
+
+
+def refuse_day_made_by_setup(setup: Json, oracle: Mapping[str, str]) -> None:
+    """Refuses a setup that is neither day nor night with a permanent on the battlefield that
+    makes it day or night as it enters ("If it's neither day nor night, it becomes day as this
+    creature enters"). XMage's `addCard` enters the permanent for real, so it is day when the
+    scenario starts, and XMage has no way to make it neither again. Vellum and Forge place the
+    permanent without entering it, and leave it neither (CR 732.2 makes it day or night only
+    once a permanent enters or has daybound or nightbound).
+    """
+    if setup.get("day_night") is not None:
+        return
+    for each in cast(list[Json], setup["players"]):
+        for permanent in cast(list[Json], each["battlefield"]):
+            name = cast(str, permanent["card"])
+            if re.search(
+                r"neither day nor night, it becomes (day|night) as", oracle.get(name, "")
+            ):
+                raise Unsupported(
+                    f"{name} starts on the battlefield, which makes it day in XMage"
+                )
 
 
 def day_night_setup(setup: Json, first_turn: int) -> list[str]:
