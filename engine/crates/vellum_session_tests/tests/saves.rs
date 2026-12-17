@@ -30,8 +30,8 @@ fn start(seed: u64) -> StartGame {
         format: vellum_session::Format::CONSTRUCTED,
         seed,
         decks: test_pairing(seed).iter().map(|d| owned(d.list)).collect(),
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
     }
@@ -473,8 +473,8 @@ fn a_shared_deck_save_replays_a_free_mulligan() {
         format: vellum_session::Format::SHARED_DECK,
         seed: 5,
         decks: vec![vec![(80, "Island".to_owned())], Vec::new()],
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
     };

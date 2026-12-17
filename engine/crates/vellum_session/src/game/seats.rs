@@ -14,7 +14,7 @@ use crate::journal;
 use crate::protocol::PlayerView;
 use crate::replay::Entry;
 
-use super::{At, Boards, Game, on_board};
+use super::{At, Boards, Game, Open, on_board};
 
 /// The agent that plays one seat.
 pub(super) struct SeatAgent {
@@ -28,11 +28,11 @@ pub(super) struct SeatAgent {
 }
 
 impl Game {
-    /// The view of the seat after the human's in turn order, with its script: what a review
+    /// The view of the seat after the viewer's in turn order, with its script: what a review
     /// game publishes beside the human's, and what the fuzz test checks. At a table of two it
     /// is the human's opponent's.
     pub fn opponent_view(&mut self) -> PlayerView {
-        let next = on_board!(&self.board, b => b.state.next_player(self.human));
+        let next = on_board!(&self.board, b => b.state.next_player(self.viewer));
         self.draw_for(next)
     }
 
@@ -41,21 +41,84 @@ impl Game {
         self.draw_for(seat)
     }
 
-    /// The human's seat, if the game has a human: none in a game every seat of which an agent
-    /// plays.
+    /// The local human's seat, whose views [`Game::next_view`] draws, if the game has a human:
+    /// none in a game every seat of which an agent plays.
     pub fn human(&self) -> Option<Seat> {
-        (!self.spectator).then_some(self.human)
+        self.humans.first().copied()
     }
 
-    /// Whether `seat` is the human's, who answers its decisions.
+    /// The seats humans play, the local human's first ([`crate::StartGame::humans`]).
+    pub fn humans(&self) -> &[Seat] {
+        &self.humans
+    }
+
+    /// Whether `seat` is a human's, who answers its decisions.
     pub(super) fn human_decides(&self, seat: Seat) -> bool {
-        !self.spectator && seat == self.human
+        self.humans.contains(&seat)
     }
 
-    /// Whether the human has left the game, which goes on without them (a game of more than
-    /// two): they watch it from their seat, and are asked nothing more.
-    pub(super) fn human_left(&self) -> bool {
-        on_board!(&self.board, b => !b.state.players().contains(self.human))
+    /// The seat that answers `open`, a human's open decision: the decider of the engine's
+    /// decision, and at a halt the active player, whose turn it halts ([`Game::halts`]).
+    pub(super) fn open_seat(&self, open: &Open) -> Seat {
+        match open {
+            Open::Decision(d) => d.decider,
+            Open::Halt => self.board.turn().active(),
+        }
+    }
+
+    /// The seat the open halt is for, if a halt is open: the active player's, whose turn it
+    /// halts.
+    pub(super) fn halted_seat(&self) -> Option<Seat> {
+        match &self.at {
+            At::Human(_, open @ Open::Halt) => Some(self.open_seat(open)),
+            _ => None,
+        }
+    }
+
+    /// Whether `seat` has left the game, which goes on without them (a game of more than
+    /// two): its human watches it from their seat, and is asked nothing more.
+    pub(super) fn has_left(&self, seat: Seat) -> bool {
+        on_board!(&self.board, b => !b.state.players().contains(seat))
+    }
+
+    /// Sends the view of the latest update of each human seat after the viewer's to `emit`,
+    /// with its script, just after the viewer's own: what a remote player at that seat is
+    /// shown. The game plays as it would without it.
+    pub(crate) fn watch_seats(&mut self, emit: crate::SeatViews) {
+        self.seat_views = Some(emit);
+    }
+
+    /// Draws and sends the views [`Game::watch_across`] and [`Game::watch_seats`] ask for,
+    /// each seat's once, so that each event appears in one of its views.
+    pub(crate) fn publish_seats(&mut self) {
+        let across = (self.across.is_some())
+            .then(|| on_board!(&self.board, b => b.state.next_player(self.viewer)));
+        let seats: Vec<Seat> = if self.seat_views.is_some() {
+            self.humans.iter().skip(1).copied().collect()
+        } else {
+            Vec::new()
+        };
+        let mut drawn: Vec<(Seat, PlayerView)> = Vec::new();
+        for seat in across.into_iter().chain(seats.iter().copied()) {
+            if !drawn.iter().any(|(s, _)| *s == seat) {
+                let view = self.draw_for(seat);
+                drawn.push((seat, view));
+            }
+        }
+        let view_of = |seat: Seat| {
+            (drawn.iter())
+                .find(|(s, _)| *s == seat)
+                .map(|(_, view)| view.clone())
+                .expect("each seat's view is drawn")
+        };
+        if let (Some(emit), Some(seat)) = (&self.across, across) {
+            emit(view_of(seat));
+        }
+        if let Some(emit) = &self.seat_views {
+            for &seat in &seats {
+                emit(seat, view_of(seat));
+            }
+        }
     }
 
     /// What ends each AI seat's search, in seat order ([`crate::ai::effort`]): a time limit
@@ -145,14 +208,30 @@ impl Game {
         Arc::clone(&self.moves)
     }
 
-    /// The human concedes the active game. A concession is taken where the game waits on a
-    /// decision, the human's or the agent's (before the agent thinks), which a replay finds
-    /// again. A cast in progress is taken back first ([`Game::cancel`]). After a subgame
-    /// concession, the next view resumes the suspended game.
+    /// Whether a concession from `seat` has nothing to take while another human plays on:
+    /// no human plays `seat`, or theirs has left the game already.
+    pub(crate) fn concedes_nothing(&self, seat: Seat) -> bool {
+        (!self.human_decides(seat) || self.has_left(seat))
+            && self.humans.iter().any(|&human| !self.has_left(human))
+    }
+
+    /// The local human concedes the active game ([`Game::concede_as`] their seat).
     pub fn concede(&mut self) -> Option<PlayerView> {
+        self.concede_as(self.viewer)
+    }
+
+    /// The human at `seat` concedes the active game. A concession is taken where the game
+    /// waits on a decision, a human's or an agent's (before the agent thinks), which a replay
+    /// finds again. A cast in progress is taken back first ([`Game::cancel`]). After a subgame
+    /// concession, the next view resumes the suspended game. Returns the local human's view.
+    pub fn concede_as(&mut self, seat: Seat) -> Option<PlayerView> {
         // A human who has left the game watches it from their seat, and a game of agents alone
-        // has nobody to concede: a concession then ends the watching, and the game stops.
-        if self.spectator || self.human_left() {
+        // has nobody to concede: once no human is left in the game, a concession ends the
+        // watching, and the game stops. While another human plays on, it does nothing.
+        if !self.human_decides(seat) || self.has_left(seat) {
+            if self.concedes_nothing(seat) {
+                return None;
+            }
             if matches!(self.at, At::Over { .. } | At::Stopped) {
                 return None;
             }
@@ -171,13 +250,13 @@ impl Game {
             self.screens = Default::default();
         }
         self.before_cast = None;
-        on_board!(&mut self.board, b => vellum_engine::concede(&mut b.state, &self.table, &mut b.scratch, self.human));
+        on_board!(&mut self.board, b => vellum_engine::concede(&mut b.state, &self.table, &mut b.scratch, seat));
         self.replay.log.push(Entry::Concede);
         if self.board.subgame_depth() > 0 {
             self.at = At::Playing;
             return Some(self.view());
         }
-        // In a game of more than two, the human leaves it and the others play on (see
+        // In a game of more than two, the seat leaves it and the others play on (see
         // [CR 800.4a](https://yawgatog.com/resources/magic-rules/#R8004a)): "When a player
         // leaves the game, all objects ... owned by that player leave the game".
         let Some(outcome) = self.board.outcome() else {

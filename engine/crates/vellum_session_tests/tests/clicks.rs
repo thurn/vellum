@@ -916,8 +916,8 @@ fn a_save_made_through_clicks_replays() {
         format: vellum_session::Format::CONSTRUCTED,
         seed: 7,
         decks: vec![deck.clone(), deck],
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
     };

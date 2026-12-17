@@ -6,13 +6,14 @@
 //! calling thread instead ([`crate::Sessions::on_calling_thread`]): each command plays the game
 //! on to the human's next decision before it returns, through the same code the thread runs.
 
+mod commands;
 mod publish;
 
 use std::any::Any;
 use std::cell::Cell;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -22,15 +23,15 @@ use vellum_search::Budget;
 use vellum_threads::{Handle, spawn_named};
 
 use crate::game::{Answer, Game, OpenDecision};
-use crate::ipc::ChooseRequest;
 use crate::ledger::Ledger;
 use crate::prompt::{ClickReply, ClickRequest};
-use crate::protocol::{DecisionId, PlayerView, SessionId, StopsSetting};
+use crate::protocol::{PlayerView, SessionId, StopsSetting};
 use crate::sessions::inspect::RecentEvents;
 use crate::sessions::{LatestReplay, PauseError, PauseGuard, StatusTracker, ThreadState};
 use crate::writer::ReplayWriter;
 use crate::{SessionError, fault, journal};
 use publish::{click, ends, publish_view, refused, take_concession};
+use vellum_engine::Seat;
 
 /// A game against an agent, running on its own thread or on the caller's. Dropping it detaches
 /// the view stream and stops play at the next decision, where any pending concession is taken.
@@ -41,9 +42,12 @@ pub(crate) struct GameSession {
     /// The game's stop flag ([`Game::stop_flag`]).
     stop: Arc<AtomicBool>,
     detached: Arc<AtomicBool>,
-    /// Set when the human requests a concession, which the game takes at the next decision
-    /// even while it plays on without them.
-    conceded: Arc<AtomicBool>,
+    /// The seats whose humans requested a concession, one bit each by seat index, which the
+    /// game takes at the next decision even while it plays on without them.
+    conceded: Arc<AtomicU32>,
+    /// The local human's seat ([`crate::StartGame::humans`]), for whom the commands without a
+    /// seat act: the first seat in a game with no human.
+    local: Seat,
     /// The game's thread, if it plays on one.
     thread: Option<Handle<()>>,
     /// The writer of the game's replay file, if it has one, which dropping the session flushes.
@@ -107,7 +111,7 @@ pub(crate) type GameEdit = Box<dyn FnOnce(&mut Game) -> Option<PlayerView> + Sen
 pub(crate) enum Command {
     Choose(Answer),
     Click(ClickRequest, Sender<Result<ClickReply, SessionError>>),
-    SetStops(StopsSetting),
+    SetStops(Seat, StopsSetting),
     Cancel,
     Undo,
     /// Pass on to the human's next stop, beginning with this pass.
@@ -235,7 +239,8 @@ impl GameSession {
     ) -> GameSession {
         let stop = game.stop_flag();
         let open = Arc::new(Mutex::new(None));
-        let conceded = Arc::new(AtomicBool::new(false));
+        let conceded = Arc::new(AtomicU32::new(0));
+        let local = game.human().unwrap_or(Seat::P0);
         let detached = Arc::new(AtomicBool::new(false));
         // Each game has its own writer: a conceded game can still be saving its end after the
         // next game starts.
@@ -326,6 +331,7 @@ impl GameSession {
             stop,
             detached,
             conceded,
+            local,
             thread,
             writer,
             path,
@@ -349,7 +355,7 @@ impl GameSession {
     /// Stops and detaches this game immediately (even if a concession was pending), flushing any
     /// already-submitted save, and returns its thread handle if it plays on one.
     pub(crate) fn abandon(mut self) -> Option<Retired> {
-        self.conceded.store(false, Ordering::Relaxed);
+        self.conceded.store(0, Ordering::Relaxed);
         self.stop.store(true, Ordering::Relaxed);
         let thread = self.thread.take();
         let stop = Arc::clone(&self.stop);
@@ -425,111 +431,6 @@ impl GameSession {
             stalls: game.stalls().len(),
         })
     }
-
-    /// Answers the human's open decision `id` with its candidate `index`. On its own thread
-    /// the game takes it later; the next view arrives through `emit`.
-    pub(crate) fn choose(&self, request: ChooseRequest) -> Result<(), SessionError> {
-        let answer = {
-            let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
-            let answer = open
-                .ok_or(SessionError::NotDeciding)?
-                .answer(request.decision, request.index)?;
-            *open = None;
-            answer
-        };
-        let answer = if request.continuation == Some(true) {
-            answer.as_continuation()
-        } else {
-            answer
-        };
-        self.send(Command::Choose(answer))
-    }
-
-    /// Checks and sends the click while the caller still holds the current session lock.
-    pub(crate) fn send_click(
-        &self,
-        request: ClickRequest,
-        reply: Sender<Result<ClickReply, SessionError>>,
-    ) -> Result<(), SessionError> {
-        self.open
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .ok_or(SessionError::NotDeciding)?
-            .answer(request.decision, crate::CandidateIndex(0))?;
-        self.send(Command::Click(request, reply))
-    }
-
-    /// Takes back the cast the human's open decision `id` is part of ([`Game::cancel`]). The
-    /// view of their priority again arrives through `emit`.
-    pub(crate) fn cancel(&self, id: DecisionId) -> Result<(), SessionError> {
-        {
-            let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
-            open.ok_or(SessionError::NotDeciding)?.cancel(id)?;
-            *open = None;
-        }
-        self.send(Command::Cancel)
-    }
-
-    /// Takes back the human's latest answer from their open decision `id` ([`Game::undo`]).
-    /// The view of the decision it answered arrives through `emit`.
-    pub(crate) fn undo(&self, id: DecisionId) -> Result<(), SessionError> {
-        {
-            let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
-            open.ok_or(SessionError::NotDeciding)?.undo(id)?;
-            *open = None;
-        }
-        self.send(Command::Undo)
-    }
-
-    /// Starts the combo shortcut `offer` of the human's open decision `id`, for `count`
-    /// iterations where the offer lets the human choose ([`Game::combo`]). The views of the
-    /// run arrive through `emit`.
-    pub(crate) fn combo(&self, id: DecisionId, offer: u16, count: u32) -> Result<(), SessionError> {
-        {
-            let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
-            open.ok_or(SessionError::NotDeciding)?.combo(id, offer)?;
-            *open = None;
-        }
-        self.send(Command::Combo(offer, count))
-    }
-
-    /// Passes on from the human's open decision `id` to their next stop ([`Game::pass_on`]).
-    /// The next view arrives through `emit`.
-    pub(crate) fn pass_on(&self, id: DecisionId) -> Result<(), SessionError> {
-        let answer = {
-            let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
-            let answer = open.ok_or(SessionError::NotDeciding)?.pass_on(id)?;
-            *open = None;
-            answer
-        };
-        self.send(Command::PassOn(answer))
-    }
-
-    /// Has an agent searching with `budget` answer the human's open decision `id` for them
-    /// ([`Game::delegate`]). The next view arrives through `emit`.
-    pub(crate) fn delegate(&self, id: DecisionId, budget: Budget) -> Result<(), SessionError> {
-        {
-            let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
-            open.ok_or(SessionError::NotDeciding)?
-                .answer(id, crate::CandidateIndex(0))?;
-            *open = None;
-        }
-        self.send(Command::Delegate(budget))
-    }
-
-    /// Changes the human's priority stops. It takes effect at their next decision, or at the
-    /// open one, whose view is emitted again with the new setting.
-    pub(crate) fn set_stops(&self, stops: StopsSetting) -> Result<(), SessionError> {
-        self.send(Command::SetStops(stops))
-    }
-
-    /// The human concedes ([`Game::concede`]). The view of the game's end arrives through
-    /// `emit` at the next decision, theirs or before the agent's next one.
-    pub(crate) fn concede(&self) -> Result<(), SessionError> {
-        self.conceded.store(true, Ordering::Relaxed);
-        *self.open.lock().unwrap_or_else(PoisonError::into_inner) = None;
-        self.send(Command::Concede)
-    }
 }
 
 /// Journals why game `session` stopped playing.
@@ -544,7 +445,8 @@ fn ended(session: SessionId, why: &'static str) {
 /// What the session shares with its game.
 pub(super) struct Shared {
     pub(super) open: Arc<Mutex<Option<OpenDecision>>>,
-    pub(super) conceded: Arc<AtomicBool>,
+    /// The seats whose concessions are pending, one bit each ([`GameSession::concede_as`]).
+    pub(super) conceded: Arc<AtomicU32>,
     pub(super) detached: Arc<AtomicBool>,
     pub(super) latest: Option<LatestReplay>,
     pub(super) ledger: Option<Arc<Ledger>>,
@@ -563,7 +465,7 @@ impl Drop for GameSession {
         self.detached.store(true, Ordering::Relaxed);
         // Starting another game can follow the concede command before it reaches this thread.
         // Let the thread save that game's result even after its UI has moved on.
-        let conceded = self.conceded.load(Ordering::Relaxed);
+        let conceded = self.conceded.load(Ordering::Relaxed) != 0;
         if !conceded {
             self.stop.store(true, Ordering::Relaxed);
         }
@@ -774,7 +676,7 @@ impl<E: FnMut(PlayerView)> Play<E> {
                 }
                 None
             }
-            Command::SetStops(stops) => (game.set_stops(stops))
+            Command::SetStops(seat, stops) => (game.set_stops_as(seat, stops))
                 .map_err(|e| refused(&e))
                 .ok()
                 .map(|v| (v, false)),

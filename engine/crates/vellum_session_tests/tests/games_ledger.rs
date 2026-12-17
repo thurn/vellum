@@ -305,8 +305,8 @@ fn completed_games_are_appended_and_counted_in_reports() {
         format: vellum_session::Format::CONSTRUCTED,
         seed: 11,
         decks: [7, 8].map(|n| vec![(n, "Island".to_owned())]).into(),
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
     };
@@ -389,7 +389,7 @@ fn completed_games_are_appended_and_counted_in_reports() {
     let first = write();
     assert!(first.contains("games_against_agent: 3\n"));
     assert!(first.contains("games_since_last_report: 3\n"));
-    start.agents = StartGame::others(2, start.human, "greedy");
+    start.agents = StartGame::others(2, &start.humans, "greedy");
     concede(&start);
     let second = write();
     assert!(second.contains("games_against_agent: 1\n"));
@@ -410,8 +410,8 @@ fn every_agent_decision_is_told_with_its_session() {
         format: vellum_session::Format::CONSTRUCTED,
         seed: 11,
         decks: [7, 8].map(|n| vec![(n, "Island".to_owned())]).into(),
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
     };

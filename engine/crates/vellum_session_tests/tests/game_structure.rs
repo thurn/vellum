@@ -264,8 +264,8 @@ fn play_until(
             ],
             vec![(40, keystone.land.to_owned())],
         ],
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
     };

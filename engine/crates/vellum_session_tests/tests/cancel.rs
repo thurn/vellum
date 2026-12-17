@@ -23,8 +23,8 @@ fn new_game() -> Game {
         format: vellum_session::Format::CONSTRUCTED,
         seed: 1,
         decks: vec![owned(test_deck(2).list), owned(test_deck(2).list)],
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
     };

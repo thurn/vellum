@@ -28,6 +28,7 @@ pub(crate) mod inspect;
 mod resume;
 mod rewind;
 mod saves;
+mod seats;
 mod status;
 
 pub use control::{AbandonOutcome, PauseError, PauseGuard};
@@ -81,6 +82,9 @@ fn requested_game(request: &StartRequest) -> Result<StartGame, SessionError> {
 
 type Emit = dyn Fn(GameUpdate) + Send + Sync;
 
+/// What [`Sessions::set_seat_views`] registers.
+type SeatEmit = dyn Fn(Seat, GameUpdate) + Send + Sync;
+
 /// What [`Sessions::with_stopped`] registers.
 type OnStopped = dyn Fn(SessionId) + Send + Sync;
 
@@ -103,6 +107,8 @@ pub struct Sessions {
     emit: Arc<Emit>,
     /// Where each game's views as the seat across the table sees them go, if anywhere.
     across: Option<Arc<Emit>>,
+    /// Where the views of each human seat after the first go ([`Sessions::set_seat_views`]).
+    seat_views: Mutex<Option<Arc<SeatEmit>>>,
     ids: SessionIds,
     /// Shared with each game thread, which holds it weakly, so that a game whose thread
     /// panicked can forget itself ([`Sessions::forget`]).
@@ -200,6 +206,7 @@ impl Sessions {
             ledger: None,
             emit: Arc::new(emit),
             across: None,
+            seat_views: Mutex::default(),
             ids: SessionIds::default(),
             current: Arc::default(),
             stopped: None,
@@ -365,7 +372,7 @@ impl Sessions {
         let about = json!({
             "seed": start.seed,
             "agents": start.agents.iter().map(|(seat, name)| (seat.get(), name)).collect::<Vec<_>>(),
-            "human": start.human.map(Seat::get),
+            "humans": start.humans.iter().map(|seat| seat.get()).collect::<Vec<_>>(),
             "standIn": stand_in,
             "replay": replay,
         });
@@ -496,10 +503,7 @@ impl Sessions {
         let started = game(session).and_then(|(mut game, first)| {
             game.keep_combos(self.combos);
             about["combos"] = json!(game.combos().len());
-            if let Some(across) = &self.across {
-                let across = Arc::clone(across);
-                game.watch_across(Box::new(move |view| across(GameUpdate { session, view })));
-            }
+            self.watch_seats(&mut game, session);
             if let Some(name) = stand_in {
                 game.set_stand_in_with_budget(name, self.budget)?;
             }
@@ -733,38 +737,6 @@ impl Sessions {
     pub fn set_stops(&self, session: SessionId, stops: StopsSetting) -> Result<(), SessionError> {
         let data = json!({ "stops": stops });
         self.with("set_stops", data, session, |game| game.set_stops(stops))
-    }
-
-    /// Runs the human's `command` on game `session`, journaling it with `data` and how it
-    /// went: a refused command is how a UI out of step with the game shows itself, though
-    /// most are a double click, so they go to the journal without a warning.
-    fn with<R>(
-        &self,
-        command: &str,
-        mut data: serde_json::Value,
-        session: SessionId,
-        f: impl FnOnce(&GameSession) -> Result<R, SessionError>,
-    ) -> Result<R, SessionError> {
-        let result = match &*self.lock() {
-            Current {
-                game: Some((current, game)),
-                ..
-            } if *current == session => f(game),
-            Current {
-                forgotten: Some(forgotten),
-                ..
-            } if *forgotten == session => Err(SessionError::Ended),
-            _ => Err(SessionError::StaleSession { session }),
-        };
-        data["session"] = json!(session.0);
-        match &result {
-            Ok(_) => journal::debug("command", command, data),
-            Err(e) => {
-                data["error"] = json!(e);
-                journal::info("command", format!("{command} refused: {e}"), data);
-            }
-        }
-        result
     }
 
     fn lock(&self) -> MutexGuard<'_, Current> {

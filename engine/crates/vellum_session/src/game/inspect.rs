@@ -61,7 +61,7 @@ impl Game {
         InspectSnapshot {
             state,
             table: self.table.clone(),
-            human: self.human,
+            human: self.viewer,
             stops: self.stops,
             phase,
             open_decision,

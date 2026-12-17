@@ -4,7 +4,8 @@ use vellum_engine::{
     DecisionKind, Limits, NextStop, Observation, Profile, Seat, StepPosition, StepTarget, view,
 };
 
-use crate::protocol::StopsSetting;
+use crate::SessionError;
+use crate::protocol::{PlayerView, StopsSetting};
 use crate::replay::Entry;
 
 use super::{At, Boards, Game, Open, on_board};
@@ -29,6 +30,36 @@ impl Game {
         self.board.set_profile(profile);
     }
 
+    /// [`Game::set_stops_as`] the local human.
+    pub fn set_stops(&mut self, stops: StopsSetting) -> Result<PlayerView, SessionError> {
+        self.set_stops_as(self.viewer, stops)
+    }
+
+    /// Changes the priority stops of the human at `seat` from the open decision on, and
+    /// returns the local human's view again with the new setting. The setting applies to every
+    /// seat: the state holds one profile. Until each human seat has a setting of its own, only
+    /// the local human's seat may change it, so that a remote player cannot change another's.
+    pub fn set_stops_as(
+        &mut self,
+        seat: Seat,
+        stops: StopsSetting,
+    ) -> Result<PlayerView, SessionError> {
+        if self.open().is_none() || seat != self.viewer || !self.human_decides(seat) {
+            return Err(SessionError::NotDeciding);
+        }
+        self.change_stops(stops);
+        // Nothing happened since the previous view.
+        self.events.clear();
+        self.said.clear();
+        Ok(self.draw())
+    }
+
+    pub(super) fn change_stops(&mut self, stops: StopsSetting) {
+        self.stops = stops;
+        self.update_stops_profile();
+        self.replay.log.push(Entry::Stops(stops));
+    }
+
     /// Begins passing on to the human's next stop from their open decision, if it can pass on,
     /// and records it. Returns whether it began.
     pub(super) fn start_passing(&mut self) -> bool {
@@ -44,13 +75,16 @@ impl Game {
     /// priority from which passing would stop them again in this one
     /// ([`crate::protocol::DecisionView::pass_on`]).
     pub(super) fn pass_on_target(&mut self) -> Option<StepTarget> {
-        if self.reviewing()
-            || !matches!(&self.at, At::Human(_, Open::Decision(d)) if d.kind == DecisionKind::Priority)
-        {
-            return None;
-        }
+        let human = match &self.at {
+            At::Human(_, Open::Decision(d))
+                if d.kind == DecisionKind::Priority && !self.reviewing() =>
+            {
+                d.decider
+            }
+            _ => return None,
+        };
         let next = on_board!(&mut self.board, b => {
-            let obs = Observation::new(view(&b.state, &self.table, &mut b.scratch), self.human);
+            let obs = Observation::new(view(&b.state, &self.table, &mut b.scratch), human);
             crate::protocol::pass_on(&self.table, obs, self.stops)
         })?;
         let turn = self.board.turn().number();

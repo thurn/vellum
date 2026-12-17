@@ -67,8 +67,8 @@ impl SyncSession {
     pub fn seated(deck: &str, opponent: &str, seed: u64, seat: Seat) -> Result<Self, String> {
         let mut start =
             vellum_session::start_game(deck, opponent, seed).map_err(|error| error.to_string())?;
-        start.human = Some(seat);
-        start.agents = vellum_session::StartGame::others(start.seats(), start.human, opponent);
+        start.humans = vec![seat];
+        start.agents = vellum_session::StartGame::others(start.seats(), &start.humans, opponent);
         let (replies, queued) = channel();
         let live = Live::new(None, Inbox::new(replies.clone(), || true))
             .on_calling_thread(BUDGET)
@@ -115,8 +115,8 @@ impl SyncSession {
     pub fn in_dirs(deck: &str, opponent: &str, seed: u64, dirs: Dirs) -> Result<Self, String> {
         let mut start =
             vellum_session::start_game(deck, opponent, seed).map_err(|error| error.to_string())?;
-        start.human = Some(Seat::P0);
-        start.agents = vellum_session::StartGame::others(start.seats(), start.human, opponent);
+        start.humans = vec![Seat::P0];
+        start.agents = vellum_session::StartGame::others(start.seats(), &start.humans, opponent);
         let (replies, queued) = channel();
         let live = Live::new(Some(dirs), Inbox::new(replies.clone(), || true))
             .on_calling_thread(BUDGET)

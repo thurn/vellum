@@ -302,8 +302,8 @@ fn plays(keystone: &Keystone) {
         format: vellum_session::Format::CONSTRUCTED,
         seed: 7,
         decks: vec![owned(keystone.human_deck), owned(keystone.opponent_deck)],
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "greedy"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "greedy"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
     };

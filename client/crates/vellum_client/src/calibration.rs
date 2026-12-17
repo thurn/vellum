@@ -28,8 +28,8 @@ pub fn calibration_position() -> (GameTable, State) {
         seed: SEED,
         format: Format::CONSTRUCTED,
         decks: vec![deck(), deck()],
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), vellum_search::CHAMPION),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], vellum_search::CHAMPION),
         stops: StopsSetting::default(),
         sideboards: vec![Vec::new(), Vec::new()],
     };

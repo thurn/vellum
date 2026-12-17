@@ -58,8 +58,8 @@ fn start() -> StartGame {
             vec![(40, SPELL.name.to_owned())],
             vec![(40, LAND.name.to_owned())],
         ],
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
     }

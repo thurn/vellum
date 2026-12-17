@@ -37,8 +37,8 @@ fn a_game_dropped_mid_game_resumes_from_a_second_sessions_on_the_same_dirs() {
         format: vellum_session::Format::CONSTRUCTED,
         seed: 3,
         decks: test_pairing(3).iter().map(|d| owned(d.list)).collect(),
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
     };

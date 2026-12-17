@@ -81,6 +81,12 @@ pub enum SessionError {
     /// No decision of the human's is open: the agent is deciding, the open one was answered
     /// already, or the game is over.
     NotDeciding,
+    /// The command came from seat `seat`, which does not answer the open decision: seat
+    /// `decider` does. In a game of several humans, each answers only its own decisions.
+    NotYourDecision {
+        seat: u8,
+        decider: u8,
+    },
     /// The answer names a decision other than the open one.
     StaleDecision {
         decision: DecisionId,
@@ -148,6 +154,9 @@ impl fmt::Display for SessionError {
                 write!(f, "game {} is not in progress", session.0)
             }
             SessionError::NotDeciding => write!(f, "no decision is open"),
+            SessionError::NotYourDecision { seat, decider } => {
+                write!(f, "seat {seat} does not decide: seat {decider} does")
+            }
             SessionError::StaleDecision { decision, open } => write!(
                 f,
                 "decision {} of game {} is not the open one, {} of game {}",

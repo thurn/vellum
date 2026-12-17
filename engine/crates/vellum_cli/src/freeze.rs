@@ -201,8 +201,8 @@ fn play(catalog: &'static Catalog, seed: u64, i: u64) -> Played {
         format: vellum_session::Format::CONSTRUCTED,
         seed,
         decks: vec![first, owned(&catalog.fuzz_deck(seed ^ 1 << 40))],
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), AGENTS[(i / 2 % 2) as usize]),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], AGENTS[(i / 2 % 2) as usize]),
         stops: if i.is_multiple_of(3) {
             StopsSetting::SMART
         } else {

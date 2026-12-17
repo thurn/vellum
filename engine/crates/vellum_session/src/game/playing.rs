@@ -10,7 +10,7 @@ use vellum_engine::state::StackEntry;
 use vellum_engine::table::Capability;
 use vellum_engine::{
     Candidates, Choice, Decision, DecisionKind, GameTable, Large, Layout, Opt, Relayout, Replay,
-    Scratch, State, Step, TurnStep, apply, observe, view,
+    Scratch, Seat, State, Step, TurnStep, apply, observe, view,
 };
 use vellum_search::{AgentDecision, Budget, GameAgent};
 
@@ -69,7 +69,7 @@ impl Game {
             .to_owned();
         let seed = SplitMix64::new(self.replay.seed ^ 0x6a09_e667 ^ self.replay.log.len() as u64)
             .next_u64();
-        let seats = self.agents.len() + 1;
+        let seats = self.agents.len() + self.humans.len().max(1);
         let mut agent = match ai::seat_agent(&name, &self.table, seed, budget, seats) {
             Ok(agent) => agent,
             Err(e) => {
@@ -112,7 +112,7 @@ impl Game {
                 Choice(0)
             } else {
                 crate::fault::before_decision();
-                let obs = observe(&b.state, &self.table, &mut b.scratch, self.human);
+                let obs = observe(&b.state, &self.table, &mut b.scratch, d.decider);
                 let stop = Some(Arc::clone(&self.stop));
                 vellum_search::stop::while_stoppable(stop, || agent.choose(obs, &d, next))
             }
@@ -270,7 +270,7 @@ impl Game {
             return None;
         }
         match d.kind {
-            DecisionKind::Priority if self.own_top() || self.quiet_combat(d) => {
+            DecisionKind::Priority if self.own_top(d.decider) || self.quiet_combat(d) => {
                 debug_assert_eq!(d.candidates.option(Choice(0)), Some(Opt::Pass));
                 Some(Choice(0))
             }
@@ -362,7 +362,7 @@ impl Game {
         }
         let slot = d.candidates.object(Choice(0))?;
         let theirs = |e: &StackEntry<Large>| {
-            e.controller() != self.human && e.spell().is_some_and(|o| o.slot == slot)
+            e.controller() != d.decider && e.spell().is_some_and(|o| o.slot == slot)
         };
         self.board.stack().iter().any(theirs).then_some(Choice(0))
     }
@@ -373,15 +373,15 @@ impl Game {
     /// they already passed to, but not a new response, which they get priority to see and
     /// answer. Their priority then would only let them respond to themselves, as an Arena
     /// player auto-passes.
-    pub(super) fn own_top(&self) -> bool {
-        let own = |e: &StackEntry<Large>| e.controller() == self.human;
-        self.board.stack().last().is_some_and(own) && !self.opposed()
+    pub(super) fn own_top(&self, human: Seat) -> bool {
+        let own = |e: &StackEntry<Large>| e.controller() == human;
+        self.board.stack().last().is_some_and(own) && !self.opposed(human)
     }
 
     /// Whether something the human does not control came onto the stack since their latest
     /// answer in this step: an opponent's spell or ability they have not yet had priority
     /// over.
-    pub(super) fn opposed(&self) -> bool {
+    pub(super) fn opposed(&self, human: Seat) -> bool {
         let answered = self.answered.as_deref().unwrap_or_default();
         let now = self.board.stack();
         let kept = answered
@@ -389,7 +389,7 @@ impl Game {
             .zip(&now)
             .take_while(|(then, now)| then == now)
             .count();
-        now[kept..].iter().any(|e| e.controller() != self.human)
+        now[kept..].iter().any(|e| e.controller() != human)
     }
 
     /// Whether the human's priority, with the stack empty, comes in a combat step where they
@@ -415,13 +415,13 @@ impl Game {
             return false;
         }
         let turn = self.board.turn();
-        let attacker = turn.active() == self.human;
+        let attacker = turn.active() == d.decider;
         match turn.step() {
             TurnStep::DeclareAttackers => attacker,
             TurnStep::DeclareBlockers => {
                 let ninjutsu = attacker
                     && self.table.can(Capability::Ninjutsu)
-                    && self.board.offers_ninjutsu(&self.table, self.human, d);
+                    && self.board.offers_ninjutsu(&self.table, d.decider, d);
                 // Sneak is cast in this step ([CR 702.190a]: "Any time you could cast an
                 // instant during your declare blockers step, you may cast this spell by
                 // paying [cost] and returning an unblocked creature you control to its
@@ -451,20 +451,20 @@ impl Game {
     /// again; the agent never sees them.
     pub(super) fn halts(&mut self) -> bool {
         let turn = self.board.turn();
+        let active = turn.active();
         let halting_step = turn.step() == TurnStep::PrecombatMain
-            && turn.active() == self.human
+            && self.human_decides(active)
             && self.stops.yours.has(TurnStep::PrecombatMain);
         // A human who left the game is asked nothing more.
         if !halting_step
-            || self.spectator
             || self.review.is_some()
             || self.stops.full_control
-            || self.human_left()
+            || self.has_left(active)
         {
             return false;
         }
         match self.board.ahead(&self.table, self.seen, &self.chance) {
-            Some(Step::Decide(d)) => d.decider != self.human,
+            Some(Step::Decide(d)) => d.decider != active,
             Some(Step::Over(_)) => false,
             None => true,
         }

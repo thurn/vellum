@@ -37,12 +37,8 @@ pub(super) fn start(
                 format,
                 seed,
                 decks: decks.into(),
-                human: Some(human),
-                agents: StartGame::others(
-                    2,
-                    Some(human),
-                    agents[other_of_two(human).index()].clone(),
-                ),
+                humans: vec![human],
+                agents: StartGame::others(2, &[human], agents[other_of_two(human).index()].clone()),
                 stops,
                 sideboards: Vec::new(),
             };

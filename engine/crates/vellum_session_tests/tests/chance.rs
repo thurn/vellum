@@ -39,8 +39,8 @@ fn played(seed: u64, decks: [&Decklist; 2]) -> (Game, PlayerView) {
         format: vellum_session::Format::CONSTRUCTED,
         seed,
         decks: (decks.map(owned)).into(),
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
     };
@@ -464,8 +464,8 @@ fn random_discard_flights_follow_the_pick_order_and_replay_from_a_save() {
             owned(&[(60, RANDOM_DISCARD.name)]),
             owned(&[(30, "Island"), (30, "Plains")]),
         ],
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
     };

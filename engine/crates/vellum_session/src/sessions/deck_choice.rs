@@ -106,8 +106,8 @@ pub fn start_table(
         seed,
         format,
         decks,
-        human: Some(Seat::P0),
-        agents: StartGame::others(seats, Some(Seat::P0), opponent),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(seats, &[Seat::P0], opponent),
         stops: StopsSetting::SMART,
         sideboards,
     })
@@ -168,8 +168,8 @@ pub fn start_commander(
         seed,
         format: Format::COMMANDER,
         decks,
-        human: Some(Seat::P0),
-        agents: StartGame::others(seats, Some(Seat::P0), opponent),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(seats, &[Seat::P0], opponent),
         stops: StopsSetting::SMART,
         sideboards: commanders,
     })

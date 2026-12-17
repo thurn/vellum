@@ -31,7 +31,7 @@ impl Game {
         } = self.at
         {
             let loser = on_board!(&mut self.board, b => {
-                last_loser(observe(&b.state, &self.table, &mut b.scratch, self.human), winner)
+                last_loser(observe(&b.state, &self.table, &mut b.scratch, self.viewer), winner)
             });
             let found = fresh.iter().find_map(|e| match e.event {
                 Event::Lose { player, cause } if player == loser => Some(cause),
@@ -175,7 +175,7 @@ impl Game {
 
     /// The human's view now, with the events of the latest view.
     pub(super) fn draw(&mut self) -> PlayerView {
-        let mut view = self.draw_for(self.human);
+        let mut view = self.draw_for(self.viewer);
         self.passes_on = self.pass_on_target();
         if let Status::Deciding { decision } = &mut view.status {
             decision.combos = self.combo_offers(decision.id);
@@ -194,6 +194,7 @@ impl Game {
         let place = resolving.as_ref().map(|_| committed.len());
         let reviewing = self.reviewing();
         let cancellable = self.cancellable();
+        let halted = self.halted_seat();
         let (mut view, heard) = on_board!(&mut self.board, b => {
             // The session's decision, stack entry and events, in the game's layout.
             let decision = match &self.at {
@@ -207,7 +208,7 @@ impl Game {
                 (At::Human(id, Open::Decision(_)), Some(d)) if d.decider == viewer => {
                     Moment::Deciding(*id, d, resolving.as_ref())
                 }
-                (At::Human(id, Open::Halt), _) if viewer == self.human => Moment::Halted(*id),
+                (At::Human(id, Open::Halt), _) if halted == Some(viewer) => Moment::Halted(*id),
                 (At::Agent(_) | At::Human(..), _) => Moment::Thinking {
                     resolving: resolving.as_ref(),
                     decision: decision.as_ref(),

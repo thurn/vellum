@@ -54,8 +54,8 @@ fn new_game(seed: u64, opponent: Vec<(u8, String)>, stops: StopsSetting) -> Game
         format: vellum_session::Format::CONSTRUCTED,
         seed,
         decks: vec![trainers(), opponent],
-        human: Some(HUMAN),
-        agents: StartGame::others(2, Some(HUMAN), "random"),
+        humans: vec![HUMAN],
+        agents: StartGame::others(2, &[HUMAN], "random"),
         stops,
         sideboards: Vec::new(),
     };

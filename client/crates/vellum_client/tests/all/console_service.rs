@@ -306,8 +306,8 @@ fn search_interrupted_by_abandon_plays_no_move() {
     // Seat the human in P1 so the AI (P0) searches on its opening decision/turn.
     let mut start =
         start_game("legacy-jeskai-control", vellum_search::CHAMPION, 19).expect("start game");
-    start.human = Some(Seat::P1);
-    start.agents = StartGame::others(start.seats(), start.human, vellum_search::CHAMPION);
+    start.humans = vec![Seat::P1];
+    start.agents = StartGame::others(start.seats(), &start.humans, vellum_search::CHAMPION);
     sessions
         .start_game(&start, None)
         .expect("launch game against slow search");
