@@ -128,6 +128,9 @@ pub fn probe(
             started.elapsed()
         })
         .collect();
+    // The board's 255 permanents pushed the clockwork's racks out. The client draws its start
+    // screen with this renderer next, and its first frames must not show the racks easing back.
+    renderer.settle_table();
     judge(&times, interval, tuning.share)
 }
 

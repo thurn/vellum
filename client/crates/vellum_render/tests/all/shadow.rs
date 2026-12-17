@@ -504,3 +504,60 @@ fn the_glass_reflects_a_held_edge_without_revealing_the_face() {
     assert!(reflection[2] > open[2] + 5, "{open:?} to {reflection:?}");
     assert_eq!(reflection, other.at(100, 54));
 }
+
+// The tier probe at startup draws a crowded board through the renderer the app keeps, and the
+// start screen's empty table follows. Its racks must stand at rest from the first frame, not
+// ease back from the room the probe's cards asked for.
+#[test]
+fn the_racks_start_at_rest_after_a_crowded_board_was_drawn() {
+    let floor = (
+        Band::Opaque,
+        Draw::tabletop(
+            Affine3A::from_translation(Vec3::new(0., 0., -0.5)),
+            [255; 4],
+        ),
+    );
+    let clock = |seconds| {
+        let clock = Draw::vfx(
+            Affine3A::IDENTITY,
+            [0; 4],
+            kit_frame::frame::Vfx::Ambient,
+            [seconds, 0., 0., 1.],
+        );
+        (Band::TableMarks, clock)
+    };
+    let mut renderer = enhanced();
+    let crowded = |renderer: &mut Renderer| {
+        let card = small_card(Vec3::new(-96., 0., 0.));
+        with_permanent(renderer, -96., &[card, floor, clock(0.)])
+    };
+    // The start screen's table: no cards, and the ambient clock running.
+    let empty = |renderer: &mut Renderer, seconds| {
+        super::render::draw_on_table(
+            Tier::Enhanced,
+            renderer,
+            overhead(),
+            (200, 200),
+            &[floor, clock(seconds)],
+            &[],
+        )
+        .0
+    };
+    // Where a table that never held a card draws its racks.
+    let at_rest = empty(&mut enhanced(), 0.5);
+
+    crowded(&mut renderer);
+    renderer.settle_table();
+    let first = empty(&mut renderer, 0.5);
+    let later = empty(&mut renderer, 0.55);
+    for x in (0..42).chain(158..200) {
+        for y in 80..120 {
+            // The wheels turn with the clock, but the racks do not move: the first frame is
+            // where the table that never held a card puts them.
+            if (26..42).contains(&x) || (158..174).contains(&x) {
+                assert_eq!(first.at(x, y), at_rest.at(x, y), "first frame at {x},{y}");
+                assert_eq!(first.at(x, y), later.at(x, y), "later frame at {x},{y}");
+            }
+        }
+    }
+}
