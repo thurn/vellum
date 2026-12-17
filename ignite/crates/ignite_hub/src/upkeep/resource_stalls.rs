@@ -98,10 +98,16 @@ pub(super) const NATIVE_SWEEP_PREFIX: &str = "native-sweep/";
 
 pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
     let mut filed = Vec::new();
-    for row in ignite_store::hub::tip_coverage::native::active(conn)? {
+    let rows = ignite_store::hub::tip_coverage::native::active(conn)?;
+    super::native_rescue::withdraw(conn, &rows, now)?;
+    for row in rows {
         if !row.repair(now) {
             continue;
         }
+        let rescue = match super::native_rescue::offer(conn, &row, now)? {
+            Some(id) => format!(" No fleet machine of the platform is active, so {id} offers the sweep to the cloud."),
+            None => String::new(),
+        };
         if row.schedule.cloud && !ignite_store::hub::audits::nightly::cloud_available(conn, now)? {
             continue;
         }
@@ -115,7 +121,7 @@ pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
             row.due.millis().to_string(),
             format!("Restore {family} coverage on {platform}"),
             format!(
-                "The scheduled checks of `{family}` on {platform} are {age} overdue. The assigned host is {host}. {} of {} checks passed. The last report was {}. Restore the host or its capacity and verify a full sweep on master. If the required platform remains offline, record an explicit operator waiver before closing this ticket.",
+                "The scheduled checks of `{family}` on {platform} are {age} overdue. The assigned host is {host}. {} of {} checks passed. The last report was {}. Restore the host or its capacity and verify a full sweep on master. If the required platform remains offline, record an explicit operator waiver before closing this ticket.{rescue}",
                 row.passed,
                 row.total,
                 row.failure.as_deref().unwrap_or("unavailable")

@@ -1,0 +1,194 @@
+//! A host's overdue Linux sweep offered to the cloud while no fleet Linux machine is active.
+
+use crate::auth::Writer;
+use crate::routes::audit_work;
+use crate::routes::dispatch::tests::{at, open};
+use crate::routes::dispatch::Routing;
+use crate::upkeep::Upkeep;
+use ignite_core::config::Os;
+use ignite_core::explore::{AuditReply, AuditRequest, Audits, Completion, Lane};
+use ignite_core::fleet::CloudPolicy;
+use ignite_core::ids::TicketId;
+use ignite_core::protocol::Outcome;
+use ignite_core::protocol::hub::MachineRegister;
+use ignite_core::tipround::native::{Request, Schedule};
+use ignite_core::tipround::shared::Policy;
+use ignite_store::hub::{audits, candidate_round, fleet, fleet_settings, tip_coverage};
+use serde_json::json;
+
+const PORTABLE: &str = "client-windows-build";
+const BENCH: &str = "client-frame-counts";
+
+/// The rescue tickets upkeep has filed, by family.
+fn rescues(db: &rusqlite::Connection) -> Vec<(String, String)> {
+    db.prepare(
+        "SELECT json_extract(metadata, '$.native_rescue.family'), id FROM tickets
+         WHERE json_extract(metadata, '$.native_rescue') IS NOT NULL ORDER BY id",
+    )
+    .unwrap()
+    .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+    .unwrap()
+    .collect::<rusqlite::Result<_>>()
+    .unwrap()
+}
+
+/// A hub whose one Linux machine, cygnus, registered at the start and then went silent. The
+/// cloud is on and offers only `oracle`, and cygnus is scheduled to sweep a family that holds
+/// no resource and one that holds its `bench-vm`, daily from the start.
+fn cygnus_gone_silent() -> rusqlite::Connection {
+    let mut db = open();
+    let start = at(0.);
+    // The only fleet Linux machine registers once and then goes silent.
+    fleet::register(
+        &db,
+        &MachineRegister {
+            machine: "m-cygnus".parse().unwrap(),
+            name: "cygnus".into(),
+            os: Os::Linux,
+            cores: 16,
+            memory_mb: 65_536,
+            families: Vec::new(),
+            version: String::new(),
+        },
+        start,
+    )
+    .unwrap();
+    let mut settings = fleet_settings::settings(&db).unwrap();
+    settings.cloud = Some(CloudPolicy {
+        enabled: true,
+        max_sessions: 2,
+        codex_sessions: 0,
+    });
+    fleet_settings::put(&mut db, settings.version, settings, "operator", start).unwrap();
+    audits::publish(
+        &db,
+        &Audits {
+            persistent_percent: 2.,
+            ..Audits::default()
+        },
+    )
+    .unwrap();
+    let cloud = serde_json::from_value(json!({
+        "launcher": "jarvis",
+        "environment": "env",
+        "repository": "https://example.com/repository",
+        "launch_tier": "haiku",
+        "offers": ["oracle"],
+        "skips": {"native-android": "no Android SDK in a container"},
+    }))
+    .unwrap();
+    Routing {
+        cloud: Some(cloud),
+        ..Routing::default()
+    }
+    .publish(&db)
+    .unwrap();
+    db.execute(
+        "INSERT INTO meta(key,value) VALUES ('finding_routes',?1)",
+        [json!({
+            PORTABLE: {"platforms": ["linux", "windows"], "resources": []},
+            BENCH: {"platforms": ["linux", "macos"], "resources": ["bench-vm"]},
+        })
+        .to_string()],
+    )
+    .unwrap();
+    let mut policy = Policy::default();
+    policy.candidate.enabled = true;
+    let schedules = [PORTABLE, BENCH].map(|family| Schedule {
+        family: family.into(),
+        platform: Os::Linux,
+        host: Some("cygnus".into()),
+        hours: 24,
+        cloud: false,
+        reserved: false,
+    });
+    candidate_round::publish_schedules(&db, &policy, &schedules, start).unwrap();
+    db
+}
+
+#[test]
+fn an_overdue_linux_sweep_goes_to_the_cloud_in_the_daytime_unless_it_needs_a_host_resource() {
+    let mut db = cygnus_gone_silent();
+    // The test's day starts at 6 AM Pacific, so this is noon two days later, outside the
+    // nightly lane's 9 PM to 6 AM window. Both sweeps are more than a day overdue.
+    let noon = at(2. * 86_400. + 6. * 3600.);
+    let pin = "a".repeat(40);
+    db.execute(
+        "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at) VALUES (?1,?1,?2)",
+        rusqlite::params![pin, noon.to_string()],
+    )
+    .unwrap();
+    let mut upkeep = Upkeep::new(None).unwrap().with_local_offset(|| -480);
+    upkeep.pass(&mut db, noon).unwrap();
+    let filed = rescues(&db);
+    assert_eq!(
+        filed.iter().map(|(family, _)| family.as_str()).collect::<Vec<_>>(),
+        [PORTABLE],
+        "only the family that holds no host resource is offered"
+    );
+    let ticket: TicketId = filed[0].1.parse().unwrap();
+    // Another pass files nothing more.
+    upkeep.pass(&mut db, noon.plus_seconds(60.)).unwrap();
+    assert_eq!(rescues(&db).len(), 1);
+
+    // The cloud session working the ticket leases the sweep on the verified master.
+    let send = |db: &mut rusqlite::Connection, request: &AuditRequest, now| {
+        let writer = Writer {
+            machine: "cloud-s1".parse().unwrap(),
+            actor: "s1".into(),
+        };
+        let reply = audit_work::handle(
+            db,
+            &writer,
+            Some(&ticket),
+            &serde_json::to_vec(request).unwrap(),
+            now,
+        );
+        assert_eq!(reply.status, 200);
+        serde_json::from_slice::<AuditReply>(&reply.body).unwrap()
+    };
+    let claim = AuditRequest::Nightly {
+        ticket: ticket.clone(),
+    };
+    let leased = noon.plus_seconds(120.);
+    let reply = send(&mut db, &claim, leased);
+    assert_eq!(reply.declined, None);
+    let job = reply.assigned.expect("the cloud leases the overdue sweep");
+    assert_eq!((job.family.as_str(), job.lane), (PORTABLE, Lane::Matrix));
+    assert_eq!(job.commit.as_str(), pin);
+    let matrix = job.matrix.unwrap();
+    assert_eq!(matrix.schedule.host.as_deref(), Some("cygnus"));
+
+    // Its pass is the host's coverage, so the sweep is no longer overdue and the ticket's next
+    // claim finds nothing left to do.
+    let done = AuditRequest::Finish(Completion {
+        id: job.id,
+        cpu_s: 600.,
+        outcome: Some(Outcome::Pass),
+        finds: Vec::new(),
+        stopped: false,
+        report: Some(Request::Report {
+            family: PORTABLE.into(),
+            platform: Os::Linux,
+            target: matrix.target.clone().unwrap(),
+            attempt: matrix.attempt,
+            passed: 3,
+            total: 3,
+            failed: None,
+            incomplete: None,
+            failures: Vec::new(),
+            missing_manifest: false,
+        }),
+    });
+    let finished = leased.plus_seconds(1800.);
+    send(&mut db, &done, finished);
+    let row = tip_coverage::native::active(&db)
+        .unwrap()
+        .into_iter()
+        .find(|row| row.schedule.family == PORTABLE)
+        .unwrap();
+    assert_eq!(row.verified, matrix.target);
+    assert!(!row.repair(finished));
+    let reply = send(&mut db, &claim, finished.plus_seconds(1.));
+    assert!(reply.assigned.is_none() && reply.declined.is_none());
+}

@@ -14,6 +14,8 @@ use crate::routes::fleet;
 
 #[path = "dispatch_nightly_tests.rs"]
 mod nightly;
+#[path = "dispatch_rescue_tests.rs"]
+mod rescue;
 
 fn set_mix(conn: &mut Connection, shares: [u32; 3], third_enabled: bool) {
     let version = fleet_settings::settings(conn).unwrap().version;

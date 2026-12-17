@@ -20,6 +20,7 @@ use crate::{Result, StoreError};
 
 pub mod nightly;
 mod progress;
+pub mod rescue;
 pub(super) use progress::graduates;
 #[cfg(test)]
 mod nightly_tests;

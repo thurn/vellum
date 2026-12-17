@@ -16,7 +16,7 @@ use crate::hub::{
 
 pub(crate) const NIGHT_S: f64 = 9. * 3600.;
 
-fn capacity(conn: &Connection) -> Result<bool> {
+pub(super) fn capacity(conn: &Connection) -> Result<bool> {
     let cloud = fleet_settings::settings(conn)?.cloud();
     Ok((cloud.enabled && cloud.max_sessions > 0) || cloud.codex_sessions > 0)
 }
@@ -242,6 +242,9 @@ pub(super) fn claim(
         )
         .optional()?;
     let Some((family, sha, limit_s, spent_s, expires, is_matrix)) = row else {
+        if let Some(rescue) = super::rescue::of(conn, ticket)? {
+            return super::rescue::claim(conn, machine, ticket, &rescue, now);
+        }
         return declined(format!("no nightly allocation names {ticket}"));
     };
     let expires = parse::<Timestamp>("night expiry", &expires)?;
@@ -345,7 +348,7 @@ pub(super) fn claim(
 /// to a process that is gone. On 2026-12-13 the cloud session of `oracle-generated` was
 /// stopped at its 2-hour limit mid-batch, and that open run would have refused every later
 /// request of the ticket for the rest of the night.
-fn abandon(conn: &Connection, ticket: &TicketId, now: Timestamp) -> Result<()> {
+pub(super) fn abandon(conn: &Connection, ticket: &TicketId, now: Timestamp) -> Result<()> {
     let mut open =
         conn.prepare("SELECT id,machine FROM audit_runs WHERE ticket=?1 AND finished_at IS NULL")?;
     let runs = open
@@ -575,7 +578,7 @@ pub(super) fn settle_matrix(
         }
         Some(_) => return Err(invalid("wrong cloud matrix result")),
         None => Request::Report {
-            family: held.schedule.family,
+            family: held.schedule.family.clone(),
             platform: held.schedule.platform,
             target: target.clone(),
             attempt: held.attempt,
@@ -587,5 +590,5 @@ pub(super) fn settle_matrix(
             missing_manifest: false,
         },
     };
-    native_coverage::report_cloud(conn, &report, now)
+    native_coverage::report_lease(conn, &held.schedule, &report, now)
 }

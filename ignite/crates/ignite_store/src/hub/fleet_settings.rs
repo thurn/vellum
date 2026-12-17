@@ -133,6 +133,21 @@ pub fn machine_online_and_active(
         && !storage_stuck_active(stuck, machine)
 }
 
+/// Whether a fleet machine of `os` is available at `now` (see [`machine_online_and_active`]).
+/// A cloud session registers as a Linux machine of its own, `cloud-<session>`, and is no fleet
+/// machine, so it never counts.
+pub fn platform_active(conn: &Connection, os: Os, now: Timestamp) -> Result<bool> {
+    let settings = settings(conn)?;
+    let stuck = storage_stuck_map(conn)?;
+    Ok(fleet::machines(conn)?.iter().any(|machine| {
+        !machine
+            .id
+            .starts_with(ignite_core::config::CLOUD_MACHINE_PREFIX)
+            && parse_os(&machine.os) == Some(os)
+            && machine_online_and_active(machine, &settings, &stuck, now)
+    }))
+}
+
 /// Each platform with registered machines, every one of which is off, has reported a stuck trees
 /// drive without a newer heartbeat, or has sent no heartbeat for [`ONLINE_SECONDS`]. Tip
 /// verification defers such a platform, as it does one whose machines are all off, so that

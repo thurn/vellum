@@ -5376,6 +5376,13 @@ work.
   is stopped if another family is due, and later resumes on its pin and keeps
   its deadline. On resume, a check that passed there with the same inputs is not
   run again, unless an audit made it uncached or the family samples each commit.
+- When a host's Linux sweep is a day overdue, no fleet Linux machine is active
+  and the cloud can take work, upkeep files a `machine:cloud` ticket for that
+  one family, if `[pool.cloud] skips` does not name it and `[pool.cloud]
+  offers` names every resource its checks hold. The session runs
+  `ignite audit --nightly <ticket>`, which leases the sweep for two hours at
+  any time of day, and its pass counts as the host's coverage. Upkeep closes
+  the ticket while it is unclaimed if the host comes back or the sweep passes.
 - For a family with `schedule_commit = true`, the inventory consists of
   `<family>:<commit>`. The adapter must return a verdict for that commit even
   when idle sampling has already recorded the measurement.

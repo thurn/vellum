@@ -141,15 +141,68 @@ pub fn claim_cloud(
     .job)
 }
 
+/// Leases an overdue host sweep of `family` on `platform` to a cloud session until `expires`,
+/// for a rescue ticket that the hub files while no fleet machine of the platform is active.
+/// Only a sweep that is overdue enough to need repair is offered, so the cloud never takes a
+/// host's sweep that its host can still run in time. The lease blocks the host's own claim
+/// until it ends or the session reports, and the host's report of an older attempt is refused.
+pub fn claim_rescue(
+    conn: &Connection,
+    family: &str,
+    platform: ignite_core::config::Os,
+    master: &ignite_core::ids::Commit,
+    expires: Timestamp,
+    now: Timestamp,
+) -> Result<Option<Coverage>> {
+    let owned = active(conn)?.into_iter().filter(|r| {
+        !r.schedule.cloud
+            && r.schedule.family == family
+            && r.schedule.platform == platform
+            && r.repair(now)
+    });
+    Ok(dispatch(
+        conn,
+        owned,
+        &Request::Claim {
+            master: master.clone(),
+            yielding: None,
+        },
+        now,
+        Some(expires),
+    )?
+    .job)
+}
+
 /// The nightly dispatcher checks the work token and the clean checkout
 /// before it commits the report with the rest of the job's evidence.
 pub fn report_cloud(conn: &Connection, request: &Request, now: Timestamp) -> Result<()> {
+    report_leased(conn, |r| r.schedule.cloud, request, now)
+}
+
+/// Records a cloud session's report on the sweep it was leased, `schedule`, which is a cloud
+/// schedule for a nightly matrix and a host's schedule for a rescue. The report must still name
+/// the lease's attempt and pin.
+pub fn report_lease(
+    conn: &Connection,
+    schedule: &Schedule,
+    request: &Request,
+    now: Timestamp,
+) -> Result<()> {
+    report_leased(conn, |r| r.schedule == *schedule, request, now)
+}
+
+fn report_leased(
+    conn: &Connection,
+    leased: impl Fn(&Coverage) -> bool,
+    request: &Request,
+    now: Timestamp,
+) -> Result<()> {
     if !matches!(request, Request::Report { .. }) {
         return Err(StoreError::Rejected(
             "expected a cloud coverage report".into(),
         ));
     }
-    let owned = active(conn)?.into_iter().filter(|r| r.schedule.cloud);
+    let owned = active(conn)?.into_iter().filter(|r| leased(r));
     dispatch(conn, owned, request, now, None)?;
     Ok(())
 }

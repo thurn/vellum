@@ -283,6 +283,20 @@ impl CloudPool {
             .map(|(name, _)| name.to_owned())
             .collect()
     }
+
+    /// Whether a container can take over the scheduled Linux sweep of the family `name`, which
+    /// runs on `platforms` and holds `resources`: [`CloudPool::families`] includes it, and the
+    /// cloud offers every resource it holds. A resource is offered only when `offers` names it,
+    /// so a family that holds a benchmark guest or a machine's built oracles stays on its host.
+    pub fn sweeps(
+        &self,
+        name: &str,
+        platforms: &crate::manifest::Platforms,
+        resources: &[String],
+    ) -> bool {
+        !self.families([(name, platforms)]).is_empty()
+            && resources.iter().all(|resource| self.offers.contains(resource))
+    }
 }
 
 fn default_cloud_cores() -> u32 {
