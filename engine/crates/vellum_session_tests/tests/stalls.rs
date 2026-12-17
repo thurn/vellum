@@ -62,8 +62,8 @@ fn a_replay_with_stalls_migrates_and_resumes() {
         format: Format::CONSTRUCTED,
         seed: 7,
         decks: vec![deck.clone(), deck],
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
     };

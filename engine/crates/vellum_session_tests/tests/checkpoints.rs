@@ -27,8 +27,8 @@ fn control(seed: u64) -> StartGame {
         format: vellum_session::Format::CONSTRUCTED,
         seed,
         decks: test_pairing(seed).map(|d| owned(d.list)).to_vec(),
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
     }

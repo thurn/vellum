@@ -35,9 +35,9 @@ fn new_game(seed: u64) -> Game {
         format: vellum_session::Format::CONSTRUCTED,
         seed,
         decks: vec![owned(test_deck(seed).list), owned(test_deck(seed).list)],
-        human: Some(Seat::P0),
+        humans: vec![Seat::P0],
         // Greedy has no random stream, so the same answers play the same game again.
-        agents: StartGame::others(2, Some(Seat::P0), "greedy"),
+        agents: StartGame::others(2, &[Seat::P0], "greedy"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
     };
@@ -50,8 +50,8 @@ fn new_shared_game(seed: u64) -> Game {
         format: vellum_session::Format::SHARED_DECK,
         seed,
         decks: vec![owned(FORGETFUL_FISH), Vec::new()],
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "greedy"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "greedy"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
     };
@@ -100,8 +100,8 @@ fn undo_groups_a_casts_automatic_payment_even_after_resume() {
             owned(&[(4, MANA_CRYPT), (4, STAFF_OF_THE_STORYTELLER), (16, PLAINS)]),
             owned(&[(24, ISLAND)]),
         ],
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "greedy"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "greedy"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
     };

@@ -29,9 +29,9 @@ fn new_game(seed: u64, format: Format, decks: [Vec<(u8, String)>; 2]) -> Game {
         format,
         seed,
         decks: decks.into(),
-        human: Some(Seat::P0),
+        humans: vec![Seat::P0],
         // Greedy has no random stream, so the same answers play the same game again.
-        agents: StartGame::others(2, Some(Seat::P0), "greedy"),
+        agents: StartGame::others(2, &[Seat::P0], "greedy"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
     };

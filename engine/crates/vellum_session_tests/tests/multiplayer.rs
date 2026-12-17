@@ -28,8 +28,8 @@ fn start(sizes: &[u8], human: Option<Seat>) -> StartGame {
             .iter()
             .map(|&n| vec![(n, ISLAND.to_owned())])
             .collect(),
-        human,
-        agents: StartGame::others(seats, human, "greedy"),
+        humans: human.into_iter().collect(),
+        agents: StartGame::others(seats, human.as_slice(), "greedy"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
     }
@@ -179,7 +179,7 @@ fn ai_seats_of_a_pod_search_to_a_deadline() {
     use vellum_search::{CHAMPION, DEEP_WORK, Effort, champion_at};
     let at = |sizes: &[u8], agent: &str| {
         let mut start = start(sizes, Some(Seat::P0));
-        start.agents = StartGame::others(start.seats(), Some(Seat::P0), agent);
+        start.agents = StartGame::others(start.seats(), &[Seat::P0], agent);
         let game = Game::new(&CARDS, &start, SESSION).unwrap();
         game.efforts()
     };

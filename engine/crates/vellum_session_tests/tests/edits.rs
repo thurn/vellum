@@ -26,8 +26,8 @@ fn start_two_player_game(seed: u64) -> Game {
         seed,
         format: Format::CONSTRUCTED,
         decks: vec![deck.clone(), deck],
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
     };
@@ -547,8 +547,8 @@ fn start_shared_deck_game(seed: u64) -> Game {
         seed,
         format: Format::SHARED_DECK,
         decks: vec![deck, Vec::new()],
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
     };

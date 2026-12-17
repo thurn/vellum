@@ -55,6 +55,9 @@ use undo::{BeforeCast, UndoPoint};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OpenDecision {
     id: DecisionId,
+    /// The seat that answers it: none where either seat answers its own (a review game,
+    /// [`Game::review`]).
+    decider: Option<Seat>,
     candidates: usize,
     /// The human may take back the cast it is part of ([`Game::cancel`]).
     cancellable: bool,
@@ -72,6 +75,7 @@ impl OpenDecision {
         OpenDecision {
             passes_on: false,
             combos: 0,
+            decider: None,
             id,
             candidates: match open {
                 Open::Decision(d) => d.len(),
@@ -84,6 +88,24 @@ impl OpenDecision {
 
     pub fn id(self) -> DecisionId {
         self.id
+    }
+
+    /// The seat that answers this decision: none where any seat answers its own (a review
+    /// game's).
+    pub fn decider(self) -> Option<Seat> {
+        self.decider
+    }
+
+    /// Checks that a command from `seat` may act on this decision: `seat` decides it. Every
+    /// other check is the command's own ([`OpenDecision::answer`] and the rest).
+    pub fn by(self, seat: Seat) -> Result<OpenDecision, SessionError> {
+        match self.decider {
+            Some(decider) if decider != seat => Err(SessionError::NotYourDecision {
+                seat: seat.get(),
+                decider: decider.get(),
+            }),
+            _ => Ok(self),
+        }
     }
 
     /// Checks that the cast this decision, named `id`, is part of can be taken back.
@@ -221,12 +243,13 @@ enum At {
 pub struct Game {
     table: GameTable,
     board: Boards,
-    /// The seat whose views the game draws: the human's, or the first seat's in a game every
-    /// seat of which an agent plays (`spectator`).
-    human: Seat,
-    /// Whether every seat is an agent's, so that `human` only watches: a game started with no
-    /// human ([`StartGame::human`]).
-    spectator: bool,
+    /// The seat whose views [`Game::next_view`] draws: the first human seat's, or the first
+    /// seat's in a game every seat of which an agent plays.
+    viewer: Seat,
+    /// The seats humans play, distinct, `viewer` first if any ([`StartGame::humans`]): each
+    /// answers its own decisions. Empty in a game every seat of which an agent plays, which
+    /// `viewer` only watches.
+    humans: Vec<Seat>,
     session: SessionId,
     /// The agent of each seat the human does not play, in seat order.
     agents: Vec<SeatAgent>,
@@ -243,6 +266,9 @@ pub struct Game {
     review: Option<crate::ReviewViews>,
     /// Where the other seat's view of each update goes, if anywhere ([`Game::watch_across`]).
     across: Option<crate::AcrossViews>,
+    /// Where the view of each update of each human seat after `viewer` goes, if anywhere
+    /// ([`Game::watch_seats`]).
+    seat_views: Option<crate::SeatViews>,
     at: At,
     /// The turn and step the latest view began, or the game's first.
     seen: vellum_engine::StepPosition,
@@ -348,9 +374,15 @@ impl Game {
                 ))
             })
             .collect::<Result<Vec<_>, SessionError>>()?;
-        let viewer = start.human.unwrap_or(Seat::P0);
-        let mut game = Game::assemble(table, &state, replay, viewer, session, agents, budget);
-        game.spectator = start.human.is_none();
+        let mut game = Game::assemble(
+            table,
+            &state,
+            replay,
+            &start.humans,
+            session,
+            agents,
+            budget,
+        );
         game.replay.chooser = game.flip_winner.map(Seat::get);
         game.printings = Printings::dealt(start.seed, &start.decks);
         Ok(game)
@@ -406,7 +438,7 @@ impl Game {
             table,
             &dealt,
             replay,
-            human,
+            &[human],
             session,
             agents,
             Budget::DEFAULT,
@@ -452,20 +484,11 @@ impl Game {
         self.across = Some(emit);
     }
 
-    pub(crate) fn publish_across(&mut self) {
-        if self.across.is_some() {
-            let view = self.opponent_view();
-            if let Some(emit) = &self.across {
-                emit(view);
-            }
-        }
-    }
-
     fn assemble(
         table: GameTable,
         state: &Dealt,
         replay: ReplayFile,
-        human: Seat,
+        humans: &[Seat],
         session: SessionId,
         agents: Vec<(Seat, Box<dyn GameAgent + Send>)>,
         budget: Budget,
@@ -485,8 +508,8 @@ impl Game {
             stops: replay.stops,
             table,
             board: Boards::dealt(state),
-            human,
-            spectator: false,
+            viewer: humans.first().copied().unwrap_or(Seat::P0),
+            humans: humans.to_vec(),
             session,
             agents,
             budget,
@@ -496,6 +519,7 @@ impl Game {
             hand_over: None,
             review: None,
             across: None,
+            seat_views: None,
             at: At::Playing,
             seq: 0,
             replay,
@@ -575,6 +599,7 @@ impl Game {
     pub fn open(&self) -> Option<OpenDecision> {
         match &self.at {
             At::Human(id, open) => Some(OpenDecision {
+                decider: (!self.reviewing()).then(|| self.open_seat(open)),
                 passes_on: self.passes_on.is_some(),
                 combos: self.combos.offered(*id),
                 ..OpenDecision::new(*id, open, self.cancellable(), self.undoable())
@@ -668,20 +693,6 @@ impl Game {
         true
     }
 
-    /// Changes the human's priority stops from their open decision on, and returns the view
-    /// again with the new setting. The setting applies to both seats: the state holds one
-    /// profile.
-    pub fn set_stops(&mut self, stops: StopsSetting) -> Result<PlayerView, SessionError> {
-        if self.open().is_none() {
-            return Err(SessionError::NotDeciding);
-        }
-        self.change_stops(stops);
-        // Nothing happened since the previous view.
-        self.events.clear();
-        self.said.clear();
-        Ok(self.draw())
-    }
-
     /// A flag that, once set, stops the game before the agent's next decision, or during it,
     /// when the agent's search ends early and its move is discarded (`vellum_search::stop`): the
     /// game in progress returns a stopped view, and no decision opens again. A session sets it when it
@@ -752,12 +763,6 @@ impl Game {
     /// The engine's events the latest view reported, for tests.
     pub fn events(&self) -> Vec<Event<Large>> {
         self.events.iter().map(|e| e.event.clone()).collect()
-    }
-
-    fn change_stops(&mut self, stops: StopsSetting) {
-        self.stops = stops;
-        self.update_stops_profile();
-        self.replay.log.push(Entry::Stops(stops));
     }
 
     fn decision_id(&self) -> DecisionId {

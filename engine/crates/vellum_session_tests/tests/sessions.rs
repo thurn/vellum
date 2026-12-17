@@ -109,8 +109,8 @@ fn fuzz_start(seed: u64, stops: StopsSetting) -> StartGame {
         format: vellum_session::Format::CONSTRUCTED,
         seed,
         decks: vec![owned(&fuzz_deck(seed)), owned(&fuzz_deck(seed ^ 1 << 40))],
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
         stops,
         sideboards: Vec::new(),
     }
@@ -151,7 +151,7 @@ fn play(game: &mut Game, view: &PlayerView) -> PlayerView {
 #[test]
 fn a_resumed_game_keeps_its_callers_search_budget() {
     let mut start = start(11, StopsSetting::SMART);
-    start.agents = StartGame::others(2, start.human, "mcts-hidden");
+    start.agents = StartGame::others(2, &start.humans, "mcts-hidden");
     let budget = Budget {
         iterations: 4,
         trees: 2,
@@ -601,7 +601,7 @@ const RESUME_VIEWS: usize = 20;
 fn resumes_play_on_as_if_never_stopped(opponent: &str, seeds: std::ops::Range<u64>) {
     for seed in seeds {
         let start = StartGame {
-            agents: StartGame::others(2, Some(Seat::P0), opponent),
+            agents: StartGame::others(2, &[Seat::P0], opponent),
             ..start(seed, StopsSetting::EXACT)
         };
         let mut game = Game::new(&CARDS, &start, SESSION).unwrap();

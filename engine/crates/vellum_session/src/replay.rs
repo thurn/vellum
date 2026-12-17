@@ -300,7 +300,7 @@ impl ReplayFile {
             seed: self.seed,
             format: self.format,
             decks: self.decks.clone(),
-            human: self.human.map(seat).transpose()?,
+            humans: self.human.map(seat).transpose()?.into_iter().collect(),
             agents: (self.agents.iter())
                 .map(|(s, name)| Ok((seat(*s)?, name.clone())))
                 .collect::<Result<_, SessionError>>()?,
@@ -335,7 +335,8 @@ impl ReplayFile {
             format: start.format,
             decks: start.decks.clone(),
             sideboards: start.sideboards.clone(),
-            human: start.human.map(Seat::get),
+            // A replay records the first human seat until its format names them all.
+            human: start.human().map(Seat::get),
             agents: (start.agents.iter())
                 .map(|(seat, name)| (seat.get(), name.clone()))
                 .collect(),
@@ -451,7 +452,7 @@ impl ReplayFile {
         let profile = with_stops_for(
             vellum_engine::Profile::SMART,
             self.stops,
-            self.start()?.human,
+            self.start()?.human(),
         );
         let state = perturb::new_game(&table, self.seed, profile)?;
         Ok((table, state))

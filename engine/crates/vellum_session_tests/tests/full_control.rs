@@ -30,8 +30,8 @@ fn new_game(seed: u64, stops: StopsSetting) -> Game {
             deck(&[(24, ISLAND), (16, THUNDERTRAP_TRAINER)]),
             deck(&[(17, PLAINS), (23, GET_LOST)]),
         ],
-        human: Some(HUMAN),
-        agents: StartGame::others(2, Some(HUMAN), "random"),
+        humans: vec![HUMAN],
+        agents: StartGame::others(2, &[HUMAN], "random"),
         stops,
         sideboards: Vec::new(),
     };

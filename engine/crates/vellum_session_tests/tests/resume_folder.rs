@@ -362,8 +362,8 @@ fn a_game_of_four_the_human_left_is_saved_and_never_resumed() {
             decks: [human, 200, 200, 200]
                 .map(|n| vec![(n, ISLAND.to_owned())])
                 .to_vec(),
-            human: Some(Seat::P0),
-            agents: StartGame::others(4, Some(Seat::P0), "greedy"),
+            humans: vec![Seat::P0],
+            agents: StartGame::others(4, &[Seat::P0], "greedy"),
             stops: StopsSetting::SMART,
             sideboards: Vec::new(),
         };

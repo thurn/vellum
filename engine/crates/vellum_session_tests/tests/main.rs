@@ -60,6 +60,7 @@ mod game_structure;
 mod games_ledger;
 mod graveyard_tabs;
 mod hidden_picks;
+mod human_seats;
 mod large_protocol;
 mod mana_prompts;
 mod modes;

@@ -31,8 +31,8 @@ fn start(seed: u64, decks: [Vec<(u8, String)>; 2], human: Seat, stops: StopsSett
         format: vellum_session::Format::CONSTRUCTED,
         seed,
         decks: decks.into(),
-        human: Some(human),
-        agents: StartGame::others(2, Some(human), "random"),
+        humans: vec![human],
+        agents: StartGame::others(2, &[human], "random"),
         stops,
         sideboards: Vec::new(),
     }
@@ -294,7 +294,7 @@ fn events_of(begin: &StartGame, log: &[Entry], widened: bool) -> Vec<Event<Large
         [decks[0].as_slice(), decks[1].as_slice()],
     )
     .unwrap();
-    let profile = with_stops(Profile::SMART, begin.stops, begin.human.unwrap());
+    let profile = with_stops(Profile::SMART, begin.stops, begin.human().unwrap());
     let mut s = State::new(&t, begin.seed, profile).unwrap();
     let mut choices = log.iter().filter_map(|e| match e {
         Entry::Choice(c) | Entry::Auto(c) => Some(Choice(c.index)),

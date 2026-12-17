@@ -66,9 +66,11 @@ pub struct StartGame {
     /// Each seat's decklist, seat `i` playing `decks[i]`: (count, card name). The game seats
     /// one player for each.
     pub decks: Vec<Vec<(u8, String)>>,
-    /// The human's seat, or none in a game every seat of which an agent plays (a recording's).
-    pub human: Option<Seat>,
-    /// The agent that plays each seat but the human's, by its name
+    /// The human seats, distinct, the local player's first: its views go to the sessions' own
+    /// callback ([`Sessions::new`]), and those of the others to [`Sessions::set_seat_views`].
+    /// Empty in a game every seat of which an agent plays (a recording's).
+    pub humans: Vec<Seat>,
+    /// The agent that plays each seat but the humans', by its name
     /// ([`vellum_search::AGENTS`]), in seat order.
     pub agents: Vec<(Seat, String)>,
     pub stops: StopsSetting,
@@ -80,14 +82,20 @@ pub struct StartGame {
 }
 
 impl StartGame {
-    /// The agent named `agent` in every seat of a game of `seats` but `human`'s, in seat
-    /// order: [`StartGame::agents`] for a game of one human against the AI.
-    pub fn others(seats: u8, human: Option<Seat>, agent: impl AsRef<str>) -> Vec<(Seat, String)> {
+    /// The agent named `agent` in every seat of a game of `seats` but those of `humans`, in
+    /// seat order: [`StartGame::agents`] for a game of humans against the AI.
+    pub fn others(seats: u8, humans: &[Seat], agent: impl AsRef<str>) -> Vec<(Seat, String)> {
         Seat::ALL[..usize::from(seats)]
             .iter()
-            .filter(|&&seat| Some(seat) != human)
+            .filter(|seat| !humans.contains(seat))
             .map(|&seat| (seat, agent.as_ref().to_owned()))
             .collect()
+    }
+
+    /// The local player's seat, whose views the sessions' own callback receives: the first of
+    /// [`StartGame::humans`], if any.
+    pub fn human(&self) -> Option<Seat> {
+        self.humans.first().copied()
     }
 
     /// How many seats the game has: one for each deck.
@@ -147,6 +155,10 @@ pub type ReviewViews = Box<dyn Fn(SessionId, [PlayerView; 2]) + Send>;
 /// The view of each update as the seat across the table from the human sees it, sent just
 /// before the human's view of the same update ([`Sessions::with_across`]).
 pub type AcrossViews = Box<dyn Fn(PlayerView) + Send>;
+
+/// The view of each update as a human seat after the first sees it, with the seat
+/// ([`Sessions::set_seat_views`]).
+pub type SeatViews = Box<dyn Fn(Seat, PlayerView) + Send>;
 
 /// Every agent, in the order a human is offered them.
 pub fn agents() -> Vec<AgentView> {

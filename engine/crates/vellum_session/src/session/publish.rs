@@ -15,6 +15,7 @@ use crate::protocol::{PlayerView, Status};
 use crate::sessions::inspect::RecentEvents;
 use crate::sessions::{OpenDecisionSummary, ThreadState};
 use crate::{SessionError, journal};
+use vellum_engine::Seat;
 
 /// Sends the game's view and reports whether the session was replaced. A stops change can
 /// re-emit an already answered decision, so only play may reopen it.
@@ -115,31 +116,42 @@ pub(super) fn publish_view(
             .publish_inspect(game.session(), Arc::new(snap));
     }
     // A pending concession closes the current decision.
-    if reopen && open.is_some() && !shared.conceded.load(Ordering::Relaxed) {
+    if reopen && open.is_some() && shared.conceded.load(Ordering::Relaxed) == 0 {
         *shared.open.lock().unwrap_or_else(PoisonError::into_inner) = open;
     }
     if shared.detached.load(Ordering::Relaxed) {
-        return !shared.conceded.load(Ordering::Relaxed);
+        return shared.conceded.load(Ordering::Relaxed) == 0;
     }
     game.publish_review(&view);
-    game.publish_across();
+    game.publish_seats();
     emit(view);
     false
 }
 
-/// Applies a requested concession once. A subgame concession leaves the session running, and
-/// so does one that takes the human out of a game of more than two, which goes on without
-/// them while they watch. The queued wake-up can arrive after the thread has already handled
-/// the request.
+/// Applies a requested concession once, the lowest seat's first if several humans conceded. A
+/// subgame concession leaves the session running, and so does one that takes a human out of a
+/// game of more than two, which goes on without them while they watch. The queued wake-up can
+/// arrive after the thread has already handled the request. A concession that the game cannot
+/// take yet, between decisions, stays pending.
 pub(super) fn take_concession(game: &mut Game, shared: &Shared) -> Option<PlayerView> {
-    if !shared.conceded.load(Ordering::Relaxed) {
-        return None;
+    loop {
+        let pending = shared.conceded.load(Ordering::Relaxed);
+        if pending == 0 {
+            return None;
+        }
+        let index = pending.trailing_zeros();
+        let bit = 1 << index;
+        let seat = Seat::ALL[usize::try_from(index).expect("a seat index fits in usize")];
+        if game.concedes_nothing(seat) {
+            shared.conceded.fetch_and(!bit, Ordering::Relaxed);
+            continue;
+        }
+        let view = game.concede_as(seat)?;
+        if !ends(&view) {
+            shared.conceded.fetch_and(!bit, Ordering::Relaxed);
+        }
+        return Some(view);
     }
-    let view = game.concede()?;
-    if !ends(&view) {
-        shared.conceded.store(false, Ordering::Relaxed);
-    }
-    Some(view)
 }
 
 /// Whether a concession's view ends the session: the game is over, or it stopped as the human

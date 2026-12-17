@@ -167,7 +167,9 @@ impl Game {
                     && !self.combos.kept.is_empty()
                     && !self.combos.running()
                     && !self.reviewing()
-                    && self.human_decides(d.decider) =>
+                    // A combo's run passes for the opponents, so it is offered only to the
+                    // game's one human.
+                    && self.humans == [d.decider] =>
             {
                 let d = d.clone();
                 (0..self.combos.kept.len())
@@ -183,7 +185,7 @@ impl Game {
     /// The offer of kept combo `i` at the human's priority `d`, if they may start it there.
     fn offer(&mut self, i: usize, d: &Decision<Large>) -> Option<ComboOffer> {
         let combo = self.combos.kept[i];
-        let (human, seen) = (self.human, self.seen);
+        let (human, seen) = (d.decider, self.seen);
         let (count, outcome) = match combo.outcome {
             ComboOutcome::Win => (None, ComboRun::Win),
             ComboOutcome::Times { default, max } => (Some(2), ComboRun::Times { default, max }),

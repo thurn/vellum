@@ -48,8 +48,8 @@ fn record_sample_game() -> (ReplayFile, u16) {
         decks: [0, 1]
             .map(|_| owned(named("legacy-jeskai-control").unwrap().list))
             .into(),
-        human: Some(Seat::P0),
-        agents: StartGame::others(2, Some(Seat::P0), "greedy"),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "greedy"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
     };

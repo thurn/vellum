@@ -98,7 +98,7 @@ pub fn fair_seed(
     let began = Instant::now();
     let out_of_time = || fairness.limit.is_some_and(|limit| began.elapsed() >= limit);
     let (table, _) = ReplayFile::dealt(start).setup(cards)?;
-    let profile = with_stops_for(Profile::SMART, start.stops, start.human);
+    let profile = with_stops_for(Profile::SMART, start.stops, start.human());
     let policy = RolloutPolicy::new(&table);
     let mut stream = SplitMix64::new(start.seed);
     let seeds: Vec<u64> = (0..fairness.deals).map(|_| stream.next_u64()).collect();
