@@ -80,7 +80,12 @@ impl TipVerifier {
             let (mut budget, shortfall) = self.admit(ctx, base, tip, &mut plan)?;
             // The generation's measured pace compares the round's wall time with the estimate
             // for every check it ran, in all of its slices.
-            estimated.extend(plan.recheck.iter().chain(&plan.queued).map(|c| c.check.clone()));
+            estimated.extend(
+                plan.recheck
+                    .iter()
+                    .chain(&plan.queued)
+                    .map(|c| c.check.clone()),
+            );
             let rate = crate::checks::plan::class_rates(ctx).tip();
             if let Some(attempt) = self.train.as_mut() {
                 attempt.estimate_run(rate, estimated.iter());
