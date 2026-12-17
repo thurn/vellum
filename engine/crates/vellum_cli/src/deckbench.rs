@@ -248,23 +248,19 @@ pub fn run(
 fn check_header(b: &Bench) -> Result<(), String> {
     let path = b.out.join("header.json");
     let header = b.header();
-    match fs::read_to_string(&path) {
-        Ok(text) => {
-            let old: Header = serde_json::from_str(&text).map_err(|e| format!("{path:?}: {e}"))?;
-            if old == header {
-                Ok(())
-            } else {
-                Err(format!(
-                    "{} holds a run of other settings: {old:?}",
-                    b.out.display()
-                ))
-            }
+    if let Ok(text) = fs::read_to_string(&path) {
+        let old: Header =
+            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        if old == header {
+            return Ok(());
         }
-        Err(_) => {
-            let json = serde_json::to_string_pretty(&header).map_err(|e| e.to_string())? + "\n";
-            files::write_whole(&path, json.as_bytes())
-        }
+        return Err(format!(
+            "{} holds a run of other settings: {old:?}",
+            b.out.display()
+        ));
     }
+    let json = serde_json::to_string_pretty(&header).map_err(|e| e.to_string())? + "\n";
+    files::write_whole(&path, json.as_bytes())
 }
 
 /// Plays game `i` of `b` for `agent`, whose entrant is `seated[0]` and the opponent's
