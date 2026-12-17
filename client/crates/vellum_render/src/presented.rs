@@ -69,7 +69,8 @@ mod apple {
         static ACQUIRED: Cell<Option<(usize, u64)>> = const { Cell::new(None) };
     }
 
-    /// The prefix of the name of the `CAMetalLayer` subclass that reports presentations.
+    /// The prefix of the name of the `CAMetalLayer` subclass that reports presentations. Each
+    /// copy of the library adds a number after it, so two copies never share a name.
     const CLASS_PREFIX: &str = "VellumPresentationTimedLayer";
 
     /// This library's `CAMetalLayer` subclass whose `nextDrawable` adds a presented handler to
