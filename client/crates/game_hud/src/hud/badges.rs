@@ -396,7 +396,18 @@ fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<(Rect, bool
         // stands flush with the column under the life orb, where life loss drifts: on the
         // narrowest phone (375 points) any gap there puts the badge over your graveyard.
         let life = super::players::face_centre(side, input.profile);
-        area.x = life.x - size::ICON_BUTTON / 2.0 - area.width - step;
+        if along == 0 {
+            area.x = life.x - size::ICON_BUTTON / 2.0 - area.width;
+        } else {
+            // Only the first badge fits on the left: a second one would stand over the
+            // viewer's graveyard, which ends where the first badge begins. The others
+            // continue on the right of the life total, clear of the graveyard and still
+            // short of the dock's buttons.
+            area.x = life.x
+                + size::ICON_BUTTON / 2.0
+                + space::S
+                + (along - 1) as f32 * (area.width + space::S);
+        }
     } else if compact && side == Side::YOU && along == 0 {
         // Life loss can drift below the life orb into the strip where the first badge sits.
         let life = super::players::face_centre(side, input.profile);
