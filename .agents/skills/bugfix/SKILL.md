@@ -216,7 +216,9 @@ has the capture, when the fix depends on it.
 
 For a client report, `just client bug <id> --png` draws the reported moment on
 your tree from the report's own capture, at its window size, scale and seat,
-cut to the player's selection, beside the report's `screenshot.png`. Run it
+beside the whole window the player saw (`window.png`). The report's
+`screenshot.png` is the same window with the player's selection outlined in
+red. Older reports hold only the selection there. Run it
 before the fix and after it for the before/after evidence. `--film <ms>` films
 that many milliseconds either side of the moment, `--do <action>` gives an
 input first (as `just client tree --do` does, to open a viewer or hover a

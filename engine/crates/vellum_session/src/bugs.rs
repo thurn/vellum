@@ -4,7 +4,8 @@
 //!
 //! - `report.md`: front matter (`status: open`, the game's seed, turn and decision, the build)
 //!   and the description, the screenshot, and how to reproduce it;
-//! - `screenshot.png`, the region the player chose, and `window.png`, the whole window;
+//! - `screenshot.png`, the whole window as the player saw it with the region they chose
+//!   outlined, and `window.png`, the same picture without the outline;
 //! - `replay.json`, the game's replay file as of its latest decision, which reproduces it bit
 //!   for bit (`just review replay.json --turn N`);
 //! - `view.json`, the latest view the session emitted;
@@ -125,7 +126,8 @@ pub struct PageInfo {
     pub scale: f64,
 }
 
-/// A report's images, as PNGs: the region the player chose, and the whole window.
+/// A report's images, as PNGs: the whole window with the region the player chose outlined, and
+/// the whole window without the outline.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Images {
     pub screenshot: Option<Vec<u8>>,
@@ -301,7 +303,10 @@ fn write_report(
     }
     if let Some(png) = &images.window {
         put("window.png", png)?;
-        files.push(("window.png", "the whole window, frozen".to_owned()));
+        files.push((
+            "window.png",
+            "the whole window as the player saw it, without the outline".to_owned(),
+        ));
     }
     let (replay, moves, current) = (
         sessions.current_replay(),

@@ -449,6 +449,76 @@ fn a_replayed_report_keeps_the_orientation_and_scale_of_its_frozen_frame() {
     }
 }
 
+/// The screenshot is the whole window the player saw with the region they dragged outlined just
+/// outside it, so nothing around the region is lost; `window.png` is the same without the outline.
+#[test]
+fn the_screenshot_is_the_whole_window_with_the_chosen_region_outlined() {
+    use app_client::{Client, Config, Input};
+    use kit_ui::input::{Input as Device, Insets, Rect};
+    use vellum_client::bugs::Bugs;
+    use vellum_render::{Picture, read_rgba_png};
+
+    const GREY: [u8; 4] = [90, 90, 90, 255];
+    let folder = tempfile::tempdir().expect("report directory");
+    let reports = folder.path().join("reports");
+    let mut bugs = Bugs::new(reports.clone());
+    let (sender, receiver) = std::sync::mpsc::channel();
+    bugs.attach(vellum_host::Inbox::new(sender, || true));
+    let window = Size {
+        width: 100.0,
+        height: 50.0,
+    };
+    let mut client = Client::new(crate::test_data::data(), Config::LARGEST);
+    client.handle(Input::Device(Device::Surface {
+        size: window,
+        scale: 2.0,
+        safe_area: Insets::default(),
+    }));
+    client.frame(0);
+    bugs.freeze(None);
+    assert!(bugs.capture_wanted(false));
+    bugs.captured(Ok(Picture {
+        pixels: GREY.repeat(200 * 100),
+        width: 200,
+        height: 100,
+    }));
+    bugs.after(&client);
+    bugs.save(
+        &app_client::command::Request::SaveBug {
+            description: "The region is outlined.".to_owned(),
+            ai: false,
+            region: Rect {
+                x: 10.0,
+                y: 10.0,
+                width: 20.0,
+                height: 10.0,
+            },
+            window,
+        },
+        None,
+        None,
+    );
+    let saved = receiver.recv_timeout(Duration::from_secs(30));
+    assert!(matches!(saved, Ok(Input::BugSaved(Ok(())))), "{saved:?}");
+    let report = std::fs::read_dir(&reports)
+        .expect("saved reports")
+        .map(|entry| entry.expect("report entry").path())
+        .find(|path| path.join("report.md").is_file())
+        .expect("saved report");
+    let screenshot = read_rgba_png(&report.join("screenshot.png")).expect("screenshot");
+    let whole = read_rgba_png(&report.join("window.png")).expect("window");
+    assert_eq!((screenshot.width, screenshot.height), (200, 100));
+    let pixel = |picture: &Picture, x: u32, y: u32| {
+        let at = ((y * picture.width + x) * 4) as usize;
+        <[u8; 4]>::try_from(&picture.pixels[at..at + 4]).expect("a pixel")
+    };
+    // The region is 40 by 20 pixels from (20, 20); the outline is 3 points, 6 pixels, wide.
+    assert_eq!(pixel(&screenshot, 30, 30), GREY, "inside the region");
+    assert_ne!(pixel(&screenshot, 16, 30), GREY, "on the outline");
+    assert_eq!(pixel(&screenshot, 150, 80), GREY, "far from the region");
+    assert_eq!(pixel(&whole, 16, 30), GREY, "window.png has no outline");
+}
+
 fn assert_captured_replay(directory: &Path, at_ms: u64, captured: Size, scale: f32) {
     let saved_ui = std::fs::read_to_string(directory.join("ui.json")).expect("report capture");
     let ui = assert_replay_moment(&saved_ui);

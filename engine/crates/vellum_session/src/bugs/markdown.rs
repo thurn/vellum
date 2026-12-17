@@ -267,9 +267,10 @@ pub(super) fn spec_lines(out: &mut String, spec: &SpecMoment) {
 pub(super) fn region_note(report: &BugReport) -> String {
     match report.region {
         Some(r) => format!(
-            "the region chosen: {:.0}x{:.0} at ({:.0}, {:.0}) of a {:.0}x{:.0} window",
+            "the whole window as the player saw it, with the region they chose outlined in red: \
+             {:.0}x{:.0} at ({:.0}, {:.0}) of a {:.0}x{:.0} window",
             r.width, r.height, r.x, r.y, report.page.width, report.page.height
         ),
-        None => "the region chosen".to_owned(),
+        None => "the whole window as the player saw it".to_owned(),
     }
 }

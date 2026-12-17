@@ -42,6 +42,25 @@ impl Client {
         self.bug_open() && !self.features.bug().screen_open
     }
 
+    /// While the report takes its picture, the client gives the host the frame that was on
+    /// screen when the report opened, unchanged, instead of building a new one. Opening the
+    /// report clears focus and hover and freezes the table, so a frame built afterwards could
+    /// lose a highlight, a tooltip or a popup that the player was reporting. The host reads
+    /// back one of these frames for the report's picture and keeps its element tree. Their
+    /// sounds already played, so they are dropped. Says whether the frame was held.
+    pub(super) fn hold_bug_picture(&mut self, now: u64) -> bool {
+        if !self.bug_open() || !self.features.bug().holds_picture() || now < self.now {
+            return false;
+        }
+        self.now = now;
+        self.update_bug(&Message::Tick {
+            now,
+            window: whole_window(self.window.size),
+        });
+        self.frame.sounds.clear();
+        true
+    }
+
     /// Opens `sheet` over the screen, or closes the open one. Opening the bug report freezes
     /// the table and asks the host for its picture; closing it lets the table play on and
     /// brings back the Settings sheet it opened over. Cmd+B while the report is open does

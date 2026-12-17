@@ -18,7 +18,7 @@ use super::{Client, Screen, features, own, result};
 impl Client {
     /// The frame at `now`, in nanoseconds since the client started.
     pub fn frame(&mut self, now: u64) -> &Frame {
-        if self.reuse_game_frame(now) {
+        if self.hold_bug_picture(now) || self.reuse_game_frame(now) {
             return &self.frame;
         }
         self.now = now;
