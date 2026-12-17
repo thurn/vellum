@@ -3,7 +3,7 @@
 
 use app_client::driver::Page;
 use app_client::settings::FontScale;
-use kit_ui::input::{Insets, KeyCode, Size, Window};
+use kit_ui::input::{Insets, KeyCode, Nav, Size, Window};
 use vellum_inspect::locale::Locale;
 use vellum_inspect::pages;
 use vellum_inspect::runner::Test;
@@ -36,6 +36,12 @@ fn down(page: &mut Page) {
     check(page);
 }
 
+/// Moves down the main menu to Settings, by name, so a new action above it changes nothing.
+fn settings(page: &mut Page) {
+    page.nav_to(Nav::Down, "Settings");
+    check(page);
+}
+
 fn focus(page: &mut Page) -> String {
     page.client_mut().handoff()["focus"]
         .as_str()
@@ -65,23 +71,19 @@ fn each_home_action_restores_its_opener_in_long_and_japanese_locales() {
         for locale in [Locale::Doubled, Locale::Japanese] {
             let mut page = start(window, locale, FontScale::Normal);
             check(&mut page);
-            for (index, name) in ["Single Player", "Settings", "About"]
-                .into_iter()
-                .enumerate()
-            {
-                if index != 0 {
-                    down(&mut page);
-                }
-                let locator = locale.translate_locator(&format!("button \"{name}\""));
+            for name in ["Single Player", "Multiplayer", "Settings", "About"] {
+                let label = locale.translate(name);
+                page.nav_to(Nav::Down, &label);
+                check(&mut page);
+                let locator = format!("button \"{label}\"");
                 page.find(&locator);
-                let opener = focus(&mut page);
                 page.key(KeyCode::Enter);
                 check(&mut page);
                 assert!(page.try_find(&locator).is_err());
                 page.key(KeyCode::Escape);
                 check(&mut page);
                 assert!(page.focus().1);
-                assert_eq!(focus(&mut page), opener);
+                assert_eq!(focus(&mut page), label);
             }
         }
     }
@@ -95,8 +97,7 @@ fn keyboard_cancels_the_resolution_list_then_restores_settings_on_home() {
         .unwrap();
     for &scale in FontScale::ALL {
         let mut page = start(regular, Locale::English, scale);
-        down(&mut page);
-        down(&mut page);
+        settings(&mut page);
         page.key(KeyCode::Enter);
         check(&mut page);
         page.key(KeyCode::Tab);
@@ -145,8 +146,7 @@ fn the_motion_list_keeps_its_choice_on_rotation_and_cancels_without_saving() {
             continue;
         }
         let mut page = start(portrait, Locale::English, FontScale::Percent150);
-        down(&mut page);
-        down(&mut page);
+        settings(&mut page);
         page.key(KeyCode::Enter);
         check(&mut page);
         page.key(KeyCode::Tab);

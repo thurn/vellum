@@ -231,11 +231,8 @@ fn the_settings_viewport_limits_paint_and_preserves_targets_across_tiers() {
     page.press("button \"Settings\"");
     page.still();
     page.key(KeyCode::Tab);
-    for _ in 0..3 {
-        page.nav(Nav::Down);
-    }
+    page.nav_to(Nav::Down, "Resolution");
     page.still();
-    assert_eq!(page.client_mut().handoff()["focus"], "Resolution");
     page.nav(Nav::Confirm);
     page.still();
     page.find("menuitem \"1360 x 765\"");

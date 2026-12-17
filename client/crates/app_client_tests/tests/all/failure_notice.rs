@@ -159,6 +159,9 @@ fn the_card_keeps_its_selection_while_a_failure_takes_precedence_over_an_update(
     use kit_ui::input::Nav;
     let mut page = super::amethyst::home();
     page.nav(Nav::Down);
+    page.still();
+    let selection = page.client_mut().handoff()["focus"].clone();
+    assert_ne!(selection, "Single Player");
     let menu = page.find("region \"menu\"").rect();
     page.give_input(Input::Version(411));
     assert!(!reads(page.frame(), "v411"));
@@ -166,12 +169,12 @@ fn the_card_keeps_its_selection_while_a_failure_takes_precedence_over_an_update(
     page.still();
     let update = page.find("region \"update notice\"").rect();
     assert!(update.y + update.height <= menu.y + menu.height);
-    assert_eq!(page.client_mut().handoff()["focus"], "Multiplayer");
+    assert_eq!(page.client_mut().handoff()["focus"], selection);
     page.give_input(Input::Failure(Failure::SaveNotRestored));
     page.still();
     page.find("text \"A saved game could not be restored.\"");
     assert!(!reads(page.frame(), "Updating"));
-    assert_eq!(page.client_mut().handoff()["focus"], "Multiplayer");
+    assert_eq!(page.client_mut().handoff()["focus"], selection);
     page.press("button \"Close\"");
     page.still();
     assert!(reads(page.frame(), "Updating"));

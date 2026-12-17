@@ -298,16 +298,12 @@ fn large_text_in_a_short_window_leaves_start_within_reach_after_the_commander_co
     page.still();
     page.nav(Nav::Confirm);
     page.still();
-    for _ in 0..3 {
-        page.nav(Nav::Down);
-    }
+    page.nav_to(Nav::Down, "Commander");
     page.nav(Nav::Confirm);
     page.still();
     assert_eq!(page.client_mut().handoff()["start"]["commanderGame"], true);
-    for _ in 0..8 {
-        page.nav(Nav::Down);
-        page.still();
-    }
+    page.nav_to(Nav::Down, "Start");
+    page.still();
     let start = page.find(START).rect();
     let area = page.find("region \"menu body\"").rect();
     assert!(start.y >= area.y && start.y + start.height <= area.y + area.height);

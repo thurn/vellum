@@ -12,6 +12,7 @@
 //! or of the wrong type, so that any two versions can hand off to each other.
 
 use app_screens::screens::{Screen, start};
+use kit_frame::frame::ElementId;
 use serde_json::{Map, Value, json};
 
 use super::Client;
@@ -140,13 +141,19 @@ impl Client {
         self.update_start(&start::Message::Restore(form));
     }
 
-    /// The name of the flat-layer element keyboard focus is on, if any.
-    fn focused_name(&self) -> Option<&str> {
-        let id = self
-            .focus()
+    /// The element keyboard focus is on, if any: a focus target, or else the flat layer's
+    /// focused element.
+    pub(crate) fn focused_id(&self) -> Option<ElementId> {
+        self.focus()
             .map(|focus| focus.id)
-            .or_else(|| self.layer.focused())?;
-        self.layer.name_of(id).filter(|name| !name.is_empty())
+            .or_else(|| self.layer.focused())
+    }
+
+    /// The name of the flat-layer element keyboard focus is on, if any.
+    pub(crate) fn focused_name(&self) -> Option<&str> {
+        self.layer
+            .name_of(self.focused_id()?)
+            .filter(|name| !name.is_empty())
     }
 
     /// Gives the focus to a field waiting for the screen to show it (`focus_after_show`), or to

@@ -4,6 +4,7 @@
 use super::{KeyChord, Page};
 use crate::client;
 use client::{Input, Request};
+use kit_frame::frame::ElementId;
 use kit_ui::element::Chord;
 use kit_ui::input::{
     Input as DeviceInput, Key, KeyCode, KeyPhase, Nav, NavEvent, NavPhase, PadEvent, TextChange,
@@ -89,6 +90,34 @@ impl Page {
             self.give(Input::Device(DeviceInput::Nav(NavEvent { action, phase })));
         }
         self.render();
+    }
+
+    /// Presses `action` until keyboard focus is on the control named `name`, so a test reaches
+    /// a control by its name and not by counting presses. A test that counted presses kept
+    /// passing, on the wrong control, when the main menu gained a button above the one it
+    /// meant to open. This does not wait for animations to settle, so a test can still
+    /// interrupt the last move.
+    ///
+    /// # Panics
+    ///
+    /// When a press leaves focus where it was or brings it back to a control it already
+    /// visited, before it reaches `name`. The message lists the names focus passed through.
+    pub fn nav_to(&mut self, action: Nav, name: &str) {
+        let mut visited: Vec<(Option<ElementId>, String)> = Vec::new();
+        loop {
+            let at = self.client.focused_name().unwrap_or_default().to_owned();
+            if at == name {
+                return;
+            }
+            let id = self.client.focused_id();
+            if visited.iter().any(|(seen, _)| id.is_some() && *seen == id) {
+                let names: Vec<&str> = visited.iter().map(|(_, name)| name.as_str()).collect();
+                let message = format!("{action:?} never reached {name:?}; focus visited {names:?}");
+                panic!("{}", self.error(&message));
+            }
+            visited.push((id, at));
+            self.nav(action);
+        }
     }
 
     /// Hands the client a controller event as the desktop host would, as a `pad` action does.

@@ -16,9 +16,7 @@ use kit_ui::input::{KeyCode, Nav};
 
 fn page() -> Page {
     let mut page = home();
-    // Single Player, then Multiplayer, then Settings.
-    page.nav(Nav::Down);
-    page.nav(Nav::Down);
+    page.nav_to(Nav::Down, "Settings");
     page.nav(Nav::Confirm);
     focused(&mut page, "Auto Tap");
     page

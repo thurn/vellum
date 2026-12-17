@@ -50,9 +50,7 @@ pub(super) fn constructed(page: &mut Page) {
     page.nav(Nav::Confirm);
     page.still();
     focused(page, "Draft");
-    page.nav(Nav::Down);
-    page.nav(Nav::Down);
-    focused(page, "Constructed");
+    page.nav_to(Nav::Down, "Constructed");
     page.nav(Nav::Confirm);
     page.still();
 }
@@ -190,7 +188,8 @@ fn a_parked_mouse_and_a_released_touch_leave_only_the_active_source_highlighted(
     page.nav(Nav::Down);
     page.move_to(point);
     page.pad(PadEvent::Scroll(0.0));
-    focused(&mut page, "Multiplayer");
+    page.still();
+    assert_ne!(page.client_mut().handoff()["focus"], "Single Player");
     assert!(page.focus().1);
     let frame = page.frame();
     assert!(
@@ -454,10 +453,8 @@ fn a_vertical_swipe_on_effort_scrolls_without_changing_the_level() {
     let mut page = home();
     constructed(&mut page);
     rotate(&mut page);
-    for _ in 0..2 {
-        page.nav(Nav::Down);
-    }
-    focused(&mut page, "AI effort");
+    page.nav_to(Nav::Down, "AI effort");
+    page.still();
     let slider = page.focus().0.unwrap().rect;
     let start = Vec2::new(
         slider.x + slider.width * 0.25,
@@ -640,16 +637,26 @@ fn the_exit_belongs_to_its_own_group_and_quits_once_on_release() {
     let exit = page.find("button \"Quit Game\"").rect();
     assert!(exit.x > 1500.0 && exit.y >= 29.0);
     assert!((exit.width - 54.0).abs() < 1.0);
-    let action = page.find("button \"Single Player\"").rect();
-    assert!((action.width - 398.0).abs() <= 2.0);
-    // The four actions share the card's height, so each is shorter than with three.
-    assert!((action.height - 62.4).abs() <= 1.0);
-    let next = page.find("button \"Multiplayer\"").rect();
-    assert!((next.y - action.y - action.height - 19.8).abs() <= 1.0);
-    for _ in 0..5 {
-        page.nav(Nav::Down);
+    // The actions form one column inside the card: the same size, evenly spaced, and none
+    // cut off by the card's edge. The UI checks and the stories cover the exact layout.
+    let menu = page.find("region \"menu\"").rect();
+    let actions: Vec<_> = ["Single Player", "Multiplayer", "Settings", "About"]
+        .iter()
+        .map(|name| page.find(&format!("button \"{name}\"")).rect())
+        .collect();
+    let first = actions[0];
+    let gap = actions[1].y - first.y - first.height;
+    assert!(gap > 0.0);
+    for pair in actions.windows(2) {
+        let (above, below) = (pair[0], pair[1]);
+        assert!((below.x - first.x).abs() <= 1.0 && (below.width - first.width).abs() <= 1.0);
+        assert!((below.height - first.height).abs() <= 1.0);
+        assert!((below.y - above.y - above.height - gap).abs() <= 1.0);
     }
-    focused(&mut page, "About");
+    for action in &actions {
+        assert!(action.y >= menu.y && action.y + action.height <= menu.y + menu.height);
+    }
+    page.nav_to(Nav::Down, "About");
     page.key(KeyCode::Tab);
     focused(&mut page, "Quit Game");
     page.find("text \"tooltip Quit Game\"");

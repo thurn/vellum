@@ -93,11 +93,16 @@ impl Locale {
         else {
             return locator.to_owned();
         };
-        let label = match self {
-            Self::English => return locator.to_owned(),
+        format!("button \"{}\"", self.translate(label))
+    }
+
+    /// Translates an English control name, such as `Settings`, to this locale.
+    #[must_use]
+    pub fn translate(self, label: &str) -> String {
+        match self {
+            Self::English => label.to_owned(),
             Self::Doubled => vellum_words::pseudo::double_text(label),
             Self::Japanese => vellum_words::pseudo::japanese_text(label),
-        };
-        format!("button \"{label}\"")
+        }
     }
 }

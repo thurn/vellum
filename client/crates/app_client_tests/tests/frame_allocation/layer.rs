@@ -67,10 +67,8 @@ pub(super) fn menu_frames_allocate_nothing() {
         page.give_input(app_client::Input::Device(Input::Tier(tier)));
         page.still();
         measure(&mut page, "Home");
-        // Move past Multiplayer and interrupt the downward spring before it settles, then open
-        // Settings.
-        page.nav(Nav::Down);
-        page.nav(Nav::Down);
+        // Move to Settings and interrupt the downward spring before it settles, then open it.
+        page.nav_to(Nav::Down, "Settings");
         page.pad(PadEvent::Down(PadButton::South));
         page.step(Duration::from_millis(16));
         measure(&mut page, "press");
@@ -81,9 +79,7 @@ pub(super) fn menu_frames_allocate_nothing() {
         page.find("toggle \"Auto Tap\"");
         measure(&mut page, "Settings");
         page.key(KeyCode::Tab);
-        for _ in 0..3 {
-            page.nav(Nav::Down);
-        }
+        page.nav_to(Nav::Down, "Resolution");
         page.still();
         page.nav(Nav::Confirm);
         page.still();
