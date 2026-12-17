@@ -3258,6 +3258,19 @@ releases the lease and exits with code 4.
 - `ignite land` refuses a tree whose branch is not the ticket's, and a tree with
   files that are neither committed nor ignored, naming them. Scratch output
   belongs in the session's scratch folder.
+- After the rebase, `ignite land` refuses a change that puts two or more files
+  back exactly as they were before one of the last 40 commits on `staging`
+  changed them, unless its messages name those commits. This is what a commit
+  looks like when the session's working files were left at an older commit
+  while its branch moved to a newer tip: the commit silently reverts everything
+  that landed in between, tests included. On 2026-12-16 one such commit undid
+  five fixes, among them the controller icons in Settings > Input. The refusal
+  exits with code 3. It names each undone commit with its files and gives the
+  `git checkout` command that takes back the tip's versions. A change that means
+  to undo a commit says so with an `Undoes: <commit>` line in its message.
+  Reverts are exempt, and so is a change that lands a reverted commit again.
+  Over the 3,000 landings before the rule, it would have refused the stale
+  commit and about one deliberate partial undo a day.
 - The daemon writes a record of the landing to its own disk before it pushes. If
   the push succeeds and the hub cannot be told, the record stays queued and the
   ticket is closed when the hub returns. A record whose push was rejected is
