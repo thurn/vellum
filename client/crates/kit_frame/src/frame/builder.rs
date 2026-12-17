@@ -49,6 +49,7 @@ impl<'a> FrameBuilder<'a> {
         frame.clips_full = false;
         frame.paints = Paints::default();
         frame.backdrop = None;
+        frame.overlay = super::under::Overlay::Whole;
         frame.shake = Vec2::ZERO;
         frame.sounds.clear();
         frame.lines.clear();

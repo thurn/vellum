@@ -47,7 +47,9 @@ impl Client {
     /// report clears focus and hover and freezes the table, so a frame built afterwards could
     /// lose a highlight, a tooltip or a popup that the player was reporting. The host reads
     /// back one of these frames for the report's picture and keeps its element tree. Their
-    /// sounds already played, so they are dropped. Says whether the frame was held.
+    /// sounds already played, so they are dropped. Says whether the frame was held. With the
+    /// last of them, the held frame is kept beneath the frames to come
+    /// (`keep_bug_picture_under`).
     pub(super) fn hold_bug_picture(&mut self, now: u64) -> bool {
         if !self.bug_open() || !self.features.bug().holds_picture() || now < self.now {
             return false;
@@ -58,7 +60,26 @@ impl Client {
             window: whole_window(self.window.size),
         });
         self.frame.sounds.clear();
+        if !self.features.bug().holds_picture() {
+            self.keep_bug_picture_under();
+        }
         true
+    }
+
+    /// Keeps the frame the report's picture was taken of, the client's last one, beneath the
+    /// frames to come (`Frame::under`), so that the report's overlay is drawn over exactly what
+    /// the picture shows while it is open. A frame that still waits for
+    /// glyphs or icons (`Frame::undrawn`) is not held, and the report draws over the table
+    /// built afresh as before: held, it would lack them for as long as the report is open. Only
+    /// a page whose host has not drawn yet, as in `just client png --do`, opens the report
+    /// over such a frame.
+    fn keep_bug_picture_under(&mut self) {
+        if !self.frame.draws.is_empty() && self.frame.undrawn.is_empty() {
+            let mut held = self.frame.clone();
+            held.sounds.clear();
+            held.under = None;
+            self.frame.under = Some(Box::new(held));
+        }
     }
 
     /// Opens `sheet` over the screen, or closes the open one. Opening the bug report freezes
@@ -87,6 +108,7 @@ impl Client {
             self.update_bug(&Message::Closed(self.now));
             self.layer.focus(None);
             self.features.bug_inspected = None;
+            self.frame.under = None;
             if sheet.is_none() {
                 sheet = self.features.bug_over.take();
             }

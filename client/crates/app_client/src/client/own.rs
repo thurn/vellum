@@ -33,6 +33,9 @@ impl Client {
             || self.tier != Tier::Baseline
             || self.frame.looking
             || self.frame.draws.is_empty()
+            // A frame that draws only the bug report's overlay must be built again once the
+            // frame beneath it is taken away, and a whole frame once one is put beneath it.
+            || self.frame.over_under() != self.frame.under.is_some()
             || now < self.now
             || self.display_wake() != Wake::Never
         {

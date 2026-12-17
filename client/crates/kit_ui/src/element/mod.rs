@@ -162,6 +162,9 @@ pub struct Element {
     pub waits: bool,
     /// A top-level overlay that owns input while it is visible.
     pub modal: bool,
+    /// A top-level overlay drawn alone over the frame its client holds beneath
+    /// (`Frame::under`): while one is held, the rest of the frame is not drawn.
+    pub over_under: bool,
     /// The paint order of this subtree.
     pub layer_depth: LayerDepth,
     /// Where it stands if it is placed at a point of the window or on a scene object rather
@@ -201,6 +204,7 @@ impl Element {
             action_button: false,
             waits: false,
             modal: false,
+            over_under: false,
             layer_depth: LayerDepth::Normal,
             anchor: None,
             shows: None,
@@ -231,6 +235,7 @@ impl Element {
             && self.primary == other.primary
             && self.waits == other.waits
             && self.modal == other.modal
+            && self.over_under == other.over_under
             && self.layer_depth == other.layer_depth
             && self.anchor == other.anchor
             && self.shows == other.shows
@@ -274,6 +279,13 @@ impl Element {
     #[must_use]
     pub fn modal(mut self) -> Self {
         self.modal = true;
+        self
+    }
+
+    /// Draws this top-level overlay alone over the frame held beneath (`Element::over_under`).
+    #[must_use]
+    pub fn over_under(mut self) -> Self {
+        self.over_under = true;
         self
     }
 

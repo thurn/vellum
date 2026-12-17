@@ -27,6 +27,7 @@ use glam::Vec2;
 use kit_frame::frame::PaintTable;
 
 mod composition;
+mod over_under;
 mod uploads;
 
 use composition::FinalPass;

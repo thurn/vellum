@@ -338,7 +338,7 @@ fn doomsdays_order_holds_up_its_five_cards_between_bottom_and_top() {
 /// An autoplay game opened the bug report while a targeting arrow was on the table, and the
 /// arrow was drawn across the report's Submit button. The overlap check missed it in a story
 /// because the story's arrow ends before a sheet finishes opening, so open the sheet while the
-/// arrow is still shown and require that the table draws no arrow under it.
+/// arrow is still shown and require that the table built under it draws no arrow.
 #[test]
 fn an_open_sheet_hides_the_tables_target_arrow() {
     use kit_frame::frame::Role;
@@ -369,6 +369,10 @@ fn an_open_sheet_hides_the_tables_target_arrow() {
     );
     page.try_act(&"key Cmd+B".parse().expect("an action"))
         .expect("the bug report opens");
+    // The frames read back for the report's picture are the frame on screen, arrow and all.
+    // Once it has its picture, the report draws over that frame held beneath it, so the
+    // arrow lies under the sheet, and the table built afresh under the sheet draws none.
+    page.still();
     assert_eq!(
         arrows(&mut page),
         0,

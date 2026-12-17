@@ -57,6 +57,11 @@ impl Renderer {
             // The device was lost; the host makes a new renderer when it notices.
             return Drawn::default();
         };
+        if frame.over_under()
+            && let Some(under) = frame.under.as_deref()
+        {
+            return self.render_over_under(frame, under, view, size, timing);
+        }
         let scaled = size.raster != size.display;
         let target = scaled.then(|| {
             let upscale = self

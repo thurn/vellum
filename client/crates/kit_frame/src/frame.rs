@@ -24,6 +24,7 @@ pub use relations::{
 pub mod text;
 
 pub use order::PaintBand;
+mod under;
 mod undrawn;
 pub mod vfx;
 mod work;
@@ -418,6 +419,12 @@ pub struct Frame {
     pub view_projection: Mat4,
     /// A separate scene composited into this frame, if its viewport is visible.
     pub inset: Option<Box<Inset>>,
+    /// A frame held still beneath this one: when `over_under` says so, the renderer draws it
+    /// first, filling the window, and this frame's records over it (`under`). Building a frame
+    /// keeps it, until its owner takes it away.
+    pub under: Option<Box<Frame>>,
+    /// Which of `draws` are an overlay drawn over `under`.
+    overlay: under::Overlay,
     /// A card's printed width and height in millimetres, the size of the card mesh. The
     /// renderer builds its card mesh at this size, and `finish` bounds card records by it.
     pub card: Vec2,
@@ -518,6 +525,8 @@ impl Frame {
             colours: Colours::Default,
             view_projection: Mat4::IDENTITY,
             inset: None,
+            under: None,
+            overlay: under::Overlay::Whole,
             card: Vec2::ONE,
             table_cards: Vec::with_capacity(elements),
             clips: [Rect::default(); CLIPS],

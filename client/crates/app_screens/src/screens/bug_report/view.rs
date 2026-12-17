@@ -6,9 +6,9 @@
 //! submits. "Saved" shows until the report closes, and the table plays on.
 //!
 //! Unlike the web, the sheet shows the frozen table itself rather than the picture of it: the
-//! client keeps drawing the frame the picture was taken of, which is the same image, so the
-//! renderer needs no texture for a window-sized picture. For the same reason the describe stage
-//! shows no thumbnail of the region.
+//! renderer draws the frame the picture was taken of under the sheet (`Frame::under`), which
+//! is the same image, so it needs no texture for a window-sized picture. For the same reason
+//! the describe stage shows no thumbnail of the region.
 //!
 //! The sheet is drawn over the screen as the last child of the screen's top element, anchored
 //! over the whole window, so that the screen's own elements are kept as they were and none
@@ -99,9 +99,13 @@ pub(super) fn overlay(state: &State, input: Inputs) -> Element {
         BugStage::Saved { region, .. } => saved(&input.words, *region, window, input.layout),
     };
     // The screen's top element may be no larger than the prompt bar.
+    // The overlay is drawn over the frame held from when the report opened (`Client::frame`),
+    // so that the table shows exactly what the report's picture shows while the player
+    // chooses a region and describes the bug.
     let mut overlay = column()
         .name("bug report")
         .modal()
+        .over_under()
         .background([0; 4])
         .border(([0; 4], 0.0))
         .width(window.width)

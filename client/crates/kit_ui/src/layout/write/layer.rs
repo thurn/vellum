@@ -160,7 +160,7 @@ impl Layer {
                     icon_progress: 0.0,
                     parent_control: StateBits(0),
                 };
-                let written = self.write_node(child, index, false, look, builder, drawing);
+                let written = self.write_overlay(child, index, look, builder, drawing);
                 if takes_input {
                     modal = written;
                     modal_tree = Some(child);
@@ -175,6 +175,24 @@ impl Layer {
         if let Some(root) = modal {
             builder.restrict_input(root);
         }
+    }
+
+    /// Writes `node`, a top-level child of the screen, as `write_node` does, and marks it as
+    /// drawn alone over the frame held beneath when it asks to be (`Element::over_under`).
+    fn write_overlay<'a>(
+        &'a self,
+        node: &'a Node,
+        parent: u32,
+        look: Look<'a>,
+        builder: &mut FrameBuilder,
+        drawing: Drawing<'_, 'a, impl Fn(ElementId) -> StateBits + Copy>,
+    ) -> Option<u32> {
+        let (from, marked) = (builder.pushed(), node.element.over_under && !look.departing);
+        let written = self.write_node(node, parent, false, look, builder, drawing);
+        if marked {
+            builder.over_under(from);
+        }
+        written
     }
 
     /// Writes the open dropdown's list, if any, after the rest of the screen (or, for a list of

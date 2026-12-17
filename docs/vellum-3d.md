@@ -1467,10 +1467,13 @@ before raising the sheet. Until the host has read back the picture, the client
 hands it the frame that was on screen when the report opened, unchanged, so the
 picture and the saved tree show exactly what the player saw: opening the report
 clears hover and focus, which would otherwise remove highlights, tooltips and
-popups first. The player then drags over the frozen picture to mark the area
-that matters. `screenshot.png` is the whole window with that area outlined in
-red, and `window.png` is the same picture without the outline. Closing the sheet
-resumes the table clock.
+popups first. While the report stays open, the client keeps that frame beneath
+the frames it builds (`Frame::under`), and each of them keeps only the report's
+own overlay (`Element::over_under`). The renderer draws the held frame first and
+the overlay over it, so the player drags over exactly the picture the report
+saved, to mark the area that matters. `screenshot.png` is the whole window with
+that area outlined in red, and `window.png` is the same picture without the
+outline. Closing the sheet resumes the table clock.
 
 The native app uses the shared bug storage. A saved report can include the
 picture, view and replay, `tree.txt`, and the frame log `frames.jsonl`. Its

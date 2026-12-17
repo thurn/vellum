@@ -97,23 +97,18 @@ fn the_report_shades_both_life_totals_without_hiding_them() {
         }
         let frame = page.frame();
         let shade = locate(frame, shade).expect("the report draws its shade");
-        let shade_draw = frame
-            .owners
-            .iter()
-            .position(|&owner| owner == shade)
-            .expect("the shade is painted");
         for total in totals {
-            let total = locate(frame, total).expect("the frozen life total is present");
-            let last_glyph = frame
-                .owners
-                .iter()
-                .rposition(|&owner| owner == total)
-                .expect("the life total is painted");
-            assert!(last_glyph < shade_draw, "the shade paints over the total");
+            assert_drawn_over(frame, shade as usize, |frame| {
+                locate(frame, total).expect("the frozen life total is present") as usize
+            });
         }
     };
+    let mut on_screen = page.frame().clone();
+    on_screen.sounds.clear();
     open(&mut page);
     check(&mut page, "region \"shade\"");
+    // The report is drawn over the frame that was on screen at the press, unchanged.
+    assert_eq!(page.frame().under.as_deref(), Some(&on_screen));
     let input_faults: Vec<_> = page
         .faults()
         .into_iter()
@@ -222,45 +217,50 @@ fn the_exile_question_keeps_the_action_dock_width() {
 fn the_bug_report_paints_over_a_card_held_up_by_the_prompt() {
     let mut page = exile_prompt();
     let card = "card \"Oust\"";
-    let before = page.find(card).rect();
-
+    // The frame on screen at the press is held beneath the report, so it records its owners.
     page.set_looking(true);
+    let before = page.find(card).rect();
     open(&mut page);
     assert_eq!(page.find(card).rect(), before);
     let frame = page.frame();
-    let card = super::flat_layer::find(frame, Role::Card, "Oust");
     // The tray shade has the same name. Use the shade belonging to the bug reporter.
     let shade = (frame.resolved.iter().enumerate())
         .rfind(|(_, node)| frame.name(node.name) == "shade")
         .expect("the reporter draws a shade")
         .0;
-    assert_drawn_over(frame, shade, card);
+    assert_drawn_over(frame, shade, |frame| {
+        super::flat_layer::find(frame, Role::Card, "Oust")
+    });
 
     page.press("button \"Whole window\"");
     page.still();
     let frame = page.frame();
-    let card = super::flat_layer::find(frame, Role::Card, "Oust");
     let panel = super::flat_layer::find(frame, Role::Region, "Report bug");
-    assert_drawn_over(frame, panel, card);
+    assert_drawn_over(frame, panel, |frame| {
+        super::flat_layer::find(frame, Role::Card, "Oust")
+    });
     page.find(FIELD);
 }
 
-fn assert_drawn_over(frame: &Frame, front: usize, behind: usize) {
+/// The report draws `front`, an element of `frame`, over the frame held beneath it (`Frame::under`),
+/// in which `behind` finds the element it paints over, and paints nothing of that element itself.
+fn assert_drawn_over(frame: &Frame, front: usize, behind: impl Fn(&Frame) -> usize) {
+    let under = (frame.under.as_deref()).expect("the report is drawn over the frame held beneath");
+    assert!(frame.over_under(), "the report draws only its overlay");
     let front = u32::try_from(front).unwrap();
-    let behind = u32::try_from(behind).unwrap();
-    let start = frame
-        .owners
-        .iter()
-        .position(|&owner| owner == front)
-        .unwrap();
-    let end = frame
-        .owners
-        .iter()
-        .rposition(|&owner| owner == behind)
-        .unwrap();
     assert!(
-        start > end,
-        "the reporter must paint after every record of the held card"
+        frame.owners.contains(&front),
+        "the reporter paints over the held frame"
+    );
+    let held = u32::try_from(behind(under)).unwrap();
+    assert!(
+        under.owners.contains(&held),
+        "the held frame paints the element"
+    );
+    let behind = u32::try_from(behind(frame)).unwrap();
+    assert!(
+        !frame.owners.contains(&behind),
+        "only the held frame paints the element"
     );
     let order: Vec<_> = frame.paint_order().collect();
     let position = |owner| order.iter().position(|&index| index == owner).unwrap();
@@ -299,10 +299,12 @@ fn the_two_frames_after_cmd_b_are_the_frame_on_screen_at_the_press() {
         })));
     }
     for tick in 1..=2 {
-        let held = client.frame(tick * 16_000_000);
-        assert!(!shows_report(held), "frame {tick}");
+        let mut held = client.frame(tick * 16_000_000).clone();
+        assert!(!shows_report(&held), "frame {tick}");
+        // The last of them also keeps itself beneath the frames to come, which draws nothing.
+        held.under = None;
         assert!(
-            *held == on_screen,
+            held == on_screen,
             "frame {tick} is the frame on screen at the press"
         );
         assert_eq!(
@@ -311,10 +313,21 @@ fn the_two_frames_after_cmd_b_are_the_frame_on_screen_at_the_press() {
             "the host is asked for the next frame"
         );
     }
-    assert!(
-        shows_report(client.frame(48_000_000)),
-        "then the region chooser"
-    );
+    let chooser = client.frame(48_000_000);
+    assert!(shows_report(chooser), "then the region chooser");
+    // This client has no host to deliver its glyphs, so the frame on screen lacks them. It is
+    // not held beneath the chooser, which would show it without them for as long as the report
+    // is open: the chooser draws over the table built afresh.
+    assert!(!on_screen.undrawn.is_empty());
+    assert!(chooser.under.is_none() && !chooser.over_under());
+    client.handle(Input::Device(DeviceInput::Key(Key {
+        code: KeyCode::Escape,
+        phase: KeyPhase::Down,
+        modifiers: Modifiers::default(),
+    })));
+    let closed = client.frame(64_000_000);
+    assert!(!shows_report(closed), "Escape closes the report");
+    assert!(closed.under.is_none() && !closed.over_under());
 }
 
 #[test]
@@ -495,8 +508,11 @@ fn a_targeting_arrow_stays_frozen_during_region_selection() {
     .expect("the reporter story plays");
     page.still();
 
+    // While the report is open, the table's arrows are drawn in the frame held beneath it
+    // (`Frame::under`): the table built afresh under an open sheet draws none.
     let aim = |page: &mut Page| {
         let frame = page.frame();
+        let frame = frame.under.as_deref().unwrap_or(frame);
         let index = locate(frame, "arrow \"hostile-target\"").expect("the aim is drawn");
         frame.resolved[index as usize].corners
     };

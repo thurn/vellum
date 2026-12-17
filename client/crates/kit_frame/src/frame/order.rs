@@ -104,7 +104,7 @@ fn node_key(index: u32, element: &Resolved) -> u64 {
 /// reserves this storage when it is made.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct Scratch {
-    keys: Vec<u64>,
+    pub(super) keys: Vec<u64>,
     /// By push index: the record whose origin orders this one within its band. A record is its
     /// own anchor unless `FrameBuilder::draw_over` laid it on the record pushed before it.
     anchors: Vec<u32>,
@@ -235,6 +235,7 @@ pub(super) fn finish(frame: &mut Frame) {
 
     frame.order_nodes();
     set_bands(frame);
+    super::under::keep_overlay(frame);
 
     let records = super::index(frame.draws.len());
     frame.load.instances = records;
@@ -389,7 +390,7 @@ impl Frame {
 
     /// Keeps the records of `draws` whose entry of `kept` is true, with their sort keys and
     /// owners, and sets the bands again.
-    fn keep_kept(&mut self, kept: &[bool]) {
+    pub(super) fn keep_kept(&mut self, kept: &[bool]) {
         menu::filter(&mut self.menu_faces, kept);
         if self.backdrop.is_some_and(|backdrop| {
             backdrop.panel.is_some() && !kept.get(backdrop.at as usize).copied().unwrap_or(false)
@@ -534,7 +535,7 @@ fn record_tie(band: Band, index: u64) -> u64 {
     }
 }
 
-fn record_index(key: u64) -> usize {
+pub(super) fn record_index(key: u64) -> usize {
     record_tie(band_of(key), (key >> RECORD_INDEX_SHIFT) & INDEX_MASK) as usize
 }
 
