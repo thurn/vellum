@@ -5298,6 +5298,9 @@ work.
 
 - Idle sampling uses each family's `next` command to discover checks nobody has
   played, such as new scenario seeds.
+- A `run` command that exits 0 has finished, so each check it was given and did
+  not report is a failure of the family's adapter. It is reported once as a find
+  and is not offered again, rather than coming back in every nightly batch.
 - A nightly JSONL family with a finite inventory can also declare
   `native_tier = "scheduled"` and `schedule_hours = 24`. With family shares
   enabled, the first eligible canonical verifier in platform order runs the full

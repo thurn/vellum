@@ -582,26 +582,42 @@ impl Idle {
         if crate::supervise::ResultFile::ended_from_outside(&run.output) {
             return Err("the machine stopped the command".into());
         }
+        // A command that exited 0 on its own finished, so a check it never reported was
+        // skipped. On 2026-12-15 and 2026-12-16 `exhaust` listed 8 checks its `run` skipped
+        // this way. Kept in the saved batch, they ran alone after every batch with a result,
+        // and those runs used about 2000 CPU seconds a night without one. A skipped check is a
+        // failure of the adapter, reported once, and is not offered again.
+        let finished = run.exit == Some(0) && !run.hung;
         let (mut played, mut finds) = (Vec::new(), Vec::new());
         for item in batch {
-            let Some(report) = reports.iter().find(|r| r.check == item.check) else {
-                continue;
+            let output = match reports.iter().find(|r| r.check == item.check) {
+                None if finished => Some(format!(
+                    "`{command}` exited 0 without reporting this check, so the family's adapter \
+                     skipped a check that its `next` listed.\n{}",
+                    super::explore::tail(&run.output)
+                )),
+                // A command cut short may not have reached the check: it stays in the saved
+                // batch.
+                None => continue,
+                Some(report) => match report.outcome {
+                    Outcome::Fail => Some(super::explore::failure_text(
+                        report,
+                        &super::explore::tail(&run.output),
+                    )),
+                    Outcome::Pass => None,
+                    // An incomplete check stays in the saved batch and is played again.
+                    _ => continue,
+                },
             };
-            match report.outcome {
-                Outcome::Fail => finds.push(ExplorationFind {
+            if let Some(output) = output {
+                finds.push(ExplorationFind {
                     check: item.check.clone(),
                     machine: ctx.machine.clone(),
                     host: self.settings.hostname.clone(),
                     commit: job.commit.clone(),
                     replay: adapters::jsonl_run(command, &[&item.check]).join(" "),
-                    output: super::explore::failure_text(
-                        report,
-                        &super::explore::tail(&run.output),
-                    ),
-                }),
-                Outcome::Pass => {}
-                // An incomplete check stays in the saved batch and is played again.
-                _ => continue,
+                    output,
+                });
             }
             played.push(item.clone());
         }
