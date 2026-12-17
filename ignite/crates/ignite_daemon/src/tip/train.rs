@@ -692,7 +692,12 @@ impl TipVerifier {
             listing.checks,
             listing.unlisted,
             &listing.defer_platforms,
-            &evidence.passed.iter().chain(&evidence.failed).cloned().collect(),
+            &evidence
+                .passed
+                .iter()
+                .chain(&evidence.failed)
+                .cloned()
+                .collect(),
         )?;
         let waiting: Vec<_> = unlisted.iter().map(|u| u.name.clone()).collect();
         if checks.iter().any(|c| !c.runnable || c.check != c.key.check) {

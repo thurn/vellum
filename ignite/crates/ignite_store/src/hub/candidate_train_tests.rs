@@ -14,10 +14,10 @@ const NOW: Timestamp = Timestamp::EPOCH;
 mod evidence_tests;
 #[path = "train/portable_tests.rs"]
 mod portable;
-#[path = "train/switch_offs_tests.rs"]
-mod switch_offs_tests;
 #[path = "train/slices_tests.rs"]
 mod slices;
+#[path = "train/switch_offs_tests.rs"]
+mod switch_offs_tests;
 
 fn sha(s: &str) -> Commit {
     s.parse().unwrap()

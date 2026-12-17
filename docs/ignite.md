@@ -4839,7 +4839,8 @@ round that moves `green` to the newest `staging` tip goes first when one is due
   runs, it asks the hub whether a train needs its platform: a new cut, a
   generation it has not passed, or a promotion or reconciliation. If one does,
   the sweep stops there, a running batch at its next check, and the tip loop
-  starts the train's round at once. A round for `green` gives way the same way. The next sweep at the same `master` runs only the checks still without a
+  starts the train's round at once. A round for `green` gives way the same way.
+  The next sweep at the same `master` runs only the checks still without a
   verdict. A verifier that swept a `master` to the end does not sweep it again
   until `master` moves.
 - A failure files a regression ticket through the ordinary regression path. The
