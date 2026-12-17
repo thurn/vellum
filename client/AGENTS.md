@@ -117,16 +117,13 @@ them.
 ## Sizes on a phone
 
 Everything a finger presses on a phone is at least 40 by 40 points on its own
-(`checks.target_points` in `data/client/profiles/phone.json`). Where a group of
-things cannot all keep that size, such as a crowded row of permanents, collapse
-the group into one target that opens a browser of all of them. Never shrink them
-below the target, and never show a count of the ones left out. Lands are read by
-pressing them and are not targets of their own, so their row may draw them
-smaller. While a prompt marks a land on the phone, a button in the chooser
-toggle's slot opens that lands row's viewer, where the land is pressed
-(`game_hud/src/prompts/bar/lands.rs`). A card's press area has a margin of up to
-3 points (`kit_scene::hit::PRESS_MARGIN`), so a 36-point card is pressed over
-40\.
+(`checks.target_points` in `data/client/profiles/phone.json`). Collapse a group
+that cannot all keep that size, such as a crowded row of permanents, into one
+target that opens a browser of them all; never shrink them or count the ones
+left out. Lands rows may draw lands smaller: pressing one reads it, and a prompt
+that marks a land shows a button opening the row's viewer, where it is pressed
+(`game_hud/src/prompts/bar/lands.rs`). A card's press area adds up to 3 points
+(`kit_scene::hit::PRESS_MARGIN`), so a 36-point card is pressed over 40.
 
 ## Frame budgets
 
