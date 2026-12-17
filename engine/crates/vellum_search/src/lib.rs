@@ -21,10 +21,10 @@ mod mcts;
 mod opponents;
 mod overlay;
 pub mod pace;
-mod pass;
 mod portable;
 pub mod prove;
 mod rollout;
+mod simple;
 pub mod stop;
 pub mod threads;
 pub mod threat;
@@ -37,7 +37,7 @@ use vellum_engine::rng::SplitMix64;
 use vellum_engine::{Choice, Decision, GameTable, Observation};
 use vellum_engine::{Large, Layout, Small};
 
-pub use pass::PassAgent;
+pub use simple::{PassAgent, RandomAgent};
 
 pub use eval::{
     FEATURES, Features, NAMES, Values, WEIGHTS, evaluate, features, linear, logit, outcome_values,
@@ -262,25 +262,6 @@ impl<A: Widen> Agent<Large> for Widening<A> {
             Some(large) => large.prover_stats(),
             None => self.small.prover_stats(),
         }
-    }
-}
-
-/// Picks uniformly among the candidates, drawing each decision from its seed and the
-/// decision's index ([`AgentDecision::rng`]), so a seed reproduces its games.
-#[derive(Clone, Debug)]
-pub struct RandomAgent {
-    seed: u64,
-}
-
-impl RandomAgent {
-    pub fn new(seed: u64) -> Self {
-        Self { seed }
-    }
-}
-
-impl<L: Layout> Agent<L> for RandomAgent {
-    fn choose(&mut self, _obs: Observation<'_, L>, d: &Decision<L>, at: AgentDecision) -> Choice {
-        Choice(at.rng(self.seed).below(d.len() as u64) as u16)
     }
 }
 
