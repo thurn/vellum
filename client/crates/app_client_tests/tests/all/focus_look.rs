@@ -225,7 +225,7 @@ fn focused_icon_toggle_and_menu_row_gate_focus_look_on_focus_shown() {
     let settings_id = frame.resolved[find(&frame, Role::Button, "Settings")].id;
 
     for (role, name, id, focused) in [
-        (Role::Toggle, "Mute", mute_id, shadow::ICON_BUTTON_HOVERED),
+        (Role::Toggle, "Mute", mute_id, &shadow::ICON_BUTTON_HOVERED[..]),
         (
             Role::Button,
             "Settings",
