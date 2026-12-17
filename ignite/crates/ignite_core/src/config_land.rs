@@ -173,7 +173,9 @@ pub struct Train {
     pub switch_off_unattributed: bool,
     /// The wall time, in minutes on the verifier roster, that the checks a train generation
     /// selects by value may take. It converts to billions of instructions at the day's rate
-    /// for `tip`-class commands, as `[tip] billions` does. Forced checks are outside it, and
+    /// for `tip`-class commands, as `[tip] billions` does. Each check is charged its part of the
+    /// start-up of the batch it runs in, since every batch of `[tip] claim_seconds` is a command
+    /// that starts again. Forced checks are outside it, and
     /// every other listed check is deferred until after `master` moves. Zero requires every
     /// listed check.
     pub verify_minutes: u32,

@@ -4766,7 +4766,12 @@ whose fix the train does not carry is never selected by score, so a failure
 already filed cannot hold the train. The others are taken by score (the
 probability of a product catch over the areas the train touches, per cost), ties
 by name, until the next would pass the budget; a check without a recorded cost
-counts as its family's median. Every other listed check is deferred: the
+counts as its family's median. Each check's cost includes its part of the
+start-up of the batch it runs in: tip verification cuts a family into batches of
+`[tip] claim_seconds`, each one command that starts again, while a check's
+recorded cost has the start-up taken out. Without that charge a family of cheap
+checks looked almost free next to other families, and release train 7's first
+generation took 154,497 of its 282,985 interface checks within 60 minutes. Every other listed check is deferred: the
 verifier sends its key with the evidence, the hub counts it, and it never holds
 the train. Deferred checks run after `master` moves (see
 [Deferred checks after promotion](#deferred-checks-after-promotion)).

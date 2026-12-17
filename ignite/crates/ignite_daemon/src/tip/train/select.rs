@@ -2,7 +2,8 @@
 //! checks kept from its earlier rounds and generations, and the best-valued other checks that fit
 //! in what is left of the round's budget after the kept ones. The budget is `[train]
 //! verify_minutes` of the roster's wall time, or the time left before `[train] deadline_minutes`
-//! if less, charged in elapsed time (see `spent`). Every other listed check is deferred: it never
+//! if less, charged in elapsed time (see `spent`), each
+//! check with its part of its batch's start-up (see `with_startup`). Every other listed check is deferred: it never
 //! holds the train, the hub records it, and it runs after `master` moves.
 //!
 //! Past the deadline, the train ships what it has proved. Only builds, protected checks, checks
@@ -80,14 +81,18 @@ pub(in crate::tip) fn obligations(candidates: &[Candidate<'_>], budget: f64) -> 
 }
 
 /// A check's cost in billions of instructions: its share, its own median, or, with no record
-/// of its own, its family's median. A check the hub knows nothing of costs one CPU second.
+/// of its own, its family's median, plus its part of the start-up of the batch it runs in (see
+/// [`with_startup`]). A check the hub knows nothing of costs one CPU second.
 pub(in crate::tip) fn billions(
     scores: &Scores,
     check: &TipCheck,
-    family_medians: &HashMap<&str, f64>,
+    families: &HashMap<&str, FamilyCosts>,
+    claim_seconds: f64,
 ) -> f64 {
     let rate = BILLIONS_PER_CPU_SECOND;
-    let cost = scores.record(&check.check).map(|record| {
+    let record = scores.record(&check.check);
+    let family = families.get(check.family.as_str());
+    let cost = record.map(|record| {
         record.share.map_or_else(
             || {
                 record
@@ -99,19 +104,53 @@ pub(in crate::tip) fn billions(
             |share| share.seconds * rate,
         )
     });
-    let cost = cost.or_else(|| family_medians.get(check.family.as_str()).copied());
-    cost.filter(|c| *c > 0.0).unwrap_or(rate)
+    let cost = cost.or_else(|| family.map(|f| f.median));
+    let cost = cost.filter(|c| *c > 0.0).unwrap_or(rate);
+    let startup = record
+        .map(|r| r.family_startup.billions(rate))
+        .or_else(|| family.map(|f| f.startup))
+        .unwrap_or(0.0);
+    with_startup(cost, startup, claim_seconds)
 }
 
-/// Each family's median cost in billions, the cost of a check the hub has no record of.
-fn family_medians(scores: &Scores) -> HashMap<&str, f64> {
-    let mut medians = HashMap::new();
-    for record in &scores.scoring.checks {
-        medians
-            .entry(record.check.family())
-            .or_insert_with(|| record.family_median_cost.billions(BILLIONS_PER_CPU_SECOND));
+/// `cost` billions plus the check's part of its batch's start-up of `startup` billions.
+///
+/// Tip verification cuts a family into batches of `[tip] claim_seconds` CPU seconds, less the
+/// family's start-up and never less than half the claim (as the hub's `POST /tips/costs` does),
+/// and each batch is one command that pays the start-up again. A check's recorded cost has the
+/// start-up taken out, and its share spreads one start-up over every check the family lists, so
+/// a family of cheap checks looked almost free: train 7's first generation took 154,497 of its
+/// 282,985 interface checks within a 60-minute budget, and needed about 2 hours 35 minutes. Each
+/// check now pays the start-up in proportion to the part of a batch it fills, and a check that
+/// fills a batch alone pays all of it.
+pub(in crate::tip) fn with_startup(cost: f64, startup: f64, claim_seconds: f64) -> f64 {
+    if startup <= 0.0 || claim_seconds <= 0.0 {
+        return cost;
     }
-    medians
+    let rate = BILLIONS_PER_CPU_SECOND;
+    let batch = (claim_seconds - startup / rate).max(claim_seconds / 2.0) * rate;
+    cost + startup * (cost / batch).min(1.0)
+}
+
+/// What a family's check costs when the hub has no record of it, and what one of its commands
+/// costs to start, both in billions.
+pub(in crate::tip) struct FamilyCosts {
+    median: f64,
+    startup: f64,
+}
+
+/// Each family's median cost and start-up, from the records of its checks the hub scored.
+fn family_costs(scores: &Scores) -> HashMap<&str, FamilyCosts> {
+    let mut families = HashMap::new();
+    for record in &scores.scoring.checks {
+        families
+            .entry(record.check.family())
+            .or_insert_with(|| FamilyCosts {
+                median: record.family_median_cost.billions(BILLIONS_PER_CPU_SECOND),
+                startup: record.family_startup.billions(BILLIONS_PER_CPU_SECOND),
+            });
+    }
+    families
 }
 
 /// The listed checks a generation requires, with their cached results, the keys it defers, and
@@ -200,7 +239,8 @@ impl TipVerifier {
             .map(|key| &key.check)
             .chain(&attempt.obligations)
             .collect();
-        let family_medians = family_medians(&scores);
+        let families = family_costs(&scores);
+        let claim = ctx.config.tip.claim_seconds;
         let open = |check: &TipCheck| {
             scores
                 .record(&check.check)
@@ -216,7 +256,7 @@ impl TipVerifier {
                 if let Some(reason) = reason {
                     *reasons.entry(reason).or_default() += 1;
                 }
-                let estimate = billions(&scores, check, &family_medians);
+                let estimate = billions(&scores, check, &families, claim);
                 estimates.insert(check.check.clone(), estimate);
                 Candidate {
                     check: &check.check,
@@ -338,11 +378,12 @@ impl TipVerifier {
         let Some(scores) = self.score(ctx, base, tip, to_run) else {
             return;
         };
-        let medians = family_medians(&scores);
+        let families = family_costs(&scores);
+        let claim = ctx.config.tip.claim_seconds;
         let weight: HashMap<&CheckName, (f64, f64)> = to_run
             .iter()
             .map(|check| {
-                let cost = billions(&scores, check, &medians);
+                let cost = billions(&scores, check, &families, claim);
                 (&check.check, (scores.value(check) * cost, cost))
             })
             .collect();
@@ -418,5 +459,19 @@ mod tests {
             candidate(3, false, 3.0, 10.0),
         ];
         assert_eq!(obligations(&kept, 80.0), [true, false, true]);
+    }
+
+    #[test]
+    fn a_check_pays_the_start_up_in_proportion_to_the_part_of_a_batch_it_fills() {
+        let rate = BILLIONS_PER_CPU_SECOND;
+        let close = |a: f64, b: f64| assert!((a - b).abs() < 1e-9, "{a} != {b}");
+        // A 60-second claim less a 10-second start-up holds 50 seconds of checks: a 5-second
+        // check fills a tenth of the batch and pays a tenth of the start-up.
+        close(with_startup(5.0 * rate, 10.0 * rate, 60.0), 6.0 * rate);
+        // A start-up over half the claim still leaves half the claim for checks.
+        close(with_startup(3.0 * rate, 45.0 * rate, 60.0), 7.5 * rate);
+        // A check that fills a batch alone pays the whole start-up, and no start-up costs nothing.
+        close(with_startup(90.0 * rate, 10.0 * rate, 60.0), 100.0 * rate);
+        close(with_startup(5.0 * rate, 0.0, 60.0), 5.0 * rate);
     }
 }
