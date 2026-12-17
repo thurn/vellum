@@ -22,6 +22,7 @@ use std::rc::Rc;
 
 pub use game_play::hud::counts::{Count, CountChange, Counts, PlayerCounts, index};
 
+use super::steps;
 use crate::art::orb;
 
 mod backdrop;
@@ -631,7 +632,14 @@ fn change_placement(
             let clear_life = (life_size.x / 2.0).ceil();
             // A loss wider than two characters, or beside a life total that has grown past
             // `LIFE_CHANGE_LEFT` at an enlarged font scale, drops below the step stops instead.
-            let wide_loss = !above && (width > WIDE_CHANGE || clear_life > size::LIFE_CHANGE_LEFT);
+            // So does a loss of two characters whose text is wider than the room between its
+            // right edge and the step stops to its left, as "-8" is, which was otherwise drawn
+            // over the "Opponent's attackers" stop.
+            let room = steps::INNER_EDGE - size::LIFE_CHANGE_LEFT - GAIN_CLEARANCE;
+            let wide_loss = !above
+                && (width > WIDE_CHANGE
+                    || change_size.x > room
+                    || clear_life > size::LIFE_CHANGE_LEFT);
             if above {
                 // Anchor the gain's bottom above the top row of step stops so taller fonts or
                 // wider numbers never dip into the "Your draw" / "Opponent's draw" toggle.
