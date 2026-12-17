@@ -6,6 +6,8 @@ Run from the repository's root as `python -m vellum_tools.ignite.python <verb> <
 - `list <family>` prints one JSON line per check: `{"check": "pytest:tools/tests/test_x.py::t",
   "inputs": ["tools/src/vellum_tools/x.py", ...]}`. The inputs are the paths that check reads, in
   addition to the family's own `inputs` in the manifest.
+  A check's name always starts with its family and a colon-free `pytest:<path>::<test>` form, so
+  a bare `pytest` or a name without the family prefix is never listed.
 - `reads` runs both projects' tests and adds the repository files their modules read at run
   time to `data/pytest-reads.json` (see `vellum_tools.ignite.pytest_reads`).
 - `run <family> <check>...` runs the checks named and writes one JSON line per check that
