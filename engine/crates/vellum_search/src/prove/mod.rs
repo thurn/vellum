@@ -59,6 +59,15 @@ impl<L: Layout> Answer<L> {
             Some(option) => Answer::Option(option),
         }
     }
+
+    /// The slot the answer names, if any.
+    pub fn slot(&self) -> Option<L::Slot> {
+        match *self {
+            Answer::Object(slot) => Some(slot),
+            Answer::Option(option) => crate::long::names_slot(option),
+            Answer::Index(_) => None,
+        }
+    }
 }
 
 /// One step of a proven line: the prover's answer and what the decision it answered looked
@@ -68,6 +77,11 @@ impl<L: Layout> Answer<L> {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Planned<L: Layout> {
     pub answer: Answer<L>,
+    /// The card in the slot the answer names, where it names one, when it was given: its
+    /// definition's index ([`vellum_engine::definition::Definition::key`]). A shuffle deals a
+    /// library's cards anew among its slots, so a library slot can hold another card at this
+    /// point of the line than when the line began, and another again in the real game.
+    pub card: Option<usize>,
     /// The kind of the decision answered.
     pub kind: DecisionKind,
     /// How many spells and abilities on the stack other players controlled then.
@@ -77,8 +91,10 @@ pub struct Planned<L: Layout> {
 impl<L: Layout> Planned<L> {
     /// The answer `c` to `d`, a decision of `me` in `s`.
     fn of(s: &State<L>, d: &Decision<L>, c: Choice) -> Self {
+        let answer = Answer::of(d, c);
         Self {
-            answer: Answer::of(d, c),
+            card: answer.slot().map(|slot| s.definition(slot).key().index()),
+            answer,
             kind: d.kind,
             opposed: opposed(s.stack(), d.decider),
         }

@@ -5,10 +5,12 @@
 //!
 //! The prover searched a world dealt from the agent's observation, in which every card the
 //! agent did not know was dealt at random into its slot. A slot the agent did not know when it
-//! planned (a library card, say) can hold another card in the real game, so an answer naming
-//! one is followed by the card it held in the proving world: the first candidate naming a card
-//! the agent now knows to be that card. Each such slot is then the real slot found for it for
-//! the rest of the plan, so a pile picked by card is put in order by the same cards.
+//! planned (a library card, say) can hold another card in the real game, and so can a library
+//! slot after a shuffle, which deals the library's cards anew among its slots in each world
+//! differently. So an answer naming such a slot is followed by the card the slot held in the
+//! proving world when the line gave the answer ([`Planned::card`]): the first candidate naming
+//! a card the agent now knows to be that card. That slot and card are then the real slot found
+//! for the rest of the plan, so a pile picked by card is put in order by the same cards.
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
@@ -16,7 +18,7 @@ use serde::{Deserialize, Serialize};
 
 use vellum_engine::{
     Candidates, Choice, Decision, DecisionKind, Layout, Number, Observation, Scratch, Seat, SlotId,
-    State, TurnStep, Zone,
+    State, TurnStep, Zone, interchangeable,
 };
 
 use super::{LongSearch, names_slot, with_slot};
@@ -29,33 +31,35 @@ use crate::prove::{Answer, LETHAL_WATCH, Planned, Proof, ProveSettings, Prover, 
 pub(super) struct Plan<L: Layout> {
     /// The answers still to give, the next one last.
     rest: Vec<Planned<L>>,
-    /// The slots of the proving world the agent did not know when it planned, each with the
-    /// definition it held there ([`vellum_engine::definition::Definition::key`]'s index).
-    unknown: Vec<(L::Slot, usize)>,
-    /// Slots of the proving world already found in the real game, with the real slot.
-    found: Vec<(L::Slot, L::Slot)>,
+    /// The real slot of each slot of the proving world the line names, with the card it held
+    /// when the line named it ([`Planned::card`]). A slot the agent knew to hold that card
+    /// outside a library when it planned is its own real slot; any other is found by card at
+    /// the first answer that names it ([`Plan::by_card`]).
+    found: Vec<(Named<L>, L::Slot)>,
 }
 
+/// A slot of the proving world and the card it held when the line named it, as the index of
+/// its definition ([`vellum_engine::definition::Definition::key`]).
+type Named<L> = (<L as Layout>::Slot, usize);
+
 impl<L: Layout> Plan<L> {
-    /// The plan of `proof`, proven in `world`, dealt from `obs`. Its first answer is to the
+    /// The plan of `proof`, proven in a world dealt from `obs`. Its first answer is to the
     /// decision the proof was asked from.
-    pub(super) fn new(proof: Proof<L>, world: &State<L>, obs: Observation<'_, L>) -> Self {
-        let mut unknown = Vec::new();
+    pub(super) fn new(proof: Proof<L>, obs: Observation<'_, L>) -> Self {
+        let mut found = Vec::new();
         for planned in &proof.line {
-            if let Some(slot) = slot_of(&planned.answer)
-                && !obs.knows(slot)
-                && !unknown.iter().any(|&(s, _)| s == slot)
+            if let (Some(slot), Some(card)) = (planned.answer.slot(), planned.card)
+                && obs.knows(slot)
+                && obs.object(slot).zone() != Zone::Library
+                && obs.shown().definition(slot).key().index() == card
+                && !found.contains(&((slot, card), slot))
             {
-                unknown.push((slot, world.definition(slot).key().index()));
+                found.push(((slot, card), slot));
             }
         }
         let mut rest = proof.line;
         rest.reverse();
-        Self {
-            rest,
-            unknown,
-            found: Vec::new(),
-        }
+        Self { rest, found }
     }
 
     /// Whether every answer has been given.
@@ -71,27 +75,45 @@ impl<L: Layout> Plan<L> {
         if !next.fits(obs.stack(), d) {
             return None;
         }
-        let next = &next.answer;
-        let choice = match slot_of(next) {
-            None => find(d, next),
-            Some(slot) => {
-                if let Some(&(_, real)) = self.found.iter().find(|&&(s, _)| s == slot) {
-                    find(d, &retarget(next, real))
-                } else if let Some(&(_, card)) = self.unknown.iter().find(|&&(s, _)| s == slot) {
-                    let (c, real) = self.by_card(obs, d, next, card)?;
-                    self.found.push((slot, real));
-                    Some(c)
-                } else {
-                    find(d, next)
+        let mut real = None;
+        if let Some(key) = next.answer.slot().zip(next.card) {
+            let Some(&(_, slot)) = self.found.iter().find(|&&(k, _)| k == key) else {
+                let (c, slot) = self.by_card(obs, d, &next.answer, key.1)?;
+                self.found.push((key, slot));
+                self.rest.pop();
+                return Some(c);
+            };
+            real = Some((key, slot));
+        }
+        let answer = real.map_or_else(
+            || next.answer.clone(),
+            |(_, slot)| retarget(&next.answer, slot),
+        );
+        let choice = if let Some(c) = find(d, &answer) {
+            c
+        } else {
+            let (c, other) = alike(obs, d, &answer)?;
+            // The copy given stands for the one the line named, and that one for it.
+            if let Some((key, real)) = real {
+                for (_, r) in &mut self.found {
+                    if *r == other {
+                        *r = real;
+                    } else if *r == real {
+                        *r = other;
+                    }
                 }
+                debug_assert!(self.found.contains(&(key, other)));
             }
-        }?;
+            c
+        };
         self.rest.pop();
         Some(choice)
     }
 
     /// The first candidate of `d` that is `planned` with its slot replaced by one the agent
-    /// knows to hold the definition `card` and no earlier answer was found in, with that slot.
+    /// knows to hold the definition `card`, with that slot. The slot is not one the plan
+    /// already found for another answer, nor one it names directly: a pile picked by card
+    /// from the library must leave the copy in the graveyard that the line picks next.
     fn by_card(
         &self,
         obs: Observation<'_, L>,
@@ -101,10 +123,7 @@ impl<L: Layout> Plan<L> {
     ) -> Option<(Choice, L::Slot)> {
         (0..d.len()).find_map(|i| {
             let c = Choice(u16::try_from(i).ok()?);
-            let slot = match d.candidates {
-                Candidates::Objects(_) => d.candidates.object(c),
-                _ => d.candidates.option(c).and_then(names_slot),
-            }?;
+            let slot = candidate_slot(d, c)?;
             let fits = obs.knows(slot)
                 && obs.shown().definition(slot).key().index() == card
                 && !self.found.iter().any(|&(_, real)| real == slot)
@@ -114,13 +133,33 @@ impl<L: Layout> Plan<L> {
     }
 }
 
-/// The slot an answer names, if any.
-fn slot_of<L: Layout>(answer: &Answer<L>) -> Option<L::Slot> {
-    match *answer {
-        Answer::Object(slot) => Some(slot),
-        Answer::Option(option) => names_slot(option),
-        Answer::Index(_) => None,
+/// The slot candidate `c` of `d` names, if any.
+fn candidate_slot<L: Layout>(d: &Decision<L>, c: Choice) -> Option<L::Slot> {
+    match d.candidates {
+        Candidates::Objects(_) => d.candidates.object(c),
+        _ => d.candidates.option(c).and_then(names_slot),
     }
+}
+
+/// The candidate of `d` that is `answer` with its slot replaced by one interchangeable with it
+/// ([`interchangeable`]), with that slot. Of interchangeable cards the engine offers one, the
+/// first, which need not be the copy the line named: three Street Wraiths of a pile, one
+/// picked from the graveyard and two from the library, are one candidate when the pile is put
+/// in order.
+fn alike<L: Layout>(
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    answer: &Answer<L>,
+) -> Option<(Choice, L::Slot)> {
+    let slot = answer.slot()?;
+    (0..d.len()).find_map(|i| {
+        let c = Choice(u16::try_from(i).ok()?);
+        let other = candidate_slot(d, c)?;
+        let fits = other != slot
+            && interchangeable(obs.shown(), slot, other)
+            && find(d, &retarget(answer, other)) == Some(c);
+        fits.then_some((c, other))
+    })
 }
 
 /// `answer` naming `to` in place of its slot.
@@ -369,7 +408,7 @@ impl<L: Layout> LongSearch<L> {
             self.proving.failed.push((key, settings.steps));
         }
         let plans = (proofs.into_iter())
-            .map(|proof: Proof<L>| Plan::new(proof, &world, obs))
+            .map(|proof: Proof<L>| Plan::new(proof, obs))
             .collect();
         (plans, spent)
     }

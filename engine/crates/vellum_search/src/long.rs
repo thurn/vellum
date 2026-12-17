@@ -2256,7 +2256,7 @@ fn shows<L: Layout>(opt: Opt<L>) -> bool {
 }
 
 /// The slot an option names.
-fn names_slot<L: Layout>(opt: Opt<L>) -> Option<L::Slot> {
+pub(crate) fn names_slot<L: Layout>(opt: Opt<L>) -> Option<L::Slot> {
     match opt {
         Opt::PlayLand(slot)
         | Opt::Attack { slot, band: None }
