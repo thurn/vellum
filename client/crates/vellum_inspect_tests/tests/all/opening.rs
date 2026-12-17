@@ -533,6 +533,70 @@ fn the_winner_can_choose_during_the_coin_spin_in_each_game() {
     }
 }
 
+/// The coin stays vertically centred on its "On the play" or "On the draw" label on every frame
+/// of the banner's entrance. It once started above its resting place and sank into line, so for
+/// a moment it sat higher than the text beside it. A narrow window stacks the coin above the
+/// label instead of beside it, so there the coin stays centred horizontally on the label.
+#[test]
+fn the_coin_stays_level_with_its_label_while_the_banner_enters() {
+    let game = recording("opening-play", Side::YOU).unwrap_or_else(|why| panic!("{why}"));
+    let mut open = game
+        .views()
+        .expect("the opening fixture's views")
+        .pop()
+        .expect("the Play/Draw view");
+    let narrow = Size {
+        width: 375.0,
+        height: 647.0,
+    };
+    for size in [REPORTED_SIZE, narrow] {
+        for (starting, label) in [(Side::YOU, "On the play"), (Side::OPPONENT, "On the draw")] {
+            let mut client = Client::new(crate::test_data::data(), Config::LARGEST);
+            client.handle(Input::Device(DeviceInput::Surface {
+                size,
+                scale: 2.0,
+                safe_area: Insets::default(),
+            }));
+            let mut now = 0;
+            client.handle(Input::Update(Box::new(open.clone())));
+            settled(&mut client, &mut now);
+            let mut answered = open.clone();
+            answered.view.status = Status::Playing;
+            answered.view.turn.starting = Some(starting);
+            answered.view.script = Some(Script::empty());
+            client.handle(Input::Update(Box::new(answered)));
+            let mut compared = 0;
+            for _ in 0..150 {
+                now += 16 * MILLISECOND;
+                let frame = client.frame(now);
+                let across = size == narrow;
+                let centre = |name: &str| {
+                    let corners = frame
+                        .resolved
+                        .iter()
+                        .find(|element| frame.name(element.name) == name)?
+                        .corners;
+                    let middle = corners[0].midpoint(corners[2]);
+                    Some(if across { middle.x } else { middle.y })
+                };
+                if let (Some(coin), Some(text)) = (centre("opening coin"), centre(label)) {
+                    compared += 1;
+                    assert!(
+                        (coin - text).abs() <= 1.0,
+                        "{label} at {size:?}: coin centre {coin}, text centre {text} (x in a narrow window, y otherwise), {} ms in",
+                        now / MILLISECOND
+                    );
+                }
+            }
+            assert!(
+                compared > 20,
+                "{label} at {size:?} shown on {compared} frames"
+            );
+            open.session = SessionId(open.session.0 + 1);
+        }
+    }
+}
+
 fn opening_corners(frame: &Frame, name: &str) -> [Vec2; 4] {
     frame
         .resolved
