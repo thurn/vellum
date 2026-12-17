@@ -12,6 +12,8 @@
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
+use serde::{Deserialize, Serialize};
+
 use vellum_engine::{
     Candidates, Choice, Decision, DecisionKind, Layout, Number, Observation, Scratch, Seat, SlotId,
     State, TurnStep, Zone,
@@ -173,6 +175,45 @@ pub(super) struct Proving {
     failed: Vec<(u64, u64)>,
     /// The prover's steps in the game so far.
     spent: u64,
+    /// The other counts the ladder reports ([`ProverStats`]); its `steps` is `spent`.
+    pub(super) stats: ProverStats,
+}
+
+/// What an agent's prover did in a game, in counts that depend on the seed alone (engine steps
+/// and events, never time), for the ladder's records and report.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProverStats {
+    /// Planning points where the prover ran: not those skipped because an equal one had
+    /// already failed this turn.
+    pub attempts: u64,
+    /// The attempts that found at least one proof.
+    pub proofs: u64,
+    /// Plans the plan check chose and the agent began to follow.
+    pub adopted: u64,
+    /// Adopted plans whose last answer was given.
+    pub completed: u64,
+    /// The engine steps the prover and the threat check spent.
+    pub steps: u64,
+    /// The engine steps the plan check spent, deals of its worlds included.
+    pub check_steps: u64,
+    /// The worlds the plan check counted a verdict in, summed over its checks.
+    pub worlds: u64,
+}
+
+impl ProverStats {
+    /// The sum of two games' counts.
+    #[must_use]
+    pub fn plus(self, o: ProverStats) -> ProverStats {
+        ProverStats {
+            attempts: self.attempts + o.attempts,
+            proofs: self.proofs + o.proofs,
+            adopted: self.adopted + o.adopted,
+            completed: self.completed + o.completed,
+            steps: self.steps + o.steps,
+            check_steps: self.check_steps + o.check_steps,
+            worlds: self.worlds + o.worlds,
+        }
+    }
 }
 
 impl Proving {
@@ -181,6 +222,7 @@ impl Proving {
     pub(super) fn widened(&self) -> Self {
         Self {
             spent: self.spent,
+            stats: self.stats,
             ..Self::default()
         }
     }
@@ -229,7 +271,14 @@ impl<L: Layout> LongSearch<L> {
         obs: Observation<'_, L>,
         d: &Decision<L>,
     ) -> Option<Choice> {
-        super::robust::follow_live(&mut self.plan, d.decider, obs, d)
+        let following = self.plan.is_some();
+        let choice = super::robust::follow_live(&mut self.plan, d.decider, obs, d);
+        // A plan dropped as it gave an answer gave its last one; one dropped with no answer
+        // did not fit the decision.
+        if following && choice.is_some() && self.plan.is_none() {
+            self.proving.stats.completed += 1;
+        }
+        choice
     }
 
     /// The share of the decision's work the prover gets if `d` is a planning point: with
@@ -264,6 +313,14 @@ impl<L: Layout> LongSearch<L> {
     /// ([`Options::prove`](super::Options::prove)).
     pub fn prover_steps(&self) -> u64 {
         self.proving.spent
+    }
+
+    /// What the agent's prover has done in the game so far ([`ProverStats`]).
+    pub fn prover_stats(&self) -> ProverStats {
+        ProverStats {
+            steps: self.proving.spent,
+            ..self.proving.stats
+        }
     }
 
     /// Whether the agent is following a proven plan ([`Options::prove`](super::Options::prove)):
@@ -306,6 +363,8 @@ impl<L: Layout> LongSearch<L> {
         );
         let spent = x.counts.decision_work();
         self.proving.spent += spent;
+        self.proving.stats.attempts += 1;
+        self.proving.stats.proofs += u64::from(!proofs.is_empty());
         if proofs.is_empty() {
             self.proving.failed.push((key, settings.steps));
         }
@@ -329,8 +388,13 @@ impl<L: Layout> LongSearch<L> {
             choice.is_some(),
             "a proof's first answer is among the candidates"
         );
-        if choice.is_some() && !plan.is_done() {
-            self.plan = Some(plan);
+        if choice.is_some() {
+            self.proving.stats.adopted += 1;
+            if plan.is_done() {
+                self.proving.stats.completed += 1;
+            } else {
+                self.plan = Some(plan);
+            }
         }
         choice
     }

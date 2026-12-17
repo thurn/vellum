@@ -739,3 +739,47 @@ fn positions_build_resume_rejects_incompatible_and_corrupt_checkpoints() {
 
     let _ = fs::remove_dir_all(&cp);
 }
+
+/// A pair on the Doomsday deck (`legacy-doomsday`) records how each game ended and each side's
+/// land turns, pile spells and prover counts, the report prints them, and a record written
+/// before the ladder kept them still reads.
+#[test]
+fn a_doomsday_pair_records_its_stats_and_the_report_prints_them() {
+    use vellum_cards::decks::test_pairing_keys;
+    let seed = (0..10_000)
+        .find(|&s| test_pairing_keys(game_seed(s, 0, 0)).contains(&"legacy-doomsday"))
+        .unwrap();
+    let out = scratch("stats");
+    let m = Match {
+        seed,
+        ..small("greedy", "random", 2, out.clone())
+    };
+    let r = run(&TEST, &m, |_, _, _| {}).unwrap();
+    let games: Vec<GameRecord> = files::read(&out.join("games.jsonl")).unwrap();
+    assert_eq!(games.len(), 2);
+    for g in &games {
+        let [a, b] = g.stats.expect("a finished game records its stats");
+        assert!(a.land_turns > 0 && b.land_turns > 0, "{g:?}");
+        assert!(a.skipped_land_turns <= a.land_turns);
+        assert!(b.skipped_land_turns <= b.land_turns);
+        // Neither fixed agent has a prover.
+        assert_eq!((a.prover, b.prover), (None, None));
+        if g.outcome != GameVerdict::Draw && g.outcome != GameVerdict::Stalled {
+            assert!(g.end.is_some(), "{g:?}");
+        }
+    }
+    assert_eq!(r.sides[0].games, 2);
+    let text = r.text();
+    for part in ["won by damage", "land turns", "pile-spell games"] {
+        assert!(text.contains(part), "{part:?} is not in\n{text}");
+    }
+    // A line from before the fields were kept has neither.
+    let mut line: serde_json::Value =
+        serde_json::from_str(&serde_json::to_string(&games[0]).unwrap()).unwrap();
+    let kept = line.as_object_mut().unwrap();
+    kept.remove("end");
+    kept.remove("stats");
+    let old: GameRecord = serde_json::from_value(line).unwrap();
+    assert_eq!((old.end, old.stats), (None, None));
+    let _ = fs::remove_dir_all(&out);
+}

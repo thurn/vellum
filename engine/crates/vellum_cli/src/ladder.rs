@@ -67,7 +67,8 @@ mod processes;
 mod report;
 mod sprt;
 
-pub use report::{Header, Match, Report, Runner, dropped_row};
+pub use report::{Header, Match, Report, Runner, SideStats, dropped_row};
+use report::side_stats;
 pub use sprt::{Bar, Pairs, Sprt, Verdict};
 
 /// Games played at once, one per granted core or hardware thread when run by hand.
@@ -272,6 +273,8 @@ struct Shared {
     losses: u32,
     draws: u32,
     verdict: Option<Verdict>,
+    /// The record of each finished game, by game, for the sides' counts.
+    kept: BTreeMap<u32, GameRecord>,
     games: Log,
     decisions: Log,
 }
@@ -299,6 +302,7 @@ impl Shared {
             losses: 0,
             draws: 0,
             verdict: None,
+            kept: BTreeMap::new(),
             games: Log::open(&games)?,
             decisions: Log::open(&decisions)?,
         };
@@ -312,6 +316,7 @@ impl Shared {
     fn note(&mut self, r: &GameRecord) {
         let g = 2 * r.pair + u32::from(r.seat);
         self.halves.insert(g, halves(r.outcome));
+        self.kept.insert(g, r.clone());
         if let Some(at) = r.crashed_at {
             self.crashed.insert(r.game.clone(), at);
         }
@@ -506,6 +511,7 @@ fn report(m: &Match, sprt: Option<Sprt>, sh: &Shared) -> Report {
             Bar::Stronger | Bar::Plausible => Verdict::Undecided,
         }),
         crashed: sh.crashed.clone(),
+        sides: side_stats(sh.kept.range(..sh.next).map(|(_, r)| r)),
         out: m.out.display().to_string(),
     };
     report.tally();
@@ -682,6 +688,9 @@ pub fn summarize(dir: &Path, cap: u32) -> Result<Option<Report>, String> {
             Bar::Stronger | Bar::Plausible => Verdict::Undecided,
         }),
         crashed,
+        sides: side_stats(
+            (records.iter()).filter(|r| 2 * r.pair + u32::from(r.seat) < next),
+        ),
         out: dir.display().to_string(),
     };
     report.tally();

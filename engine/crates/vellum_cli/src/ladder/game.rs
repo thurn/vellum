@@ -229,6 +229,8 @@ fn unplayed(m: &Match, g: u32, outcome: GameVerdict) -> GameRecord {
         work: [0; 2],
         crashed_at: None,
         position: m.position(g / 2).map(|(name, _)| name.clone()),
+        end: None,
+        stats: None,
     }
 }
 
@@ -315,6 +317,16 @@ pub(super) fn play_one(
             Outcome::Stalled(_) => GameVerdict::Stalled,
         },
     );
+    record_game(&mut record, &played, seat);
+    Ok((record, played))
+}
+
+/// Fills `record` from the finished game `played`, in which the record's first side sat in
+/// seat `seat`: its length, what each side searched and spent, how the game ended and the
+/// counts of each side ([`SeatStats`](crate::match_log::stats::SeatStats): land turns, pile spells and the prover's). The one
+/// place a game's record is made, for the ladder and for any other match that reports as it
+/// does.
+pub fn record_game(record: &mut GameRecord, played: &arena::Played, seat: usize) {
     record.turns = played.turns;
     record.decisions = played.lines.len() as u32;
     for l in &played.lines {
@@ -326,7 +338,8 @@ pub(super) fn play_one(
             record.work[side] += s.work;
         }
     }
-    Ok((record, played))
+    record.end = played.stats.end;
+    record.stats = Some([seat, 1 - seat].map(|i| played.stats.seats[i]));
 }
 
 /// Where each seat's search starts again on a game continued through `logged`: the point its

@@ -28,6 +28,7 @@ use crate::game::seat_seeds;
 use crate::transcript::Transcript;
 
 use super::AnchorRecord;
+use super::stats::{GameStats, Tally};
 
 /// A decision's index in the game, from 0, counting both players' decisions: not its index
 /// among the deciding agent's own ([`AgentDecision`]).
@@ -193,6 +194,8 @@ pub struct Played {
     /// Every decision's line, the logged ones and those made since.
     pub lines: Vec<Line>,
     pub transcript: String,
+    /// What the game's tally kept, by seat of the game.
+    pub stats: GameStats,
 }
 
 /// Why a game stopped short.
@@ -340,6 +343,7 @@ where
         g.entrants[1].label().as_str(),
     ]);
     let mut lines = Vec::new();
+    let mut tally = Tally::default();
     let outcome = loop {
         let i = GameDecision(lines.len());
         if g.until == Some(i) {
@@ -363,6 +367,7 @@ where
             )));
         }
         let happened: Vec<Event<L>> = x.events.drain().collect();
+        tally.events(t, &happened);
         let player = &mut players[seat];
         let (line, new) = match logged {
             Some(l) if player.replays() => (l.clone(), false),
@@ -392,6 +397,7 @@ where
             }
         };
         let c = Choice(line.choice);
+        tally.decision(&s, &d, c);
         let label = transcript.decision(t, view(&s, t, &mut x), &d, c, &happened);
         if new {
             answered(i, &line, &label)?;
@@ -409,8 +415,12 @@ where
     s.check_invariants(t)
         .map_err(|v| format!("invariant violated at the end: {v:?}"))?;
     let happened: Vec<Event<L>> = x.events.drain().collect();
+    tally.events(t, &happened);
+    let provers = [0, 1].map(|i| Agent::<L>::prover_stats(&*players[i].agent));
+    let stats = tally.finish(t, &s, outcome, provers);
     transcript.end(t, &s, outcome, &happened);
     Ok(Played {
+        stats,
         outcome,
         turns: s.turn().number(),
         lines,

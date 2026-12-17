@@ -50,7 +50,7 @@ pub use long::{
     RolloutPair, Settings, TURN_DISCOUNT, TreeReport, TurnReport, Visits, WORLD_STEPS, guarded,
     value as outcome_value,
 };
-pub use long::{AdaptiveReport, DecisionClass, Ending, Escalation};
+pub use long::{AdaptiveReport, DecisionClass, Ending, Escalation, ProverStats};
 pub use mcts::{Budget, Mcts, Search, Sight, rollouts_run};
 use opponents::adaptive_searcher;
 pub use opponents::{adaptive, adaptive_at, adaptive_work};
@@ -159,6 +159,11 @@ pub trait Agent<L: Layout = Small> {
     fn resume_point(&self) -> Option<AgentDecision> {
         None
     }
+
+    /// What the agent's win prover has done in the game so far; none for an agent without one.
+    fn prover_stats(&self) -> Option<ProverStats> {
+        None
+    }
 }
 
 /// A boxed agent, as the registry builds them, plays like the agent inside.
@@ -173,6 +178,10 @@ impl<L: Layout, T: Agent<L> + ?Sized> Agent<L> for Box<T> {
 
     fn resume_point(&self) -> Option<AgentDecision> {
         (**self).resume_point()
+    }
+
+    fn prover_stats(&self) -> Option<ProverStats> {
+        (**self).prover_stats()
     }
 }
 
@@ -215,6 +224,10 @@ impl<A: Widen> Agent<Small> for Widening<A> {
     fn resume_point(&self) -> Option<AgentDecision> {
         self.small.resume_point()
     }
+
+    fn prover_stats(&self) -> Option<ProverStats> {
+        self.small.prover_stats()
+    }
 }
 
 impl<A: Widen> Agent<Large> for Widening<A> {
@@ -238,6 +251,13 @@ impl<A: Widen> Agent<Large> for Widening<A> {
         match &self.large {
             Some(large) => large.resume_point(),
             None => self.small.resume_point(),
+        }
+    }
+
+    fn prover_stats(&self) -> Option<ProverStats> {
+        match &self.large {
+            Some(large) => large.prover_stats(),
+            None => self.small.prover_stats(),
         }
     }
 }
