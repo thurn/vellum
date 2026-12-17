@@ -1,16 +1,18 @@
 //! Payments the smart stops make without asking, where what the table marks before a cast is
 //! what the cast taps: mana floated before the cast spent first, and a convoke cost that
-//! every creature able to convoke must pay.
+//! every creature able to convoke must pay. Also the lands that pay what convoke leaves.
 
-use crate::play::Play;
+use crate::play::{Play, cards};
 
 use vellum_cards::CARDS;
 use vellum_cards::names::{
-    CHART_A_COURSE, DARK_MATTER_MANIPULATOR, HAUNTED_FENGRAF, ISLAND, STITCHERS_SUPPLIER,
+    CHART_A_COURSE, DARK_MATTER_MANIPULATOR, GRIZZLY_BEARS, HAUNTED_FENGRAF, ISLAND, ORNITHOPTER,
+    PLAINS, STITCHERS_SUPPLIER, VENERATED_LOXODON, WATCHWOLF,
 };
 use vellum_engine::TurnStep;
 use vellum_engine::card::Purpose;
 use vellum_scenario::{P0, P1, Permanent, Scenario};
+use vellum_session::prompt::ButtonId;
 use vellum_session::protocol::{Candidate, Side, ZoneName};
 use vellum_session::replay::Entry;
 use vellum_session::save::Kind as SavedKind;
@@ -124,4 +126,73 @@ fn the_reported_hogaak_convokes_the_creatures_it_marked() {
     assert!(answered_itself(&play, from, SavedKind::ManaPayment));
     assert_eq!(tapped(&play, DARK_MATTER_MANIPULATOR), 1);
     assert_eq!(tapped(&play, STITCHERS_SUPPLIER), 1);
+}
+
+/// Venerated Loxodon, {4}{W}, with three creatures to convoke and two Plains: mana alone
+/// cannot pay the cost, so the first pick offers no way to stop.
+const CONVOKE_THEN_MANA: Scenario = Scenario::new("convoke then mana")
+    .at(3, P0, TurnStep::PrecombatMain)
+    .hand(P0, &[VENERATED_LOXODON])
+    .permanents(
+        P0,
+        &[
+            Permanent::new(ORNITHOPTER),
+            Permanent::new(GRIZZLY_BEARS),
+            Permanent::new(WATCHWOLF),
+            Permanent::new(PLAINS),
+            Permanent::new(PLAINS),
+        ],
+    )
+    .library(P0, &[PLAINS; 6])
+    .library(P1, &[PLAINS; 6]);
+
+/// Once the creatures tapped to convoke leave what the lands can pay, the lands are
+/// suggested and Auto Pay finishes the cast. The prompt used to find no way for mana to pay
+/// the rest, because the first pick offered none, and so left no button to press.
+#[test]
+fn lands_pay_what_convoke_leaves() {
+    let mut play = Play::scenario(&CONVOKE_THEN_MANA);
+    let loxodon = play.named(VENERATED_LOXODON, ZoneName::Hand, Side::YOU)[0];
+    assert_eq!(play.on(loxodon), None, "the cast opens the convoke prompt");
+    assert!(play.decision().prompt.is(Purpose::Convoke));
+    let mut last = None;
+    for name in [GRIZZLY_BEARS, WATCHWOLF, ORNITHOPTER] {
+        let creature = play.named(name, ZoneName::Battlefield, Side::YOU)[0];
+        last = play.on(creature);
+    }
+    let plains = play.named(PLAINS, ZoneName::Battlefield, Side::YOU);
+    assert_eq!(
+        last.as_deref(),
+        Some(
+            format!(
+                "pay convoke: Tap creatures to Convoke\n\
+                 pay {{4}}{{W}}, {{1}}{{W}} left\n\
+                 suggested {}\n\
+                 paying {}\n\
+                 auto[Auto Pay]*\n",
+                cards(&plains),
+                cards(&[
+                    play.named(GRIZZLY_BEARS, ZoneName::Battlefield, Side::YOU)[0],
+                    play.named(ORNITHOPTER, ZoneName::Battlefield, Side::YOU)[0],
+                    play.named(WATCHWOLF, ZoneName::Battlefield, Side::YOU)[0],
+                ]),
+            )
+            .as_str()
+        )
+    );
+    assert_eq!(play.press(ButtonId::Auto), None, "Auto Pay answers");
+    // Loxodon was cast and resolved: its enters ability put a counter on each creature that
+    // convoked it.
+    assert_eq!(
+        play.named(VENERATED_LOXODON, ZoneName::Battlefield, Side::YOU)
+            .len(),
+        1
+    );
+    for name in [GRIZZLY_BEARS, WATCHWOLF, ORNITHOPTER] {
+        let creature = play.named(name, ZoneName::Battlefield, Side::YOU)[0];
+        let counters: i64 = (play.object(creature).counters.iter())
+            .map(|c| c.count)
+            .sum();
+        assert_eq!(counters, 1, "{name} has a +1/+1 counter");
+    }
 }

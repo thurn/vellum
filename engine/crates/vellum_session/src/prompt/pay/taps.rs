@@ -166,14 +166,20 @@ impl Due {
                 sources.insert(ObjectId(slot.num()), roles);
             }
         }
+        // Mana pays what the picks leave of a mana cost, unless the spell may not be cast with
+        // mana. Each permanent tapped stands in for one mana (CR 702.51a: "you may tap an
+        // untapped creature you control rather than pay that mana"), and the rest is paid as
+        // any mana is. The first pick need not
+        // offer to stop: where mana alone cannot pay the whole cost, the engine asks for
+        // permanents until it can.
+        let mana_pays = (of_mana(cost) && !manual_convoke)
+            || (offered.iter()).any(|o| matches!(o, Opt::Done | Opt::Mana { .. } | Opt::Pool(_)));
         Due {
             purpose: first.prompt.purpose,
             need,
             sources,
             manual_convoke,
-            mana_pays: offered
-                .iter()
-                .any(|o| matches!(o, Opt::Done | Opt::Mana { .. } | Opt::Pool(_))),
+            mana_pays,
         }
     }
 
