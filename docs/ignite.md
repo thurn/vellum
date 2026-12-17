@@ -2784,15 +2784,14 @@ The parts:
   now draw it, about three seeds per card. Before, those scenarios kept their
   clean records, scored below the threshold and were first played at the tip: on
   2026-12-02 two tips failed five of them after card landings, which held
-  `master` back about 1 h 40 min.
-  When such a family also sets `gate_list_paths` and the change edits a file
-  that matches them, the gate builds what the family needs to list and run, as
-  it does for the always set, even with `[gate] zero_extra_builds = true`.
-  Without this, editing a card file made the oracle family's scenario dump
-  binary stale, so the gate left the whole family to the tip unlisted. On
-  2026-12-17 a hand-written Show and Tell scenario landed that neither oracle
-  had played, failed in both at tip verification, and held a release train
-  past its deadline.
+  `master` back about 1 h 40 min. When such a family also sets `gate_list_paths`
+  and the change edits a file that matches them, the gate builds what the family
+  needs to list and run, as it does for the always set, even with
+  `[gate] zero_extra_builds = true`. Without this, editing a card file made the
+  oracle family's scenario dump binary stale, so the gate left the whole family
+  to the tip unlisted. On 2026-12-17 a hand-written Show and Tell scenario
+  landed that neither oracle had played, failed in both at tip verification, and
+  held a release train past its deadline.
 - A close that recorded a product outcome in the previous 14 days puts one of
   its checks in the gate, outside the budget, for changes that touch an area of
   its first bad commit and the inputs of the check's family. Every check of one
