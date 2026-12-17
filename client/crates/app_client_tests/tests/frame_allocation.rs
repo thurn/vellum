@@ -4,8 +4,8 @@
 //! 255 attackers wearing their wedges, nor on a table of 255 permanents that each wear badges,
 //! nor while a hand card rises under the mouse, nor while a scrolled battlefield row slides, and
 //! neither does moving a float of the flat layer and writing it, nor an element anchored to a
-//! card following it as it flies, nor elements of the screen fading in and moving, nor the lit HUD buttons of Enhanced rising, sinking, glinting
-//! and gathering motes
+//! card following it as it flies, nor elements of the screen fading in and moving, nor the lit HUD buttons of Enhanced rising
+//! and sinking
 //! (docs/vellum-3d.md, "The frame": no allocation). This binary counts every heap allocation, so it holds one test.
 
 #[path = "../../../test_data.rs"]

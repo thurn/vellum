@@ -153,7 +153,7 @@ fn cmd_b_reports_while_a_menu_field_is_being_edited() {
 /// Opening the report while the pointer rests on a menu button keeps the button's hover
 /// lighting in the frame the host takes its picture of: the button stays `HOVERED` and the
 /// pointer's light still shines at the pointer, so a report can show a hover bug. The report
-/// used to pause the menu's motion, which dropped the light and the rim glints.
+/// used to pause the menu's motion, which dropped the light.
 #[test]
 fn the_report_keeps_the_pointers_light_on_the_hovered_menu_button() {
     let mut page = home();

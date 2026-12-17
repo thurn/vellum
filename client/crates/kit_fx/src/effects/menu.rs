@@ -1,7 +1,8 @@
 //! The local light and the height of each menu surface follow the same clock.
 //! Only time spent displaying the menu advances its dust. The pointer's light and
-//! the ripple of a press are the only lights on a control, besides the glint that
-//! runs along the rim of a bare face (a HUD button over the table, with no card).
+//! the ripple of a press are the only lights on a control, on a menu card and on a
+//! bare face (a HUD button over the table, with no card) alike: nothing glints on a
+//! timer and no motes gather beside a control.
 
 use glam::Vec2;
 use kit_base::atlas::Tier;
@@ -25,13 +26,6 @@ const FOCUS: u64 = 100 * MS;
 const RIPPLE: u64 = 650 * MS;
 /// The pointer's light over a hovered control, below a press's full contact.
 const HOVER_LIGHT: f32 = 0.5;
-/// How long a glint takes to run along a bare face's rim.
-const GLINT: u64 = 900 * MS;
-/// The motes beside one lit bare face, and in the whole frame.
-const FACE_MOTES: u32 = 8;
-const FRAME_MOTES: u32 = 16;
-/// How far a mote's halo may reach from the edge of its bare face, in points.
-const MOTE_REACH: f32 = 24.0;
 
 #[expect(
     clippy::cast_precision_loss,
@@ -81,6 +75,11 @@ impl Spring {
         )
     }
 
+    /// Whether the spring is still moving at `now`.
+    fn moving(self, now: u64) -> bool {
+        now.saturating_sub(self.start) < self.duration
+    }
+
     fn follow(&mut self, goal: f32, now: u64, duration: u64) -> f32 {
         let (from, velocity) = self.sample(now);
         if self.goal.to_bits() != goal.to_bits() {
@@ -127,6 +126,10 @@ impl Reflection {
                 .clamp(0.0, 1.0),
         }
     }
+
+    fn moving(&self, now: u64) -> bool {
+        self.x.moving(now) || self.y.moving(now) || self.intensity.moving(now)
+    }
 }
 
 /// Created when the menu opens. The frame's draw buffer holds the particle quads.
@@ -165,9 +168,9 @@ impl Motion {
     }
 
     /// Sample the resolved surfaces and draw dust where the text leaves space. A frame with a
-    /// panel face is a menu card. A frame with none but some bare faces is the table's HUD,
-    /// whose buttons rise, sink, glint and gather motes on their own. Any other frame has
-    /// nothing to move.
+    /// panel face is a menu card, whose dust drifts on its own. A frame with none but some bare
+    /// faces is the table's HUD, whose buttons rise, sink and catch the pointer's light, and
+    /// which asks for frames only while one of those moves. Any other frame has nothing to move.
     pub fn write(
         &mut self,
         now: u64,
@@ -193,13 +196,16 @@ impl Motion {
             if let Some(previous) = self.previous.replace(now) {
                 self.elapsed = self.elapsed.saturating_add(now.saturating_sub(previous));
             }
-            builder.animate_ambient();
+            if panel.is_some() {
+                builder.animate_ambient();
+            }
         }
         let position = match focus {
             Some(id) => builder.menu_center(id),
             None => pointer,
         };
         let mut intensity = if focus.is_some() { 0.7 } else { 0.35 };
+        let mut moving = false;
         let faces = builder.menu_faces_mut();
         for (index, face) in faces.iter_mut().enumerate() {
             let (offset, duration) = response(face);
@@ -207,9 +213,10 @@ impl Motion {
                 offset
             } else {
                 face.ripple = self.ripple(face, pointer, now);
-                face.glint = glint(face, self.elapsed);
                 let height = self.height(index, face.id, offset);
-                height.follow(offset, now, duration)
+                let rise = height.follow(offset, now, duration);
+                moving |= height.moving(now);
+                rise
             };
             // Both pages keep their layout. The outgoing surfaces recede as
             // they fade and the incoming ones rise from the panel.
@@ -236,6 +243,7 @@ impl Motion {
         if let Some(reflection) = &mut self.reflection {
             let duration = if focus.is_some() { FOCUS } else { FOLLOW };
             let light = reflection.follow(target, now, duration);
+            moving |= reflection.moving(now);
             if light.intensity > 0.0 {
                 builder.menu_light(light);
             } else {
@@ -244,6 +252,9 @@ impl Motion {
         }
         if reduced {
             return;
+        }
+        if moving || !self.ripples.is_empty() {
+            builder.animate_ambient();
         }
         if let Some((rect, opacity, seed)) = panel {
             let light = if home {
@@ -263,8 +274,6 @@ impl Motion {
                 Dust::Header
             };
             dust(builder, plane, rect, opacity, seed, self.elapsed, light);
-        } else {
-            motes(builder, plane, self.elapsed);
         }
     }
 
@@ -324,22 +333,6 @@ fn response(face: &MenuFace) -> (f32, u64) {
     } else {
         (0.0, RELEASE)
     }
-}
-
-/// How far the glint along a bare control's rim has run, while one runs. Each face catches
-/// one every 6 to 12 seconds, at a phase of its own so that a row of buttons never glints
-/// together.
-fn glint(face: &MenuFace, elapsed: u64) -> Option<f32> {
-    if !face.bare
-        || !matches!(face.material, MenuSurface::Button | MenuSurface::Field)
-        || face.state.has(StateBits::DISABLED)
-    {
-        return None;
-    }
-    let seed = face.id.0;
-    let period = 6_000 + mix(seed ^ 0xb) % 6_000;
-    let progress = phase(seed ^ 0xc, elapsed, period) / seconds(GLINT);
-    (progress < 1.0).then_some(progress)
 }
 
 fn phase(seed: u32, elapsed: u64, period_ms: u32) -> f32 {
@@ -457,74 +450,7 @@ fn dust(
     }
 }
 
-/// Motes drift beside each bare primary button: at most
-/// `FACE_MOTES` for one face and `FRAME_MOTES` in the frame, each with its halo within
-/// `MOTE_REACH` points of the face's edge, above or below it, and never over a label or
-/// another control.
-fn motes(builder: &mut FrameBuilder<'_>, plane: &ScreenPlane, elapsed: u64) {
-    builder.clear_owner();
-    let mut drawn = 0;
-    for index in 0..builder.menu_faces_mut().len() {
-        let face = &builder.menu_faces_mut()[index];
-        // The motes are violet, the primary's light, so a hovered or focused button that is not
-        // the primary has none: it would read as a second primary.
-        let lit = face.bare
-            && face.material == MenuSurface::Button
-            && !face.state.has(StateBits::DISABLED)
-            && face.state.has(StateBits::PRIMARY);
-        if !lit {
-            continue;
-        }
-        let (face, opacity, seed) = (face.rect, face.opacity, face.id.0);
-        for i in 0..FACE_MOTES {
-            if drawn == FRAME_MOTES {
-                return;
-            }
-            let key = mix(seed ^ i);
-            let life = 3_000 + mix(key) % 4_000;
-            let age = phase(key ^ 1, elapsed, life) / seconds(u64::from(life) * MS);
-            let depth = unit(key ^ 2);
-            let size = 0.95 + 1.75 * depth;
-            // The halo is four times the dot, so the dot keeps that much back from the reach.
-            let room = MOTE_REACH - 1.5 * size - size;
-            // Clear of the face's own bounds, which `near` pads by four points.
-            let out = 5.0 + (room - 5.0) * (0.75 * unit(key ^ 5) + 0.25 * age);
-            let drift = (age - 0.5) * (unit(key ^ 3) - 0.5) * 8.0;
-            let x = face.x + (face.width - size) * unit(key ^ 4) + drift;
-            let y = if i.is_multiple_of(2) {
-                face.y - out - size
-            } else {
-                face.y + face.height + out
-            };
-            let rect = Rect {
-                x,
-                y,
-                width: size,
-                height: size,
-            };
-            if builder
-                .written_lines()
-                .any(|(line, _)| near(rect, line.rect))
-                || builder.control_bounds().any(|bounds| near(rect, bounds))
-            {
-                continue;
-            }
-            let alpha = opacity * (0.24 + depth * 0.43) * (age * std::f32::consts::PI).sin();
-            let color = if i % 3 == 0 {
-                color::AMETHYST_GLOW
-            } else {
-                color::AMETHYST_HEADING
-            };
-            // These motes are Enhanced-only: Baseline draws no motes beside a HUD button, so
-            // the records are tier-only and the cross-tier parity check skips them.
-            mote(builder, plane, rect, color, alpha, false);
-            drawn += 1;
-        }
-    }
-}
-
-/// A mote's dot inside two soft halos. `both_tiers` says whether Baseline draws it too; a mote
-/// beside a HUD button is drawn in Enhanced only.
+/// A mote's dot inside two soft halos. Only the first motes of a card are drawn in Baseline.
 fn mote(
     builder: &mut FrameBuilder<'_>,
     plane: &ScreenPlane,

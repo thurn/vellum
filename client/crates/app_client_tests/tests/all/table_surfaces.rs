@@ -1,6 +1,6 @@
 //! The lit HUD buttons over the table in Enhanced (`Element::table_surface`), which have no menu
-//! card under them: a hovered one rises, a held one sinks, each catches a glint along its rim
-//! every 6 to 12 seconds, and motes drift beside the primary one, within limits.
+//! card under them: a hovered one rises and a held one sinks, and only the pointer's light and a
+//! press's ripple light them. Nothing glints on a timer and no motes drift beside them.
 
 use app_client::Client;
 use app_client::Input;
@@ -66,7 +66,7 @@ pub(super) fn motes(frame: &Frame) -> Vec<Vec2> {
 }
 
 #[test]
-fn hud_buttons_rise_sink_glint_and_gather_motes_over_an_enhanced_table() {
+fn hud_buttons_over_an_enhanced_table_move_and_light_only_for_the_pointer() {
     let mut client = paying(Tier::Enhanced);
     let frame = client.frame(600 * MS);
     let rest = face(frame, "Cancel").elevation;
@@ -92,33 +92,30 @@ fn hud_buttons_rise_sink_glint_and_gather_motes_over_an_enhanced_table() {
         "a press spreads light"
     );
 
-    // Over twelve seconds every face catches at least one glint, and the motes keep to their
-    // limits: beside a lit face, at most 16 in a frame.
-    let mut glinted = [false; 2];
-    for step in 0..240_u64 {
-        let frame = client.frame(1_400 * MS + step * 50 * MS);
-        for (index, name) in ["Auto Pay", "Cancel"].into_iter().enumerate() {
-            glinted[index] |= face(frame, name).glint.is_some();
-        }
-        let drawn = motes(frame);
-        assert!(drawn.len() <= 16, "{} motes", drawn.len());
-        for mote in drawn {
-            assert!(
-                frame.menu_faces.iter().any(|lit| {
-                    let bounds = lit.rect;
-                    let dx = (bounds.x - mote.x)
-                        .max(mote.x - bounds.x - bounds.width)
-                        .max(0.0);
-                    let dy = (bounds.y - mote.y)
-                        .max(mote.y - bounds.y - bounds.height)
-                        .max(0.0);
-                    dx.max(dy) <= 24.0
-                }),
-                "a mote at {mote} is beside no face"
-            );
-        }
+    // Released with the pointer off the bar, nothing lights or moves a face on a timer. Over
+    // thirteen seconds, longer than the longest period of the timed rim glint these faces once
+    // had, every face stays at rest with no ripple and no motes beside it.
+    let away = Vec2::new(at.x, at.y - 300.0);
+    client.handle(pointer(PointerPhase::Up, at));
+    client.handle(pointer(PointerPhase::Move, away));
+    client.frame(1_400 * MS);
+    let settled = client.frame(3_000 * MS);
+    let rest = settled
+        .menu_faces
+        .iter()
+        .map(|face| (face.id, face.elevation))
+        .collect::<Vec<_>>();
+    for step in 0..260_u64 {
+        let frame = client.frame(3_050 * MS + step * 50 * MS);
+        let now = frame
+            .menu_faces
+            .iter()
+            .map(|face| (face.id, face.elevation))
+            .collect::<Vec<_>>();
+        assert_eq!(now, rest, "a face moved at step {step}");
+        assert!(frame.menu_faces.iter().all(|face| face.ripple.is_none()));
+        assert_eq!(motes(frame), Vec::<Vec2>::new(), "motes at step {step}");
     }
-    assert_eq!(glinted, [true, true]);
 }
 
 #[test]
