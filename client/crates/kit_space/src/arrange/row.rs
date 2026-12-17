@@ -13,6 +13,12 @@ mod viewport;
 /// The share of its exact fit a row's scale takes (`Row::fit`), leaving room for rounding.
 const FIT_MARGIN: f32 = 0.9999;
 
+/// The most `pile_step`s a pile's copies spread over behind its face, however many copies it
+/// holds: the stacked edge of a pile of five. A pile of twenty tokens that stepped each copy a
+/// full step rose some eighty points over the row above and covered its permanents, so a larger
+/// pile packs its copies closer within that edge.
+const MOST_PILE_STEPS: f32 = 4.0;
+
 /// An item tucked under the face of a group, showing past the face's left edge.
 pub struct Tuck {
     pub key: usize,
@@ -232,7 +238,7 @@ struct Pack {
 
 impl Pack {
     fn new(group: &Group, row: Row) -> Self {
-        let pile = row.pile_step.x * gaps(group.copies);
+        let pile = row.pile_step.x * pile_steps(group.copies);
         let width = group.width + pile;
         if group.tucks.is_empty() {
             return Self {
@@ -299,10 +305,11 @@ impl Pack {
             });
             *layer += 1;
         };
+        let step = row.pile_step * (pile_steps(group.copies) / gaps(group.copies).max(1.0));
         for copy in (1..group.copies).rev() {
             emit(
                 Member::Copy(copy),
-                Vec2::new(face, 0.0) + row.pile_step * copy as f32,
+                Vec2::new(face, 0.0) + step * copy as f32,
                 0,
             );
         }
@@ -344,6 +351,11 @@ fn tuck_step(group: &Group, row: Row, index: usize) -> Vec2 {
 
 fn gaps(count: usize) -> f32 {
     count.saturating_sub(1) as f32
+}
+
+/// How many `pile_step`s the copies of a pile of `copies` spread over behind its face.
+fn pile_steps(copies: usize) -> f32 {
+    gaps(copies).min(MOST_PILE_STEPS)
 }
 
 /// The projected card corners, in perimeter order, and whether a press must reach the card.

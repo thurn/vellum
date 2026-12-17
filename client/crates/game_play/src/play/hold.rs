@@ -80,6 +80,12 @@ impl Show {
         pose_changed
     }
 
+    /// Lets the cards `frame`, the frame just drawn, shows moving fall out of hover
+    /// (`pointer::let_go_moving`).
+    pub fn let_go_moving(&mut self, frame: &Frame) {
+        pointer::let_go_moving(&mut self.pointer, frame);
+    }
+
     /// Releases the card's drawn pose before the owning feature sends a command.
     pub fn release_card(&mut self, at: Option<Vec2>) -> Option<usize> {
         self.pointer

@@ -72,6 +72,7 @@ impl Client {
     /// Finds what the pointer position is over in the frame just drawn (`Show::point`). While
     /// the bug report is open the table keeps the position it had when the report opened.
     pub(in crate::client) fn point_hover(&mut self, table_now: u64) -> bool {
+        self.show.let_go_moving(&self.frame);
         // The menu layer already marked the pointer's target. The table would
         // mark the focused control as hovered even after switching devices.
         if self.menu_location().is_some() {

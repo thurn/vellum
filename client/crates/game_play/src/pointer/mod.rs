@@ -641,6 +641,29 @@ pub(crate) fn hand_over(
     Some(slot)
 }
 
+/// Lets the cards drawn moving in `frame`, the frame just drawn, fall out of the pointer's
+/// hover: their lifts end and none of them stays the hovered card. A script or a prompt's tray
+/// carries a card from where it rests, so it is no longer up. The card the pointer holds or let
+/// go is its own, and keeps its lift. The client calls this on every frame, even one on which a
+/// menu over the table keeps hover from being found again (`update`): a card the pointer had
+/// raised in the hand just before the menu opened otherwise kept its lift while the tray or a
+/// script moved it, and was drawn raised where it arrived, as a hand card put into a prompt's
+/// tray stood at the hand's inspection size over the tray's title, or a land played to the
+/// battlefield stood raised over its row. The hit test raises such a card again, from where it
+/// rests, once the pointer is found over it.
+pub(crate) fn let_go_moving(pointer: &mut Pointer, frame: &Frame) {
+    let own = [pointer.held(), pointer.fall.map(|fall| fall.slot)];
+    let moving = |slot: usize| {
+        !own.contains(&Some(slot))
+            && card(frame, slot)
+                .is_some_and(|index| frame.resolved[index].state.has(StateBits::MOVING))
+    };
+    pointer.lifts.retain(|lift| !moving(lift.slot));
+    if pointer.hovered.is_some_and(moving) {
+        pointer.hovered = None;
+    }
+}
+
 /// Finds the card under the pointer in `frame` and marks it `HOVERED`, as `update` says, with
 /// `rest` giving each card's resting pose by its slot.
 fn hover_under(
@@ -741,54 +764,4 @@ fn card(frame: &Frame, slot: usize) -> Option<usize> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use glam::{Vec2, Vec3};
-    use kit_base::data::Card;
-    use kit_base::geometry::Window;
-    use kit_space::camera::CameraData;
-
-    #[test]
-    fn boxed_card_uses_box_rise_even_after_hand_hover() {
-        let mut pointer = Pointer::EMPTY;
-        let tuning =
-            PointerTuning::parse(include_str!("../../../../../data/client/pointer.json")).unwrap();
-        pointer.hover(Some(57), Some(Rise::Hand), 0, &tuning);
-        pointer.hover(None, None, 20_000_000, &tuning);
-        pointer.hover(Some(57), Some(Rise::Boxed), 40_000_000, &tuning);
-
-        let card = Card::parse(include_str!("../../../../../data/client/card.json")).unwrap();
-        let camera = Camera::fit(
-            CameraData {
-                pitch_degrees: 24.0,
-                fov_degrees: 36.0,
-                target: Vec3::ZERO,
-                required: [Vec2::new(-500.0, -300.0), Vec2::new(500.0, 300.0)],
-                card,
-            },
-            Window::default(),
-        );
-        let rest = Pose {
-            position: Vec3::new(0.0, -200.0, 0.0),
-            ..Pose::default()
-        };
-        let mut boxed_look = Look::new(rest, None, None, 0, true);
-        look(
-            &pointer,
-            57,
-            true,
-            (80_000_000, &camera),
-            &tuning,
-            &mut boxed_look,
-        );
-
-        let boxed_lift = pointer.lift(57, 80_000_000, &tuning);
-        let rest_screen = camera.to_screen(rest.position);
-        let drawn_screen = camera.to_screen(boxed_look.pose.position);
-        assert!(boxed_lift > 0.0);
-        assert!(
-            (drawn_screen.y - rest_screen.y).abs() < 1.0,
-            "rest={rest_screen:?} drawn={drawn_screen:?}"
-        );
-    }
-}
+mod tests;
