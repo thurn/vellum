@@ -466,6 +466,8 @@ mod downlevel;
 mod enhanced_boards;
 #[path = "pictures/floor.rs"]
 mod floor;
+#[path = "pictures/hover_tint.rs"]
+mod hover_tint;
 #[path = "pictures/light.rs"]
 mod light;
 
