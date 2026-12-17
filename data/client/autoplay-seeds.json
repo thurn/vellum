@@ -1868,5 +1868,25 @@
     "seed": 10666271636980467,
     "deck": "forgetful-fish",
     "seat": 1
+  },
+  {
+    "seed": 10666271636980249,
+    "deck": "legacy-doomsday",
+    "seat": 1
+  },
+  {
+    "seed": 10666271636980891,
+    "deck": "legacy-eldrazi-aggro",
+    "seat": 1
+  },
+  {
+    "seed": 10666271636980862,
+    "deck": "forgetful-fish",
+    "seat": 0
+  },
+  {
+    "seed": 10666271636980021,
+    "deck": "legacy-omni-aluren",
+    "seat": 1
   }
 ]

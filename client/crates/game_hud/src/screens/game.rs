@@ -47,6 +47,9 @@ pub fn game(
     let opening = opening::opening(input);
     let is_opening = opening.is_some();
     let viewing = views.viewer.is_some();
+    // The opening screen's Play and Draw buttons are as unreachable under a pile viewer as a
+    // prompt's: the viewer's cards cover them, so a press at the buttons' centre reaches a card.
+    let opening = opening.filter(|_| !viewing);
     // A pile viewer is modal: a press cannot reach the prompt beneath it, so it is left out
     // with the rest of the furniture, as Arena fades its pass button under its card browser.
     let prompt = views
