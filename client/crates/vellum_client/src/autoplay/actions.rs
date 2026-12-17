@@ -11,6 +11,7 @@ use kit_ui::input::{
     PadButton, PadDirection, PadEvent, PadMove, PadStick, Pointer, PointerKind, PointerPhase,
 };
 
+use game_probe::agent::controls::Control;
 use vellum_protocol::protocol::PlayerView;
 
 use super::{Target, nav, pad};
@@ -176,7 +177,7 @@ pub(super) fn next_action(
     };
     if let Action::Settings(target) = &action {
         *close_settings = Some(tick + SETTINGS_OPEN);
-        *through_menu = if target.locator.starts_with("button \"Menu\"") {
+        *through_menu = if Control::Menu.is_button(&target.locator) {
             ThroughMenu::Opened
         } else {
             ThroughMenu::No
@@ -248,17 +249,17 @@ pub(super) fn choose(rng: &mut Rng, targets: &[Target], hurry: bool) -> Action {
 /// Whether a button's locator names the button that opens the settings sheet or the game menu:
 /// the game menu's Settings, and the Menu button that opens the game menu in a game.
 pub(super) fn is_settings(locator: &str) -> bool {
-    locator.starts_with("button \"Settings\"") || locator.starts_with("button \"Menu\"")
+    Control::Settings.is_button(locator) || Control::Menu.is_button(locator)
 }
 
 /// Whether a button's locator names the game menu's Settings, which opens the settings sheet.
 fn is_game_menu_settings(locator: &str) -> bool {
-    locator.starts_with("button \"Settings\"")
+    Control::Settings.is_button(locator)
 }
 
 /// Whether a button's locator names the button that closes the settings sheet.
 fn is_sheet_close(locator: &str) -> bool {
-    locator.starts_with("button \"close\"")
+    Control::Close.is_button(locator)
 }
 
 /// Whether an element's name is that of an information card, the note that a setting's (i)
@@ -266,7 +267,7 @@ fn is_sheet_close(locator: &str) -> bool {
 /// control under it, such as Concede, which the autoplayer never presses by name. The (i)
 /// button that opened the card toggles it just the same.
 pub(super) fn is_info_card(name: &str) -> bool {
-    name.ends_with(" info card")
+    kit_ui::widgets::amethyst::preferences::is_info_card(name)
 }
 
 /// Whether a button's name is a combo shortcut ("Combo: <card>"). Random play never presses
@@ -275,12 +276,12 @@ pub(super) fn is_info_card(name: &str) -> bool {
 /// recast Acererak the Archlich with Aluren over and over, so the game had not ended after
 /// `MOST_TICKS`. The combo buttons have their own tests (`app_client_tests`, `combo`).
 pub(super) fn is_combo(name: &str) -> bool {
-    name.starts_with("Combo: ")
+    game_probe::agent::controls::is_combo(name)
 }
 
 /// Whether a button's locator names the Undo button.
 pub(super) fn is_undo(locator: &str) -> bool {
-    locator.starts_with("button \"Undo\"")
+    Control::Undo.is_button(locator)
 }
 
 impl Action {

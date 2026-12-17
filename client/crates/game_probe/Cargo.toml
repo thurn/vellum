@@ -31,14 +31,14 @@ kit_probe.workspace = true
 game_table.workspace = true
 game_play.workspace = true
 game_hud.workspace = true
+# The messages the probes name the client's controls by (`agent::controls`).
+vellum_messages.workspace = true
 
 [dev-dependencies]
 # Matches the workspace's pseudo-locales in standalone tests.
 vellum_words = { workspace = true, features = ["pseudo"] }
 # Enables the embedded card store for story tests that resolve printing records.
 vellum_card_store = { path = "../../../engine/crates/vellum_card_store" }
-# Builds the messages that the synthetic views in the signature tests carry.
-vellum_messages.workspace = true
 # Test the story parser without turning on synthetic views in the live client.
 game_probe = { path = ".", features = ["stories"] }
 # Builds synthetic views and scripts for game probe tests.

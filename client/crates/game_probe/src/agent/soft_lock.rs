@@ -4,19 +4,22 @@ use kit_frame::frame::{Frame, Role, StateBits};
 use kit_probe::agent::{press_point, pressable};
 use vellum_protocol::protocol::DecisionId;
 
+use super::controls::{Control, never_pressed};
+
 /// How long the live client waits before showing the console hint, in nanoseconds.
 const SOFT_LOCK_HINT_AFTER: u64 = 5_000_000_000;
 
-/// The buttons the autoplayer and soft-lock probe ignore: those that end or leave the game,
-/// and "Report bug".
-pub const NEVER_PRESSED: [&str; 5] = ["Concede", "Quit", "New Game", "Leave table", "Report bug"];
+/// The name of the notice the client shows over a failure (`app_screens::failure::NOTICE`, a
+/// crate above this one), which answers no decision. `vellum_client`'s autoplay tests check
+/// that the two agree.
+pub const FAILURE_NOTICE: &str = "failure notice";
 
 /// Whether a reachable element at `index` can answer an open decision.
 #[must_use]
 pub fn answers_element(frame: &Frame, index: u32) -> bool {
     let element = &frame.resolved[index as usize];
     let name = frame.name(element.name);
-    if element.state.has(StateBits::DISABLED) || NEVER_PRESSED.contains(&name) {
+    if element.state.has(StateBits::DISABLED) || never_pressed(name) {
         return false;
     }
     match element.role {
@@ -24,17 +27,20 @@ pub fn answers_element(frame: &Frame, index: u32) -> bool {
             element.state.0 & (StateBits::ELIGIBLE | StateBits::SELECTED | StateBits::TARGET) != 0
         }
         Role::Toggle => false,
-        _ => !matches!(
-            name,
-            "Settings"
-                | "Menu"
-                | "Return to Game"
-                | "Phase"
-                | "Show log"
-                | "Hide log"
-                | "Console"
-                | "failure notice"
-        ),
+        _ => {
+            name != FAILURE_NOTICE
+                && ![
+                    Control::Settings,
+                    Control::Menu,
+                    Control::ReturnToGame,
+                    Control::Phase,
+                    Control::ShowLog,
+                    Control::HideLog,
+                    Control::Console,
+                ]
+                .iter()
+                .any(|control| control.is(name))
+        }
     }
 }
 

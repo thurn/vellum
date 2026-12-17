@@ -23,6 +23,12 @@ use kit_ui::element::Element;
 /// The name of the list, which the client scrolls to its foot.
 pub const LIST: &str = "Game log";
 
+/// The name of the log toggle while the log is shut, which the probes know it by.
+pub const SHOW: &str = "Show log";
+
+/// The name of the log toggle while the log is open.
+pub const HIDE: &str = "Hide log";
+
 pub struct GameLog;
 
 #[derive(Debug, Default)]

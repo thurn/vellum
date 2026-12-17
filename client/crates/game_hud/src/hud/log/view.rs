@@ -2,7 +2,7 @@
 
 use glam::Vec2;
 
-use super::{LIST, LogEntry, LogKind, Message, shown};
+use super::{HIDE, LIST, LogEntry, LogKind, Message, SHOW, shown};
 use game_table::words::Words;
 use kit_base::geometry::Rect;
 use kit_base::tokens::{color, size, space, type_style};
@@ -19,7 +19,7 @@ pub(super) fn log_column(
     area: Rect,
     words: &Words,
 ) -> Element {
-    let name = if open { "Hide log" } else { "Show log" };
+    let name = if open { HIDE } else { SHOW };
     let mut button = icon_button(icons::LOG, name)
         .selected(open)
         .on_press(Message::Toggle);

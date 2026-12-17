@@ -30,6 +30,7 @@ use vellum_protocol::script::Mark;
 use super::actions::{Action, is_info_card, is_settings, is_undo};
 use super::soft_lock::answers;
 use super::{SOFT_LOCK, SOFT_LOCK_TICKS, Target, Tick};
+use game_probe::agent::controls::Control;
 
 /// The most actions other than waits a completer may take before the decision it was handed
 /// must have closed.
@@ -111,8 +112,8 @@ impl Completer {
         if covered(tick)
             && let Some(close) = (tick.pressable.iter()).find(|target| {
                 within(tick.frame, target.index, &["viewer", "overlay"])
-                    && (target.locator.starts_with("button \"Done\"")
-                        || target.locator.starts_with("button \"close\""))
+                    && (Control::Done.is_button(&target.locator)
+                        || Control::Close.is_button(&target.locator))
             })
         {
             self.idle = 0;
@@ -333,15 +334,20 @@ fn drag_first_onto_last(tick: &Tick<'_>) -> Option<Action> {
 fn never(locator: &str) -> bool {
     is_settings(locator)
         || is_undo(locator)
-        || ["Show log", "Cancel", "View Battlefield", "View Browser"]
-            .iter()
-            .any(|name| locator.starts_with(&format!("button \"{name}\"")))
+        || [
+            Control::ShowLog,
+            Control::Cancel,
+            Control::ViewBattlefield,
+            Control::ViewBrowser,
+        ]
+        .iter()
+        .any(|control| control.is_button(locator))
 }
 
 /// Whether this locator names the button that brings back a prompt hidden to show the
 /// battlefield.
 fn is_show_prompt(locator: &str) -> bool {
-    locator.starts_with("button \"View Browser\"")
+    Control::ViewBrowser.is_button(locator)
 }
 
 /// What the completer remembers a pressed target by: a card by its locator, whose number is
@@ -400,8 +406,7 @@ const COVERS: [&str; 4] = ["settings", "game menu", "viewer", "overlay"];
 /// nothing of the prompt's until the overlay is closed, and Escape closes the card.
 pub(super) fn covered(tick: &Tick<'_>) -> bool {
     (tick.pressable.iter()).any(|target| {
-        target.locator.starts_with("button \"Hide log\"")
-            || within(tick.frame, target.index, &COVERS)
+        Control::HideLog.is_button(&target.locator) || within(tick.frame, target.index, &COVERS)
     }) || (tick.frame.resolved.iter())
         .any(|element| element.interactive && is_info_card(tick.frame.name(element.name)))
 }
@@ -525,9 +530,9 @@ impl Handing {
                 self.closed += 1;
                 self.closed_at = Some(tick.number);
                 let hide = tick.pressable.iter().find(|t| {
-                    t.locator.starts_with("button \"Hide log\"")
-                        || ((t.locator.starts_with("button \"close\"")
-                            || t.locator.starts_with("button \"Done\""))
+                    Control::HideLog.is_button(&t.locator)
+                        || ((Control::Close.is_button(&t.locator)
+                            || Control::Done.is_button(&t.locator))
                             && within(tick.frame, t.index, &["viewer", "overlay"]))
                 });
                 return Ok(hide.map_or(Action::Key(KeyCode::Escape), |t| Action::Press(t.clone())));

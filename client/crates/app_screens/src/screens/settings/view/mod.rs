@@ -21,7 +21,7 @@ use kit_scene::SizeClass;
 use kit_ui::element::{
     Action, Align, Element, Justify, LayerDepth, Overflow, Position, column, row, text,
 };
-use kit_ui::widgets::amethyst::preferences::{NOTE_WIDTH, note};
+use kit_ui::widgets::amethyst::preferences::{NOTE_WIDTH, info_name, note};
 use kit_ui::widgets::{button, icon_button, icons, primary, slider};
 use vellum_messages::Msg;
 
@@ -215,7 +215,7 @@ fn small(words: &str) -> Element {
 /// Adds a focusable information button to a setting. A press pins its card open until a
 /// second press or a press elsewhere.
 fn explained(state: &State, words: &Words, info: Info, label: &str, setting: Element) -> Element {
-    let name = format!("{label} info");
+    let name = info_name(label);
     let open = state.info == Some(info);
     let card = open.then(|| {
         let words = words.format(&info.explanation());
