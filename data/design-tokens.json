@@ -2276,7 +2276,7 @@
       },
       "AMETHYST_FOCUS": {
         "value": "0 0 6px rgb(151 117 255 / 80%), inset 0 0 7px rgb(151 117 255 / 48%)",
-        "note": "The violet halo on a focused card control."
+        "note": "The violet halo on a focused card control or a focused button over the table."
       },
       "AMETHYST_PANEL": {
         "value": "inset 0 1px 2px rgb(224 224 255 / 34%), 0 12px 32px rgb(0 0 0 / 60%)",
