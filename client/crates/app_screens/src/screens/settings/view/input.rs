@@ -6,10 +6,9 @@ use super::{Inputs, compact};
 use game_table::words::{Words, describe_key};
 use kit_base::data::input::CONTEXTS;
 use kit_base::tokens::{color, ratio, space, type_style};
-use kit_frame::frame::Role;
 use kit_scene::rebinds::{Device, Rebinds};
 use kit_ui::element::{
-    Align, Display, Element, Justify, Shown, TextAlign, Track, column, row, text,
+    Align, Display, Element, TextAlign, Track, column, row, text,
 };
 use kit_ui::input::PadButton;
 use kit_ui::widgets::{amethyst, icons};
