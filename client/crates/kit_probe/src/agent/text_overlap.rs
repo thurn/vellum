@@ -9,7 +9,7 @@ use super::checks::{fault, subject};
 use super::fault::{Context, Fault, Rule};
 use super::seen::{flat_controls, opaque, seen_lines, shrunk};
 use glam::Vec2;
-use kit_frame::frame::{Frame, Place, StateBits};
+use kit_frame::frame::{Frame, Place, Role, StateBits};
 use kit_scene::hit::{intersection, is_within, visible_bounds, within};
 use kit_ui::input::Rect;
 
@@ -86,7 +86,9 @@ fn draws_nothing(frame: &Frame, index: u32) -> bool {
 /// a line of text only when it covers the line whole: a label that covers part of a line leaves
 /// the rest of it showing beside it, as a phone's prompt pill over the lower half of the step
 /// banner's words cuts them in two. A control is drawn over what lies under it on purpose, as a
-/// prompt's button stands over a fading notice, and a control under a panel is hidden by a
+/// prompt's button stands over a fading notice, a dropdown's list (`Role::List`) hides what
+/// lies under any part of it, since it opens over the headings and fields beside its field and
+/// cuts a wider heading at its edge on purpose, and a control under a panel is hidden by a
 /// panel over the middle of the shared part, as a tooltip over the edge of the toggle beside
 /// the one it names covers that edge.
 fn hidden(
@@ -117,7 +119,10 @@ fn hidden(
         .filter(|&other| covers(frame, behind, other))
         .any(|other| {
             let element = &frame.resolved[other as usize];
-            if line && !frame.resolved[front as usize].interactive && is_within(frame, front, other)
+            if line
+                && !frame.resolved[front as usize].interactive
+                && element.role != Role::List
+                && is_within(frame, front, other)
             {
                 corners.iter().all(|&corner| within(element, corner))
             } else {
