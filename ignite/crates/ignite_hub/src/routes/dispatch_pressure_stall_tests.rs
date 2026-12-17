@@ -167,6 +167,87 @@ fn a_regression_takes_the_reserved_slot_at_the_build_limit_and_reports_it() {
     );
 }
 
+/// Seen on 2026-12-16: a justiciar ticket filed with `fallback` was pinned by its worker to
+/// cygnus, the only machine that could do its work, while cygnus was set `off` and silent.
+/// Dispatch gave it to jarvis through the reserved stall build slot anyway. A pin added by hand
+/// holds on every slot, so jarvis neither takes the ticket nor keeps a slot free for it, and its
+/// ordinary work waits only for the usual build limit. The same
+/// pin left by upkeep, as a filing's origin pin is, still falls back once cygnus is silent.
+#[test]
+fn a_hand_pinned_blocker_waits_for_its_off_machine_while_a_stall_slot_is_free_elsewhere() {
+    use ignite_core::fleet::MachineState;
+
+    for (actor, falls_back) in [("cli-claude-a", false), ("ignite-upkeep", true)] {
+        let mut conn = open();
+        register(&mut conn);
+        let cygnus = json!({"machine": "m-2", "name": "cygnus", "os": "macos", "cores": 8,
+                            "memory_mb": 16384, "families": [], "version": "v"});
+        assert_eq!(
+            post(&mut conn, "/machines/register", &cygnus, start()).0,
+            200
+        );
+        let mut settings = hub::fleet_settings::settings(&conn).unwrap();
+        let version = settings.version;
+        settings
+            .machines
+            .entry("cygnus".to_owned())
+            .or_default()
+            .state = MachineState::Off;
+        hub::fleet_settings::put(&mut conn, version, settings, "operator", at(1.0)).unwrap();
+        let ids = file(
+            &mut conn,
+            &[
+                ("one", &[], &[]),
+                ("two", &[], &[]),
+                ("three", &[], &[]),
+                ("fix", &["regression"], &[]),
+            ],
+        );
+        for id in &ids {
+            classify(&conn, id, 0.25, "Edit `app/src/main.rs`");
+        }
+        let fix = ids[3].as_str();
+        conn.execute(
+            "INSERT INTO regressions (check_name, ticket, first_bad, last_good, state)
+             VALUES ('unit:one', ?1, 'bbbb', 'aaaa', 'open')",
+            [fix],
+        )
+        .unwrap();
+        conn.execute("UPDATE tickets SET fallback = 1 WHERE id = ?1", [fix])
+            .unwrap();
+        let pin = BatchRequest {
+            preconditions: Vec::new(),
+            ops: vec![Operation::Update {
+                id: fix.to_owned(),
+                set: None,
+                add_labels: vec!["machine:cygnus".to_owned()],
+                remove_labels: Vec::new(),
+                set_meta: std::collections::BTreeMap::new(),
+                unset_meta: Vec::new(),
+            }],
+        };
+        hub::batch::apply(&mut conn, &pin, actor, "", at(2.0)).unwrap();
+        let pressure = claim_builds(&mut conn, &ids[..2]);
+        // Half an hour after cygnus last reported, the hub no longer counts it as heard from.
+        let reply = ask_with_cores(&mut conn, "local_c", &pressure, 1900.0, Some(6.0));
+        if falls_back {
+            assert_reserved(&conn, &ids[3], &reply);
+        } else {
+            let reason = reply["nothing"].as_str().unwrap();
+            assert!(
+                reason.contains("2 build tickets held, limit 2") && !reason.contains("reserved"),
+                "{reason}"
+            );
+            assert!(
+                hub::tickets::comments(&conn, fix)
+                    .unwrap()
+                    .iter()
+                    .all(|c| !c.text.contains("stall build slot"))
+            );
+        }
+    }
+}
+
 /// Four build claims on an eleven-core host leave the fifth handoff reserved for an incident
 /// already being handled elsewhere. The verifier depends on the follow-up through a real edge.
 fn rollout() -> (Connection, DispatchPressure, TicketId, TicketId) {

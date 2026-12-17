@@ -4,6 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use rusqlite::Connection;
+use serde_json::Value;
 
 use ignite_core::config::Os;
 use ignite_core::dispatch::{RequiredFamily, SavedWork};
@@ -17,6 +18,7 @@ use ignite_store::Result;
 use ignite_store::hub::{fleet, fleet_settings, machine_speeds, pins, tickets};
 
 use crate::routes::dispatch::CLOUD_MACHINE;
+use crate::upkeep::filing::{FILERS_KEY, UPKEEP, strings};
 
 /// A blocker pinned to a machine can run elsewhere after half an hour of silence.
 const FALLBACK_SECONDS: f64 = 30.0 * 60.0;
@@ -65,9 +67,10 @@ pub(super) fn effective(
     }
     let mut pins = pins::of(conn, ticket.id.as_str())?;
     if ticket.fallback
-        && pins.machine.as_ref().is_some_and(|name| {
-            !name.eq_ignore_ascii_case(CLOUD_MACHINE) && !heard.contains(&name.to_ascii_lowercase())
-        })
+        && let Some(name) = pins.machine.as_deref()
+        && !name.eq_ignore_ascii_case(CLOUD_MACHINE)
+        && !heard.contains(&name.to_ascii_lowercase())
+        && !pinned_by_hand(conn, ticket, name)?
     {
         pins.machine = None;
     }
@@ -83,6 +86,49 @@ pub(super) fn effective(
         pins.provider = Some(holder.provider);
     }
     Ok(pins)
+}
+
+/// Whether a worker or a person, rather than the ticket's automatic filers or upkeep, added the
+/// ticket's own `machine:<name>` label: a decision about where its work has to run, which
+/// `fallback` must not undo.
+///
+/// Seen on 2026-12-16: upkeep filed a justiciar ticket to restore the linux checks of one check
+/// family, with `fallback` and no machine pin. Its first worker found that only cygnus, which was set
+/// `off` and unreachable, could do the work, added `machine:cygnus` and released it. Because
+/// cygnus was silent, `fallback` dropped that pin, and dispatch gave the ticket to jarvis one
+/// minute later and to multivac after that, each through the build slot it keeps free for work
+/// holding `master` back. Each worker could only find cygnus unreachable again and release it.
+/// `fallback` exists so that a pin the filing added, to the machine where the fault was seen, does
+/// not strand a blocker when that machine goes silent. A pin added later by hand stays, so the
+/// ticket waits, unoffered, until its machine reports again. The filers' own rule for a reopened
+/// ticket, which keeps a manual machine pin, reads the history the same way.
+fn pinned_by_hand(conn: &Connection, ticket: &Ticket, machine: &str) -> Result<bool> {
+    let label = ignite_core::pins::machine_label(machine);
+    if !ticket
+        .labels
+        .iter()
+        .any(|own| own.eq_ignore_ascii_case(&label))
+    {
+        return Ok(false);
+    }
+    let mut automatic = strings(&ticket.metadata, FILERS_KEY);
+    if automatic.is_empty() {
+        automatic.push(ticket.created_by.clone());
+    }
+    automatic.push(UPKEEP.actor.to_owned());
+    let has = |labels: &Value| {
+        labels.as_array().is_some_and(|labels| {
+            labels
+                .iter()
+                .filter_map(Value::as_str)
+                .any(|own| own.eq_ignore_ascii_case(&label))
+        })
+    };
+    Ok(tickets::history(conn, ticket.id.as_str())?
+        .iter()
+        .filter(|row| !automatic.contains(&row.actor))
+        .filter_map(|row| row.change.get("labels").and_then(Value::as_array))
+        .any(|pair| pair.len() == 2 && !has(&pair[0]) && has(&pair[1])))
 }
 
 /// The session to name in a reservation of each ready ticket that `machine` (its name) may
