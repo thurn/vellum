@@ -11,7 +11,7 @@ use ignite_core::protocol::hub::{CheckState, FlakyCheck, HandSwitch};
 use ignite_core::time::Timestamp;
 
 use crate::Result;
-use crate::hub::checks::{not_machine_fault, state_from, state_text};
+use crate::hub::checks::{machine_fault_having, not_machine_fault, state_from, state_text};
 use crate::hub::flaky_triage;
 use crate::hub::meta;
 use crate::hub::results::parse;
@@ -148,10 +148,7 @@ pub fn flaky_ticket(conn: &Connection, check: &str) -> Result<Option<String>> {
 }
 
 /// A scalar subquery for the newest remedy ticket of the check named by the SQL expression
-/// `check`. `flaky_checks` runs it inside its own statement rather than calling `flaky_ticket`
-/// per row: the machine-fault filter scans the whole `flaky` table, including its stored output,
-/// and SQLite does that once per statement. Calling it once per check made `ignite flaky list`
-/// take minutes on a hub with 1,600 listed checks.
+/// `check`. It suits one check: `flaky_checks` finds every check's ticket in one pass instead.
 fn ticket_of(check: &str) -> String {
     format!(
         "(SELECT ticket FROM (
@@ -196,24 +193,15 @@ fn last_switch(conn: &Connection, check: &str) -> Result<Option<HandSwitch>> {
 
 /// Every check that is switched off, has a flaky record about itself or has a recorded switch,
 /// by name.
+///
+/// The hub holds hundreds of thousands of checks and about a thousand flaky records, so the
+/// query starts from the small tables and works out once which commands were machine faults.
+/// Testing each check row with subqueries that repeated that work took minutes on the hub's
+/// SQLite, longer than the CLI waits, so `ignite flaky list` always timed out.
 pub fn flaky_checks(conn: &Connection) -> Result<Vec<FlakyCheck>> {
     type Row = (String, String, String, u32, Option<String>, Option<String>);
     let rows: Vec<Row> = {
-        let mut select = conn.prepare(&format!(
-            "SELECT c.name, c.family, c.state,
-                    (SELECT COUNT(*) FROM flaky f WHERE f.check_name = c.name AND {fault}),
-                    (SELECT MAX(at) FROM flaky f WHERE f.check_name = c.name AND {fault}),
-                    {ticket}
-             FROM checks c
-             WHERE c.state = 'off'
-                OR EXISTS (SELECT 1 FROM flaky f WHERE f.check_name = c.name AND {fault})
-                OR EXISTS (SELECT 1 FROM check_state_changes s WHERE s.check_name = c.name)
-                OR EXISTS (SELECT 1 FROM check_fix_outcomes o
-                           WHERE o.check_name = c.name AND o.source='regression' AND o.remedy_ticket != '')
-             ORDER BY c.name",
-            fault = not_machine_fault(),
-            ticket = ticket_of("c.name")
-        ))?;
+        let mut select = conn.prepare(&flaky_checks_sql())?;
         select
             .query_map([], |row| {
                 Ok((
@@ -245,6 +233,41 @@ pub fn flaky_checks(conn: &Connection) -> Result<Vec<FlakyCheck>> {
         .collect()
 }
 
+/// The query behind [`flaky_checks`]. It has no correlated subquery, because one runs once per
+/// row of `checks`.
+fn flaky_checks_sql() -> String {
+    format!(
+        "WITH faulty(command) AS MATERIALIZED (
+           SELECT command FROM flaky WHERE command != '' AND interrupted = 0
+           GROUP BY command HAVING {having}),
+         own(name, at, filed) AS MATERIALIZED (
+           SELECT check_name, at, filed FROM flaky
+           WHERE interrupted = 0 AND (command = '' OR command NOT IN (SELECT command FROM faulty))),
+         counted(name, records, last) AS MATERIALIZED (
+           SELECT name, COUNT(*), MAX(at) FROM own GROUP BY name),
+         remedies(name, ticket, at) AS (
+           SELECT name, filed, at FROM own WHERE filed IS NOT NULL
+           UNION ALL
+           SELECT check_name, remedy_ticket, at FROM check_fix_outcomes
+           WHERE source = 'regression' AND remedy_ticket != ''),
+         newest(name, ticket) AS MATERIALIZED (
+           SELECT name, ticket FROM (
+             SELECT name, ticket, ROW_NUMBER() OVER (PARTITION BY name ORDER BY at DESC) AS n
+             FROM remedies)
+           WHERE n = 1),
+         listed(name) AS (
+           SELECT name FROM checks WHERE state = 'off'
+           UNION SELECT name FROM counted
+           UNION SELECT check_name FROM check_state_changes
+           UNION SELECT name FROM newest)
+         SELECT c.name, c.family, c.state, COALESCE(k.records, 0), k.last, t.ticket
+         FROM listed l CROSS JOIN checks c ON c.name = l.name
+         LEFT JOIN counted k ON k.name = c.name
+         LEFT JOIN newest t ON t.name = c.name
+         ORDER BY c.name",
+        having = machine_fault_having()
+    )
+}
 #[cfg(test)]
 #[path = "check_state_tests.rs"]
 mod tests;

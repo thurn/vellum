@@ -2,7 +2,7 @@ use ignite_core::ids::{CheckName, Commit, InputHash, MachineId};
 use ignite_core::protocol::hub::{CheckState, FlakyReport};
 use ignite_core::time::Timestamp;
 
-use super::{Switch, flaky_checks, flaky_ticket, state, switch};
+use super::{Switch, flaky_checks, flaky_checks_sql, flaky_ticket, state, switch};
 use crate::hub::{self, checks, rows};
 
 fn day(n: u32) -> Timestamp {
@@ -176,5 +176,24 @@ fn the_list_holds_checks_that_are_off_flaked_or_were_switched_by_hand() {
     assert_eq!(
         (switched.state, switched.actor.as_str(), switched.at),
         (CheckState::On, "local_abc", day(12))
+    );
+}
+
+/// The hub holds hundreds of thousands of checks. A correlated subquery in the list's query
+/// runs once per check, which made `ignite flaky list` take minutes and time out.
+#[test]
+fn the_list_query_runs_no_subquery_per_check() {
+    let conn = hub::open_in_memory().unwrap();
+    let mut plan = conn
+        .prepare(&format!("EXPLAIN QUERY PLAN {}", flaky_checks_sql()))
+        .unwrap();
+    let steps: Vec<String> = plan
+        .query_map([], |row| row.get(3))
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap();
+    assert!(
+        steps.iter().all(|step| !step.contains("CORRELATED")),
+        "{steps:#?}"
     );
 }
