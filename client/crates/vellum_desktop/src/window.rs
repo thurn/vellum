@@ -18,6 +18,7 @@ use crate::focus::Focus;
 use crate::frames::{Clock, Plan, plan};
 use crate::gamepad::{DEFAULT_TUNING, Gamepad};
 use crate::guard::use_version_for_launch;
+use crate::invite;
 use crate::library::Validator;
 use crate::pacer::{Due, RedrawPacer};
 use crate::requests::{Clipboard, Outcome, carry_out};
@@ -69,6 +70,14 @@ pub fn run(launch: Launch) -> Result<Exit, String> {
         .build()
         .map_err(|error| format!("no event loop: {error}"))?;
     let proxy = event_loop.create_proxy();
+    invite::set_waker({
+        let proxy = Mutex::new(proxy.clone());
+        move || {
+            if let Ok(proxy) = proxy.lock() {
+                let _ = proxy.send_event(UserEvent::Invite);
+            }
+        }
+    });
     let wake = WakeCell::leak({
         let proxy = Mutex::new(proxy.clone());
         move || {
@@ -158,6 +167,8 @@ struct Running {
     _motion_observer: Option<crate::macos_motion::MotionObserver>,
     #[cfg(target_os = "macos")]
     _uninstall_menu: Option<crate::macos_uninstall::UninstallMenu>,
+    #[cfg(target_os = "macos")]
+    _invite_handler: Option<crate::macos_invite::InviteHandler>,
     motion: Option<bool>,
     /// The rate the ticks ask the display for.
     hz: f32,
@@ -237,6 +248,8 @@ impl App {
             _motion_observer: crate::macos_motion::MotionObserver::new(self.proxy.clone()),
             #[cfg(target_os = "macos")]
             _uninstall_menu: crate::macos_uninstall::UninstallMenu::install(self.proxy.clone()),
+            #[cfg(target_os = "macos")]
+            _invite_handler: crate::macos_invite::InviteHandler::install(),
             motion,
             window,
             translator,
@@ -251,7 +264,7 @@ impl App {
             &running.surface,
         )?;
         running.client.lifecycle(running.focus.lifecycle());
-        running.resume();
+        running.deliver_invites();
         Ok(running)
     }
 
@@ -398,6 +411,14 @@ impl Running {
             },
         };
         f(&mut libraries, client)
+    }
+
+    /// Tells the library about each `vellum://` link queued since the last call.
+    fn deliver_invites(&mut self) {
+        for link in invite::take() {
+            self.client.send(Event::Invite(link));
+        }
+        self.resume();
     }
 
     /// Starts the ticks again: after an input, a wake or the timer.
@@ -604,6 +625,11 @@ impl ApplicationHandler<UserEvent> for App {
                     self.launch.guarded = None;
                     self.running = None;
                     event_loop.exit();
+                }
+            }
+            UserEvent::Invite => {
+                if let Some(running) = &mut self.running {
+                    running.deliver_invites();
                 }
             }
             UserEvent::Wake => {

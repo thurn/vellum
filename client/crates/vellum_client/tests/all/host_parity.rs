@@ -46,6 +46,7 @@ fn request(request: &Request) -> HandledBy {
 fn input(input: &Input) -> HandledBy {
     match input {
         Input::Device(device) => device_input(device),
+        Input::Invite(_) => Interface("vellum_client_invite"),
         Input::Data(_) | Input::DataError(_) => {
             DeveloperHost("Hot editing tuning data is a development tool.")
         }
@@ -125,6 +126,11 @@ fn requests_and_inputs_have_a_host_route() {
         request(&Request::Reload(None)),
         Interface("VELLUM_REQUEST_RELOAD")
     );
+    assert_eq!(
+        input(&Input::Invite("vellum://j/abc".into())),
+        Interface("vellum_client_invite")
+    );
+    assert!(header.contains("vellum_client_invite"));
     for device in [
         Device::Lifecycle(Lifecycle::Focused(false)),
         Device::Fullscreen(true),

@@ -110,3 +110,23 @@ pub unsafe extern "C" fn vellum_client_paste(app: *mut VellumClient, utf8: *cons
         })
     }
 }
+
+/// A `vellum://j/<code>` link the operating system opened the app with, UTF-8. The client shows
+/// the Multiplayer page with the code in its Join game field. NULL is ignored.
+///
+/// # Safety
+///
+/// As for `vellum_client_text`.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vellum_client_invite(app: *mut VellumClient, utf8: *const c_char) -> u32 {
+    // SAFETY: the caller's promises.
+    unsafe {
+        with_client(app, VELLUM_STATUS_FAILED, |app| {
+            if let Some(link) = optional(utf8) {
+                app.surface_host.invite(link);
+            }
+            VELLUM_STATUS_OK
+        })
+    }
+}

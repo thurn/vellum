@@ -255,6 +255,7 @@ impl Client {
                 self.update_start(&start::Message::Offers { rejoin, resumable });
                 self.show_screen();
             }
+            Input::Invite(link) => self.open_invite(&link),
             Input::Agents(agents) => {
                 self.update_start(&start::Message::Agents(agents, self.views == 0));
                 self.show_screen();

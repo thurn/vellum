@@ -56,10 +56,15 @@ mod linux_motion;
 mod macos;
 #[cfg(target_os = "macos")]
 mod macos_motion;
+#[cfg(target_os = "macos")]
+mod macos_invite;
 #[cfg(any(target_os = "macos", test))]
 mod macos_uninstall;
 #[cfg(feature = "test-hooks")]
 mod memory;
+mod invite;
+#[cfg(windows)]
+mod windows_pipe;
 mod offscreen;
 mod pacer;
 mod pad_math;
@@ -287,7 +292,17 @@ fn run() -> Result<(), String> {
     if selfinstall::maybe_run()? == selfinstall::Outcome::Exit {
         return Ok(());
     }
-    let options = options(std::env::args().skip(1))?;
+    // A link from the operating system (`vellum://j/<code>`) is a launch argument on Windows and
+    // Linux. Where Vellum already runs, Windows hands it to that app and this process exits.
+    let (link, arguments) = invite::split_arguments(std::env::args().skip(1));
+    if let Some(link) = &link {
+        #[cfg(windows)]
+        if windows_pipe::forward(link) {
+            return Ok(());
+        }
+        invite::push(link);
+    }
+    let options = options(arguments)?;
     let data_dir = match options.data_dir.as_ref() {
         Some(dir) => dir.clone(),
         None => vellum_update::installed_base().ok_or("no home folder")?,
@@ -303,6 +318,10 @@ fn run() -> Result<(), String> {
     } else {
         None
     };
+    #[cfg(windows)]
+    if lock.is_some() {
+        windows_pipe::serve();
+    }
     let validator = make_validator(Layout::new(&data_dir), &options)?;
     // Only the host that holds the default profile's lock deletes old versions: a host on a
     // named profile shares `update/` with the default one, which may be running.

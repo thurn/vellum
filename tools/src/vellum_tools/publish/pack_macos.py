@@ -89,6 +89,13 @@ def info_plist(
         "CFBundleShortVersionString": version,
         "CFBundleVersion": version,
         "VellumCommit": commit,
+        "CFBundleURLTypes": [
+            {
+                "CFBundleURLName": BUNDLE_ID,
+                "CFBundleTypeRole": "Viewer",
+                "CFBundleURLSchemes": ["vellum"],
+            }
+        ],
         "LSMinimumSystemVersion": MIN_MACOS,
         # What the app is, and that macOS's Game Mode may run it.
         "LSApplicationCategoryType": "public.app-category.card-games",

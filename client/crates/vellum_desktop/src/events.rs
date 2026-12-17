@@ -20,6 +20,8 @@ pub enum UserEvent {
     Pad(crate::gamepad::PadEvent),
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     ReduceMotion(bool),
+    /// A `vellum://` link was queued (`invite::push`).
+    Invite,
     /// The player chose `Vellum → Uninstall Vellum…` from the macOS menu bar.
     #[cfg(target_os = "macos")]
     Uninstall,
@@ -63,6 +65,8 @@ pub enum Event {
     /// A file dropped on the window, with the pointer's position in logical points
     /// (`vellum_client_file_dropped`).
     FileDropped(std::path::PathBuf, (f32, f32)),
+    /// A `vellum://j/<code>` link (`vellum_client_invite`).
+    Invite(String),
     /// The window gained or lost focus.
     Focused(bool),
     /// The window's size or scale changed (`vellum_client_surface_window`).

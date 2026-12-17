@@ -32,12 +32,17 @@ use super::{Trailer, extract_archive, is_in_install_dir};
 /// Default per-user uninstall registry key under `HKCU`.
 pub const UNINSTALL_SUBKEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Vellum";
 
+/// Per-user registration of the `vellum` URL scheme under `HKCU`.
+pub const SCHEME_SUBKEY: &str = r"Software\Classes\vellum";
+
 /// Paths and registry location controlled by install and `--uninstall`.
 #[derive(Clone, Debug)]
 pub struct InstallPaths {
     pub install_dir: PathBuf,
     pub shortcut: PathBuf,
     pub uninstall_subkey: String,
+    /// The registry key of the `vellum://` URL scheme.
+    pub scheme_subkey: String,
 }
 
 /// Resolves the per-user install folder, Start-menu shortcut path, and registry key.
@@ -69,10 +74,13 @@ pub fn install_paths() -> Result<InstallPaths, String> {
     )?;
     let uninstall_subkey =
         test_env_string("VELLUM_TEST_UNINSTALL_KEY").unwrap_or_else(|| UNINSTALL_SUBKEY.to_owned());
+    let scheme_subkey =
+        test_env_string("VELLUM_TEST_SCHEME_KEY").unwrap_or_else(|| SCHEME_SUBKEY.to_owned());
     Ok(InstallPaths {
         install_dir,
         shortcut: start_menu.join("Vellum.lnk"),
         uninstall_subkey,
+        scheme_subkey,
     })
 }
 
@@ -112,6 +120,7 @@ pub fn install_from_reader<R: Read + Seek>(
         &paths.install_dir,
         &extracted.display_version,
     )?;
+    write_scheme_entry(&paths.scheme_subkey, &extracted.host_exe)?;
     Ok(extracted.host_exe)
 }
 
@@ -131,6 +140,7 @@ pub fn uninstall(paths: &InstallPaths, current_exe: Option<&Path>) -> Result<(),
         }
     }
     delete_uninstall_entry(&paths.uninstall_subkey)?;
+    delete_uninstall_entry(&paths.scheme_subkey)?;
 
     if !paths.install_dir.exists() {
         return Ok(());
@@ -208,6 +218,46 @@ fn write_uninstall_entry(
         set_reg_sz(hkey, name, value)?;
     }
     Ok(())
+}
+
+/// Registers `vellum://` for the current user: `HKCU\<subkey>` names the scheme, and its
+/// `shell\open\command` starts `host_exe` with the link as its argument. A running Vellum
+/// receives the link over the named pipe instead (`windows_pipe`).
+fn write_scheme_entry(subkey: &str, host_exe: &Path) -> Result<(), String> {
+    let command = format!("\"{}\" \"%1\"", host_exe.display());
+    for (key, name, value) in [
+        (subkey.to_owned(), "", "URL:Vellum"),
+        (subkey.to_owned(), "URL Protocol", ""),
+        (format!("{subkey}\\shell\\open\\command"), "", command.as_str()),
+    ] {
+        let (hkey, _guard) = create_key(&key)?;
+        set_reg_sz(hkey, name, value)?;
+    }
+    Ok(())
+}
+
+/// Creates or opens `HKCU\<subkey>` for writing.
+fn create_key(subkey: &str) -> Result<(HKEY, RegKeyGuard), String> {
+    let subkey_w = wide_null(subkey);
+    let mut hkey: HKEY = ptr::null_mut();
+    // SAFETY: `subkey_w` is NUL-terminated UTF-16 and `hkey` is a valid out-pointer.
+    let status = unsafe {
+        RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            subkey_w.as_ptr(),
+            0,
+            ptr::null(),
+            REG_OPTION_NON_VOLATILE,
+            KEY_WRITE,
+            ptr::null(),
+            &raw mut hkey,
+            ptr::null_mut(),
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return Err(format!("RegCreateKeyExW({subkey}) failed with {status}"));
+    }
+    Ok((hkey, RegKeyGuard(hkey)))
 }
 
 fn set_reg_sz(hkey: HKEY, name: &str, value: &str) -> Result<(), String> {
