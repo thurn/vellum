@@ -370,9 +370,15 @@ impl Client {
     /// Delivers the routed event to the feature using the captured node.
     fn deliver_point(&mut self, point: &ScenePoint) {
         let pointer = point.pointer;
+        // A finger that slides off a menu control gives up its press. A mouse press keeps it
+        // and clicks if it is released on the control, as a desktop button does after the
+        // pointer leaves it and comes back. A macOS host can also show the pointer away from
+        // the control just before a release on it: it reads the cursor's live position before
+        // it takes a release that is already waiting.
         if self.menu_location().is_some()
             && (pointer.phase == PointerPhase::Wheel
                 || (pointer.phase == PointerPhase::Move
+                    && pointer.kind != PointerKind::Mouse
                     && point.captured
                     && point.target.map(|target| target.node)
                         != point.pressed.map(|target| target.node)))

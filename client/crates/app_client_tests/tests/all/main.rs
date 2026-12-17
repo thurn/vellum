@@ -61,6 +61,7 @@ mod idle;
 mod input_tab;
 mod inspect;
 mod locale;
+mod menu_clicks;
 mod nav_edges;
 mod nav_gestures;
 mod nav_input;

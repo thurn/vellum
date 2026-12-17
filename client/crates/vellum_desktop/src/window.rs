@@ -471,8 +471,8 @@ impl Running {
     )]
     fn sample_pointer(&mut self) {
         #[cfg(target_os = "macos")]
-        if let Some(position) = crate::macos::pointer_now(&self.window)
-            && let Some(event) = self.translator.sampled(position)
+        if let Some((position, down)) = crate::macos::pointer_now(&self.window)
+            && let Some(event) = self.translator.sampled(position, down)
         {
             // Stamped as read, so the frame log tells a pointer that stood still from moves the
             // app took late.

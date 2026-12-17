@@ -15,8 +15,8 @@ use super::Running;
 pub(super) fn sample_pointer(running: &mut Running) {
     #[cfg(target_os = "macos")]
     if running.translator.held()
-        && let Some(position) = crate::macos::pointer_now(&running.window)
-        && let Some(input) = running.translator.sampled(position)
+        && let Some((position, down)) = crate::macos::pointer_now(&running.window)
+        && let Some(input) = running.translator.sampled(position, down)
     {
         running.frames.handle_stamped(input, Some(Instant::now()));
     }

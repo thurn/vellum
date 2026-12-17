@@ -68,9 +68,12 @@ impl Translator {
 
     /// The `Input` for the pointer the host read from the system at `position`: a move, when a
     /// mouse button is held and the client was told some other position; otherwise none.
-    pub fn sampled(&mut self, position: PhysicalPosition<f64>) -> Option<Input> {
+    /// `down` is whether the system still has a button down: when it has none, a release is
+    /// waiting for the app, and `position` is where the cursor went after it, which must not
+    /// reach the client before the release does.
+    pub fn sampled(&mut self, position: PhysicalPosition<f64>, down: bool) -> Option<Input> {
         let position = self.logical(position);
-        if !self.sampling || !self.held() || position == self.told {
+        if !self.sampling || !self.held() || !down || position == self.told {
             return None;
         }
         self.told = position;
