@@ -166,6 +166,9 @@ questions that a description can't.
 Ignite builds, checks and lands every change, and holds the tickets
 (`docs/ignite.md`). Run `ignite prime` before your first change and follow what
 each command prints. `ignite guide <topic>` holds the rules for one situation.
+When the user writes a short code of capital letters and digits, such as
+`TBDCT` or `APCTE.2`, it is probably a ticket id: read it with
+`ignite ticket show`.
 
 - Every change, whoever makes it, starts with `ignite start <ticket>` (or
   `ignite start "<summary>"` for a task with no ticket) and lands with
