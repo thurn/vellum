@@ -349,7 +349,7 @@ pub fn apply<L: Layout>(
     assert_sound(s, t, x);
     match decision(s, t, &mut x.events) {
         Ok(d) => {
-            debug_assert!(d.accepts(c), "choice out of range");
+            debug_assert!(d.accepts(c), "choice out of range: {c:?} for {d:?}");
             stall_if_full(perform(s, t, x, a, &d, c), s, x);
         }
         Err(full) => stall_full(s, x, full),
@@ -381,7 +381,7 @@ pub fn apply_decided<L: Layout>(
         x.events.work = work;
         debug_assert_eq!(built.as_ref(), Ok(d), "a decision other than the open one");
     }
-    debug_assert!(d.accepts(c), "choice out of range");
+    debug_assert!(d.accepts(c), "choice out of range: {c:?} for {d:?}");
     stall_if_full(perform(s, t, x, a, d, c), s, x);
     refresh_after_answer(s, t, x);
     x.settle_counts();
