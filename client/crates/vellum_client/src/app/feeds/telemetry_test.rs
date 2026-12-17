@@ -10,6 +10,8 @@ use std::time::{Duration, Instant};
 
 use app_client::settings::Setting;
 use app_client::{Client, Config, Input};
+use app_screens::screens::start::FormatPick;
+use app_screens::screens::start::menu::{MenuAction, Page};
 use app_screens::screens::{settings, start};
 use flate2::read::GzDecoder;
 use glam::Vec2;
@@ -233,12 +235,14 @@ impl PlayedMatch {
 
     fn start_game(&mut self) -> vellum_protocol::protocol::DecisionId {
         self.clock.advance(Duration::from_secs(1));
-        let deck = DECKS
-            .iter()
-            .position(|deck| deck.key == "forgetful-fish")
-            .unwrap();
-        self.dispatch(&Action::new(start::Message::Deck(start::DeckPick::At(
-            deck,
+        // `forgetful-fish` is the shared deck, which the Dandân format plays.
+        assert!(
+            DECKS
+                .iter()
+                .any(|deck| deck.key == "forgetful-fish" && deck.shared)
+        );
+        self.dispatch(&Action::new(start::Message::Menu(MenuAction::Visit(
+            Page::Format(FormatPick::Dandan),
         ))));
         self.dispatch(&Action::new(start::Message::Seed("1".to_owned())));
         self.dispatch(&Action::new(start::Message::FairDeal));
