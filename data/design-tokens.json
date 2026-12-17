@@ -2050,6 +2050,10 @@
         "value": 0.78,
         "note": "Scale of a check within its square."
       },
+      "AMETHYST_TICK_MS": {
+        "value": 150,
+        "note": "Milliseconds a checkbox takes to draw or erase its tick and to fade its fill."
+      },
       "AMETHYST_STAR_SCALE": {
         "value": 1.4,
         "note": "Scale of the light on the Settings divider."
