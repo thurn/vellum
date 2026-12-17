@@ -250,9 +250,9 @@ fn searchable_entry(
     element.style.text_align = kit_ui::element::TextAlign::Center;
     element.style.padding = [space::S, size::ENTRY_PADDING, space::S, size::ENTRY_PADDING];
     let (face, rim) = if chosen {
-        (color::ENTRY_CHOSEN, color::GOLD)
+        (color::ENTRY_CHOSEN, color::AMETHYST_HEADING)
     } else if highlighted {
-        (color::MENU_ACTIVE, color::GOLD)
+        (color::MENU_ACTIVE, color::AMETHYST_HEADING)
     } else {
         (color::ENTRY, color::ENTRY_RIM)
     };
@@ -266,7 +266,7 @@ fn searchable_entry(
         .on_press(Message::Pick { entry: index, row })
 }
 
-/// One entry in a plain catalog: a pill showing `words` that sends its `index`, lit gold while
+/// One entry in a plain catalog: a pill showing `words` that sends its `index`, ringed while
 /// it is the one `chosen`.
 fn entry(purpose: Purpose, words: &str, index: u16, chosen: bool) -> Element {
     let mut element = Element::new(Role::Button).name(words);
@@ -288,7 +288,7 @@ fn entry(purpose: Purpose, words: &str, index: u16, chosen: bool) -> Element {
     element.style.text_align = kit_ui::element::TextAlign::Center;
     element.style.padding = [space::S, size::ENTRY_PADDING, space::S, size::ENTRY_PADDING];
     let (face, rim) = if chosen {
-        (color::ENTRY_CHOSEN, color::GOLD)
+        (color::ENTRY_CHOSEN, color::AMETHYST_HEADING)
     } else {
         (color::ENTRY, color::ENTRY_RIM)
     };

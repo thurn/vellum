@@ -137,7 +137,7 @@ pub(super) fn view(prompt: &PromptView, input: &HudIn, bar: Element) -> Element 
                     pile_box = pile_box.child(
                         text(&pile_label)
                             .style(label)
-                            .color(color::GOLD)
+                            .color(color::AMETHYST_HEADING)
                             .text_align(TextAlign::Center)
                             .grow(1.0)
                             .height(heading),
