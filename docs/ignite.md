@@ -4650,7 +4650,7 @@ share a writer.
 | `[train] defer_after_minutes`     | `120`; `30` live           | the repair window, counted from the first confirmed failure        |
 | `[train] switch_off_unattributed` | `false`; `true` live       | settle a failure no landing was attributed to when the window ends |
 | `[train] repair_after_verdicts`   | `false`; `true` live       | repair a generation only once it has every verdict                 |
-| `[train] verify_minutes`          | `0`; `60` live             | wall time for the checks a generation selects by value; 0 is all   |
+| `[train] verify_minutes`          | `0`; `30` live             | wall time for the checks a generation selects by value; 0 is all   |
 | `[train] deadline_minutes`        | `150`                      | minutes from the cut by which the train should promote; 0 is none  |
 | `[train] sweep_deferred`          | `false`; `true` live       | run the deferred checks at the shipped `master` (see below)        |
 | `[train] helpers`                 | `[]`; two machines live    | machines besides the canonical hosts that may verify portable work |
@@ -4763,10 +4763,25 @@ kept count, the round's budget against `verify_minutes`, the minutes earlier
 rounds used, the minutes left before the deadline and the factor the estimates
 were scaled by. A check that is not forced and has an open regression ticket
 whose fix the train does not carry is never selected by score, so a failure
-already filed cannot hold the train. The others are taken by score (the
-probability of a product catch over the areas the train touches, per cost), ties
-by name, until the next would pass the budget; a check without a recorded cost
-counts as its family's median. Each check's cost includes its part of the
+already filed cannot hold the train. The others are taken by value,
+ties by name, until the next would pass the budget; a check without a recorded
+cost counts as its family's median. A check's value is its product catches in the last 30 days, plus a prior
+of 20 runs at its family's failure rate, per CPU second, times its family's
+`severity` (in `ignite/checks/*.toml`, 1 when absent). The correctness families
+(`rust`, `script`, `card-text` and `pytest`) set 10 and the client flows
+(`client-test` and `client-autoplay`) set 3, so a rules-engine bug outweighs a
+layout defect and correctness checks are taken first. Each check's share of the
+prior follows where its family's catches fell among checks whose names share a
+`/`-separated part with it, because per-check catches are too sparse to rank by:
+in the 18 days to December 17, 73 interface defects each failed a median of 2 of
+about 283,000 checks, but they clustered by window, and five of the narrow and
+scaled windows caught 65 of them at 30% of the family's cost. For each part
+position, the rate among the other checks sharing the part is pulled toward the
+family's by a pseudo-count of 20 checks (`PART_PRIOR_CHECKS`), the check's
+multiplier is the product of those rates over the family's, and the multipliers
+are rescaled to average 1, so pooling moves a family's prior between its checks
+without changing its total. A family without catches, or whose check names have
+no `/`, keeps the plain value. Each check's cost includes its part of the
 start-up of the batch it runs in: tip verification cuts a family into batches of
 `[tip] claim_seconds`, each one command that starts again, while a check's
 recorded cost has the start-up taken out. Without that charge a family of cheap

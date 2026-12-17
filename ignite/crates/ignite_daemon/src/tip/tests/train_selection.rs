@@ -481,3 +481,104 @@ fn a_family_of_cheap_checks_pays_the_start_up_of_each_batch_it_needs() {
     assert_eq!(evidence.required.len(), fits, "{budget}");
     assert_eq!(evidence.deferred.len(), checks.len() - fits);
 }
+
+/// Train 7's shape at a smaller scale. `oracle` is protected, so it is forced whatever its cost.
+/// `rust` and `script` (severity 10) have catches. A large interface family (severity 1, cheap
+/// checks, a higher failure rate) has its catches in its two narrow windows, and the four large
+/// windows never caught a defect. Within a one-minute budget (about 139 CPU seconds) the train
+/// takes every correctness check first, then every narrow-window check, and fills the rest with
+/// large-window checks until the budget runs out.
+#[test]
+fn a_train_selects_correctness_checks_first_and_then_the_windows_that_catch_most() {
+    use ignite_core::score::shares;
+    let (mut fleet, _) = fleet(1);
+    fleet.linux.config.rules.protected.push("oracle".to_owned());
+    let windows = [
+        "375x647",
+        "667x375@2",
+        "1920x1080",
+        "2560x1080",
+        "1440x900",
+        "5120x1440",
+    ];
+    let mut listed = Vec::new();
+    let mut add = |family: &str, text: String| {
+        let i = listed.len();
+        let mut check = in_family(family, &text, 'a');
+        check.key.hash = InputHash::new(format!("{i:064x}")).unwrap();
+        listed.push(check);
+    };
+    for i in 0..5 {
+        add("oracle", format!("case-{i}"));
+    }
+    for family in ["rust", "script"] {
+        for i in 0..10 {
+            add(family, format!("test-{i}"));
+        }
+    }
+    for s in 0..40 {
+        for w in windows {
+            add("ui", format!("story/s{s:02}/m/one/{w}"));
+        }
+    }
+    let caught: Vec<CheckName> = [
+        "rust:test-0",
+        "rust:test-1",
+        "script:test-0",
+        "ui:story/s00/m/one/375x647",
+        "ui:story/s01/m/one/667x375@2",
+        "ui:story/s02/m/one/375x647",
+        "ui:story/s03/m/one/667x375@2",
+    ]
+    .into_iter()
+    .map(|text| CheckName::new(text).unwrap())
+    .collect();
+    let counts = caught.iter().map(|c| (c, 1)).collect();
+    // (family, CPU seconds per check, failure rate, severity)
+    let shape = [
+        ("oracle", 100.0, 0.01, 1.0),
+        ("rust", 1.0, 0.02, 10.0),
+        ("script", 1.0, 0.02, 10.0),
+        ("ui", 0.8, 0.05, 1.0),
+    ];
+    let mut records: Vec<GateCheck> = Vec::new();
+    for (family, seconds, rate, severity) in shape {
+        let mut scored: Vec<GateCheck> = listed
+            .iter()
+            .filter(|c| c.family == family)
+            .map(|c| GateCheck {
+                family_rate: rate,
+                ..scored(c, 0.0, seconds)
+            })
+            .collect();
+        let mut refs: Vec<&mut GateCheck> = scored.iter_mut().collect();
+        shares::rank(&mut refs, seconds, Some(0.0), &counts, severity);
+        records.extend(scored);
+    }
+    *fleet.world.work.scoring.lock().unwrap() = Some(Scoring {
+        areas: vec!["src".to_owned()],
+        checks: records,
+    });
+    fleet.world.work.set_checks(&commit(CUT), listed.clone());
+    assert_eq!(verify(&fleet), Exit::Success);
+    let evidence = evidence(&fleet);
+    let required: std::collections::HashSet<&str> =
+        evidence.required.iter().map(|k| k.check.as_str()).collect();
+    let narrow = |name: &str| name.ends_with("/375x647") || name.ends_with("/667x375@2");
+    for check in &listed {
+        let name = check.check.as_str();
+        if check.family != "ui" || narrow(name) {
+            assert!(required.contains(name), "{name} was deferred");
+        }
+    }
+    let wide = required
+        .iter()
+        .filter(|n| n.starts_with("ui:") && !narrow(n));
+    // 20 CPU seconds of correctness checks and 64 of narrow windows leave about 55, or 69 of
+    // the 160 large-window checks at 0.8 seconds each.
+    let budget = 60.0 * DEFAULT_TIP_RATE / BILLIONS_PER_CPU_SECOND;
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let fits = ((budget - 20.0 - 64.0) / 0.8) as usize;
+    assert_eq!(wide.count(), fits, "{budget}");
+    assert_eq!(evidence.deferred.len(), 160 - fits);
+}

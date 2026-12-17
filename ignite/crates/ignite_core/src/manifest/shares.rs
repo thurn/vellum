@@ -38,6 +38,39 @@ impl CpuMinutes {
     }
 }
 
+/// A family's `severity`: a positive multiplier of its checks' values with at most three
+/// decimal places, held in thousandths so that `Family` stays `Eq`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "f64", into = "f64")]
+pub struct Severity(u32);
+
+impl TryFrom<f64> for Severity {
+    type Error = &'static str;
+
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    fn try_from(weight: f64) -> Result<Self, Self::Error> {
+        let scaled = weight * 1000.;
+        if !(1.0..=f64::from(u32::MAX)).contains(&scaled) || (scaled - scaled.round()).abs() > 1e-7
+        {
+            return Err("severity must be positive and finite with at most three decimal places");
+        }
+        Ok(Self(scaled.round() as u32))
+    }
+}
+
+impl From<Severity> for f64 {
+    fn from(s: Severity) -> Self {
+        Self::from(s.0) / 1000.
+    }
+}
+
+impl Severity {
+    /// The multiplier a family declares, or 1 when it declares none.
+    pub fn of(declared: Option<Self>) -> f64 {
+        declared.map_or(1., f64::from)
+    }
+}
+
 pub(super) fn validate(f: &Family) -> Result<(), (String, String)> {
     if f.legacy_stage
         .is_some_and(|stage| !matches!(stage, Stage::Gate | Stage::Tip | Stage::AfterMaster))

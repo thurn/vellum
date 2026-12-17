@@ -36,6 +36,9 @@
 # every card file and the two data files `engine-bins` does not read, as their own inputs.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.script]
+# A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
+# a release train ranks checks by value within `[train] verify_minutes`.
+severity = 10
 # A seat or oracle variant of one case is still the same card behavior.
 behavior_path = true
 # Under family shares the family runs in the candidate, not the gate. In the 30 days to

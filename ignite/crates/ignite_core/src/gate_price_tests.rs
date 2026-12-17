@@ -181,6 +181,7 @@ fn a_new_test_gets_median_value_and_displaces_the_least_useful_check() {
         6.,
         Some(4.),
         &catches,
+        1.,
     );
     assert_eq!(checks[3].share, checks[1].share);
     assert!((checks[0].share.unwrap().value - 2.5).abs() < 0.0001);

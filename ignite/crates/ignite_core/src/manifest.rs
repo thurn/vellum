@@ -12,10 +12,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::Os;
 
+mod covers;
 mod native;
 mod shares;
 pub use native::NativeTier;
-pub use shares::CpuMinutes;
+pub use shares::{CpuMinutes, Severity};
 
 /// Whether a family's checks verify commits or search for new bugs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -356,6 +357,10 @@ pub struct Family {
     /// CPU minutes per selected stage. An older declaration has no share.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cpu_minutes: Option<CpuMinutes>,
+    /// How much a product defect this family catches weighs against other families' when a
+    /// train ranks checks by value, as a positive multiplier; 1 when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub severity: Option<Severity>,
     /// Add this family only while the budget policy is active.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub family_shares_only: bool,
@@ -650,7 +655,7 @@ impl Manifest {
                 }
             }
         }
-        check_covers(&manifest).map_err(|(name, message)| ManifestError {
+        covers::check(&manifest).map_err(|(name, message)| ManifestError {
             file: origin[&format!("family.{name}")].to_path_buf(),
             key: format!("family.{name}.{COVERED_BY}"),
             message,
@@ -665,30 +670,6 @@ fn is_cover_key(key: &str) -> bool {
     key.strip_prefix("family.")
         .and_then(|rest| rest.rsplit_once('.'))
         .is_some_and(|(_, field)| field == COVERED_BY)
-}
-
-/// Every `covered_by` names a declared family, and no family covers itself, directly or
-/// through a chain. Returns the family at fault and what is wrong.
-fn check_covers(manifest: &Manifest) -> Result<(), (String, String)> {
-    for (name, covering) in &manifest.covered_by {
-        if !manifest.families.contains_key(covering) {
-            return Err((
-                name.clone(),
-                format!("no family named {covering:?} is declared"),
-            ));
-        }
-        let mut at = covering;
-        for _ in 0..=manifest.covered_by.len() {
-            if at == name {
-                return Err((name.clone(), "the family covers itself".to_owned()));
-            }
-            match manifest.covered_by.get(at) {
-                Some(next) => at = next,
-                None => break,
-            }
-        }
-    }
-    Ok(())
 }
 
 /// [`check_family`] for `platforms` and `defer_platforms`.

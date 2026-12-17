@@ -70,6 +70,9 @@ inputs = [
 # fails a test that reads a tracked file the record does not list.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.pytest]
+# A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
+# a release train ranks checks by value within `[train] verify_minutes`.
+severity = 10
 stage = "gate"
 cpu_minutes = 0.4
 kind = "regression"

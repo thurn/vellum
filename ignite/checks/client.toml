@@ -925,6 +925,9 @@ inputs = [
 # three days had a pass on macOS for the same check and inputs. One pass anywhere is enough, so
 # tip verification no longer runs these tests once per system.
 [family.client-test]
+# A product defect it catches is a broken client flow, which weighs three times a layout defect when
+# a release train ranks checks by value within `[train] verify_minutes`.
+severity = 3
 stage = "gate"
 # The family's share of the gate's 12 CPU-minute budget, split with `client-platform-test` from
 # the 1.35 minutes the whole family had before.
@@ -1446,6 +1449,9 @@ inputs = [
 # for 2026-11-30 to 2026-12-15 it failed 4 of 2,959 runs on Linux hosts and 16 of 5,024 on the
 # Macs.
 [family.client-autoplay]
+# A product defect it catches is a broken client flow, which weighs three times a layout defect when
+# a release train ranks checks by value within `[train] verify_minutes`.
+severity = 3
 stage = "candidate"
 cpu_minutes = 25.0
 legacy_stage = "gate"

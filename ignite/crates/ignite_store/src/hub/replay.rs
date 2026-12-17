@@ -231,7 +231,8 @@ pub(super) fn window(
     let day = at.day();
     let since = at.plus_seconds(-30. * 86400.).day();
     // This is score::shares::value with the same listing estimate as the
-    // live selector. Use only whole days strictly before the first failure.
+    // live selector, without the family's severity (a constant within one
+    // family) or the prior pooled over the parts of check names. Use only whole days strictly before the first failure.
     // Missing CPU history makes the rank unknown even for a measured peer.
     let mut runs = conn.prepare_cached(&format!(
         "WITH sample AS MATERIALIZED (

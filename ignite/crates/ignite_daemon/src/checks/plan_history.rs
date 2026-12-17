@@ -85,6 +85,7 @@ pub(crate) fn rank(
                 minutes.seconds(),
                 declared.family.list.is_none().then_some(0.),
                 &counts,
+                ignite_core::manifest::Severity::of(declared.family.severity),
             );
         }
     }

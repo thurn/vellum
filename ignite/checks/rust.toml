@@ -53,6 +53,9 @@
 # disabled checks. Named tests can verify those checks on their own, and a
 # passing landing gate can switch them back on.
 [family.rust]
+# A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
+# a release train ranks checks by value within `[train] verify_minutes`.
+severity = 10
 # Generated card checks may be the only test of a card's behavior.
 preserve_prefixes = ["vellum_cards::", "vellum_cards:"]
 stage = "gate"
@@ -228,6 +231,9 @@ inputs = [
 # says why), one check per card file and `card-text:allowlist` for allowlist entries that name
 # no card file. One render covers every card, so every check reads the whole renderer.
 [family.card-text]
+# A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
+# a release train ranks checks by value within `[train] verify_minutes`.
+severity = 10
 stage = "gate"
 cpu_minutes = 0.1
 kind = "regression"
