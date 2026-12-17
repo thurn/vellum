@@ -8,7 +8,9 @@
 //! the moves and the release one at a time.
 
 use app_client::Input;
+use app_client::command::Request;
 use app_client::driver::{Duration, OPEN, Page, Recording};
+use app_client::settings::{RenderScale, Settings};
 use glam::Vec2;
 use kit_ui::input::{Button, Input as Device, Modifiers, Pointer, PointerKind, PointerPhase, Size};
 use vellum_messages::Msg;
@@ -32,7 +34,7 @@ fn home() -> Page {
         ),
         FixtureMessage::Event {
             event: OPEN.to_owned(),
-            payload: "amethyst".into(),
+            payload: "start".into(),
         },
     ];
     let mut page = Page::new(
@@ -162,4 +164,69 @@ fn a_press_released_off_its_button_does_nothing() {
     mouse(&mut page, PointerPhase::Up, (40.0, 40.0));
     page.still();
     page.find(CONSTRUCTED);
+}
+
+/// The settings page in the report's window, and a mouse click at `at`.
+fn settings() -> Page {
+    let mut page = home();
+    page.press("button \"Settings\"");
+    page.still();
+    page
+}
+
+fn tap(page: &mut Page, at: (f32, f32)) {
+    click(page, at, 100, &[]);
+}
+
+fn saved(page: &mut Page) -> Option<Settings> {
+    std::iter::from_fn(|| page.client_mut().next_request())
+        .filter_map(|request| match request {
+            Request::SaveSettings(settings) => Some(settings),
+            _ => None,
+        })
+        .last()
+}
+
+/// Opens the Resolution list with a click and clicks the choice named `label`.
+fn choose(page: &mut Page, label: &str) {
+    let field = center(page, "button \"Resolution\"");
+    tap(page, field);
+    let at = center(page, &format!("menuitem \"{label}\""));
+    tap(page, at);
+}
+
+/// The report's player had chosen a lower render scale and clicked the first choice to go
+/// back. The click did nothing.
+#[test]
+fn clicking_the_first_resolution_choice_selects_it() {
+    let mut page = settings();
+    choose(&mut page, "2419 x 1564");
+    assert_eq!(
+        saved(&mut page).unwrap().render_scale,
+        RenderScale::Percent70
+    );
+    choose(&mut page, "3456 x 2234");
+    assert!(page.try_find("menuitem \"3456 x 2234\"").is_err());
+    assert_eq!(saved(&mut page).unwrap().render_scale, RenderScale::Full);
+}
+
+/// A click on a choice while the list is still sliding out of its field selects it.
+#[test]
+fn clicking_a_resolution_choice_while_the_list_opens_selects_it() {
+    for after in (0..600).step_by(30) {
+        let mut page = settings();
+        let field = center(&mut page, "button \"Resolution\"");
+        mouse(&mut page, PointerPhase::Move, field);
+        mouse(&mut page, PointerPhase::Down, field);
+        page.step(Duration::from_millis(60));
+        mouse(&mut page, PointerPhase::Up, field);
+        page.step(Duration::from_millis(after));
+        let at = center(&mut page, "menuitem \"2419 x 1564\"");
+        click(&mut page, at, 100, &[]);
+        assert_eq!(
+            saved(&mut page).map(|settings| settings.render_scale),
+            Some(RenderScale::Percent70),
+            "a click {after} ms after the list opened did nothing"
+        );
+    }
 }
