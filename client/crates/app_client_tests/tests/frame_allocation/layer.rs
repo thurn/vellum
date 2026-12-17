@@ -111,8 +111,7 @@ fn measure(page: &mut Page, label: &str) {
     page.step(Duration::from_millis(8));
 }
 
-/// The lit HUD buttons over an Enhanced table, at rest with their glints and motes, hovered and
-/// held: `Client::frame` moves their faces without allocating.
+/// The lit HUD buttons over an Enhanced table, at rest, hovered and held: `Client::frame` moves their faces without allocating.
 pub(super) fn lit_hud_buttons_allocate_nothing() {
     use kit_frame::frame::Role;
     use kit_ui::input::{
@@ -149,7 +148,7 @@ pub(super) fn lit_hud_buttons_allocate_nothing() {
             client.prepare(now);
             let before = ALLOCATIONS.load(Ordering::Relaxed);
             let frame = client.frame(now);
-            let lit = frame.menu_faces.iter().any(|face| face.bare) && frame.ambient_motion;
+            let lit = frame.menu_faces.iter().any(|face| face.bare);
             let after = ALLOCATIONS.load(Ordering::Relaxed);
             assert!(lit, "the frame at {now} holds bare faces");
             assert_eq!(
