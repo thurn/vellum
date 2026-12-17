@@ -660,7 +660,7 @@ skips.native-android = "its Linux results are deferred, and a container has no A
 # The first Windows family a session runs installs cargo-xwin, the xwin SDK and Wine with
 # `tools/cloud/setup.sh windows` (903 s and 2.2 GB on 2026-12-17). Measured in a container at
 # a7cb8a2 that day: build passed with a cold cross-build in 229 s (+8.5 GB), package passed in
-# 255 s (+7.6 GB), and smoke passed in 47 s. Neither needs a GPU, because Mesa's llvmpipe
+# 255 s (+7.6 GB), and smoke passed in 47 s. None needs a GPU, because Mesa's llvmpipe
 # software Vulkan driver drew the installed host and `vellum.exe` under Wine. Running the four
 # Windows families in sequence fills a container's disk (windows-build grows to 24 GB), so a
 # session that runs them all needs about 35 GB free.
