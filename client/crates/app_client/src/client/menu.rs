@@ -1,4 +1,4 @@
-//! Navigation inside Start and the game menu. The retained layout supplies the
+//! Navigation inside Start, and inside the game menu and Settings over a game. The retained layout supplies the
 //! full focus order, including rows which scroll out of the frame. The page, its
 //! sheet and a dropdown each have their own return position.
 
@@ -6,7 +6,7 @@ mod handoff;
 mod input;
 
 use app_screens::screens::start::menu::{BODY, MenuAction, Page};
-use app_screens::screens::{Screen, tools::Tool};
+use app_screens::screens::{Screen, Sheet, tools::Tool};
 use glam::Vec2;
 use kit_frame::frame::{ElementId, Role};
 use kit_ui::element::Action;
@@ -17,8 +17,8 @@ use super::Client;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Location {
     Start(Page),
-    /// The game menu's card over the game.
-    Game,
+    /// A card sheet over the game: the game menu, or the Settings card that it opens.
+    Game(Sheet),
 }
 
 pub(super) struct Menu {
@@ -177,14 +177,11 @@ impl Client {
             Screen::Start => Page::Home,
             Screen::Gallery => Page::Tool(Tool::Stories),
             Screen::Testing => Page::Tool(Tool::Scenarios),
-            // The game menu's card shares the menu's motion and navigation.
+            // The game menu's and Settings' cards share the menu's motion and navigation.
             Screen::Game
                 if matches!(
                     self.features.sheet,
-                    Some(
-                        app_screens::screens::Sheet::Analytics
-                            | app_screens::screens::Sheet::GameMenu
-                    )
+                    Some(Sheet::Analytics | Sheet::GameMenu | Sheet::Settings)
                 ) =>
             {
                 Page::SinglePlayer
@@ -223,7 +220,7 @@ impl Client {
             .as_ref()
             .filter(|menu| {
                 self.features.screen == menu.page.screen()
-                    || self.features.sheet == Some(app_screens::screens::Sheet::Analytics)
+                    || self.features.sheet == Some(Sheet::Analytics)
             })
             .map(|menu| menu.page)
     }
@@ -232,10 +229,12 @@ impl Client {
         if let Some(page) = self.menu_page() {
             return Some(Location::Start(page));
         }
-        (self.features.screen == Screen::Game
-            && self.features.sheet == Some(app_screens::screens::Sheet::GameMenu)
-            && self.features.menu.is_some())
-        .then_some(Location::Game)
+        let sheet = self
+            .features
+            .sheet
+            .filter(|sheet| matches!(sheet, Sheet::GameMenu | Sheet::Settings))?;
+        (self.features.screen == Screen::Game && self.features.menu.is_some())
+            .then_some(Location::Game(sheet))
     }
 
     /// A dialog or a new page of results starts at its first control,
@@ -304,9 +303,7 @@ impl Client {
         let (_, sheet, previous) = self.features.shown;
         let next = self.menu_location();
         let menu = self.features.menu.as_mut()?;
-        if self.features.sheet == Some(app_screens::screens::Sheet::Analytics)
-            && self.features.sheet != sheet
-        {
+        if self.features.sheet == Some(Sheet::Analytics) && self.features.sheet != sheet {
             menu.press = None;
             return None;
         }
@@ -314,10 +311,12 @@ impl Client {
         if previous != next || sheet != self.features.sheet {
             menu.press = None;
         }
-        if previous == Some(Location::Game) {
-            // Settings or the bug report covers the game menu, and closes back to it.
-            if next != Some(Location::Game) {
-                menu.game_covered = self.features.sheet.is_some().then_some(old);
+        if let Some(Location::Game(from)) = previous {
+            if next != previous {
+                // Settings or the bug report covers the game menu, and closes back to it.
+                if from == Sheet::GameMenu {
+                    menu.game_covered = self.features.sheet.is_some().then_some(old);
+                }
                 return None;
             }
             return Some(old);
@@ -353,7 +352,7 @@ impl Client {
         let game = self.features.screen == Screen::Game;
         let entered = if std::mem::take(&mut menu.reset_focus) {
             Some(Position::default())
-        } else if game && self.features.sheet == Some(app_screens::screens::Sheet::GameMenu) {
+        } else if game && self.features.sheet == Some(Sheet::GameMenu) {
             menu.game_covered.take()
         } else if self.features.screen == menu.page.screen() {
             menu.arriving.take().or_else(|| {

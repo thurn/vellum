@@ -5,7 +5,7 @@
 use app_client::Client;
 use app_client::Input;
 use app_client::command::{Request, SessionCommand};
-use app_screens::screens::settings::{Message as SettingsMessage, Tab};
+use app_screens::screens::settings::Message as SettingsMessage;
 use game_hud::prompts::bar::Message as BarMessage;
 use game_table::table::labels::ABILITY_ROLE;
 use glam::Vec2;
@@ -58,7 +58,8 @@ fn a_drag_from_a_slider_let_go_on_a_button_sets_the_slider_and_presses_nothing()
     let mut client = client();
     client.handle(deciding(prompt("Pay {1}{U}")));
     client.dispatch(&Action::new(SettingsMessage::Open));
-    client.dispatch(&Action::new(SettingsMessage::Tab(Tab::Audio)));
+    client.frame(1);
+    super::flat_layer::focus_music(&mut client);
     let frame = client.frame(1);
     let slider = find(frame, Role::Slider, "Music");
     let (left, _, right, _) = edges(frame, slider);

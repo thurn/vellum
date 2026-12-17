@@ -131,10 +131,10 @@ fn a_report_from_the_settings_in_a_game_closes_back_to_them() {
     page.still();
     page.press("button \"Settings\"");
     page.still();
-    page.find("button \"Gameplay\"");
+    page.find("toggle \"Auto Tap\"");
     open(&mut page);
     space_describes_and_escape_closes(&mut page);
-    page.find("button \"Gameplay\"");
+    page.find("toggle \"Auto Tap\"");
 }
 
 #[test]

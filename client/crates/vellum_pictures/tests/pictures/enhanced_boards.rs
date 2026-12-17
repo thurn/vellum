@@ -44,7 +44,7 @@ fn every_gated_board_draws_in_enhanced_on_a_full_device() {
 // and icons around lit controls. Use the same limit as the board gate.
 #[test]
 fn the_menu_and_table_surfaces_stay_inside_the_draw_budget() {
-    use app_client::driver::Page;
+    use app_client::driver::{Action, KeyChord, Page};
     use kit_base::data::profiles::SizeClass;
     use kit_ui::input::{KeyCode, Nav};
     use vellum_inspect::pages;
@@ -65,16 +65,18 @@ fn the_menu_and_table_surfaces_stay_inside_the_draw_budget() {
         let mut page = pages::page("screen/start", Side::YOU, SizeClass::Regular, super::WINDOW)
             .unwrap()
             .with_tier(tier);
-        let mut measure = |page: &mut Page, name| {
-            page.still();
-            let frame = page.frame();
+        let mut measure = |frame: &kit_frame::frame::Frame, name| {
             assert!(!frame.menu_faces.is_empty());
             let drawn = renderer.render(frame, &mut target);
             counts.push((tier, name, drawn.draw_calls));
         };
-        measure(&mut page, "Home");
+        let still = |page: &mut Page| {
+            page.still();
+            page.frame().clone()
+        };
+        measure(&still(&mut page), "Home");
         page.press("button \"Settings\"");
-        measure(&mut page, "Settings");
+        measure(&still(&mut page), "Settings");
         page.key(KeyCode::Tab);
         for _ in 0..3 {
             page.nav(Nav::Down);
@@ -83,7 +85,31 @@ fn the_menu_and_table_surfaces_stay_inside_the_draw_budget() {
         page.still();
         // 85% of the 1600 x 900 pixels the display draws, as the list labels it.
         page.find("menuitem \"1360 x 765\"");
-        measure(&mut page, "Resolution");
+        measure(&still(&mut page), "Resolution");
+        // The same card and list over a game with a priority prompt open, opened from the game
+        // menu, which the story leaves open.
+        let mut game = vellum_inspect::scene::Scene::open_in_tier(
+            "story/app_screens/game-menu-deciding-desktop",
+            Side::YOU,
+            Some(SizeClass::Regular),
+            super::WINDOW,
+            1.0,
+            tier,
+        )
+        .unwrap();
+        let mut act = |action: Action| game.try_act(&action).unwrap();
+        act(Action::Press("button \"Settings\"".to_owned()));
+        act(Action::Still);
+        measure(&game.frame().clone(), "Settings over a game");
+        let mut act = |action: Action| game.try_act(&action).unwrap();
+        act(Action::Key(KeyChord::plain(KeyCode::Tab)));
+        for _ in 0..3 {
+            act(Action::Nav(Nav::Down));
+        }
+        act(Action::Nav(Nav::Confirm));
+        act(Action::Still);
+        game.try_find("menuitem \"1360 x 765\"").unwrap();
+        measure(&game.frame().clone(), "Resolution over a game");
         // HUD buttons over the table with no card: lit faces only in Enhanced.
         let mut table = vellum_inspect::scene::Scene::open_in_tier(
             "story/kit_ui/table-surfaces",

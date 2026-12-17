@@ -13,13 +13,9 @@ use crate::client::Client;
 impl Mounted for SettingsSheet {
     fn mounted_view<'a>(features: &'a mut Features, inputs: ViewInputs<'_>) -> Option<&'a Element> {
         let input_tab = features.input_tab.view_state();
-        let presentation = if features.menu.is_some() && inputs.screen != Screen::Game {
-            settings::Presentation::Menu
-        } else {
-            settings::Presentation::Sheet
-        };
         Some(features.slot::<Self>().view(settings::Inputs {
-            presentation,
+            // The main menu and a game show the same card.
+            presentation: settings::Presentation::Menu,
             screen: inputs.screen,
             window: inputs.window,
             words: inputs.hud.words.clone(),

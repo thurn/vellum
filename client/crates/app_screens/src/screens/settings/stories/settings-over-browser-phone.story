@@ -1,7 +1,7 @@
 story table 393x759 phone
 
-// Opening the settings sheet over an open card browser on a phone keeps the raised cards
-// beneath the sheet from covering or catching presses meant for settings controls.
+// Opening Settings over an open card browser on a phone keeps the raised cards
+// beneath the card from covering or catching presses meant for settings controls.
 card "Island" #1 library.yours
 card "Mental Note" #2 library.yours
 card "Control Magic" #3 library.yours

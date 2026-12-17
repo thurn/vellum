@@ -127,6 +127,10 @@ impl Client {
         let mulligan = Mulligan::of(&input.hud(), opening);
         let shown = match sheet {
             Some(_) if card => sheet_view,
+            // Settings over a game dims the table as the game menu that opened it does.
+            Some(Sheet::Settings) if self.features.screen == Screen::Game => {
+                sheet_view.map(|card| card.background(kit_base::tokens::color::BACKDROP))
+            }
             Some(Sheet::Settings | Sheet::GameMenu) => sheet_view,
             Some(_) => Some(bug_report::compose(under, sheet_view)),
             None => under,

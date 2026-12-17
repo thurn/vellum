@@ -121,8 +121,8 @@ impl Client {
                     );
                 }
             });
-        self.features
-            .draw_menu((focus, pointer), now, reporting, &plane, &mut builder);
+        let lit = (menu_open, focus, pointer);
+        (self.features).draw_menu(lit, now, reporting, &plane, &mut builder);
         builder.finish();
         self.follow_entry();
         self.finish_frame(now, table_now, transitioning);
@@ -361,22 +361,20 @@ fn write_menu_table(
 }
 
 impl features::Features {
-    /// Moves the lit faces: the open menu's card, or else the HUD buttons over the table,
-    /// which the Enhanced tier records as bare faces. Either stops while the window is
-    /// unfocused or hidden, and a Baseline table, with no face, is left still.
+    /// Moves the lit faces: the card of the open menu location (`card`, from
+    /// `Client::menu_location`), or else the HUD buttons over the table, which the Enhanced tier
+    /// records as bare faces. Either stops while the window is unfocused or hidden, and a
+    /// Baseline table, with no face, is left still.
     fn draw_menu(
         &mut self,
-        (focus, pointer): (Option<ElementId>, Option<Vec2>),
+        (card, focus, pointer): (bool, Option<ElementId>, Option<Vec2>),
         now: u64,
         reporting: bool,
         plane: &ScreenPlane,
         builder: &mut FrameBuilder<'_>,
     ) {
         let background = !self.background.unfocused && !self.background.suspended;
-        let mut card = false;
         if let Some(menu) = &mut self.menu {
-            card = self.screen == menu.page.screen()
-                || matches!(self.sheet, Some(Sheet::Analytics | Sheet::GameMenu));
             if card && background {
                 menu.motion.write(
                     now,

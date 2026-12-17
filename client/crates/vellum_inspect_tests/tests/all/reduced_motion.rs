@@ -1,14 +1,13 @@
 //! End-to-end reduced motion verification on a recorded game with burst effects, looping
 //! effects, and travels: asserts that Reduced Motion On skips one-shot effects, freezes looping
-//! effects between consecutive frames, plays travels in a quarter of their recorded duration, and
-//! opens sheets at full opacity on the next frame, while Reduced Motion Off shows those effects
-//! and passes the standard per-tick motion checks.
+//! effects between consecutive frames, and plays travels in a quarter of their recorded duration,
+//! while Reduced Motion Off shows those effects and passes the standard per-tick motion checks.
 
 use app_client::Input;
 use app_client::driver::{Mode, Page, TICK};
 use app_client::settings::{ReduceMotion, Settings};
 use kit_base::data::profiles::SizeClass;
-use kit_frame::frame::{Draw, Frame, Material, Role, Vfx, sprites};
+use kit_frame::frame::{Draw, Frame, Material, Vfx, sprites};
 use kit_ui::input::{Size, Tier};
 use vellum_inspect::pages;
 use vellum_protocol::protocol::Side;
@@ -76,15 +75,6 @@ fn count_one_shot_draws(frame: &Frame) -> usize {
         .count()
 }
 
-fn settings_panel_opacity(frame: &Frame) -> f32 {
-    frame
-        .resolved
-        .iter()
-        .find(|node| node.role == Role::Region && frame.name(node.name) == "settings panel")
-        .expect("settings panel should be present after pressing Settings")
-        .opacity
-}
-
 struct TravelRecord {
     rate: u64,
     recorded_ns: u64,
@@ -96,7 +86,6 @@ struct Observation {
     looping_count: usize,
     loop_diff: Option<String>,
     travels: Vec<TravelRecord>,
-    settings_panel_opacity: f32,
 }
 
 fn configured_page(reduce_motion: ReduceMotion) -> Page {
@@ -137,14 +126,6 @@ fn play_and_observe(reduce_motion: ReduceMotion) -> Observation {
         previous_loops = current_loops;
     }
 
-    // Open the Settings sheet from the game menu during the game and inspect the very next
-    // frame.
-    page.press("button \"Menu\"");
-    page.step(TICK);
-    page.press("button \"Settings\"");
-    page.step(TICK);
-    let settings_panel_opacity = settings_panel_opacity(page.frame());
-
     let mut travels = Vec::new();
     for script in page.history().iter().skip(1) {
         for step in &script.steps {
@@ -167,12 +148,11 @@ fn play_and_observe(reduce_motion: ReduceMotion) -> Observation {
         looping_count,
         loop_diff,
         travels,
-        settings_panel_opacity,
     }
 }
 
 #[test]
-fn reduced_motion_hides_bursts_freezes_loops_speeds_travels_and_cuts_sheets() {
+fn reduced_motion_hides_bursts_freezes_loops_and_speeds_travels() {
     let on = play_and_observe(ReduceMotion::On);
     let off = play_and_observe(ReduceMotion::Off);
 
@@ -221,18 +201,6 @@ fn reduced_motion_hides_bursts_freezes_loops_speeds_travels_and_cuts_sheets() {
         );
         assert_eq!(travel_off.real_ns, travel_off.recorded_ns);
     }
-
-    // 4. A sheet opened during the game is fully shown on the frame after it opens.
-    assert_eq!(
-        on.settings_panel_opacity.to_bits(),
-        1.0_f32.to_bits(),
-        "expected settings panel at full opacity on the frame after opening with reduced motion on"
-    );
-    assert!(
-        off.settings_panel_opacity < 1.0,
-        "expected settings panel to still be fading in ({}) when reduced motion is off",
-        off.settings_panel_opacity
-    );
 }
 
 #[test]

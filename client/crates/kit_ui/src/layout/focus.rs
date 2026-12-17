@@ -237,12 +237,10 @@ impl Layer {
                         .flatten()
                 })
         }
-        if self.input_modal(open).is_none()
-            && let Some(action) = self.menu_close_press()
-        {
-            return Some(action);
-        }
-        search(self.keyboard_root(open)?, open)
+        // A menu open inside the part that takes keys closes first, as a dropdown's list on a
+        // modal card does. One under a modal overlay waits for the overlay.
+        let root = self.keyboard_root(open)?;
+        Self::menu_close_press(root).or_else(|| search(root, open))
     }
 
     /// The press a first press of Escape sends (`close_press`); `None` for any other key.

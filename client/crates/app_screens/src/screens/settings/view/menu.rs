@@ -1,5 +1,5 @@
-//! The main menu shows all settings in one scroll. The page reuses the
-//! sheet's messages so both views save the same values and host requests.
+//! The Settings card, shown on the main menu and over a game: all settings in one scroll. The
+//! page reuses the sheet's messages so both views save the same values and host requests.
 
 mod preferences;
 
@@ -9,7 +9,7 @@ use crate::settings::{
     FontScale, FpsLimit, Graphics, ReduceMotion, RenderScale, Setting, WindowMode,
 };
 use kit_base::tokens::{color, type_style};
-use kit_ui::element::{Action, Element, text};
+use kit_ui::element::{Action, Element, LayerDepth, text};
 use kit_ui::widgets::{
     MenuRow,
     amethyst::{
@@ -52,12 +52,19 @@ pub(super) fn view(state: &State, input: &Inputs) -> Element {
             input::rows(input),
         ),
     ];
-    card.preferences(
-        &title(Msg::screen_settings()),
-        &title(Msg::screen_close()),
-        Action::new(Message::Close),
-        sections,
-    )
+    // The card takes every press meant for what is under it, the table's cards in a game, and
+    // stands above raised or shown cards there, such as an open card browser.
+    let mut root = card
+        .preferences(
+            &title(Msg::screen_settings()),
+            &title(Msg::screen_close()),
+            Action::new(Message::Close),
+            sections,
+        )
+        .modal()
+        .holds_focus();
+    root.layer_depth = LayerDepth::Foreground;
+    root
 }
 
 struct Page<'a> {

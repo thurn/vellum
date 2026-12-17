@@ -69,12 +69,13 @@ fn game_with_motion(reduced: bool) -> app_client::Client {
 }
 
 #[test]
-fn the_settings_sheet_reaches_its_open_and_closed_state_at_once_with_reduced_motion() {
+fn settings_in_a_game_reaches_its_open_and_closed_state_at_once_with_reduced_motion() {
     use super::flat_layer::find;
     use kit_frame::frame::{Frame, Role};
 
+    /// The panel of the open card, which is Settings' once it has opened.
     fn panel(frame: &Frame) -> &kit_frame::frame::Resolved {
-        &frame.resolved[find(frame, Role::Region, "settings panel")]
+        &frame.resolved[find(frame, Role::Region, "menu")]
     }
 
     for reduced in [false, true] {
@@ -82,11 +83,9 @@ fn the_settings_sheet_reaches_its_open_and_closed_state_at_once_with_reduced_mot
         client.dispatch(&Action::new(SettingsMessage::Open));
         let opened = *panel(client.frame(501 * MS));
         let settled = *panel(client.frame(1_001 * MS));
+        // The card, as on the main menu, has no entrance to cut.
+        assert_eq!(opened.opacity.to_bits(), 1.0_f32.to_bits());
         assert_eq!(settled.opacity.to_bits(), 1.0_f32.to_bits());
-        assert_eq!(
-            opened.opacity.to_bits() == settled.opacity.to_bits(),
-            reduced
-        );
         assert_eq!(opened.corners, settled.corners);
 
         // Settings close back to the game menu, which closes in turn.
@@ -106,7 +105,7 @@ fn the_settings_sheet_reaches_its_open_and_closed_state_at_once_with_reduced_mot
             !frame
                 .resolved
                 .iter()
-                .any(|node| frame.name(node.name) == "settings panel")
+                .any(|node| frame.name(node.name) == "menu")
         );
     }
 }

@@ -1,6 +1,7 @@
 //! Connects the report's messages and paused clock to the table and input routing.
 
 use super::features::BUG_REPORT;
+use super::menu::Location;
 use super::{Client, input::ScenePoint};
 use app_screens::screens::Sheet;
 use app_screens::screens::bug_report::{BugStage, Message, whole_window};
@@ -79,9 +80,9 @@ impl Client {
                 matches!(open, Sheet::Settings | Sheet::Analytics | Sheet::GameMenu)
             });
         }
-        if sheet.is_none() && self.features.sheet == Some(Sheet::GameMenu) {
-            // The game menu borrows the Start menu's navigation while it is open. Left in
-            // place under the table, it kept taking the table's presses.
+        if sheet.is_none() && matches!(self.menu_location(), Some(Location::Game(_))) {
+            // The game menu and Settings borrow the Start menu's navigation while they are open
+            // over a game. Left in place under the table, it kept taking the table's presses.
             self.cancel_menu_press();
             self.features.menu = None;
         }

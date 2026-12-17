@@ -137,8 +137,8 @@ fn return_with_nothing_shown_focused_presses_the_primary_button() {
     );
 }
 
-/// The settings sheet open over a game on its Audio tab, the sheet drawn in full.
-fn audio_sheet() -> (Client, u64) {
+/// Settings open over a game with the focus on its Music slider, the card drawn in full.
+fn music_in_settings() -> (Client, u64) {
     let mut client = client();
     client.handle(deciding(prompt("Pay {1}{U}")));
     client.dispatch(&Action::new(SettingsMessage::Open));
@@ -147,10 +147,7 @@ fn audio_sheet() -> (Client, u64) {
         tick(&mut client, now);
         now += 16 * MS;
     }
-    let frame = client.frame(now);
-    let audio = centre(frame, find(frame, Role::Button, "Audio"));
-    client.handle(pointer(PointerPhase::Down, audio));
-    client.handle(pointer(PointerPhase::Up, audio));
+    super::flat_layer::focus_music(&mut client);
     for _ in 0..60 {
         tick(&mut client, now);
         now += 16 * MS;
@@ -160,7 +157,7 @@ fn audio_sheet() -> (Client, u64) {
 
 #[test]
 fn a_focused_slider_keeps_left_and_right() {
-    let (mut client, now) = audio_sheet();
+    let (mut client, now) = music_in_settings();
     let frame = client.frame(now);
     let music = find(frame, Role::Slider, "Music");
     let (slider, at) = (frame.resolved[music].id, centre(frame, music));

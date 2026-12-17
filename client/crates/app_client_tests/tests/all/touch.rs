@@ -271,28 +271,36 @@ fn a_tap_uses_a_card_the_prompt_can_use_and_shows_any_other_whole() {
 }
 
 #[test]
-fn the_game_menu_blocks_taps_on_cards_and_cancels_an_in_progress_press() {
-    use app_screens::screens::game_menu::Message;
+fn the_game_menu_and_its_settings_block_taps_on_cards_and_cancel_an_in_progress_press() {
+    use app_screens::screens::{game_menu, settings};
     use kit_ui::element::Action;
 
-    let mut client = paying();
-    let frame = client.frame(16 * MS);
-    let at = on(frame, "Counterspell");
-    let (_, slot) = card(frame, "Counterspell");
+    for open_settings in [false, true] {
+        let mut client = paying();
+        let frame = client.frame(16 * MS);
+        let at = on(frame, "Counterspell");
+        let (_, slot) = card(frame, "Counterspell");
 
-    client.handle(finger(1, PointerPhase::Down, at));
-    client.dispatch(&Action::new(Message::Open));
-    client.frame(32 * MS);
-    client.handle(finger(1, PointerPhase::Up, at));
-    tap(&mut client, 1, at);
-    client.frame(48 * MS);
-    assert!(clicks(&mut client).is_empty());
+        client.handle(finger(1, PointerPhase::Down, at));
+        client.dispatch(&Action::new(game_menu::Message::Open));
+        if open_settings {
+            client.dispatch(&Action::new(game_menu::Message::Settings));
+        }
+        client.frame(32 * MS);
+        client.handle(finger(1, PointerPhase::Up, at));
+        tap(&mut client, 1, at);
+        client.frame(48 * MS);
+        assert!(clicks(&mut client).is_empty(), "settings {open_settings}");
 
-    client.dispatch(&Action::new(Message::Close));
-    client.frame(64 * MS);
-    tap(&mut client, 1, at);
-    client.frame(80 * MS);
-    assert_eq!(clicks(&mut client), vec![Click::On { on: object(slot) }]);
+        if open_settings {
+            client.dispatch(&Action::new(settings::Message::Close));
+        }
+        client.dispatch(&Action::new(game_menu::Message::Close));
+        client.frame(64 * MS);
+        tap(&mut client, 1, at);
+        client.frame(80 * MS);
+        assert_eq!(clicks(&mut client), vec![Click::On { on: object(slot) }]);
+    }
 }
 
 #[test]

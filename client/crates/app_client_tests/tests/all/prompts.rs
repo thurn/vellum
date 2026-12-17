@@ -6,7 +6,7 @@ use crate::reference;
 use app_client::Input;
 use app_client::command::{Reply, SessionCommand, SessionError};
 use app_client::{Client, Config};
-use app_screens::screens::settings::{Message as SettingsMessage, Tab};
+use app_screens::screens::settings::Message as SettingsMessage;
 use glam::Vec2;
 use kit_frame::frame::{Frame, Role, StateBits};
 use kit_ui::element::Action;
@@ -192,7 +192,6 @@ fn priority_button_shortcuts_leave_the_game_alone_while_settings_are_open() {
     client.handle(priority_button("Next", "To Main 2", true));
     find(client.frame(0), Role::Button, "Next");
     client.dispatch(&Action::new(SettingsMessage::Open));
-    client.dispatch(&Action::new(SettingsMessage::Tab(Tab::Audio)));
     find(client.frame(MS), Role::Slider, "Music");
     for code in [KeyCode::Space, KeyCode::Enter] {
         key(&mut client, code, KeyPhase::Down);

@@ -6,9 +6,7 @@ action press button "Menu"
 action still
 action press button "Settings"
 action still
-action press button "Graphics"
-action still
-action wheel button "Quality Level: Automatic" 0,-400
+action wheel region "menu body" 0,-400
 action still
 action press toggle "FPS monitor"
 action press button "close"

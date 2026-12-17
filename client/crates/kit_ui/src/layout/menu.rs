@@ -187,9 +187,10 @@ impl Layer {
                 .is_none()
     }
 
-    /// The press Escape sends while a context menu is open: one that closes it.
-    pub(super) fn menu_close_press(&self) -> Option<Action> {
-        self.menu_open().then(|| Action::new(DismissMenu))
+    /// The press Escape sends while a context menu or a dropdown's list is open under `root`:
+    /// one that closes it.
+    pub(super) fn menu_close_press(root: &Node) -> Option<Action> {
+        menu_in(root).map(|_| Action::new(DismissMenu))
     }
 
     /// The pointer has come onto the menu row `id`, as the web's `onPointerEnter` on a row

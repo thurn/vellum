@@ -2082,8 +2082,8 @@ recordings do not show them.
   native client. It reports current FPS, the lowest frame rate implied by a
   frame gap in the last minute, the app’s target, the display link’s rate when
   available, and the graphics tier being drawn, Enhanced or Baseline, in the
-  settings sheet’s words. When the renderer cannot draw Enhanced, Settings
-  disables the choice and shows "Enhanced unavailable".
+  words of Settings' Quality Level. When the renderer cannot draw Enhanced,
+  Settings disables the choice and shows "Enhanced unavailable".
 - **Gift.** A gift is offered as kicker is, in the "Cast With" chooser under the
   caption "Gift". A promised gift shows on the spell and the permanent with the
   paid-cost badge, as a kicked one does. No recording shows gift.
@@ -2093,11 +2093,12 @@ recordings do not show them.
   Their choice is hidden (kvVLJ_cS_KE 21:54.5).
 - **Heroic triggers.** A heroic trigger goes on the stack above the spell that
   caused it, with the usual trigger presentation.
-- **Input tab.** The Settings sheet includes an Input tab listing every action
-  in two columns, Keyboard and Controller. Choosing a cell waits for the next
-  key chord or controller button and stores the override, warns before taking
-  over a binding already used in the same context, and offers Reset to restore
-  defaults. Arena has a few keyboard shortcuts and no controller support.
+- **Input section.** Settings ends with an Input section listing every action
+  with two bindings, Keyboard and Controller. Choosing a binding waits for the
+  next key chord or controller button and stores the override, warns before
+  taking over a binding already used in the same context, and offers Reset to
+  restore defaults. Arena has a few keyboard shortcuts and no controller
+  support.
 - **Inspired upkeep trigger.** An inspired trigger goes on the stack at the
   start of the upkeep, after the untap step, with the usual trigger
   presentation; the revealed card is shown with the existing reveal motion
@@ -2267,6 +2268,18 @@ recordings do not show them.
   the known top card after the library is shuffled.
 - **Riot, unleash and tribute choices.** Riot and unleash ask "Put a +1/+1
   counter?" as the permanent resolves; tribute asks the chosen opponent.
+- **Settings card.** Settings is one scrolling card, the same on the main menu
+  and over a game, whose sections are Vellum's own: Gameplay, Graphics,
+  Accessibility, Audio, Language and Privacy, and Input. The (i) information
+  cards on the two reporting settings and the Input section are Vellum's own
+  too. Arena's Graphics, Audio and Account screens are never opened in the
+  recordings, so the remaining settings and their defaults are composed from
+  Vellum's controls: Quality Level (Automatic, Baseline, Enhanced), FPS Limit
+  (Display, 60, 30), Full Screen, Resolution and FPS monitor under Graphics;
+  Font Scale, Reduce Motion and Colorblind indicators under Accessibility;
+  Master, Music, Effects, Mute and Mute in background under Audio; Card
+  Language, Send crash reports and Send gameplay logs under Language and
+  Privacy.
 - **Settings explanations.** Only Send crash reports and Send gameplay logs have
   an information button. Its card says what the setting sends, where it goes and
   what it is used for. A press on the button opens the card over the rows
@@ -2274,18 +2287,9 @@ recordings do not show them.
   Escape. Hovering does not open it, because a card shown on hover would cover
   the controls of the rows beneath while presses still reach them. The button
   accepts pointer, touch and keyboard input.
-- **Settings input bindings.** The Input tab groups actions by where they apply
-  and shows each action's current keyboard and controller bindings in a
-  scrolling list. Each binding has its own button, and Reset is at the end.
-- **Settings sheet.** The tab row (Gameplay, Graphics, Audio, Input), the (i)
-  information cards on the two reporting settings and the Input tab are Vellum's
-  own. Arena's Graphics, Audio and Account screens are never opened in the
-  recordings, so the remaining settings and their defaults are composed from
-  Vellum's controls: Card Language, Send crash reports and Send gameplay logs on
-  Gameplay; Quality Level (Automatic, Baseline, Enhanced), FPS Limit (Display,
-  60, 30), Full Screen (Full screen, Windowed), Resolution, Font Scale, Reduce
-  Motion, Colorblind indicators and FPS monitor on Graphics; Master, Music,
-  Effects, Mute and Mute in background on Audio.
+- **Settings input bindings.** The Input section groups actions by where they
+  apply and shows each action's current keyboard and controller bindings in the
+  scrolling card. Each binding has its own button, and Reset is at the end.
 - **Shadow in combat.** When a creature with shadow attacks, the blocker prompt
   highlights eligible creatures with shadow. Inspecting a creature with shadow
   shows its reminder text in the card inspector. Arena shows the Shadow reminder
@@ -2374,10 +2378,10 @@ recordings do not show them.
   with No and Yes side by side. The opening hand and mulligan controls appear
   after either answer, and the panel never opens again. The words are the
   owner's. It is built from the settings panel and its buttons.
-- **The build at the Settings sheet's foot.** The foot of the Settings sheet
-  ends with one line of small, dim text holding the first seven characters of
-  the commit the app was built from, with no label. A build whose commit is
-  unknown shows nothing.
+- **The build at the game menu's foot.** The foot of the game menu's card holds
+  one line of small, dim text with the first seven characters of the commit the
+  app was built from, with no label. A build whose commit is unknown shows
+  nothing. Settings shows no build; the main menu's About page shows it.
 - **The companion action button.** The player's companion line shows the
   three-mana cost. Press the line to inspect the card and open the action when
   the player can pay. The card flies from the line into the hand, then the line

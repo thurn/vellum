@@ -721,7 +721,7 @@ fn setting_a_slider_with_nav_saves_settings_as_dragging_does() {
         page.client_mut()
             .dispatch(&Action::new(SettingsMessage::Open));
         page.step(Duration::from_millis(600));
-        page.press("button \"Audio\"");
+        super::flat_layer::focus_music(page.client_mut());
         page.step(Duration::from_millis(400));
         while page.next_request().is_some() {}
     };

@@ -1,7 +1,8 @@
 //! The game menu: the card that the gear (desktop) and the Menu button (phone) open over a
 //! game. Its actions and their order with and without an open decision, on a phone and after
 //! the game is over; Concede's question; keyboard and controller travel; Escape, which puts the
-//! question away before it closes the card; and the table beneath it, which takes no press.
+//! question away before it closes the card; the table beneath it, which takes no press; and the
+//! Settings card it opens, which is the main menu's and unwinds back to it.
 
 use app_client::command::SessionCommand;
 use app_client::driver::{Page, Recording};
@@ -260,8 +261,7 @@ fn arrows_and_the_controller_travel_through_the_actions() {
     assert_eq!(focused(&mut page), "Settings");
     page.pad(PadEvent::Down(PadButton::South));
     page.pad(PadEvent::Up(PadButton::South));
-    page.still();
-    page.find("button \"Gameplay\"");
+    assert_eq!(focused(&mut page), "Auto Tap");
     // Closing Settings returns to the card, with the focus on Settings.
     page.key(KeyCode::Escape);
     page.still();
@@ -311,4 +311,122 @@ fn the_settings_shortcut_opens_settings_off_the_game_screen() {
     page.still();
     assert!(!shown(&mut page, "button \"Concede\""));
     assert!(!shown(&mut page, "button \"Return to Game\""));
+}
+
+/// The Settings view built for a screen, with the same settings and window.
+fn settings_view(screen: app_screens::screens::Screen) -> kit_ui::element::Element {
+    use app_screens::screens::settings::{Inputs, Layout, Presentation, SettingsSheet, State};
+    use kit_scene::Feature;
+    let data = crate::test_data::data();
+    let window = game_table::table::Window {
+        size: WIDE,
+        ..game_table::table::Window::default()
+    };
+    SettingsSheet::view(
+        &State::default(),
+        Inputs {
+            window,
+            words: game_table::words::english(),
+            screen,
+            presentation: Presentation::Menu,
+            settings: app_screens::settings::Settings::default().screen(),
+            layout: Layout::new(game_table::profiles::Profile::for_window(
+                &data.profiles,
+                window,
+            )),
+            data: std::sync::Arc::clone(&data),
+            input: kit_scene::rebinds::Overrides::default(),
+            input_tab: settings::InputTabState::default(),
+            mac: true,
+        },
+    )
+}
+
+#[test]
+fn settings_in_a_game_is_the_main_menu_s_card() {
+    use app_screens::screens::Screen;
+    assert_eq!(settings_view(Screen::Game), settings_view(Screen::Start));
+    // The client draws that card in a game.
+    let mut page = game(WIDE, false, false);
+    open(&mut page);
+    page.press("button \"Settings\"");
+    page.still();
+    page.find("region \"menu body\"");
+    assert_eq!(focused(&mut page), "Auto Tap");
+    assert!(!shown(&mut page, "button \"Gameplay\""));
+    for name in ["Concede", "Choose for me", "Return to Game"] {
+        assert!(!shown(&mut page, &format!("button \"{name}\"")), "{name}");
+    }
+}
+
+/// The settings the client last asked the host to save, if it asked.
+fn saved(page: &mut Page) -> Option<app_client::settings::Settings> {
+    std::iter::from_fn(|| page.client_mut().next_request())
+        .filter_map(|request| match request {
+            app_client::command::Request::SaveSettings(settings) => Some(settings),
+            _ => None,
+        })
+        .last()
+}
+
+#[test]
+fn a_dropdown_changed_by_keyboard_in_a_game_unwinds_back_to_the_game_menu() {
+    use app_client::settings::Graphics;
+    let mut page = game(WIDE, true, false);
+    open(&mut page);
+    page.key(KeyCode::ArrowDown);
+    assert_eq!(focused(&mut page), "Settings");
+    page.key(KeyCode::Enter);
+    assert_eq!(focused(&mut page), "Auto Tap");
+    page.key(KeyCode::Tab);
+    assert_eq!(focused(&mut page), "Quality Level");
+    // Automatic, then Baseline.
+    page.key(KeyCode::Enter);
+    page.key(KeyCode::ArrowDown);
+    assert_eq!(focused(&mut page), "Baseline");
+    page.key(KeyCode::Enter);
+    assert_eq!(focused(&mut page), "Quality Level");
+    assert_eq!(saved(&mut page).unwrap().graphics, Graphics::Baseline);
+    // The host changes the tier at once, and the card stays open where it was.
+    page.give_input(app_client::Input::Device(Device::Tier(
+        kit_ui::input::Tier::Baseline,
+    )));
+    assert_eq!(focused(&mut page), "Quality Level");
+    // The first cancel closes the open list, the second Settings.
+    page.key(KeyCode::Enter);
+    assert_eq!(focused(&mut page), "Baseline");
+    page.key(KeyCode::Escape);
+    assert_eq!(focused(&mut page), "Quality Level");
+    assert!(saved(&mut page).is_none());
+    page.nav(Nav::Cancel);
+    assert_eq!(focused(&mut page), "Settings");
+    page.find("button \"Return to Game\"");
+    // A third closes the game menu.
+    page.nav(Nav::Cancel);
+    page.still();
+    assert!(!shown(&mut page, "button \"Return to Game\""));
+    assert!(shown(&mut page, "button \"Menu\""));
+}
+
+#[test]
+fn escape_cancels_a_binding_capture_before_it_closes_settings() {
+    let mut page = game(WIDE, false, false);
+    open(&mut page);
+    page.press("button \"Settings\"");
+    for _ in 0..60 {
+        page.key(KeyCode::Tab);
+        if focused(&mut page) == "Move up (Keyboard)" {
+            break;
+        }
+    }
+    assert_eq!(focused(&mut page), "Move up (Keyboard)");
+    page.key(KeyCode::Enter);
+    page.still();
+    page.find("button \"Move up (Keyboard)\" > text \"Press a key\"");
+    page.key(KeyCode::Escape);
+    page.still();
+    assert!(!shown(&mut page, "text \"Press a key\""));
+    assert_eq!(focused(&mut page), "Move up (Keyboard)");
+    page.key(KeyCode::Escape);
+    assert_eq!(focused(&mut page), "Settings");
 }

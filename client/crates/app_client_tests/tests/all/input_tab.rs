@@ -1,4 +1,4 @@
-//! Rebinding keyboard keys and controller buttons from the Settings sheet's Input tab:
+//! Rebinding keyboard keys and controller buttons from the Input section of Settings in a game:
 //! capture mode, Escape and B cancellation, conflict confirmation, Reset, immediate effect,
 //! and persistence through `Request::SaveSettings`.
 
@@ -20,13 +20,13 @@ fn in_game() -> Client {
     client
 }
 
+/// Opens Settings over the game, whose Input section holds the bindings.
 fn open_input_tab(client: &mut Client) {
     click(client, Role::Button, "Menu");
     click(client, Role::Button, "Settings");
-    click(client, Role::Button, "Input");
 }
 
-/// Scrolls the settings rows until the named element is inside them. Text of a row that is
+/// Scrolls the card's body until the named element is inside it. Text of a row that is
 /// scrolled out of view has no visible lines, so a label read before this is empty.
 fn reveal(client: &mut Client, role: Role, name: &str) {
     for _ in 0..160 {
@@ -34,7 +34,7 @@ fn reveal(client: &mut Client, role: Role, name: &str) {
         let index = find(frame, role, name);
         let target = centre(frame, index);
         let Some(rows) =
-            (frame.resolved.iter()).position(|element| frame.name(element.name) == "settings rows")
+            (frame.resolved.iter()).position(|element| frame.name(element.name) == "menu body")
         else {
             break;
         };
@@ -65,14 +65,24 @@ fn click(client: &mut Client, role: Role, name: &str) {
     client.handle(pointer(PointerPhase::Up, at));
 }
 
+/// The words a binding cell shows, which its own lines or its text's hold.
 fn cell_label(client: &mut Client, name: &str) -> String {
     reveal(client, Role::Button, name);
     let frame = client.frame(1);
     let index = find(frame, Role::Button, name);
+    let inside = |mut at: usize| loop {
+        if at == index {
+            return true;
+        }
+        match frame.resolved.get(at) {
+            Some(element) => at = element.parent as usize,
+            None => return false,
+        }
+    };
     frame
         .lines
         .iter()
-        .filter(|line| line.element as usize == index)
+        .filter(|line| inside(line.element as usize))
         .map(|line| frame.name(line.words))
         .collect::<Vec<_>>()
         .join(" ")
@@ -168,7 +178,7 @@ fn escape_and_b_leave_capture_unchanged_and_capture_eats_wrong_device_inputs() {
     let _ = saved(&mut client);
 
     // Keyboard capture ignores controller buttons other than B, and Escape cancels without closing
-    // the settings sheet.
+    // Settings.
     click(&mut client, Role::Button, "Inspect (Keyboard)");
     assert_eq!(cell_label(&mut client, "Inspect (Keyboard)"), "Press a key");
     pad_down(&mut client, PadButton::Select);
@@ -178,7 +188,7 @@ fn escape_and_b_leave_capture_unchanged_and_capture_eats_wrong_device_inputs() {
     assert!(saved(&mut client).is_none());
 
     // Controller capture ignores keyboard keys other than Escape, and B cancels without closing
-    // the settings sheet.
+    // Settings.
     click(&mut client, Role::Button, "Inspect (Controller)");
     assert_eq!(
         cell_label(&mut client, "Inspect (Controller)"),
