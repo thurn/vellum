@@ -431,6 +431,13 @@ fn the_opponents_chosen_pill_stands_clear_of_their_life_loss() {
         ) else {
             continue;
         };
+        // The pill waits, drawn at no opacity, on the one frame the loss first shows, since
+        // the loss has no place to keep clear of until the frame is laid out.
+        if (frame.resolved.iter()).any(|e| {
+            e.role == Role::Text && frame.name(e.name) == "Orcish Bowmasters" && e.opacity <= 0.0
+        }) {
+            continue;
+        }
         met += 1;
         // Either the columns differ or the pill stands a gap (`space::S`) under the loss.
         let apart = pill.1.x <= change.0.x
