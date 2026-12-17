@@ -622,7 +622,9 @@ fi
         name: str, *, read: str = "", failed_put: str = "", succeeds: bool = True
     ) -> None:
         result = subprocess.run(
-            ["bash", str(script), str(artifact), name],
+            # `-x` traces each command to stderr, so a hang's `TimeoutExpired` carries the last
+            # command the script started instead of an empty output.
+            ["bash", "-x", str(script), str(artifact), name],
             env={
                 **os.environ,
                 "PATH": f"{commands}{os.pathsep}{os.environ['PATH']}",
