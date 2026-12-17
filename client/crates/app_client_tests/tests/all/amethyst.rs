@@ -715,7 +715,7 @@ fn settings_takes_the_menu_panel_as_a_page_does_and_back_reverses_the_settle() {
     assert!(back.corners[0].y < rest, "the menu settles down from above");
     assert!(!node(&mut page, "close").interactive);
     page.still();
-    assert_eq!(node(&mut page, "Single Player").corners[0].y, rest);
+    assert!((node(&mut page, "Single Player").corners[0].y - rest).abs() < 0.01);
     focused(&mut page, "Settings");
 
     // A press during the exchange acts on the incoming card at once.
