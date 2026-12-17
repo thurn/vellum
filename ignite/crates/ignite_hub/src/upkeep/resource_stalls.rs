@@ -105,7 +105,9 @@ pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
             continue;
         }
         let rescue = match super::native_rescue::offer(conn, &row, now)? {
-            Some(id) => format!(" No fleet machine of the platform is active, so {id} offers the sweep to the cloud."),
+            Some(id) => format!(
+                " No fleet machine of the platform is active, so {id} offers the sweep to the cloud."
+            ),
             None => String::new(),
         };
         if row.schedule.cloud && !ignite_store::hub::audits::nightly::cloud_available(conn, now)? {

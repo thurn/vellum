@@ -295,7 +295,9 @@ impl CloudPool {
         resources: &[String],
     ) -> bool {
         !self.families([(name, platforms)]).is_empty()
-            && resources.iter().all(|resource| self.offers.contains(resource))
+            && resources
+                .iter()
+                .all(|resource| self.offers.contains(resource))
     }
 }
 

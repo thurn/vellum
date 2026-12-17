@@ -33,7 +33,11 @@ const CLOUD_OS: Os = Os::Linux;
 /// Files a rescue ticket for `row` when the cloud can take its overdue sweep, and returns the
 /// open rescue ticket of the sweep's current deadline, if there is one. Upkeep files at most one
 /// rescue for each deadline: once its ticket closes, the host or an operator takes over.
-pub(super) fn offer(conn: &mut Connection, row: &Coverage, now: Timestamp) -> Result<Option<String>> {
+pub(super) fn offer(
+    conn: &mut Connection,
+    row: &Coverage,
+    now: Timestamp,
+) -> Result<Option<String>> {
     let Some(cloud) = cloud_for(conn, row, now)? else {
         return Ok(None);
     };

@@ -77,10 +77,9 @@ pub(super) fn claim(
         ));
     }
     abandon(conn, ticket, now)?;
-    let Some(row) = native_coverage::active(conn)?
-        .into_iter()
-        .find(|r| !r.schedule.cloud && r.schedule.family == *family && r.schedule.platform == *platform)
-    else {
+    let Some(row) = native_coverage::active(conn)?.into_iter().find(|r| {
+        !r.schedule.cloud && r.schedule.family == *family && r.schedule.platform == *platform
+    }) else {
         return declined(format!(
             "the policy no longer schedules {family} on {platform}"
         ));

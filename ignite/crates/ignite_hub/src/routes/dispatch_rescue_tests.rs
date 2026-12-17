@@ -2,8 +2,8 @@
 
 use crate::auth::Writer;
 use crate::routes::audit_work;
-use crate::routes::dispatch::tests::{at, open};
 use crate::routes::dispatch::Routing;
+use crate::routes::dispatch::tests::{at, open};
 use crate::upkeep::Upkeep;
 use ignite_core::config::Os;
 use ignite_core::explore::{AuditReply, AuditRequest, Audits, Completion, Lane};
@@ -122,7 +122,10 @@ fn an_overdue_linux_sweep_goes_to_the_cloud_in_the_daytime_unless_it_needs_a_hos
     upkeep.pass(&mut db, noon).unwrap();
     let filed = rescues(&db);
     assert_eq!(
-        filed.iter().map(|(family, _)| family.as_str()).collect::<Vec<_>>(),
+        filed
+            .iter()
+            .map(|(family, _)| family.as_str())
+            .collect::<Vec<_>>(),
         [PORTABLE],
         "only the family that holds no host resource is offered"
     );

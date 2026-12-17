@@ -99,10 +99,10 @@ mod train_unattributed;
 pub(crate) mod triage;
 #[cfg(test)]
 pub(crate) use regression_stalls::INACTIVE_SECONDS as REGRESSION_INACTIVE_SECONDS;
+mod native_rescue;
 pub mod reclaim;
 pub mod regressions;
 pub mod release_lag;
-mod native_rescue;
 mod resource_stalls;
 pub mod returning;
 pub mod reverted;
