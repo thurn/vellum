@@ -610,6 +610,31 @@ fn a_click_takes_the_whole_window_and_cmd_return_submits_an_ai_play() {
 }
 
 #[test]
+fn enter_sends_the_report_and_shift_enter_breaks_the_line() {
+    let mut page = sample();
+    open(&mut page);
+    page.press("button \"Whole window\"");
+    page.still();
+    // With an empty description Enter does nothing, as the disabled send button does.
+    page.chord("Return");
+    page.still();
+    assert_eq!(saves(&mut page), Vec::<Request>::new());
+    page.type_text(FIELD, "first");
+    page.chord("Shift+Return");
+    page.give_input(Input::Device(DeviceInput::Text(
+        kit_ui::input::TextChange::Insert("second".to_owned()),
+    )));
+    page.still();
+    assert_eq!(saves(&mut page), Vec::<Request>::new());
+    page.chord("Return");
+    let sent = saves(&mut page);
+    assert!(
+        matches!(&sent[..], [Request::SaveBug { description, .. }] if description == "first\nsecond"),
+        "{sent:?}"
+    );
+}
+
+#[test]
 fn saved_shows_then_closes_and_an_error_lets_the_player_try_again() {
     let mut page = sample();
     open(&mut page);
