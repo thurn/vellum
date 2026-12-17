@@ -7,12 +7,45 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl CostPart {
-    /// Whether a spell must still have a permanent to tap or move after activating mana abilities.
+    /// Whether a spell must still have a permanent to tap, move or put counters on after
+    /// activating mana abilities, as a mana ability that sacrifices a creature could leave
+    /// none to blight. A choice of costs requires one where any of its alternatives does.
     pub const fn requires_permanent(&self) -> bool {
-        matches!(
-            self,
+        match self {
+            Self::Chosen(CostAction::Tap, _) => self.required_tap().is_some(),
             Self::Chosen(CostAction::Sacrifice | CostAction::ReturnToHand, _)
-        ) || self.required_tap().is_some()
+            | Self::Chosen(
+                _,
+                Chosen {
+                    zone: Zone::Battlefield,
+                    measure: Measure::Count(1..),
+                    ..
+                },
+            ) => true,
+            Self::OneOf(alternatives) => {
+                let mut i = 0;
+                while i < alternatives.len() {
+                    let parts = alternatives[i].parts();
+                    let mut j = 0;
+                    while j < parts.len() {
+                        if parts[j].requires_permanent() {
+                            return true;
+                        }
+                        j += 1;
+                    }
+                    i += 1;
+                }
+                false
+            }
+            Self::This(_)
+            | Self::Chosen(..)
+            | Self::Loyalty(_)
+            | Self::Life(_)
+            | Self::DiscardHand
+            | Self::PayCounters(..)
+            | Self::Mill(_)
+            | Self::Materials(_) => false,
+        }
     }
 
     /// A tap in place of mana is optional. Conspire requires two untapped creatures

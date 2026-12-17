@@ -3,7 +3,7 @@
 //! Implements: none. Checks the complete payment required by the enclosing casting module.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Castings, CostPart, Face, FaceIx, Prompt, Purpose};
+use crate::card::{Castings, Cost, CostPart, Face, FaceIx, Prompt, Purpose};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -24,6 +24,10 @@ use super::steps::{advance, after_mana, top};
 /// See [CR 601.2g], "Mana abilities must be activated before costs are paid," and
 /// [CR 601.2h], "Partial payments are not allowed."
 ///
+/// Where the spell's additional cost is a choice of costs that has been made (see CR 601.2b),
+/// the chosen alternative's parts must be payable once the mana is: a creature sacrificed for
+/// mana can't then be blighted.
+///
 /// [CR 601.2g]: https://yawgatog.com/resources/magic-rules/#R6012g
 /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 pub(super) struct PermanentCost<L: Layout> {
@@ -31,13 +35,24 @@ pub(super) struct PermanentCost<L: Layout> {
     slot: L::Slot,
     face: &'static Face,
     costs: Castings,
+    /// The alternative of the face's choice of costs that is paid, once chosen.
+    chosen: Option<&'static Cost>,
 }
 
 impl<L: Layout> PermanentCost<L> {
-    fn of(player: Seat, slot: L::Slot, face: &'static Face, costs: Castings) -> Option<Self> {
+    fn of(
+        player: Seat,
+        slot: L::Slot,
+        face: &'static Face,
+        costs: Castings,
+        choice: Option<u8>,
+    ) -> Option<Self> {
         if face.additional_cost.is_empty() && costs.is_empty() {
             return None;
         }
+        let chosen = choice.and_then(|index| {
+            super::cost_choice::among(face.additional_cost).get(usize::from(index))
+        });
         face.cost_parts(costs)
             .any(CostPart::requires_permanent)
             .then_some(Self {
@@ -45,6 +60,7 @@ impl<L: Layout> PermanentCost<L> {
                 slot,
                 face,
                 costs,
+                chosen,
             })
     }
 
@@ -53,7 +69,12 @@ impl<L: Layout> PermanentCost<L> {
         clippy::disallowed_methods,
         reason = "reads the face of the spell being paid for"
     )]
-    pub(super) fn of_entry(t: &GameTable, entry: &StackEntry<L>) -> Option<Self> {
+    /// The spell `entry`, paying the alternative at `choice` of its choice of costs, if made.
+    pub(super) fn of_entry(
+        t: &GameTable,
+        entry: &StackEntry<L>,
+        choice: Option<u8>,
+    ) -> Option<Self> {
         if !t.can(Capability::UsesPermanentToCast) {
             return None;
         }
@@ -68,6 +89,7 @@ impl<L: Layout> PermanentCost<L> {
             entry.spell()?.slot,
             t.def(card).face(face),
             costs,
+            choice,
         )
     }
 
@@ -130,7 +152,13 @@ impl<L: Layout> PermanentCost<L> {
     }
 
     fn rest_is_payable(&self, s: &State<L>, t: &GameTable) -> Result<bool, Full> {
-        parts::spell_payable(s, t, self.player, self.slot, self.face, self.costs)
+        Ok(
+            parts::spell_payable(s, t, self.player, self.slot, self.face, self.costs)?
+                && self.chosen.is_none_or(|cost| {
+                    let words = s.words_of(self.slot);
+                    super::cost_choice::parts_payable(s, t, self.player, self.slot, cost, words)
+                }),
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -190,7 +218,10 @@ pub(super) fn whole_cost_payable<L: Layout>(
     mana: PaymentCost<L>,
     exclude: Bitboard<L::Slot>,
 ) -> Result<bool, Full> {
-    match PermanentCost::of(player, slot, face, costs) {
+    // Casting is legal where the alternative whose mana `mana` holds, the least that can be
+    // paid ([`super::cost_choice::least_spell_choice`]), can be paid whole.
+    let choice = super::cost_choice::least_spell_choice(s, t, player, slot, face);
+    match PermanentCost::of(player, slot, face, costs, choice) {
         Some(other) => {
             let paying = Paying::casting(s, t, slot, face_index)
                 .with_tap_cost(slot, face_index, face, costs);
@@ -200,15 +231,17 @@ pub(super) fn whole_cost_payable<L: Layout>(
     }
 }
 
-/// Finds plans that leave the other costs payable. A plan excludes a source the cost
-/// itself taps or sacrifices ([`spent_by_entry`]). On success, `cost` is set to the
-/// requirement the payment matcher used for these plans.
+/// Finds plans that leave the other costs payable, with the alternative at `choice` of a
+/// choice of costs. A plan excludes a source the cost itself taps or sacrifices
+/// ([`spent_by_entry`]). On success, `cost` is set to the requirement the payment matcher
+/// used for these plans.
 #[inline]
 pub(super) fn plans<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     entry: &StackEntry<L>,
+    choice: Option<u8>,
     cost: &mut PaymentCost<L>,
     greedy: bool,
 ) -> Result<Plans<L>, Full> {
@@ -217,7 +250,7 @@ pub(super) fn plans<L: Layout>(
     }
     let paying = Paying::entry(s, t, entry);
     let exclude = spent_by_entry(s, t, entry);
-    match PermanentCost::of_entry(t, entry) {
+    match PermanentCost::of_entry(t, entry, choice) {
         Some(other) => other.plans(s, t, sink, *cost, exclude, greedy, paying),
         None => mana::plans(
             s,
@@ -245,10 +278,10 @@ pub(super) fn manual_decision<L: Layout>(
         if let Some(payment) = ActivationPayment::of_entry(s, t, entry, printed) {
             payment.manual_options(s, t, printed, remaining)?
         } else {
-            options(s, t, entry, remaining)?
+            options(s, t, entry, c, remaining)?
         }
     } else {
-        options(s, t, entry, remaining)?
+        options(s, t, entry, c, remaining)?
     };
     let prompt = Prompt::new(Purpose::Mana).cost(remaining.prompt_cost());
     Ok(Decision::options(
@@ -298,21 +331,23 @@ pub(super) fn perform_manual<L: Layout>(
     advance(s, t, sink, c)
 }
 
-/// A manual payment may activate a mana ability only if the rest can still be paid.
+/// A manual payment for the casting `c` may activate a mana ability only if the rest can
+/// still be paid, with the alternative of a choice of costs that `c` chose.
 pub(super) fn options<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
+    c: &Casting<L>,
     remaining: PaymentCost<L>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let player = entry.controller();
     let paying = Paying::entry(s, t, entry);
     if super::outlets::offered(s, t, player) {
-        return super::outlets::manual_options(s, t, player, remaining, paying);
+        return super::outlets::manual_options(s, t, c, remaining, paying);
     }
     let exclude = spent_by_entry(s, t, entry);
     let options = mana::manual_options(s, t, player, remaining, exclude, paying)?;
-    let Some(other) = PermanentCost::of_entry(t, entry) else {
+    let Some(other) = PermanentCost::of_entry(t, entry, c.cost_choice()) else {
         return Ok(options);
     };
     let mut allowed: L::Queue<Opt<L>, OPTIONS> = Default::default();

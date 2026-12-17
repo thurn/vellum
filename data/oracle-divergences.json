@@ -719,5 +719,12 @@
     "scenario": "Repeal for X = 2 returns a two-mana creature and draws",
     "cr": "CR 601.2b (https://yawgatog.com/resources/magic-rules/#R6012b): \"If the spell has a variable cost that will be paid as it's being cast (such as an {X} in its mana cost; see rule 107.3), the player announces the value of that variable.\"",
     "reason": "Forge reports Repeal as not castable before X is announced, because it looks for a target with mana value 0 while X is still 0. Repeal is castable here: announcing X = 2 makes the two-mana creature a legal target, as in Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bogslither's Embrace",
+    "scenario": "Bogslither's Embrace can't sacrifice the creature it would blight for mana",
+    "cr": "CR 601.2g (https://yawgatog.com/resources/magic-rules/#R6012g): \"Mana abilities must be activated before costs are paid.\"",
+    "reason": "XMage offers the cast when the mana is payable and a creature exists to blight, without checking that the only mana source besides one Swamp is Phyrexian Altar sacrificing that same creature, so it shows Bogslither's Embrace as castable with no way to pay both its {1}{B} and blight 1."
   }
 ]
