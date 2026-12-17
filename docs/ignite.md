@@ -7697,7 +7697,11 @@ ticket the evidence it will need.
   `GET /cloud/v1/emergency` from a cloud session, which hears no heartbeat). An
   emergency declared while its gate ran refuses the push with exit code 6; the
   gate's results stay in the result cache, so landing again after the emergency
-  runs nothing the commits landed meanwhile do not touch. Before this, the check
+  runs nothing the commits landed meanwhile do not touch. While the gate runs,
+  the landing also asks once a minute, and ends the gate with exit code 6 as soon
+  as an emergency refuses it: in the week to 2026-12-17, 40 gates that were
+  refused at the push had run about 60 core-hours, mostly after the emergency
+  began. The checks that finished stay in the result cache. Before this, the check
   ran only when `ignite land` started, and on 2026-12-04 four landings reached
   `staging` during a landings-only emergency that did not allow them. Landing by
   verdict makes both checks too; before it did, three cloud landings by verdict

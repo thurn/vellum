@@ -414,9 +414,18 @@ impl Landing {
                 // ends the gate at once (see `watch`).
                 let gated = match rechecked {
                     Some(refused) => Ok(refused),
-                    None => watch::unless_settled(ctx, &held.path, &rebased.head, &tip, || {
-                        self.gate_pass(ctx, &pass, &mut excused)
-                    })
+                    None => watch::unless_settled(
+                        ctx,
+                        &held.path,
+                        &rebased.head,
+                        &tip,
+                        &|| {
+                            self.frozen_mid_gate(ctx, held, &session, &ticket, &|| {
+                                crate::emergency::ignite_only(ctx, &held.path, &changed)
+                            })
+                        },
+                        || self.gate_pass(ctx, &pass, &mut excused),
+                    )
                     .map_err(|settled| settled.reply(ctx))?,
                 };
                 let gated = match gated {

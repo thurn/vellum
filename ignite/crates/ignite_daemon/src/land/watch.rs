@@ -24,6 +24,10 @@
 //!
 //! A replay that still holds changes or fails keeps the gate running, and a tip already replayed
 //! onto is not replayed again.
+//!
+//! Every [`FROZEN_EVERY`] reads (once a minute) the watcher also asks whether an emergency
+//! declared since the landing began refuses it, and ends the gate the same way when one does
+//! (see [`super::frozen`]). Before, such a gate ran to the end and was refused at the push.
 
 use std::path::Path;
 use std::sync::Mutex;
@@ -51,6 +55,13 @@ const POLL: Duration = if cfg!(test) {
 /// that another machine landed is seen even when nothing on this machine fetches meanwhile.
 const FETCH_EVERY: u32 = 3;
 
+/// Every this many reads, the watcher asks whether an emergency refuses the landing (every
+/// 60 s). Each ask is one request to the hub, and a gate ended a minute late wastes little.
+const FROZEN_EVERY: u32 = 6;
+
+/// Asked while the gate runs: the refusal of an emergency in force that refuses the landing.
+pub(super) type Frozen<'a> = &'a (dyn Fn() -> Option<Stop> + Sync);
+
 /// Why the watcher ended a gate.
 #[derive(Debug)]
 pub(super) enum Settled {
@@ -58,6 +69,8 @@ pub(super) enum Settled {
     Holds,
     /// The landing's commits conflict with `tip` in `files`.
     Conflicts { tip: Commit, files: Vec<String> },
+    /// An emergency declared while the gate ran refuses the landing; this is its reply.
+    Frozen(Stop),
 }
 
 impl Settled {
@@ -68,19 +81,22 @@ impl Settled {
         match self {
             Settled::Holds => nothing_to_land(&ctx.config.repository.staging),
             Settled::Conflicts { tip, files } => conflict(ctx, &tip, &files),
+            Settled::Frozen(refusal) => refusal,
         }
     }
 }
 
 /// Runs `gate` while watching `staging` for a tip that holds every change of `head`, the
 /// landing's commit in the repository at `repo`, or that `head` conflicts with; `tip` is the tip
-/// the landing already rebased onto. `Err` when the watcher found such a tip and ended the gate.
+/// the landing already rebased onto. `frozen` is asked about once a minute whether an emergency
+/// refuses the landing. `Err` when the watcher found such a tip or emergency and ended the gate.
 /// Work that no activity runs, which cannot be stopped, runs `gate` unwatched.
 pub(super) fn unless_settled<T>(
     ctx: &Context,
     repo: &Path,
     head: &Commit,
     tip: &Commit,
+    frozen: Frozen<'_>,
     gate: impl FnOnce() -> T,
 ) -> Result<T, Settled> {
     let Some(activity) = steps::current() else {
@@ -90,7 +106,17 @@ pub(super) fn unless_settled<T>(
     let (done, ended) = mpsc::channel::<()>();
     let (watched, slot) = (&*activity, &found);
     let result = thread::scope(|scope| {
-        scope.spawn(move || watch(ctx, repo, head, tip.clone(), watched, slot, &ended));
+        scope.spawn(move || {
+            let eyes = Watcher {
+                ctx,
+                repo,
+                head,
+                frozen,
+                activity: watched,
+                found: slot,
+            };
+            eyes.watch(tip.clone(), &ended);
+        });
         let result = gate();
         drop(done);
         result
@@ -105,62 +131,82 @@ pub(super) fn unless_settled<T>(
     }
 }
 
-/// The watcher: until `ended` says the gate is over, replays `head` onto each new tip, and stops
-/// `activity` when a replay is empty or conflicts, recording why in `found`.
-fn watch(
-    ctx: &Context,
-    repo: &Path,
-    head: &Commit,
-    mut seen: Commit,
-    activity: &Activity,
-    found: &Mutex<Option<Settled>>,
-    ended: &Receiver<()>,
-) {
-    let staging = &ctx.config.repository.staging;
-    let fetch_every = if cfg!(test) { 1 } else { FETCH_EVERY };
-    let mut reads = 0;
-    loop {
-        if !matches!(ended.recv_timeout(POLL), Err(RecvTimeoutError::Timeout)) {
-            return;
-        }
-        if activity.stop_requested() {
-            return;
-        }
-        reads += 1;
-        let now = if reads % fetch_every == 0 {
-            ctx.git.tip(staging)
-        } else {
-            ctx.git.known_tip(staging)
-        };
-        let Ok(now) = now else {
-            continue;
-        };
-        if now == seen {
-            continue;
-        }
-        seen = now;
-        let (settled, why) = match ctx.git.replay(repo, head, &seen) {
-            Ok(Rebase::Clean { onto, head, .. }) if head == onto => {
-                (Settled::Holds, "already holds this change")
+/// What the watcher thread watches for, and where it says what it found.
+struct Watcher<'a> {
+    ctx: &'a Context,
+    repo: &'a Path,
+    head: &'a Commit,
+    frozen: Frozen<'a>,
+    activity: &'a Activity,
+    found: &'a Mutex<Option<Settled>>,
+}
+
+impl Watcher<'_> {
+    /// Until `ended` says the gate is over, replays `head` onto each new tip and asks about an
+    /// emergency every [`FROZEN_EVERY`] reads, and stops `activity` when a replay is empty or
+    /// conflicts or an emergency refuses the landing, recording why in `found`.
+    fn watch(&self, mut seen: Commit, ended: &Receiver<()>) {
+        let ctx = self.ctx;
+        let staging = &ctx.config.repository.staging;
+        let fetch_every = if cfg!(test) { 1 } else { FETCH_EVERY };
+        let frozen_every = if cfg!(test) { 1 } else { FROZEN_EVERY };
+        let mut reads = 0;
+        loop {
+            if !matches!(ended.recv_timeout(POLL), Err(RecvTimeoutError::Timeout)) {
+                return;
             }
-            Ok(Rebase::Conflict { files }) => (
-                Settled::Conflicts {
-                    tip: seen.clone(),
-                    files,
-                },
-                "conflicts with this change",
-            ),
-            Ok(Rebase::Clean { .. }) | Err(_) => continue,
-        };
-        if activity.stop_itself() {
-            *found
+            if self.activity.stop_requested() {
+                return;
+            }
+            reads += 1;
+            if reads % frozen_every == 0
+                && let Some(refusal) = (self.frozen)()
+            {
+                self.settle(
+                    Settled::Frozen(refusal),
+                    "ending the gate: an emergency refuses this landing",
+                );
+                return;
+            }
+            let now = if reads % fetch_every == 0 {
+                ctx.git.tip(staging)
+            } else {
+                ctx.git.known_tip(staging)
+            };
+            let Ok(now) = now else {
+                continue;
+            };
+            if now == seen {
+                continue;
+            }
+            seen = now;
+            let (settled, why) = match ctx.git.replay(self.repo, self.head, &seen) {
+                Ok(Rebase::Clean { onto, head, .. }) if head == onto => {
+                    (Settled::Holds, "already holds this change")
+                }
+                Ok(Rebase::Conflict { files }) => (
+                    Settled::Conflicts {
+                        tip: seen.clone(),
+                        files,
+                    },
+                    "conflicts with this change",
+                ),
+                Ok(Rebase::Clean { .. }) | Err(_) => continue,
+            };
+            let step = format!("ending the gate: {staging} {} {why}", super::short(&seen));
+            self.settle(settled, &step);
+            return;
+        }
+    }
+
+    /// Stops the gate's commands for `settled`, unless someone else stopped them first.
+    fn settle(&self, settled: Settled, step: &str) {
+        if self.activity.stop_itself() {
+            *self
+                .found
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(settled);
-            activity.set_step(&format!(
-                "ending the gate: {staging} {} {why}",
-                super::short(&seen)
-            ));
+            self.activity.set_step(step);
         }
-        return;
     }
 }

@@ -2405,5 +2405,10 @@
     "label": "When the bare names given to `ignite test` match checks in more than one family, a `narrow` line before the run names each family's `<family>:*<name>*` selector and its products, and AGENTS.md tells agents to prefix a test name with its family.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing's gate ends as soon as an emergency declared while it runs refuses the landing, instead of running to the end and being refused at the push.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

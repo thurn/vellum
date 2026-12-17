@@ -266,3 +266,63 @@ fn a_freeze_refusal_tells_a_cli_worker_to_release_after_the_gate_and_at_the_star
     let passes = world.gate.passes.lock().unwrap().clone();
     assert!(passes[1..].iter().all(Vec::is_empty), "{passes:?}");
 }
+
+/// An emergency declared while the gate runs ends the gate at once, instead of letting it run
+/// to the end only to be refused at the push. The reply is the emergency's refusal, and says
+/// the checks that finished are kept.
+#[test]
+fn an_emergency_declared_while_the_gate_runs_ends_the_gate() {
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
+    use std::time::Duration;
+
+    let world = world();
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "a by t.1")]);
+    let hub = world.hub.clone();
+    let ended = Arc::new(AtomicBool::new(false));
+    let saw = ended.clone();
+    // The gate's first family stays open until something stops it; meanwhile an emergency
+    // that does not allow t.1 is declared.
+    world.queue_hook(move || {
+        declare(hub.as_ref(), None);
+        let activity = crate::steps::current().expect("the landing's activity");
+        // Only a hang ends this wait without a stop.
+        let stopped = activity.wait_stop_requested(Duration::from_secs(120));
+        saw.store(stopped, Ordering::SeqCst);
+    });
+
+    let (activity, refused) = super::watch::in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(refused.exit, Exit::Paused, "{}", refused.text);
+    assert!(refused.text.contains("i.1"), "{}", refused.text);
+    assert!(
+        refused
+            .text
+            .contains("the gate was ended when the emergency began"),
+        "{}",
+        refused.text
+    );
+    assert!(
+        ended.load(Ordering::SeqCst),
+        "the held family was never stopped"
+    );
+    // The landing's own stop is withdrawn, so the server keeps its reply.
+    assert!(!activity.stop_requested());
+    assert!(world.git.pushes().is_empty());
+    assert!(world.landings().is_empty());
+    assert_eq!(world.hub.holder("staging"), None);
+}
+
+/// A ticket the emergency allows keeps its gate running and lands.
+#[test]
+fn an_emergency_that_allows_the_ticket_leaves_its_gate_running() {
+    let world = world();
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "a by t.1")]);
+    let hub = world.hub.clone();
+    world.queue_hook(move || declare(hub.as_ref(), Some("t.1")));
+
+    let (_, landed) = super::watch::in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(landed.exit, Exit::Success, "{}", landed.text);
+    assert_eq!(world.git.pushes().len(), 1);
+}
