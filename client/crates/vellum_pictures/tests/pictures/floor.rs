@@ -127,13 +127,16 @@ fn cedar_story(scratch: &Scratch) -> std::path::PathBuf {
 
 fn assert_table_edges(image: &RgbImage) {
     // Both the window's edges and the safe area's edges should show surface detail.
-    // The original capture repeated the same outer texel across many of these columns.
+    // The original capture repeated the same outer texel across many of these columns, so
+    // its pixels did not change from one column to the next. The table's left and right
+    // edges are now the clockwork's smooth plates, whose detail runs in bands down the
+    // column, so only the change along a row is required.
     for x in [0, 59 * 3, image.width() - 59 * 3 - 64, image.width() - 64] {
         let crop = image::imageops::crop_imm(image, x, 320, 64, 240).to_image();
-        let (horizontal, vertical, samples) = pixel_differences(&crop);
+        let (horizontal, _, samples) = pixel_differences(&crop);
         assert!(
-            horizontal > 2 * samples && vertical > 2 * samples,
-            "width {} px at x={x}: surface detail {horizontal}, {vertical} over {samples} samples",
+            horizontal > 2 * samples,
+            "width {} px at x={x}: change along a row {horizontal} over {samples} samples",
             image.width()
         );
     }

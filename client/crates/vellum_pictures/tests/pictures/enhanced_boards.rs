@@ -81,7 +81,8 @@ fn the_menu_stays_inside_the_draw_budget_with_an_open_list() {
         }
         page.nav(Nav::Confirm);
         page.still();
-        page.find("menuitem \"85%\"");
+        // 85% of the 1600 x 900 pixels the display draws, as the list labels it.
+        page.find("menuitem \"1360 x 765\"");
         measure(&mut page, "Resolution");
     }
     renderer.finish();
