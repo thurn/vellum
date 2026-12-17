@@ -93,6 +93,38 @@ static FORAGER: CardDef = card(
     }],
 );
 
+/// {1}{W} sorcery: "As an additional cost to cast this spell, blight 1 or pay {3}. Exile
+/// target creature.", as Bogslither's Embrace.
+static EXILE: CardDef = card(
+    "Test Blight Exile",
+    &[Face {
+        types: Types::SORCERY,
+        cost: ManaCost::new(1, [1, 0, 0, 0, 0, 0]),
+        additional_cost: &[CostPart::OneOf(&[
+            Cost::blight(1),
+            Cost::mana(ManaCost::generic(3)),
+        ])],
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&exile(target()))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A 1/2 creature with "Sacrifice this creature: Add {C}.", as an Eldrazi Spawn token but
+/// large enough to keep a -1/-1 counter.
+static SPAWN: CardDef = card(
+    "Test Blight Spawn",
+    &[Face {
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[CostPart::SACRIFICE]),
+            ManaSet::of(ManaColor::Colorless, 1),
+        )],
+        ..creature(1, 2)
+    }],
+);
+
 /// A 1/1 creature: "{T} or {3}: Draw a card."
 static CREATURE_FORAGER: CardDef = card("Test Blight Creature Forager", &[CREATURE_FORAGER_FACE]);
 const CREATURE_FORAGER_FACE: Face = Face {
@@ -109,6 +141,8 @@ static CARDS: CardTable = CardTable::new(&[
     &BLIGHT,
     &FORAGER,
     &CREATURE_FORAGER,
+    &EXILE,
+    &SPAWN,
 ]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
@@ -119,6 +153,8 @@ const DECK: &Decklist = &[
     (1, "Test Blight Instruction"),
     (1, "Test Blight Forager"),
     (1, "Test Blight Creature Forager"),
+    (1, "Test Blight Exile"),
+    (1, "Test Blight Spawn"),
 ];
 
 /// A game at its starting player's main phase with `lands` untapped lands of theirs.
@@ -330,4 +366,36 @@ fn a_summoning_sick_creature_cannot_pay_a_tap_alternative() {
     g.s.board().set_sick(forager, false);
     g.pick(activate);
     assert!(g.s.object(forager).is_tapped());
+}
+
+/// A spell whose mana only a creature's sacrifice can complete is not offered when that
+/// creature is the only one its blight could use: the mana abilities are activated before the
+/// blight is paid (see CR 601.2g), so the blight could not be paid, and {3} more is out of
+/// reach. With a second land the mana is paid from the lands and the creature is blighted.
+#[test]
+fn a_blight_is_not_offered_when_its_mana_sacrifices_the_creature() {
+    let mut g = game(1);
+    g.give(g.me, SPAWN.name, Zone::Battlefield);
+    g.give(g.them, SMALL.name, Zone::Battlefield);
+    let spell = g.give(g.me, EXILE.name, Zone::Hand);
+    assert!(!g.offers_cast(spell));
+
+    let mut g = game(2);
+    let spawn = g.give(g.me, SPAWN.name, Zone::Battlefield);
+    let theirs = g.give(g.them, SMALL.name, Zone::Battlefield);
+    let spell = cast(&mut g, EXILE.name);
+    loop {
+        let d = g.current();
+        if d.kind == DecisionKind::Priority {
+            break;
+        }
+        g.pick_object(match (d.kind, d.prompt.purpose) {
+            (DecisionKind::Target, _) => theirs,
+            (DecisionKind::ChooseObject, Purpose::Blight) => spawn,
+            _ => panic!("{d:?}"),
+        });
+    }
+    assert_eq!(g.s.object(spell).zone(), Zone::Stack);
+    assert_eq!(g.s.object(spawn).zone(), Zone::Battlefield);
+    assert_eq!((minus_ones(&g, spawn), untapped_lands(&g)), (1, 0));
 }

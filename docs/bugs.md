@@ -48,6 +48,7 @@ fixed in the same session. Newest first.
   when the payment began; the reference leaves those out too.
   `an_untap_ability_is_paid_only_by_a_tapped_permanent` checks the reference,
   the prefilter and the cached funds on the same board.
+
 - **The search panicked on an empty blight choice after Phyrexian Altar paid for
   Bogslither's Embrace.** Embrace's additional cost is "blight 1 or pay {3}".
   The engine offered blight because the caster controlled a creature, and then
@@ -59,7 +60,10 @@ fixed in the same session. Newest first.
   manual payment and outlet checks are given the chosen alternative and keep its
   parts payable. Casting legality checks the cheapest alternative whose parts
   can be paid. Prevention: the two Phyrexian Altar scenarios in
-  `engine/crates/vellum_cards/src/library/actions/blight.rs`.
+  `engine/crates/vellum_cards/src/library/actions/blight.rs`, and
+  `a_blight_is_not_offered_when_its_mana_sacrifices_the_creature` in
+  `engine/crates/vellum_rules_tests/tests/all/blight.rs` for the same stall with
+  an Eldrazi Spawn's mana, found by `fuzz:shrink/4460557031705752+100`.
 
 - **Casting a spell with conspire could leave the player with no second creature
   to tap.** The engine counted a creature both as a mana source and as one of
