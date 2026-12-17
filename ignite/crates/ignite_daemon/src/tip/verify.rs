@@ -121,7 +121,14 @@ impl TipVerifier {
         let (mut regressions, retiring) = super::exceptions::open_regressions(ctx, shared)?;
         let mut exact = regressions.clone();
         exact.extend(self.displaced_catches.iter().cloned());
-        let authoritative_listings = listing.authoritative_listings;
+        let authoritative_listings = super::promotion::with_undeclared(
+            listing.authoritative_listings,
+            &listing.declared_families,
+            regressions
+                .iter()
+                .chain(&retiring)
+                .chain(&self.displaced_catches),
+        );
         let off: HashSet<CheckName> = listing.off.into_iter().map(|c| c.check).collect();
         let (selected, potentially_covered) =
             self.covered_checks(ctx, scope, &exact, listing.checks, &listing.defer_platforms);

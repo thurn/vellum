@@ -215,7 +215,10 @@ impl Checks {
             .map(|(name, declared)| (name.as_str(), &declared.family))
             .collect();
         if among.is_empty() {
-            return TipSet::default();
+            return TipSet {
+                declared_families: self.settings.declared.clone(),
+                ..TipSet::default()
+            };
         }
         let shared = ctx.config.effective_candidate().is_some() && class == Class::Tip;
         let assigned = |name: &str, family: &Family| {
@@ -245,6 +248,7 @@ impl Checks {
                 .filter(|(_, family)| !family.defer_platforms.is_empty())
                 .map(|(name, family)| ((*name).to_owned(), family.defer_platforms.clone()))
                 .collect(),
+            declared_families: self.settings.declared.clone(),
             ..TipSet::default()
         };
         if phase != ListingPhase::PeerBuild && !local.is_empty() {

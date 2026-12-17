@@ -88,6 +88,8 @@ pub struct Held {
     passed: BTreeSet<CheckName>,
     failing_at_base: BTreeSet<CheckName>,
     listings: BTreeMap<String, BTreeSet<CheckName>>,
+    /// Every family the candidate's manifests declare; empty when no gate pass recorded them.
+    declared: BTreeSet<String>,
 }
 
 impl Held {
@@ -103,6 +105,7 @@ impl Held {
             passed: BTreeSet::new(),
             failing_at_base: BTreeSet::new(),
             listings: BTreeMap::new(),
+            declared: BTreeSet::new(),
         }
     }
 
@@ -117,6 +120,9 @@ impl Held {
         }
         for (family, listed) in &run.authoritative_listings {
             self.listings.insert(family.clone(), listed.clone());
+        }
+        if !run.declared_families.is_empty() {
+            self.declared.clone_from(&run.declared_families);
         }
         for (family, _) in &run.incomplete_families {
             self.listings.remove(family);
@@ -182,7 +188,15 @@ impl Held {
                 )));
             }
             let family = check.family();
+            // A family the candidate's manifests no longer declare has no listing to run, and
+            // none of its checks can run either, so every one of them is deleted.
+            let undeclared = !self.declared.is_empty() && !self.declared.contains(family);
             match self.listings.get(family) {
+                None if undeclared => {
+                    if retire_set.insert(check.clone()) {
+                        retire.push(check.clone());
+                    }
+                }
                 None => {
                     return Err(Box::new(retire_refusal(
                         format!(

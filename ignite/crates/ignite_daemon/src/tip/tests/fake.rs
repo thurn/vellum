@@ -50,6 +50,8 @@ pub(super) struct FakeWork {
     pub(super) unlisted: Mutex<HashMap<Commit, Vec<Unlisted>>>,
     /// Train witnesses each listing reports as no longer named by its family's complete listing.
     pub(super) dropped_witnesses: Mutex<Vec<CheckName>>,
+    /// The families every listing reports its commit's manifests declare.
+    pub(super) declared_families: Mutex<std::collections::BTreeSet<String>>,
     /// Checks whose incomplete runs carry no reason, as when no landing tree was free.
     pub(super) unreasoned: Mutex<HashSet<CheckName>>,
     /// `(commit, check)` pairs whose family listed cleanly at `commit` without listing `check`.
@@ -270,6 +272,7 @@ impl FakeWork {
             unlisted,
             checks,
             authoritative_listings,
+            declared_families: self.declared_families.lock().unwrap().clone(),
             dropped_witnesses: self.dropped_witnesses.lock().unwrap().clone(),
         }
     }

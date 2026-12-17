@@ -135,6 +135,9 @@ fn hang_limit_s(slowest_pass_s: Option<f64>) -> u64 {
 #[derive(Clone, Debug)]
 pub struct CheckSettings {
     pub manifest: Manifest,
+    /// Every family the tree's own manifests declare, before a stage leaves any out. Empty when
+    /// the tree has no manifests of its own, which says nothing about which families exist.
+    pub declared: BTreeSet<String>,
     pub os: Os,
     /// The families this machine runs; `None` means every family. A tree whose own
     /// `ignite.toml` declares this machine replaces it (see [`Checks::open`]).
@@ -272,6 +275,9 @@ pub struct CheckRun {
     /// Checks listed by each family that produced a successful, non-scoped authoritative listing
     /// with no broken check inputs in this run.
     pub authoritative_listings: BTreeMap<String, BTreeSet<CheckName>>,
+    /// Every family the candidate's manifests declare (see [`CheckSettings::declared`]). A check
+    /// of a family outside it is as absent as one an authoritative listing leaves out.
+    pub declared_families: BTreeSet<String>,
     /// For each check a run gave a verdict, the hub's ID for that run's record, when the hub
     /// took it.
     pub records: Vec<(CheckName, ignite_core::ids::RecordId)>,
@@ -537,6 +543,7 @@ impl Checks {
         let graph = self.trees.crate_graph(&path, &tracked)?;
         let mut settings = self.settings.clone();
         if let Some(own) = own {
+            settings.declared = own.families.keys().cloned().collect();
             settings.manifest = own;
         }
         settings.manifest.select_stage(&ctx.config, stage);

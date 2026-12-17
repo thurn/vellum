@@ -256,6 +256,7 @@ impl CheckRun {
             listings,
             listings_kept,
             authoritative_listings,
+            declared_families,
             records,
             stages,
             slow_steps,
@@ -292,6 +293,7 @@ impl CheckRun {
                 .or_default()
                 .extend(listed);
         }
+        self.declared_families.extend(declared_families);
         self.records.extend(records);
         self.stages.extend(stages);
         self.slow_steps.extend(slow_steps);

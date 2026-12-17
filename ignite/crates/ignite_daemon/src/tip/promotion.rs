@@ -21,6 +21,26 @@ pub(crate) struct Listings {
     pub listed: Vec<CheckName>,
 }
 
+/// `listings` with an empty listing added for each family of `checks` that the candidate's
+/// manifests no longer declare. Such a family has no `list` command left to run and none of its
+/// checks can run, so each of them is as deleted as one its family's listing leaves out. An empty
+/// `declared` means the candidate's manifests were not read, which says nothing either way.
+pub(super) fn with_undeclared<'a>(
+    mut listings: BTreeMap<String, BTreeSet<CheckName>>,
+    declared: &BTreeSet<String>,
+    checks: impl IntoIterator<Item = &'a CheckName>,
+) -> BTreeMap<String, BTreeSet<CheckName>> {
+    if declared.is_empty() {
+        return listings;
+    }
+    for check in checks {
+        if !declared.contains(check.family()) {
+            listings.entry(check.family().to_owned()).or_default();
+        }
+    }
+    listings
+}
+
 /// Sorts `regressions` by what this tip's successful authoritative listings say of them,
 /// leaving out any family that had an unlisted entry or explicit deferral, whose listing says
 /// nothing either way.

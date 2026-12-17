@@ -350,6 +350,8 @@ pub struct CacheGate {
     /// Families the gate does not list, as if listing them needed a product the tree has
     /// never built.
     pub cold: Vec<&'static str>,
+    /// The families every pass reports the tree's manifests declare; empty for none read.
+    pub declared: Mutex<Vec<&'static str>>,
     /// Run at the next `run_family`, before it runs.
     pub on_family: Mutex<Option<Hook>>,
     /// Checks that fail in a tree where a file holds the given text: check, path, text.
@@ -617,6 +619,9 @@ impl CacheGate {
         incomplete_families: &HashSet<String>,
         run: &mut CheckRun,
     ) {
+        let declared = self.declared.lock().unwrap();
+        run.declared_families
+            .extend(declared.iter().map(|family| (*family).to_owned()));
         for family in judged {
             if incomplete_families.contains(family) {
                 run.incomplete_families
