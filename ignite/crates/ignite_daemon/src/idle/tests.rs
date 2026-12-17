@@ -134,6 +134,8 @@ struct Seeds {
     dir: PathBuf,
     next: Mutex<Vec<String>>,
     outcomes: Mutex<BTreeMap<String, Outcome>>,
+    /// Checks that `seeds run` skips without writing a line, as a broken adapter would.
+    silent: Mutex<Vec<String>>,
     stop: AtomicBool,
     runs: Mutex<Vec<Vec<String>>>,
 }
@@ -154,8 +156,10 @@ impl Launcher for Seeds {
                     .find(|(k, _)| k == "IGNITE_RESULTS")
                     .unwrap();
                 let outcomes = self.outcomes.lock().unwrap();
+                let silent = self.silent.lock().unwrap();
                 let lines: Vec<String> = spec.args[2..]
                     .iter()
+                    .filter(|name| !silent.contains(name))
                     .map(|name| {
                         let outcome = outcomes.get(name).copied().unwrap_or(Outcome::Pass);
                         let word = if outcome == Outcome::Fail {

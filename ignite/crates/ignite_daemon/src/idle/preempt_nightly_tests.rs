@@ -383,3 +383,53 @@ fn a_stop_or_an_unreachable_hub_returns_the_branch_before_another_claim() {
         }
     }
 }
+
+/// On 2026-12-15 and 2026-12-16 the nightly `exhaust` audit listed 8 checks that its `run`
+/// command skipped while exiting 0. They stayed in the saved batch after every batch with a
+/// result, ran alone next without one, and used about 2000 CPU seconds a night.
+#[test]
+fn a_check_a_finished_run_skips_is_a_failure_and_is_not_played_again() {
+    let f = Fixture::new();
+    let trees = TreeFixture::with_landing(1, 0, 2);
+    let (verb, lease, pin) = nightly(&f, &trees);
+    script_nightly_jobs(&f.hub, &pin, f.clock.now(), 1..=2);
+    *f.seeds.next.lock().unwrap() = vec![
+        r#"{"check": "seeds:s1", "inputs": ["src/**"]}"#.to_owned(),
+        r#"{"check": "seeds:s2", "inputs": ["src/**"]}"#.to_owned(),
+    ];
+    f.seeds.silent.lock().unwrap().push("seeds:s2".to_owned());
+    let mut ctx = f.ctx.clone();
+    ctx.tree = Some(lease.tree.clone());
+    let reply = verb.run(&ctx, &request("audit", &["--nightly", "T.1"]));
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let requests = f.hub.audit_work_requests();
+    let finishes: Vec<_> = requests
+        .iter()
+        .filter_map(|r| match r {
+            AuditRequest::Finish(done) => Some(done),
+            _ => None,
+        })
+        .collect();
+    let [first, second] = finishes.as_slice() else {
+        panic!("unexpected nightly requests: {requests:?}");
+    };
+    assert_eq!(first.outcome, Some(Outcome::Fail));
+    assert_eq!(first.finds.len(), 1);
+    assert_eq!(first.finds[0].check.as_str(), "seeds:s2");
+    assert!(
+        first.finds[0].output.contains("without reporting"),
+        "{}",
+        first.finds[0].output
+    );
+    // The second batch asks `next` again, which lists both checks, and runs neither.
+    assert_eq!(second.outcome, None);
+    let runs = f.seed_runs();
+    let mut played: Vec<_> = runs
+        .iter()
+        .filter(|args| args[1] == "run")
+        .flat_map(|args| args[2..].iter().cloned())
+        .collect();
+    played.sort();
+    assert_eq!(played, ["seeds:s1", "seeds:s2"], "{runs:?}");
+    assert_restored(&lease);
+}
