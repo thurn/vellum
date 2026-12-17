@@ -436,24 +436,21 @@ impl NativeSurface {
         self.text_change(TextChange::Replace(text));
     }
 
-    /// A change to the edited text field: its whole contents, characters inserted at the caret,
-    /// or an input method's composing text. Dropped before the first surface.
+    /// A change to the edited text field: all its text, an insertion, or composing text.
+    /// Dropped before the first surface.
     pub fn text_change(&mut self, change: TextChange) {
         self.give(Input::Device(DeviceInput::Text(change)));
     }
 
-    /// The clipboard's text, the platform's answer to `Request::Paste`. Dropped before the first
-    /// surface.
+    /// The clipboard's text, the answer to `Request::Paste`. Dropped before the first surface.
     pub fn paste(&mut self, text: String) {
         self.give(Input::Device(DeviceInput::Paste(text)));
     }
 
-    /// A `vellum://j/<code>` link the operating system opened the app with. Dropped before the
-    /// first surface.
+    /// A `vellum://j/<code>` link from the operating system. Dropped before the first surface.
     pub fn invite(&mut self, link: String) {
         self.give(Input::Invite(link));
     }
-
     /// The operating system's preferred language as a BCP 47 language tag (such as `"fr-CA"`).
     /// May be called before or after the first surface.
     pub fn language(&mut self, tag: String) {
