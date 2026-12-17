@@ -232,10 +232,10 @@ pub struct Options {
     /// prover ([`crate::prove`]) for up to four wins through its next turn, from one world
     /// dealt from its observation, with half of an eighth of the decision's work
     /// ([`plan::PROVE_SHARE`]). The search gets the rest of the work but that eighth, and
-    /// each proof and the search's answer are then played against the opponent's rollout
-    /// policy in paired worlds with the rest of the eighth ([`robust`]). The proof that wins
-    /// most, if it wins at least as often as the search's answer, becomes the agent's plan,
-    /// whose answers it then gives at each of its decisions while the decision looks like the
+    /// each proof is then replayed in worlds dealt from the observation, against every single
+    /// response the opponent has, with the rest of the eighth ([`robust`]). The proof that
+    /// survives most worlds, if it survives at least half of enough of them, becomes the
+    /// agent's plan, whose answers it then gives at each of its decisions while the decision looks like the
     /// one the answer was planned at and the answer is among its candidates ([`plan::Plan`]).
     pub prove: bool,
 }
@@ -1273,7 +1273,7 @@ impl<L: Layout> LongSearch<L> {
             return self.search_root(obs, d, decision, kept, capture, held);
         }
         // The prover's steps came out of this decision's work, so the search gets the rest.
-        // With plans to choose among, the paired games that choose ([`robust`]) get the rest
+        // With plans to choose among, the plan check that chooses ([`robust`]) gets the rest
         // of the prover's share.
         let full = self.settings.work;
         let spend = if plans.is_empty() {
@@ -1287,7 +1287,7 @@ impl<L: Layout> LongSearch<L> {
         if plans.is_empty() {
             return champion;
         }
-        let (chosen, _) = self.robust_plan(obs, d, decision, &plans, champion, spend - proving);
+        let (chosen, _) = self.robust_plan(obs, d, decision, &plans, spend - proving);
         match chosen {
             Some(i) => (self.adopt(plans.swap_remove(i), obs, d)).unwrap_or(champion),
             None => champion,

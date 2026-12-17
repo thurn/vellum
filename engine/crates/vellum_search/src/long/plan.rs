@@ -132,14 +132,14 @@ fn retarget<L: Layout>(answer: &Answer<L>, to: L::Slot) -> Answer<L> {
 
 /// The share of a decision's work spent at a planning point: an eighth where the table holds a
 /// way to win other than damage, a thirty-second where only an opponent's low life makes a win
-/// by damage worth looking for. The prover may spend half of it, and the paired games that
-/// choose among its plans ([`super::robust`]) the rest.
+/// by damage worth looking for. The prover may spend half of it, and the plan check that
+/// chooses among its plans ([`super::robust`]) the rest.
 pub(super) const PROVE_SHARE: u64 = 8;
 const LETHAL_SHARE: u64 = 32;
 
 /// The prover's settings at a planning point: through the agent's next turn in a two-player
 /// game, in at most 40 of its own decisions.
-const PLAN_TURNS: u16 = 2;
+pub(super) const PLAN_TURNS: u16 = 2;
 const PLAN_DEPTH: u16 = 40;
 
 /// The threat check's share of a decision's work: a sixteenth, for all its worlds and answers.
@@ -264,6 +264,12 @@ impl<L: Layout> LongSearch<L> {
     /// ([`Options::prove`](super::Options::prove)).
     pub fn prover_steps(&self) -> u64 {
         self.proving.spent
+    }
+
+    /// Whether the agent is following a proven plan ([`Options::prove`](super::Options::prove)):
+    /// it adopted one at a planning point and has answers of it still to give.
+    pub fn follows_plan(&self) -> bool {
+        self.plan.is_some()
     }
 
     /// Plans for the wins proven from `d` with half of `1 / share` of the decision's work, in

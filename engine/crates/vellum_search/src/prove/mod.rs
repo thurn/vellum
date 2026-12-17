@@ -19,6 +19,7 @@ use vellum_engine::state::StackEntry;
 use vellum_engine::{Choice, Decision, DecisionKind, GameTable, Layout, Opt, Scratch, Seat, State};
 
 use search::Attempt;
+pub(crate) use search::passive;
 
 /// The life at or below which an opponent is in reach of a win by damage, such as an attack
 /// with a creature that pumps the team or a storm of life loss: for a player with no other way

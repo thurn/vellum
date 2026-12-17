@@ -1,98 +1,304 @@
-//! The choice between proven plans and the search's own answer at a planning point
-//! ([`Options::prove`](super::Options::prove)).
+//! The plan check: whether the agent follows one of the plans the win prover found at a
+//! planning point ([`Options::prove`](super::Options::prove)), or plays the search's own answer.
 //!
 //! The win prover answers every opponent's decision with a pass, so a plan it proves can lose
-//! to a response the opponent really has: a discard spell cast while the plan's key card waits
-//! in hand, say. At a planning point the agent therefore asks the prover for several plans that
-//! differ in their first answer or their pile, and plays each of them, and the search's own
-//! answer, in the same worlds dealt from its observation with the same random streams
-//! ([`super::paired`]). In those games the opponent plays the rollout policy, and the agent
-//! follows the plan while each next answer is among its candidates, then plays the rollout
-//! policy too. The plan with the most wins is followed if it wins at least as often as the
-//! search's answer, the first proof found among equals.
+//! to a response the opponent really has: a counterspell on the plan's key spell, or a discard
+//! spell cast while the plan's key card waits in hand. The check therefore replays each plan in
+//! worlds dealt from the agent's observation ([`super::paired`]), with the opponent passing as
+//! the prover assumed, and then once more for each single response the opponent could make at
+//! each of its priorities along the way. A plan survives a world when its replay wins and no
+//! response stops it.
+//!
+//! The plan that survives the most worlds is followed if it survives at least [`ADOPT`] of
+//! them, over at least [`MIN_WORLDS`] worlds, the first proof found among equals. Otherwise the
+//! agent plays the search's answer: a check its budget cut short shows nothing either way.
+//!
+//! All the work is counted in engine steps, in the check's own `Scratch::counts`, so a seed
+//! gives the same choice on any machine.
 
-use vellum_engine::{Choice, Decision, Layout, Observation, Scratch};
+use vellum_engine::card::{AbilityKind, ObjectAbility};
+use vellum_engine::profile::Limits;
+use vellum_engine::{
+    Choice, Decision, DecisionKind, GameTable, Layout, Observation, Opt, Outcome, Profile, Replay,
+    Scratch, Seat, StallReason, State, Step, apply, next,
+};
 
-use super::plan::Plan;
-use super::{ITERATION_STEPS, LongSearch, WORLD_STEPS};
+use super::plan::{PLAN_TURNS, Plan};
+use super::{LongSearch, WORLD_STEPS};
 use crate::AgentDecision;
+use crate::prove::passive;
+use crate::rollout::RolloutPolicy;
 
 /// How many plans the prover is asked for at a planning point.
 pub(super) const PLANS: usize = 4;
 
-/// How many worlds each plan and the search's answer are played in.
+/// How many worlds each plan is replayed in: enough for [`MIN_WORLDS`] with room for worlds
+/// that run out of their layout's room, while a check of four plans with their responses
+/// stays within the share of a decision's work it is given.
 const WORLDS: u64 = 16;
 
+/// The most responses tried at one opponent priority, in the rollout policy's order: the
+/// counterspells and discard that stop a plan rank high, and the many low-ranked activations a
+/// board can offer would multiply the check's cost without changing what it finds.
+const RESPONSES: usize = 8;
+
+/// The fewest worlds a plan is adopted on. Fewer worlds say too little about the hidden cards
+/// (a counterspell in one hand of four), and a check with no finished world says nothing.
+const MIN_WORLDS: u32 = 8;
+
+/// The share of the counted worlds a plan must survive to be adopted: a plan that fails in most
+/// of the hands the opponent could hold is worse than the search's own answer.
+const ADOPT: f64 = 0.5;
+
 impl<L: Layout> LongSearch<L> {
-    /// Which of `plans`, each proven from `d`, the agent follows, or none to give `champion`,
-    /// the search's answer to `d`: each played in up to [`WORLDS`] worlds within `budget`
-    /// engine steps. Also the steps spent. Only worlds in which every game finished are
-    /// counted, so with no such world the first plan is followed.
+    /// Which of `plans`, each proven from `d`, the agent follows, or none to play the search's
+    /// own answer: each replayed in up to [`WORLDS`] worlds with every single response of the
+    /// opponent's, within `budget` engine steps. Also the steps spent.
     pub(super) fn robust_plan(
         &self,
         obs: Observation<'_, L>,
         d: &Decision<L>,
         decision: AgentDecision,
         plans: &[Plan<L>],
-        champion: Choice,
         budget: u64,
     ) -> (Option<usize>, u64) {
-        let me = d.decider;
-        let rollouts = self.paired_rollouts(obs, decision);
-        // The champion's answer is last.
-        let mut wins = vec![0u32; plans.len() + 1];
-        let mut scratch = Scratch::unchecked();
-        // Dealing one world and making a playable copy for each game in it.
-        let deal = WORLD_STEPS + ITERATION_STEPS * wins.len() as u64;
-        let mut spent = 0;
-        let mut world = Vec::with_capacity(wins.len());
+        let worlds = self.paired_rollouts(obs, decision);
+        let mut check = Check {
+            t: &self.table,
+            policy: &self.policy,
+            me: d.decider,
+            last_turn: 0,
+            limit: budget,
+            x: Scratch::unchecked(),
+        };
+        let mut survived = vec![0u32; plans.len()];
+        let mut counted = 0u32;
+        let mut held = Vec::with_capacity(plans.len());
+        // The deals are charged here, the copies and the engine's steps in `check.x`.
+        let mut dealt = 0;
         for index in 0..WORLDS {
-            if crate::stop::ended() || budget.saturating_sub(spent) < deal {
+            if crate::stop::ended() || dealt + check.x.counts.decision_work() + WORLD_STEPS > budget
+            {
                 break;
             }
-            spent += deal;
-            let pair = rollouts.sample(index);
-            let before = scratch.counts.decision_work();
-            let limit = before + (budget - spent);
-            world.clear();
+            dealt += WORLD_STEPS;
+            check.limit = budget - dealt;
+            let mut world = worlds.sample(index).world().clone();
+            // A plan plays many more decisions in a turn than a search's profile allows.
+            world.set_profile(Profile {
+                limits: Limits::PLAYER,
+                ..world.profile()
+            });
+            check.last_turn = world.turn().number().saturating_add(PLAN_TURNS);
+            held.clear();
+            let mut verdict = Verdict::Held;
             for plan in plans {
-                let mut plan = plan.clone();
-                let observed = Observation::new(pair.world(), me);
-                let won = match plan.follow(observed, d) {
-                    // A first answer this world has no candidate for: the plan is not
-                    // playable here.
-                    None => Some(false),
-                    Some(first) => {
-                        let mut live = (!plan.is_done()).then_some(plan);
-                        pair.wins_led(first, &mut scratch, limit, |o, d| {
-                            follow_live(&mut live, me, o, d)
-                        })
-                    }
-                };
-                world.push(won);
+                let mut state = world.clone();
+                check.x.counts.copied();
+                let v = check.play(&mut state, plan.clone(), d.clone(), Mode::Branching);
+                if matches!(v, Verdict::Out | Verdict::Unknown) {
+                    verdict = v;
+                    break;
+                }
+                held.push(v == Verdict::Held);
             }
-            world.push(pair.wins_led(champion, &mut scratch, limit, |_, _| None));
-            spent += scratch.counts.decision_work() - before;
-            if world.iter().any(Option::is_none) {
-                break;
+            match verdict {
+                Verdict::Out => break,
+                // A world that ran out of its layout's room shows nothing about the plans.
+                Verdict::Unknown => continue,
+                Verdict::Held | Verdict::Failed => {}
             }
-            for _ in 0..world.len() {
-                crate::mcts::count_rollout();
-            }
-            for (total, won) in wins.iter_mut().zip(&world) {
-                *total += u32::from(*won == Some(true));
+            counted += 1;
+            for (total, &h) in survived.iter_mut().zip(&held) {
+                *total += u32::from(h);
             }
         }
-        let champion_wins = wins.pop().unwrap_or(0);
-        // The first of the plans with the most wins.
-        let best = (0..wins.len()).rev().max_by_key(|&i| wins[i]);
-        let chosen = best.filter(|&i| wins[i] >= champion_wins);
-        (chosen, spent)
+        let spent = dealt + check.x.counts.decision_work();
+        // The first of the plans that survived the most worlds.
+        let best = (0..plans.len()).rev().max_by_key(|&i| survived[i]);
+        let adopted = best.filter(|&i| {
+            counted >= MIN_WORLDS && f64::from(survived[i]) >= ADOPT * f64::from(counted)
+        });
+        (adopted, spent)
+    }
+}
+
+/// One plan check's game: the table, the agent's seat, and the turn and steps it may reach.
+struct Check<'a, L: Layout> {
+    t: &'a GameTable,
+    /// The rollout policy, which ranks the opponent's responses and makes their choices.
+    policy: &'a RolloutPolicy,
+    me: Seat,
+    /// The last turn a replay may reach before it wins.
+    last_turn: u16,
+    /// The steps `x` may count before the check stops.
+    limit: u64,
+    x: Scratch<L>,
+}
+
+/// How a replay of a plan ended.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Verdict {
+    /// The agent won, and no response tried stopped it.
+    Held,
+    /// The game ended otherwise, ran past the plan's turns, or left the plan without an
+    /// answer, on the replay or after a response.
+    Failed,
+    /// The world ran out of its layout's room: the world shows nothing.
+    Unknown,
+    /// The check's budget ran out.
+    Out,
+}
+
+/// How the opponent plays in a replay.
+#[derive(Clone, Copy)]
+enum Mode {
+    /// Passes, and at each priority each of its responses is tried in a branch.
+    Branching,
+    /// Passes after the one response of the branch, which the rollout policy finishes: its
+    /// choices are the policy's until the stack is back to `height` entries.
+    Responded { height: usize },
+    /// Passes.
+    Passive,
+}
+
+impl<L: Layout> Check<'_, L> {
+    /// Plays `plan` on from `d` in `s` to the end of the game or the plan, in `mode`.
+    fn play(
+        &mut self,
+        s: &mut State<L>,
+        mut plan: Plan<L>,
+        d: Decision<L>,
+        mut mode: Mode,
+    ) -> Verdict {
+        let mut d = d;
+        loop {
+            if self.x.counts.decision_work() >= self.limit {
+                return Verdict::Out;
+            }
+            let c = if d.decider == self.me {
+                if d.len() < 2 {
+                    Choice(0)
+                } else if d.player != self.me {
+                    // Another player's decision the agent makes for them is not on the plan.
+                    return Verdict::Failed;
+                } else {
+                    match plan.follow(Observation::new(s, self.me), &d) {
+                        Some(c) => c,
+                        None => return Verdict::Failed,
+                    }
+                }
+            } else {
+                if matches!(mode, Mode::Branching) && d.kind == DecisionKind::Priority {
+                    match self.responses(s, &plan, &d) {
+                        Verdict::Held => {}
+                        v => return v,
+                    }
+                }
+                match mode {
+                    Mode::Responded { .. } if d.kind != DecisionKind::Priority => self
+                        .policy
+                        .choose(self.t, Observation::new(s, d.decider), &d),
+                    _ => passive(&d),
+                }
+            };
+            apply(s, self.t, &mut self.x, &mut Replay, c);
+            let step = next(s, self.t, &mut self.x, &mut Replay);
+            // Nobody reads the copy's events.
+            self.x.events.drain_tagged().for_each(drop);
+            if s.outcome() == Some(Outcome::Stalled(StallReason::Capacity)) {
+                return Verdict::Unknown;
+            }
+            d = match step {
+                Step::Over(Outcome::Win(winner)) if winner == self.me => return Verdict::Held,
+                Step::Over(_) => return Verdict::Failed,
+                Step::Decide(next) => next,
+            };
+            if s.turn().number() > self.last_turn {
+                return Verdict::Failed;
+            }
+            if let Mode::Responded { height } = mode
+                && d.kind == DecisionKind::Priority
+                && s.stack().len() <= height
+            {
+                mode = Mode::Passive;
+            }
+        }
+    }
+
+    /// Each response of the opponent at `d`, their priority in `s`, tried in a branch that
+    /// plays `plan` on: [`Verdict::Held`] if no response stops it.
+    fn responses(&mut self, s: &State<L>, plan: &Plan<L>, d: &Decision<L>) -> Verdict {
+        let scores = self
+            .policy
+            .scores(self.t, Observation::new(s, d.decider), d);
+        let mut tried: Vec<Choice> = (0..d.len())
+            .filter_map(|i| u16::try_from(i).ok().map(Choice))
+            .filter(|&c| self.is_response(s, d, c))
+            .collect();
+        // The rollout policy's order, the first candidate among equals.
+        tried.sort_by_key(|&c| {
+            std::cmp::Reverse(scores.get(usize::from(c.index())).copied().flatten())
+        });
+        tried.truncate(RESPONSES);
+        let height = s.stack().len();
+        for c in tried {
+            let mut branch = s.clone();
+            self.x.counts.copied();
+            let verdict = self.respond(&mut branch, plan.clone(), c, height);
+            if verdict != Verdict::Held {
+                return verdict;
+            }
+        }
+        Verdict::Held
+    }
+
+    /// Applies the response `c` in `s`, at the opponent's priority with `height` entries on
+    /// the stack, and plays `plan` on after it.
+    fn respond(&mut self, s: &mut State<L>, plan: Plan<L>, c: Choice, height: usize) -> Verdict {
+        if self.x.counts.decision_work() >= self.limit {
+            return Verdict::Out;
+        }
+        apply(s, self.t, &mut self.x, &mut Replay, c);
+        let step = next(s, self.t, &mut self.x, &mut Replay);
+        self.x.events.drain_tagged().for_each(drop);
+        if s.outcome() == Some(Outcome::Stalled(StallReason::Capacity)) {
+            return Verdict::Unknown;
+        }
+        let next = match step {
+            Step::Over(Outcome::Win(winner)) if winner == self.me => return Verdict::Held,
+            Step::Over(_) => return Verdict::Failed,
+            Step::Decide(next) => next,
+        };
+        self.play(s, plan, next, Mode::Responded { height })
+    }
+
+    /// Whether candidate `c` of `d` is a response the check tries: a cast, or an activation
+    /// of an ability that is not a mana ability.
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the face up of the permanent whose ability is activated"
+    )]
+    fn is_response(&self, s: &State<L>, d: &Decision<L>, c: Choice) -> bool {
+        match d.candidates.option(c) {
+            Some(Opt::Cast { .. }) => true,
+            Some(Opt::Activate { slot, ability }) => {
+                let ObjectAbility::Own(i) = ability else {
+                    return true;
+                };
+                let card = s.definition(slot).record(self.t).0;
+                let face = self.t.def(card).face(s.object(slot).face());
+                face.abilities
+                    .get(i.index())
+                    .is_none_or(|a| a.kind() != AbilityKind::Mana)
+            }
+            _ => false,
+        }
     }
 }
 
 /// The answer to `d` of the plan in `live`, while it is live: at `me`'s own decisions with a
-/// choice, in a paired game or in the real one ([`LongSearch::follow_plan`]). The plan is dropped once a
+/// choice in the real game ([`LongSearch::follow_plan`]). The plan is dropped once a
 /// decision's candidates do not have its next answer, and once its last answer is given.
 pub(super) fn follow_live<L: Layout>(
     live: &mut Option<Plan<L>>,

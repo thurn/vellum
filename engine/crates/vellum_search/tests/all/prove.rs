@@ -243,19 +243,74 @@ fn the_prover_tries_one_copy_when_choosing_from_a_look() {
     assert_eq!(find(&pick, &proofs[0].line[0].answer), Some(Choice(0)));
 }
 
+/// A decision's work for the champion with `prove` at the planning point of
+/// [`next_turn_pile`]: the prover gets a sixteenth, and the plan check about as much, enough to
+/// replay its plans and each response in more than the eight worlds it needs.
+const PLAN_WORK: u64 = 200_000;
+
+/// The position of [`next_turn_pile`] with seat 1 holding `hand`, shown to seat 0, so that
+/// every world dealt from seat 0's observation holds it.
+fn next_turn_pile_against(hand: &'static [&'static str]) -> (GameTable, State, Decision) {
+    let (t, mut s, d) = at_first_decision(&next_turn_pile().hand(P1, hand));
+    let held = s.zone(ZoneKey::Of(P1, Zone::Hand));
+    for slot in Slot::all().filter(|&slot| held.contains(slot)) {
+        s.reveal(&mut Sink::off(), P1, slot);
+    }
+    (t, s, d)
+}
+
+/// Whether the champion with `prove` and `work` steps adopts a plan at `d`, and the prover's
+/// own answer there with a sixteenth of `work`, the share the agent gives it.
+fn adopts(t: &GameTable, s: &State, d: &Decision, work: u64) -> (bool, Option<Proof<Small>>) {
+    let mut agent = LongSearch::new(t, proving_champion(work), 3);
+    let mut x = Scratch::new();
+    agent.choose(observe(s, t, &mut x, P0), d, AgentDecision(0));
+    let settings = ProveSettings {
+        steps: work / 16,
+        ..NEXT_TURN
+    };
+    let proof = Prover::new(t, P0, settings).prove(s, d, &mut Scratch::new());
+    (agent.follows_plan(), proof)
+}
+
+/// The prover answers the opponent with passes, so it proves the next-turn pile whatever the
+/// opponent holds. With Force of Will, a blue card to exile for it and two untapped Islands in
+/// every dealt world, the plan check finds the plan countered and the agent plays the search's
+/// answer instead.
+#[test]
+fn the_champion_with_prove_drops_a_plan_force_of_will_stops() {
+    let (t, s, d) = next_turn_pile_against(&[FORCE_OF_WILL, BRAINSTORM]);
+    let (adopted, proof) = adopts(&t, &s, &d, PLAN_WORK);
+    assert!(proof.is_some(), "the prover proves the pile");
+    assert!(!adopted, "adopted a plan Force of Will counters");
+}
+
+/// With a budget whose plan check cannot replay its plans in eight worlds, the agent plays the
+/// search's answer, though the prover finds the same plans.
+#[test]
+fn the_champion_with_prove_adopts_no_plan_on_too_few_worlds() {
+    let (t, s, d) = next_turn_pile_against(&[ISLAND, ISLAND]);
+    // The prover gets 550 steps, enough for the proof's 467, and spends them all looking for
+    // more plans. The check gets the 550 left of the eighth, about six worlds at the 90 steps
+    // a world's replays take here.
+    let (adopted, proof) = adopts(&t, &s, &d, 8_800);
+    assert!(proof.is_some(), "the prover proves the pile");
+    assert!(
+        !adopted,
+        "adopted a plan the check did not replay in enough worlds"
+    );
+}
+
 /// The champion with `prove`, from the position the prover builds a pile in for next turn,
-/// against an opponent that passes: it proves the win at its first decision, where it also
-/// searches for its own answer to play the plans against, then answers every later decision
-/// with more than one candidate from the plan (picking and ordering the pile, and the next
-/// turn's plays), never searching, until it wins.
+/// against an opponent holding only lands and passing: it proves the win at its first
+/// decision, where it also searches for its own answer, and the plan check adopts the plan.
+/// It then answers every later decision with more than one candidate from the plan (picking
+/// and ordering the pile, and the next turn's plays), never searching, until it wins.
 #[test]
 fn the_champion_with_prove_follows_its_plan_to_the_win() {
-    let scenario = next_turn_pile();
-    // The prover gets a sixteenth of the decision budget.
-    let settings = proving_champion(16 * NEXT_TURN.steps);
-    let (t, mut s, mut d) = at_first_decision(&scenario);
+    let (t, mut s, mut d) = next_turn_pile_against(&[ISLAND, ISLAND]);
     let first_turn = s.turn().number();
-    let mut agent = LongSearch::new(&t, settings, 3);
+    let mut agent = LongSearch::new(&t, proving_champion(PLAN_WORK), 3);
     let mut x = Scratch::new();
     let mut at = AgentDecision(0);
     let mut planned = 0;
@@ -264,6 +319,9 @@ fn the_champion_with_prove_follows_its_plan_to_the_win() {
             // The planning point, where the agent also searches for its own answer.
             let plans_here = at == AgentDecision(0);
             let c = agent.choose(observe(&s, &t, &mut x, P0), &d, at);
+            if plans_here {
+                assert!(agent.follows_plan(), "the plan check adopts no plan");
+            }
             at = at.next();
             if d.len() > 1 && !plans_here {
                 assert!(
@@ -302,7 +360,7 @@ fn the_champion_with_prove_drops_its_plan_when_the_opponent_responds() {
     )
     .hand(P1, &[COUNTERSPELL]);
     let (t, mut s, mut d) = at_first_decision(&scenario);
-    let mut agent = LongSearch::new(&t, proving_champion(16 * NEXT_TURN.steps), 3);
+    let mut agent = LongSearch::new(&t, proving_champion(PLAN_WORK), 3);
     let mut x = Scratch::new();
     let mut at = AgentDecision(0);
     let mut countered = false;
