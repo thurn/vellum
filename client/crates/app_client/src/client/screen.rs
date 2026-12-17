@@ -21,6 +21,9 @@ use kit_ui::element::{Action, Element, floats};
 use kit_ui::input::AssetReady;
 use kit_ui::layout::FloatLook;
 
+/// The screen, sheet and menu location the client shows (`Features::shown`).
+type Shown = (Screen, Option<Sheet>, Option<super::menu::Location>);
+
 struct MountedViews {
     sheet: Option<Element>,
     /// The sheet the bug report opened over, drawn under the report.
@@ -67,23 +70,7 @@ impl Client {
         let sheet = self.features.sheet;
         let shown = (self.features.screen, sheet, self.menu_location());
         let previous = self.features.shown;
-        // Over the menu, Settings is a menu card in the same panel as the pages, so opening and
-        // closing it exchanges the panel's contents as a page change does. Closing it returns.
-        let card = |sheet: Option<Sheet>| matches!(sheet, None | Some(Sheet::Settings));
-        let exchange = (shown != previous
-            && shown.2.is_some()
-            && previous.2.is_some()
-            && card(shown.1)
-            && card(previous.1))
-        .then(|| match (previous.1, shown.1) {
-            (Some(_), None) => true,
-            (None, Some(_)) => false,
-            _ => self
-                .features
-                .menu
-                .as_ref()
-                .is_some_and(|menu| menu.returning),
-        });
+        let exchange = self.menu_exchange(previous, shown);
         let menu_position = self.leaving_menu();
         if self.features.shown != shown {
             self.features.shown = shown;
@@ -184,6 +171,28 @@ impl Client {
             .show_full(full.into_iter().chain(read_whole));
         self.show_gear();
         self.refresh_music();
+    }
+
+    /// Whether changing what the client shows from `previous` to `shown` exchanges the menu
+    /// panel's contents, and if so whether it returns to a parent (`Layer::exchange_menu`). Over
+    /// the menu, Settings is a menu card in the same panel as the pages, so opening and closing it
+    /// exchanges the panel's contents as a page change does. Closing it returns.
+    fn menu_exchange(&self, previous: Shown, shown: Shown) -> Option<bool> {
+        let card = |sheet: Option<Sheet>| matches!(sheet, None | Some(Sheet::Settings));
+        (shown != previous
+            && shown.2.is_some()
+            && previous.2.is_some()
+            && card(shown.1)
+            && card(previous.1))
+        .then(|| match (previous.1, shown.1) {
+            (Some(_), None) => true,
+            (None, Some(_)) => false,
+            _ => self
+                .features
+                .menu
+                .as_ref()
+                .is_some_and(|menu| menu.returning),
+        })
     }
 
     /// Mounts `shown`, exchanging the menu panel's contents when `exchange` gives the direction
