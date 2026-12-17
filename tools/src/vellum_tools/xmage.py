@@ -52,6 +52,7 @@ from .card_facts import (
     as_their_own,
     payment_position,
 )
+from . import xmage_start
 from .xmage_start import life_setup
 from .xmage_take import activated_take, flush_look_take, refuse_unfinished_take
 from .xmage_payment import REPEATED, Payments, cast_choices, remove_any_counters
@@ -340,6 +341,7 @@ class Exporter:
                 "(info, player, game) -> game.getState().getTurnMods()"
                 ".useNextSkipStep(player.getId(), PhaseStep.DRAW));"
             )
+        xmage_start.refuse_day_made_by_setup(self.setup, self.faces.oracle)
         self.lines.extend(xmage_java.at_start(self.setup, self.first_turn, self.player))
         self.lines.extend(
             life_setup(self.setup, self.first_turn, self.player, self.cards)

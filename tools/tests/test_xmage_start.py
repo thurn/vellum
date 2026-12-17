@@ -2,8 +2,10 @@
 
 from typing import cast
 
+import pytest
+
 from vellum_tools import xmage_start
-from vellum_tools.card_facts import Cards
+from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.xmage_java import Json
 
 
@@ -37,3 +39,21 @@ def test_a_draw_step_setup_gets_its_life_back_in_a_step_xmage_plays() -> None:
 
 def test_a_main_phase_setup_gets_its_life_back_at_its_own_step() -> None:
     assert all("PhaseStep.PRECOMBAT_MAIN" in line for line in lines("PrecombatMain"))
+
+
+def test_a_setup_neither_day_nor_night_with_a_sage_on_the_battlefield_is_unsupported() -> (
+    None
+):
+    """XMage enters the Sage as it places it, so it is day when the scenario starts."""
+    setup: Json = {
+        "players": [
+            {"battlefield": [{"card": "Firmament Sage"}]},
+            {"battlefield": []},
+        ]
+    }
+    oracle = {
+        "Firmament Sage": "If it's neither day nor night, it becomes day as this creature enters."
+    }
+    with pytest.raises(Unsupported, match="Firmament Sage"):
+        xmage_start.refuse_day_made_by_setup(setup, oracle)
+    xmage_start.refuse_day_made_by_setup({**setup, "day_night": "night"}, oracle)
