@@ -12,6 +12,7 @@ pub mod boards;
 pub mod campaign;
 pub mod catalog;
 pub mod console;
+pub mod deckbench;
 pub mod evalfit;
 pub mod fit;
 pub mod fixture;

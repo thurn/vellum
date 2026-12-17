@@ -17,6 +17,9 @@
 //!   champion up to the cap, with a sequential test for stronger and plausible, and prints a
 //!   `docs/ladder.md` row ([`ladder`], `just ladder`). Each game is a child process,
 //!   `vellum_cli ladder-game --match DIR --game N` ([`ladder::game`]).
+//! - `vellum_cli deckbench --deck KEY --against KEY|goldfish [--opponent AGENT] --agents A,B,...
+//!   [--games N] [--seed N] [--work 3M] [--positions DIR] --out DIR` plays each agent on one deck
+//!   over the same seeds and reports its wins, turns and how it ended ([`deckbench`], `just deckbench`).
 //! - `vellum_cli campaign <plan.json> [--hours N] [--smoke] [--commit HASH] [--accept-commit]`
 //!   plays a plan's stages in order as child processes and writes one report ([`campaign`],
 //!   `just campaign`).
@@ -61,9 +64,9 @@ use std::process::ExitCode;
 
 use vellum_cli::transcript::Transcript;
 use vellum_cli::{
-    Catalog, agreement, anchor_replay, blunders, campaign, console, evalfit, fit, fixture, freeze,
-    game, gate, hunt, ladder, number, positions, review, screen, script_check, specs, tournament,
-    value, why,
+    Catalog, agreement, anchor_replay, blunders, campaign, console, deckbench, evalfit, fit,
+    fixture, freeze, game, gate, hunt, ladder, number, positions, review, screen, script_check,
+    specs, tournament, value, why,
 };
 use vellum_search::Budget;
 
@@ -84,6 +87,8 @@ const USAGE: &str = "usage:
   vellum_cli ladder <challenger> [--vs NAME] [--work 3M] [--bar stronger|plausible|audit]
       [--cap N] [--seed N] [--positions DIR] [--out DIR]
   vellum_cli ladder-game --match DIR --game N
+  vellum_cli deckbench --deck KEY --against KEY|goldfish [--opponent AGENT] --agents A,B,...
+      [--games N] [--seed N] [--work 3M] [--positions DIR] --out DIR
   vellum_cli campaign <plan.json> [--hours N] [--smoke] [--commit HASH] [--accept-commit]
   vellum_cli positions build [--games N] [--seed N] [--work 3M] [--deck KEY] [--out DIR]
   vellum_cli positions sample [--count N] DIR
@@ -161,6 +166,7 @@ fn main() -> ExitCode {
         [command, rest @ ..] if command == "agreement" => agreement::main(c, rest),
         [command, rest @ ..] if command == "console" => console::main(c, rest),
         [command, rest @ ..] if command == "ladder" => ladder::main(c, rest),
+        [command, rest @ ..] if command == "deckbench" => deckbench::main(c, rest),
         [command, rest @ ..] if command == "campaign" => campaign::main(rest),
         [command, rest @ ..] if command == "blunder-hunt" => hunt::main(c, rest),
         [command, rest @ ..] if command == "blunders" => blunders::main(c, rest),

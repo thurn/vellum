@@ -33,7 +33,7 @@ mod wide;
 
 use serde::{Deserialize, Serialize};
 use vellum_engine::rng::SplitMix64;
-use vellum_engine::{Choice, Decision, GameTable, Observation};
+use vellum_engine::{Choice, Decision, GameTable, Observation, Opt};
 use vellum_engine::{Large, Layout, Small};
 
 pub use eval::{
@@ -278,6 +278,21 @@ impl RandomAgent {
 impl<L: Layout> Agent<L> for RandomAgent {
     fn choose(&mut self, _obs: Observation<'_, L>, d: &Decision<L>, at: AgentDecision) -> Choice {
         Choice(at.rng(self.seed).below(d.len() as u64) as u16)
+    }
+}
+
+/// Answers `Keep`, `Pass`, `No` or `Done` if the decision offers one, else its first candidate.
+/// It keeps its opening hand and plays no land, so a deck facing it is a goldfish's opponent.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PassAgent;
+
+impl<L: Layout> Agent<L> for PassAgent {
+    fn choose(&mut self, _obs: Observation<'_, L>, d: &Decision<L>, _at: AgentDecision) -> Choice {
+        let declines = d
+            .candidates
+            .options()
+            .position(|o| matches!(o, Opt::Keep | Opt::Pass | Opt::No | Opt::Done));
+        Choice(declines.unwrap_or(0) as u16)
     }
 }
 
@@ -538,6 +553,12 @@ pub static RETIRED: &[AgentInfo] = &[
         new: random,
     },
     AgentInfo {
+        name: "pass",
+        title: "Pass",
+        description: "Keeps its hand, plays no land and passes: a goldfish for a combo deck to race",
+        new: pass,
+    },
+    AgentInfo {
         name: "greedy",
         title: "Greedy",
         description: "Plays its most valuable card, attacks when safe, never looks ahead",
@@ -572,6 +593,10 @@ pub static RETIRED: &[AgentInfo] = &[
 
 fn random(_t: &GameTable, seed: u64, _budget: Budget) -> Box<dyn GameAgent + Send> {
     Box::new(RandomAgent::new(seed))
+}
+
+fn pass(_t: &GameTable, _seed: u64, _budget: Budget) -> Box<dyn GameAgent + Send> {
+    Box::new(PassAgent)
 }
 
 fn greedy(t: &GameTable, _seed: u64, _budget: Budget) -> Box<dyn GameAgent + Send> {

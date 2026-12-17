@@ -336,6 +336,12 @@ tournament *args:
 ladder *args:
     RUSTFLAGS="{{ search_cpu }}" {{ measure_priority }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main --features frozen-opponent -- ladder "$@"
 
+# How agents play one deck over the same seeds: --deck KEY --against KEY|goldfish [--opponent AGENT] --agents A,B,... [--games N] [--seed N] [--work 3M] [--positions DIR] --out DIR
+[group('agents')]
+[no-cd]
+deckbench *args:
+    RUSTFLAGS="{{ search_cpu }}" {{ measure_priority }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main --features frozen-opponent -- deckbench "$@"
+
 # Play a campaign plan's stages unattended and write one report (<plan.json> [--hours N] [--smoke] [--accept-commit])
 [group('agents')]
 [no-cd]

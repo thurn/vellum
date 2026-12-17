@@ -4,6 +4,7 @@ mod blunders;
 mod campaign;
 mod common;
 mod console;
+mod deckbench;
 mod fit;
 mod fixture;
 mod fixture_clicks;

@@ -166,7 +166,7 @@ pub(super) fn result_path(dir: &Path, g: u32) -> PathBuf {
 }
 
 /// Builds a seat's agent; a registered one searches on its own thread.
-fn build(
+pub(crate) fn build(
     t: &GameTable,
     e: &Entrant,
     seed: u64,

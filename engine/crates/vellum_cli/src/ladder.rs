@@ -225,7 +225,7 @@ pub fn resolve(name: &str, work: u64) -> Result<String, String> {
 /// adaptive opponent, `adaptive-v1` or `adaptive-v1@<work>`, plays with step limits only
 /// ([`Entrant::Adaptive`]), against `APP_OPPONENT`'s family at the same work for a paired
 /// comparison (`docs/ai-plan.md`).
-fn entrant(name: &str) -> Result<Entrant, String> {
+pub(crate) fn entrant(name: &str) -> Result<Entrant, String> {
     if let Some(work) = vellum_search::adaptive_work(name) {
         return Ok(Entrant::Adaptive(Settings {
             family: vellum_search::APP_OPPONENT,
