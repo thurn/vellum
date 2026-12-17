@@ -3,6 +3,7 @@
 use kit_base::geometry::Rect;
 
 use crate::count::{self, FragmentCounter};
+use crate::screen;
 
 pub(crate) struct Blit {
     pipeline: wgpu::RenderPipeline,
@@ -22,32 +23,9 @@ impl Blit {
         format: wgpu::TextureFormat,
         label: &'static str,
     ) -> Self {
-        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some(label),
-            // This triangle also fills the viewport when the renderer composites an inset.
-            source: wgpu::ShaderSource::Wgsl(include_str!("blit.wgsl").into()),
-        });
-        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some(label),
-            layout: None,
-            vertex: wgpu::VertexState {
-                module: &shader,
-                entry_point: Some("vertex"),
-                compilation_options: wgpu::PipelineCompilationOptions::default(),
-                buffers: &[],
-            },
-            fragment: Some(wgpu::FragmentState {
-                module: &shader,
-                entry_point: Some("fragment"),
-                compilation_options: wgpu::PipelineCompilationOptions::default(),
-                targets: &[Some(format.into())],
-            }),
-            primitive: wgpu::PrimitiveState::default(),
-            depth_stencil: None,
-            multisample: wgpu::MultisampleState::default(),
-            multiview_mask: None,
-            cache: None,
-        });
+        // This triangle also fills the viewport when the renderer composites an inset.
+        let shader = screen::shader(device, label, include_str!("blit.wgsl"));
+        let pipeline = screen::pipeline(device, label, &shader, None, "blit", format, None);
         Self {
             pipeline,
             target: None,
@@ -108,23 +86,12 @@ impl Blit {
         viewport: Option<Rect>,
         counter: Option<&FragmentCounter>,
     ) {
-        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-            label: Some(self.label),
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: output,
-                resolve_target: None,
-                depth_slice: None,
-                ops: wgpu::Operations {
-                    load: if viewport.is_some() {
-                        wgpu::LoadOp::Load
-                    } else {
-                        wgpu::LoadOp::Clear(wgpu::Color::BLACK)
-                    },
-                    store: wgpu::StoreOp::Store,
-                },
-            })],
-            ..Default::default()
-        });
+        let load = if viewport.is_some() {
+            wgpu::LoadOp::Load
+        } else {
+            wgpu::LoadOp::Clear(wgpu::Color::BLACK)
+        };
+        let mut pass = screen::pass(encoder, self.label, output, load);
         if let Some(rect) = viewport {
             pass.set_viewport(rect.x, rect.y, rect.width, rect.height, 0.0, 1.0);
         }

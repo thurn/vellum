@@ -252,7 +252,7 @@ fn enhanced_costs(source: &str) -> BTreeMap<String, Cost> {
 const BACKDROP_PASSES: [(&str, u64); 3] = [("downsample", 1), ("blur", 31), ("composite_panel", 2)];
 
 fn backdrop_costs() -> BTreeMap<String, Cost> {
-    let screen = include_str!("../../src/enhanced/screen.wgsl");
+    let screen = include_str!("../../src/screen.wgsl");
     let backdrop = format!("{screen}{}", include_str!("../../src/panel_blur.wgsl"));
     let bloom = format!("{screen}{}", include_str!("../../src/enhanced/bloom.wgsl"));
     let backdrop = naga::front::wgsl::parse_str(&backdrop).expect("the backdrop shader parses");

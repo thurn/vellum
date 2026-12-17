@@ -20,6 +20,7 @@ mod presented;
 mod renderer;
 mod runs;
 mod scale;
+mod screen;
 mod slots;
 mod surface;
 mod target;

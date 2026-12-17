@@ -13,6 +13,8 @@
 use kit_frame::frame::Backdrop;
 use wgpu::util::DeviceExt;
 
+use crate::screen;
+
 /// The format of the picture blurred across: sRGB values, stored as they are.
 const ACROSS: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
@@ -55,10 +57,7 @@ pub(crate) struct Filter {
 impl Filter {
     /// The backdrop filter for frames drawn into targets of `format`.
     pub(crate) fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Self {
-        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("backdrop"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("backdrop.wgsl").into()),
-        });
+        let shader = screen::shader(device, "backdrop", include_str!("backdrop.wgsl"));
         let layout = layout(device);
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("backdrop"),
@@ -66,31 +65,15 @@ impl Filter {
             immediate_size: 0,
         });
         let pipeline = |label, format| {
-            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some(label),
-                layout: Some(&pipeline_layout),
-                vertex: wgpu::VertexState {
-                    module: &shader,
-                    entry_point: Some("vs_screen"),
-                    compilation_options: wgpu::PipelineCompilationOptions::default(),
-                    buffers: &[],
-                },
-                fragment: Some(wgpu::FragmentState {
-                    module: &shader,
-                    entry_point: Some("fs_filter"),
-                    compilation_options: wgpu::PipelineCompilationOptions::default(),
-                    targets: &[Some(wgpu::ColorTargetState {
-                        format,
-                        blend: None,
-                        write_mask: wgpu::ColorWrites::ALL,
-                    })],
-                }),
-                primitive: wgpu::PrimitiveState::default(),
-                depth_stencil: None,
-                multisample: wgpu::MultisampleState::default(),
-                multiview_mask: None,
-                cache: None,
-            })
+            screen::pipeline(
+                device,
+                label,
+                &shader,
+                Some(&pipeline_layout),
+                "fs_filter",
+                format,
+                None,
+            )
         };
         let pipelines = [
             pipeline("backdrop across", ACROSS),
@@ -228,22 +211,8 @@ impl Filter {
         let targets = [&pictures.across, view];
         for (at, uniforms) in passes.iter().enumerate() {
             queue.write_buffer(&self.uniforms[at], 0, bytemuck::bytes_of(uniforms));
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("backdrop"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: targets[at],
-                    depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
-                        store: wgpu::StoreOp::Store,
-                    },
-                })],
-                depth_stencil_attachment: None,
-                timestamp_writes: None,
-                occlusion_query_set: None,
-                multiview_mask: None,
-            });
+            let load = wgpu::LoadOp::Clear(wgpu::Color::BLACK);
+            let mut pass = screen::pass(encoder, "backdrop", targets[at], load);
             pass.set_pipeline(&self.pipelines[at]);
             pass.set_bind_group(0, &pictures.groups[at], &[]);
             pass.draw(0..3, 0..1);

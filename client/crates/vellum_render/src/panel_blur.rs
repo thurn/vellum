@@ -7,12 +7,9 @@ use kit_frame::frame::{Backdrop, BackdropPanel};
 
 use crate::count::{self, FragmentCounter};
 use crate::enhanced::bloom::{self, Uniforms, WEIGHTS};
+use crate::screen;
 
 const CROP_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
-const SHADER: &str = concat!(
-    include_str!("enhanced/screen.wgsl"),
-    include_str!("panel_blur.wgsl")
-);
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -48,14 +45,9 @@ pub(crate) struct PanelBlur {
 
 impl PanelBlur {
     pub(crate) fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Self {
-        let compile = |label, source: &str| {
-            device.create_shader_module(wgpu::ShaderModuleDescriptor {
-                label: Some(label),
-                source: wgpu::ShaderSource::Wgsl(source.into()),
-            })
-        };
-        let blur_shader = compile("blur", bloom::SCREEN_SHADER);
-        let panel_shader = compile("panel backdrop", SHADER);
+        let blur_shader = screen::shader(device, "blur", bloom::SHADER);
+        let panel_shader =
+            screen::shader(device, "panel backdrop", include_str!("panel_blur.wgsl"));
         let blur_layout = bloom::layout(device);
         let panel_layout = panel_layout(device);
         let layout = |group: &wgpu::BindGroupLayout| {
@@ -66,26 +58,29 @@ impl PanelBlur {
             })
         };
         let panel_pipeline = layout(&panel_layout);
-        let blur = bloom::screen_pipeline(
+        let blur = screen::pipeline(
             device,
+            "panel backdrop blur",
             &blur_shader,
-            &layout(&blur_layout),
+            Some(&layout(&blur_layout)),
             "blur",
             CROP_FORMAT,
             None,
         );
-        let downsample = bloom::screen_pipeline(
+        let downsample = screen::pipeline(
             device,
+            "panel backdrop downsample",
             &panel_shader,
-            &panel_pipeline,
+            Some(&panel_pipeline),
             "downsample",
             CROP_FORMAT,
             None,
         );
-        let composite = bloom::screen_pipeline(
+        let composite = screen::pipeline(
             device,
+            "panel backdrop composite",
             &panel_shader,
-            &panel_pipeline,
+            Some(&panel_pipeline),
             "composite_panel",
             format,
             None,
@@ -202,7 +197,7 @@ impl PanelBlur {
             (&targets.first, &self.blur, &targets.down),
             (output, &self.composite, &composite),
         ] {
-            let mut pass = bloom::begin(encoder, "panel backdrop", target, true);
+            let mut pass = screen::pass(encoder, "panel backdrop", target, screen::CLEAR);
             count::begin(counter, &mut pass);
             pass.set_pipeline(pipeline);
             pass.set_bind_group(0, group, &[]);

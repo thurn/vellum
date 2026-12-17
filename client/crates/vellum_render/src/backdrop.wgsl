@@ -21,22 +21,6 @@ struct Blur {
 @group(0) @binding(0) var source: texture_2d<f32>;
 @group(0) @binding(1) var<uniform> blur: Blur;
 
-@vertex
-fn vs_screen(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
-    let corner = vec2<f32>(f32((index << 1u) & 2u), f32(index & 2u));
-    return vec4<f32>(corner * 2.0 - 1.0, 0.0, 1.0);
-}
-
-fn encode_srgb(linear: vec3<f32>) -> vec3<f32> {
-    let high = 1.055 * pow(linear, vec3<f32>(1.0 / 2.4)) - 0.055;
-    return select(high, linear * 12.92, linear <= vec3<f32>(0.0031308));
-}
-
-fn decode_srgb(encoded: vec3<f32>) -> vec3<f32> {
-    let high = pow((encoded + 0.055) / 1.055, vec3<f32>(2.4));
-    return select(high, encoded / 12.92, encoded <= vec3<f32>(0.04045));
-}
-
 @fragment
 fn fs_filter(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let last = vec2<i32>(textureDimensions(source)) - vec2<i32>(1, 1);

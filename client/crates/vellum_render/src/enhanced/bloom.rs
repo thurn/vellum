@@ -17,6 +17,10 @@ use wgpu::util::DeviceExt;
 use crate::count::{self, FragmentCounter};
 use crate::draw::Draws;
 use crate::pipeline::VERTEX_BUFFERS;
+use crate::screen;
+
+/// The fragment stages of bloom's blur and composite.
+pub(crate) const SHADER: &str = include_str!("bloom.wgsl");
 
 /// How many weights `Uniforms::weights` holds: the centre's and one for each tap on one side
 /// of it, as many as `bloom.wgsl`'s loop reads.
@@ -112,10 +116,7 @@ impl Bloom {
         records: &wgpu::BindGroupLayout,
         tuning: Tuning,
     ) -> Self {
-        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("bloom"),
-            source: wgpu::ShaderSource::Wgsl(SCREEN_SHADER.into()),
-        });
+        let shader = screen::shader(device, "bloom", SHADER);
         let layout = layout(device);
         let additive = wgpu::BlendState {
             color: ADD,
@@ -127,12 +128,21 @@ impl Bloom {
             bind_group_layouts: &[Some(&layout)],
             immediate_size: 0,
         });
-        let blur = screen_pipeline(device, &shader, &screen_layout, "blur", format, None);
-        // The light adds to the picture's color and leaves its alpha alone.
-        let composite = screen_pipeline(
+        let blur = screen::pipeline(
             device,
+            "bloom blur",
             &shader,
-            &screen_layout,
+            Some(&screen_layout),
+            "blur",
+            format,
+            None,
+        );
+        // The light adds to the picture's color and leaves its alpha alone.
+        let composite = screen::pipeline(
+            device,
+            "bloom composite",
+            &shader,
+            Some(&screen_layout),
             "composite",
             format,
             Some(additive),
@@ -197,7 +207,7 @@ impl Bloom {
             return 0;
         };
         let mut draw_calls = {
-            let mut pass = begin(encoder, "bloom glows", &targets.first, true);
+            let mut pass = screen::pass(encoder, "bloom glows", &targets.first, screen::CLEAR);
             count::begin(counter, &mut pass);
             let calls = ranges
                 .into_iter()
@@ -229,7 +239,7 @@ impl Bloom {
     ) -> u32 {
         let targets = self.targets.as_ref().expect("sized before table resolve");
         {
-            let mut pass = begin(encoder, "menu emission", &targets.first, true);
+            let mut pass = screen::pass(encoder, "menu emission", &targets.first, screen::CLEAR);
             count::begin(counter, &mut pass);
             menu.stack(&mut pass, emit);
             count::end(counter, &mut pass);
@@ -265,7 +275,12 @@ impl Bloom {
         {
             // The composite loads the picture it adds to; each blur writes every texel.
             let clear = view.is_none_or(|view| !std::ptr::eq(into, view));
-            let mut pass = begin(encoder, label, into, clear);
+            let load = if clear {
+                screen::CLEAR
+            } else {
+                wgpu::LoadOp::Load
+            };
+            let mut pass = screen::pass(encoder, label, into, load);
             pass.set_pipeline(pipeline);
             pass.set_bind_group(0, reads, &[]);
             count::begin(counter, &mut pass);
@@ -420,36 +435,6 @@ pub(super) const ADD: wgpu::BlendComponent = wgpu::BlendComponent {
     operation: wgpu::BlendOperation::Add,
 };
 
-/// A render pass into `view` with no depth buffer, cleared to transparent black first when
-/// `clear` is set and loading what is there otherwise.
-pub(crate) fn begin<'e>(
-    encoder: &'e mut wgpu::CommandEncoder,
-    label: &str,
-    view: &wgpu::TextureView,
-    clear: bool,
-) -> wgpu::RenderPass<'e> {
-    encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-        label: Some(label),
-        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-            view,
-            depth_slice: None,
-            resolve_target: None,
-            ops: wgpu::Operations {
-                load: if clear {
-                    wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT)
-                } else {
-                    wgpu::LoadOp::Load
-                },
-                store: wgpu::StoreOp::Store,
-            },
-        })],
-        depth_stencil_attachment: None,
-        timestamp_writes: None,
-        occlusion_query_set: None,
-        multiview_mask: None,
-    })
-}
-
 /// The layout of a blur or composite pass's bind group: its uniforms, the texture it reads
 /// and a filtering sampler.
 pub(crate) fn layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
@@ -485,47 +470,3 @@ pub(crate) fn layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
         ],
     })
 }
-
-/// Builds a render pipeline for a full-screen triangle.
-pub(crate) fn screen_pipeline(
-    device: &wgpu::Device,
-    shader: &wgpu::ShaderModule,
-    layout: &wgpu::PipelineLayout,
-    fragment: &str,
-    format: wgpu::TextureFormat,
-    blend: Option<wgpu::BlendState>,
-) -> wgpu::RenderPipeline {
-    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-        label: Some(fragment),
-        layout: Some(layout),
-        vertex: wgpu::VertexState {
-            module: shader,
-            entry_point: Some("vs_screen"),
-            compilation_options: wgpu::PipelineCompilationOptions::default(),
-            buffers: &[],
-        },
-        fragment: Some(wgpu::FragmentState {
-            module: shader,
-            entry_point: Some(fragment),
-            compilation_options: wgpu::PipelineCompilationOptions::default(),
-            targets: &[Some(wgpu::ColorTargetState {
-                format,
-                blend,
-                write_mask: if blend.is_some() {
-                    wgpu::ColorWrites::COLOR
-                } else {
-                    wgpu::ColorWrites::ALL
-                },
-            })],
-        }),
-        primitive: wgpu::PrimitiveState::default(),
-        depth_stencil: None,
-        multisample: wgpu::MultisampleState::default(),
-        multiview_mask: None,
-        cache: None,
-    })
-}
-
-/// The shader shared by bloom and backdrop filters.
-pub(crate) const SCREEN_SHADER: &str =
-    concat!(include_str!("screen.wgsl"), include_str!("bloom.wgsl"));
