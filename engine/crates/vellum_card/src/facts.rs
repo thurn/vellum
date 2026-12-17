@@ -259,6 +259,41 @@ impl Effect {
             )
         }) && self.any(&|instruction| matches!(instruction, Effect::WinGame(Players::You)))
     }
+
+    /// Whether it exiles, or puts into a graveyard, every card in its controller's library, or
+    /// every card there except cards the effect chose: Doomsday's "exile the rest" of its
+    /// controller's library and graveyard. Such a spell leaves its controller a pile of a few
+    /// chosen cards to draw from, and a draw past it loses the game
+    /// ([CR 704.5b](https://yawgatog.com/resources/magic-rules/#R7045b)). Drawing, digging or
+    /// milling part of a library, or searching it, is not one.
+    pub fn empties_own_library(&self) -> bool {
+        self.any(&|instruction| {
+            if let Effect::Exile(objects) | Effect::PutIntoGraveyard(objects) = instruction {
+                return is_whole_own_library(objects);
+            }
+            false
+        })
+    }
+}
+
+/// Whether `objects` is every card in the controller's library, alone or with other zones,
+/// or all of them except cards chosen earlier.
+fn is_whole_own_library(objects: &Objects) -> bool {
+    if let Objects::CardsIn { players, zones } = objects {
+        return matches!(players, Players::You) && zones.contains(&Zone::Library);
+    }
+    if let Objects::InZoneOf {
+        zone: Zone::Library,
+        players: Players::You,
+        filter: crate::Filter::Any,
+    } = objects
+    {
+        return true;
+    }
+    if let Objects::ExceptThose(objects) = objects {
+        return is_whole_own_library(objects);
+    }
+    false
 }
 
 /// A set of quantities of the game, each seen from one player: what a condition guarding a win

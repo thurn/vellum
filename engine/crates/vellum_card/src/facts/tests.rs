@@ -177,3 +177,50 @@ fn exiling_cards_from_your_library_changes_it() {
         Quantities::OWN_LIBRARY
     );
 }
+
+static REST: Objects = Objects::CardsIn {
+    players: &Players::You,
+    zones: &[Zone::Library, Zone::Graveyard],
+};
+static YOUR_LIBRARY: Objects = library_of(&Players::You);
+static THEIR_LIBRARY: Objects = library_of(&Players::EachOpponent);
+static YOUR_HAND: Objects = hand_of(&Players::You);
+
+/// Doomsday: choose five, put them on top, exile the rest.
+static DOOMSDAY: Effect = sequence(&[
+    choose_cards(you(), REST, 5),
+    put_into_library(those(), LibraryPosition::TopAnyOrder),
+    exile(except_those(&REST)),
+]);
+
+/// Brainstorm: draw three, put two back.
+static BRAINSTORM: Effect = sequence(&[
+    draw(you(), 3),
+    put_into_library(those(), LibraryPosition::Top),
+]);
+
+#[test]
+fn a_spell_that_exiles_the_rest_of_your_library_is_a_pile_spell() {
+    assert!(DOOMSDAY.empties_own_library());
+    assert!(exile(YOUR_LIBRARY).empties_own_library());
+    assert!(put_into_graveyard(YOUR_LIBRARY).empties_own_library());
+}
+
+#[test]
+fn spells_that_only_use_part_of_a_library_are_not_pile_spells() {
+    let not_pile = [
+        BRAINSTORM,
+        // Ponder, Thoughtseize, Personal Tutor and Dark Ritual.
+        draw(you(), 1),
+        exile(YOUR_HAND),
+        mill(you(), 3),
+        add_mana(you(), ManaSet::of(ManaColor::Black, 3)),
+        // An opponent's whole library is not the caster's.
+        exile(THEIR_LIBRARY),
+        exile(except_those(&THEIR_LIBRARY)),
+        put_into_library(YOUR_LIBRARY, LibraryPosition::Top),
+    ];
+    for effect in not_pile {
+        assert!(!effect.empties_own_library(), "{effect:?}");
+    }
+}
