@@ -335,6 +335,17 @@ pub fn incoming_bottom(
     orb_middle - half + top + metrics.text * line + 2.0 * metrics.padding_y
 }
 
+/// The window y that a panel must stay above to keep clear of the viewer's incoming badge. The
+/// badge's bottom edge is anchored at the orb's rim and its text grows upward when enlarged, so
+/// this leaves the badge's line and padding over the orb's top.
+#[must_use]
+pub fn incoming_clear_top(profile: Profile, data: &kit_base::data::Data) -> f32 {
+    let metrics = profile.data().hud.incoming;
+    let orb_top = orb_point(Side::YOU, profile).y
+        - orb::ART[3] * profile.data().play.life.orb_scale / 2.0;
+    orb_top - (metrics.text * data.hud.incoming.line + 2.0 * metrics.padding_y)
+}
+
 /// The middle of `side`'s step stops in a window, in logical points: `face_centre`, or above the
 /// orb when the player's region is too narrow to leave its back row room beside them
 /// (`Profile::stops_raise`).

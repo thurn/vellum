@@ -264,6 +264,16 @@ fn panel(slots: Option<&PromptSlots<'_>>, input: &HudIn<'_>) -> Panel {
         if let Some(steps) = crate::hud::steps::bounds(Side::YOU, input.profile) {
             area.height = area.height.min((steps.y - space::S - area.y).max(0.0));
         }
+        // The viewer's incoming combat damage badge stands on the upper rim of their orb, and
+        // its text grows upward when larger, so while it shows the panel ends above a badge's
+        // height over the orb's top.
+        if input
+            .view
+            .is_some_and(|view| game_play::hud::counts::incoming(view, Side::YOU).is_some())
+        {
+            let clear = crate::hud::players::incoming_clear_top(input.profile, input.data);
+            area.height = area.height.min((clear - space::S - area.y).max(0.0));
+        }
         area = crate::prompts::clear_of_log(area, input.log_panel);
         return Panel {
             area,
