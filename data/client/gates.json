@@ -6,11 +6,11 @@
     },
     "menu_emission": {
       "samples": 0,
-      "expressions": 139
+      "expressions": 180
     },
     "menu_lit": {
       "samples": 15,
-      "expressions": 732
+      "expressions": 773
     },
     "menu_shadow": {
       "samples": 0,

@@ -6,6 +6,7 @@ use game_hud::hud::banner;
 use game_hud::hud::{counts, notices, piles};
 use game_play::play::Show;
 use game_table::faces::CARD_BACK;
+use glam::Vec2;
 use kit_base::geometry::plane::ScreenPlane;
 use kit_frame::frame::{ElementId, Frame, FrameBuilder, Sound, Wake};
 use kit_scene::Tree;
@@ -50,6 +51,7 @@ impl Client {
         let menu_open = self.menu_location().is_some();
         let focus = self.focus_shown().then(|| self.layer.focused()).flatten();
         let menu = menu_open.then(|| self.menu_over_no_game());
+        let pointer = self.mouse();
         let mut builder = FrameBuilder::new(&mut self.frame, self.tier, card);
         // The flat layer is placed for the table's camera, so the frame takes it even when no
         // game view writes the table, as on the start screen (the "layer drawn" check).
@@ -120,7 +122,7 @@ impl Client {
                 }
             });
         self.features
-            .draw_menu(focus, now, reporting, &plane, &mut builder);
+            .draw_menu((focus, pointer), now, reporting, &plane, &mut builder);
         builder.finish();
         self.follow_entry();
         self.finish_frame(now, table_now, transitioning);
@@ -359,19 +361,22 @@ fn write_menu_table(
 }
 
 impl features::Features {
+    /// Moves the lit faces: the open menu's card, or else the HUD buttons over the table,
+    /// which the Enhanced tier records as bare faces. Either stops while the window is
+    /// unfocused or hidden, and a Baseline table, with no face, is left still.
     fn draw_menu(
         &mut self,
-        focus: Option<ElementId>,
+        (focus, pointer): (Option<ElementId>, Option<Vec2>),
         now: u64,
         reporting: bool,
         plane: &ScreenPlane,
         builder: &mut FrameBuilder<'_>,
     ) {
+        let background = !self.background.unfocused && !self.background.suspended;
+        let mut card = false;
         if let Some(menu) = &mut self.menu {
-            if (self.screen == menu.page.screen() || self.sheet == Some(Sheet::Analytics))
-                && !self.background.unfocused
-                && !self.background.suspended
-            {
+            card = self.screen == menu.page.screen() || self.sheet == Some(Sheet::Analytics);
+            if card && background {
                 menu.motion.write(
                     now,
                     self.sheet.is_none()
@@ -386,6 +391,16 @@ impl features::Features {
             } else {
                 menu.motion.pause();
             }
+        }
+        if !card
+            && background
+            && self.screen == Screen::Game
+            && !builder.menu_faces_mut().is_empty()
+        {
+            self.table_motion
+                .write(now, false, pointer, focus, plane, builder);
+        } else {
+            self.table_motion.pause();
         }
     }
 }

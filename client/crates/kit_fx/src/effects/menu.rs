@@ -1,6 +1,7 @@
 //! The local light and the height of each menu surface follow the same clock.
 //! Only time spent displaying the menu advances its dust. The pointer's light and
-//! the ripple of a press are the only lights on a control.
+//! the ripple of a press are the only lights on a control, besides the glint that
+//! runs along the rim of a bare face (a HUD button over the table, with no card).
 
 use glam::Vec2;
 use kit_base::atlas::Tier;
@@ -24,6 +25,13 @@ const FOCUS: u64 = 100 * MS;
 const RIPPLE: u64 = 650 * MS;
 /// The pointer's light over a hovered control, below a press's full contact.
 const HOVER_LIGHT: f32 = 0.5;
+/// How long a glint takes to run along a bare face's rim.
+const GLINT: u64 = 900 * MS;
+/// The motes beside one lit bare face, and in the whole frame.
+const FACE_MOTES: u32 = 8;
+const FRAME_MOTES: u32 = 16;
+/// How far a mote's halo may reach from the edge of its bare face, in points.
+const MOTE_REACH: f32 = 24.0;
 
 #[expect(
     clippy::cast_precision_loss,
@@ -156,7 +164,10 @@ impl Motion {
         self.held.iter_mut().for_each(Vec::clear);
     }
 
-    /// Sample the resolved surfaces and draw dust where the text leaves space.
+    /// Sample the resolved surfaces and draw dust where the text leaves space. A frame with a
+    /// panel face is a menu card. A frame with none but some bare faces is the table's HUD,
+    /// whose buttons rise, sink, glint and gather motes on their own. Any other frame has
+    /// nothing to move.
     pub fn write(
         &mut self,
         now: u64,
@@ -166,15 +177,15 @@ impl Motion {
         plane: &ScreenPlane,
         builder: &mut FrameBuilder<'_>,
     ) {
-        let Some(panel) = builder
-            .menu_faces_mut()
+        let faces = builder.menu_faces_mut();
+        let panel = faces
             .iter()
             .find(|face| face.material == MenuSurface::Panel)
-        else {
+            .map(|panel| (panel.rect, panel.opacity, panel.id.0));
+        if panel.is_none() && !faces.iter().any(|face| face.bare) {
             self.pause();
             return;
-        };
-        let (rect, opacity, seed) = (panel.rect, panel.opacity, panel.id.0);
+        }
         let reduced = builder.reduced_motion();
         if reduced {
             self.pause();
@@ -196,6 +207,7 @@ impl Motion {
                 offset
             } else {
                 face.ripple = self.ripple(face, pointer, now);
+                face.glint = glint(face, self.elapsed);
                 let height = self.height(index, face.id, offset);
                 height.follow(offset, now, duration)
             };
@@ -230,7 +242,10 @@ impl Motion {
                 self.reflection = None;
             }
         }
-        if !reduced {
+        if reduced {
+            return;
+        }
+        if let Some((rect, opacity, seed)) = panel {
             let light = if home {
                 Dust::Actions(
                     builder
@@ -248,6 +263,8 @@ impl Motion {
                 Dust::Header
             };
             dust(builder, plane, rect, opacity, seed, self.elapsed, light);
+        } else {
+            motes(builder, plane, self.elapsed);
         }
     }
 
@@ -307,6 +324,22 @@ fn response(face: &MenuFace) -> (f32, u64) {
     } else {
         (0.0, RELEASE)
     }
+}
+
+/// How far the glint along a bare control's rim has run, while one runs. Each face catches
+/// one every 6 to 12 seconds, at a phase of its own so that a row of buttons never glints
+/// together.
+fn glint(face: &MenuFace, elapsed: u64) -> Option<f32> {
+    if !face.bare
+        || !matches!(face.material, MenuSurface::Button | MenuSurface::Field)
+        || face.state.has(StateBits::DISABLED)
+    {
+        return None;
+    }
+    let seed = face.id.0;
+    let period = 6_000 + mix(seed ^ 0xb) % 6_000;
+    let progress = phase(seed ^ 0xc, elapsed, period) / seconds(GLINT);
+    (progress < 1.0).then_some(progress)
 }
 
 fn phase(seed: u32, elapsed: u64, period_ms: u32) -> f32 {
@@ -420,42 +453,119 @@ fn dust(
         } else {
             color::AMETHYST_HEADING
         };
-        for scale in [4.0, 2.0] {
-            let diameter = size * scale;
-            let pad = (diameter - size) / 2.0;
-            let halo = Rect {
-                x: rect.x - pad,
-                y: rect.y - pad,
-                width: diameter,
-                height: diameter,
-            };
-            let glow = Draw::panel(
-                plane.layer_transform(halo),
-                light::fade(color::AMETHYST_GLOW, alpha * 0.27 / scale),
-                [0; 4],
-                Vec2::splat(diameter),
-                diameter / 2.0,
-                0.0,
-            );
-            if i < 8 {
-                builder.draw(Band::Layer, glow);
-            } else {
-                builder.draw_tier_only(Band::Layer, glow);
-            }
+        mote(builder, plane, rect, color, alpha, i < 8);
+    }
+}
+
+/// Motes drift beside each bare button that is hovered, focused or primary: at most
+/// `FACE_MOTES` for one face and `FRAME_MOTES` in the frame, each with its halo within
+/// `MOTE_REACH` points of the face's edge, above or below it, and never over a label or
+/// another control.
+fn motes(builder: &mut FrameBuilder<'_>, plane: &ScreenPlane, elapsed: u64) {
+    builder.clear_owner();
+    let mut drawn = 0;
+    for index in 0..builder.menu_faces_mut().len() {
+        let face = &builder.menu_faces_mut()[index];
+        let lit = face.bare
+            && face.material == MenuSurface::Button
+            && !face.state.has(StateBits::DISABLED)
+            && (face.focus_visible
+                || face.state.has(StateBits::HOVERED)
+                || face.state.has(StateBits::PRIMARY));
+        if !lit {
+            continue;
         }
-        let dot = Draw::panel(
-            plane.layer_transform(rect),
-            light::fade(color, alpha),
+        let (face, opacity, seed) = (face.rect, face.opacity, face.id.0);
+        for i in 0..FACE_MOTES {
+            if drawn == FRAME_MOTES {
+                return;
+            }
+            let key = mix(seed ^ i);
+            let life = 3_000 + mix(key) % 4_000;
+            let age = phase(key ^ 1, elapsed, life) / seconds(u64::from(life) * MS);
+            let depth = unit(key ^ 2);
+            let size = 0.95 + 1.75 * depth;
+            // The halo is four times the dot, so the dot keeps that much back from the reach.
+            let room = MOTE_REACH - 1.5 * size - size;
+            // Clear of the face's own bounds, which `near` pads by four points.
+            let out = 5.0 + (room - 5.0) * (0.75 * unit(key ^ 5) + 0.25 * age);
+            let drift = (age - 0.5) * (unit(key ^ 3) - 0.5) * 8.0;
+            let x = face.x + (face.width - size) * unit(key ^ 4) + drift;
+            let y = if i.is_multiple_of(2) {
+                face.y - out - size
+            } else {
+                face.y + face.height + out
+            };
+            let rect = Rect {
+                x,
+                y,
+                width: size,
+                height: size,
+            };
+            if builder
+                .written_lines()
+                .any(|(line, _)| near(rect, line.rect))
+                || builder.control_bounds().any(|bounds| near(rect, bounds))
+            {
+                continue;
+            }
+            let alpha = opacity * (0.24 + depth * 0.43) * (age * std::f32::consts::PI).sin();
+            let color = if i % 3 == 0 {
+                color::AMETHYST_GLOW
+            } else {
+                color::AMETHYST_HEADING
+            };
+            mote(builder, plane, rect, color, alpha, true);
+            drawn += 1;
+        }
+    }
+}
+
+/// A mote's dot inside two soft halos. Only the first motes of a card are drawn in Baseline.
+fn mote(
+    builder: &mut FrameBuilder<'_>,
+    plane: &ScreenPlane,
+    rect: Rect,
+    color: [u8; 4],
+    alpha: f32,
+    both_tiers: bool,
+) {
+    let size = rect.width;
+    for scale in [4.0, 2.0] {
+        let diameter = size * scale;
+        let pad = (diameter - size) / 2.0;
+        let halo = Rect {
+            x: rect.x - pad,
+            y: rect.y - pad,
+            width: diameter,
+            height: diameter,
+        };
+        let glow = Draw::panel(
+            plane.layer_transform(halo),
+            light::fade(color::AMETHYST_GLOW, alpha * 0.27 / scale),
             [0; 4],
-            Vec2::splat(size),
-            size * 0.5,
+            Vec2::splat(diameter),
+            diameter / 2.0,
             0.0,
         );
-        if i < 8 {
-            builder.draw(Band::Layer, dot);
+        if both_tiers {
+            builder.draw(Band::Layer, glow);
         } else {
-            builder.draw_tier_only(Band::Layer, dot);
+            builder.draw_tier_only(Band::Layer, glow);
         }
+    }
+    let dot = Draw::panel(
+        plane.layer_transform(rect),
+        light::fade(color, alpha),
+        [0; 4],
+        Vec2::splat(size),
+        size * 0.5,
+        0.0,
+    );
+    if both_tiers {
+        builder.draw(Band::Layer, dot);
+    } else {
+        builder.draw_tier_only(Band::Layer, dot);
     }
 }
 

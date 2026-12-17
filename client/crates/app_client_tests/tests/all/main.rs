@@ -100,6 +100,7 @@ mod stack_aura;
 mod start_effort;
 mod surveil_safe_area;
 mod table;
+mod table_surfaces;
 mod testing_screen;
 mod text_field;
 mod tier;

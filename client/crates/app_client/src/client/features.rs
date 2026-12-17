@@ -208,6 +208,8 @@ pub(super) struct Features {
     pub screen: Screen,
     pub music: Option<Music>,
     pub menu: Option<super::menu::Menu>,
+    /// The motion of the lit HUD buttons over the table in Enhanced, which have no menu card.
+    pub table_motion: kit_fx::effects::menu::Motion,
     pub shown: (Screen, Option<Sheet>, Option<super::menu::Location>),
     pub prompts: prompts::router::Router,
     /// The layer's waiting elements draw and take input after playback settles.
@@ -272,6 +274,7 @@ impl Default for Features {
             screen: Screen::Game,
             music: None,
             menu: None,
+            table_motion: kit_fx::effects::menu::Motion::default(),
             shown: (Screen::Game, None, None),
             prompts: prompts::router::Router::default(),
             layer_open: false,

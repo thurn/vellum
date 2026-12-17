@@ -44,6 +44,10 @@ pub struct MenuFace {
     pub elevation: f32,
     /// The light spreading from the latest press, while it lasts.
     pub ripple: Option<MenuRipple>,
+    /// How far a passing glint has run along a bare face's rim, from zero to one, while one
+    /// runs. A bare face catches one every 6 to 12 seconds so that a still HUD button reads as
+    /// lit.
+    pub glint: Option<f32>,
     pub state: StateBits,
     /// True for a face recorded from an element that floats over the table with no menu card, so
     /// no panel face lies under it.
@@ -167,6 +171,7 @@ impl FrameBuilder<'_> {
             opacity: node.opacity,
             elevation,
             ripple: None,
+            glint: None,
             state: node.state,
             bare,
             focus_visible: focus_visible && node.state.has(StateBits::FOCUSED),

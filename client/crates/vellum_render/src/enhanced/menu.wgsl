@@ -75,11 +75,20 @@ fn contact(s: Surface) -> f32 {
     return (1.0 - s.state.z) * s.light.z * 1400.0 / (600.0 + dot(v, v));
 }
 
-// The rim catches the local light near the pointer, its only highlight. It
+// A glint runs once along a bare face's rim, from its left end to its right, so that a still
+// HUD button over the table reads as lit. A negative progress draws none.
+fn glint(s: Surface, d: f32) -> f32 {
+    let progress = s.ripple.w;
+    let offset = (s.point.x + 0.6 * s.point.y) / (s.extent.x + 12.0) + 1.0 - 2.0 * progress;
+    let rise = max(progress * (1.0 - progress), 0.0);
+    return 4.0 * rise * exp2(-16.0 * offset * offset - abs(d) / 1.8);
+}
+
+// The rim catches the local light near the pointer and, on a bare face, a passing glint. It
 // stays soft, so a hovered control shows no white hot spot on its rim.
 fn catches(s: Surface, d: f32) -> f32 {
     let local = spot(s.point - s.light.xy, vec2<f32>(21.0)) * s.light.z;
-    return 0.45 * local * exp2(-abs(d) / 2.7);
+    return 0.45 * local * exp2(-abs(d) / 2.7) + 0.55 * glint(s, d);
 }
 
 // Emit only the bright line in linear light. Opaque interiors erase any

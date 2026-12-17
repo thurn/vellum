@@ -158,7 +158,14 @@ fn menu_dust_uses_display_ticks_and_freezes_across_suspension() {
         page.give_input(Input::Device(DeviceInput::Lifecycle(Lifecycle::Resumed)));
         assert_eq!(later, dust(page.frame()));
         page.give_input(Input::Update(Box::new(game_view(Status::Playing))));
-        assert!(page.frame().menu_faces.is_empty());
+        // The menu's card is gone. Only the HUD buttons over the table may stay lit, as bare
+        // faces, and only in Enhanced.
+        assert!(
+            page.frame()
+                .menu_faces
+                .iter()
+                .all(|face| face.bare && tier == Tier::Enhanced)
+        );
         assert!(page.frame().menu_light.is_none());
     }
 }
@@ -263,4 +270,18 @@ fn the_settings_viewport_limits_paint_and_preserves_targets_across_tiers() {
         }
         assert!(outside > 0, "the list must extend past the viewport");
     }
+}
+
+#[test]
+fn a_baseline_table_with_hud_buttons_at_rest_requests_no_frames() {
+    use kit_frame::frame::Wake;
+    use kit_ui::input::Tier;
+
+    let mut client = super::table_surfaces::paying(Tier::Baseline);
+    for at in [2_000, 2_500, 3_000] {
+        let frame = client.frame(at * 1_000_000);
+        assert!(frame.menu_faces.is_empty() && frame.menu_light.is_none());
+        assert!(!frame.ambient_motion);
+    }
+    assert_eq!(client.display_wake(), Wake::Never);
 }

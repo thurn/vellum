@@ -205,3 +205,25 @@ fn reducing_motion_mid_exchange_finishes_the_page_and_preserves_focus_and_press(
     assert!(page.frame().ambient_motion);
     assert_eq!(page.client_mut().display_wake(), Wake::Now);
 }
+
+#[test]
+fn reduced_motion_leaves_the_lit_hud_buttons_without_motes_or_glints() {
+    use kit_ui::input::Tier;
+
+    for reduced in [false, true] {
+        let mut client = super::table_surfaces::paying(Tier::Enhanced);
+        client.handle(Input::Device(DeviceInput::ReduceMotion(reduced)));
+        let (mut motes, mut glints) = (0, 0);
+        for step in 0..240_u64 {
+            let frame = client.frame(600 * MS + step * 50 * MS);
+            assert!(frame.menu_faces.iter().all(|face| face.bare));
+            motes += super::table_surfaces::motes(frame).len();
+            glints += frame
+                .menu_faces
+                .iter()
+                .filter(|face| face.glint.is_some())
+                .count();
+        }
+        assert_eq!(motes == 0 && glints == 0, reduced, "reduced: {reduced}");
+    }
+}

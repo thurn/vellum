@@ -12,7 +12,8 @@ use crate::enhanced::menu::Lighting;
 use crate::pipeline::{DEPTH, Pipelines};
 
 /// Clip bounds, face bounds, shape, state, colour (with 1 in w for a bare face, which floats over
-/// the table with no panel beneath it), projection, contact light and the ripple of a press.
+/// the table with no panel beneath it), projection, contact light, and the ripple of a press
+/// with a bare face's rim glint in w (negative while none runs).
 type Instance = [[f32; 4]; 8];
 const STRIDE: u64 = size_of::<Instance>() as u64;
 
@@ -197,6 +198,7 @@ fn instance(face: &MenuFace, display: [u32; 2], light: [f32; 3], seat: f32) -> I
         base
     };
     let [r, g, b, _] = base.map(|channel| f32::from(channel) / 255.0);
+    let glint = face.glint.unwrap_or(-1.0);
     [
         clip,
         [rect.x, rect.y, rect.width, rect.height],
@@ -210,8 +212,8 @@ fn instance(face: &MenuFace, display: [u32; 2], light: [f32; 3], seat: f32) -> I
         [r, g, b, f32::from(u8::from(face.bare))],
         [2.0 / width, -2.0 / height, -1.0, 1.0],
         [light[0], light[1], light[2], seat],
-        face.ripple.map_or([0.0, 0.0, -1.0, 0.0], |ripple| {
-            [ripple.origin.x, ripple.origin.y, ripple.progress, 0.0]
+        face.ripple.map_or([0.0, 0.0, -1.0, glint], |ripple| {
+            [ripple.origin.x, ripple.origin.y, ripple.progress, glint]
         }),
     ]
 }

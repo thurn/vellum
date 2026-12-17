@@ -114,3 +114,53 @@ fn measure(page: &mut Page, label: &str) {
     assert_eq!(before, after, "writing and reading {label} allocated");
     page.step(Duration::from_millis(8));
 }
+
+/// The lit HUD buttons over an Enhanced table, at rest with their glints and motes, hovered and
+/// held: `Client::frame` moves their faces without allocating.
+pub(super) fn lit_hud_buttons_allocate_nothing() {
+    use kit_frame::frame::Role;
+    use kit_ui::input::{
+        Button, Input as DeviceInput, Modifiers, Pointer, PointerKind, PointerPhase,
+    };
+
+    let mut client = super::client();
+    client.handle(app_client::Input::Device(DeviceInput::Tier(Tier::Enhanced)));
+    client.handle(super::deciding());
+    client.frame(0);
+    client.frame(500_000_000);
+    let frame = client.frame(600_000_000);
+    let button = frame
+        .resolved
+        .iter()
+        .find(|node| node.role == Role::Button && frame.name(node.name) == "Cancel")
+        .expect("the Cancel button");
+    let at = button.corners.iter().copied().sum::<Vec2>() / 4.0;
+    let mut now = 600_000_000;
+    for phase in [None, Some(PointerPhase::Move), Some(PointerPhase::Down)] {
+        if let Some(phase) = phase {
+            client.handle(app_client::Input::Device(DeviceInput::Pointer(Pointer {
+                id: 0,
+                kind: PointerKind::Mouse,
+                phase,
+                position: at,
+                button: Button::Primary,
+                wheel: Vec2::ZERO,
+                modifiers: Modifiers::default(),
+            })));
+        }
+        for _ in 0..4 {
+            now += 16_000_000;
+            client.prepare(now);
+            let before = ALLOCATIONS.load(Ordering::Relaxed);
+            let frame = client.frame(now);
+            let lit = frame.menu_faces.iter().any(|face| face.bare) && frame.ambient_motion;
+            let after = ALLOCATIONS.load(Ordering::Relaxed);
+            assert!(lit, "the frame at {now} holds bare faces");
+            assert_eq!(
+                after - before,
+                0,
+                "allocations in a frame at {now} of lit HUD buttons"
+            );
+        }
+    }
+}
