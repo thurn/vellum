@@ -99,7 +99,17 @@ pub(super) struct FakeWork {
     pub(super) on_run: Mutex<HashMap<Commit, BeforeBatches>>,
     /// Called once, when a run for the named family at the commit starts.
     pub(super) on_family_run: Mutex<HashMap<(Commit, String), BeforeBatches>>,
+    /// Commits whose batches run like a check that never ends on its own: each runs until the
+    /// round raises the family's stop flag, as the real executor ends a batch's processes, and
+    /// records nothing. One that is not stopped within [`UNTIL_STOPPED_LIMIT`] gives up.
+    pub(super) until_stopped: Mutex<HashSet<Commit>>,
+    /// How many batches at an [`FakeWork::until_stopped`] commit the round stopped.
+    pub(super) stopped: Mutex<usize>,
 }
+
+/// How long a batch at an [`FakeWork::until_stopped`] commit waits for the stop flag. Only a
+/// round that never stops it waits this long, and the test then fails on `stopped`.
+const UNTIL_STOPPED_LIMIT: Duration = Duration::from_secs(60);
 
 /// What [`FakeWork::before_batches`] calls for one family.
 pub(super) type BeforeBatches = Arc<dyn Fn() + Send + Sync>;
@@ -381,6 +391,19 @@ impl TipWork for FakeWork {
         for (batch, names) in batches {
             if (callbacks.claim)(*batch) {
                 ran += 1;
+                if self.until_stopped.lock().unwrap().contains(at) {
+                    let stop = callbacks.stop.expect("a round's batches carry a stop flag");
+                    let started = std::time::Instant::now();
+                    while !stop.load(std::sync::atomic::Ordering::SeqCst)
+                        && started.elapsed() < UNTIL_STOPPED_LIMIT
+                    {
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                    if stop.load(std::sync::atomic::Ordering::SeqCst) {
+                        *self.stopped.lock().unwrap() += 1;
+                    }
+                    continue;
+                }
                 let batch_runs = self.run_for_family(ctx, at, Some(family), names, false, pre_move);
                 let listed = self.listed(at);
                 let failed: Vec<_> = batch_runs

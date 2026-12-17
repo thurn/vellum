@@ -192,6 +192,15 @@ impl Hub for SpyHub {
         {
             self.gate("train_renew")?;
         }
+        // So is a verifier's question whether its train lease is still current.
+        if let ignite_core::tipround::shared::Command::Train(request) = command
+            && matches!(
+                request.action,
+                ignite_core::tipround::shared::train::Action::Held(_)
+            )
+        {
+            self.gate("train_held")?;
+        }
         // So is a verifier's evidence, so a test can make the hub refuse it.
         if let ignite_core::tipround::shared::Command::Train(request) = command
             && matches!(

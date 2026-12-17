@@ -397,6 +397,11 @@ pub enum Action {
     },
     /// Extend a live operation without restarting the verifier attempt.
     Renew(Lease),
+    /// Ask whether a lease is still live on the train's current generation, without extending
+    /// it. Changes nothing. The reply's `status` carries the active train, and its `lease` echoes
+    /// the lease only while the hub still honors it. An older hub rejects this unknown variant,
+    /// which the verifier treats like an unreachable hub.
+    Held(Lease),
     Batch {
         lease: Lease,
         claim: crate::protocol::hub::TipClaim,

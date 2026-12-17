@@ -5,7 +5,7 @@ use ignite_core::config::Os;
 use ignite_core::ids::MachineId;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
-    Action, BranchDisposition, Effect, EffectId, Operation, Phase, Pin, Record, Remedy, Response,
+    Action, BranchDisposition, Effect, EffectId, Lease, Operation, Phase, Pin, Record, Remedy, Response,
     Rollback, RoundOutcome, Status, VERSION,
 };
 use ignite_core::tipround::shared::{Command, Policy, Reply};
@@ -187,6 +187,7 @@ fn writer(
         | Action::VerificationBlocked { lease, .. }
         | Action::Retain { lease, .. }
         | Action::Renew(lease)
+        | Action::Held(lease)
         | Action::Batch { lease, .. }
         | Action::Observed { lease, .. }
         | Action::Verify { lease, .. }
@@ -352,7 +353,35 @@ pub(super) fn apply(
             ..Reply::default()
         });
     }
+    if let Action::Held(lease) = &request.action {
+        return Ok(Reply {
+            train: Some(Box::new(held(tx, machine, &policy, lease, now)?)),
+            ..Reply::default()
+        });
+    }
     act(tx, machine, &request.action, policy, state, now)
+}
+
+/// A verifier asks between renewals whether its lease still holds, so a recut or a repair that
+/// moves the train to a new generation stops the old generation's work within one tick of its
+/// renewal timer instead of at the next renewal, up to half a lease later. Release train 4 lost
+/// 19 minutes this way on December 16: upkeep recut it moments after a round claimed the old
+/// generation, and the round ran batches for the retired generation until its renewal failed.
+fn held(
+    tx: &Transaction<'_>,
+    machine: &MachineId,
+    policy: &Policy,
+    lease: &Lease,
+    now: Timestamp,
+) -> Result<Response> {
+    let mut response = response_for(policy);
+    response.status = train::status(tx)?;
+    response.lease = match train::authorize(tx, lease, now) {
+        Ok(_) => (lease.writer == *machine).then(|| lease.clone()),
+        Err(StoreError::Rejected(_)) => None,
+        Err(error) => return Err(error),
+    };
+    Ok(response)
 }
 
 fn act(
