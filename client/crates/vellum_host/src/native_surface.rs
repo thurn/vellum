@@ -448,6 +448,12 @@ impl NativeSurface {
         self.give(Input::Device(DeviceInput::Paste(text)));
     }
 
+    /// A `vellum://j/<code>` link the operating system opened the app with. Dropped before the
+    /// first surface.
+    pub fn invite(&mut self, link: String) {
+        self.give(Input::Invite(link));
+    }
+
     /// The operating system's preferred language as a BCP 47 language tag (such as `"fr-CA"`).
     /// May be called before or after the first surface.
     pub fn language(&mut self, tag: String) {

@@ -440,6 +440,11 @@ impl Client {
                         drop(self.app, path.as_ptr(), x, y);
                     }
                 }
+                Event::Invite(link) => {
+                    if let Some(invite) = self.api.vellum_client_invite {
+                        invite(self.app, text(&link).as_ptr());
+                    }
+                }
                 Event::Focused(_) | Event::Surface => {}
             }
         }

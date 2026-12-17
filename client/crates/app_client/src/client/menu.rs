@@ -5,6 +5,7 @@
 mod handoff;
 mod input;
 
+use app_screens::screens::start;
 use app_screens::screens::start::menu::{BODY, MenuAction, Page};
 use app_screens::screens::{Screen, Sheet, tools::Tool};
 use glam::Vec2;
@@ -170,6 +171,32 @@ impl Client {
         };
         menu.path_to(page);
         self.features.menu = Some(menu);
+    }
+
+    /// Opens the Multiplayer page with the code of a `vellum://j/<code>` link in its Join game
+    /// field. A link that is not of that form is put in the field as it is. A game on screen
+    /// keeps the screen, and the code waits in the field.
+    pub(super) fn open_invite(&mut self, link: &str) {
+        let link = link.trim();
+        let code = link
+            .strip_prefix("vellum://j/")
+            .unwrap_or(link)
+            .trim_end_matches('/');
+        let caret = u32::try_from(code.len()).unwrap_or(u32::MAX);
+        self.layer.set_field(
+            start::INVITE,
+            kit_ui::widgets::FieldState {
+                text: code.to_owned(),
+                caret,
+                ..Default::default()
+            },
+        );
+        self.update_start(&start::Message::Invite(code.to_owned()));
+        if !self.game_in_progress() && self.features.sheet.is_none() {
+            self.features.screen = Screen::Start;
+            self.begin_menu(Page::Multiplayer);
+        }
+        self.show_screen();
     }
 
     pub(super) fn prepare_menu(&mut self) {

@@ -57,6 +57,9 @@ pub enum Input {
         rejoin: Option<String>,
         resumable: bool,
     },
+    /// A `vellum://j/<code>` link the operating system opened the app with. The client shows
+    /// the Multiplayer page with the code in its Join game field, unless a game is on screen.
+    Invite(String),
     /// The agents a person may play, in the order they are offered (`vellum_session::agents`).
     /// The client shows the start screen when they arrive before any view of a game.
     Agents(Vec<AgentView>),

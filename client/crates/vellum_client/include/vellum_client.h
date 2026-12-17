@@ -42,7 +42,8 @@
 #define VELLUM_INTERFACE_MAJOR 2
 /* Since 2.11 the desktop host supports --crash-monitor relaunch <pid>. */
 /* Since 2.13 the desktop host supports --check-resume <save> <data> <version>. */
-#define VELLUM_INTERFACE_MINOR 13
+/* Since 2.14 the library exports vellum_client_invite. */
+#define VELLUM_INTERFACE_MINOR 14
 
 enum {
     VELLUM_STATUS_OK = 0,
@@ -463,6 +464,10 @@ VELLUM_API uint32_t vellum_client_text_preedit(VellumClient *app, const char *ut
 
 /* The clipboard's text, UTF-8, the answer to VELLUM_REQUEST_PASTE. */
 VELLUM_API uint32_t vellum_client_paste(VellumClient *app, const char *utf8);
+
+/* A vellum://j/<code> link the operating system opened the app with, UTF-8. The
+ * client shows the Multiplayer page with the code in its Join game field. */
+VELLUM_API uint32_t vellum_client_invite(VellumClient *app, const char *utf8);
 
 /* VELLUM_SUSPENDED, VELLUM_RESUMED or VELLUM_LOW_MEMORY. Desktop window focus
  * is VELLUM_UNFOCUSED or VELLUM_FOCUSED, added in interface 2.3. */
