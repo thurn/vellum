@@ -47,7 +47,9 @@ fn a_landing_waiting_under_an_old_build_runs_again_under_the_new_one() {
 
     // A wait that ends first says what happened, as a fact, once the verb process has told the
     // new daemon that its gate does not run.
-    assert!(until(|| wait_now(&second, &land).text.starts_with("restart  ")));
+    assert!(until(|| wait_now(&second, &land)
+        .text
+        .starts_with("restart  ")));
     let early = wait_now(&second, &land);
     assert_eq!(early.exit, Exit::Running, "{}", early.text);
     assert!(
@@ -182,7 +184,9 @@ fn a_landing_runs_again_when_the_release_changed_landing_code() {
     let (first, land, _test) = landing_and_test(&machine);
     let second = restart(&machine, first);
 
-    assert!(until(|| wait_now(&second, &land).text.starts_with("restart  ")));
+    assert!(until(|| wait_now(&second, &land)
+        .text
+        .starts_with("restart  ")));
     assert!(until(|| machine.switch.stops.load(Ordering::SeqCst) >= 2));
     machine.commands.finish_all();
     assert_eq!(waited(&second, &land).text, "land: Some(0)");
@@ -217,7 +221,9 @@ fn a_landing_that_does_not_stop_when_asked_is_ended_and_runs_again() {
     let (first, land, _test) = landing_and_test(&machine);
     let second = restart(&machine, first);
 
-    assert!(until(|| wait_now(&second, &land).text.starts_with("restart  ")));
+    assert!(until(|| wait_now(&second, &land)
+        .text
+        .starts_with("restart  ")));
     assert_eq!(waited(&second, &land).text, "land: Some(0)");
     assert_eq!(
         ender.1.load(Ordering::SeqCst),
