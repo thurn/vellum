@@ -9,6 +9,8 @@ use std::net::{Ipv4Addr, TcpListener};
 use std::time::Duration;
 
 use vellum_art::{ArtCache, ArtError, Origins};
+use vellum_link::{Invite, LinkError};
+use vellum_link_iroh::{Identity, IrohLink, Network};
 use vellum_net::Limits;
 use vellum_telemetry::{Consent, Headers, Kind, Options, Senders, Telemetry, Urls};
 use vellum_update::fetch::{Http, Request, Ureq};
@@ -26,6 +28,7 @@ type Adapter = fn(port: u16);
 /// the registry stays a list of names and limits that every crate can import.
 const ADAPTERS: &[(&str, Adapter)] = &[
     ("images", images),
+    ("multiplayer", multiplayer),
     ("updates", updates),
     ("telemetry", telemetry),
 ];
@@ -99,6 +102,25 @@ fn images(port: u16) {
     assert!(
         matches!(answer, Err(ArtError::Download(_))),
         "images: {answer:?}"
+    );
+}
+
+/// A guest dialing an invite whose relay, the only one listed, is the closed port. The endpoint is
+/// bound to loopback, so nothing leaves the machine; with no relay to reach the host through, the
+/// guest gives up when its connect limit runs out.
+fn multiplayer(port: u16) {
+    let dir = tempfile::tempdir().unwrap();
+    let guest = Identity::open(dir.path().join("guest.key")).unwrap();
+    let host = Identity::open(dir.path().join("host-1.key")).unwrap();
+    let invite = Invite {
+        relay: 0,
+        key: host.public_key(),
+    };
+    let network = Network::LoopbackRelays(vec![format!("http://127.0.0.1:{port}")]);
+    let answer = IrohLink::connect_on(guest, &invite, network, TEST_LIMITS).map(|_| ());
+    assert!(
+        matches!(answer, Err(LinkError::Io(_))),
+        "multiplayer: {answer:?}"
     );
 }
 

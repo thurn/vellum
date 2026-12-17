@@ -290,7 +290,9 @@ build = "cargo nextest run --no-run --locked --cargo-quiet {packages}"
 dir = "engine"
 # Nextest selects every workspace member even when no dependency enables the frozen
 # opponent. Its only tests live in vellum_search under the frozen-opponent feature.
-exclude = ["vellum_search_frozen"]
+# vellum_link_iroh has a family of its own (`iroh` in rest.toml): a cold build of its iroh
+# dependency alone outlasts a check.
+exclude = ["vellum_search_frozen", "vellum_link_iroh"]
 inputs = [
   "engine/.cargo/config.toml",
   "crate-closure",

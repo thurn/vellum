@@ -136,6 +136,11 @@ RUN_TARGET: Path = (
 )
 
 
+# The package every engine Rust build leaves out: a cold build of its iroh dependency is slow, so
+# it has a check family of its own (`iroh` in ignite/checks/rest.toml).
+NIGHTLY_PACKAGE = "vellum_link_iroh"
+
+
 # The CLI and scenario binaries select `vellum_workspace_hack` to match the dependency features
 # of the Rust test builds (`workspace.BUILD_SCOPE`). Selecting `vellum_card_build` as well, or leaving it out, gives the same
 # units only while the engine's `test` profile leaves `lto` at its default (the root `Cargo.toml` says why).

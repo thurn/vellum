@@ -45,7 +45,10 @@ def side_scope(side: Path, *, exclude: tuple[str, ...] = ()) -> list[str]:
     return ["--workspace", *(arg for name in left_out for arg in ("--exclude", name))]
 
 
-# Match the rust-tests product. The frozen opponent has no tests of its own.
-BUILD_SCOPE: list[str] = side_scope(paths.ENGINE, exclude=("vellum_search_frozen",))
+# Match the rust-tests product. The frozen opponent has no tests of its own, and the iroh
+# transport (`paths.NIGHTLY_PACKAGE`) has a family of its own.
+BUILD_SCOPE: list[str] = side_scope(
+    paths.ENGINE, exclude=("vellum_search_frozen", paths.NIGHTLY_PACKAGE)
+)
 # What the client's builds name: the client's packages.
 CLIENT_SCOPE: list[str] = side_scope(paths.CLIENT)

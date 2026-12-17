@@ -24,7 +24,8 @@ side's builds. It lists them twice: as `[dependencies]` for the target side of t
 Cargo resolves separately. Every package names its side's hack crate as a dev-dependency, never
 a normal one: the kernel, rules and card crates have no runtime dependencies. A plain build of a
 side still turns on what its tests do (tools/tests/test_cli_build.py), because the hack crate is
-a member that the build selects. When a package is used on both the host and the target, its
+a member that the build selects. The reference includes the iroh transport so its tests can run
+separately and share the other artifacts. When a package is used on both the host and the target, its
 features are made the same too, so Cargo can reuse a single artifact when both use the same
 compiler settings.
 Cargo 1.98's `resolver.feature-unification = "workspace"` does the same, but needs nightly.
@@ -198,8 +199,9 @@ def differences(
 ) -> dict[str, Difference]:
     """Compare the resolved features of the builds of one side of the workspace, `workspace`
     (`paths.ENGINE` or `CLIENT_DIR`), with the whole workspace's: each of its packages alone,
-    the side's whole selection, and the side's own builds (the engine's libraries, the client's
-    shared build).
+    the side's whole selection, and the side's own builds (the engine's test scope and libraries
+    without iroh, the client's shared build). The reference includes iroh without making it a
+    regular build root.
     """
     whole: Features = feature_tree(
         ["--workspace"], update_lock=update_lock, target=target
@@ -224,7 +226,10 @@ def differences(
         and (("host", package) in side or ("target", package) in side)
     }
     if workspace == paths.ENGINE:
-        found["workspace libraries"] = compare(
+        found["workspace without iroh"] = compare(
+            feature_tree(workspace_.BUILD_SCOPE, target=target), whole
+        )
+        found["workspace libraries without iroh"] = compare(
             feature_tree(workspace_.BUILD_SCOPE, tests=False, target=target), whole
         )
     else:

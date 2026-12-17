@@ -1,0 +1,29 @@
+[package]
+name = "vellum_link_iroh"
+version = "0.1.0"
+description = "The multiplayer link over iroh: encrypted QUIC between two apps, through n0's relays or directly"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# The frame transport interface and the invite, shared with the in-memory link.
+vellum_link = { path = "../vellum_link" }
+# The multiplayer client's connect, read and total limits, from the one list of every network
+# client's limits, in place of a constant of its own.
+vellum_net = { path = "../vellum_net" }
+# Drives iroh's async endpoint behind the blocking link interface.
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
+# Publishes a complete private key file without replacing a concurrent writer's key.
+tempfile = "3"
+# iroh supplies router traversal and an encrypted relay protocol instead of writing both by hand.
+# 1.7.0 builds for aarch64-apple-ios and its simulator as published (it uses netwatch 0.20.3),
+# so iOS needs no git revision of its own.
+iroh = { version = "1.7.0", default-features = false, features = ["tls-ring", "portmapper"] }
+
+[dev-dependencies]
+# Give dependencies shared with the other Rust tests the same features in this build.
+vellum_workspace_hack = { path = "../vellum_workspace_hack" }

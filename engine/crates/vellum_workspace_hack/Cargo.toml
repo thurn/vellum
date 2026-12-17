@@ -19,12 +19,18 @@ doctest = false
 workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
-base64 = { version = "0.23.1", default-features = false, features = ["alloc", "default", "simd-unsafe", "std"] }
+arrayvec = { version = "0.7.8", default-features = false, features = ["default", "std"] }
+base64_0_23 = { package = "base64", version = "0.23.1", default-features = false, features = ["alloc", "default", "simd-unsafe", "std"] }
 bitflags_2 = { package = "bitflags", version = "2.13.2", default-features = false, features = ["std"] }
 block2_0_6 = { package = "block2", version = "0.6.2", default-features = false, features = ["alloc", "default", "std"] }
 bytemuck = { version = "1.25.2", default-features = false, features = ["aarch64_simd", "bytemuck_derive", "derive", "extern_crate_alloc", "min_const_generics"] }
 cc = { version = "1.11.2", default-features = false, features = ["parallel"] }
+crc32fast = { version = "1.5.5", default-features = false, features = ["default", "std"] }
+data-encoding = { version = "2.11.1", default-features = false, features = ["alloc", "default", "std"] }
 der = { version = "0.8.3", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
+digest = { version = "0.11.3", default-features = false, features = ["alloc", "block-api", "default", "oid", "rand_core"] }
+dispatch2 = { version = "0.3.1", default-features = false, features = ["alloc", "block2", "default", "libc", "objc2", "std"] }
+flate2 = { version = "1.1.11", default-features = false, features = ["any_impl", "any_zlib", "default", "miniz_oxide", "runtime_detection", "rust_backend", "zlib-rs"] }
 getrandom_0_4 = { package = "getrandom", version = "0.4.3", default-features = false, features = ["std", "sys_rng"] }
 half = { version = "2.7.1", default-features = false, features = ["alloc", "bytemuck", "default", "num-traits", "std"] }
 hashbrown_0_17 = { package = "hashbrown", version = "0.17.1", default-features = false, features = ["default-hasher", "inline-more", "raw-entry"] }
@@ -54,25 +60,35 @@ rustls-pki-types = { version = "1.16.0", default-features = false, features = ["
 serde = { version = "1.0.229", default-features = false, features = ["alloc", "default", "derive", "rc", "serde_derive", "std"] }
 serde_core = { version = "1.0.229", default-features = false, features = ["alloc", "rc", "result", "std"] }
 serde_json = { version = "1.0.154", default-features = false, features = ["default", "float_roundtrip", "std"] }
+sha2 = { version = "0.11.1", default-features = false, features = ["alloc", "default", "oid"] }
 simd-adler32 = { version = "0.3.10", default-features = false, features = ["const-generics", "default", "std"] }
+simdutf8 = { version = "0.1.5", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
 smallvec = { version = "1.16.5", default-features = false, features = ["const_generics", "const_new", "union"] }
+stable_deref_trait = { version = "1.2.1", default-features = false, features = ["alloc"] }
 syn_2 = { package = "syn", version = "2.0.119", default-features = false, features = ["clone-impls", "default", "derive", "extra-traits", "full", "parsing", "printing", "proc-macro", "visit", "visit-mut"] }
 syn_3 = { package = "syn", version = "3.0.10", default-features = false, features = ["clone-impls", "default", "derive", "extra-traits", "fold", "full", "parsing", "printing", "proc-macro", "visit"] }
 tinystr = { version = "0.8.5", default-features = false, features = ["alloc", "default", "zerovec"] }
 uuid = { version = "1.29.2", default-features = false, features = ["default", "rng", "serde", "std", "v4"] }
 writeable = { version = "0.6.4", default-features = false, features = ["alloc"] }
 yoke = { version = "0.8.4", default-features = false, features = ["alloc", "default", "derive", "zerofrom"] }
+zerofrom = { version = "0.1.8", default-features = false, features = ["alloc", "derive"] }
 zeroize = { version = "1.9.1", default-features = false, features = ["alloc", "default", "derive", "zeroize_derive"] }
 zerotrie = { version = "0.2.5", default-features = false, features = ["alloc", "yoke", "zerofrom"] }
 zerovec = { version = "0.11.9", default-features = false, features = ["alloc", "derive", "yoke"] }
 
 [target.'cfg(target_os = "macos")'.build-dependencies]
-base64 = { version = "0.23.1", default-features = false, features = ["alloc", "default", "simd-unsafe", "std"] }
+arrayvec = { version = "0.7.8", default-features = false, features = ["default", "std"] }
+base64_0_23 = { package = "base64", version = "0.23.1", default-features = false, features = ["alloc", "default", "simd-unsafe", "std"] }
 bitflags_2 = { package = "bitflags", version = "2.13.2", default-features = false, features = ["std"] }
 block2_0_6 = { package = "block2", version = "0.6.2", default-features = false, features = ["alloc", "default", "std"] }
 bytemuck = { version = "1.25.2", default-features = false, features = ["aarch64_simd", "bytemuck_derive", "derive", "extern_crate_alloc", "min_const_generics"] }
 cc = { version = "1.11.2", default-features = false, features = ["parallel"] }
+crc32fast = { version = "1.5.5", default-features = false, features = ["default", "std"] }
+data-encoding = { version = "2.11.1", default-features = false, features = ["alloc", "default", "std"] }
 der = { version = "0.8.3", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
+digest = { version = "0.11.3", default-features = false, features = ["alloc", "block-api", "default", "oid", "rand_core"] }
+dispatch2 = { version = "0.3.1", default-features = false, features = ["alloc", "block2", "default", "libc", "objc2", "std"] }
+flate2 = { version = "1.1.11", default-features = false, features = ["any_impl", "any_zlib", "default", "miniz_oxide", "runtime_detection", "rust_backend", "zlib-rs"] }
 getrandom_0_4 = { package = "getrandom", version = "0.4.3", default-features = false, features = ["std", "sys_rng"] }
 half = { version = "2.7.1", default-features = false, features = ["alloc", "bytemuck", "default", "num-traits", "std"] }
 hashbrown_0_17 = { package = "hashbrown", version = "0.17.1", default-features = false, features = ["default-hasher", "inline-more", "raw-entry"] }
@@ -102,20 +118,24 @@ rustls-pki-types = { version = "1.16.0", default-features = false, features = ["
 serde = { version = "1.0.229", default-features = false, features = ["alloc", "default", "derive", "rc", "serde_derive", "std"] }
 serde_core = { version = "1.0.229", default-features = false, features = ["alloc", "rc", "result", "std"] }
 serde_json = { version = "1.0.154", default-features = false, features = ["default", "float_roundtrip", "std"] }
+sha2 = { version = "0.11.1", default-features = false, features = ["alloc", "default", "oid"] }
 simd-adler32 = { version = "0.3.10", default-features = false, features = ["const-generics", "default", "std"] }
+simdutf8 = { version = "0.1.5", default-features = false, features = ["aarch64_neon", "public_imp", "std"] }
 smallvec = { version = "1.16.5", default-features = false, features = ["const_generics", "const_new", "union"] }
+stable_deref_trait = { version = "1.2.1", default-features = false, features = ["alloc"] }
 syn_2 = { package = "syn", version = "2.0.119", default-features = false, features = ["clone-impls", "default", "derive", "extra-traits", "full", "parsing", "printing", "proc-macro", "visit", "visit-mut"] }
 syn_3 = { package = "syn", version = "3.0.10", default-features = false, features = ["clone-impls", "default", "derive", "extra-traits", "fold", "full", "parsing", "printing", "proc-macro", "visit"] }
 tinystr = { version = "0.8.5", default-features = false, features = ["alloc", "default", "zerovec"] }
 uuid = { version = "1.29.2", default-features = false, features = ["default", "rng", "serde", "std", "v4"] }
 writeable = { version = "0.6.4", default-features = false, features = ["alloc"] }
 yoke = { version = "0.8.4", default-features = false, features = ["alloc", "default", "derive", "zerofrom"] }
+zerofrom = { version = "0.1.8", default-features = false, features = ["alloc", "derive"] }
 zeroize = { version = "1.9.1", default-features = false, features = ["alloc", "default", "derive", "zeroize_derive"] }
 zerotrie = { version = "0.2.5", default-features = false, features = ["alloc", "yoke", "zerofrom"] }
 zerovec = { version = "0.11.9", default-features = false, features = ["alloc", "derive", "yoke"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-base64 = { version = "0.23.1", default-features = false, features = ["alloc", "default", "simd-unsafe", "std"] }
+base64_0_23 = { package = "base64", version = "0.23.1", default-features = false, features = ["alloc", "default", "simd-unsafe", "std"] }
 crc32fast = { version = "1.5.4", default-features = false, features = ["default", "std"] }
 data-encoding = { version = "2.11.1", default-features = false, features = ["alloc", "default", "std"] }
 der = { version = "0.8.3", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
@@ -144,7 +164,7 @@ windows-sys_0_61 = { package = "windows-sys", version = "0.61.2", default-featur
 zeroize = { version = "1.9.1", default-features = false, features = ["alloc", "default", "derive", "zeroize_derive"] }
 
 [target.'cfg(target_os = "windows")'.build-dependencies]
-base64 = { version = "0.23.1", default-features = false, features = ["alloc", "default", "simd-unsafe", "std"] }
+base64_0_23 = { package = "base64", version = "0.23.1", default-features = false, features = ["alloc", "default", "simd-unsafe", "std"] }
 crc32fast = { version = "1.5.4", default-features = false, features = ["default", "std"] }
 data-encoding = { version = "2.11.1", default-features = false, features = ["alloc", "default", "std"] }
 der = { version = "0.8.3", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
@@ -174,7 +194,7 @@ zeroize = { version = "1.9.1", default-features = false, features = ["alloc", "d
 
 [target.'cfg(target_os = "linux")'.dependencies]
 arrayvec = { version = "0.7.8", default-features = false, features = ["default", "std"] }
-base64 = { version = "0.23.1", default-features = false, features = ["alloc", "default", "simd-unsafe", "std"] }
+base64_0_23 = { package = "base64", version = "0.23.1", default-features = false, features = ["alloc", "default", "simd-unsafe", "std"] }
 bitflags_2 = { package = "bitflags", version = "2.13.2", default-features = false, features = ["serde", "serde_core", "std"] }
 bytemuck = { version = "1.25.2", default-features = false, features = ["aarch64_simd", "bytemuck_derive", "derive", "extern_crate_alloc", "min_const_generics"] }
 cc = { version = "1.11.2", default-features = false, features = ["parallel"] }
@@ -235,7 +255,7 @@ zerovec = { version = "0.11.9", default-features = false, features = ["alloc", "
 
 [target.'cfg(target_os = "linux")'.build-dependencies]
 arrayvec = { version = "0.7.8", default-features = false, features = ["default", "std"] }
-base64 = { version = "0.23.1", default-features = false, features = ["alloc", "default", "simd-unsafe", "std"] }
+base64_0_23 = { package = "base64", version = "0.23.1", default-features = false, features = ["alloc", "default", "simd-unsafe", "std"] }
 bitflags_2 = { package = "bitflags", version = "2.13.2", default-features = false, features = ["serde", "serde_core", "std"] }
 bytemuck = { version = "1.25.2", default-features = false, features = ["aarch64_simd", "bytemuck_derive", "derive", "extern_crate_alloc", "min_const_generics"] }
 cc = { version = "1.11.2", default-features = false, features = ["parallel"] }

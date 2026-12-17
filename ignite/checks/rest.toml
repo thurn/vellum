@@ -1,7 +1,7 @@
 # The remaining check families: the instruction-count gate, the two exploration searches that run
-# on idle cores (`fuzz` and `exhaust`), the tests that read every card file (`scale`) and
-# Ignite's own workspace. Their adapter is tools/src/vellum_tools/ignite/rest.py
-# (Ignite's tests use the `nextest` adapter instead), which lists each family's checks and
+# on idle cores (`fuzz` and `exhaust`), the tests that read every card file (`scale`), the iroh
+# transport and Ignite's own workspace. Their adapter is tools/src/vellum_tools/ignite/rest.py
+# (the iroh tests and Ignite's tests use the `nextest` adapter instead), which lists each family's checks and
 # reports results as JSON lines. See docs/ignite.md, "Declaring a family", "Reporting results"
 # and "Exploration checks". The `python-env` product is in python.toml.
 
@@ -18,6 +18,9 @@
 #   (`CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS`, `CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS`): a debug
 #   build plays too few games and a plain release build skips the invariants. Their results never
 #   block anything; a failure is a bug found, not a commit to blame.
+# - The package vellum_link_iroh is left out of every other family because the cold build of its
+#   iroh dependency alone can outlast a fast check. Here it is one build (`iroh-tests`), cached
+#   with the other test binaries, and the checks hold no cores while it builds.
 
 # The champion benchmark's instruction count (the sum of `lucca_counts`' `decide` group) against
 # the bar in engine/crates/vellum_bench/count-gate.toml (that file's comments say when the bar may
@@ -252,6 +255,30 @@ inputs = [
   "tools/src/vellum_tools/system.py",
 ]
 
+# The multiplayer link over iroh: building `vellum_link_iroh` and playing its tests over loopback
+# with the relays off. It is a family of its own, and every other Rust build product excludes the
+# package, because a cold build of the iroh dependency alone outlasted the old fast check's whole
+# budget. The one test that dials n0's relays is ignored, so this family never needs the internet.
+#
+# `inputs` names `crate:vellum_link_iroh` rather than `crate-closure`: the family lists and runs
+# only `vellum_link_iroh`, whereas `crate-closure` expands in listing hashes and scope checks to
+# every package in every workspace reached by `engine/`, causing unrelated engine and client
+# edits to miss the kept listing and rebuild `iroh-tests`.
+[family.iroh]
+kind = "regression"
+adapter = "nextest"
+platforms = "any"
+needs = ["iroh-tests"]
+# `--cargo-message-format` forwards Cargo's messages, which name the build scripts this build
+# used, so Ignite reads no build-script output an older build left in the target directory
+# (docs/ignite.md, "Observed inputs").
+list = "cargo nextest list --locked -p vellum_link_iroh --cargo-message-format json-render-diagnostics --message-format json"
+# Test names do not depend on comments, so a change that edits only comments keeps the
+# listing and builds nothing to list (docs/ignite.md, "Declaring a family").
+listing_ignores_comments = true
+run = "cargo nextest run --locked --cargo-quiet -p vellum_link_iroh --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
+inputs = ["crate:vellum_link_iroh", "Cargo.toml", ".config/nextest.toml"]
+
 # Every test of Ignite's own workspace, as `ignite:<binary id>::<test>`. The workspace shares
 # nothing with the game's, so only a change under `ignite/` (or to `ignite.toml`) selects these
 # checks, and no other family reads those paths. This is the family `release_family` names in
@@ -430,6 +457,15 @@ inputs = [
   "tools/src/vellum_tools/paths.py",
   "tools/src/vellum_tools/system.py",
 ]
+
+# The iroh transport's test binaries. The package's dev-dependency on
+# vellum_workspace_hack gives shared dependencies the same features as the Rust tests.
+# The rest of the workspace can still build without compiling the iroh transport.
+[product.iroh-tests]
+build = "cargo nextest run --no-run --locked --cargo-quiet -p vellum_link_iroh"
+dir = "engine"
+inputs = ["engine/.cargo/config.toml", "crate:vellum_link_iroh", "Cargo.toml"]
+outputs = ["target", "engine/target"]
 
 # The integration test binaries the fuzz runner selects, optimized with debug assertions and
 # overflow checks on. The `rust` and `allocations` families build their own test binaries.

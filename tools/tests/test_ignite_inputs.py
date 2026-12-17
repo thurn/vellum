@@ -369,6 +369,19 @@ def test_engine_clippy_tracks_embedded_data_and_skips_runtime_decks() -> None:
     assert [path for path in runtime if any(p.match(path) for p in all_inputs)] == []
 
 
+def test_iroh_family_scopes_inputs_to_vellum_link_iroh() -> None:
+    """`[family.iroh]` lists and runs only `vellum_link_iroh`, so its inputs must name
+    `crate:vellum_link_iroh` rather than `crate-closure` (which expands across every crate in
+    reached workspaces and triggers `[product.iroh-tests]` builds on unrelated edits).
+    """
+    manifest = tomllib.loads((REPO / "ignite" / "checks" / "rest.toml").read_text())
+    family_inputs = manifest["family"]["iroh"]["inputs"]
+    product_inputs = manifest["product"]["iroh-tests"]["inputs"]
+    assert "crate-closure" not in family_inputs
+    assert "crate:vellum_link_iroh" in family_inputs
+    assert "crate:vellum_link_iroh" in product_inputs
+
+
 def test_native_checks_track_production_crates_and_host_build_inputs() -> None:
     families = tomllib.loads((REPO / "ignite" / "checks" / "script.toml").read_text())[
         "family"

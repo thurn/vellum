@@ -166,6 +166,11 @@ tempfile = "3"
 # against closed loopback ports. It replaces nothing: the client already links it through
 # vellum_art.
 vellum_net = { path = "../../../engine/crates/vellum_net" }
+# The multiplayer link, whose guest `tests/all/offline_services.rs` dials through a relay at a
+# closed loopback port. It replaces nothing: the app ships it for multiplayer games.
+vellum_link_iroh = { path = "../../../engine/crates/vellum_link_iroh" }
+# The invite the multiplayer adapter dials. It replaces nothing: vellum_link_iroh depends on it.
+vellum_link = { path = "../../../engine/crates/vellum_link" }
 
 # A `CAMetalLayer` with no window, which `tests/all/surface_window.rs` attaches through
 # `vellum_client_surface_window` as a macOS host would. The release vellum_host already links.
