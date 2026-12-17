@@ -153,11 +153,19 @@ pub fn derive(facts: &MachineFacts) -> Derived {
 }
 
 /// [`derive`], with the machine's declared overrides in `ignite.toml` applied: its
-/// `tip_build_cores`, when set, replaces the derived count.
+/// `tip_build_cores` and `landing_trees`, when set, replace the derived counts.
+///
+/// A machine that runs many daily native sweeps as well as tip rounds and landings declares
+/// more landing trees than its cores give. A sweep that finds no free landing tree reports
+/// nothing and waits for its next turn, so on a host with two landing trees that tip rounds
+/// and landings kept busy, nine daily sweeps fell more than a day behind.
 pub fn derive_for(facts: &MachineFacts, machine: &Machine) -> Derived {
     let mut derived = derive(facts);
     if let Some(cores) = machine.tip_build_cores {
         derived.tip_build_cores = cores;
+    }
+    if let Some(trees) = machine.landing_trees {
+        derived.landing_trees = trees.max(1);
     }
     derived
 }

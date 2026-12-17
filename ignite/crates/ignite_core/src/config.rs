@@ -5,9 +5,7 @@
 //! fixed resources, the landing gate's values and the rebuild edits all come from here.
 //! The parser reports unrecognized keys and keeps loading the file.
 
-use std::collections::BTreeMap;
-use std::fmt;
-use std::path::PathBuf;
+use std::{collections::BTreeMap, fmt, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -493,10 +491,12 @@ pub struct Machine {
     /// with administrator rights. The monitor runs it when the machine is still up 10 minutes
     /// after its ordinary restart, which a stuck drive can hang.
     pub stuck_storage_force_command: Option<Vec<String>>,
-    /// Cores kept for a tip round's work before `master` moves, in place of the count derived
-    /// from the machine's physical cores ([`crate::capacity::derive_for`]).
+    /// Cores kept for a tip round's work before `master` moves, in place of the derived count.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tip_build_cores: Option<u32>,
+    /// Landing trees in place of the derived count ([`crate::capacity::derive_for`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub landing_trees: Option<u32>,
     /// Capabilities in `[capabilities]` the machine does not offer; it offers every other.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub lacks: Vec<String>,

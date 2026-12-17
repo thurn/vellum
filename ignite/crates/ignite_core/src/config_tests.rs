@@ -298,7 +298,6 @@ program = "codex"
     let legacy = current.replace(
         "[machine.jarvis.resources]",
         r#"ticket_trees = 24
-landing_trees = 3
 trees_disk_gb = 400
 floor = { batch = 8, tip = 2 }
 express_cores = 3
@@ -320,7 +319,6 @@ usage_hold_percent = 85
         [
             "machine.jarvis.express_cores",
             "machine.jarvis.floor",
-            "machine.jarvis.landing_trees",
             "machine.jarvis.pool",
             "machine.jarvis.ticket_trees",
             "machine.jarvis.trees_disk_gb",

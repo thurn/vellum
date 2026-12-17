@@ -75,3 +75,22 @@ fn a_declared_tip_reserve_replaces_the_derived_one() {
     assert_eq!(derive_for(&facts, &declared).tip_build_cores, 6);
     assert_eq!(derive_for(&facts, &Machine::default()), derive(&facts));
 }
+
+/// A machine that declares `landing_trees` gets that many landing trees, and never none.
+#[test]
+fn declared_landing_trees_replace_the_derived_count() {
+    let facts = MachineFacts {
+        os: Os::Linux,
+        logical_cores: 20,
+        physical_cores: 12,
+        memory_mb: 0,
+        disk_total_gb: 0,
+    };
+    assert_eq!(derive(&facts).landing_trees, 2);
+    let declared = |trees| Machine {
+        landing_trees: Some(trees),
+        ..Machine::default()
+    };
+    assert_eq!(derive_for(&facts, &declared(4)).landing_trees, 4);
+    assert_eq!(derive_for(&facts, &declared(0)).landing_trees, 1);
+}

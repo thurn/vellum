@@ -8079,10 +8079,12 @@ tip_build_cores = 6
 doctests, clippy, Rust formatting, Ignite's own tests and the source rules (the
 full list is in `ignite.toml`). `tip_build_cores` sets how many cores the
 machine keeps for tip rounds (see [Tip verification](#tip-verification)) in
-place of the count derived from its physical cores. A machine with no such list
-can run every family supported on its operating system. A machine with no
-configuration table uses its native operating system and the same default family
-selection.
+place of the count derived from its physical cores. `landing_trees`, likewise,
+sets how many landing trees the machine keeps for tip rounds, landings and
+native sweeps; a host that runs many daily sweeps declares more than its cores
+give. A machine with no `families` list can run every family supported on its
+operating system. A machine with no configuration table uses its native
+operating system and the same default family selection.
 
 `tip_families`, when a machine has it, narrows what the machine does in tip
 rounds to the families it names; the landing gate still runs every family in
