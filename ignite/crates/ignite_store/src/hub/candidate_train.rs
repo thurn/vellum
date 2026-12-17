@@ -498,8 +498,8 @@ fn apply_operation(
         if may_verify
             && response.recovery.is_none()
             && let Action::Poll {
-            remote, platform, ..
-        } = action
+                remote, platform, ..
+            } = action
             && !draining
             && record.phase == Phase::Verifying
             && remote.as_ref() == Some(&record.pin.head)

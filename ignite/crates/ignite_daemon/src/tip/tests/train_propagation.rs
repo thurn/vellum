@@ -130,7 +130,11 @@ fn a_peer_verifies_the_head_while_another_host_replays_onto_staging() {
     };
     let (_, grant) = train::send(&fleet.linux, claim.clone()).unwrap();
     let lease = grant.lease.unwrap();
-    let verify = fleet.peer().next_candidate(&fleet.windows).unwrap().unwrap();
+    let verify = fleet
+        .peer()
+        .next_candidate(&fleet.windows)
+        .unwrap()
+        .unwrap();
     assert_eq!(verify.commit, commit(FIX));
     assert_eq!(verify.pin, Some(fleet.active().pin));
     assert_eq!(verify.recovery, None);
