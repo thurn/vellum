@@ -16,7 +16,7 @@ fn the_menu_picture_draws_the_replay_font() {
         "--font-scale",
         "150",
         "--region",
-        "676,375,248,45",
+        "640,602,320,46",
     ];
     let output = run(&args.map(str::to_owned));
     assert_eq!(output.code, 0, "{}", output.stderr);
@@ -26,7 +26,7 @@ fn the_menu_picture_draws_the_replay_font() {
         .find_map(|line| line.strip_prefix("wrote ")?.rsplit_once(" ("))
         .expect("the command names the PNG it wrote");
     let label = image::open(path)
-        .expect("the middle of Single Player")
+        .expect("the third menu button")
         .into_rgb8();
     std::fs::remove_file(path).expect("remove the test picture");
     let ink = label

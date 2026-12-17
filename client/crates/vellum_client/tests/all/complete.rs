@@ -129,7 +129,7 @@ fn the_completer_finishes_a_declaration() {
 fn the_completer_finishes_an_order() {
     let _ = completes(
         "legacy-deadguy-ale",
-        1,
+        52,
         Seat::P0,
         "order/trigger-order",
         false,
@@ -140,7 +140,7 @@ fn the_completer_finishes_an_order() {
 fn the_completer_finishes_an_order_after_reordering_it() {
     let completed = completes(
         "legacy-deadguy-ale",
-        1,
+        52,
         Seat::P0,
         "order/trigger-order",
         true,
