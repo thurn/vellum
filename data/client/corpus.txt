@@ -3979,9 +3979,7 @@ mycoloth/devouring-two-creatures-makes-a-saproling-for-each-counter
 mycoloth/devouring-two-creatures-makes-a-saproling-for-each-counter-0
 myr-retriever/a-dying-retriever-returns-another-artifact
 myr-retriever/a-retriever-returns-an-artifact-creature-that-died-with-it
-myr-retriever/a-retriever-sacrificed-during-payment-returns-the-other-sacrifice
 myr-retriever/exiling-the-retriever-does-not-return-an-artifact
-myr-retriever/two-retrievers-return-one-another-for-three-rounds
 myr-retriever/two-retrievers-return-one-another-for-three-rounds-2
 mystic-confluence/copied-by-fork
 mystic-confluence/counter-a-spell-return-a-creature-and-draw
@@ -4375,7 +4373,6 @@ phelia-exuberant-shepherd/the-exiled-creature-returns-after-phelia-dies
 phone-attack
 phone-main
 phone-respond
-phyrexian-altar/blood-artist-triggers-after-a-creature-pays-for-a-spell
 phyrexian-altar/blood-artist-triggers-after-a-creature-pays-for-a-spell-ask-2
 phyrexian-altar/the-altar-sacrifices-a-creature-token-for-mana
 phyrexian-altar/the-altar-sacrifices-dryad-arbor-after-it-taps-for-mana
