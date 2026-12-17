@@ -16,6 +16,8 @@ mod evidence_tests;
 mod portable;
 #[path = "train/switch_offs_tests.rs"]
 mod switch_offs_tests;
+#[path = "train/slices_tests.rs"]
+mod slices;
 
 fn sha(s: &str) -> Commit {
     s.parse().unwrap()

@@ -29,8 +29,12 @@ fn priced(check: &TipCheck, seconds: f64) -> ignite_core::gate::GateCheck {
     score
 }
 
+/// A round whose checks need three slices of the hub's CPU allowance reports its evidence after
+/// each one and goes on under the same lease, so it finishes the generation without ending and
+/// paying for a second listing, cache lookup and upload. Train 5's first generation took 27
+/// rounds over 6.5 hours, each ending when its slice was spent.
 #[test]
-fn two_exhausted_slices_resume_exact_passes_across_restarts_before_both_hosts_finish() {
+fn a_round_runs_every_slice_of_the_allowance_before_both_hosts_finish() {
     for shares in [false, true] {
         let fleet = setup(shares);
         let world = &fleet.world;
@@ -53,17 +57,15 @@ fn two_exhausted_slices_resume_exact_passes_across_restarts_before_both_hosts_fi
             areas: vec![],
         });
         world.work.set_checks(tip, checks.clone());
-        for done in 1..=3 {
-            let outcome = fleet.local().verify(&fleet.linux, tip).unwrap();
-            if done < 3 {
-                assert!(matches!(outcome, TipOutcome::Waiting { .. }));
-            } else {
-                assert_eq!(outcome, TipOutcome::TrainChecked);
-            }
+        assert_eq!(
+            fleet.local().verify(&fleet.linux, tip).unwrap(),
+            TipOutcome::TrainChecked
+        );
+        {
             let conn = db.lock().unwrap();
             let local = journal::evidence(&conn, &pin).unwrap().pop().unwrap();
             assert_eq!(local.required.len(), 3);
-            assert_eq!(local.passed.len(), done);
+            assert_eq!(local.passed.len(), 3);
             assert_eq!(
                 journal::status(&conn).unwrap().active.unwrap().phase,
                 Phase::Verifying

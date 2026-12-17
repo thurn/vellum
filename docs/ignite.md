@@ -4788,8 +4788,11 @@ again when it ends. On train 6, a repair generation's first macOS round showed
 no verdict for 40 minutes, though all but 10 of its 25,312 verdicts were cached.
 If the listing changes on that head, the verifier relists the obligations. The
 hub keeps verdicts for unchanged keys and refuses to drop a failed check. CPU
-allowances pace the work and never drop a required result. A failure does not
-stop independent checks. A train promotes only when, for every platform in the
+allowances pace the work and never drop a required result: when a round has
+spent its slice of the allowance, it reports its evidence, which starts its next
+slice, and goes on under the same lease, so a large generation needs no new
+round, listing or full cache lookup for each slice. A failure does not stop
+independent checks. A train promotes only when, for every platform in the
 roster, the listing is complete and every obligation has a passing result for
 its exact name, input and platform under the current policy. The hub reuses only
 matching evidence and never promotes a guessed prefix. Missing results and
@@ -4832,10 +4835,11 @@ round that moves `green` to the newest `staging` tip goes first when one is due
   staleness rule (`STALE_S`) of continuous tip verification with "oldest first".
   Families and their batches run in the order of their oldest check.
 - It runs in the `tip` class on the cores train verification leaves free. Before
-  each family and batch it asks the hub whether a train needs its platform: a
-  new cut, a generation it has not passed, or a promotion or reconciliation. If
-  one does, the sweep stops there and the tip loop starts the train's round at
-  once. The next sweep at the same `master` runs only the checks still without a
+  each family and batch, once its listing is made, and each minute while a batch
+  runs, it asks the hub whether a train needs its platform: a new cut, a
+  generation it has not passed, or a promotion or reconciliation. If one does,
+  the sweep stops there, a running batch at its next check, and the tip loop
+  starts the train's round at once. A round for `green` gives way the same way. The next sweep at the same `master` runs only the checks still without a
   verdict. A verifier that swept a `master` to the end does not sweep it again
   until `master` moves.
 - A failure files a regression ticket through the ordinary regression path. The

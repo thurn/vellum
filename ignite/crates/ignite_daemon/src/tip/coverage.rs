@@ -177,6 +177,19 @@ impl<'a> Scope<'a> {
         unlisted: Vec<Unlisted>,
         defer_platforms: &BTreeMap<String, Vec<Os>>,
     ) -> Result<Required> {
+        self.required_except(ctx, checks, unlisted, defer_platforms, &HashSet::new())
+    }
+
+    /// [`Scope::required`] without looking up the keys in `settled`, whose cached result is then
+    /// `None`. A train round already holds a verdict for them in its generation's evidence.
+    pub fn required_except(
+        &self,
+        ctx: &Context,
+        checks: Vec<TipCheck>,
+        unlisted: Vec<Unlisted>,
+        defer_platforms: &BTreeMap<String, Vec<Os>>,
+        settled: &HashSet<ResultKey>,
+    ) -> Result<Required> {
         let train = ctx.config.effective_train().is_some();
         let (mut checks, mut unlisted) = self.select(checks, unlisted);
         if train {
@@ -223,23 +236,7 @@ impl<'a> Scope<'a> {
                 check.runnable &= owner.is_some() && owner == self.local;
             }
         }
-        let keys: Vec<ResultKey> = checks.iter().map(|check| check.key.clone()).collect();
-        let cached = if keys.is_empty() {
-            Vec::new()
-        } else {
-            let hits = ctx.hub.lookup(&keys)?;
-            if hits.len() != keys.len()
-                || hits
-                    .iter()
-                    .zip(&keys)
-                    .any(|(hit, key)| hit.as_ref().is_some_and(|hit| &hit.key != key))
-            {
-                return Err(ignite_core::traits::Error::Conflict(
-                    "incomplete or mismatched result keys".into(),
-                ));
-            }
-            hits
-        };
+        let cached = super::cache::lookup_except(ctx, &checks, settled)?;
         if train {
             return Ok(Required {
                 checks,

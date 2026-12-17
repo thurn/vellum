@@ -80,6 +80,9 @@ use crate::server::Context;
 /// ([`ignite_store::hub::tips::CLAIM_SECONDS`]), so two renewals can fail before it lapses.
 pub const RENEW_EVERY: Duration = Duration::from_secs(300);
 
+/// How often a phase that yields to a train asks the hub, while a batch runs, whether one waits.
+const TRAIN_POLL: Duration = Duration::from_secs(60);
+
 /// How long [`RunPhase::Owed`] runs overdue families past a newer `staging` tip before yielding
 /// to it, once at least one batch has finished. Long enough for each round to make steady
 /// forward progress on large overdue families (whose results are cached by content hash across
@@ -610,15 +613,24 @@ impl Round<'_> {
         }
     }
 
-    /// Claims every running batch again each `every`, until `done`.
+    /// Claims every running batch again each `every`, until `done`. In a phase that yields to
+    /// a train, it also asks each [`TRAIN_POLL`] whether one needs this platform, and if so stops
+    /// the batches under way, so a new generation does not wait for a long batch to finish.
     fn renew_until(&self, done: &AtomicBool, every: Duration) {
         let nap = every.min(Duration::from_millis(100));
         let mut last = Instant::now();
+        let mut asked = Instant::now();
+        let yields = matches!(self.phase, RunPhase::Deferred | RunPhase::Green);
         while !done.load(Ordering::SeqCst) {
             thread::sleep(nap);
             // The train lease's own timer records its loss (see `train::lease`). The batches
             // under way stop then, rather than run on for a generation the hub has retired.
-            if self.phase == RunPhase::Train && self.verifier.train_lease_lost() {
+            let lease_lost = self.phase == RunPhase::Train && self.verifier.train_lease_lost();
+            let due = yields && asked.elapsed() >= TRAIN_POLL;
+            if due {
+                asked = Instant::now();
+            }
+            if lease_lost || (due && self.should_stop_except_failure()) {
                 for stop in lock(&self.failing).stops.values() {
                     stop.store(true, Ordering::SeqCst);
                 }

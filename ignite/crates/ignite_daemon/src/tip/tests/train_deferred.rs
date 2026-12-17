@@ -252,3 +252,24 @@ fn a_helper_sweeps_the_portable_deferred_checks_while_the_canonical_host_is_busy
     );
     assert_eq!(ran_at(&fleet, CUT, before).len(), 2);
 }
+
+/// A train cut while a sweep lists `master` takes the verifier as soon as the listing is made,
+/// before the sweep runs any check. Listing a new `master` can build for many minutes.
+#[test]
+fn a_sweep_yields_to_a_train_cut_while_it_lists() {
+    let (fleet, _, _) = promoting();
+    let mut verifier = fleet.local();
+    ship(&fleet, &mut verifier);
+    fleet.land(LATER, false);
+    fleet.history(CUT, LATER, &[LATER]);
+    let clock = fleet.world.clock.clone();
+    *fleet.world.work.before_listing.lock().unwrap() =
+        Some(Box::new(move |_| clock.advance(6. * 3600.)));
+    let before = fleet.world.work.runs().len();
+    assert!(matches!(
+        round(&fleet, &mut verifier),
+        TipOutcome::Superseded { .. }
+    ));
+    assert!(ran_at(&fleet, CUT, before).is_empty());
+    assert_eq!(fleet.active().phase, Phase::Preparing);
+}

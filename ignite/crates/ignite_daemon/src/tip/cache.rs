@@ -4,10 +4,10 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use ignite_core::ids::{CheckName, Commit, Handle};
-use ignite_core::protocol::hub::{CheckState, Record, ResultKey, TipCheckFailures};
+use ignite_core::protocol::hub::{CachedResult, CheckState, Record, ResultKey, TipCheckFailures};
 use ignite_core::protocol::{Class, Outcome};
 use ignite_core::time::Timestamp;
-use ignite_core::traits::Result;
+use ignite_core::traits::{Error, Result};
 
 use super::run_plan::cached_verdict;
 use super::{TipCheck, TipRun, TipVerifier};
@@ -281,4 +281,36 @@ impl TipVerifier {
             eprintln!("ignite: cache-hit records not sent: {error}");
         }
     }
+}
+
+/// The cached result of each of `checks`, in order, looked up at the hub except for the keys in
+/// `settled`, whose result is `None` without asking.
+pub(super) fn lookup_except(
+    ctx: &Context,
+    checks: &[TipCheck],
+    settled: &HashSet<ResultKey>,
+) -> Result<Vec<Option<CachedResult>>> {
+    let asked: Vec<usize> = (0..checks.len())
+        .filter(|&i| !settled.contains(&checks[i].key))
+        .collect();
+    let mut cached = vec![None; checks.len()];
+    if asked.is_empty() {
+        return Ok(cached);
+    }
+    let keys: Vec<ResultKey> = asked.iter().map(|&i| checks[i].key.clone()).collect();
+    let hits = ctx.hub.lookup(&keys)?;
+    if hits.len() != keys.len()
+        || hits
+            .iter()
+            .zip(&keys)
+            .any(|(hit, key)| hit.as_ref().is_some_and(|hit| &hit.key != key))
+    {
+        return Err(Error::Conflict(
+            "incomplete or mismatched result keys".into(),
+        ));
+    }
+    for (i, hit) in asked.into_iter().zip(hits) {
+        cached[i] = hit;
+    }
+    Ok(cached)
 }
