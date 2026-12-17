@@ -31,8 +31,9 @@ const PHASE_STROKE: f32 = 1.7;
 const DARK: f32 = 0.18;
 const CARD: f32 = 0.24;
 const STONE: f32 = 0.38;
-/// Full control's fill, #2c2825, against its gold outline (`--gold`, #e4a242).
-const FULL_CONTROL_FILL: f32 = 0.24;
+/// Full control's fill, the dark surface #171d28, as a ratio of luma to its lavender outline
+/// (`color::AMETHYST_HEADING`).
+const FULL_CONTROL_FILL: f32 = 0.14;
 
 const fn filled(data: &'static str) -> Shape {
     Shape {

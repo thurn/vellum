@@ -3290,7 +3290,7 @@ not a mark.
   other cards that can no longer be picked lose their cyan outlines (krskVfn2v5Q
   23:46.5).
 - **suggested.** The offered default would use it: a permanent Auto Pay would
-  tap, the blocker the session would deal lethal damage to next. An ember ring.
+  tap, the blocker the session would deal lethal damage to next. A violet ring.
   Not seen in Arena.
 - **paying.** Picked to pay a cost. The permanent turns and carries a tap mark,
   with no outline. Not seen in Arena.
