@@ -268,6 +268,10 @@ inputs = [
 kind = "regression"
 adapter = "nextest"
 platforms = "any"
+# Every family needs a share of its stage's CPU budget. The gate's 12 minutes are already spent,
+# and the transport's tests do not decide whether a landing is safe, so they run on candidates.
+stage = "candidate"
+cpu_minutes = 4.0
 needs = ["iroh-tests"]
 # `--cargo-message-format` forwards Cargo's messages, which name the build scripts this build
 # used, so Ignite reads no build-script output an older build left in the target directory
