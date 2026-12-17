@@ -4889,3 +4889,15 @@ fixed in the same session. Newest first.
   `engine/crates/vellum_session_tests/tests/splits.rs`, which makes one pick
   outside the prompt and checks the second prompt, as the Arrange test beside it
   does for an order.
+
+- **A convoke payment could be left with no enabled button.** Casting Venerated
+  Loxodon, `{4}{W}`, with Grizzly Bears, Watchwolf, Ornithopter and two Plains,
+  the "Pay" prompt (Tap creatures to Convoke) started with Auto Pay disabled.
+  Tapping all three creatures left `{1}{W}` to pay and still no enabled button,
+  so a player could not finish the cast without taking a pick back. The
+  completion check `client-completion:completion/pay/convoke/0/3` found it as a
+  soft lock. `outlook` in `engine/crates/vellum_session/src/prompt/pay/taps.rs`
+  gave up when tapping more permanents could not cover the generic mana. It now
+  plays the line with the picks made and lets the engine's mana plan pay the
+  rest, as the engine does. The completion check of every card's first decision
+  is the guard for the class: it fails when any prompt leaves nothing to press.

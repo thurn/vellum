@@ -439,10 +439,15 @@ pub(super) fn outlook<L: Layout>(
     let line = if due.mana_pays {
         automatic(before, t, first, &taps, &activations, remaining)
     } else {
-        cover(before, due, &slots, remaining).and_then(|more| {
-            taps.extend(more);
-            line(before, t, first, &taps, &activations, Some(0))
-        })
+        // Permanents alone may not reach `remaining`, as when every creature that can
+        // convoke is picked and lands pay the rest
+        // ([CR 702.51a](https://yawgatog.com/resources/magic-rules/#R70251a): "For each
+        // generic mana in this spell's total cost, you may tap an untapped creature you
+        // control rather than pay that mana."). "May" leaves the rest of the cost to mana,
+        // so the line is played with no more taps and the engine's mana plan pays the rest.
+        let more = cover(before, due, &slots, remaining).unwrap_or_default();
+        taps.extend(more);
+        line(before, t, first, &taps, &activations, Some(0))
     };
     let left = unpaid(before, first, &roles, remaining);
     let Some(line) = line else {
