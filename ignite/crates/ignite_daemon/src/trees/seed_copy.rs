@@ -22,7 +22,7 @@ use std::time::SystemTime;
 use ignite_os::Native;
 use ignite_os::clones::Clones as _;
 
-use super::super::disk::FINGERPRINTS;
+use super::super::disk::{FINGERPRINTS, profile_dirs};
 use super::remove;
 
 /// Copies the Cargo target directory `from` to `to`, which must not exist: every file at its
@@ -46,14 +46,10 @@ pub(super) fn clone_target(from: &Path, to: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// Whether the directory `dir` is a Cargo profile directory or holds one.
+/// Whether the directory `dir` is a Cargo profile directory or holds one: a target triple's, or
+/// a target directory nested in this one, whose profiles can be one or two levels down.
 fn holds_profiles(dir: &Path) -> bool {
-    dir.join(FINGERPRINTS).is_dir()
-        || fs::read_dir(dir).is_ok_and(|entries| {
-            entries
-                .filter_map(Result::ok)
-                .any(|entry| entry.path().join(FINGERPRINTS).is_dir())
-        })
+    dir.join(FINGERPRINTS).is_dir() || !profile_dirs(dir).is_empty()
 }
 
 /// Copies the directory `from` to `to`, which must not exist, keeping each file's modification
