@@ -2,8 +2,9 @@
 //! pile built now and cracked next turn, and a win that would need the order of a library the
 //! player has not seen, which it must not prove; and the champion with the `prove` option
 //! following a proven pile to its win, never proving the same planning point twice in a turn,
-//! never proving at all in a game with no way to win but damage while nobody's life is low, and
-//! countering an opponent's Doomsday that the threat check proves wins.
+//! never proving at all in a game with no way to win but damage while nobody's life is low,
+//! scoring its plans against the responses an opponent holds, and countering an opponent's
+//! Doomsday that the threat check proves wins.
 
 use vellum_card_names::decks::{
     ELDRAZI_AGGRO, ELDRAZI_AGGRO_SIDEBOARD, LEGACY_DOOMSDAY, LEGACY_JESKAI_CONTROL,
