@@ -4,7 +4,6 @@ use std::collections::BTreeSet;
 use std::fmt::Debug;
 use std::sync::Arc;
 
-use crate::command::Request;
 use app_screens::performance::FpsMonitor;
 use app_screens::screens::analytics::AnalyticsSheet;
 use app_screens::screens::bug_report::{self, BugReport};
@@ -18,7 +17,7 @@ use app_screens::screens::{Music, Screen, Sheet};
 use app_screens::settings::ScreenSettings;
 use game_hud::hud::HudIn;
 use game_hud::hud::full_control::{self, FullControl};
-use game_hud::hud::log::{self, GameLog, Logged};
+use game_hud::hud::log::{GameLog, Logged};
 use game_hud::hud::steps::{self, StepRow};
 use game_hud::hud::viewer::{self, Viewer};
 use game_hud::prompts::{self, bar::PromptBar};
@@ -35,15 +34,19 @@ use kit_base::data::Data;
 use kit_scene::{Effect, FeatureSlot, StateUpdate};
 use kit_ui::element::{Action, Element};
 use kit_ui::layout::{FieldChange, Layer};
-use kit_ui::widgets::{FieldState, Fields};
+use kit_ui::widgets::Fields;
 
 use super::{Client, SessionCommand};
 
 mod analytics;
+mod bug_report_sheet;
+mod game_log;
 mod game_menu;
+mod game_over_screen;
 mod hud;
 mod inspect;
 mod keys;
+mod routed;
 use game_hud::hud::{
     avatar_glow::AvatarGlows, banner::Banner, counts::CountFloats, inspector::Inspector,
     notices::NoticeFloats, piles::PileCounts,
@@ -485,10 +488,6 @@ impl Client {
         update::<TestingScreen>(self, message);
     }
 
-    pub(super) fn update_bug(&mut self, message: &bug_report::Message) -> bool {
-        update::<BugReport>(self, message)
-    }
-
     pub(super) fn catalog_highlight(&self) -> usize {
         <prompts::Catalog as slots::PromptSlotOwner>::prompt_slot(&self.features.slots)
             .borrow()
@@ -560,167 +559,6 @@ fn update<F: Mounted>(client: &mut Client, message: &F::Message) -> bool {
         }
     }
     changed
-}
-
-impl Mounted for GameLog {
-    fn mounted_view<'a>(features: &'a mut Features, inputs: ViewInputs<'_>) -> Option<&'a Element> {
-        let view = inputs.view?;
-        let slot = Self::slot_mut(&mut features.slots);
-        let layout = log::Layout::for_table(
-            inputs.profile,
-            inputs.window,
-            slot.state().open,
-            view.shared.is_some(),
-        )?;
-        Some(slot.view(log::Inputs {
-            layout,
-            history: &features.log_history,
-            words: inputs.hud.words,
-        }))
-    }
-
-    fn command(_: &mut Client, command: Self::Command) {
-        match command {}
-    }
-
-    fn request(client: &mut Client, request: Self::Request) -> bool {
-        match request {
-            log::Request::DismissSheet => {
-                if client.features.game_log_open()
-                    && matches!(
-                        client.show.table().profile().size_class(),
-                        kit_base::data::profiles::SizeClass::Compact
-                    )
-                {
-                    client
-                        .features
-                        .inspect(&game_hud::hud::inspector::Message::Pin(None));
-                }
-                client.features.sheet.is_some() && client.change_sheet(None)
-            }
-        }
-    }
-}
-
-impl Mounted for BugReport {
-    fn mounted_view<'a>(features: &'a mut Features, inputs: ViewInputs<'_>) -> Option<&'a Element> {
-        let slot = features.slot::<Self>();
-        if matches!(slot.state().stage, bug_report::BugStage::Capturing { .. }) {
-            return None;
-        }
-        Some(slot.view(bug_report::Inputs {
-            window: inputs.window,
-            words: inputs.hud.words.clone(),
-            layout: bug_report::Layout::new(inputs.profile),
-            description: inputs.fields.get(bug_report::DESCRIPTION),
-        }))
-    }
-
-    fn command(_: &mut Client, command: Self::Command) {
-        match command {}
-    }
-
-    fn request(client: &mut Client, request: Self::Request) -> bool {
-        match request {
-            bug_report::Request::Open => return client.change_sheet(Some(Sheet::BugReport)),
-            bug_report::Request::Close => return client.change_sheet(None),
-            bug_report::Request::FreezeFrame => {
-                client
-                    .layer
-                    .set_field(bug_report::DESCRIPTION, FieldState::default());
-                client.requests.push_back(Request::FreezeFrame);
-            }
-            bug_report::Request::FocusDescription => {
-                client.features.focus_after_show = Some(bug_report::DESCRIPTION);
-            }
-            bug_report::Request::ClearFocus => client.layer.focus(None),
-            bug_report::Request::Save {
-                description,
-                ai,
-                region,
-                window,
-            } => {
-                client.requests.push_back(Request::SaveBug {
-                    description,
-                    ai,
-                    region,
-                    window,
-                });
-            }
-        }
-        false
-    }
-}
-
-impl Mounted for GameOver {
-    fn mounted_view<'a>(features: &'a mut Features, inputs: ViewInputs<'_>) -> Option<&'a Element> {
-        let inputs =
-            game_over::Inputs::new(inputs.profile, inputs.view, inputs.faces, inputs.hud.words)?;
-        Some(features.slot::<Self>().view(inputs))
-    }
-
-    fn command(client: &mut Client, command: Self::Command) {
-        match command {
-            game_over::Command::Leave => {
-                if let Some(session) = client.session {
-                    client.commands.push_back(SessionCommand::Concede(session));
-                }
-            }
-        }
-    }
-
-    fn request(client: &mut Client, _: Self::Request) -> bool {
-        update::<StartScreen>(client, &start::Message::Open(Screen::Start))
-    }
-}
-
-impl Mounted for StepRow {
-    fn command(_: &mut Client, command: Self::Command) {
-        match command {}
-    }
-
-    fn request(client: &mut Client, request: Self::Request) -> bool {
-        if let steps::Message::Toggle { step, theirs } = request {
-            client.toggle_stop(step, theirs);
-        }
-        true
-    }
-}
-
-impl Mounted for FullControl {
-    fn command(_: &mut Client, command: Self::Command) {
-        match command {}
-    }
-
-    fn request(_: &mut Client, request: Self::Request) -> bool {
-        match request {}
-    }
-}
-
-impl Mounted for Viewer {
-    fn command(_: &mut Client, command: Self::Command) {
-        match command {}
-    }
-
-    fn request(client: &mut Client, request: Self::Request) -> bool {
-        match request {
-            viewer::Request::Open(pile) => client.view(Some(pile)),
-            viewer::Request::Close => client.view(None),
-            viewer::Request::AcknowledgeSeenCards => client.acknowledge_seen_cards(),
-            viewer::Request::DismissRevealed => client.dismiss_revealed(),
-        }
-        false
-    }
-}
-
-impl Mounted for super::console::Console {
-    fn command(_: &mut Client, command: Self::Command) {
-        match command {}
-    }
-
-    fn request(client: &mut Client, request: Self::Request) -> bool {
-        client.console_request(request)
-    }
 }
 
 #[doc(hidden)]
