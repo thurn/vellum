@@ -13,6 +13,13 @@
 //! ran, and later rounds of the generation multiply every estimate by the ratio of the two. The
 //! ratio only ever grows estimates: an underestimate shrinks later selections instead of
 //! overrunning, while a round that ran faster than estimated leaves them as they were.
+//!
+//! The first round of a generation starts from the ratio last measured on the platform, in an
+//! earlier generation or an earlier train, until its own rounds are large enough to measure.
+//! Starting each generation at 1 let the first round of trains 5 and 6 select about 188,000
+//! macOS checks "within 60 minutes" when their checks took three to eight times their estimates.
+//! The hub keeps a selected check required for the rest of the generation, so those first
+//! generations ran 2 to 6.6 hours instead of the hour the budget allowed.
 
 use ignite_core::config::Os;
 use ignite_core::time::Timestamp;
@@ -40,13 +47,22 @@ pub(in crate::tip) struct Spent {
     wall_seconds: f64,
     /// The roster wall seconds the selection estimated for the checks the rounds ran.
     estimated_seconds: f64,
+    /// The ratio measured on this platform before this generation, which its rounds use until
+    /// they are large enough to measure their own. A memory saved before this field reads as 1.
+    #[serde(default = "no_ratio")]
+    prior: f64,
+}
+
+fn no_ratio() -> f64 {
+    1.0
 }
 
 impl Spent {
-    /// The ratio of measured to estimated time, at least 1 and at most [`MAX_RATIO`].
+    /// The ratio of measured to estimated time, at least 1 and at most [`MAX_RATIO`]. Until the
+    /// generation's rounds are large enough to measure, the ratio measured before it.
     fn ratio(&self) -> f64 {
         if self.estimated_seconds < MIN_ESTIMATED_SECONDS || self.wall_seconds <= 0.0 {
-            return 1.0;
+            return self.prior.clamp(1.0, MAX_RATIO);
         }
         (self.wall_seconds / self.estimated_seconds).clamp(1.0, MAX_RATIO)
     }
@@ -126,15 +142,21 @@ fn window_seconds(
 }
 
 impl TipVerifier {
-    /// What the earlier rounds of `pin`'s generation spent on `platform`.
+    /// What the earlier rounds of `pin`'s generation spent on `platform`. A generation with no
+    /// round yet has spent nothing, and scales its estimates by the ratio last measured on the
+    /// platform.
     pub(in crate::tip) fn earlier_rounds(&self, pin: &Pin, platform: Os) -> Earlier {
         match self
             .train_spent
             .as_ref()
-            .filter(|spent| spent.pin == *pin && spent.platform == platform)
+            .filter(|spent| spent.platform == platform)
         {
-            Some(spent) => Earlier {
+            Some(spent) if spent.pin == *pin => Earlier {
                 wall_seconds: spent.wall_seconds,
+                ratio: spent.ratio(),
+            },
+            Some(spent) => Earlier {
+                wall_seconds: 0.0,
                 ratio: spent.ratio(),
             },
             None => Earlier {
@@ -145,7 +167,8 @@ impl TipVerifier {
     }
 
     /// Adds the round that started at `started_at` to its generation's record, and saves it. A
-    /// round on another generation or platform starts a new record.
+    /// round on another generation or platform starts a new record, which keeps the ratio the
+    /// previous one measured on the same platform as its prior.
     pub(in crate::tip) fn note_train_spent(
         &mut self,
         ctx: &Context,
@@ -162,23 +185,26 @@ impl TipVerifier {
         };
         let wall = ctx.clock.now().seconds_since(started_at).max(0.0);
         let estimated = attempt.estimated_seconds;
-        match self
+        if let Some(spent) = self
             .train_spent
             .as_mut()
             .filter(|spent| spent.pin == *pin && spent.platform == platform)
         {
-            Some(spent) => {
-                spent.wall_seconds += wall;
-                spent.estimated_seconds += estimated;
-            }
-            None => {
-                self.train_spent = Some(Spent {
-                    pin: pin.clone(),
-                    platform,
-                    wall_seconds: wall,
-                    estimated_seconds: estimated,
-                });
-            }
+            spent.wall_seconds += wall;
+            spent.estimated_seconds += estimated;
+        } else {
+            let prior = self
+                .train_spent
+                .as_ref()
+                .filter(|spent| spent.platform == platform)
+                .map_or(1.0, Spent::ratio);
+            self.train_spent = Some(Spent {
+                pin: pin.clone(),
+                platform,
+                wall_seconds: wall,
+                estimated_seconds: estimated,
+                prior,
+            });
         }
         self.save(ctx);
     }
@@ -231,6 +257,7 @@ mod tests {
             platform: Os::Linux,
             wall_seconds,
             estimated_seconds,
+            prior: 1.0,
         }
     }
 
@@ -240,6 +267,20 @@ mod tests {
         assert_eq!(spent(300.0, 600.0).ratio(), 1.0, "faster than estimated");
         assert_eq!(spent(60_000.0, 600.0).ratio(), MAX_RATIO);
         assert_eq!(spent(1200.0, 30.0).ratio(), 1.0, "too small to measure");
+        let carried = Spent {
+            prior: 3.0,
+            ..spent(1200.0, 30.0)
+        };
+        assert_eq!(carried.ratio(), 3.0, "too small: the prior");
+        let measured = Spent {
+            prior: 3.0,
+            ..spent(1200.0, 600.0)
+        };
+        assert_eq!(
+            measured.ratio(),
+            2.0,
+            "its own measurement replaces the prior"
+        );
     }
 
     #[test]

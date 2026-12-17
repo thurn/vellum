@@ -4725,27 +4725,31 @@ the checks they ran, and later rounds of the generation multiply every estimate
 by the ratio of the two (at least 1, at most 8), so an underestimate shrinks the
 later selections instead of overrunning. On train 5, 162,453 checks were
 selected "within 60 minutes", and 77,801 of them took 1 hour 36 minutes. The
-forced checks are build checks, protected checks, checks whose own file the
-train's commits edit, displaced gate catches and witnesses, the checks whose
-open regression a landing in the train fixes, and every check that failed
-earlier in the train or whose failure a repair in the train fixes, so a repair
-can never select a failure away. Any other check that was an obligation in an
-earlier round or generation stays one, because the hub never lets a generation's
-obligations shrink, but its cost is charged to the budget first. Before that
-charge, each round spent the whole budget again on top of the earlier rounds'
-selection: release train 5's macOS forced count grew from 25,373 to 187,826 to
-302,569 over three rounds, until every listed check was required. The tip
-round's selection line prints the forced count by reason, the kept count, the
-round's budget against `verify_minutes`, the minutes earlier rounds used, the
-minutes left before the deadline and the factor the estimates were scaled by. A
-check that is not forced and has an open regression ticket whose fix the train
-does not carry is never selected by score, so a failure already filed cannot
-hold the train. The others are taken by score (the probability of a product
-catch over the areas the train touches, per cost), ties by name, until the next
-would pass the budget; a check without a recorded cost counts as its family's
-median. Every other listed check is deferred: the verifier sends its key with
-the evidence, the hub counts it, and it never holds the train. Deferred checks
-run after `master` moves (see
+first round of a generation scales its estimates by the ratio last measured on
+the platform, in an earlier generation or train, until its own rounds are large
+enough to measure. Starting each generation at 1 let the first rounds of trains
+5 and 6 select about 188,000 macOS checks, which kept their first generations
+verifying for hours. The forced checks are build checks, protected checks,
+checks whose own file the train's commits edit, displaced gate catches and
+witnesses, the checks whose open regression a landing in the train fixes, and
+every check that failed earlier in the train or whose failure a repair in the
+train fixes, so a repair can never select a failure away. Any other check that
+was an obligation in an earlier round or generation stays one, because the hub
+never lets a generation's obligations shrink, but its cost is charged to the
+budget first. Before that charge, each round spent the whole budget again on top
+of the earlier rounds' selection: release train 5's macOS forced count grew from
+25,373 to 187,826 to 302,569 over three rounds, until every listed check was
+required. The tip round's selection line prints the forced count by reason, the
+kept count, the round's budget against `verify_minutes`, the minutes earlier
+rounds used, the minutes left before the deadline and the factor the estimates
+were scaled by. A check that is not forced and has an open regression ticket
+whose fix the train does not carry is never selected by score, so a failure
+already filed cannot hold the train. The others are taken by score (the
+probability of a product catch over the areas the train touches, per cost), ties
+by name, until the next would pass the budget; a check without a recorded cost
+counts as its family's median. Every other listed check is deferred: the
+verifier sends its key with the evidence, the hub counts it, and it never holds
+the train. Deferred checks run after `master` moves (see
 [Deferred checks after promotion](#deferred-checks-after-promotion)).
 `verify_minutes = 0` requires every listed check. Scheduled native sweeps,
 nightly matrices, fuzzing, generated exploration and audits keep their own
@@ -4770,14 +4774,18 @@ generation: it reports a verdict for every obligation before the train repairs.
 
 Each host in the roster lists the required inputs from the train itself, runs
 them in batches that fit its capacity, and resumes an incomplete batch on the
-same head. If the listing changes on that head, the verifier relists the
-obligations. The hub keeps verdicts for unchanged keys and refuses to drop a
-failed check. CPU allowances pace the work and never drop a required result. A
-failure does not stop independent checks. A train promotes only when, for every
-platform in the roster, the listing is complete and every obligation has a
-passing result for its exact name, input and platform under the current policy.
-The hub reuses only matching evidence and never promotes a guessed prefix.
-Missing results and infrastructure failures retry or escalate on the same head.
+same head. As soon as a round has made its selection, before it builds or runs
+anything, it reports the passes it found in the results cache, and it reports
+again when it ends. On train 6, a repair generation's first macOS round showed
+no verdict for 40 minutes, though all but 10 of its 25,312 verdicts were cached.
+If the listing changes on that head, the verifier relists the obligations. The
+hub keeps verdicts for unchanged keys and refuses to drop a failed check. CPU
+allowances pace the work and never drop a required result. A failure does not
+stop independent checks. A train promotes only when, for every platform in the
+roster, the listing is complete and every obligation has a passing result for
+its exact name, input and platform under the current policy. The hub reuses only
+matching evidence and never promotes a guessed prefix. Missing results and
+infrastructure failures retry or escalate on the same head.
 
 Portable checks do not have to run on the host that owns them. With
 `[train] helpers` set (`["multivac", "cygnus"]`), the owner of each portable

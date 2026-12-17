@@ -27,6 +27,7 @@ use crate::server::Context;
 mod after;
 mod delivery;
 mod incomplete;
+mod interim;
 mod lease;
 mod portable;
 mod propagate;
@@ -775,6 +776,7 @@ impl TipVerifier {
         let mut verdicts = HashMap::new();
         let mut plan = self.plan_runs(ctx, tip, pending, &mut verdicts);
         tally.cached = count(settled.len() + verdicts.len());
+        self.report_cached(ctx, evidence, &verdicts);
         let (budget, _) = self.admit(ctx, base, tip, &mut plan)?;
         tally.budget = budget;
         let rate = crate::checks::plan::class_rates(ctx).tip();

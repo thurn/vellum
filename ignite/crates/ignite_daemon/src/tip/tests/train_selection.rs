@@ -394,3 +394,51 @@ fn estimates_are_scaled_by_the_wall_time_of_the_generations_earlier_rounds() {
     assert_eq!(evidence(&fleet).deferred, [later.key]);
     let _ = std::fs::remove_file(&memory);
 }
+
+/// The first round of trains 5 and 6 scaled its estimates by 1 and selected about 188,000 macOS
+/// checks "within 60 minutes", though their checks took three to eight times their estimates.
+/// Here generation 1 takes four times its estimate and fails `edited`. The first round of the
+/// repair generation, before it has measured anything, scales its estimates by that ratio, so
+/// `later`, which fits in the budget at its estimate but not at four times that, is deferred.
+#[test]
+fn a_new_generation_starts_from_the_ratio_measured_before_it() {
+    let (fleet, [cheap, _, edited]) = fleet(60);
+    let memory =
+        ignite_core::test_files::temp_dir().join(format!("train-prior-{}.db", std::process::id()));
+    let _ = std::fs::remove_file(&memory);
+    let minute = 60.0 * DEFAULT_TIP_RATE / BILLIONS_PER_CPU_SECOND;
+    let (mid, later) = (check("mid", 'd'), check("later", 'e'));
+    let mut scoring = fleet.world.work.scoring.lock().unwrap().clone().unwrap();
+    scoring.checks.push(scored(&mid, 1.0, 0.5 * minute));
+    scoring.checks.push(scored(&later, 0.5, 20.0 * minute));
+    *fleet.world.work.scoring.lock().unwrap() = Some(scoring);
+    let cut = commit(CUT);
+    fleet
+        .world
+        .work
+        .set_checks(&cut, vec![cheap.clone(), mid.clone(), edited.clone()]);
+    fleet
+        .world
+        .work
+        .set_outcome(&cut, &edited.check, Outcome::Fail);
+    let estimated = (1.0 + 0.5 * minute + 200.0) * BILLIONS_PER_CPU_SECOND / DEFAULT_TIP_RATE;
+    assert!(4.0 * estimated < 600.0);
+    let clock = fleet.world.clock.clone();
+    during_the_next_round(&fleet, move || clock.advance(4.0 * estimated));
+    assert_eq!(verify_remembering(&fleet, &memory), Exit::Success);
+    assert_eq!(fleet.active().phase, Phase::Repairing);
+
+    let now = ignite_core::traits::Clock::now(&*fleet.world.clock);
+    let head = replace_pin(&fleet.db, &fleet.world.git, &fleet.linux, now);
+    let mut repaired = edited.clone();
+    repaired.key.hash = InputHash::new("f".repeat(64)).unwrap();
+    fleet.world.work.set_checks(
+        &head,
+        vec![cheap.clone(), mid.clone(), later.clone(), repaired.clone()],
+    );
+    assert_eq!(verify_remembering(&fleet, &memory), Exit::Success);
+    let evidence = evidence(&fleet);
+    assert_eq!(evidence.pin.generation, 2);
+    assert_eq!(evidence.deferred, [later.key]);
+    let _ = std::fs::remove_file(&memory);
+}

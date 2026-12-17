@@ -553,6 +553,9 @@ mod journey;
 #[path = "train_selection.rs"]
 mod selection;
 
+#[path = "train_interim.rs"]
+mod interim;
+
 #[path = "train_settled.rs"]
 mod settled;
 
