@@ -2395,5 +2395,10 @@
     "label": "A seed rewrites the donor tree's paths in a target directory nested in a product's output, such as the phone-target clippy's, so the first phone clippy run in a seeded tree no longer reruns build scripts against the donor's files and checks every crate above them again.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing by verdict replayed past newer commits rebuilds and reruns only the build checks whose inputs both the change and those commits touch, not every check of each build family.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

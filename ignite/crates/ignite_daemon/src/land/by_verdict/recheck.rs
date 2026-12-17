@@ -11,6 +11,7 @@ use ignite_core::traits::Error;
 
 use super::super::base::NO_FREE_TREE;
 use super::super::base::{ConfirmError, file_confirmed_failures};
+use super::super::both_sides::Sides;
 use super::super::env::{CheckVerdict, GateTree};
 use super::super::replies::retry_regression_filing;
 use super::{Landing, Rebased, Stop, line, short, stopped};
@@ -34,19 +35,22 @@ pub(super) struct Recheck<'a> {
     /// since its base (`recheck_builds`). The gate compiled the change only on its base, so
     /// these say whether it still compiles with what landed since.
     pub families: &'a [String],
+    /// What the change and the commits landed since its gated base edit. Of `families`, only
+    /// the checks whose inputs both touch run (see [`crate::land::both_sides`]).
+    pub sides: &'a Sides,
 }
 
 impl Recheck<'_> {
+    /// Whether the replay proved that every family compiles. A check the replay did not run
+    /// has the result of the gated commit or of the tip, and the landing publishes the proof
+    /// only onto a tip already proven (see `Landing::green_parent`), so a family none of whose
+    /// checks ran counts as passed.
     fn builds_passed(&self, replay: &[CheckVerdict]) -> bool {
         !self.families.is_empty()
-            && self.families.iter().all(|family| {
-                let mut results = replay
-                    .iter()
-                    .filter(|result| result.check.family() == family)
-                    .peekable();
-                results.peek().is_some()
-                    && results.all(|r| r.outcome == Outcome::Pass && !r.build_failed)
-            })
+            && replay
+                .iter()
+                .filter(|result| self.families.iter().any(|f| f == result.check.family()))
+                .all(|r| r.outcome == Outcome::Pass && !r.build_failed)
     }
 
     pub(super) fn is_empty(&self) -> bool {
@@ -75,8 +79,8 @@ impl Recheck<'_> {
         self.checks.iter().cloned().chain(families).collect()
     }
 
-    /// What the replay ran, for the `recheck` line: the configured checks by name and each
-    /// family as a whole.
+    /// What the replay ran, for the `recheck` line: the configured checks by name and, of each
+    /// family, the checks both sides touch.
     fn describe(&self) -> String {
         self.checks
             .iter()
@@ -84,7 +88,7 @@ impl Recheck<'_> {
             .chain(
                 self.families
                     .iter()
-                    .map(|family| format!("the {family} family")),
+                    .map(|family| format!("the {family} checks the change and staging both touch")),
             )
             .collect::<Vec<_>>()
             .join(", ")
@@ -126,6 +130,7 @@ impl Landing {
             &candidate.head,
             recheck.checks,
             recheck.families,
+            Some(recheck.sides),
             options,
         );
         if steps::stop_requested() {
@@ -174,6 +179,7 @@ impl Landing {
     }
 
     /// [`Landing::run_in_landing_tree`] in a tree from [`Landing::wait_for_tree`].
+    #[allow(clippy::too_many_arguments)]
     fn run_waiting(
         &self,
         ctx: &Context,
@@ -181,10 +187,11 @@ impl Landing {
         commit: &Commit,
         checks: &[CheckName],
         families: &[String],
+        both: Option<&Sides>,
         options: &RunOptions,
     ) -> Result<Vec<CheckVerdict>, Error> {
         let tree = self.wait_for_tree(holder, commit, families)?;
-        Ok(self.run_in_landing_tree(ctx, &tree, commit, checks, families, options))
+        Ok(self.run_in_landing_tree(ctx, &tree, commit, checks, families, both, options))
     }
 
     /// Runs `recheck` on the replayed commit. A confirmed failure, or a build that fails, is
@@ -245,6 +252,7 @@ impl Landing {
                 &candidate.onto,
                 &failed,
                 &[],
+                None,
                 options,
             )
         };

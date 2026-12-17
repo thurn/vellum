@@ -14,6 +14,7 @@ use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Result};
 use ignite_git::{push, refs, save};
 
+use super::both_sides::Sides;
 use crate::checks::{Carried, CheckRun, Checks, Excused, Failure, GateRun, RunOptions, Stopwatch};
 use crate::server::Context;
 use crate::trees::{self, Trees};
@@ -231,13 +232,15 @@ pub trait LandGate: Send + Sync {
         super::recheck_first::run_of(&self.run_checks(ctx, tree, checks, options))
     }
     /// [`LandGate::run_checks`] for `checks` and for every check of each of `families`, in one
-    /// run. A family this machine does not run gives no verdicts.
+    /// run; with `both`, only for the checks of `families` whose inputs both sides touch (see
+    /// [`crate::land::both_sides`]). A family this machine does not run gives no verdicts.
     fn run_checks_and_families(
         &self,
         ctx: &Context,
         tree: &GateTree,
         checks: &[CheckName],
         families: &[String],
+        both: Option<&Sides>,
         options: &RunOptions,
     ) -> Vec<CheckVerdict>;
     /// The families this machine runs that are declared `builds = true`, whose checks fail when
@@ -574,7 +577,7 @@ impl LandGate for ChecksGate {
         checks: &[CheckName],
         options: &RunOptions,
     ) -> Vec<CheckVerdict> {
-        self.run_checks_and_families(ctx, tree, checks, &[], options)
+        self.run_checks_and_families(ctx, tree, checks, &[], None, options)
     }
 
     fn builds_covered(&self, ctx: &Context, paths: &[String], proven: &[String]) -> bool {
@@ -595,6 +598,7 @@ impl LandGate for ChecksGate {
         tree: &GateTree,
         checks: &[CheckName],
         whole: &[String],
+        both: Option<&Sides>,
         options: &RunOptions,
     ) -> Vec<CheckVerdict> {
         let started = Stopwatch::start(ctx);
@@ -627,6 +631,9 @@ impl LandGate for ChecksGate {
         let mut run = CheckRun::default();
         let mut prepared = runner.prepare(ctx, &open, &families, options, &mut run);
         let mut keyed_checks = BTreeMap::new();
+        if let Some(sides) = both {
+            sides.narrow(ctx, &open, &mut prepared, checks, &whole);
+        }
         for listed in &mut prepared {
             listed.keep(
                 |check| checks.contains(check) || whole.contains(&check.family()),

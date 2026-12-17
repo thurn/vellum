@@ -78,9 +78,10 @@ fn poll(rig: &mut Rig, gates: &mut Gates) -> Effects {
     fx
 }
 
-/// Lands two commits after `T`'s claim at 500 ms, at 600 ms and 700 ms.
+/// Lands two commits after `T`'s claim at 500 ms, at 600 ms and 700 ms, which touch the
+/// inputs of the families `T`'s change does and none of its files.
 fn two_landings(rig: &mut Rig) {
-    rig.staging(&[&["docs/one.md"], &["docs/two.md"]]);
+    rig.staging(&[&["src/one.rs"], &["src/two.rs"]]);
     rig.state.staging[0].at = SimTime(600);
     rig.state.staging[1].at = SimTime(700);
 }

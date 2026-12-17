@@ -9,21 +9,24 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use ignite_core::fakes::FakeClock;
-use ignite_core::ids::{CheckName, Commit, InputHash, Oid, RecordId};
+use ignite_core::ids::{CheckName, Commit, Oid};
 use ignite_core::protocol::Outcome;
-use ignite_core::protocol::hub::{CheckFix, NewResult, ResultKey};
+use ignite_core::protocol::hub::{CheckFix, ResultKey};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Git, Push, Rebase, Result};
 
 use crate::checks::{Carried, CheckRun, Excused, Failure, GateRun, RunOptions};
+use crate::land::both_sides::Sides;
 use crate::land::env::{CheckVerdict, GateTree, LandGate};
 use crate::server::Context;
 
 mod hub;
+mod results;
 mod trees;
 
 pub use super::repo::{Repo, edits, hex};
 pub use hub::LeaseHub;
+pub use results::{key, store};
 pub use trees::TestTrees;
 
 #[derive(Default)]
@@ -512,12 +515,19 @@ impl LandGate for CacheGate {
         tree: &GateTree,
         checks: &[CheckName],
         families: &[String],
+        both: Option<&Sides>,
         options: &RunOptions,
     ) -> Vec<CheckVerdict> {
         let mut named = checks.to_vec();
-        for (name, _) in &self.checks {
+        // No world here deletes a file, so every path either side edits is present.
+        let touching = both.map(|s| s.at(s.change.iter().chain(&s.landed).map(String::as_str)));
+        for (name, paths) in &self.checks {
             let check = CheckName::new(*name).unwrap();
-            if families.iter().any(|f| f == check.family()) && !named.contains(&check) {
+            let wanted = families.iter().any(|f| f == check.family())
+                && touching
+                    .as_ref()
+                    .is_none_or(|t| t.both(paths.iter().copied()));
+            if wanted && !named.contains(&check) {
                 named.push(check);
             }
         }
@@ -597,33 +607,6 @@ impl LandGate for CacheGate {
             .push((tree.path.clone(), ran));
         verdicts
     }
-}
-
-/// The key of `name`, which reads `paths`, in the tree at `path`.
-pub fn key(ctx: &Context, path: &Path, name: &str, paths: &[&str]) -> ResultKey {
-    let paths: Vec<String> = paths.iter().map(|p| (*p).to_owned()).collect();
-    let ids = ctx.git.object_ids(path, &paths).unwrap();
-    ResultKey {
-        check: CheckName::new(name).unwrap(),
-        hash: InputHash::new(format!("{}{}", hex(&format!("{ids:?}")), "0".repeat(24))).unwrap(),
-        platform: None,
-    }
-}
-
-/// Stores `outcome` for `key` in the hub's result cache.
-pub fn store(ctx: &Context, key: &ResultKey, outcome: Outcome) {
-    let new = NewResult {
-        key: key.clone(),
-        outcome,
-        machine: ctx.machine.clone(),
-        record: RecordId(0),
-        output: None,
-        tail: None,
-        cost: ignite_core::protocol::hub::ResultCost::default(),
-        areas: Vec::new(),
-        stage: None,
-    };
-    ctx.hub.store(&[new]).unwrap();
 }
 
 impl CacheGate {

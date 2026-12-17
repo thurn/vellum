@@ -1,6 +1,9 @@
 //! `[land] recheck_builds`: a replay past commits landed since the gated base runs the build
 //! families the gate judged again, so two changes that each compile alone but not together are
-//! refused before they reach staging.
+//! refused before they reach staging. Only the checks whose inputs both the change and the
+//! commits since touch run: in these worlds `a.txt` stands for a crate whose API the change
+//! edits, `b.txt` for a crate that depends on it, so `unit:both` is that crate's check, and
+//! `c.txt` for an unrelated crate.
 
 use ignite_core::protocol::client::Exit;
 use ignite_core::traits::Hub;
@@ -36,6 +39,8 @@ fn does_not_compile_with(world: &World, files: Vec<(&'static str, &'static str)>
 
 #[test]
 fn a_replay_onto_a_commit_that_breaks_its_build_is_refused() {
+    // The shape of the 2026-12-10 incident: the change gave a function a new argument, and a
+    // commit since added a call with the old arguments in a crate that depends on it.
     let world = gated_ticket();
     world.git.land_other(&[("b.txt", OLD_CALL)]);
     does_not_compile_with(&world, vec![("a.txt", NEW_SIGNATURE), ("b.txt", OLD_CALL)]);
@@ -44,8 +49,10 @@ fn a_replay_onto_a_commit_that_breaks_its_build_is_refused() {
     let reply = world.land_as("tree-01", "local_a");
 
     assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
-    // The verdict was reused: no gate ran, only the replay's build family and the comparison.
+    // The verdict was reused: no gate ran, only the replay's build check that both sides touch
+    // and the comparison.
     assert!(world.gate.judged.lock().unwrap().is_empty());
+    assert_eq!(world.gate.checks_runs.lock().unwrap()[0].1, ["unit:both"]);
     let failures = &reply.json.as_ref().unwrap()["failures"];
     assert_eq!(failures.as_array().unwrap().len(), 1, "{}", reply.text);
     assert_eq!(failures[0]["check"], "unit:both");
@@ -71,16 +78,40 @@ fn a_replay_that_still_compiles_lands_and_one_onto_its_base_runs_nothing() {
         let runs = world.gate.checks_runs.lock().unwrap();
         if moved {
             assert!(
-                reply.text.contains("the unit family passed"),
+                reply
+                    .text
+                    .contains("the unit checks the change and staging both touch passed"),
                 "{}",
                 reply.text
             );
             assert_eq!(runs.len(), 1);
-            assert_eq!(runs[0].1, ["unit:a", "unit:b", "unit:both", "unit:c"]);
+            assert_eq!(runs[0].1, ["unit:both"]);
         } else {
             assert!(runs.is_empty(), "{runs:?}");
         }
     }
+}
+
+#[test]
+fn a_replay_over_commits_that_touch_none_of_the_changes_inputs_runs_no_build_check() {
+    let world = gated_ticket();
+    // A commit since edits only an unrelated crate's file, and one adds a file no check reads.
+    world.git.land_other(&[("c.txt", "an unrelated edit")]);
+    world.git.land_other(&[("d.txt", "read by nothing")]);
+    // Were `unit:c` run on the replay, it would not compile.
+    world
+        .gate
+        .unbuildable_with
+        .lock()
+        .unwrap()
+        .push(("unit:c", vec![("c.txt", "an unrelated edit")]));
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(world.git.pushes().len(), 1);
+    let runs = world.gate.checks_runs.lock().unwrap();
+    assert!(runs.iter().all(|(_, ran)| ran.is_empty()), "{runs:?}");
 }
 
 #[test]
@@ -518,7 +549,7 @@ fn replay_does_not_compile_a_deferred_client_or_publish_its_green_proof() {
         let runs = world.gate.checks_runs.lock().unwrap();
         if moved {
             assert_eq!(runs.len(), 1);
-            assert_eq!(runs[0].1, ["unit:a", "unit:b", "unit:both", "unit:c"]);
+            assert_eq!(runs[0].1, ["unit:both"]);
         } else {
             assert!(runs.is_empty());
         }

@@ -3005,29 +3005,40 @@ The steps, in order:
    `source:file-length` because separate edits to one file can each pass the
    line limit and exceed it when combined. With `[land] recheck_builds`, which
    this repository sets, a replay onto any commit but the gated base also runs,
-   in the landing tree that built the most of their products, every family
-   declared `builds = true` that the gate judged. The gate compiled the change
-   only on its base, and two changes can each compile alone and not together: on
-   2026-12-10 a landing that added an argument to a kernel function was replayed
-   over a commit that added a call with the old arguments in another crate, and
-   the tip did not compile until a tip round reverted the landing. A check left
-   incomplete by a failed build counts as failed here. One that does not compile
-   on the candidate's parent either is named on a `known` line and does not hold
-   the landing back, because the tip round that finds it reverts the landing
-   that broke it. A new failure or an incomplete result refuses the push and
-   names the check. A check that also fails on the candidate's parent is
-   attributed to staging as in the regular gate. When every landing tree is
-   busy, the recheck waits for one, asking every 15 seconds for up to 30
-   minutes, as the landing waits for the `staging` lease. It used to refuse the
-   landing at once with "run ignite land again when a landing tree is free", and
-   in the three days to 2026-12-11 on one machine 81 of the 190 `ignite land`
-   commands that landed nothing ended that way, one session's 36 in a row. A
-   landing by verdict holds no landing tree while it rechecks, because its gate
-   runs in the ticket tree, so two landings waiting here cannot block each
-   other. Then take the hub's short `staging` lease, confirm the tip, write the
-   landing record and push. If the tip moves or the remote rejects the push,
-   repeat the replay and its checks on the new candidate, with up to 20
-   attempts. A conflict exits with code 3 and lists the files.
+   in the landing tree that built the most of their products, the checks of
+   every family declared `builds = true` that the gate judged whose inputs both
+   the change and the commits landed since its gated base touch. The gate
+   compiled the change only on its base, and two changes can each compile alone
+   and not together: on 2026-12-10 a landing that added an argument to a kernel
+   function was replayed over a commit that added a call with the old arguments
+   in another crate, and the tip did not compile until a tip round reverted the
+   landing. A check whose inputs on the replayed commit only the commits since
+   touch has the result it had on the gated commit, which passed, and one whose
+   inputs only the change touches has the tip's result, so neither runs. For a
+   `crate-closure` family that leaves the packages whose closure holds a crate
+   each side edits, which on 2026-12-10 was `vellum_scenario`. The inputs are
+   the paths each check's result key hashes on the replayed commit, plus the
+   check manifests, which hold every check's command. A path one side deleted
+   counts against each check that reads anything in the nearest directory above
+   it that is left. Running every check of each family cost about 42 core-hours
+   a week from 2026-12-14 to 2026-12-17. A check left incomplete by a failed
+   build counts as failed here. One that does not compile on the candidate's
+   parent either is named on a `known` line and does not hold the landing back,
+   because the tip round that finds it reverts the landing that broke it. A new
+   failure or an incomplete result refuses the push and names the check. A check
+   that also fails on the candidate's parent is attributed to staging as in the
+   regular gate. When every landing tree is busy, the recheck waits for one,
+   asking every 15 seconds for up to 30 minutes, as the landing waits for the
+   `staging` lease. It used to refuse the landing at once with "run ignite land
+   again when a landing tree is free", and in the three days to 2026-12-11 on
+   one machine 81 of the 190 `ignite land` commands that landed nothing ended
+   that way, one session's 36 in a row. A landing by verdict holds no landing
+   tree while it rechecks, because its gate runs in the ticket tree, so two
+   landings waiting here cannot block each other. Then take the hub's short
+   `staging` lease, confirm the tip, write the landing record and push. If the
+   tip moves or the remote rejects the push, repeat the replay and its checks on
+   the new candidate, with up to 20 attempts. A conflict exits with code 3 and
+   lists the files.
 5. Tell the hub, record the commits and the files they touch on the ticket with
    the agent's note, close the ticket, and release the ticket tree parked at its
    own `HEAD`, which is what its builds match: the pushed commit exists only in

@@ -5,9 +5,11 @@
 //!
 //! - **Verdict mode** lands a passed change by rebase when no commit landed since the gate's base.
 //!   When some did, it runs the rechecks the documentation names and nothing else:
-//!   - with `land.recheck_builds`, every check the gate ran in a family declared `builds = true`
-//!     (the manifest's flag; the documentation says "every family declared `builds = true` that
-//!     the gate judged", and the gate runs a judged family's chosen checks, not its whole list);
+//!   - with `land.recheck_builds`, each check the gate ran in a family declared `builds = true`
+//!     (the manifest's flag) that a commit landed since the base also affects, by the builds
+//!     part's draws. `ignite land` runs a check of such a family when both the change and the
+//!     commits since touch its inputs; the gate's run stands for the change's side, as the
+//!     gate runs only checks the change affects.
 //!   - with an overlap (a commit since the base changed a file the ticket also changed), each
 //!     check `land.recheck_on_overlap` names that the check book knows and has on.
 //!
@@ -44,7 +46,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::events::Stage;
+use crate::builds::Builds;
+use crate::events::{CommitId, Stage};
 use crate::scenario::LandMode;
 use crate::state::State;
 use crate::time::SimTime;
@@ -103,7 +106,7 @@ impl Gate {
         if state.scenario.land.mode == LandMode::Strict {
             return LandStep::Stale;
         }
-        let families = self.rechecks(req, &verdict, state);
+        let families = self.rechecks(req, &verdict, ctx.builds, state);
         if families.is_empty() {
             return LandStep::Landed(self.push(now, req, &verdict, true, state, fx));
         }
@@ -139,8 +142,22 @@ impl Gate {
     }
 
     /// The checks a verdict landing over later commits runs again, by family.
-    fn rechecks(&self, req: &GateRequest, verdict: &GateOutcome, state: &State) -> Vec<FamilyRun> {
+    fn rechecks(
+        &self,
+        req: &GateRequest,
+        verdict: &GateOutcome,
+        builds: &Builds,
+        state: &State,
+    ) -> Vec<FamilyRun> {
         let start = verdict.base.map_or(0, |b| b.0 as usize + 1);
+        let tip = state.tip().map_or(0, |t| t.0 as usize + 1);
+        // Whether a commit landed since the base affects `check` of `family`.
+        let landed_affect = |family: &str, check: &str| {
+            (start..tip).any(|c| {
+                let c = CommitId(u32::try_from(c).unwrap_or(u32::MAX));
+                builds.cache.affected(c, family, [check]).contains(check)
+            })
+        };
         let overlap = state
             .staging
             .get(start..)
@@ -158,12 +175,11 @@ impl Gate {
         };
         if state.scenario.land.recheck_builds {
             for (check, billions) in &verdict.ran {
-                let builds = state
-                    .checks
-                    .get(check)
-                    .and_then(|r| self.families.get(&r.family))
-                    .is_some_and(|f| f.builds);
-                if builds {
+                let Some(record) = state.checks.get(check) else {
+                    continue;
+                };
+                let builds = self.families.get(&record.family).is_some_and(|f| f.builds);
+                if builds && landed_affect(&record.family, check) {
                     add(check, *billions);
                 }
             }
