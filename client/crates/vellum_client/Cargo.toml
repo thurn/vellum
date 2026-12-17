@@ -96,6 +96,9 @@ vellum_console = { path = "../../../engine/crates/vellum_console" }
 # The game requests the session thread hands the engine. It replaces nothing: app_client and
 # vellum_session already depend on it.
 vellum_protocol = { path = "../../../engine/crates/vellum_protocol" }
+# The link to another player's app and its wire, in a game with several human players. It is
+# the workspace's own crate and replaces nothing.
+vellum_link = { path = "../../../engine/crates/vellum_link" }
 # The messages the agents' titles and the errors carry.
 vellum_messages = { path = "../../../engine/crates/vellum_messages", features = ["serde"] }
 # The formatter the playground tests word the dock's text with. It replaces nothing: the

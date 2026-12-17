@@ -29,6 +29,7 @@ mod lifecycle_game;
 mod live;
 mod mana_in_response;
 mod mobile_settings;
+mod multiplayer_guest;
 #[cfg(any(target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod native_crash;
 mod nav_game;

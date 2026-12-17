@@ -113,6 +113,14 @@ pub enum SessionError {
     },
     /// The session's thread has ended.
     Ended,
+    /// The text given to join a game is not an invite.
+    BadInvite,
+    /// This app is a guest in a game another player's app hosts, and its connection to the
+    /// host is down.
+    Disconnected,
+    /// This app is a guest in a game another player's app hosts, which takes only the commands
+    /// of the guest's own seat.
+    NotHost,
     BadReplay {
         reason: Msg,
     },
@@ -167,6 +175,9 @@ impl fmt::Display for SessionError {
                 "state {revision} of the open prompt is not the one it is in, {open}"
             ),
             SessionError::Ended => write!(f, "the session has ended"),
+            SessionError::BadInvite => write!(f, "not a Vellum invite"),
+            SessionError::Disconnected => write!(f, "the host can't be reached"),
+            SessionError::NotHost => write!(f, "the host's app plays this game"),
             SessionError::BadReplay { reason } => write!(f, "not a replay: {}", MsgText(reason)),
             SessionError::NewerFormat { found, supported } => write!(
                 f,

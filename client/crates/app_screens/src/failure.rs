@@ -39,11 +39,19 @@ pub enum Failure {
     AiSilent,
     /// The client has no reachable control for the open human decision.
     SoftLocked,
+    /// The host of the game this app tried to join runs another version of Vellum.
+    VersionMismatch,
+    /// The host of the game this app tried to join has no open seat.
+    RoomFull,
+    /// The game this app tried to join has started without it.
+    GameStarted,
+    /// This app lost its connection to the host's app and could not reconnect.
+    HostLost,
 }
 
 impl Failure {
     /// Every failure, in declaration order.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 12] = [
         Self::GameStopped,
         Self::SaveNotRestored,
         Self::SaveFailed,
@@ -52,6 +60,10 @@ impl Failure {
         Self::RepeatedPanic,
         Self::AiSilent,
         Self::SoftLocked,
+        Self::VersionMismatch,
+        Self::RoomFull,
+        Self::GameStarted,
+        Self::HostLost,
     ];
 
     /// The command offered in the debug console when this failure appears.
@@ -74,6 +86,10 @@ impl Failure {
             Self::SaveFailed => "Could not save. Check disk space.".to_owned(),
             Self::SettingsReset => "Settings were reset.".to_owned(),
             Self::GameNotStarted => "The game could not start.".to_owned(),
+            Self::VersionMismatch => words.format(&Msg::screen_join_version_mismatch()),
+            Self::RoomFull => words.format(&Msg::screen_join_room_full()),
+            Self::GameStarted => words.format(&Msg::screen_join_game_started()),
+            Self::HostLost => words.format(&Msg::screen_join_host_lost()),
             Self::RepeatedPanic | Self::AiSilent | Self::SoftLocked => {
                 if compact {
                     words.format(&Msg::screen_console_hint_gesture())
@@ -107,6 +123,10 @@ impl Failure {
             Self::RepeatedPanic => "repeated-panic",
             Self::AiSilent => "ai-silent",
             Self::SoftLocked => "soft-locked",
+            Self::VersionMismatch => "version-mismatch",
+            Self::RoomFull => "room-full",
+            Self::GameStarted => "game-started",
+            Self::HostLost => "host-lost",
         }
     }
 

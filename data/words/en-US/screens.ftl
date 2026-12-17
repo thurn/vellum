@@ -83,6 +83,13 @@ screen-console-reverse-search = (reverse-i-search)'{ $query }':
 screen-console-expand = Expand
 screen-console-shrink = Shrink
 
+# The failure notice when joining another player's game fails: the host runs another version, has
+# no open seat, or has started without this player, or the connection to the host was lost.
+screen-join-version-mismatch = Both players need the same version of Vellum.
+screen-join-room-full = This game is full.
+screen-join-game-started = This game has already started.
+screen-join-host-lost = Lost the connection to the host.
+
 # Composed.
 screen-undo = Undo
 

@@ -285,6 +285,8 @@ pub struct Live {
     /// The playground example played now and the session it was started in, which a bug
     /// report saved during its game names.
     playground: Option<(SessionId, PlaygroundExample)>,
+    /// The game joined as a guest, which takes the commands while it lasts.
+    pub(crate) joining: crate::multiplayer::Joining,
 }
 
 impl Live {
@@ -378,6 +380,7 @@ impl Live {
             cards,
             by_view,
             playground: None,
+            joining: crate::multiplayer::Joining::default(),
         }
     }
 
@@ -685,6 +688,9 @@ impl Session for Live {
     }
 
     fn run(&mut self, command: SessionCommand) -> Reply {
+        if let Some(reply) = self.joining.run(&self.inbox, &command) {
+            return reply;
+        }
         self.cancel_calibration_for(&command);
         if matches!(
             command,
@@ -733,6 +739,7 @@ impl Session for Live {
             SessionCommand::PlaygroundStart { card, variant } => {
                 Reply::PlaygroundStarted(self.start_playground(card, variant))
             }
+            SessionCommand::Join(_) => unreachable!("joining answers it"),
         }
     }
 
@@ -753,6 +760,7 @@ impl Session for Live {
     /// bug reports being filed: the session thread ends only once no game or report it started
     /// still runs. A conceded game still saves its result first.
     fn end(&mut self) {
+        self.joining.end();
         self.calibration = None;
         self.sessions.close();
         // Only locally built desktop apps with `developer-filing` have a local filing queue.

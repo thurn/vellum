@@ -1,6 +1,7 @@
 //! Events the host hands to the client.
 
 use vellum_protocol::card_records::CardRecords;
+use vellum_protocol::multiplayer::RoomView;
 use vellum_protocol::{AgentView, GameUpdate, SessionId};
 
 use std::sync::Arc;
@@ -83,6 +84,10 @@ pub enum Input {
         think_ms: u64,
         wall_ms: u64,
     },
+    /// The room of a game with several human players, as this player sees it, whenever it
+    /// changes: from the host when this app is a guest, and from this app's own room when it
+    /// hosts.
+    Room(RoomView),
     /// Nothing changes. A thread other than the host's sends it to wake a host that sleeps until
     /// an event, so that the host looks at what the thread left for it (`Feed::wake`).
     Nudge,

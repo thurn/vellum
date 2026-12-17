@@ -432,6 +432,9 @@ fn seq_of(message: &FixtureMessage) -> Option<u64> {
 pub const PLAYGROUND_FIND: &str = "playground_find";
 pub const PLAYGROUND_EXAMPLES: &str = "playground_examples";
 pub const PLAYGROUND_START: &str = "playground_start";
+/// The name a story's recorded answer to joining another player's game goes by: the web app
+/// never joined one.
+pub const JOIN: &str = "join";
 
 /// The command's name as the app's IPC knows it, and its request as the app would receive it.
 fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
@@ -457,5 +460,6 @@ fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
         SessionCommand::PlaygroundStart { card, variant } => {
             (PLAYGROUND_START, value(&[card, variant]))
         }
+        SessionCommand::Join(invite) => (JOIN, value(invite)),
     }
 }

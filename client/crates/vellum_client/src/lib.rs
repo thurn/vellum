@@ -25,6 +25,7 @@ mod images;
 pub mod launcher;
 pub mod live;
 pub mod load;
+pub mod multiplayer;
 pub mod options;
 mod places;
 #[cfg(feature = "tools")]

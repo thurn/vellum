@@ -6020,6 +6020,7 @@ dependencies = [
  "vellum_engine",
  "vellum_host",
  "vellum_inspect",
+ "vellum_link",
  "vellum_messages",
  "vellum_net",
  "vellum_protocol",

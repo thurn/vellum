@@ -284,7 +284,8 @@ impl Client {
             Input::UiReset => self.reset_ui(),
             // Any other refusal raises no notice: it is usually a stale click, which the next
             // view corrects. The host journals it (`Feed::failed`).
-            Input::Reply(_) | Input::Nudge | Input::AiMove { .. } => {}
+            // No screen shows a room yet: the Multiplayer page's room card will.
+            Input::Reply(_) | Input::Nudge | Input::AiMove { .. } | Input::Room(_) => {}
         }
         self.follow_entry();
         self.wake = Wake::Now;

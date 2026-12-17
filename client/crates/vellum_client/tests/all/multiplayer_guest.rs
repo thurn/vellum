@@ -1,0 +1,264 @@
+//! The guest's session (`vellum_client::multiplayer::Remote`) against a fake host on a
+//! `MemoryLink`: what the host sends reaches the client's inbox, the guest's commands reach the
+//! host, a dropped link is dialed again within its window, and a refusal becomes a notice.
+
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use app_client::command::{Reply, SessionCommand, SessionError};
+use app_client::{Failure, Input};
+use vellum_client::multiplayer::guest::PINGS;
+use vellum_client::multiplayer::{Guest, Last, Remote, Timing};
+use vellum_client::session::Session;
+use vellum_host::Inbox;
+use vellum_link::{Connection, Invite, Link, LinkError, memory};
+use vellum_protocol::ipc::ChooseRequest;
+use vellum_protocol::multiplayer::{
+    Message, Refusal, RoomState, RoomView, SeatCommand, SeatPlayer, SeatReply, SeatView,
+};
+use vellum_protocol::protocol::{CandidateIndex, DecisionId, SessionId};
+use vellum_protocol::testing::ViewBuilder;
+use vellum_protocol::{GameUpdate, StartRequest};
+
+const WAIT: Duration = Duration::from_secs(10);
+
+const INVITE: Invite = Invite {
+    relay: 0,
+    key: [7; 32],
+};
+
+/// The host's ends of the links the guest dials, and whether a dial reaches the host.
+struct FakeHost {
+    links: Receiver<Connection<Message>>,
+    reachable: Arc<AtomicBool>,
+    dials: Arc<AtomicUsize>,
+}
+
+impl FakeHost {
+    /// The next link the guest opens, after its `Hello`.
+    fn accept(&self) -> Connection<Message> {
+        let mut connection = self.links.recv_timeout(WAIT).expect("the guest dials");
+        match connection.receive().expect("the guest says hello") {
+            Message::Hello { wire, name, .. } => {
+                assert_eq!(wire, vellum_protocol::WIRE_HASH);
+                assert_eq!(name, "Bo");
+            }
+            other => panic!("the guest's first message is {other:?}"),
+        }
+        connection
+    }
+}
+
+/// A guest whose inputs come out of the receiver, dialing the fake host, with its data folder.
+fn guest(window: Duration) -> (Remote, Receiver<Input>, FakeHost, tempfile::TempDir) {
+    let data = tempfile::tempdir().expect("a data folder");
+    let (sender, inputs) = channel();
+    let (hosts, links) = channel();
+    let hosts = Mutex::new(hosts);
+    let reachable = Arc::new(AtomicBool::new(true));
+    let dials = Arc::new(AtomicUsize::new(0));
+    let (up, count) = (Arc::clone(&reachable), Arc::clone(&dials));
+    let dial = move |invite: &Invite| -> Result<Box<dyn Link>, LinkError> {
+        assert_eq!(*invite, INVITE);
+        count.fetch_add(1, Ordering::SeqCst);
+        if !up.load(Ordering::SeqCst) {
+            return Err(LinkError::Io("unreachable".into()));
+        }
+        let (guest_end, host_end) = memory::pair();
+        let host = Connection::new(host_end, PINGS, WAIT * 6).expect("the host's end runs");
+        hosts
+            .lock()
+            .unwrap()
+            .send(host)
+            .map_err(|_| LinkError::Closed)?;
+        Ok(Box::new(guest_end))
+    };
+    let mut guest = Guest::new("Bo".into(), Some(data.path().to_owned()), Box::new(dial));
+    guest.timing = Timing {
+        retry: Duration::from_millis(10),
+        window,
+        ping: WAIT * 6,
+        reply: WAIT,
+    };
+    let remote = Remote::new(guest, Inbox::new(sender, || true));
+    let host = FakeHost {
+        links,
+        reachable,
+        dials,
+    };
+    (remote, inputs, host, data)
+}
+
+fn room(guest_connected: bool) -> RoomView {
+    let seat = |player, connected| SeatView {
+        player,
+        deck: None,
+        ready: false,
+        connected,
+    };
+    RoomView {
+        format: "constructed".into(),
+        seats: vec![
+            seat(SeatPlayer::Host { name: "Ada".into() }, true),
+            seat(SeatPlayer::Guest { name: "Bo".into() }, guest_connected),
+        ],
+        you: 1,
+        state: RoomState::Gathering,
+    }
+}
+
+fn next(inputs: &Receiver<Input>) -> Input {
+    inputs
+        .recv_timeout(WAIT)
+        .expect("an input reaches the inbox")
+}
+
+/// Joins from the invite's link and welcomes the guest to seat 1.
+fn joined(remote: &mut Remote, inputs: &Receiver<Input>, host: &FakeHost) -> Connection<Message> {
+    let reply = remote.run(SessionCommand::Join(format!(" {} ", INVITE.link())));
+    assert_eq!(reply, Reply::Done(Ok(())));
+    let connection = host.accept();
+    let welcome = Message::Welcome {
+        seat: 1,
+        room: room(true),
+    };
+    connection.outbox().send(&welcome).unwrap();
+    assert_eq!(next(inputs), Input::Room(room(true)));
+    connection
+}
+
+#[test]
+fn a_welcome_and_updates_reach_the_inbox_and_the_invite_is_kept() {
+    let (mut remote, inputs, host, data) = guest(WAIT);
+    let connection = joined(&mut remote, &inputs, &host);
+    let last = Last::read(data.path()).expect("last.json is written on Welcome");
+    assert_eq!(
+        last,
+        Last {
+            invite: INVITE.code(),
+            host: "Ada".into()
+        }
+    );
+    let update = GameUpdate {
+        session: SessionId(3),
+        view: ViewBuilder::sample().build(),
+    };
+    let mut ready = room(true);
+    ready.seats[1].ready = true;
+    let outbox = connection.outbox();
+    outbox
+        .send(&Message::Update(Box::new(update.clone())))
+        .unwrap();
+    outbox.send(&Message::Room(ready.clone())).unwrap();
+    assert_eq!(next(&inputs), Input::Update(Box::new(update)));
+    assert_eq!(next(&inputs), Input::Room(ready));
+    remote.end();
+}
+
+#[test]
+fn commands_go_to_the_host_and_its_replies_come_back() {
+    let (mut remote, inputs, host, _data) = guest(WAIT);
+    let mut connection = joined(&mut remote, &inputs, &host);
+    let decision = DecisionId {
+        session: SessionId(3),
+        seq: 4,
+    };
+    let choose = ChooseRequest {
+        decision,
+        index: CandidateIndex(2),
+        continuation: None,
+    };
+    let answering = std::thread::spawn(move || {
+        let Message::Command { n, command } = connection.receive().unwrap() else {
+            panic!("the guest sends a command");
+        };
+        assert_eq!(command, SeatCommand::Choose(choose));
+        let reply = SeatReply::DecisionAction {
+            decision,
+            result: Err(SessionError::NotDeciding),
+        };
+        connection
+            .outbox()
+            .send(&Message::Reply { n, reply })
+            .unwrap();
+        connection
+    });
+    assert_eq!(
+        remote.run(SessionCommand::Choose(choose)),
+        Reply::DecisionAction {
+            decision,
+            result: Err(SessionError::NotDeciding)
+        }
+    );
+    let _connection = answering.join().unwrap();
+    let start = StartRequest {
+        agent: "champion".into(),
+        seed: None,
+        fair: false,
+        deck: vellum_protocol::RANDOM_DECK.into(),
+        opponent_deck: None,
+        work: None,
+        format: None,
+        opponents: None,
+    };
+    assert_eq!(
+        remote.run(SessionCommand::Start(start)),
+        Reply::Started(Err(SessionError::NotHost)),
+        "only the host's app starts a game"
+    );
+    remote.end();
+}
+
+#[test]
+fn a_dropped_link_is_dialed_again_and_shows_the_guest_disconnected() {
+    let (mut remote, inputs, host, _data) = guest(WAIT);
+    let connection = joined(&mut remote, &inputs, &host);
+    host.reachable.store(false, Ordering::SeqCst);
+    drop(connection);
+    assert_eq!(next(&inputs), Input::Room(room(false)));
+    while host.dials.load(Ordering::SeqCst) < 3 {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    host.reachable.store(true, Ordering::SeqCst);
+    let connection = host.accept();
+    let welcome = Message::Welcome {
+        seat: 1,
+        room: room(true),
+    };
+    connection.outbox().send(&welcome).unwrap();
+    assert_eq!(next(&inputs), Input::Room(room(true)));
+    assert!(remote.is_joined());
+    remote.end();
+}
+
+#[test]
+fn a_host_out_of_reach_past_the_window_raises_a_notice() {
+    let (mut remote, inputs, host, _data) = guest(Duration::from_millis(100));
+    let connection = joined(&mut remote, &inputs, &host);
+    host.reachable.store(false, Ordering::SeqCst);
+    drop(connection);
+    assert_eq!(next(&inputs), Input::Room(room(false)));
+    assert_eq!(next(&inputs), Input::Failure(Failure::HostLost));
+    assert!(!remote.is_joined());
+}
+
+#[test]
+fn a_refusal_becomes_a_notice_and_is_not_dialed_again() {
+    let (mut remote, inputs, host, _data) = guest(WAIT);
+    let reply = remote.run(SessionCommand::Join(INVITE.code()));
+    assert_eq!(reply, Reply::Done(Ok(())));
+    let connection = host.accept();
+    connection
+        .outbox()
+        .finish(&Message::Refused(Refusal::Full))
+        .unwrap();
+    assert_eq!(next(&inputs), Input::Failure(Failure::RoomFull));
+    std::thread::sleep(Duration::from_millis(50));
+    assert_eq!(host.dials.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        remote.run(SessionCommand::Join("not an invite".into())),
+        Reply::Done(Err(SessionError::BadInvite))
+    );
+}
