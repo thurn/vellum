@@ -186,10 +186,12 @@ fn check_windowless_report_retry() {
 
     std::thread::scope(|scope| {
         let driver = scope.spawn(|| {
+            // Created before any wait, so a wait that times out still quits the app. Otherwise the
+            // app ran to its two-minute `--for` limit and the failure arrived minutes late.
+            let mut guard = QuitOnDrop::new(&socket);
             // Wait until `AppFeed::opened` creates the frame log, after renderer initialization,
             // so requests do not sit in the socket queue while the headless renderer starts up.
             wait_for_frame_loop(&dirs.logs);
-            let mut guard = QuitOnDrop::new(&socket);
             let socket = socket.to_str().expect("a UTF-8 socket path");
             let ask = |request: &str| {
                 let reply = exchange_within(socket, request);
@@ -241,9 +243,11 @@ fn check_windowless_report_retry() {
             guard.sent = true;
         });
         let run = vellum_client::app::run_windowless_with_telemetry(&options, &dirs, hooks);
-        driver
-            .join()
-            .expect("the desktop report reaches the Worker");
+        // Re-raise the driver's own panic, so the failure names the assertion that failed instead
+        // of an opaque `Any { .. }`.
+        if let Err(panic) = driver.join() {
+            std::panic::resume_unwind(panic);
+        }
         run.expect("the desktop app exits cleanly");
     });
 }
