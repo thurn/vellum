@@ -16,7 +16,7 @@ use std::ops::Range;
 use std::path::PathBuf;
 
 use ignite_core::ids::RecordId;
-use ignite_core::manifest::{Adapter, Family};
+use ignite_core::manifest::{Adapter, Family, Kind};
 use ignite_core::traits::RunResult;
 
 use super::execute::interrupted;
@@ -112,18 +112,33 @@ impl Checks {
 /// Bound the checks at risk even when thousands of short names fit on one line.
 pub(super) const NATIVE_BATCH: usize = 256;
 
+/// The checks one command of `family`'s native sweep runs.
+///
+/// An exploration's checks are coarse: a `client-corpus` check sweeps every card of one crate
+/// and took about 5 minutes on a Mac, so 256 of them would be hours. All 44 of its checks ran
+/// as one command on the Linux host for four hours, until the host went offline, and the
+/// sweep stored no result. So an exploration stores each check's result before the next runs.
+fn native_batch(family: &Family) -> usize {
+    if family.kind == Kind::Exploration {
+        1
+    } else {
+        NATIVE_BATCH
+    }
+}
+
 pub(super) fn native_batches(
     family: &Family,
     pending: Vec<Keyed>,
 ) -> impl Iterator<Item = Vec<Keyed>> {
     let parts = command_parts(family, &pending);
+    let batch = native_batch(family);
     let mut checks = pending.into_iter();
     parts
         .into_iter()
-        .flat_map(|part| {
+        .flat_map(move |part| {
             (0..part.len())
-                .step_by(NATIVE_BATCH)
-                .map(move |start| (part.len() - start).min(NATIVE_BATCH))
+                .step_by(batch)
+                .map(move |start| (part.len() - start).min(batch))
         })
         .map(move |count| checks.by_ref().take(count).collect())
 }

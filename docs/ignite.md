@@ -2091,7 +2091,11 @@ The fields:
   loaded fleet, most of them had never verified a `master`. When one host gains
   several daily sweeps at once, the hub spreads their first deadlines evenly
   over the next 24 hours, and each keeps its time of day after it passes, so
-  they do not all queue at the same moment.
+  they do not all queue at the same moment. A sweep stores its results after
+  each command, so a restart or a host going offline loses only the command in
+  flight. A command runs at most 256 checks, or one check of an exploration,
+  whose checks take minutes each: all 44 `client-corpus` checks once ran as one
+  four-hour command that stored nothing when its host went offline.
 - A check that a scheduled sweep fails goes to the open regression or release
   train repair that already owns it. Failures that no ticket owns share one
   `native-repair` ticket for each family, platform and `master`, whose gate

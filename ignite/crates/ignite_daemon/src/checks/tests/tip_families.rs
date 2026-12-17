@@ -396,6 +396,46 @@ inputs=["src"]
     assert_eq!(seen, [0, batch]);
 }
 
+/// The `client-corpus` sweep's 44 checks, about 5 minutes each, ran as one command for four
+/// hours until its host went offline, and stored nothing. An exploration's checks are that
+/// coarse, so its sweep stores each check's result before the next one runs.
+#[test]
+fn an_exploration_sweep_stores_each_check_before_running_the_next() {
+    let mut world = world(
+        r#"
+[family.corpus]
+kind="exploration"
+adapter="jsonl"
+platforms="any"
+native_tier="scheduled"
+stage="nightly"
+schedule_hours=24
+list="lister corpus"
+next="nexter corpus"
+run="runner {checks}"
+inputs=["src"]
+"#,
+        &[],
+        FakeHistory::default(),
+    );
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\":\"corpus:a\"}\n{\"check\":\"corpus:b\"}\n{\"check\":\"corpus:c\"}\n".into();
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.gate.family_shares = true;
+    let seen = Arc::new(Mutex::new(Vec::<usize>::new()));
+    *world.launcher.on_run.lock().unwrap() = Some(Box::new({
+        let (hub, seen) = (world.hub.clone(), seen.clone());
+        move || seen.lock().unwrap().push(hub.stored_results().len())
+    }));
+    let report = world
+        .checks
+        .run_native(&world.ctx, &tree(), "corpus", true)
+        .unwrap();
+    assert_eq!((report.0, report.1), (3, 3), "{report:?}");
+    assert_eq!(*seen.lock().unwrap(), [0, 1, 2]);
+}
+
 pub(super) fn native_fixture() -> (World, rusqlite::Connection) {
     use ignite_core::tipround::{native::Schedule, shared::Policy};
     use ignite_store::hub::{candidate_round, open_in_memory};
