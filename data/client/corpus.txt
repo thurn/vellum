@@ -1498,6 +1498,8 @@ dark-depths/stops-main
 dark-depths/stops-their-end
 dark-matter-manipulator/manipulator-has-one-power-at-six-cards
 dark-matter-manipulator/manipulator-has-three-power-at-thirteen-cards
+dark-matter-manipulator/manipulator-loses-power-when-delve-drops-the-graveyard-below-fourteen
+dark-matter-manipulator/manipulator-loses-power-when-hogaak-delves-below-seven-graveyard-cards
 dark-matter-manipulator/manipulator-mills-three-cards-without-reaching-the-first-threshold
 dark-matter-manipulator/manipulator-reaches-seven-graveyard-cards-when-its-mill-resolves
 dark-matter-manipulator/the-enters-trigger-reaches-seven-cards-in-its-controllers-graveyard
@@ -2905,11 +2907,13 @@ high-tide/tundra-tapped-for-w-under-high-tide-adds-an-additional-u
 high-tide/two-high-tides-make-an-island-produce-three-u
 high-tide/under-high-tide-paying-2b-taps-one-island-instead-of-two-plains
 high-tide/with-island-changed-to-swamp-doubles-swamps-and-not-islands-0
+hogaak-arisen-necropolis/delve-and-hybrid-convoke-cast-a-spell-from-its-own-graveyard
 hogaak-arisen-necropolis/hogaak-convokes-black-creatures-and-obeys-the-legend-rule
 hogaak-arisen-necropolis/hogaak-convokes-black-creatures-and-obeys-the-legend-rule-0
 hogaak-arisen-necropolis/hogaak-delves-and-convokes-green-creatures-from-hand
 hogaak-arisen-necropolis/mana-alone-cannot-cast-hogaak
 hogaak-arisen-necropolis/omniscience-lets-hogaak-be-cast-without-paying-mana
+hogaak-arisen-necropolis/supplier-mills-hogaak-and-feeds-a-graveyard-cast-with-dryad-arbor
 hogaak-arisen-necropolis/supplier-mills-hogaak-and-feeds-a-graveyard-cast-with-dryad-arbor-7
 hogaak-arisen-necropolis/thalia-does-not-tax-hogaak-because-it-is-a-creature-spell
 hollowsage/entering-the-battlefield-untapped-does-not-trigger
@@ -6132,8 +6136,8 @@ urborg-emissary/kicked-returns-an-opposing-permanent
 urborg-emissary/kicked-returns-an-opposing-permanent-0
 urborg-emissary/kicked-returns-an-opposing-permanent-ways-0
 urborg-tomb-of-yawgmoth/dryad-arbor-is-a-swamp-too
+urborg-tomb-of-yawgmoth/gemstone-mine-without-counters-taps-for-black-as-a-swamp
 urborg-tomb-of-yawgmoth/the-opponents-lands-are-swamps-too
-urborg-tomb-of-yawgmoth/urborg-and-another-land-are-swamps
 urborg-tomb-of-yawgmoth/urborg-in-the-library-is-not-a-swamp-card
 urborg-tomb-of-yawgmoth/urborg-on-the-battlefield-does-not-affect-land-cards-in-the-library
 uro-titan-of-natures-wrath/rest-in-peace-prevents-uro-from-escaping
