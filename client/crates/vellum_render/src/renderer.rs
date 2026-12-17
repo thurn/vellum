@@ -312,6 +312,17 @@ impl Renderer {
             .map(|counter| counter.read(&self.device))
     }
 
+    /// Forgets where the clockwork table's racks stand, so that the next frame that draws the
+    /// table starts them at rest for its own cards. A rack eases toward the room the cards on
+    /// the table need, so a frame from another scene leaves it where that scene's cards put
+    /// it: the tier probe's 255 permanents extend both racks, and the start screen's first
+    /// frames then drew them sliding back in. The pipelines and meshes are kept.
+    pub fn settle_table(&mut self) {
+        if let Some(table) = &mut self.table {
+            table.settle();
+        }
+    }
+
     /// Blocks until the GPU has finished every frame submitted so far, for timing a frame from
     /// its submission to its end with the wall clock (docs/vellum-3d.md, "Measurements": GPU
     /// timestamps do not work on the Mac). The app calls it only in the tier probe at startup.

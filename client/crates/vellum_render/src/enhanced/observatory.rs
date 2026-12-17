@@ -252,6 +252,11 @@ impl Scene {
         }
     }
 
+    /// Puts the racks back to unknown, so the next frame starts them at rest (`Motion::travel`).
+    pub(crate) fn settle(&mut self) {
+        self.motion = motion::Motion::default();
+    }
+
     fn vertices(&self) -> (&wgpu::Buffer, u32) {
         match &self.shared {
             Some((_, vertices, count)) if self.arranged => (vertices, *count),
