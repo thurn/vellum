@@ -89,9 +89,10 @@ the ones for engine code.
 Use the cheapest test that covers your change, and run only the checks the
 change needs. Agents never open a window.
 
-1. Logic: `ignite test <names>` runs the Rust tests you name in your tree. Test
-   engine and AI behavior here, not through the app. To write a card, follow the
-   `card-writing` skill.
+1. Logic: `ignite test <names>` runs the Rust tests you name in your tree. A
+   bare name builds every family it matches in, so prefix it with its family
+   (`rust:*<name>*`) once you know it. Test engine and AI behavior here, not
+   through the app. To write a card, follow the `card-writing` skill.
 2. UI: `just client tree`, `diff` and `check` inspect what the player sees, and
    `png` and `film` draw it. Use `just client spec <card>` for a card and
    `just client test <prefix>` for a recording or story.
