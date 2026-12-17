@@ -2400,5 +2400,10 @@
     "label": "A landing by verdict replayed past newer commits rebuilds and reruns only the build checks whose inputs both the change and those commits touch, not every check of each build family.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "When the bare names given to `ignite test` match checks in more than one family, a `narrow` line before the run names each family's `<family>:*<name>*` selector and its products, and AGENTS.md tells agents to prefix a test name with its family.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

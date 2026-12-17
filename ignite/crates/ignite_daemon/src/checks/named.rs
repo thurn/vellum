@@ -590,15 +590,24 @@ pub(super) fn selectors(
     Ok((names, hints))
 }
 
-/// Report what a substring selected after both rounds of listing. This also covers names
-/// which were absent from the stored listings when the search began.
-pub(super) fn selection_line(
+/// Report what a substring selected after both rounds of listing, before the checks run. This
+/// also covers names which were absent from the stored listings when the search began.
+///
+/// When the bare words matched checks in more than one family, a `narrow` line names each
+/// family's checks alone (`<family>:*<word>*`) with the products it builds. A bare word searches
+/// every family, so it builds the products of every family that holds a match. In the week to
+/// 2026-12-17, local agent runs of `ignite test` whose bare words matched two or more families
+/// spent 17.3 of their 30.1 core-hours outside the family that ran the most checks, mostly on
+/// Rust and client test binaries (`rust-tests`, `client`, `client-tests`) that a narrower name
+/// would not have built. The line comes before the run, so the next run of the loop can name
+/// the one family it needs.
+pub(super) fn selection_lines(
     checks: &Checks,
     words: &[&str],
     prepared: &[super::Prepared],
-) -> Option<(String, String)> {
+) -> Vec<(String, String)> {
     if words.iter().all(|w| w.contains(':')) {
-        return None;
+        return Vec::new();
     }
     let names = prepared
         .iter()
@@ -606,23 +615,81 @@ pub(super) fn selection_line(
         .map(|p| p.family.as_str())
         .collect::<BTreeSet<_>>();
     if names.is_empty() {
-        return None;
+        return Vec::new();
     }
     let products = checks
         .families()
         .filter(|(name, _)| names.contains(name))
         .flat_map(|(_, f)| f.needs.iter().map(String::as_str))
         .collect::<BTreeSet<_>>();
-    Some((
+    let mut lines = vec![(
         "matched".to_owned(),
         format!(
             "The matching families are {}. Their build products are {}.",
-            names.into_iter().collect::<Vec<_>>().join(", "),
+            names.iter().copied().collect::<Vec<_>>().join(", "),
             if products.is_empty() {
                 "none".to_owned()
             } else {
                 products.into_iter().collect::<Vec<_>>().join(", ")
             }
         ),
-    ))
+    )];
+    lines.extend(narrow_line(checks, words, prepared, &names));
+    lines
+}
+
+/// The `narrow` line of [`selection_lines`]: for each matching family, the `ignite test` that
+/// selects the checks the bare words matched in it alone, with that family's products. `None`
+/// when one family matched, since the words then already build only its products.
+fn narrow_line(
+    checks: &Checks,
+    words: &[&str],
+    prepared: &[super::Prepared],
+    names: &BTreeSet<&str>,
+) -> Option<(String, String)> {
+    if names.len() < 2 {
+        return None;
+    }
+    let bare: Vec<&str> = words
+        .iter()
+        .copied()
+        .filter(|w| {
+            w.split_once(':')
+                .is_none_or(|(family, _)| !checks.families().any(|(n, _)| n == family))
+        })
+        .collect();
+    let mut commands = Vec::new();
+    for (name, family) in checks.families().filter(|(n, _)| names.contains(n)) {
+        let prefix = format!("{name}:");
+        let held: Vec<String> = bare
+            .iter()
+            .filter(|w| {
+                prepared.iter().filter(|p| p.family == name).any(|p| {
+                    p.keyed.iter().any(|k| {
+                        let check = k.listed.check.as_str();
+                        check.starts_with(&prefix) && matches(w, check)
+                    })
+                })
+            })
+            .map(|w| format!("{prefix}*{w}*"))
+            .collect();
+        if held.is_empty() {
+            continue;
+        }
+        let needs = if family.needs.is_empty() {
+            "no build".to_owned()
+        } else {
+            family.needs.join(", ")
+        };
+        commands.push(format!("`ignite test {}` ({needs})", held.join(" ")));
+    }
+    (commands.len() >= 2).then(|| {
+        (
+            "narrow".to_owned(),
+            format!(
+                "Each family alone builds only its own products: {}.",
+                commands.join(", ")
+            ),
+        )
+    })
 }

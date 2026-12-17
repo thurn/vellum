@@ -9,7 +9,7 @@ use super::{
     TreeVerb, built_lines, failure_lines, listed_line, options, ran_line, render, reply, split_args,
 };
 use crate::checks::express::{Asked, express_reply};
-use crate::checks::named::{selection_line, selectors, test_families, unlisted_lines};
+use crate::checks::named::{selection_lines, selectors, test_families, unlisted_lines};
 use crate::checks::test_limit;
 use crate::checks::time_lines::{Stopwatch, slow_line, took_line};
 use crate::checks::{CheckRun, Checks, Failure, Prepared};
@@ -108,7 +108,7 @@ impl Verb for TestVerb {
                 &mut run,
             );
         }
-        if let Some(line) = selection_line(&checks, &words, &prepared) {
+        for line in selection_lines(&checks, &words, &prepared) {
             crate::steps::step(&line.1);
             hints.push(line);
         }
