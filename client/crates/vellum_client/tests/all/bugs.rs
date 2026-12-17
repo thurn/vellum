@@ -297,8 +297,14 @@ impl Drop for QuitOnDrop<'_> {
     }
 }
 
+/// How long the windowless renderer may take to start. It catches only a hang: the Windows test
+/// binary under Wine in a cloud container, which has no GPU and renders through Mesa's llvmpipe,
+/// opened the frame log more than 20 s after launch in both of two runs (`client-windows-smoke`
+/// there reached the start screen 39.8 s after launch).
+const STARTUP_LIMIT: Duration = Duration::from_secs(180);
+
 fn wait_for_frame_loop(logs_dir: &Path) {
-    until("the frame loop opens", || {
+    until_within(STARTUP_LIMIT, "the frame loop opens", || {
         std::fs::read_dir(logs_dir)
             .ok()?
             .filter_map(Result::ok)
@@ -307,13 +313,17 @@ fn wait_for_frame_loop(logs_dir: &Path) {
     });
 }
 
-fn until<T>(what: &str, mut ready: impl FnMut() -> Option<T>) -> T {
+fn until<T>(what: &str, ready: impl FnMut() -> Option<T>) -> T {
+    until_within(PATIENCE, what, ready)
+}
+
+fn until_within<T>(limit: Duration, what: &str, mut ready: impl FnMut() -> Option<T>) -> T {
     let start = Instant::now();
     loop {
         if let Some(result) = ready() {
             return result;
         }
-        assert!(start.elapsed() < PATIENCE, "timed out waiting for {what}");
+        assert!(start.elapsed() < limit, "timed out waiting for {what}");
         std::thread::sleep(Duration::from_millis(5));
     }
 }

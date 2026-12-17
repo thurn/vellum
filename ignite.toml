@@ -656,11 +656,16 @@ skips.client-frame-counts = "its Linux results are deferred, and building the cl
 skips.client-startup-counts = "its Linux results are deferred, and a container has no calibrated vellum3d-bench guest or room to build the client"
 skips.client-frame-trend = "its Linux results are deferred, and building the client for it was OOM-killed in a 15 GB container"
 skips.native-android = "its Linux results are deferred, and a container has no Android SDK or NDK, whose `just mobile-setup` download is several GB"
-skips.client-windows-build = "its Linux results are deferred, and a container has no cargo-xwin or Windows SDK from `just windows-setup`"
+# `client-windows-build`, `client-windows-package` and `client-windows-smoke` run in a container.
+# The first Windows family a session runs installs cargo-xwin, the xwin SDK and Wine with
+# `tools/cloud/setup.sh windows` (903 s and 2.2 GB on 2026-12-17). Measured in a container at
+# a7cb8a2 that day: build passed with a cold cross-build in 229 s (+8.5 GB), package passed in
+# 255 s (+7.6 GB), and smoke passed in 47 s. Neither needs a GPU, because Mesa's llvmpipe
+# software Vulkan driver drew the installed host and `vellum.exe` under Wine. Running the four
+# Windows families in sequence fills a container's disk (windows-build grows to 24 GB), so a
+# session that runs them all needs about 35 GB free.
 skips.client-windows-test = "its Linux results are deferred, and a container lacks the Windows cross-build tools and Wine prefix from `just windows-setup`"
 skips.client-windows-swap = "its Linux results are deferred, and a container lacks the Windows cross-build tools, Wine prefix, and GPU needed to run the host under Wine"
-skips.client-windows-package = "its Linux results are deferred, and a container lacks the Windows cross-build tools, Wine prefix, and GPU needed to start the installed host under Wine"
-skips.client-windows-smoke = "its Linux results are deferred, and a container lacks the Windows cross-build tools, Wine prefix, and GPU needed to start `vellum.exe` under Wine"
 # The cloud is not offered a ticket that names a file under these paths, and a session's
 # `ignite check` and `ignite land` refuse a change that touches one, telling the worker to release
 # the ticket with `--needs macos`. List here the paths whose changes only checks that a container
