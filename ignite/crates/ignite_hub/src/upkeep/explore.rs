@@ -15,7 +15,13 @@
 //! commit, layout overlaps, and a `decisionsPerTurn` budget failure that passed when replayed on
 //! the pinned commit. Their workers closed them with nothing to land. The reports were right about
 //! their commit, but the tickets had nothing left to do. A fault that survives into a newer commit
-//! is found again by the next night's run, which is pinned to that commit.
+//! is found again by a later batch, which runs at a newer commit.
+//!
+//! Most stale findings came from nightly batches that all ran at the commit the night was
+//! filed with, hours behind `master`: workers rebuilt the current commit, saw the failure was
+//! already fixed and closed the ticket with nothing to do. The hub now gives each nightly
+//! exploration batch the newest promoted commit (`audits::nightly::claim`), so a finding is
+//! at most one batch behind.
 
 use rusqlite::{Connection, OptionalExtension};
 
@@ -239,7 +245,7 @@ pub(super) fn schedule(conn: &mut Connection, now: Timestamp, offset: i32) -> Re
         let fields = TicketFields {
             title: Some(format!("Run the nightly {family} {kind} for {}",offer.night)),
             body: Some(format!(
-                "Run `ignite audit --nightly <ticket>` with this ticket's own ID in its leased tree. It checks out verified commit {} and accounts for up to {:.0} CPU seconds. It prints one line per batch. If it stops after about 75 minutes and says to continue, run the same command again until it finishes. If it fails, record the reason. The hub files a ticket for any family left unverified. Keep the tree clean, make no code changes and close the ticket with the executed CPU, the failures and any shortfall with its reason.",
+                "Run `ignite audit --nightly <ticket>` with this ticket's own ID in its leased tree. It checks out verified commit {} (an exploration moves each batch to the newest promoted commit) and accounts for up to {:.0} CPU seconds. It prints one line per batch. If it stops after about 75 minutes and says to continue, run the same command again until it finishes. If it fails, record the reason. The hub files a ticket for any family left unverified. Keep the tree clean, make no code changes and close the ticket with the executed CPU, the failures and any shortfall with its reason.",
                 offer.commit,offer.cpu_s)),
             acceptance: Some("Record executed CPU time and any shortfall. An expired or disabled allocation runs no work.".into()),
             metadata: Some([("nightly_audit".to_owned(),serde_json::json!({"commit":offer.commit,"family":family,"night":offer.night}))].into()),
