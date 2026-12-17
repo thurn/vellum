@@ -64,6 +64,19 @@ fn report_verdicts(
     failed: &[&str],
     clock: &FakeClock,
 ) -> Lease {
+    report_answers(conn, pin, required, passed, failed, &[], clock)
+}
+
+/// As [`report_verdicts`], with `incomplete` the checks Linux gave up on without a verdict.
+fn report_answers(
+    conn: &mut Connection,
+    pin: &Pin,
+    required: &[&str],
+    passed: &[&str],
+    failed: &[&str],
+    incomplete: &[&str],
+    clock: &FakeClock,
+) -> Lease {
     let keys = |names: &[&str]| names.iter().map(|name| key(name, pin)).collect::<Vec<_>>();
     write(conn, |tx| {
         let lease = lease(tx, pin, &TrainOperation::Verify(Os::Linux), clock.now())?;
@@ -80,6 +93,7 @@ fn report_verdicts(
                 failed: keys(failed),
                 dropped_witnesses: Vec::new(),
                 deferred: Vec::new(),
+                incomplete: keys(incomplete),
             },
             clock.now(),
         )?;
@@ -157,4 +171,103 @@ fn a_verifier_that_holds_no_repairs_files_the_first_failure_at_once() {
         .unwrap()
         .tickets_filed;
     assert_eq!(filed.len(), 1, "{filed:?}");
+}
+
+/// Release train 3's own harness did not compile on December 16, and its `XMage` checks had no
+/// verdict in any generation. A generation whose only missing verdicts are checks the verifier
+/// gave up on settles, files one repair ticket that names them, and accepts that repair.
+#[test]
+fn checks_given_up_without_a_verdict_settle_the_generation_for_a_repair() {
+    let clock = start();
+    let (mut conn, record, _) = hub(&clock, true);
+    let pin = record.pin.clone();
+    let required = [
+        "rust:a",
+        "rust:b",
+        "oracle:x1",
+        "oracle:x2",
+        "oracle:x3",
+        "oracle:x4",
+        "pytest:y",
+    ];
+    let mut upkeep = Upkeep::new(None).unwrap();
+
+    // While `pytest:y` has neither a verdict nor a given-up run, the generation is not settled.
+    report_answers(
+        &mut conn,
+        &pin,
+        &required,
+        &["rust:b"],
+        &["rust:a"],
+        &["oracle:x1", "oracle:x2", "oracle:x3", "oracle:x4"],
+        &clock,
+    );
+    assert!(!train::settled::settled(&conn, &active(&conn)).unwrap());
+    clock.advance(60.0);
+    let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
+    assert!(filed.is_empty(), "{filed:?}");
+
+    clock.advance(600.0);
+    report_answers(
+        &mut conn,
+        &pin,
+        &required,
+        &["rust:b"],
+        &["rust:a"],
+        &[
+            "oracle:x1",
+            "oracle:x2",
+            "oracle:x3",
+            "oracle:x4",
+            "pytest:y",
+        ],
+        &clock,
+    );
+    assert!(train::settled::settled(&conn, &active(&conn)).unwrap());
+    assert!(train::settled::repairable(&conn, &active(&conn)).unwrap());
+    clock.advance(60.0);
+    let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
+    assert_eq!(filed.len(), 1, "{filed:?}");
+    let owner = tickets::load(&conn, &filed[0]).unwrap().unwrap();
+    let body = owner.body;
+    assert!(body.contains("rust:a"), "{body}");
+    assert!(body.contains("no verdict at the train head"), "{body}");
+    // A few checks of each family are named, never every one.
+    for named in ["oracle:x1", "oracle:x2", "oracle:x3", "pytest:y"] {
+        assert!(body.contains(named), "{named}: {body}");
+    }
+    assert!(!body.contains("oracle:x4"), "{body}");
+    assert!(matches!(
+        train::repairs::target(&conn, &owner.id).unwrap(),
+        train::repairs::Target::Active(_)
+    ));
+    // Promotion still needs a verdict for every check.
+    assert_eq!(active(&conn).phase, Phase::Verifying);
+}
+
+/// The same holds when nothing failed: the checks without a verdict alone get a repair.
+#[test]
+fn a_generation_with_no_failure_files_its_given_up_checks() {
+    let clock = start();
+    let (mut conn, record, _) = hub(&clock, true);
+    let pin = record.pin.clone();
+    report_answers(
+        &mut conn,
+        &pin,
+        &["rust:a", "oracle:x"],
+        &["rust:a"],
+        &[],
+        &["oracle:x"],
+        &clock,
+    );
+    clock.advance(60.0);
+    let filed = Upkeep::new(None)
+        .unwrap()
+        .pass(&mut conn, clock.now())
+        .unwrap()
+        .tickets_filed;
+    assert_eq!(filed.len(), 1, "{filed:?}");
+    let body = tickets::load(&conn, &filed[0]).unwrap().unwrap().body;
+    assert!(body.contains("oracle:x"), "{body}");
+    assert_eq!(active(&conn).phase, Phase::Verifying);
 }

@@ -257,6 +257,14 @@ pub struct Evidence {
     /// `required`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub deferred: Vec<ResultKey>,
+    /// Required keys without a verdict whose last run on this verifier ended incomplete after
+    /// its retries: the command reported nothing for them, hung, could not run, or a build they
+    /// need failed. On December 16 a train's own harness did not compile, and its 12,527 oracle
+    /// checks for one engine stayed like this in every generation. They count as answered when the hub decides
+    /// whether a generation may be repaired, so that a repair can fix the train's own cause.
+    /// They never count as passed. Each is also in `required` and in neither verdict list.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub incomplete: Vec<ResultKey>,
 }
 
 /// One host's [`Evidence`] reduced to its counts and failures, for `ignite train show`. The

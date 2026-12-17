@@ -12,6 +12,16 @@
 //! attribution report, and the repair window does not start, so the one repair ticket filed for
 //! the generation lists every failure. A failed build check settles the generation at once: no
 //! other check can run until the build is repaired, and the broken-build revert starts then.
+//!
+//! A check whose run the verifier gave up on (`Evidence::incomplete`) counts as answered here,
+//! though never for promotion. On December 16 the train's own copy of an oracle harness did not
+//! compile, so 12,527 checks stayed without a verdict in every generation of release train 3.
+//! Tickets for those incomplete checks were filed against the train head, but their workers
+//! found the cause already fixed on staging and closed them, and the train waited six hours for
+//! its escalation. With repairs held for every verdict, such a generation would never settle:
+//! no repair ticket would be filed and no repair could be appended. Counting the given-up
+//! checks lets the generation settle, so its repair ticket names them (see
+//! `upkeep::train_repairs`) and the train's own copy can be fixed.
 
 use std::collections::HashSet;
 
@@ -32,6 +42,23 @@ pub fn complete(evidence: &Evidence) -> bool {
     evidence.required.iter().all(|key| verdicts.contains(key))
 }
 
+/// Whether every obligation of `evidence` has a verdict or was given up on, and its listing
+/// is complete. A generation in which every verifier's evidence is answered gets no more
+/// verdicts without a repair.
+#[must_use]
+pub fn answered(evidence: &Evidence) -> bool {
+    if !evidence.listing_complete {
+        return false;
+    }
+    let answers: HashSet<_> = evidence
+        .passed
+        .iter()
+        .chain(&evidence.failed)
+        .chain(&evidence.incomplete)
+        .collect();
+    evidence.required.iter().all(|key| answers.contains(key))
+}
+
 /// Whether the published policy holds a generation's repairs until it is settled.
 fn waits(conn: &Connection) -> Result<bool> {
     Ok(candidate_round::policy(conn)?
@@ -40,7 +67,7 @@ fn waits(conn: &Connection) -> Result<bool> {
 }
 
 /// Whether the generation at `record.pin` is settled: a build check failed, or every canonical
-/// verifier of the published roster reported complete evidence.
+/// verifier of the published roster reported answered evidence (see [`answered`]).
 pub fn settled(conn: &Connection, record: &Record) -> Result<bool> {
     if record.broken_build.is_some() {
         return Ok(true);
@@ -52,7 +79,7 @@ pub fn settled(conn: &Connection, record: &Record) -> Result<bool> {
     Ok(policy.train_verifiers().keys().all(|platform| {
         reports
             .iter()
-            .any(|report| report.platform == *platform && complete(report))
+            .any(|report| report.platform == *platform && answered(report))
     }))
 }
 

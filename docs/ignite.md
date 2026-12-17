@@ -4753,12 +4753,22 @@ failure moved the first generation to repairing with 4,183 of its 4,191 Rust
 checks never run, and two more Rust failures then cost a repair and a full
 re-verification each. A failed build check is still repaired at once, and a
 verifier that is unavailable is still filed at once, since the generation cannot
-settle without it. A release repair starts from the train's base, passes the
-gate, rebases and checks again on contention, and can only append to its own
-train, and a sealed or later train refuses it. The hub queues each train fix for
-a gated cherry-pick onto current `staging`, once per source commit. It first
-proves whether an equivalent fix already exists. A conflict becomes a durable P0
-adaptation task for the author, and shipment does not wait for it.
+settle without it. A check whose own command left it without a verdict after its
+retries (it reported nothing, hung, could not run, or a build it needs failed)
+is listed in the evidence's `incomplete` and counts as answered for this wait,
+though never for promotion. The repair ticket names a few such checks of each
+family below the failures, and says that a fix already on `staging` still has to
+be applied to the train. On December 16 train 3's own copy of the XMage harness
+did not compile, so 12,527 checks had no verdict in every generation. The
+tickets filed for those incomplete checks were closed because staging already
+had the fix, and the train waited six hours for its escalation. Under the wait
+for every verdict, such a generation would never have been repaired at all. A
+release repair starts from the train's base, passes the gate, rebases and checks
+again on contention, and can only append to its own train, and a sealed or later
+train refuses it. The hub queues each train fix for a gated cherry-pick onto
+current `staging`, once per source commit. It first proves whether an equivalent
+fix already exists. A conflict becomes a durable P0 adaptation task for the
+author, and shipment does not wait for it.
 
 The verifier gives each train three hours per culprit search and reports the
 checks it has attributed even if time runs out before it finishes the rest.

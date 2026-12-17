@@ -35,6 +35,10 @@ pub struct Sighting {
     pub result: Option<ResultKey>,
     pub attribution: Option<RegressionReport>,
     pub infrastructure: Option<String>,
+    /// The verifier gave up on `result` without a verdict (`Evidence::incomplete`), rather than
+    /// seeing it fail.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_verdict: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -255,6 +259,8 @@ pub(super) fn enqueue(tx: &Transaction<'_>, pin: &Pin, request: &Append) -> Resu
         .into_iter()
         .flat_map(|(_, repair)| repair.evidence)
         .filter(|s| s.pin == request.target.pin)
+        // A check the verifier gave up on was never seen failing, so staging owes no pass for it.
+        .filter(|s| !s.no_verdict)
         .filter_map(|s| s.result)
         .collect();
     let decision = Disposition {

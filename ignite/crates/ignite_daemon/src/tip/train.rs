@@ -26,6 +26,7 @@ use crate::server::Context;
 
 mod after;
 mod delivery;
+mod incomplete;
 mod lease;
 mod portable;
 mod propagate;
@@ -438,6 +439,7 @@ impl TipVerifier {
                     failed: vec![],
                     dropped_witnesses: vec![],
                     deferred: Vec::new(),
+                    incomplete: Vec::new(),
                 });
                 if evidence.pin != *pin || evidence.policy_hash != policy_hash {
                     return Err(Error::Conflict("stale train evidence".into()));
@@ -793,18 +795,13 @@ impl TipVerifier {
             .filter(|c| !settled.contains(&c.key))
             .collect();
         drop(settled);
-        for check in pending {
-            match verdicts.get(&check.key).map(|v| v.outcome) {
-                Some(Outcome::Pass) => evidence.passed.push(check.key.clone()),
-                Some(Outcome::Fail) => evidence.failed.push(check.key.clone()),
-                _ => {
-                    waiting.push(check.check.clone());
-                    if let Some(budget) = &mut tally.budget {
-                        *budget.unrun.entry(check.family.clone()).or_default() += 1;
-                    }
-                }
-            }
-        }
+        incomplete::record(
+            evidence,
+            pending,
+            &verdicts,
+            &mut waiting,
+            tally.budget.as_mut(),
+        );
         Ok(waiting)
     }
 }

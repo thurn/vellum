@@ -100,6 +100,7 @@ fn seeded() -> Connection {
                 failed: vec![key("lint:x")],
                 dropped_witnesses: vec![],
                 deferred: vec![key("unit:c"), key("unit:d")],
+                incomplete: Vec::new(),
             },
             at(30.),
         )?;

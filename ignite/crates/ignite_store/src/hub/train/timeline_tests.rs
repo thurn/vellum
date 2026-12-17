@@ -96,6 +96,7 @@ fn evidence(pin: &Pin) -> Evidence {
         failed: vec![key("lint:x")],
         dropped_witnesses: vec![],
         deferred: Vec::new(),
+        incomplete: Vec::new(),
     }
 }
 

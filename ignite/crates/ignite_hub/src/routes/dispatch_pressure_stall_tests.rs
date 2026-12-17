@@ -666,6 +666,7 @@ fn train_repair(conn: &mut Connection) -> TicketId {
                 }),
                 attribution: None,
                 infrastructure: None,
+                no_verdict: false,
             }],
         },
     )

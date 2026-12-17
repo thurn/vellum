@@ -189,6 +189,7 @@ fn verdicts(
                 failed: if pass { Vec::new() } else { keys.clone() },
                 dropped_witnesses: Vec::new(),
                 deferred: Vec::new(),
+                incomplete: Vec::new(),
             },
             now,
         )?;

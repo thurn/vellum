@@ -180,6 +180,7 @@ fn repair() -> (World, TicketId, Pin) {
                     result: None,
                     attribution: None,
                     infrastructure: None,
+                    no_verdict: false,
                 }],
             },
         )

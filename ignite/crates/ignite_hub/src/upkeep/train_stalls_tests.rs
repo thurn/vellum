@@ -132,6 +132,7 @@ fn report(conn: &mut Connection, pin: &Pin, verdicts: usize, now: Timestamp) {
         failed: Vec::new(),
         dropped_witnesses: Vec::new(),
         deferred: Vec::new(),
+        incomplete: Vec::new(),
     };
     write(conn, |tx| {
         let operation = TrainOp::Verify(Os::Linux);

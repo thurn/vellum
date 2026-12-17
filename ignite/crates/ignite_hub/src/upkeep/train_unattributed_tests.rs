@@ -92,6 +92,7 @@ fn report(
                 failed: failed.clone(),
                 dropped_witnesses: Vec::new(),
                 deferred: Vec::new(),
+                incomplete: Vec::new(),
             },
             clock.now(),
         )?;

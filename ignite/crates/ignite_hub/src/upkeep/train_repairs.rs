@@ -1,6 +1,6 @@
 //! Own a train failure from its first confirmed verdict through repair or deferral.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use ignite_core::ids::{MachineId, TicketId};
 use ignite_core::protocol::hub::{ResultKey, TrainFailure, TrainRegression};
@@ -49,6 +49,7 @@ pub(super) fn file(
         result: None,
         attribution: None,
         infrastructure: None,
+        no_verdict: false,
     };
     let mut group = None;
     match &request.failure {
@@ -103,17 +104,22 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
     let evidence = train::evidence(&tx, &train.pin)?;
     let mut filed = Vec::new();
     // Failed checks are filed together once the generation has every verdict, so one ticket
-    // lists them all (see `settled`). An unavailable verifier is filed at once below, since
-    // without it the generation never settles.
+    // lists them all (see `settled`). Checks the verifier gave up on without a verdict join
+    // them, a few per family, because only a repair of the train's own copy can answer them. An
+    // unavailable verifier is filed at once below, since without it the generation never
+    // settles.
     let settled = settled::repairable(&tx, &train)?;
     for snapshot in evidence.iter().filter(|_| settled) {
-        for result in &snapshot.failed {
+        let failures = snapshot.failed.iter().map(|result| (result, false));
+        let unanswered = no_verdict_sample(snapshot).into_iter().map(|r| (r, true));
+        for (result, no_verdict) in failures.chain(unanswered) {
             let sighting = Sighting {
                 pin: train.pin.clone(),
                 platform: snapshot.platform,
                 result: Some(result.clone()),
                 attribution: None,
                 infrastructure: None,
+                no_verdict,
             };
             let change = assign(&mut tx, &train, &mut owners, sighting, None, now)?;
             if change.change != Change::Unchanged {
@@ -148,6 +154,7 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
                 result: None,
                 attribution: None,
                 infrastructure: Some(format!("The canonical verifier {host} is unavailable.")),
+                no_verdict: false,
             };
             let change = assign(&mut tx, &train, &mut owners, sighting, None, now)?;
             if change.change != Change::Unchanged {
@@ -179,6 +186,30 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
     let mut reported = BTreeSet::new();
     filed.retain(|change| reported.insert(change.ticket.clone()));
     Ok(filed)
+}
+
+/// How many of one family's checks without a verdict a repair ticket names. A cause such as a
+/// harness that does not compile leaves every check of the family without one (12,527 on
+/// December 16), and their names add nothing past the first few. The repair clears once these
+/// pass, and any of the family's checks still without a verdict are filed again.
+const NO_VERDICT_PER_FAMILY: usize = 3;
+
+/// The first [`NO_VERDICT_PER_FAMILY`] checks of each family that `snapshot` gave up on and
+/// still requires without a verdict.
+fn no_verdict_sample(snapshot: &Evidence) -> Vec<&ResultKey> {
+    let required: HashSet<_> = snapshot.required.iter().collect();
+    let answered: HashSet<_> = snapshot.passed.iter().chain(&snapshot.failed).collect();
+    let mut per_family: BTreeMap<&str, usize> = BTreeMap::new();
+    snapshot
+        .incomplete
+        .iter()
+        .filter(|key| required.contains(key) && !answered.contains(key))
+        .filter(|key| {
+            let count = per_family.entry(key.check.family()).or_default();
+            *count += 1;
+            *count <= NO_VERDICT_PER_FAMILY
+        })
+        .collect()
 }
 
 fn reject(message: &str) -> StoreError {
@@ -469,16 +500,34 @@ fn fields(train: &Record, repair: &Repair) -> TicketFields {
         "Release train {} needs a repair for {subject}",
         train.pin.train.0
     );
-    let checks = repair
-        .evidence
-        .iter()
-        .filter_map(|seen| seen.result.as_ref().map(|key| key.check.as_str()))
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect::<Vec<_>>()
-        .join(", ");
+    let names = |no_verdict: bool| {
+        repair
+            .evidence
+            .iter()
+            .filter(|seen| seen.no_verdict == no_verdict)
+            .filter_map(|seen| seen.result.as_ref().map(|key| key.check.as_str()))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let checks = names(false);
+    let unanswered = names(true);
+    // A cause on the train is often already fixed on staging, and a staging fix never reaches
+    // the train: the tickets for release train 3's incomplete checks were closed that way.
+    let unanswered = if unanswered.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "\n\nThese checks have no verdict at the train head: the verifier ran them and gave \
+             up, because the command reported nothing for them, hung, could not run here, or a \
+             build they need failed. Only a few of each family are named. Find the cause in the \
+             train's own copy: a fix that is already on staging still has to be applied to the \
+             train as this repair.\n\n{unanswered}"
+        )
+    };
     let body = format!(
-        "The release train at {} is blocked by {subject}. {action}\n\n{checks}{detail}",
+        "The release train at {} is blocked by {subject}. {action}\n\n{checks}{detail}{unanswered}",
         train.pin.head,
     );
     let context = json!({"base": train.expected_master, "repair": repair});
