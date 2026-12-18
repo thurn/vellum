@@ -24,9 +24,10 @@ def trigger(key: str) -> card_store.Json:
 
 
 def drafted(key: str) -> str:
+    """The ability's builder, with its effect, in the form the draft stores."""
     result = abilities(trigger(key), Build())
     assert len(result) == 1
-    return result[0].expression()
+    return result[0].builder + "".join(f".effect(&{e})" for e in result[0].effects)
 
 
 def rejected(value: object) -> str:
@@ -142,7 +143,16 @@ def test_event_triggers_of_an_object(key: str, head: str) -> None:
 
 
 def test_optional_trigger_wraps_its_effect_in_may() -> None:
-    assert drafted("chambered nautilus#0").endswith(".effect(&may(you(), &draw(you(), 1)))")
+    assert drafted("chambered nautilus#0").endswith(
+        ".effect(&may(you(), &draw(you(), 1)))"
+    )
+
+
+def test_face_down_subject_of_a_leaving_trigger_is_rejected() -> None:
+    value = trigger("algae gharial#0")
+    assert isinstance(value, dict)
+    value["valid_card"]["properties"].append({"type": "FaceDown"})
+    assert rejected(value) == "properties:FaceDown.leaves"
 
 
 def test_optional_trigger_rejects_a_mismatch_with_its_effect() -> None:
