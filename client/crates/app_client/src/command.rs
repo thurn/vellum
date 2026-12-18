@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 pub use vellum_protocol::SessionError;
-use vellum_protocol::ipc::{ChooseRequest, ProposeRequest};
+use vellum_protocol::ipc::{CancelProposalRequest, ChooseRequest, ProposeRequest, RespondRequest};
 use vellum_protocol::prompt::{ClickReply, ClickRequest};
 use vellum_protocol::protocol::Side;
 use vellum_protocol::{DecisionId, SessionId, StartRequest, StopsSetting};
@@ -26,8 +26,12 @@ pub enum SessionCommand {
     Click(ClickRequest),
     Cancel(DecisionId),
     Undo(DecisionId),
-    /// Start a shortcut the open decision offers (`Sessions::shortcut`).
+    /// Propose a shortcut the open decision offers (`Sessions::shortcut`).
     Shortcut(ProposeRequest),
+    /// Answer a shortcut another player proposed (`Sessions::respond_shortcut`).
+    RespondShortcut(RespondRequest),
+    /// Take back a shortcut this player proposed (`Sessions::cancel_proposal`).
+    CancelProposal(CancelProposalRequest),
     PassOn(DecisionId),
     SetStops(SessionId, StopsSetting),
     Concede(SessionId),

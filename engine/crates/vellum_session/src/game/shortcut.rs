@@ -19,7 +19,7 @@ use vellum_engine::{
 };
 
 use super::{At, Boards, Game, Open, OpenDecision, on_board};
-use crate::protocol::{DecisionId, ShortcutOffer, ShortcutRun};
+use crate::protocol::{AlternativeView, DecisionId, OptionView, ShortcutOffer, ShortcutRun};
 use crate::replay::Entry;
 use crate::save::ShortcutEntry;
 use crate::{SessionError, journal};
@@ -188,7 +188,7 @@ impl Game {
         let (human, seen) = (d.decider, self.seen);
         let (count, outcome) = match shortcut.outcome {
             ShortcutOutcome::Win => (None, ShortcutRun::Win),
-            ShortcutOutcome::Times { default, max } => {
+            ShortcutOutcome::Times { default, max, .. } => {
                 (Some(2), ShortcutRun::Times { default, max })
             }
         };
@@ -206,7 +206,22 @@ impl Game {
         reaches.then(|| ShortcutOffer {
             offer: u16::try_from(i).unwrap_or(u16::MAX),
             card: shortcut.card.to_owned(),
+            summary: shortcut.summary.to_owned(),
             outcome,
+            options: (shortcut.options.iter())
+                .map(|option| OptionView {
+                    label: option.label.to_owned(),
+                    alternatives: (option.alternatives.iter())
+                        .map(|alternative| AlternativeView {
+                            label: alternative.label.to_owned(),
+                            works: true,
+                        })
+                        .collect(),
+                })
+                .collect(),
+            // A shortcut is offered only in a game whose one human faces the agents, and its
+            // run passes for every opponent, so the proposer chooses none.
+            opponents: Vec::new(),
         })
     }
 
@@ -258,6 +273,7 @@ impl Game {
                 &b.state,
                 &d.relayout(),
                 shortcut,
+                &[],
                 None,
                 &mut Progress::default(),
             )
@@ -326,6 +342,7 @@ impl Game {
             &b.state,
             &d.relayout(),
             shortcut,
+            &[],
             running.count,
             &mut running.progress,
         ));

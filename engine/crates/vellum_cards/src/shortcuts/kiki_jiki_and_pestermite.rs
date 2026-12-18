@@ -6,6 +6,7 @@ use super::prelude::*;
 
 pub static SHORTCUT: ShortcutDef = ShortcutDef {
     card: Card::KikiJikiMirrorBreaker,
+    summary: "Kiki-Jiki copies Pestermite, and the copy untaps Kiki-Jiki. Each iteration makes one hasty Pestermite token, sacrificed at the next end step.",
     pieces: &[
         (Card::KikiJikiMirrorBreaker, Zone::Battlefield),
         (Card::Pestermite, Zone::Battlefield),
@@ -37,8 +38,10 @@ pub static SHORTCUT: ShortcutDef = ShortcutDef {
             pick: ShortcutPick::Yes,
         },
     ],
+    options: &[],
     outcome: ShortcutOutcome::Times {
         default: 1000,
         max: 1_000_000,
+        finish: Finish::None,
     },
 };

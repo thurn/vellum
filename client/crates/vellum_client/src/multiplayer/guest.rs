@@ -299,7 +299,9 @@ fn seat_command(command: &SessionCommand) -> Option<SeatCommand> {
         SessionCommand::Click(request) => SeatCommand::Click(*request),
         &SessionCommand::Cancel(decision) => SeatCommand::Cancel(CancelRequest { decision }),
         &SessionCommand::Undo(decision) => SeatCommand::Undo(UndoRequest { decision }),
-        SessionCommand::Shortcut(request) => SeatCommand::Shortcut(*request),
+        SessionCommand::Shortcut(request) => SeatCommand::Shortcut(request.clone()),
+        &SessionCommand::RespondShortcut(request) => SeatCommand::Respond(request),
+        &SessionCommand::CancelProposal(request) => SeatCommand::CancelProposal(request),
         &SessionCommand::PassOn(decision) => SeatCommand::PassOn(PassOnRequest { decision }),
         &SessionCommand::SetStops(session, stops) => {
             SeatCommand::SetStops(SetStopsRequest { session, stops })
@@ -331,6 +333,8 @@ fn refused(command: &SessionCommand, error: SessionError) -> Reply {
         SessionCommand::PlaygroundExamples(_) => Reply::PlaygroundExamples(Err(error.to_string())),
         SessionCommand::PlaygroundStart { .. } => Reply::PlaygroundStarted(Err(error.to_string())),
         SessionCommand::PassOn(_)
+        | SessionCommand::RespondShortcut(_)
+        | SessionCommand::CancelProposal(_)
         | SessionCommand::SetStops(..)
         | SessionCommand::Concede(_)
         | SessionCommand::Resume

@@ -45,6 +45,8 @@ impl Game {
                 Status::Playing => "playing",
                 Status::Stopped => "stopped",
                 Status::Over { .. } => "over",
+                Status::Proposed { .. } => "proposed",
+                Status::AwaitingResponses { .. } => "awaiting_responses",
             }),
         }
     }

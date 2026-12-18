@@ -23,9 +23,14 @@ pub const SET_STOPS: &str = "set_stops";
 pub const CANCEL: &str = "cancel";
 /// Takes back the human's latest answer ([`crate::protocol::DecisionView::undo`]).
 pub const UNDO: &str = "undo";
-/// Starts one of the shortcuts the human's open decision offers
+/// Proposes one of the shortcuts the human's open decision offers
 /// ([`crate::protocol::DecisionView::shortcuts`], [`ProposeRequest`]).
 pub const PROPOSE_SHORTCUT: &str = "propose_shortcut";
+/// Answers a shortcut another player proposed ([`RespondRequest`]).
+pub const RESPOND_SHORTCUT: &str = "respond_shortcut";
+/// Takes back a shortcut the human proposed while the others answer it
+/// ([`CancelProposalRequest`]).
+pub const CANCEL_PROPOSAL: &str = "cancel_proposal";
 /// Passes the human's priority on to their next stop
 /// ([`crate::protocol::DecisionView::pass_on`]).
 pub const PASS_ON: &str = "pass_on";
@@ -104,7 +109,7 @@ pub struct UndoRequest {
 }
 
 /// The [`PROPOSE_SHORTCUT`] command's request.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProposeRequest {
     /// The open decision the UI received.
@@ -114,6 +119,31 @@ pub struct ProposeRequest {
     /// For an offer of [`crate::protocol::ShortcutRun::Times`], how many iterations to run;
     /// ignored for one that runs until the game ends.
     pub count: u32,
+    /// One alternative index for each of the offer's
+    /// [`options`](crate::protocol::ShortcutOffer::options); a missing one is the default.
+    #[serde(default)]
+    pub picks: Vec<u8>,
+    /// The seat of the opponent the shortcut picks, of the offer's
+    /// [`opponents`](crate::protocol::ShortcutOffer::opponents); none in a game of two.
+    #[serde(default)]
+    pub opponent: Option<u8>,
+}
+
+/// The [`RESPOND_SHORTCUT`] command's request.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RespondRequest {
+    /// The [`crate::protocol::ProposalView::proposal`] answered.
+    pub proposal: u32,
+    pub response: crate::protocol::ShortcutResponse,
+}
+
+/// The [`CANCEL_PROPOSAL`] command's request.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CancelProposalRequest {
+    /// The [`crate::protocol::ProposalView::proposal`] taken back.
+    pub proposal: u32,
 }
 
 /// The [`PASS_ON`] command's request.

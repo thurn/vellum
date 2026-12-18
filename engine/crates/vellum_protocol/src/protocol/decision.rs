@@ -5,6 +5,7 @@ use vellum_card::{CastingOption, CostKeyword, ReducingKeyword, RewritingKeyword}
 use vellum_messages::Msg;
 
 use super::{DecisionId, Kind, Mana, ObjectId, Side, StackItem, Step, TargetRef};
+use crate::multiplayer::SeatView;
 use crate::prompt::PromptView;
 
 /// A casting option ([`CastingOption`]) by its keyword.
@@ -184,16 +185,82 @@ pub struct DecisionView {
     pub shortcuts: Vec<ShortcutOffer>,
 }
 
-/// A shortcut the viewer may start at their open priority decision: a loop the session
+/// A shortcut the viewer may propose at their open priority decision: a loop the session
 /// plays for them as real casts, activations and resolutions, iteration after iteration.
+/// The proposal names the number of iterations, as [CR 732.2a] requires: "a player may
+/// propose a sequence of game choices ... the proposal must include the number of
+/// iterations".
+///
+/// [CR 732.2a]: https://yawgatog.com/resources/magic-rules/#R7322a
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShortcutOffer {
-    /// Which of the game's shortcuts this is, what the `shortcut` command names.
+    /// Which of the game's shortcuts this is, what the `propose_shortcut` command names.
     pub offer: u16,
     /// The card the loop repeats, which the button names.
     pub card: String,
+    /// One or two sentences on what one iteration does and what it nets.
+    #[serde(default)]
+    pub summary: String,
     pub outcome: ShortcutRun,
+    /// The choices the proposer makes for the whole run, in the order the request's `picks`
+    /// answers them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<OptionView>,
+    /// The opponents the proposer may choose among, where the shortcut picks an opponent
+    /// and the game has more than one; empty in a game of two.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub opponents: Vec<SeatView>,
+}
+
+/// A choice of a [`ShortcutOffer`]: its alternatives, the first the default.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OptionView {
+    pub label: String,
+    pub alternatives: Vec<AlternativeView>,
+}
+
+/// One alternative of an [`OptionView`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AlternativeView {
+    pub label: String,
+    /// Whether the loop reaches its outcome with this alternative, as the session's trial
+    /// run on a copy of the game found.
+    pub works: bool,
+}
+
+/// A shortcut one player proposed, as each player sees it while the others answer.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProposalView {
+    /// What the `respond_shortcut` and `cancel_proposal` commands name.
+    pub proposal: u32,
+    pub proposer: SeatView,
+    /// The card the loop repeats.
+    pub card: String,
+    /// One or two sentences on what one iteration does and what it nets.
+    pub summary: String,
+    /// How many iterations; none for a loop that runs until someone wins.
+    pub count: Option<u32>,
+    /// The labels of the alternatives the proposer chose, one for each of the offer's options.
+    pub picks: Vec<String>,
+}
+
+/// A player's answer to a shortcut another proposed. [CR 732.2b]: "each other player, in turn
+/// order starting after the player who suggested the shortcut, may either accept the proposed
+/// sequence, or shorten it by naming a place where he or she will make a game choice that's
+/// different than what's been proposed."
+///
+/// [CR 732.2b]: https://yawgatog.com/resources/magic-rules/#R7322b
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ShortcutResponse {
+    /// Accept the proposed sequence as it is.
+    Accept,
+    /// Shorten it: the player will make a different choice in this iteration, counted from 1.
+    RespondAt(u32),
 }
 
 /// How long a [`ShortcutOffer`] runs.

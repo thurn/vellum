@@ -11,8 +11,8 @@ use serde::{Deserialize, Serialize};
 use crate::{
     DecisionId, GameUpdate, SessionError, SessionId,
     ipc::{
-        CancelRequest, ChooseRequest, ConcedeRequest, DelegateRequest, PassOnRequest,
-        ProposeRequest, SetStopsRequest, UndoRequest,
+        CancelProposalRequest, CancelRequest, ChooseRequest, ConcedeRequest, DelegateRequest,
+        PassOnRequest, ProposeRequest, RespondRequest, SetStopsRequest, UndoRequest,
     },
     prompt::{ClickReply, ClickRequest},
 };
@@ -141,6 +141,8 @@ pub enum SeatCommand {
     SetStops(SetStopsRequest),
     Concede(ConcedeRequest),
     Shortcut(ProposeRequest),
+    Respond(RespondRequest),
+    CancelProposal(CancelProposalRequest),
 }
 
 /// The host's answer to a [`SeatCommand`], as a local session answers the same command.
@@ -154,6 +156,6 @@ pub enum SeatReply {
         decision: DecisionId,
         result: Result<(), SessionError>,
     },
-    /// The result of a `PassOn`, `SetStops` or `Concede`.
+    /// The result of a `PassOn`, `SetStops`, `Concede`, `Respond` or `CancelProposal`.
     Done(Result<(), SessionError>),
 }

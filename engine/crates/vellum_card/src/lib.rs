@@ -100,7 +100,10 @@ pub use mana::{
 pub use phrases::{Army, not_creature_below_devotion, your_commander_in_command_zone};
 pub use player_designation::PlayerDesignation;
 pub use prompt::{Part, Place, Prompt, Purpose, Shape};
-pub use shortcut::{ShortcutAnswer, ShortcutDef, ShortcutOutcome, ShortcutPick, ShortcutStep};
+pub use shortcut::{
+    Finish, ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption, ShortcutOutcome,
+    ShortcutPick, ShortcutStep,
+};
 pub use target::{Abilities, Takes, TargetKind, TargetSpec};
 pub use trigger::{
     Act, Acts, CastNumber, DamageTaker, Dealing, DealtTo, Declared, Room, Subject, Trigger,
@@ -150,7 +153,8 @@ pub mod prelude {
         Modification, Named, Objects, OpeningHand, OptionKind, Place, PlayerDesignation,
         PlayerRules, Players, PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose,
         PutOnto, PutTo, Quality, Recipients, Replacement, Revealed, Rewrite, Room, RuleChange,
-        SUSPEND_CAST, SUSPEND_UPKEEP, ShortcutAnswer, ShortcutDef, ShortcutOutcome, ShortcutPick,
+        SUSPEND_CAST, SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption,
+        ShortcutOutcome, ShortcutPick,
         ShortcutStep, SizedTokens, SourceClass, Span, SpellCost, StackEffect, Stat, StatValue,
         Stop, Subtype, Subtypes, Supertypes, Taken, Tally, Tapped, TargetChange, TargetKind,
         TargetSpec, Term, TextWord, TextWords, TimeOfDay, Trigger, TriggerEvent, TurnPhase,

@@ -37,15 +37,21 @@ fn offering() -> Client {
         ShortcutOffer {
             offer: 0,
             card: "Exquisite Blood".to_owned(),
+            summary: String::new(),
             outcome: ShortcutRun::Win,
+            options: Vec::new(),
+            opponents: Vec::new(),
         },
         ShortcutOffer {
             offer: 1,
             card: "Kiki-Jiki, Mirror Breaker".to_owned(),
+            summary: String::new(),
             outcome: ShortcutRun::Times {
                 default: 1000,
                 max: 1_000_000,
             },
+            options: Vec::new(),
+            opponents: Vec::new(),
         },
     ];
     let mut client = client();
@@ -71,6 +77,8 @@ fn a_shortcut_that_wins_starts_at_its_press() {
             decision: decision(),
             offer: 0,
             count: 0,
+            picks: Vec::new(),
+            opponent: None,
         }))
     );
 }
@@ -89,6 +97,8 @@ fn a_shortcut_of_some_times_asks_how_many_and_sends_the_count() {
             decision: decision(),
             offer: 1,
             count: 1001,
+            picks: Vec::new(),
+            opponent: None,
         }))
     );
 }

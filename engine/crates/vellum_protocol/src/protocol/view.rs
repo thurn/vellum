@@ -9,7 +9,7 @@ use crate::card_records::PrintingIx;
 use super::{
     CardType, CommanderDamage, CompanionView, Counter, DecisionView, Declaration, DungeonView,
     GameEvent, Keyword, LossReason, ManaPool, NamedCounter, OutcomeView, PaidCost,
-    PlayerDesignation, Players, Side, Step, StopsSetting, TargetRef, ZoneName,
+    PlayerDesignation, Players, ProposalView, Side, Step, StopsSetting, TargetRef, ZoneName,
 };
 
 mod battle;
@@ -160,6 +160,15 @@ pub enum Status {
     /// The session stopped while the agent was deciding (it was replaced or closed): no
     /// decision opens again.
     Stopped,
+    /// Another player proposed a shortcut, and the viewer is asked to accept it or name the
+    /// iteration where they will choose differently ([`crate::protocol::ShortcutResponse`]).
+    Proposed {
+        proposal: ProposalView,
+    },
+    /// The viewer proposed a shortcut, and the other players are answering it.
+    AwaitingResponses {
+        proposal: ProposalView,
+    },
     Over {
         outcome: OutcomeView,
     },

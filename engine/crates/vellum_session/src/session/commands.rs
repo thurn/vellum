@@ -12,7 +12,7 @@ use vellum_search::Budget;
 use super::{Command, GameSession};
 use crate::SessionError;
 use crate::game::OpenDecision;
-use crate::ipc::ChooseRequest;
+use crate::ipc::{CancelProposalRequest, ChooseRequest, RespondRequest};
 use crate::prompt::{ClickReply, ClickRequest};
 use crate::protocol::{DecisionId, StopsSetting};
 
@@ -120,6 +120,50 @@ impl GameSession {
     ) -> Result<(), SessionError> {
         self.close_for(seat, |open| open.shortcut(id, offer))?;
         self.send(Command::Shortcut(offer, count))
+    }
+
+    /// [`GameSession::respond_shortcut_as`] the local human.
+    pub(crate) fn respond_shortcut(&self, request: RespondRequest) -> Result<(), SessionError> {
+        self.respond_shortcut_as(self.local, request)
+    }
+
+    /// Answers, for `seat`, the shortcut another player proposed. [CR 732.2b]: "each other
+    /// player, in turn order starting after the player who suggested the shortcut, may either
+    /// accept the proposed sequence, or shorten it by naming a place where he or she will make
+    /// a game choice that's different than what's been proposed." No game asks a seat to
+    /// answer a proposal yet, so every proposal named is refused.
+    ///
+    /// [CR 732.2b]: https://yawgatog.com/resources/magic-rules/#R7322b
+    pub(crate) fn respond_shortcut_as(
+        &self,
+        seat: Seat,
+        request: RespondRequest,
+    ) -> Result<(), SessionError> {
+        self.no_proposal(seat, request.proposal)
+    }
+
+    /// [`GameSession::cancel_proposal_as`] the local human.
+    pub(crate) fn cancel_proposal(&self, request: CancelProposalRequest) -> Result<(), SessionError> {
+        self.cancel_proposal_as(self.local, request)
+    }
+
+    /// Takes back, for `seat`, the shortcut they proposed while the other players answer it.
+    /// No game waits on a proposal yet, so every proposal named is refused.
+    pub(crate) fn cancel_proposal_as(
+        &self,
+        seat: Seat,
+        request: CancelProposalRequest,
+    ) -> Result<(), SessionError> {
+        self.no_proposal(seat, request.proposal)
+    }
+
+    /// The refusal of a command about `seat`'s part in shortcut proposal `proposal`: a seat no
+    /// human plays has none, and no game holds a proposal open yet.
+    fn no_proposal(&self, seat: Seat, proposal: u32) -> Result<(), SessionError> {
+        if !self.humans.contains(&seat) {
+            return Err(SessionError::NotHuman { seat: seat.get() });
+        }
+        Err(SessionError::NoProposal { proposal })
     }
 
     /// [`GameSession::pass_on_as`] the local human.

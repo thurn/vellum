@@ -1,12 +1,16 @@
-//! The shortcuts the sessions' games may offer ([`Sessions::with_shortcuts`]), and the
-//! command that starts one ([`Sessions::shortcut`]).
+//! The shortcuts the sessions' games may offer ([`Sessions::with_shortcuts`]), the command
+//! that proposes one ([`Sessions::shortcut`]), and the commands that answer a proposal
+//! ([`Sessions::respond_shortcut`]) or take one back ([`Sessions::cancel_proposal`]).
 
 use serde_json::json;
 use vellum_card::ShortcutDef;
+use vellum_engine::Seat;
 
 use super::Sessions;
 use crate::SessionError;
+use crate::ipc::{CancelProposalRequest, RespondRequest};
 use crate::protocol::DecisionId;
+use crate::session::GameSession;
 
 impl Sessions {
     /// Lets games started or resumed from now on offer the shortcuts of `shortcuts`
@@ -35,5 +39,79 @@ impl Sessions {
         self.with("shortcut", data, decision.session, |game| {
             game.shortcut(decision, offer, count)
         })
+    }
+
+    /// Answers the shortcut proposal `request` names for the human
+    /// ([`crate::protocol::Status::Proposed`]).
+    ///
+    /// # Errors
+    ///
+    /// [`SessionError::NoProposal`] when no proposal of that number waits for the human's
+    /// answer, as none does until games hold proposals open.
+    pub fn respond_shortcut(&self, request: RespondRequest) -> Result<(), SessionError> {
+        self.on_proposal("respond_shortcut", request.proposal, |game| {
+            game.respond_shortcut(request)
+        })
+    }
+
+    /// [`Sessions::respond_shortcut`] from the human at `seat`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Sessions::respond_shortcut`], and [`SessionError::NotHuman`] for a seat no human
+    /// plays.
+    pub fn respond_shortcut_as(
+        &self,
+        seat: Seat,
+        request: RespondRequest,
+    ) -> Result<(), SessionError> {
+        self.on_proposal("respond_shortcut", request.proposal, |game| {
+            game.respond_shortcut_as(seat, request)
+        })
+    }
+
+    /// Takes back the shortcut the human proposed, which `request` names, while the other
+    /// players answer it ([`crate::protocol::Status::AwaitingResponses`]).
+    ///
+    /// # Errors
+    ///
+    /// [`SessionError::NoProposal`] when the human has no such proposal waiting, as none does
+    /// until games hold proposals open.
+    pub fn cancel_proposal(&self, request: CancelProposalRequest) -> Result<(), SessionError> {
+        self.on_proposal("cancel_proposal", request.proposal, |game| {
+            game.cancel_proposal(request)
+        })
+    }
+
+    /// [`Sessions::cancel_proposal`] from the human at `seat`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Sessions::cancel_proposal`], and [`SessionError::NotHuman`] for a seat no human
+    /// plays.
+    pub fn cancel_proposal_as(
+        &self,
+        seat: Seat,
+        request: CancelProposalRequest,
+    ) -> Result<(), SessionError> {
+        self.on_proposal("cancel_proposal", request.proposal, |game| {
+            game.cancel_proposal_as(seat, request)
+        })
+    }
+
+    /// Runs `f`, the command `command` about shortcut proposal `proposal`, on the game in
+    /// progress. A proposal's request names no game, since a proposal is open only in the
+    /// game in progress, so with none in progress there is no such proposal.
+    fn on_proposal(
+        &self,
+        command: &str,
+        proposal: u32,
+        f: impl FnOnce(&GameSession) -> Result<(), SessionError>,
+    ) -> Result<(), SessionError> {
+        let current = self.lock().game.as_ref().map(|(session, _)| *session);
+        let Some(session) = current else {
+            return Err(SessionError::NoProposal { proposal });
+        };
+        self.with(command, json!({ "proposal": proposal }), session, f)
     }
 }

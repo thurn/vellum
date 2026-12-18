@@ -14,6 +14,9 @@ use crate::names::constant_of_camel;
 
 /// The source `vellum_cards` includes for its shortcuts, read from the `.rs` files of `dir` and
 /// written to be included from `out_dir`. A missing or empty directory makes an empty table.
+/// Each entry is checked as a constant (`vellum_card::ShortcutDef::check`), so an option
+/// alternative with no answer, or two options of one entry with the same label, fails the
+/// build at the line that names the entry's file.
 ///
 /// # Errors
 ///
@@ -30,7 +33,7 @@ pub fn shortcuts_source(dir: &Path, out_dir: &Path) -> Result<String, String> {
     };
     paths.sort();
     let mut used = std::collections::BTreeSet::new();
-    let (mut modules, mut table) = (String::new(), String::new());
+    let (mut modules, mut table, mut checks) = (String::new(), String::new(), String::new());
     for path in &paths {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         used.extend(camels_used(&text, "Card::").into_iter().map(str::to_string));
@@ -46,6 +49,11 @@ pub fn shortcuts_source(dir: &Path, out_dir: &Path) -> Result<String, String> {
             .ok_or_else(|| format!("{}: a shortcut file is named in snake_case", path.display()))?;
         writeln!(modules, "    pub mod {module};").unwrap();
         writeln!(table, "    &shortcuts::{module}::SHORTCUT,").unwrap();
+        writeln!(
+            checks,
+            "const _: () = shortcuts::{module}::SHORTCUT.check();"
+        )
+        .unwrap();
     }
     let mut card = String::new();
     for camel in &used {
@@ -66,7 +74,7 @@ pub fn shortcuts_source(dir: &Path, out_dir: &Path) -> Result<String, String> {
          /// What a shortcut file uses, `use super::prelude::*;`: the vocabulary and `Card`.\n    \
          pub mod prelude {{\n        \
          pub use super::Card;\n        \
-         pub use vellum_card::ObjectAbility;\n        \
+         pub use vellum_card::{{Finish, ObjectAbility}};\n        \
          pub use vellum_card::prelude::*;\n    }}\n\n    \
          /// The card names the shortcut files use, as `Card::CardName`.\n    \
          #[derive(Clone, Copy, Debug)]\n    \
@@ -75,6 +83,9 @@ pub fn shortcuts_source(dir: &Path, out_dir: &Path) -> Result<String, String> {
          impl Card {{\n{card}    }}\n\n\
          {modules}}}\n\n\
          /// Every shortcut the session may offer, one per file of `src/shortcuts/`, in file name order.\n\
-         pub static SHORTCUTS: &[&vellum_card::ShortcutDef] = &[\n{table}];\n"
+         pub static SHORTCUTS: &[&vellum_card::ShortcutDef] = &[\n{table}];\n\n\
+         // Each entry's options are well formed (`vellum_card::ShortcutDef::check`), or the\n\
+         // build fails here naming the file.\n\
+         {checks}"
     ))
 }
