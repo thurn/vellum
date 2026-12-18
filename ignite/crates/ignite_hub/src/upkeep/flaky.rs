@@ -114,7 +114,8 @@ fn to_own_tickets(conn: &mut Connection, now: Timestamp) -> Result<()> {
             };
             // A conflict, such as a ticket that no longer takes comments, still leaves the
             // flake with its ticket: the family's triage is never the right place for it.
-            let _ = batch::apply_automatic_in(&mut tx, &request, UPKEEP.actor, UPKEEP.machine, now)?;
+            let _ =
+                batch::apply_automatic_in(&mut tx, &request, UPKEEP.actor, UPKEEP.machine, now)?;
         }
         acknowledge(&tx, ticket, records.iter().copied())?;
     }

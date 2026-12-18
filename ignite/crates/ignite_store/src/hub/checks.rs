@@ -614,8 +614,19 @@ fn flaky_evidence(
         ))
     })?;
     rows.map(|row| {
-        let (check, hash, commit, machine, at, always, command, output, interrupted, failed, ticket) =
-            row?;
+        let (
+            check,
+            hash,
+            commit,
+            machine,
+            at,
+            always,
+            command,
+            output,
+            interrupted,
+            failed,
+            ticket,
+        ) = row?;
         Ok(FlakyEvidence {
             check,
             hash,

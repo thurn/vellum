@@ -46,10 +46,19 @@ fn a_flake_from_a_tickets_tree_goes_to_that_ticket_and_not_the_family() {
         ..flaky("platform:new_test", "aaaa", "m-1:one")
     });
     checks::record_flaky(&conn, &always, clock.now()).unwrap();
-    checks::record_flaky(&conn, &own(flaky("ui:changed", "aaaa", "m-1:one")), clock.now()).unwrap();
+    checks::record_flaky(
+        &conn,
+        &own(flaky("ui:changed", "aaaa", "m-1:one")),
+        clock.now(),
+    )
+    .unwrap();
 
     let report = upkeep.pass(&mut conn, clock.now()).unwrap();
-    assert!(report.tickets_filed.is_empty(), "{:?}", report.tickets_filed);
+    assert!(
+        report.tickets_filed.is_empty(),
+        "{:?}",
+        report.tickets_filed
+    );
     assert!(report.checks_switched_off.is_empty());
     assert_eq!(check_state(&conn, "ui:changed"), "on");
     assert_eq!(all_tickets(&conn, clock.now()).len(), 1);

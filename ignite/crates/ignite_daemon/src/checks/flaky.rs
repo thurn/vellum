@@ -6,8 +6,8 @@ use std::path::Path;
 
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::manifest::Family;
-use ignite_core::protocol::{Class, Outcome};
 use ignite_core::protocol::hub::{FlakyReport, output_tail};
+use ignite_core::protocol::{Class, Outcome};
 
 use super::{Keyed, Reported};
 use crate::server::Context;
