@@ -380,3 +380,43 @@ fn a_sweep_whose_claims_the_hub_refuses_sweeps_master_again() {
     assert_eq!(ran_at(&fleet, CUT, before), [old.check, expensive.check]);
     assert!(helping.next_candidate(&helper).unwrap().is_none());
 }
+
+/// [`name_helper`], with the helper declared as a Linux machine whose `tip_families` leaves out
+/// every family the train defers, as cygnus's leaves portable families to the Macs.
+fn name_portable_helper(fleet: &mut Fleet) {
+    name_helper(fleet);
+    fleet.linux.config.machine.insert(
+        HELPER.into(),
+        ignite_core::config::Machine {
+            os: Some(Os::Linux),
+            tip_families: Some(vec!["other".into()]),
+            ..Default::default()
+        },
+    );
+}
+
+#[test]
+fn a_helper_sweeps_deferred_families_its_tip_families_leave_out() {
+    let (fleet, expensive, old) = promoting_with(name_portable_helper);
+    let helper = helper(&fleet);
+    let mut owner = fleet.local();
+    ship(&fleet, &mut owner);
+    let before = fleet.world.work.runs().len();
+
+    // No train runs these families again, so the helper's sweep is their only schedule.
+    let mut helping = TipVerifier::new(fleet.world.work.clone(), "test").with_host(HELPER);
+    let (_, outcome) = helping.round(&helper, 0).unwrap().unwrap();
+    assert_eq!(
+        outcome,
+        TipOutcome::Swept {
+            ran: 2,
+            failed: vec![]
+        }
+    );
+    let by_helper: Vec<CheckName> = fleet.world.work.runs()[before..]
+        .iter()
+        .filter(|run| run.0.as_str() == "m-3" && run.1 == commit(CUT))
+        .flat_map(|run| run.2.clone())
+        .collect();
+    assert_eq!(by_helper, [old.check, expensive.check]);
+}

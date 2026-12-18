@@ -4919,7 +4919,10 @@ round that moves `green` to the newest `staging` tip goes first when one is due
   had nothing to run. Every machine cuts the same batches and claims each one
   from the hub before it runs it, so the canonical host and the helpers split a
   sweep without running a batch twice. A helper runs the families its `families`
-  list names, and files failures as the canonical host does.
+  list names, as it does for a train's portable batches, and files failures as
+  the canonical host does. It ignores its `tip_families`, which in ordinary tip
+  rounds leaves portable families to the Macs: until December 18 that list kept
+  cygnus from sweeping `client-interface` and `script`.
 - A sweep claims its batches with `/tips/claim`, outside any train lease. The
   hub refuses such a claim only at the head of a train that is being prepared,
   verified or repaired, whose batches go through the verifier lease. Until

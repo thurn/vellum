@@ -307,15 +307,17 @@ impl TipVerifier {
         );
     }
 
-    /// Whether this machine's `families` and `tip_families` lists, if it has them, name `family`.
+    /// Whether this machine's `families` list, if it has one, names `family`. A helper takes a
+    /// train's portable batches by the same list (see `portable`). Its `tip_families` list,
+    /// which leaves portable families to the canonical hosts in ordinary tip rounds, is not
+    /// consulted: until December 18 it kept cygnus from sweeping `client-interface` and
+    /// `script`, whose train batches it ran.
     fn runs_here(&self, ctx: &Context, family: &str) -> bool {
         ctx.config.machine(&self.host).is_none_or(|machine| {
-            [&machine.families, &machine.tip_families]
-                .into_iter()
-                .all(|list| {
-                    list.as_ref()
-                        .is_none_or(|list| list.iter().any(|f| f == family))
-                })
+            machine
+                .families
+                .as_ref()
+                .is_none_or(|list| list.iter().any(|f| f == family))
         })
     }
 
