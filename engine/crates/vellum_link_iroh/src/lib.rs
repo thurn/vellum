@@ -21,9 +21,12 @@ use std::{
 
 use iroh::{
     Endpoint, RelayMode, RelayUrl, Watcher,
-    endpoint::{NetReportConfig, PortmapperConfig, presets},
+    endpoint::{Incoming, NetReportConfig, PortmapperConfig, presets},
 };
-use tokio::runtime::{Builder, Handle, Runtime};
+use tokio::{
+    runtime::{Builder, Handle, Runtime},
+    sync::mpsc,
+};
 use vellum_link::{Invite, LinkError};
 use vellum_net::Limits;
 
@@ -107,12 +110,22 @@ impl Drop for OwnedRuntime {
 }
 
 /// A host's endpoint, which accepts guests' connections.
+///
+/// A task on the runtime takes each incoming connection and starts a handshake task for it,
+/// which waits up to `limits.read` for the guest to finish QUIC, open its stream and send the
+/// stream marker. Finished handshakes reach [`IrohHost::accept`] through a channel, so a peer
+/// that connects and never opens a stream delays only its own handshake, not other guests'.
 #[derive(Clone)]
 pub struct IrohHost {
     endpoint: Endpoint,
     runtime: Arc<OwnedRuntime>,
-    limits: Limits,
+    accepted: Arc<tokio::sync::Mutex<mpsc::UnboundedReceiver<Handshake>>>,
 }
+
+/// The outcome of one incoming connection's handshake: its connection and stream once the
+/// guest has sent the stream marker, or why it failed. `LinkError::Closed` means the endpoint
+/// has closed.
+type Handshake = Result<transport::Accepted, LinkError>;
 
 impl IrohHost {
     /// Open an endpoint on n0's relays within the multiplayer client's registered limits, and
@@ -154,11 +167,13 @@ impl IrohHost {
                         LinkError::Io(format!("Vellum's home relay {} is not listed.", home.url()))
                     })?
             };
+            let (handshakes, accepted) = mpsc::unbounded_channel();
+            tokio::spawn(accept_loop(endpoint.clone(), handshakes, limits));
             Ok((
                 Self {
                     endpoint,
                     runtime: host_runtime,
-                    limits,
+                    accepted: Arc::new(tokio::sync::Mutex::new(accepted)),
                 },
                 Invite { relay, key },
             ))
@@ -181,27 +196,62 @@ impl IrohHost {
         })
     }
 
-    /// Accept one connection. A guest must open its stream within the read limit.
+    /// Wait for the next guest whose handshake has finished. Each guest must open its stream
+    /// within the read limit, and handshakes run side by side, so a slow one holds back no
+    /// other. Fails with `LinkError::Closed` once the endpoint has closed.
     pub fn accept(&self) -> Result<IrohLink, LinkError> {
-        wait(&self.runtime, async {
-            let incoming = self.endpoint.accept().await.ok_or(LinkError::Closed)?;
-            tokio::time::timeout(self.limits.read, async {
-                let connection = incoming.await.map_err(io_error)?;
-                let (send, receive) = connection.accept_bi().await.map_err(io_error)?;
-                // Read the stream marker, which makes `open_bi` visible to this side.
-                IrohLink::accept_stream(
-                    Arc::clone(&self.runtime),
-                    self.endpoint.clone(),
-                    connection,
-                    send,
-                    receive,
-                )
+        let accepted = wait(&self.runtime, async {
+            self.accepted
+                .lock()
                 .await
-            })
-            .await
-            .map_err(|_| LinkError::Refused("The guest did not open a Vellum stream.".into()))?
-        })
+                .recv()
+                .await
+                .unwrap_or(Err(LinkError::Closed))
+        })?;
+        Ok(IrohLink::accepted(
+            Arc::clone(&self.runtime),
+            self.endpoint.clone(),
+            accepted,
+        ))
     }
+}
+
+/// Takes each connection `endpoint` receives and runs its handshake as a task of its own,
+/// until the endpoint closes or every `IrohHost` handle is dropped.
+async fn accept_loop(
+    endpoint: Endpoint,
+    handshakes: mpsc::UnboundedSender<Handshake>,
+    limits: Limits,
+) {
+    loop {
+        let incoming = tokio::select! {
+            incoming = endpoint.accept() => incoming,
+            () = handshakes.closed() => return,
+        };
+        let Some(incoming) = incoming else {
+            let _ = handshakes.send(Err(LinkError::Closed));
+            return;
+        };
+        let handshakes = handshakes.clone();
+        tokio::spawn(async move {
+            let handshake = tokio::time::timeout(limits.read, handshake(incoming))
+                .await
+                .unwrap_or_else(|_| {
+                    Err(LinkError::Refused(
+                        "The guest did not open a Vellum stream.".into(),
+                    ))
+                });
+            // A send fails only once the host is gone, which drops the connection.
+            let _ = handshakes.send(handshake);
+        });
+    }
+}
+
+/// Finish QUIC with `incoming` and read the stream marker of the stream the guest opens.
+async fn handshake(incoming: Incoming) -> Handshake {
+    let connection = incoming.await.map_err(io_error)?;
+    let (send, receive) = connection.accept_bi().await.map_err(io_error)?;
+    transport::Accepted::read_marker(connection, send, receive).await
 }
 
 /// The relays `network` uses, in invite order.

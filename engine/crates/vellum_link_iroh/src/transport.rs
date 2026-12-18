@@ -85,21 +85,19 @@ impl IrohLink {
         })
     }
 
-    pub(crate) async fn accept_stream(
+    /// The host's end of a guest's link whose handshake has finished.
+    pub(crate) fn accepted(
         runtime: Arc<OwnedRuntime>,
         endpoint: Endpoint,
-        connection: Connection,
-        send: SendStream,
-        mut receive: RecvStream,
-    ) -> Result<Self, LinkError> {
-        let mut marker = [0];
-        receive.read_exact(&mut marker).await.map_err(io_error)?;
-        if marker != STREAM_MARKER {
-            return Err(LinkError::Refused(
-                "The guest opened an invalid Vellum stream.".into(),
-            ));
-        }
-        Ok(Self::new(runtime, endpoint, connection, send, receive))
+        accepted: Accepted,
+    ) -> Self {
+        Self::new(
+            runtime,
+            endpoint,
+            accepted.connection,
+            accepted.send,
+            accepted.receive,
+        )
     }
 
     fn new(
@@ -120,6 +118,35 @@ impl IrohLink {
             shared,
             runtime,
         }
+    }
+}
+
+/// A guest's connection and stream, accepted by the host, after the stream marker.
+pub(crate) struct Accepted {
+    connection: Connection,
+    send: SendStream,
+    receive: RecvStream,
+}
+
+impl Accepted {
+    /// Read the stream marker, which makes the guest's `open_bi` visible to this side.
+    pub(crate) async fn read_marker(
+        connection: Connection,
+        send: SendStream,
+        mut receive: RecvStream,
+    ) -> Result<Self, LinkError> {
+        let mut marker = [0];
+        receive.read_exact(&mut marker).await.map_err(io_error)?;
+        if marker != STREAM_MARKER {
+            return Err(LinkError::Refused(
+                "The guest opened an invalid Vellum stream.".into(),
+            ));
+        }
+        Ok(Self {
+            connection,
+            send,
+            receive,
+        })
     }
 }
 

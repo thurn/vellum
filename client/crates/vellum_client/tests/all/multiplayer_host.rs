@@ -2,7 +2,8 @@
 //! `MemoryLink`s: guests fill the open seats in order, a full room, another version and a key
 //! that holds no seat after the start are refused, a guest that drops reconnects by its key,
 //! a guest's command acts only for its own seat, a bad frame closes only that guest's link,
-//! and `room.json` reopens a hosted game for its guest.
+//! links over the cap of those not yet past `Hello` are closed at once, and `room.json`
+//! reopens a hosted game for its guest.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -13,7 +14,7 @@ use std::time::{Duration, Instant};
 use app_client::Input;
 use app_client::command::{OpenRoom, Reply, SessionCommand, SessionError};
 use vellum_client::multiplayer::guest::PINGS;
-use vellum_client::multiplayer::host::Timing;
+use vellum_client::multiplayer::host::{PENDING_LINKS, Timing};
 use vellum_client::multiplayer::{Endpoint, Last};
 use vellum_client::session::{Live, Session};
 use vellum_host::Inbox;
@@ -411,6 +412,27 @@ fn a_bad_frame_closes_only_that_guests_link() {
     let room = host.room(|_| true);
     good.outbox().send(&Message::Room(room)).unwrap();
     assert!(closed(&good));
+    host.live.end();
+}
+
+#[test]
+fn links_over_the_cap_of_those_waiting_to_say_hello_are_closed_at_once() {
+    let data = tempfile::tempdir().unwrap();
+    let mut host = host(data.path(), None);
+    host.open(6);
+    let waiting: Vec<_> = (1..=PENDING_LINKS)
+        .map(|key| host.link(u8::try_from(key).unwrap()))
+        .collect();
+    let (over, _) = host.link(100);
+    assert!(closed(&over));
+    // The first link is still open: it says Hello after the link over the cap was closed, so
+    // that link was closed for the cap, not after waiting out its own Hello time.
+    let (first, _) = &waiting[0];
+    hello(first, "Bo", vellum_protocol::WIRE_HASH);
+    assert_eq!(welcomed(first).0, 1);
+    // A Hello leaves a place under the cap for the next link.
+    let next_guest = host.dial(101, "Cy");
+    assert_eq!(welcomed(&next_guest).0, 2);
     host.live.end();
 }
 

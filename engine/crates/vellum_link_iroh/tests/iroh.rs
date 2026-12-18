@@ -1,10 +1,19 @@
 //! The iroh link between two endpoints in this process. Every test but the ignored one binds
 //! both endpoints on IPv4 loopback with relays off, so no packet leaves the machine.
 
-use std::{thread, time::Duration};
+use std::{
+    net::{Ipv4Addr, SocketAddr},
+    sync::mpsc,
+    thread,
+    time::Duration,
+};
 
+use iroh::{
+    Endpoint, EndpointAddr, EndpointId, RelayMode,
+    endpoint::{NetReportConfig, PortmapperConfig, presets},
+};
 use vellum_link::{Invite, Link, LinkError, MAX_FRAME_SIZE, Route};
-use vellum_link_iroh::{Identity, IrohHost, IrohLink, Network, RELAYS};
+use vellum_link_iroh::{ALPN, Identity, IrohHost, IrohLink, Network, RELAYS};
 use vellum_net::Limits;
 
 /// Limits short enough that a test which fails to connect ends soon.
@@ -105,6 +114,64 @@ fn a_send_handle_closes_both_ends_while_the_link_waits() {
         assert_eq!(sender.send(b"late"), Err(LinkError::Closed));
         assert_eq!(guest.receive(), Err(LinkError::Closed));
     });
+}
+
+#[test]
+fn a_peer_that_never_opens_a_stream_does_not_hold_back_another_guest() {
+    let (_directory, host_key, guest_key) = identities();
+    let guest_public = guest_key.public_key();
+    // Ten minutes to open a stream: under one handshake at a time, the second guest would wait
+    // out the stalled peer's whole read limit and its own connect limit would end first.
+    let patient = Limits::new(5, 600, 10);
+    let (host, invite) = IrohHost::open_on(host_key, Network::Loopback(0), patient).unwrap();
+    let port = host.port().unwrap();
+    // A runtime of its own that keeps running, so the stalled peer still answers QUIC.
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(1)
+        .enable_all()
+        .build()
+        .unwrap();
+    // The stalled peer finishes QUIC with the host and then opens no stream.
+    let (_stalled_endpoint, _stalled) = runtime.block_on(async {
+        let endpoint = Endpoint::builder(presets::Minimal)
+            .alpns(vec![ALPN.to_vec()])
+            .relay_mode(RelayMode::Disabled)
+            .portmapper_config(PortmapperConfig::Disabled)
+            .net_report_config(NetReportConfig::minimal())
+            .clear_ip_transports()
+            .bind_addr((Ipv4Addr::LOCALHOST, 0))
+            .unwrap()
+            .bind()
+            .await
+            .unwrap();
+        let address = EndpointAddr::new(EndpointId::from_bytes(&invite.key).unwrap())
+            .with_ip_addr(SocketAddr::from((Ipv4Addr::LOCALHOST, port)));
+        // The host accepts this connection only through its own accepting task, which only
+        // the fix has: the timeout guards against a hang without it.
+        let connection =
+            tokio::time::timeout(Duration::from_secs(60), endpoint.connect(address, ALPN))
+                .await
+                .expect("the host finishes QUIC without a call to accept")
+                .unwrap();
+        (endpoint, connection)
+    });
+    let (accepted, links) = mpsc::channel();
+    let accepting = host.clone();
+    let _accepting = thread::spawn(move || {
+        let _ = accepted.send(accepting.accept());
+    });
+    let mut guest = IrohLink::connect_on(guest_key, &invite, Network::Loopback(port), SHORT)
+        .expect("the host answers the second guest");
+    // The receive timeout only guards against a hang: the link arrives as soon as the guest's
+    // handshake does.
+    let mut link = links
+        .recv_timeout(Duration::from_secs(60))
+        .expect("accept returns the second guest's link")
+        .unwrap();
+    assert_eq!(link.peer().key, Some(guest_public));
+    guest.send(b"hello").unwrap();
+    assert_eq!(link.receive().unwrap(), b"hello");
+    host.close().unwrap();
 }
 
 #[test]

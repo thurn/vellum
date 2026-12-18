@@ -18,7 +18,7 @@
 mod room;
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -35,6 +35,12 @@ pub use room::{CONSTRUCTED, DANDAN};
 use room::{Key, Place, Player};
 
 use super::guest::PINGS;
+
+/// The most links that may wait to say `Hello` at once. A room has at most five guests, so
+/// eight leaves room for guests reconnecting while others join. A link over the cap is closed
+/// at once, before any thread is started for it, so that a peer opening links in a loop can't
+/// grow the host's threads and memory without bound.
+pub const PENDING_LINKS: usize = 8;
 
 /// Waits for the next guest's link. It fails with `LinkError::Closed` once the endpoint has
 /// closed, which ends the accepting thread.
@@ -89,7 +95,31 @@ pub(crate) struct Shared {
     version: Option<String>,
     timing: Timing,
     closing: AtomicBool,
+    /// How many links have been accepted and have not yet said `Hello` (or failed to).
+    pending: AtomicUsize,
     threads: Mutex<Vec<Handle<()>>>,
+}
+
+/// One link counted in `Shared::pending`, which it leaves when dropped.
+struct Pending(Arc<Shared>);
+
+impl Pending {
+    /// Counts one more pending link, or `None` when [`PENDING_LINKS`] are pending already.
+    fn enter(shared: &Arc<Shared>) -> Option<Self> {
+        shared
+            .pending
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |pending| {
+                (pending < PENDING_LINKS).then_some(pending + 1)
+            })
+            .ok()
+            .map(|_| Self(Arc::clone(shared)))
+    }
+}
+
+impl Drop for Pending {
+    fn drop(&mut self) {
+        self.0.pending.fetch_sub(1, Ordering::AcqRel);
+    }
 }
 
 struct State {
@@ -149,6 +179,7 @@ impl Hosting {
             version,
             timing,
             closing: AtomicBool::new(false),
+            pending: AtomicUsize::new(0),
             threads: Mutex::new(Vec::new()),
         });
         shared.lock().broadcast(&shared, None);
@@ -158,9 +189,19 @@ impl Hosting {
             loop {
                 match accept() {
                     Ok(link) if !accepting.closing.load(Ordering::Acquire) => {
+                        let Some(pending) = Pending::enter(&accepting) else {
+                            // Dropping the link closes it.
+                            drop(link);
+                            vellum_session::journal::warn(
+                                "multiplayer",
+                                "a guest's link is closed: too many links have not said Hello",
+                                serde_json::json!({ "pending": PENDING_LINKS }),
+                            );
+                            continue;
+                        };
                         let serving = Arc::clone(&accepting);
                         let thread = spawn_named("multiplayer-host-guest", move || {
-                            serve(&serving, link);
+                            serve(&serving, link, pending);
                         });
                         let mut threads = lock(&accepting.threads);
                         threads.retain(|thread| !thread.is_finished());
@@ -372,7 +413,8 @@ impl State {
 }
 
 /// Serves one guest's link until it closes: its `Hello`, then its messages.
-fn serve(shared: &Arc<Shared>, link: Box<dyn Link>) {
+/// `pending` counts the link until its `Hello` arrives or the wait for it ends.
+fn serve(shared: &Arc<Shared>, link: Box<dyn Link>, pending: Pending) {
     let key = link.peer().key;
     let mut connection = match Connection::new(link, PINGS, shared.timing.ping) {
         Ok(connection) => connection,
@@ -386,7 +428,7 @@ fn serve(shared: &Arc<Shared>, link: Box<dyn Link>) {
         state.opened.push((generation, outbox.clone()));
         generation
     };
-    serve_link(shared, &mut connection, &outbox, key, generation);
+    serve_link(shared, &mut connection, &outbox, key, generation, pending);
     outbox.close();
     shared.lock().opened.retain(|(open, _)| *open != generation);
 }
@@ -398,6 +440,7 @@ fn serve_link(
     outbox: &Outbox<Message>,
     key: Option<[u8; 32]>,
     generation: u64,
+    pending: Pending,
 ) {
     if shared.closing.load(Ordering::Acquire) {
         return;
@@ -418,6 +461,7 @@ fn serve_link(
         Ok(None) => return close(outbox, "a guest did not say Hello in time"),
         Err(error) => return warn("a guest's Hello did not arrive", &error),
     };
+    drop(pending);
     let Some(key) = key else {
         return close(outbox, "a guest's link has no authenticated key");
     };
