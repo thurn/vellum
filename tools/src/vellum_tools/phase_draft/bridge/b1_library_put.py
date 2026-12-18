@@ -23,8 +23,9 @@ from __future__ import annotations
 
 import re
 
+from ..amounts import amount
 from ..build import Build
-from ..node import Node, Unsupported, fixed, node_kind
+from ..node import Node, Unsupported, fixed, node_kind, tag
 from ..registry import EFFECTS, FOLDS, PROPERTIES
 from ..targets import filter_of, target
 
@@ -128,7 +129,10 @@ def dig(code: Node, build: Build) -> str:
             "Dig: unsupported with a duration or player scope", "Dig.scope"
         )
     description = build.description
-    look = fixed(code.take("count"), 1)
+    raw = code.take("count")
+    # A counted look ("the top X cards") has no builder, so it is written as the effect.
+    look = fixed(raw, 1) if tag(raw) == "Fixed" else None
+    look_amount = amount(raw, build)
     destination = code.take("destination")
     keep = code.take("keep_count")
     if type(keep) is not int or not 1 <= keep <= 255:
@@ -162,16 +166,27 @@ def dig(code: Node, build: Build) -> str:
         )
     count = "u8::MAX" if keep == 255 else str(keep)
     plain = card == "Filter::Any" and not up_to and destination == "Hand"
+    taken = None
     if order and plain and not reveal:
-        return f"dig(you(), {look}, taken_into_hand({count}), {order})"
-    if order and up_to and keep == 1 and destination == "Hand" and reveal:
+        taken = f"taken_into_hand({count})"
+    elif order and up_to and keep == 1 and destination == "Hand" and reveal:
+        taken = f"Taken::Choose(&may_reveal_into_hand({card}))"
+    if taken and look is not None:
+        return f"dig(you(), {look}, {taken}, {order})"
+    if taken:
         return (
-            f"dig(you(), {look}, Taken::Choose(&may_reveal_into_hand({card})), {order})"
+            f"Effect::Dig {{ player: you(), look: {look_amount}, take: {taken}, "
+            f"top: 0, top_optional: false, rest: LibraryRest::Bottom({order}) }}"
         )
     choose = (
         f"&Choose {{ count: {count}, up_to: {str(up_to).lower()}, filter: {card}, "
         f"to: {to} }}"
     )
+    if look is None:
+        return (
+            f"Effect::Dig {{ player: you(), look: {look_amount}, "
+            f"take: Taken::Choose({choose}), top: 0, top_optional: false, rest: {rest} }}"
+        )
     return f"dig_choose(you(), {look}, {choose}, {rest})"
 
 

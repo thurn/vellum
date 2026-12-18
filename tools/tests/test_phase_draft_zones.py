@@ -155,3 +155,34 @@ def test_translates_a_hand_to_battlefield_choice_and_rejects_a_targeted_one() ->
     with pytest.raises(phase_draft.Unsupported) as raised:
         phase_draft.ability(ability)
     assert raised.value.node_kind == "effect.target"
+
+
+def test_translates_a_counted_amount_of_mana() -> None:
+    assert phase_draft.ability(node("mana_counted")).expression() == (
+        "Ability::spell().effect(&add_mana_of_one_color(you(), "
+        "Amount::Count(&permanents(Filter::All(&[Filter::Types(Types::CREATURE), "
+        "Filter::Whose(&Players::You)])))))"
+    )
+
+
+def test_rejects_a_counted_amount_of_mana_that_phase_could_not_resolve() -> None:
+    value = node("mana_counted")
+    value["effect"]["produced"]["count"]["qty"] = {
+        "type": "Variable",
+        "name": "the sacrificed creature's power",
+    }
+    with pytest.raises(phase_draft.Unsupported) as error:
+        phase_draft.ability(value)
+    assert error.value.node_kind == "qty:Variable"
+
+
+def test_translates_a_dig_of_x_cards_and_rejects_x_without_a_cost() -> None:
+    build = phase_draft.Build(has_x=True, is_spell=True)
+    assert phase_draft.ability(node("dig_x"), build).expression() == (
+        "Ability::spell().effect(&Effect::Dig { player: you(), look: Amount::X, "
+        "take: taken_into_hand(1), top: 0, top_optional: false, "
+        "rest: LibraryRest::Bottom(LibraryOrder::Any) })"
+    )
+    with pytest.raises(phase_draft.Unsupported) as error:
+        phase_draft.ability(node("dig_x"), phase_draft.Build(is_spell=True))
+    assert error.value.node_kind == "qty:Variable"
