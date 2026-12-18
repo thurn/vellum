@@ -1851,8 +1851,8 @@ deck), and `GameTable::for_seats` builds a table of that many seats; a table
 that seats more than two, or has commanders, only fits `Large`
 (`Misfit::TooManySeats`, `Misfit::Commanders`). A game of two in `Small` is
 unchanged: every hash, and `size_of::<State<Small>>()`, are as before seats
-grew. The product plays two to four seats (humans and AI seats, or all
-AI); five and six run but get no AI or layout tuning.
+grew. The product plays two to four seats (humans and AI seats, or all AI); five
+and six run but get no AI or layout tuning.
 
 - **Seats and turn order.** A `Seat` is `P0` to `P5` (`Seat::MAX`).
   `State::players()` is everyone still in the game, `State::seated()` everyone

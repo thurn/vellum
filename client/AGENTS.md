@@ -133,11 +133,12 @@ commands (`docs/engine-architecture.md` §19.2).
 - `just mp-pair` plays one whole game between a windowless host app and guest
   app over iroh on loopback and prints the winner (`--seed N`, `--commander`,
   `--dandan`). It runs the game of `tests/all/pair.rs`.
-- Tests: `tests/all/multiplayer.rs`, `multiplayer_host.rs`, `multiplayer_guest.rs`
-  and `rejoin.rs` in `vellum_client` run with the other client tests, and
-  include the iroh tests on loopback with relays off. The `iroh` family
-  (`ignite/checks/rest.toml`) builds and tests `vellum_link_iroh` alone. Tests
-  never touch the internet; the one test that dials n0's relays is ignored.
+- Tests: `tests/all/multiplayer.rs`, `multiplayer_host.rs`,
+  `multiplayer_guest.rs` and `rejoin.rs` in `vellum_client` run with the other
+  client tests, and include the iroh tests on loopback with relays off. The
+  `iroh` family (`ignite/checks/rest.toml`) builds and tests `vellum_link_iroh`
+  alone. Tests never touch the internet; the one test that dials n0's relays is
+  ignored.
 
 ## Sizes on a phone
 

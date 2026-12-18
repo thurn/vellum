@@ -151,11 +151,13 @@ active finger at a time.
   settings, audio and updater. It reads the card store and audio from the loaded
   version's folder. On macOS the host passes its `CAMetalLayer` to each library
   so the same layer can survive a swap.
+
 - **Developer desktop.** `just client app` uses the statically linked `vellum`
   binary, which uses `vellum_host`'s winit host when windowed. Both desktop
   hosts use a display link on macOS and a composed window for fullscreen.
   Display changes update the rendering surface and the client's logical size and
   scale.
+
 - **Network clients.** Every client that reaches the network is registered by
   name, with its connect, read and total time limits, in `vellum_net::CLIENTS`:
   `images`, `updates`, `telemetry` and `multiplayer`. The `multiplayer` client
@@ -166,7 +168,8 @@ active finger at a time.
   game's own heartbeats (`vellum_link::PING_INTERVAL`) detect a lost peer.
   `registered_services_report_connection_failure` drives each client against a
   closed loopback port. The Multiplayer page is on the start screen; the code
-  map and test families are in [the client guide](../client/AGENTS.md#multiplayer).
+  map and test families are in
+  [the client guide](../client/AGENTS.md#multiplayer).
 
 - **Controllers (desktop only).** On macOS, Windows and Linux, each desktop host
   reads controllers on a dedicated thread via `gilrs`. The host translates d-pad
@@ -177,6 +180,7 @@ active finger at a time.
   Disconnecting a controller or losing window focus releases any held inputs
   while leaving a picked-up object picked up so play can continue with keyboard
   or mouse.
+
 - **Linux.** The desktop host runs on x86_64 under X11 and Wayland. Its
   clipboard uses `arboard` with Wayland data-control support, so copy and paste
   work on a Wayland session without XWayland. It reads the reduce-motion
@@ -189,11 +193,14 @@ active finger at a time.
   (`client/crates/vellum_client/src/launcher.rs`), only when they are missing or
   the host's path changed. The library does this, not the host, so a library
   update can change it.
+
 - **iOS.** The Swift host owns its Metal view, `CADisplayLink`, touches and
   native platform requests.
+
 - **Android.** The Kotlin host owns the `SurfaceView`, `Choreographer`, touches
   and activity lifecycle. It stops frame callbacks on pause and reconnects the
   surface when Android recreates it.
+
 - **Windowless.** Text inspection can drive the client without a GPU. Offscreen
   capture uses the renderer and the asset path used by the app.
 
