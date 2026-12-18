@@ -340,8 +340,12 @@ def test_coverage_checks_only_the_touched_crates_and_skips_the_replay(
 ) -> None:
     monkeypatch.setattr(corpus, "crates", lambda: ["cards_a", "cards_b"])
     assert client_corpus.coverage_list() == [
-        client_corpus.Listed("client-corpus-coverage:cards_a", ["engine/cards/cards_a/**"]),
-        client_corpus.Listed("client-corpus-coverage:cards_b", ["engine/cards/cards_b/**"]),
+        client_corpus.Listed(
+            "client-corpus-coverage:cards_a", ["engine/cards/cards_a/**"]
+        ),
+        client_corpus.Listed(
+            "client-corpus-coverage:cards_b", ["engine/cards/cards_b/**"]
+        ),
     ]
 
     baseline_pack = tmp_path / "baseline.bin"
