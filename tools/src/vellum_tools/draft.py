@@ -117,6 +117,7 @@ def phase_candidates(
     build = Build(
         oracle_lines=render_diff.strip_reminder_text(oracle.text, context).splitlines(),
         has_x="X" in shards,
+        card_type=entry.get("card_type"),
         is_spell=context.spell,
         additional_cost=entry.get("additional_cost"),
     )

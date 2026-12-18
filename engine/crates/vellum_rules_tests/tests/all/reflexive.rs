@@ -273,9 +273,7 @@ fn reflexive_intervening_if_is_checked_again_on_resolution() {
 fn reflexive_intervening_if_renders_after_the_reflexive_event() {
     let text = vellum_card::render::render(&SIGNALER);
     assert!(
-        text.contains(
-            "When you do, if you control a red permanent other than this artifact, you gain 1 life."
-        ),
+        text.contains("When you do, if you control another red permanent, you gain 1 life."),
         "{text}"
     );
 }

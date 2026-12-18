@@ -312,7 +312,8 @@ impl crate::RuleChange {
             }
             | Governed::Alone {
                 creatures: objects, ..
-            } => {
+            }
+            | Governed::AttackOrBlock(objects) => {
                 objects.walk(visit);
             }
             Governed::BlockedBy { attackers, by } => {

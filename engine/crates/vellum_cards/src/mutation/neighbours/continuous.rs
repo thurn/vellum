@@ -515,6 +515,17 @@ fn governed(what: Governed) -> Neighbours<Governed> {
                 unless_defender_controls: None,
             },
         )],
+        // Only one of the two bans.
+        G::AttackOrBlock(o) => vec![
+            ("only can't block".to_owned(), G::Block(o)),
+            (
+                "only can't attack".to_owned(),
+                G::Attack {
+                    attackers: o,
+                    unless_defender_controls: None,
+                },
+            ),
+        ],
         G::BlockAnyNumber(o) => objects_of(o, G::BlockAnyNumber),
         G::UntapInUntapStep(o) => objects_of(o, G::UntapInUntapStep),
         G::Counter(Objects::All {
@@ -707,6 +718,7 @@ fn combat_neighbours(what: Governed) -> Neighbours<Governed> {
         | G::UntapInUntapStep(_)
         | G::BlockAnyNumber(_)
         | G::Attack { .. }
+        | G::AttackOrBlock(_)
         | G::ActivateAbilities { .. }
         | G::AlternativeCost { .. }
         | G::Counter(_)

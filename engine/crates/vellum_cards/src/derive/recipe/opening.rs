@@ -643,6 +643,7 @@ pub(super) fn open_recipe(def: &'static CardDef, place: Place, recipe: Recipe) -
             out.cast(def, P0, props::PLANESWALKER.card);
             out
         }
+        Recipe::EnchantThenAttack(whose) => super::attached_bans::enchant_then_attack(def, whose)?,
         Recipe::ActivateReduced { attach } => {
             super::ability_costs::activate_reduced(def, place, attach)
         }

@@ -84,6 +84,15 @@ impl Ctx {
             return Some("you control a Ring-bearer".to_owned());
         }
         if let Some(noun) = self.noun_without_you(filter, Kind::Permanent) {
+            // "unless you control another Giant" of a card that calls itself "this
+            // creature"; a card that names itself says "a red permanent other than Ajani,
+            // Nacatl Avenger".
+            if other && self.this.starts_with("this ") {
+                return Some(format!(
+                    "you control another {}",
+                    noun.singular(Kind::Permanent)
+                ));
+            }
             let noun = noun.indefinite(Kind::Permanent);
             if other {
                 Some(format!("you control {noun} other than {}", self.this))

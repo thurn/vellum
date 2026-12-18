@@ -317,8 +317,18 @@ impl RuleKind {
                 for_controller(RuleKind::LoyaltyAsInstant)
             }
             // Its controller declares the block (see CR 509.1a), so the change is asked of the
-            // creature, and is for "you" or for nobody.
-            (Governed::Block(Objects::This), When::Never) => for_controller(RuleKind::CantBlock),
+            // creature, or of the Aura or Equipment attached to it ("Enchanted creature can't
+            // block."), and is for "you" or for nobody.
+            (Governed::Block(Objects::This | Objects::AttachedTo), When::Never) => {
+                for_controller(RuleKind::CantBlock)
+            }
+            // "This creature can't attack or block." and an Aura's "Enchanted creature can't
+            // attack or block.": a ban on attacking that the table also lists with the bans on
+            // blocking (`RuleChanges::number`), asked of the creature itself or of the Aura or
+            // Equipment attached to it, and for "you" or for nobody.
+            (Governed::AttackOrBlock(Objects::This | Objects::AttachedTo), When::Never) => {
+                for_controller(RuleKind::CantAttack)
+            }
             // "This creature doesn't untap during your untap step" as a static ability, and
             // "That creature doesn't untap during its controller's untap step for as long as
             // ..." as a resolved effect on each permanent it names.
@@ -340,7 +350,7 @@ impl RuleKind {
                     ..
                 }
                 | Governed::Attack {
-                    attackers: Objects::Target(_),
+                    attackers: Objects::Target(_) | Objects::AttachedTo,
                     unless_defender_controls: None,
                 },
                 When::Never,
@@ -472,6 +482,7 @@ impl RuleKind {
                 | Governed::UntapInUntapStep(_)
                 | Governed::BlockAnyNumber(_)
                 | Governed::Attack { .. }
+                | Governed::AttackOrBlock(_)
                 | Governed::ActivateAbilities { .. }
                 | Governed::CastNamed(_)
                 | Governed::CastFromZone { .. }

@@ -115,6 +115,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::UntapInUntapStep(_)
         | Governed::BlockAnyNumber(_)
         | Governed::Attack { .. }
+        | Governed::AttackOrBlock(_)
         | Governed::ActivateAbilities { .. }
         | Governed::Counter(_)
         | Governed::PreventDamage

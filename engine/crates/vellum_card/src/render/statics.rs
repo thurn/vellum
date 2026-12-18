@@ -103,6 +103,15 @@ impl Ctx {
                     self.this
                 )]
             }
+            // "This creature can't attack or block unless you control another Giant.": a ban
+            // on attacking or blocking that is lifted while a condition holds.
+            Some(Condition::Not(lifted))
+                if ability.rule().is_some_and(|rule| {
+                    rule.when == crate::When::Never && is_combat_ban(rule.what)
+                }) =>
+            {
+                vec![format!("{text} unless {}", self.condition(*lifted))]
+            }
             Some(condition) => {
                 let condition = self.condition(condition);
                 let clause = if condition.starts_with("any player controls ") {
@@ -186,4 +195,18 @@ fn creature_description(layer: &LayerSpec, words: &crate::Words) -> Option<Strin
     }
     description.push_str("creature");
     Some(description)
+}
+
+/// Whether `what` bans a creature from attacking or blocking with no condition of its own, so
+/// that a negated condition on its ability reads "unless".
+const fn is_combat_ban(what: crate::Governed) -> bool {
+    matches!(
+        what,
+        crate::Governed::Block(_)
+            | crate::Governed::AttackOrBlock(_)
+            | crate::Governed::Attack {
+                unless_defender_controls: None,
+                ..
+            }
+    )
 }

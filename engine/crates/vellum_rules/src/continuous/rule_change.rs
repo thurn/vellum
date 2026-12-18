@@ -159,6 +159,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::UntapInUntapStep(_)
         | Governed::BlockAnyNumber(_)
         | Governed::Attack { .. }
+        | Governed::AttackOrBlock(_)
         | Governed::ActivateAbilities { .. }
         | Governed::Counter(_)
         | Governed::SpellCap { .. }
@@ -296,18 +297,28 @@ pub fn loyalty_as_instant<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot)
     own_rule_holds(s, t, slot, RuleKind::LoyaltyAsInstant)
 }
 
-/// Whether the creature in `slot` can't block, as "This creature can't block." says
-/// (see [CR 509.1a]): "The defending player chooses which creatures they control, if any, will
-/// block." A prohibition beats a permission (see [CR 101.2]): "When a rule or effect allows or
-/// directs something to happen, and another effect states that it can't happen, the
-/// "can't" effect takes precedence." Made by a static ability of its own whose condition
-/// holds ([`own_rule_holds`]).
+/// Whether the creature in `slot` can't block, as "This creature can't block." and
+/// "Enchanted creature can't attack or block." say (see [CR 509.1a]): "The defending player
+/// chooses which creatures they control, if any, will block." A prohibition beats a
+/// permission (see [CR 101.2]): "When a rule or effect allows or directs something to happen,
+/// and another effect states that it can't happen, the "can't" effect takes precedence."
+/// Made by a static ability of its own about itself, or of an Aura or Equipment attached to
+/// it about the creature it is attached to ([`super::combat_rules::attached_ban`]), whose
+/// condition holds.
 ///
 /// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
 /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 #[inline]
 pub(crate) fn cant_block<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    own_rule_holds(s, t, slot, RuleKind::CantBlock)
+    let of_kind = t.rules_of(RuleKind::CantBlock);
+    if of_kind.is_empty() {
+        return false;
+    }
+    let own = object_rules(s, t, slot).common(of_kind);
+    own.iter().any(|id| {
+        t.rule(id).what.about() == Some(vellum_card::Objects::This)
+            && own_condition_holds(s, t, slot, id)
+    }) || super::combat_rules::attached_ban(s, t, slot, of_kind)
 }
 
 /// Whether a card of this game allows a blocker to choose more than one attacker (see CR 509.1a).
@@ -346,6 +357,7 @@ pub(crate) fn cant_attack<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot)
         || !(s.defending_players())
             .any(|defending| !attack_forbidden(s, t, slot, defending, of_kind))
         || super::combat_rules::forbidden_by_a_permanent(s, t, slot)
+        || super::combat_rules::attached_ban(s, t, slot, of_kind)
 }
 
 /// Whether some card of the game restricts attacking ([`cant_attack`]): one test, so that a
@@ -371,12 +383,8 @@ fn attack_forbidden<L: Layout>(
 ) -> bool {
     let own = object_rules(s, t, slot).common(of_kind);
     own.iter().any(|id| {
-        let Governed::Attack {
-            unless_defender_controls,
-            ..
-        } = t.rule(id).what
-        else {
-            unreachable!("a rule change of the kind that forbids attacking");
+        let Some(unless_defender_controls) = own_attack_ban(t.rule(id).what) else {
+            return false;
         };
         let allowed = unless_defender_controls.is_some_and(|filter| {
             let you = s.controller(slot);
@@ -412,20 +420,16 @@ pub(crate) fn attack_refusal<L: Layout>(
     if of_kind.is_empty() {
         return None;
     }
-    if cant_attack_until_effect_ends(s, slot, of_kind) {
+    if cant_attack_until_effect_ends(s, slot, of_kind)
+        || super::combat_rules::attached_ban(s, t, slot, of_kind)
+    {
         return Some(crate::decision::Refusal::CantAttack);
     }
     let own = object_rules(s, t, slot).common(of_kind);
     let mut reason = None;
     for defending in s.defending_players().in_seat_order() {
         let against = own.iter().find_map(|id| {
-            let Governed::Attack {
-                unless_defender_controls,
-                ..
-            } = t.rule(id).what
-            else {
-                unreachable!("a rule change of the kind that forbids attacking");
-            };
+            let unless_defender_controls = own_attack_ban(t.rule(id).what)?;
             let words = s.words_of(slot);
             let allowed = unless_defender_controls.is_some_and(|filter| {
                 let you = s.controller(slot);
@@ -445,6 +449,29 @@ pub(crate) fn attack_refusal<L: Layout>(
         reason.get_or_insert(against?);
     }
     reason
+}
+
+/// The defending player's permanent that lifts a ban on attacking that the creature's own
+/// static ability makes, if any, for a rule of [`RuleKind::CantAttack`] (see [CR 508.1c]):
+/// "effects that say a creature can't attack, or that it can't attack unless some condition is
+/// met". `None` for a ban an Aura or Equipment makes of the creature it is attached to, which
+/// [`super::combat_rules::attached_ban`] reads of that creature.
+///
+/// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+fn own_attack_ban(what: Governed) -> Option<Option<Filter>> {
+    match what {
+        Governed::Attack {
+            attackers: vellum_card::Objects::AttachedTo,
+            ..
+        }
+        | Governed::AttackOrBlock(vellum_card::Objects::AttachedTo) => None,
+        Governed::Attack {
+            unless_defender_controls,
+            ..
+        } => Some(unless_defender_controls),
+        Governed::AttackOrBlock(_) => Some(None),
+        _ => unreachable!("a rule change of the kind that forbids attacking"),
+    }
 }
 
 /// A resolving effect can restrict the creature it targeted (see CR 508.1c).

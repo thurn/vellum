@@ -27,6 +27,7 @@ from .registry import (
     GRANTED_KEYWORDS,
     MODIFICATION_FOLDS,
     MODIFICATIONS,
+    CONDITIONED_STATIC_MODES,
     STATIC_MODES,
     duration_key,
 )
@@ -127,7 +128,7 @@ def static(value: object, build: Build) -> Ability:
     # A mode with fields is a one-key object, `{"CantBeBlockedBy": {...}}`: its reader is
     # registered under the tag and takes `mode` itself to read the fields.
     tag_ = next(iter(mode)) if isinstance(mode, dict) and len(mode) == 1 else mode
-    if tag_ not in STATIC_MODES:
+    if tag_ not in STATIC_MODES and tag_ not in CONDITIONED_STATIC_MODES:
         raise Unsupported(
             f"static_abilities: unsupported {mode!r}", node_kind("static", mode)
         )
@@ -135,6 +136,10 @@ def static(value: object, build: Build) -> Ability:
         node.take("mode")
     description = node.take("description")
     build.description = description if isinstance(description, str) else ""
+    if tag_ in CONDITIONED_STATIC_MODES:
+        conditioned = CONDITIONED_STATIC_MODES.reader(tag_)(node, build)
+        node.finish()
+        return conditioned
     condition = node.fields.get("condition")
     gated_by = None
     rule_condition = None

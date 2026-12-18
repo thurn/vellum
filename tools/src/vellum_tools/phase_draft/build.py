@@ -109,6 +109,9 @@ class Build:
     placed: int = 0
     # Whether the face's mana cost has {X}, which a keyword that reads X (ravenous) needs.
     has_x: bool = False
+    # Phase's `card_type` of the card: its `supertypes`, `core_types` and `subtypes`. A
+    # reader that takes its subject from the wording ("Enchanted creature") checks it here.
+    card_type: object = None
     is_spell: bool = False
     additional_cost: object = None
     # Set by `effects.effect` for the reader of the effect being read.

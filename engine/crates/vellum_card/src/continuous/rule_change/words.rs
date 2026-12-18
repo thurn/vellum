@@ -134,6 +134,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::UntapInUntapStep(_)
         | Governed::BlockAnyNumber(_)
         | Governed::Attack { .. }
+        | Governed::AttackOrBlock(_)
         | Governed::ActivateAbilities { .. }
         | Governed::Counter(_)
         | Governed::PreventDamage

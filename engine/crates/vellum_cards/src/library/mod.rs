@@ -7,6 +7,7 @@ use vellum_scenario::Scenario;
 pub mod ability_costs;
 pub mod actions;
 pub mod aggregates;
+pub mod attached_bans;
 pub mod attackers_count;
 pub mod block_triggers;
 pub mod casting;
@@ -79,6 +80,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     actions::tap::BY_CARD,
     actions::transform::BY_CARD,
     aggregates::BY_CARD,
+    attached_bans::BY_CARD,
     attackers_count::BY_CARD,
     block_triggers::BY_CARD,
     casting::BY_CARD,

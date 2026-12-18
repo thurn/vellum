@@ -17,6 +17,7 @@ use super::position::Place;
 
 mod ability_costs;
 mod acts;
+mod attached_bans;
 mod battles;
 mod delayed;
 mod designation;
@@ -123,6 +124,9 @@ enum Recipe {
     ActivateReduced {
         attach: bool,
     },
+    /// Player 0 casts the source, an Aura, from hand on a creature of this player's, then
+    /// attacks.
+    EnchantThenAttack(Seat),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -560,6 +564,16 @@ fn named_cost_recipes(abilities: &[Ability], recipes: &mut Vec<Recipe>) {
 fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Recipe>) {
     if let Some(rule) = ability.rule() {
         match rule.what {
+            // An Aura's ban on the creature it enchants needs the Aura cast on one.
+            Governed::Block(Objects::AttachedTo)
+            | Governed::Attack {
+                attackers: Objects::AttachedTo,
+                ..
+            }
+            | Governed::AttackOrBlock(Objects::AttachedTo) => {
+                recipes.push(Recipe::EnchantThenAttack(P0));
+                recipes.push(Recipe::EnchantThenAttack(P1));
+            }
             // Blocking rules need an attacker. A rule allowing multiple blocks is
             // checked after the first block, even with no other attacker to block.
             Governed::Block(_) | Governed::BlockAnyNumber(_) | Governed::BlocksOnly { .. } => {
@@ -570,6 +584,11 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
                 ..
             } => {
                 recipes.push(Recipe::AttackWithout(filter));
+            }
+            // A ban on both is seen when its creature's controller attacks and when it blocks.
+            Governed::AttackOrBlock(_) => {
+                recipes.push(Recipe::Attack(P0));
+                recipes.push(Recipe::Attack(P1));
             }
             Governed::Attack { .. }
             | Governed::BlockedBy { .. }

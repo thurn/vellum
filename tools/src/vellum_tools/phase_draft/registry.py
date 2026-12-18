@@ -170,6 +170,14 @@ MODIFICATION_FOLDS: Ordered[ModificationFold] = Ordered(
     "modifications", bridge_only=True
 )
 STATIC_MODES: Registry[AbilityReader] = Registry("mode", "static", bridge_only=True)
+# A static mode whose reader also reads the ability's own `condition`, because the wording
+# decides what the condition means: Phase writes "This creature can't attack or block
+# unless you control another Giant." with the condition that lifts the rule, as it writes
+# "as long as" with the condition that keeps it. `statics.static` hands the whole static
+# ability to it before reading any condition.
+CONDITIONED_STATIC_MODES: Registry[AbilityReader] = Registry(
+    "mode", "static", bridge_only=True
+)
 # A `Continuous` static ability whose one modification Vellum says as a rule change rather
 # than a change to the affected objects ("Each creature assigns combat damage equal to its
 # toughness rather than its power."), keyed by that modification's type: the `Continuous`
@@ -224,6 +232,7 @@ ALL: dict[str, Listed] = {
     "MODIFICATIONS": MODIFICATIONS,
     "MODIFICATION_FOLDS": MODIFICATION_FOLDS,
     "STATIC_MODES": STATIC_MODES,
+    "CONDITIONED_STATIC_MODES": CONDITIONED_STATIC_MODES,
     "COSTS": COSTS,
     "RESTRICTIONS": RESTRICTIONS,
     "KEYWORDS": KEYWORDS,

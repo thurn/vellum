@@ -357,6 +357,22 @@ pub enum Governed {
     ///
     /// [CR 510.1a]: https://yawgatog.com/resources/magic-rules/#R5101a
     AssignsCombatDamage { creatures: Objects, by: Assigns },
+    /// Attacking and blocking with these creatures, as Pacifism's "Enchanted creature can't
+    /// attack or block." and Blind-Spot Giant's "This creature can't attack or block unless you
+    /// control another Giant." say. It is a restriction on attacking ([CR 508.1c]): "The active
+    /// player checks each creature they control to see whether it's affected by any
+    /// restrictions (effects that say a creature can't attack, or that it can't attack unless
+    /// some condition is met)." It is also a restriction on blocking ([CR 509.1b]): "The
+    /// defending player checks each creature they control to see whether it's affected by any
+    /// restrictions (effects that say a creature can't block, or that it can't block unless
+    /// some condition is met)." The rules read it wherever they read [`Governed::Attack`] with
+    /// no defender condition and [`Governed::Block`], so one static ability says both, as
+    /// Arrest's and Bound in Silence's first sentences do. The players are the creatures'
+    /// controller: "you".
+    ///
+    /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+    AttackOrBlock(Objects),
 }
 
 impl Governed {
@@ -392,7 +408,8 @@ impl Governed {
             | Governed::AttacksPlayerIfAble(objects)
             | Governed::Alone {
                 creatures: objects, ..
-            } => Some(objects),
+            }
+            | Governed::AttackOrBlock(objects) => Some(objects),
             Governed::CastSpells(_)
             | Governed::SpellCap { .. }
             | Governed::CastNamed(_)
@@ -650,6 +667,12 @@ impl RuleChange {
             }
             (Governed::Attack { .. }, When::Never) => {
                 "with creatures that can't attack, or only some players".to_owned()
+            }
+            (Governed::AttackOrBlock(_), When::Never) => {
+                "with creatures that can't attack or block".to_owned()
+            }
+            (Governed::AttackOrBlock(_), When::OnlyAsSorcery | When::AsInstant) => {
+                "with creatures that attack and block at a changed time".to_owned()
             }
             (Governed::Attack { .. }, When::OnlyAsSorcery | When::AsInstant) => {
                 "with creatures that attack at a changed time".to_owned()

@@ -4324,6 +4324,15 @@ overwhelming-surge/kills-a-33-and-destroys-an-artifact
 overwhelming-surge/kills-a-33-and-destroys-an-artifact-0
 overwhelming-surge/with-no-artifact-overwhelming-surge-can-only-damage-the-creature
 overwhelming-surge/with-no-creature-overwhelming-surge-destroys-the-artifact-alone
+pacifism/a-creature-enchanted-with-pacifism-is-offered-neither-as-an-attacker-nor-as-a-blocker
+pacifism/a-creature-enchanted-with-pacifism-is-offered-neither-as-an-attacker-nor-as-a-blocker-0
+pacifism/generated-1-cast-from-hand
+pacifism/generated-2-cast-from-hand
+pacifism/generated-3-enchant-your-attacker-from-hand
+pacifism/generated-4-enchant-the-opponents-blocker-from-hand
+pacifism/generated-5-enchant-the-opponents-blocker-from-hand
+pacifism/generated-7-cast-from-hand-with-filter-partners
+pacifism/generated-8-cast-from-hand-with-filter-partners
 pact-of-negation/countered-by-force-of-will-has-no-upkeep-trigger
 pact-of-negation/s-upkeep-trigger-countered-by-stifle-loses-nothing
 pact-of-negation/that-cant-counter-still-threatens-the-upkeep-payment

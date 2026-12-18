@@ -112,6 +112,11 @@ impl RuleChanges {
             let cant_cast = &mut self.of_kind[RuleKind::CantCast.index()];
             *cant_cast = cant_cast.with(id);
         }
+        // "Can't attack or block" is a ban on blocking too, read where "can't block" is.
+        if matches!(rule.what, Governed::AttackOrBlock(_)) {
+            let cant_block = &mut self.of_kind[RuleKind::CantBlock.index()];
+            *cant_block = cant_block.with(id);
+        }
         if kind == RuleKind::SpellsCantBeCountered {
             let counter = &mut self.of_kind[RuleKind::CantBeCountered.index()];
             *counter = counter.with(id);

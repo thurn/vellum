@@ -80,6 +80,50 @@ fn combat_rules_in_force<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) 
         .union(started)
 }
 
+/// Whether an Aura or Equipment attached to the creature in `slot` bans it from attacking or
+/// blocking, as Pacifism's "Enchanted creature can't attack or block." does: a rule of
+/// `of_kind` ([`RuleKind::CantAttack`] or [`RuleKind::CantBlock`]) about
+/// [`vellum_card::Objects::AttachedTo`] that a static ability of the attached permanent still
+/// makes and whose condition holds. These are restrictions (see [CR 508.1c]): "effects that say
+/// a creature can't attack, or that it can't attack unless some condition is met", and (see
+/// [CR 509.1b]) "effects that say a creature can't block, or that it can't block unless some
+/// condition is met". One walk of the kind's rules while no card of the game says it of an
+/// attached creature.
+///
+/// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+/// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+#[inline]
+pub(crate) fn attached_ban<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    of_kind: Rules,
+) -> bool {
+    let about_attached = (of_kind.iter())
+        .filter(|&id| t.rule(id).what.about() == Some(Objects::AttachedTo))
+        .fold(Rules::NONE, Rules::with);
+    !about_attached.is_empty() && attached_ban_in_force(s, t, slot, about_attached)
+}
+
+/// [`attached_ban`] in a game whose cards say it of an attached creature.
+#[cold]
+#[inline(never)]
+fn attached_ban_in_force<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    about_attached: Rules,
+) -> bool {
+    (s.battlefield().iter())
+        .filter(|&&permanent| s.object(permanent).attached_to() == Some(slot))
+        .any(|&permanent| {
+            (object_rules(s, t, permanent).common(about_attached).iter()).any(|id| {
+                (!s.abilities_may_be_lost() || maker_of(s, t, permanent, id).is_some())
+                    && own_condition_holds(s, t, permanent, id)
+            })
+        })
+}
+
 /// Whether defender keeps the creature in `slot` from attacking (see [CR 702.3b]): "A creature
 /// with defender can't attack." A creature with defender can attack if a static ability or
 /// resolved effect says it can attack as though it didn't have defender

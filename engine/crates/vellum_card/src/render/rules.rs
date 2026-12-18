@@ -97,6 +97,16 @@ impl Ctx {
                     }
                 };
             }
+            // "Enchanted creature can't attack or block.": of the creatures, as blocking is.
+            Governed::AttackOrBlock(objects) => {
+                let creatures = self.objects(objects);
+                return match rule.when {
+                    When::Never => format!("{creatures} can't attack or block"),
+                    When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
+                        format!("{creatures} can attack and block only at a changed time")
+                    }
+                };
+            }
             // "You may choose not to untap this artifact during your untap step."
             Governed::UntapInUntapStep(objects) if rule.when == When::Optionally => {
                 return format!(
@@ -403,6 +413,7 @@ impl Ctx {
             | Governed::UntapInUntapStep(_)
             | Governed::BlockAnyNumber(_)
             | Governed::Attack { .. }
+            | Governed::AttackOrBlock(_)
             | Governed::ActivateAbilities { .. }
             | Governed::Counter(_)
             | Governed::PreventDamage

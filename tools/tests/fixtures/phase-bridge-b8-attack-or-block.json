@@ -1,0 +1,148 @@
+{
+  "pacifism": {
+    "oracle_text": "Enchant creature\nEnchanted creature can't attack or block.",
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": [
+        "Aura"
+      ]
+    },
+    "static_abilities": [
+      {
+        "mode": "CantAttackOrBlock",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Enchanted creature can't attack or block."
+      }
+    ]
+  },
+  "blind-spot giant": {
+    "oracle_text": "This creature can't attack or block unless you control another Giant.",
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Giant",
+        "Warrior"
+      ]
+    },
+    "static_abilities": [
+      {
+        "mode": "CantAttackOrBlock",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [],
+        "condition": {
+          "type": "IsPresent",
+          "filter": {
+            "type": "Typed",
+            "type_filters": [
+              {
+                "Subtype": "Giant"
+              }
+            ],
+            "controller": "You",
+            "properties": [
+              {
+                "type": "Another"
+              }
+            ]
+          }
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ can't attack or block unless you control another Giant."
+      }
+    ]
+  },
+  "bonded horncrest": {
+    "oracle_text": "This creature can't attack or block alone.",
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Dinosaur"
+      ]
+    },
+    "static_abilities": [
+      {
+        "mode": "CantAttackOrBlock",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ can't attack or block alone."
+      }
+    ]
+  },
+  "arrest": {
+    "oracle_text": "Enchant creature\nEnchanted creature can't attack or block, and its activated abilities can't be activated.",
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": [
+        "Aura"
+      ]
+    },
+    "static_abilities": [
+      {
+        "mode": "CantAttackOrBlock",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Enchanted creature can't attack or block, and its activated abilities can't be activated."
+      },
+      {
+        "mode": {
+          "CantBeActivated": {
+            "who": "AllPlayers",
+            "source_filter": {
+              "type": "SelfRef"
+            },
+            "exemption": "None"
+          }
+        },
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Enchanted creature can't attack or block, and its activated abilities can't be activated."
+      }
+    ]
+  }
+}

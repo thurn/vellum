@@ -3,6 +3,7 @@
 //! way that card's file writes it; the expected text is the card's Oracle text.
 
 mod attack_keywords;
+mod attack_or_block;
 mod attackers_count;
 mod block_keywords;
 mod blocked_by;
