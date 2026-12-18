@@ -214,7 +214,9 @@ pub(super) fn choose(rng: &mut Rng, targets: &[Target], hurry: bool) -> Action {
     // the Phase button again, so the policy does too, rather than wait for chance to press it.
     if !targets.iter().any(|t| t.primary || t.role == Role::Card)
         && targets.iter().any(|t| t.role == Role::Toggle)
-        && let Some(phase) = targets.iter().find(|t| Control::Phase.is_button(&t.locator))
+        && let Some(phase) = targets
+            .iter()
+            .find(|t| Control::Phase.is_button(&t.locator))
     {
         return Action::Press(phase.clone());
     }
