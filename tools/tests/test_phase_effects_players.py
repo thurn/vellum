@@ -192,8 +192,14 @@ def test_counters_on_and_moves_of_each_permanent(name: str, expected: str) -> No
     assert build.targets == []
 
 
-def test_counters_on_each_other_creature_are_rejected() -> None:
-    assert "target_property:Another" in rejected("arcbound shikari")
+def test_counters_on_each_other_creature_exclude_the_source() -> None:
+    result, build = read("arcbound shikari")
+    assert result == (
+        "add_counters(Objects::Other(&permanents(Filter::All(&[Filter::Types(Types::ARTIFACT), "
+        "Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]))), "
+        "CounterKind::PlusOne, 1)"
+    )
+    assert build.targets == []
 
 
 @pytest.mark.parametrize(
