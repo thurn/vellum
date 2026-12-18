@@ -8,10 +8,12 @@ use vellum_cards::names::{
 };
 use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::{
-    Decklist, Format, GameTable, Outcome, Profile, Scratch, Seat, StallReason, State,
+    Decklist, Format, GameTable, Limits, Opt, Outcome, Profile, Replay, Scratch, Seat, StallReason,
+    State, Step, apply, next, observe,
 };
+use vellum_scenario::Live;
 use vellum_scenario::prelude::*;
-use vellum_search::{Agent, Budget, GreedyAgent, Mcts, Sight};
+use vellum_search::{Agent, AgentDecision, Budget, GreedyAgent, Mcts, PassAgent, Sight};
 
 use crate::common::play;
 
@@ -473,4 +475,67 @@ fn seeded_sideboarded_match_finishes() {
             }
         }
     }
+}
+
+/// The casts of Acererak that drain an opponent from 20 life through Lost Mine of Phandelver:
+/// four ventures complete the dungeon (Cave Entrance, a room on the second floor, Dark Pool and
+/// Temple of Dumathoin), and Dark Pool drains 1 each time. The last drain wins before the
+/// venture into Temple of Dumathoin that would follow it.
+const LOOP_CASTS: usize = 4 * OPPONENT_STARTING_LIFE - 1;
+
+/// With Aluren in play and Acererak the Archlich in hand, the greedy agent, which plays the
+/// shortcut rule of the AI's rollouts, wins by draining the opponent with Dark Pool, casting
+/// Acererak no more often than the loop needs and never above its own spell or ability. The
+/// rule keeps no record of a run, so at each priority it asks again whether casting Acererak
+/// wins from here. It once cast Acererak above the room ability that its last venture had put on
+/// the stack, so the rooms piled up unresolved: in one autoplay game the AI recast Acererak
+/// until the turn passed the engine's decision budget, and in two others the game never ended.
+#[test]
+fn aluren_loop_casts_acererak_only_as_often_as_it_needs() {
+    let scenario = Scenario::setup()
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[ALUREN, TROPICAL_ISLAND, SWAMP])
+        .hand(P0, &[ACERERAK_THE_ARCHLICH])
+        .library(P0, &[ISLAND; OPPONENT_STARTING_LIFE + 10])
+        .library(P1, &[ISLAND; 10])
+        .titled("Aluren and Acererak drain the opponent in one turn");
+    let live = Live::new(&CARDS, &scenario).unwrap();
+    let t = live.table();
+    let mut s = *live.state();
+    // The app's budget, under which the looping game ran on instead of stalling early.
+    s.set_profile(Profile {
+        limits: Limits::PLAYER,
+        ..s.profile()
+    });
+    let mut x = Scratch::new();
+    let mut greedy = GreedyAgent::new(t);
+    let mut casts = 0;
+    let outcome = loop {
+        match next(&mut s, t, &mut x, &mut Replay) {
+            Step::Over(outcome) => break outcome,
+            Step::Decide(d) => {
+                let c = if d.decider == P0 {
+                    greedy.choose(observe(&s, t, &mut x, P0), &d, AgentDecision(0))
+                } else {
+                    PassAgent.choose(observe(&s, t, &mut x, d.decider), &d, AgentDecision(0))
+                };
+                // Acererak is the only spell in P0's hand: the library holds only Islands.
+                if d.decider == P0 && matches!(d.candidates.option(c), Some(Opt::Cast { .. })) {
+                    casts += 1;
+                    assert!(
+                        (s.stack().last()).is_none_or(|top| top.controller() != P0),
+                        "Acererak cast above P0's own spell or ability, on cast {casts}",
+                    );
+                    assert!(
+                        casts <= LOOP_CASTS,
+                        "Acererak cast {casts} times, the opponent at {} life with {} on the stack",
+                        s.player(P1).life(),
+                        s.stack().len(),
+                    );
+                }
+                apply(&mut s, t, &mut x, &mut Replay, c);
+            }
+        }
+    };
+    assert_eq!(outcome, Outcome::Win(P0));
 }
