@@ -2490,5 +2490,10 @@
     "label": "A tip round keeps the hub's check records it read on disk for an hour, so the next round, a separate process, no longer spends minutes reading them again; train 9's recut round spent 8.3 of its 10.4 minutes on that read and ran nothing.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
+  },
+  {
+    "label": "AGENTS.md tells agents to list the files, tests and directory guides they will need next before their first read and to send them in one message, so fewer sessions make three or more read-only requests in a row.",
+    "metric": "bead.dollars",
+    "expect": "down"
   }
 ]

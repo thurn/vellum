@@ -241,7 +241,10 @@ or `APCTE.2`, it is probably a ticket id: read it with `ignite ticket show`.
   standard library unless a dependency is clearly worth it.
 - Send reads together. Every request reads the whole conversation again, so work
   out every file and search you need and send them in one message as parallel
-  tool calls, or as one shell command.
+  tool calls, or as one shell command. Before a read, list what else you will
+  need next (the files beside it, the tests, the `AGENTS.md` of each directory
+  you will edit) and read those in the same message. Three read-only requests in
+  a row means you should have sent one.
 - When you fix a rules engine bug, including one in your own code from the same
   session, add an entry to `docs/bugs.md`: a short description of the bug, and
   the guard that now stops its class (a lint, a type, a check or a differential
