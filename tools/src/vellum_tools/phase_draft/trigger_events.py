@@ -96,12 +96,21 @@ GRAVEYARD_FORM = "is put into a graveyard from the battlefield"
 # The card types that make a subject a noncreature, and the "this <type>" words for itself.
 NONCREATURE_TYPES = {"Artifact", "Battle", "Enchantment", "Land", "Planeswalker"}
 NONCREATURE_SELF = r"this (?:Aura|Equipment|Saga|Vehicle|artifact|battle|enchantment|land|planeswalker)"
+# What Phase drops from an `Attacks` node and keeps only in the description: "attacks and
+# isn't blocked", "attacks alone", "attacks while saddled", "attacks the player with the most
+# life or tied for most life" and "attacks for the first time each turn" (the last is also
+# the node's `OncePerTurn` constraint). Any other qualifier ("attacks you") fails to match.
+ATTACK_QUALIFIERS = (
+    " and isn't blocked| alone| while saddled"
+    "| the player with the most life or tied for most life"
+    "| for the first time each turn"
+)
 # The first clause of each event's description, after the subject: "Whenever [subject] <this>".
 EVENT_WORDS: dict[str, str] = {
     "Enters": ENTER_CLAUSE,
     "Dies": rf"(?P<verb>dies|{GRAVEYARD_FORM})",
     "Leaves": "leaves the battlefield",
-    "Attacks": "attacks",
+    "Attacks": f"attacks(?P<qual>{ATTACK_QUALIFIERS})?",
     "Blocks": "blocks",
     "BlocksOrBecomesBlocked": "blocks or becomes blocked",
     "BecomesBlocked": "becomes blocked",
@@ -371,13 +380,16 @@ def combat_trigger(event: str) -> TriggerReader:
             raise Unsupported(f"trigger.{event}: batched", f"trigger:{event}.batched")
         expect_plain(node, zones=BATTLEFIELD)
         node.expect("destination", None)
-        wording(node, build, event, False)
+        found = wording(node, build, event, False)
         if event != "Attacks" and valid_card != SELF:
             raise Unsupported(
                 f"trigger.{event}: a subject other than this permanent",
                 f"trigger:{event}.valid_card",
             )
         who = subject(valid_card, build)
+        qualifier = found["qual"] if event == "Attacks" else None
+        if qualifier is not None or (event == "Attacks" and build.trigger_once):
+            return qualified_attack(node, build, who, found)
         if who == "vellum_card::Subject::This":
             return finish(
                 node, build, f"Ability::triggered(&Trigger::{CONSTANTS[event]})"
@@ -385,6 +397,49 @@ def combat_trigger(event: str) -> TriggerReader:
         return finish(node, build, constructed(event, who, False))
 
     return read
+
+
+def qualified_attack(
+    node: Node, build: Build, who: str, found: re.Match[str]
+) -> list[Ability]:
+    """An `Attacks` trigger with a qualifier that only the description holds. Each form
+    is built for the subjects its constructor takes and rejected for any other."""
+    qualifier = found["qual"]
+    this = who == "vellum_card::Subject::This"
+    if qualifier != " for the first time each turn" and build.trigger_once:
+        # Phase's `OncePerTurn` constraint is the first-time rule, whatever else is said.
+        raise Unsupported(
+            "trigger.Attacks: a once-each-turn constraint the wording does not say",
+            "trigger:Attacks.constraint",
+        )
+    if qualifier == " for the first time each turn":
+        # The constraint's own reader adds `.first_time_each_turn()` to this head.
+        if not (this and build.trigger_once):
+            raise Unsupported(
+                "trigger.Attacks: first time without the constraint",
+                "trigger:Attacks.constraint",
+            )
+        return finish(node, build, "Ability::triggered(&Trigger::ATTACKS)")
+    if qualifier == " and isn't blocked" and this:
+        head = "Ability::triggered(&Trigger::ATTACKS_AND_ISNT_BLOCKED)"
+        return finish(node, build, head)
+    if qualifier == " while saddled" and this:
+        saddled = ".triggers_while(&Condition::Is(Objects::This, Filter::Saddled))"
+        return finish(node, build, "Ability::triggered(&Trigger::ATTACKS)", after=saddled)
+    if qualifier and qualifier.startswith(" the player") and this:
+        head = "Ability::triggered(&Trigger::ATTACKS.attacking(Players::MostLife))"
+        return finish(node, build, head)
+    if qualifier == " alone":
+        # The attack is the controller's: a subject without "you control" could be an
+        # opponent's creature, which `Players::You` would not say.
+        mine = this or who == "vellum_card::Subject::AttachedTo"
+        if mine or (who.startswith("vellum_card::Subject::A(") and "you control" in found["subject"]):
+            head = f"Ability::triggered(&const {{ Trigger::attacks_alone({who}, Players::You) }})"
+            return finish(node, build, head)
+    raise Unsupported(
+        "trigger.Attacks: qualifier for an unsupported subject",
+        "trigger:Attacks.qualifier",
+    )
 
 
 def both(

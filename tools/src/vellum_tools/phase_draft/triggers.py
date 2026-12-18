@@ -86,6 +86,7 @@ def read(value: object, build: Build) -> list[Ability]:
         return read_trigger(node, build, TRIGGERS.reader(mode), mode)
     finally:
         build.trigger_mode = ""
+        build.trigger_once = False
 
 
 def read_trigger(
@@ -96,6 +97,7 @@ def read_trigger(
     constraint = None if mode in READS_CONSTRAINT else node.take("constraint")
     if constraint is not None:
         constraint_key(constraint, build.description)
+    build.trigger_once = tag(constraint) == "OncePerTurn"
     condition = node.take("condition")
     if condition is not None and tag(condition) not in GATES:
         # An intervening "if" is `Ability::only_if`.

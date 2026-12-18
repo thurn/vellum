@@ -23,9 +23,18 @@ def trigger(key: str) -> card_store.Json:
     return cast(card_store.Json, copy.deepcopy(rows[key]["trigger"]))
 
 
-def drafted(key: str) -> str:
-    """The ability's builder, with its effect, in the form the draft stores."""
-    result = abilities(trigger(key), Build())
+def drafted(key: str, simple: bool = False) -> str:
+    """The ability's builder, with its effect, in the form the draft stores. With `simple`,
+    the effect is replaced by a life gain, so the test reads the trigger alone."""
+    value = trigger(key)
+    if simple:
+        assert isinstance(value, dict)
+        patron = trigger("patron of the kitsune#0")
+        assert isinstance(patron, dict)
+        execute = cast(dict[str, object], patron["execute"])
+        value["execute"] = {**execute, "optional": False}
+        value["optional"] = False
+    result = abilities(value, Build())
     assert len(result) == 1
     return result[0].builder + "".join(f".effect(&{e})" for e in result[0].effects)
 
@@ -164,9 +173,12 @@ def test_optional_trigger_rejects_a_mismatch_with_its_effect() -> None:
 
 
 def test_events_reject_the_words_phase_drops() -> None:
-    # "attacks alone", "blocks a creature" and "blocks or becomes blocked by a creature"
+    # "attacks you", "blocks a creature" and "blocks or becomes blocked by a creature"
     # name more than the event, and Phase leaves them out of its node.
-    assert rejected(trigger("a-akki ronin#0")) == "trigger:Attacks.wording"
+    value = trigger("patron of the kitsune#0")
+    assert isinstance(value, dict)
+    value["description"] = "Whenever a creature attacks you, you may gain 1 life."
+    assert rejected(value) == "trigger:Attacks.wording"
     assert rejected(trigger("aether membrane#0")) == "trigger:Blocks.wording"
     assert (
         rejected(trigger("aisling leprechaun#0"))
@@ -222,3 +234,62 @@ def test_graveyard_wording_is_for_a_noncreature_subject() -> None:
     assert isinstance(subject, dict)
     subject["type_filters"] = ["Creature"]
     assert rejected(value) == "trigger:Dies.wording"
+
+
+ATTACK = "Ability::triggered("
+
+
+@pytest.mark.parametrize(
+    ("key", "head"),
+    [
+        (
+            "abyssal nightstalker#attack",
+            "Ability::triggered(&Trigger::ATTACKS_AND_ISNT_BLOCKED)",
+        ),
+        (
+            "alacrian jaguar#attack",
+            "Ability::triggered(&Trigger::ATTACKS)"
+            ".triggers_while(&Condition::Is(Objects::This, Filter::Saddled))",
+        ),
+        (
+            "preacher of the schism#attack",
+            "Ability::triggered(&Trigger::ATTACKS.attacking(Players::MostLife))",
+        ),
+        (
+            "sigil of valor#attack",
+            "Ability::triggered(&const { Trigger::attacks_alone("
+            f"{SUBJECT}::AttachedTo, Players::You) }})",
+        ),
+    ],
+)
+def test_attack_qualifiers(key: str, head: str) -> None:
+    assert drafted(key, True).startswith(head)
+
+
+def test_attack_alone_of_a_subtype_you_control() -> None:
+    assert drafted("akki ronin#attack", True).startswith(
+        "Ability::triggered(&const { Trigger::attacks_alone("
+        f"{SUBJECT}::A(Filter::AnyOf("
+    )
+
+
+def test_attack_first_time_each_turn() -> None:
+    assert drafted("aurelia, the warleader#attack", True).startswith(
+        "Ability::triggered(&Trigger::ATTACKS).first_time_each_turn()"
+    )
+
+
+def test_attack_first_time_needs_the_constraint() -> None:
+    value = trigger("aurelia, the warleader#attack")
+    value["constraint"] = None
+    assert rejected(value) == "trigger:Attacks.constraint"
+
+
+def test_attack_other_qualifiers_stay_rejected() -> None:
+    # Phase drops "while you control two or more artifacts" without a condition.
+    assert rejected(trigger("brazen blademaster#attack")) == "trigger:Attacks.wording"
+    # "attacks one of your opponents" is not a player the kernel accepts for the event.
+    assert rejected(trigger("kaalia of the vast#attack")) == "trigger:Attacks.wording"
+    value = trigger("kaalia of the vast#attack")
+    value["description"] = "Whenever a creature attacks you, draw a card."
+    assert rejected(value) == "trigger:Attacks.wording"

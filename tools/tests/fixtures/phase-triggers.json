@@ -1463,5 +1463,564 @@
    "condition": null,
    "batched": false
   }
+ },
+ "abyssal nightstalker#attack": {
+  "oracle_text": "Whenever this creature attacks and isn't blocked, defending player discards a card.",
+  "trigger": {
+   "mode": "Attacks",
+   "execute": {
+    "kind": "Spell",
+    "effect": {
+     "type": "Discard",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "DefendingPlayer"
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   "valid_card": {
+    "type": "SelfRef"
+   },
+   "origin": null,
+   "destination": null,
+   "trigger_zones": [
+    "Battlefield"
+   ],
+   "phase": null,
+   "optional": false,
+   "damage_kind": "Any",
+   "secondary": false,
+   "valid_target": null,
+   "valid_source": null,
+   "description": "Whenever this creature attacks and isn't blocked, defending player discards a card.",
+   "constraint": null,
+   "condition": null,
+   "batched": false
+  }
+ },
+ "alacrian jaguar#attack": {
+  "oracle_text": "Whenever this creature attacks while saddled, it gets +2/+2 until end of turn.",
+  "trigger": {
+   "mode": "Attacks",
+   "execute": {
+    "kind": "Spell",
+    "effect": {
+     "type": "Pump",
+     "power": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": null,
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   "valid_card": {
+    "type": "SelfRef"
+   },
+   "origin": null,
+   "destination": null,
+   "trigger_zones": [
+    "Battlefield"
+   ],
+   "phase": null,
+   "optional": false,
+   "damage_kind": "Any",
+   "secondary": false,
+   "valid_target": null,
+   "valid_source": null,
+   "description": "Whenever this creature attacks while saddled, it gets +2/+2 until end of turn.",
+   "constraint": null,
+   "condition": null,
+   "batched": false
+  }
+ },
+ "akki ronin#attack": {
+  "oracle_text": "Whenever a Samurai or Warrior you control attacks alone, you may discard a card. If you do, draw a card.",
+  "trigger": {
+   "mode": "Attacks",
+   "execute": {
+    "kind": "Spell",
+    "effect": {
+     "type": "Discard",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": {
+      "type": "IfYouDo"
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": true,
+    "forward_result": false
+   },
+   "valid_card": {
+    "type": "Or",
+    "filters": [
+     {
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Samurai"
+       }
+      ],
+      "controller": "You",
+      "properties": []
+     },
+     {
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Warrior"
+       }
+      ],
+      "controller": "You",
+      "properties": []
+     }
+    ]
+   },
+   "origin": null,
+   "destination": null,
+   "trigger_zones": [
+    "Battlefield"
+   ],
+   "phase": null,
+   "optional": true,
+   "damage_kind": "Any",
+   "secondary": false,
+   "valid_target": null,
+   "valid_source": null,
+   "description": "Whenever a Samurai or Warrior you control attacks alone, you may discard a card. If you do, draw a card.",
+   "constraint": null,
+   "condition": null,
+   "batched": false
+  }
+ },
+ "sigil of valor#attack": {
+  "oracle_text": "Whenever equipped creature attacks alone, it gets +1/+1 until end of turn for each other creature you control.",
+  "trigger": {
+   "mode": "Attacks",
+   "execute": {
+    "kind": "Spell",
+    "effect": {
+     "type": "Pump",
+     "power": {
+      "type": "Quantity",
+      "value": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectCount",
+        "filter": {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "Another"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "toughness": {
+      "type": "Quantity",
+      "value": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectCount",
+        "filter": {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "Another"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": null,
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   "valid_card": {
+    "type": "AttachedTo"
+   },
+   "origin": null,
+   "destination": null,
+   "trigger_zones": [
+    "Battlefield"
+   ],
+   "phase": null,
+   "optional": false,
+   "damage_kind": "Any",
+   "secondary": false,
+   "valid_target": null,
+   "valid_source": null,
+   "description": "Whenever equipped creature attacks alone, it gets +1/+1 until end of turn for each other creature you control.",
+   "constraint": null,
+   "condition": null,
+   "batched": false
+  }
+ },
+ "preacher of the schism#attack": {
+  "oracle_text": "Whenever this creature attacks the player with the most life or tied for most life, create a 1/1 white Vampire creature token with lifelink.",
+  "trigger": {
+   "mode": "Attacks",
+   "execute": {
+    "kind": "Spell",
+    "effect": {
+     "type": "Token",
+     "name": "Vampire",
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "types": [
+      "Creature",
+      "Vampire"
+     ],
+     "colors": [
+      "White"
+     ],
+     "keywords": [
+      "Lifelink"
+     ],
+     "tapped": false,
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "owner": {
+      "type": "Controller"
+     },
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   "valid_card": {
+    "type": "SelfRef"
+   },
+   "origin": null,
+   "destination": null,
+   "trigger_zones": [
+    "Battlefield"
+   ],
+   "phase": null,
+   "optional": false,
+   "damage_kind": "Any",
+   "secondary": false,
+   "valid_target": null,
+   "valid_source": null,
+   "description": "Whenever this creature attacks the player with the most life or tied for most life, create a 1/1 white Vampire creature token with lifelink.",
+   "constraint": null,
+   "condition": null,
+   "batched": false
+  }
+ },
+ "aurelia, the warleader#attack": {
+  "oracle_text": "Whenever Aurelia attacks for the first time each turn, untap all creatures you control. After this phase, there is an additional combat phase.",
+  "trigger": {
+   "mode": "Attacks",
+   "execute": {
+    "kind": "Spell",
+    "effect": {
+     "type": "UntapAll",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "AdditionalCombatPhase",
+      "target": {
+       "type": "Controller"
+      },
+      "with_main_phase": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "sorcery_speed": false,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   "valid_card": {
+    "type": "SelfRef"
+   },
+   "origin": null,
+   "destination": null,
+   "trigger_zones": [
+    "Battlefield"
+   ],
+   "phase": null,
+   "optional": false,
+   "damage_kind": "Any",
+   "secondary": false,
+   "valid_target": null,
+   "valid_source": null,
+   "description": "Whenever Aurelia attacks for the first time each turn, untap all creatures you control. After this phase, there is an additional combat phase.",
+   "constraint": {
+    "type": "OncePerTurn"
+   },
+   "condition": null,
+   "batched": false
+  }
+ },
+ "brazen blademaster#attack": {
+  "oracle_text": "Whenever this creature attacks while you control two or more artifacts, it gets +2/+1 until end of turn.",
+  "trigger": {
+   "mode": "Attacks",
+   "execute": {
+    "kind": "Spell",
+    "effect": {
+     "type": "Pump",
+     "power": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": null,
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   "valid_card": {
+    "type": "SelfRef"
+   },
+   "origin": null,
+   "destination": null,
+   "trigger_zones": [
+    "Battlefield"
+   ],
+   "phase": null,
+   "optional": false,
+   "damage_kind": "Any",
+   "secondary": false,
+   "valid_target": null,
+   "valid_source": null,
+   "description": "Whenever this creature attacks while you control two or more artifacts, it gets +2/+1 until end of turn.",
+   "constraint": null,
+   "condition": null,
+   "batched": false
+  }
+ },
+ "kaalia of the vast#attack": {
+  "oracle_text": "Whenever Kaalia attacks an opponent, you may put an Angel, Demon, or Dragon creature card from your hand onto the battlefield tapped and attacking that opponent.",
+  "trigger": {
+   "mode": "Attacks",
+   "execute": {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": "Hand",
+     "destination": "Battlefield",
+     "target": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Subtype": "Angel"
+         }
+        ],
+        "controller": "You",
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Hand"
+         }
+        ]
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Subtype": "Demon"
+         }
+        ],
+        "controller": "You",
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Hand"
+         }
+        ]
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Creature",
+         {
+          "Subtype": "Dragon"
+         }
+        ],
+        "controller": "You",
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Hand"
+         }
+        ]
+       }
+      ]
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "under_your_control": false,
+     "enter_tapped": true,
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": true,
+    "forward_result": false
+   },
+   "valid_card": {
+    "type": "SelfRef"
+   },
+   "origin": null,
+   "destination": null,
+   "trigger_zones": [
+    "Battlefield"
+   ],
+   "phase": null,
+   "optional": true,
+   "damage_kind": "Any",
+   "secondary": false,
+   "valid_target": null,
+   "valid_source": null,
+   "description": "Whenever Kaalia attacks an opponent, you may put an Angel, Demon, or Dragon creature card from your hand onto the battlefield tapped and attacking that opponent.",
+   "constraint": null,
+   "condition": null,
+   "batched": false
+  }
  }
 }

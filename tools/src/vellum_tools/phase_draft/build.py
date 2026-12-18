@@ -116,6 +116,9 @@ class Build:
     # The `mode` of the trigger being read, or "" outside a triggered ability. Amounts that
     # read the triggering event decide from it.
     trigger_mode: str = ""
+    # Whether the trigger being read has Phase's `OncePerTurn` constraint, which the generic
+    # trigger reader applies after the mode's reader returns.
+    trigger_once: bool = False
     # The Phase `type` of each effect already read in the ability being built, in order.
     chain: list[str] = field(default_factory=list)
     # Where the ability's one target went, once an earlier link moved it: "" while it is
