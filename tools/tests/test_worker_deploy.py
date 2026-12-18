@@ -26,6 +26,8 @@ class Cloud:
     rules: list[dict[str, Any]] = field(default_factory=list)
     scripts: set[str] = field(default_factory=set)
     requests: list[tuple[str, str, dict[str, str], bytes]] = field(default_factory=list)
+    routes: list[dict[str, str]] = field(default_factory=list)
+    routes_status: int = 200
 
     def calls(self) -> list[str]:
         return [f"{m} {p}" for m, p, _, _ in self.requests]
@@ -75,11 +77,18 @@ def serve() -> Iterator[Cloud]:
                     self.reply(200, {"rules": cloud.rules})
                 else:
                     self.reply(200, {"name": name})
-            elif (
-                path == f"{base}/workers/scripts/vellum-intake"
-                and self.command == "PUT"
-            ):
-                cloud.scripts.add("vellum-intake")
+            elif path == "/zones?name=playvellum.com":
+                self.reply(200, [{"id": "zone1"}])
+            elif path == "/zones/zone1/workers/routes":
+                if cloud.routes_status != 200:
+                    self.reply(cloud.routes_status, None)
+                elif self.command == "POST":
+                    cloud.routes.append(json.loads(body))
+                    self.reply(200, {"id": "r1"})
+                else:
+                    self.reply(200, cloud.routes)
+            elif path.startswith(f"{base}/workers/scripts/vellum-") and self.command == "PUT":
+                cloud.scripts.add(path.rsplit("/", 1)[1])
                 self.reply(200, {})
             elif path == f"{base}/workers/scripts":
                 self.reply(
@@ -250,3 +259,60 @@ def test_status_uses_only_get(
     assert "2026-12-03T01:02:03Z" in out
     assert {m for m, _, _, _ in cloud.requests} == {"GET"}
     assert TOKEN not in out
+
+
+def test_join_deploy_uploads_page_and_adds_route(
+    secrets_file: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with serve() as cloud:
+        assert run(cloud, "deploy", "join") == 0
+        assert run(cloud, "deploy", "join") == 0
+    base = f"/accounts/{ACCOUNT}"
+    one = [
+        f"PUT {base}/workers/scripts/vellum-join",
+        f"POST {base}/workers/scripts/vellum-join/subdomain",
+        f"GET {base}/workers/subdomain",
+        "GET /zones?name=playvellum.com",
+        "GET /zones/zone1/workers/routes",
+    ]
+    # The second deploy finds the route and adds nothing.
+    assert cloud.calls() == [*one, "POST /zones/zone1/workers/routes", *one]
+    assert cloud.routes == [{"pattern": "playvellum.com/j*", "script": "vellum-join"}]
+    _, _, headers, body = cloud.requests[0]
+    message = message_from_bytes(
+        b"Content-Type: " + headers["Content-Type"].encode() + b"\r\n\r\n" + body
+    )
+    parts = {
+        p.get_param("name", header="content-disposition"): p
+        for p in message.get_payload()
+    }
+    assert set(parts) == {"metadata", "worker.mjs"}
+    assert json.loads(parts["metadata"].get_payload())["bindings"] == []
+    assert "join page" in parts["worker.mjs"].get_payload()
+    out = capsys.readouterr()
+    assert "https://vellum-join.owner.workers.dev/j" in out.out
+    assert "added route playvellum.com/j*" in out.out
+    assert TOKEN not in out.out + out.err
+    assert "worker_salt" not in secrets_file.read_text()
+
+
+def test_join_deploy_succeeds_when_the_token_cannot_add_routes(
+    secrets_file: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with serve() as cloud:
+        cloud.routes_status = 403
+        assert run(cloud, "deploy", "join") == 0
+    out = capsys.readouterr()
+    assert "https://vellum-join.owner.workers.dev/j" in out.out
+    assert "Workers Routes" in out.err and "was not added" in out.err
+    assert TOKEN not in out.out + out.err
+
+
+def test_join_dry_run_lists_the_route(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("VELLUM_SECRETS", str(tmp_path / "none.toml"))
+    with serve() as cloud:
+        assert run(cloud, "deploy", "join", "--dry-run") == 0
+    assert cloud.requests == []
+    assert "playvellum.com/j*" in capsys.readouterr().out

@@ -191,7 +191,8 @@
       "engine/crates/vellum_card/src"
     ],
     "tools/src/vellum_tools/worker_deploy.py": [
-      "tools/worker/intake"
+      "tools/worker/intake",
+      "tools/worker/join"
     ],
     "tools/src/vellum_tools/workspace.py": [
       "Cargo.toml",
@@ -563,7 +564,8 @@
       "data/words-ops-allowlist.json"
     ],
     "tools/tests/test_worker_js.py": [
-      "tools/worker/intake"
+      "tools/worker/intake",
+      "tools/worker/join"
     ],
     "tools/tests/test_xmage.py": [
       "tools/tests/fixtures/scenario-xmage-ability-target.json",

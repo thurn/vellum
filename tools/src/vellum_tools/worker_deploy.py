@@ -16,6 +16,18 @@ through Cloudflare's API, with only the standard library.
    subdomain` with `{"enabled": true}`, then the URL `https://vellum-intake.<subdomain>.workers.dev`
    is printed.
 
+`deploy join` deploys the join page (`tools/worker/join/worker.mjs`) instead: no bucket and no
+salt. It runs these calls in order:
+
+1. `PUT  /accounts/<id>/workers/scripts/vellum-join` (multipart, no bindings), then the
+   `workers.dev` switch and subdomain as for the intake Worker, and the URL
+   `https://vellum-join.<subdomain>.workers.dev/j` is printed.
+2. `GET  /zones?name=playvellum.com`, `GET /zones/<zone>/workers/routes` and, when the route is
+   absent, `POST /zones/<zone>/workers/routes` with `{"pattern": "playvellum.com/j*", "script":
+   "vellum-join"}`. A 403 on any of these (the token lacks Zone | Workers Routes | Edit, or the
+   zone) is printed with what to add, and the deploy still succeeds: the page is already live
+   on `workers.dev`.
+
 `status` uses GET calls only. The first deploy generates `worker_salt` with
 `secrets.token_hex(32)` and appends it to the secrets file, whose mode is left as it was. The salt
 and the API token are never printed: the token is sent only in the `Authorization` header.
@@ -55,6 +67,10 @@ COMPATIBILITY_DATE = "2025-01-01"
 DAY = 24 * 60 * 60
 WORKER_DIR: Path = Path(__file__).resolve().parents[2] / "worker" / "intake"
 WORKER_FILE: Path = WORKER_DIR / MODULE
+JOIN_SCRIPT = "vellum-join"
+JOIN_FILE: Path = Path(__file__).resolve().parents[2] / "worker" / "join" / MODULE
+JOIN_ZONE = "playvellum.com"
+JOIN_ROUTE = "playvellum.com/j*"
 
 TOKEN_HELP = """worker: cloudflare_api_token is not set in the secrets file ({source}).
 Create an API token in the Cloudflare dashboard: My Profile > API Tokens > Create Token >
@@ -89,12 +105,14 @@ def lifecycle_rules() -> list[dict[str, Any]]:
     return [rule("expire-90-days", "", 90), rule("expire-counts-2-days", "counts/", 2)]
 
 
-def worker_modules() -> dict[str, bytes]:
+def worker_modules(main: Path | None = None) -> dict[str, bytes]:
     """Every module the Worker is made of: the `.mjs` files beside `MODULE` (the main module
     imports the others, and Cloudflare rejects an upload that lacks one), main module first.
+    `main` is the main module's path, the intake Worker's by default.
     """
-    names = sorted(p.name for p in WORKER_FILE.parent.glob("*.mjs") if p.name != MODULE)
-    return {n: (WORKER_FILE.parent / n).read_bytes() for n in [MODULE, *names]}
+    folder = (main or WORKER_FILE).parent
+    names = sorted(p.name for p in folder.glob("*.mjs") if p.name != MODULE)
+    return {n: (folder / n).read_bytes() for n in [MODULE, *names]}
 
 
 def multipart_body(
@@ -135,10 +153,14 @@ class Client:
         body: bytes | None = None,
         content_type: str = "application/json",
         ok_status: tuple[int, ...] = (),
+        scope: str | None = None,
     ) -> Any:
-        """The response's `result`. A status in `ok_status` returns None instead of raising."""
+        """The response's `result`. A status in `ok_status` returns None instead of raising.
+        `path` is under the account unless `scope` is given, which replaces `/accounts/<id>`
+        (for zone calls, `""`)."""
+        prefix = f"/accounts/{self.account}" if scope is None else scope
         request = urllib.request.Request(
-            f"{self.base}/accounts/{self.account}{path}",
+            f"{self.base}{prefix}{path}",
             data=body,
             method=method,
             headers={
@@ -179,9 +201,18 @@ def describe(payload: bytes) -> str:
     return text or "the call failed"
 
 
-def plan(account: str) -> list[str]:
+def plan(account: str, target: str = "intake") -> list[str]:
     """The calls a deploy makes, in order, as `METHOD path` lines."""
     a = f"/accounts/{account}"
+    if target == "join":
+        return [
+            f"PUT  {a}/workers/scripts/{JOIN_SCRIPT}   (multipart: metadata, worker.mjs)",
+            f"POST {a}/workers/scripts/{JOIN_SCRIPT}/subdomain",
+            f"GET  {a}/workers/subdomain",
+            f"GET  /zones?name={JOIN_ZONE}",
+            "GET  /zones/<zone>/workers/routes",
+            f"POST /zones/<zone>/workers/routes   ({JOIN_ROUTE}, only when absent)",
+        ]
     return [
         f"GET  {a}/r2/buckets/{BUCKET}",
         f"POST {a}/r2/buckets   (only when the bucket is absent)",
@@ -220,7 +251,7 @@ def deploy_cmd(args: argparse.Namespace) -> int:
         if loaded is not None and loaded[0].has("r2_account_id"):
             account = str(loaded[0].get("r2_account_id"))
         print("worker deploy (dry run, nothing is sent):")
-        for line in plan(account):
+        for line in plan(account, args.target):
             print(f"  {line}")
         return 0
     loaded = load_secrets()
@@ -237,6 +268,8 @@ def deploy_cmd(args: argparse.Namespace) -> int:
         args.api, str(have.get("cloudflare_api_token")), str(have.get("r2_account_id"))
     )
     try:
+        if args.target == "join":
+            return deploy_join(client)
         return deploy(client, salt(have, path))
     except ApiError as e:
         print(f"worker: {e}", file=sys.stderr)
@@ -278,6 +311,56 @@ def deploy(client: Client, salt_value: str) -> int:
     return 0
 
 
+ROUTE_HELP = """worker: the route {route} was not added ({why}). The page is live on workers.dev.
+Give the API token the permission Zone | Workers Routes | Edit (and Zone | Zone | Read) for the
+zone {zone}, then run `just worker deploy join` again."""
+
+
+def deploy_join(client: Client) -> int:
+    """Uploads the join page and adds its route. A 403 on the route is reported and is not a
+    failure."""
+    metadata = {
+        "main_module": MODULE,
+        "compatibility_date": COMPATIBILITY_DATE,
+        "bindings": [],
+    }
+    content_type, body = multipart_body(metadata, worker_modules(JOIN_FILE))
+    client.call("PUT", f"/workers/scripts/{JOIN_SCRIPT}", body, content_type=content_type)
+    print(f"uploaded script {JOIN_SCRIPT}")
+    client.json_call("POST", f"/workers/scripts/{JOIN_SCRIPT}/subdomain", {"enabled": True})
+    host = (client.json_call("GET", "/workers/subdomain") or {}).get("subdomain")
+    if not host:
+        print(
+            "worker: the account has no workers.dev subdomain yet: choose one in the "
+            "dashboard under Workers & Pages",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"https://{JOIN_SCRIPT}.{host}.workers.dev/j")
+    try:
+        add_route(client)
+    except ApiError as e:
+        if e.status != 403:
+            raise
+        print(ROUTE_HELP.format(route=JOIN_ROUTE, zone=JOIN_ZONE, why=e), file=sys.stderr)
+    return 0
+
+
+def add_route(client: Client) -> None:
+    zones = client.json_call("GET", f"/zones?name={JOIN_ZONE}", scope="") or []
+    if not zones:
+        raise ApiError(f"GET /zones: no zone named {JOIN_ZONE} is visible to the token")
+    base = f"/zones/{zones[0]['id']}/workers/routes"
+    routes = client.json_call("GET", base, scope="") or []
+    if any(r.get("pattern") == JOIN_ROUTE for r in routes):
+        print(f"route {JOIN_ROUTE} exists")
+        return
+    client.json_call(
+        "POST", base, {"pattern": JOIN_ROUTE, "script": JOIN_SCRIPT}, scope=""
+    )
+    print(f"added route {JOIN_ROUTE}")
+
+
 def status_cmd(args: argparse.Namespace) -> int:
     loaded = load_secrets()
     if loaded is None:
@@ -314,10 +397,17 @@ def status_cmd(args: argparse.Namespace) -> int:
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    p = sub.add_parser("worker", help="deploy the intake Worker and its bucket")
+    p = sub.add_parser("worker", help="deploy the intake Worker and its bucket, or the join page")
     p.add_argument("--api", default=API, help="the Cloudflare API's base URL")
     verbs = p.add_subparsers(dest="verb", required=True)
     v = verbs.add_parser("deploy", help="create the bucket and upload the Worker")
+    v.add_argument(
+        "target",
+        nargs="?",
+        choices=["intake", "join"],
+        default="intake",
+        help="intake (default): reports Worker and bucket; join: the invite page and its route",
+    )
     v.add_argument("--dry-run", action="store_true", help="print the calls, send none")
     v.set_defaults(func=deploy_cmd)
     v = verbs.add_parser("status", help="what exists now (GET calls only)")

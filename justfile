@@ -124,7 +124,7 @@ intake *args:
 analytics *args:
     {{ vl }} analytics "$@"
 
-# Deploy the intake Worker and its bucket to Cloudflare: deploy [--dry-run], status
+# Deploy a Worker to Cloudflare: deploy [intake|join] [--dry-run], status
 [group('app')]
 worker *args:
     {{ vl }} worker "$@"
