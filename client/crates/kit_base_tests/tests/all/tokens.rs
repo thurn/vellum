@@ -198,13 +198,13 @@ fn hue_and_saturation([red, green, blue, _]: [f32; 4]) -> (f32, f32) {
     let high = red.max(green).max(blue);
     let low = red.min(green).min(blue);
     let spread = high - low;
-    if spread == 0.0 {
+    if spread <= 0.0 {
         return (0.0, 0.0);
     }
     let saturation = spread / high;
-    let hue = if high == red {
+    let hue = if red >= green && red >= blue {
         ((green - blue) / spread).rem_euclid(6.0)
-    } else if high == green {
+    } else if green >= blue {
         (blue - red) / spread + 2.0
     } else {
         (red - green) / spread + 4.0

@@ -212,14 +212,10 @@ fn a_focused_icon_button_gates_its_focus_look_on_focus_shown() {
         widgets::icon_button(icons::GEAR, "Settings").on_press(Action::new(DummyAction)),
     )));
     let frame = write_looking(&mut layer);
-    let settings_id = frame.resolved[find(&frame, Role::Button, "Settings")].id;
-
-    for (role, name, id, focused) in [(
-        Role::Button,
-        "Settings",
-        settings_id,
-        &shadow::AMETHYST_FOCUS[..],
-    )] {
+    let id = frame.resolved[find(&frame, Role::Button, "Settings")].id;
+    let (role, name) = (Role::Button, "Settings");
+    let focused = &shadow::AMETHYST_FOCUS[..];
+    {
         layer.focus(Some(id));
         layer.show_focus(false);
         let hidden = write_looking(&mut layer);
