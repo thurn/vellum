@@ -266,6 +266,9 @@ impl Page {
         if let Some(offers) = self.recording.multiplayer() {
             self.give(offers);
         }
+        for room in self.recording.rooms() {
+            self.give(room);
+        }
         for failure in self.recording.failures() {
             self.give(Input::Failure(failure));
         }

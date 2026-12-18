@@ -60,6 +60,8 @@ pub struct HudIn<'a> {
     pub log_open: bool,
     /// Turns the messages in the view into text.
     pub words: &'a Words,
+    /// The room of a game played with other people's apps, which says whom the game waits for.
+    pub room: &'a super::waiting::Room,
 }
 
 impl HudIn<'_> {

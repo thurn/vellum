@@ -234,6 +234,9 @@ mod milestone_three {
 
     static FIELDS: Fields = Fields::new();
 
+    static ROOM: std::sync::LazyLock<game_hud::hud::waiting::Room> =
+        std::sync::LazyLock::new(Default::default);
+
     static WORDS: std::sync::LazyLock<Words> = std::sync::LazyLock::new(Words::english);
 
     use super::super::flat_layer::{client, deciding, decision, find, prompt};
@@ -273,6 +276,7 @@ mod milestone_three {
             font_scale: settings.font_scale.factor(),
             log_open: false,
             words: &WORDS,
+            room: &ROOM,
         }
     }
 

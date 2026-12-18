@@ -1,0 +1,170 @@
+//! The line under the orb of a player whose app has lost its link to a game that several
+//! people's apps play: "Waiting for <name>", since the host's game waits at that player's
+//! decisions until their app connects again. On the host's app a Let AI play button stands
+//! under it, which hands the seat to the AI until the player is back (`Hosting::let_agent_play`).
+//!
+//! MTG Arena has no game of several human players, so this is listed under "Not seen in Arena".
+//! It is a tooltip's label and an action button, as the life total's counters tip and the
+//! prompts draw them, beside the player's orb.
+
+use vellum_messages::Msg;
+use vellum_protocol::multiplayer::{RoomState, RoomView, SeatPlayer};
+use vellum_protocol::protocol::Side;
+
+use super::HudIn;
+use super::counts::players::orb_point;
+use crate::art::orb;
+use glam::Vec2;
+use kit_base::tokens::space;
+use kit_ui::element::{Align, Anchor, Element, row};
+use kit_ui::widgets::{button, tip_label};
+
+/// A press on Let AI play under a waiting player's orb, for their seat in the room.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Message {
+    LetAgentPlay(u8),
+}
+
+/// The room of the game this app plays with other people's apps, as the host last sent it, and
+/// the seats this app has handed to the AI since their players dropped.
+#[derive(Clone, Debug, Default)]
+pub struct Room {
+    view: Option<RoomView>,
+    handed: Vec<u8>,
+}
+
+/// One player the game waits for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Waiting<'a> {
+    pub side: Side,
+    /// Their seat in the room.
+    pub seat: u8,
+    pub name: &'a str,
+}
+
+impl Room {
+    /// Takes the room the host sent. A seat whose player has connected again is no longer
+    /// handed to the AI, since the host gives it back to them.
+    pub fn set(&mut self, view: RoomView) {
+        self.handed.retain(|&seat| {
+            view.seats
+                .get(usize::from(seat))
+                .is_some_and(|s| !s.connected)
+        });
+        self.view = Some(view);
+    }
+
+    /// Notes that this app handed `seat` to the AI, which stops the game waiting for it.
+    pub fn hand(&mut self, seat: u8) {
+        if !self.handed.contains(&seat) {
+            self.handed.push(seat);
+        }
+    }
+
+    /// Whether this app hosts the room.
+    #[must_use]
+    pub fn hosts(&self) -> bool {
+        self.view.as_ref().is_some_and(|view| {
+            matches!(
+                view.seats
+                    .get(usize::from(view.you))
+                    .map(|seat| &seat.player),
+                Some(SeatPlayer::Host { .. })
+            )
+        })
+    }
+
+    /// Every other player the game is waiting for: a guest whose app is not connected while the
+    /// room's game is on, and whose seat this app has not handed to the AI. Seats follow turn
+    /// order, so a seat's side is how many seats after the viewer's it is.
+    pub fn waiting(&self) -> impl Iterator<Item = Waiting<'_>> {
+        let view = self
+            .view
+            .as_ref()
+            .filter(|view| matches!(view.state, RoomState::Playing { .. }));
+        let count = view.map_or(0, |view| view.seats.len());
+        view.into_iter().flat_map(move |view| {
+            view.seats.iter().enumerate().filter_map(move |(at, seat)| {
+                let at = u8::try_from(at).ok()?;
+                let SeatPlayer::Guest { name } = &seat.player else {
+                    return None;
+                };
+                if seat.connected || at == view.you || self.handed.contains(&at) {
+                    return None;
+                }
+                let after = (usize::from(at) + count - usize::from(view.you)) % count;
+                Some(Waiting {
+                    side: Side::new(u8::try_from(after).ok()?),
+                    seat: at,
+                    name,
+                })
+            })
+        })
+    }
+}
+
+/// The waiting line under each player the game waits for, with Let AI play on the host's app.
+pub fn lines<'a>(input: &'a HudIn<'_>) -> impl Iterator<Item = Element> + 'a {
+    let sides = input.badges.sides().collect::<Vec<_>>();
+    let hosts = input.room.hosts();
+    input
+        .room
+        .waiting()
+        .filter(move |waiting| sides.contains(&waiting.side))
+        .map(move |waiting| line(waiting, hosts, input))
+}
+
+/// The stable names of each side's waiting line and of its label in the tree.
+const LINES: [&str; 6] = [
+    "You waiting",
+    "Opponent waiting",
+    "Opponent 2 waiting",
+    "Opponent 3 waiting",
+    "Opponent 4 waiting",
+    "Opponent 5 waiting",
+];
+const LABELS: [&str; 6] = [
+    "waiting for You",
+    "waiting for Opponent",
+    "waiting for Opponent 2",
+    "waiting for Opponent 3",
+    "waiting for Opponent 4",
+    "waiting for Opponent 5",
+];
+
+/// One player's waiting line: the label, and the host's button beside it, in a row that stands
+/// clear of their orb's art toward the middle of the window (below an orb in the window's top
+/// half, above one in its bottom half), or across the middle band on the phone pager.
+fn line(waiting: Waiting<'_>, hosts: bool, input: &HudIn<'_>) -> Element {
+    let words = input.words;
+    let label = tip_label(words.format(&Msg::hud_waiting_for(waiting.name)))
+        .name(LABELS[waiting.side.index()]);
+    let mut element = row()
+        .name(LINES[waiting.side.index()])
+        .align_items(Align::Center)
+        .gap(space::S)
+        .child(label)
+        .children(hosts.then(|| {
+            button(&words.format(&Msg::hud_let_ai_play()))
+                .on_press(Message::LetAgentPlay(waiting.seat))
+        }));
+    // On the phone pager the opponent's board lies under the badges' strip, so the line stands
+    // in the middle band between the two boards instead.
+    let band = input
+        .pager
+        .zip(input.view)
+        .and_then(|(_, view)| super::phase::middle_band(input.profile, view));
+    element.anchor = Some(if let Some(band) = band {
+        let middle = Vec2::new(band.x + band.width / 2.0, band.y + band.height / 2.0);
+        Anchor::Point(middle, Vec2::splat(0.5))
+    } else {
+        let middle = orb_point(waiting.side, input.profile);
+        let half = orb::ART[3] * input.profile.data().play.life.orb_scale / 2.0;
+        if middle.y < input.window.size.height / 2.0 {
+            Anchor::Point(middle + Vec2::Y * (half + space::S), Vec2::new(0.5, 0.0))
+        } else {
+            Anchor::Point(middle - Vec2::Y * (half + space::S), Vec2::new(0.5, 1.0))
+        }
+    });
+    element
+}

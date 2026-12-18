@@ -65,7 +65,8 @@ pub fn players(input: &HudIn) -> Option<Element> {
                 input
                     .sides()
                     .filter_map(|side| inspect_counters(view, side, input)),
-            ),
+            )
+            .children(crate::hud::waiting::lines(input)),
     )
 }
 
@@ -360,7 +361,7 @@ pub fn stops_centre(side: Side, profile: Profile) -> Vec2 {
     face_centre(side, profile) - Vec2::new(0.0, profile.stops_raise(side))
 }
 
-fn orb_point(side: Side, profile: Profile) -> Vec2 {
+pub(crate) fn orb_point(side: Side, profile: Profile) -> Vec2 {
     let area = (profile.player_slot(PlayerSlot::Player, side))
         .expect("validated player slot")
         .rect;

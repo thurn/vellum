@@ -28,7 +28,7 @@ use vellum_protocol::{AgentView, CandidateIndex, SessionId};
 
 use game_hud::navigation::{Screen, Sheet};
 use game_probe::driver::{
-    ARRIVE, COLOURBLIND, EFFORT, FAILURE, HANDOFF, MULTIPLAYER, OPEN, RECORDINGS, SAVED_GAME,
+    ARRIVE, COLOURBLIND, EFFORT, FAILURE, HANDOFF, MULTIPLAYER, OPEN, RECORDINGS, ROOM, SAVED_GAME,
     UPDATE,
 };
 
@@ -203,6 +203,28 @@ impl Recording {
             }
             _ => None,
         })
+    }
+
+    /// The rooms its `ROOM` events give, in order.
+    ///
+    /// # Panics
+    ///
+    /// When a `ROOM` event's payload is not a room.
+    #[must_use]
+    pub fn rooms(&self) -> Vec<client::Input> {
+        self.0
+            .iter()
+            .enumerate()
+            .filter_map(|(at, message)| match message {
+                FixtureMessage::Event { event, payload } if event == ROOM => Some(
+                    vellum_protocol::multiplayer::RoomView::deserialize(payload).map_or_else(
+                        |error| panic!("message {at} is not a room: {error}"),
+                        client::Input::Room,
+                    ),
+                ),
+                _ => None,
+            })
+            .collect()
     }
 
     /// The inputs its `UPDATE` events stand for, in order.

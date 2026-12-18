@@ -447,8 +447,10 @@ impl Client {
         let played = self.show.shown().map(|update| &update.view);
         let profile = self.show.table().profile();
         let log_panel = self.open_log_panel();
-        // The features are lent to `build` below, so the hud reads a copy of the modal's choices.
+        // The features are lent to `build` below, so the hud reads a copy of the modal's choices,
+        // and the room, taken out of the features until `build` returns.
         let proposing = self.features.prompts.proposing().cloned();
+        let room = std::mem::take(&mut self.features.room);
         let hud = HudIn {
             data: self.show.table().data(),
             window,
@@ -480,6 +482,7 @@ impl Client {
             font_scale: self.settings.font_scale.factor(),
             log_open: self.features.game_log_open(),
             words: &self.words,
+            room: &room,
         };
         let feature_inputs = ViewInputs {
             explaining: self.probe.is_some(),
@@ -499,7 +502,9 @@ impl Client {
             data: self.show.table().data(),
             start: None,
         };
-        build(&mut self.features, feature_inputs)
+        let output = build(&mut self.features, feature_inputs);
+        self.features.room = room;
+        output
     }
 
     /// Everything the screen functions read, from what the client holds now.
@@ -539,6 +544,7 @@ impl Client {
             font_scale: self.settings.font_scale.factor(),
             log_open: self.features.game_log_open(),
             words: &self.words,
+            room: &self.features.room,
         }
     }
 

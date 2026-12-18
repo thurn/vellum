@@ -208,6 +208,9 @@ pub(super) struct Features {
     /// Whether the main menu offers Continue: the host left an unfinished saved game for the
     /// player to resume (`Input::SavedGame`), and no game has started or resumed since.
     pub saved_game: bool,
+    /// The room of a game played with other people's apps, as the host last sent it
+    /// (`Input::Room`), which says whom the game waits for.
+    pub room: game_hud::hud::waiting::Room,
     pub screen_cards: super::viewing::ScreenCards,
     pub screen: Screen,
     pub music: Option<Music>,
@@ -274,6 +277,7 @@ impl Default for Features {
             shown_plates: PerSide::filled(2, game_hud::hud::badges::Plates::default()),
             companion_inspected: None,
             saved_game: false,
+            room: game_hud::hud::waiting::Room::default(),
             screen_cards: super::viewing::ScreenCards::default(),
             screen: Screen::Game,
             music: None,

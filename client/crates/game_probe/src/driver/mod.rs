@@ -8,7 +8,7 @@ pub use kit_probe::driver::{
     Action, Duration, KeyChord, Moment, Name, Offset, ParseError, key_code, point,
 };
 pub use recording::{
-    ARRIVE, COLOURBLIND, EFFORT, FAILURE, HANDOFF, MULTIPLAYER, OPEN, RECORDINGS, SAVED_GAME,
+    ARRIVE, COLOURBLIND, EFFORT, FAILURE, HANDOFF, MULTIPLAYER, OPEN, RECORDINGS, ROOM, SAVED_GAME,
     UPDATE, plays_on,
 };
 

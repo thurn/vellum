@@ -116,6 +116,7 @@ mod venture_choosers;
 mod verbs_count;
 mod verbs_fly;
 mod verbs_fly_compact;
+mod waiting;
 mod widgets;
 mod window_requests;
 

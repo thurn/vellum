@@ -1647,6 +1647,14 @@ recordings do not show them.
   "Keep watching" returns to the table without prompts while the other players'
   turns play on, and "Leave" concedes the session. When the game ends, the
   ordinary game-over screen names the winner.
+- **A player waited for.** When a player's app loses its link to a game that
+  several people's apps play, the game waits at that player's decisions, and
+  every other player sees "Waiting for <name>" in a tooltip's label next to that
+  player's orb: below an orb in the window's top half and above one in its
+  bottom half, or across the middle band on the phone pager. On the host's app a
+  "Let AI play" action button stands beside the label, which hands the seat to
+  the AI until the player's app connects again, and the line goes once it is
+  pressed. Arena has no game of several human players.
 - **A player who can't gain life.** A player who can't gain life shows a
   designation badge by the life total, the same badge shape as the monarch's;
   its hover text reads 'Can't gain life'.

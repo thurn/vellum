@@ -121,6 +121,8 @@ pub struct ScreenIn<'a> {
     pub font_scale: f32,
     /// Whether the game log panel is open.
     pub log_open: bool,
+    /// The room of a game played with other people's apps, which says whom the game waits for.
+    pub room: &'a game_hud::hud::waiting::Room,
 }
 
 impl<'a> ScreenIn<'a> {
@@ -157,6 +159,7 @@ impl<'a> ScreenIn<'a> {
             fields: self.fields,
             font_scale: self.font_scale,
             log_open: self.log_open,
+            room: self.room,
             words: self.words,
         }
     }

@@ -84,3 +84,10 @@ hud-badge-night = Night
 hud-badge-speed = Speed { $speed }
 # Composed: as `hud-badge-speed`, at 4, the greatest speed.
 hud-badge-max-speed = Max speed
+
+# Composed: Arena has no game of several human players. Under the orb of a player whose app has
+# lost its link to the host's game, which waits at that player's decisions until it is back.
+hud-waiting-for = Waiting for { $name }
+# Composed: as `hud-waiting-for`, the host's button under it that hands the player's seat to the
+# AI until the player's app connects again.
+hud-let-ai-play = Let AI play

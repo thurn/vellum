@@ -33,6 +33,13 @@ impl Client {
             self.wake = kit_frame::frame::Wake::Now;
         } else if let Some(&PagerMessage::Focus(side)) = action.downcast_ref::<PagerMessage>() {
             self.focus_opponent(side);
+        } else if let Some(&game_hud::hud::waiting::Message::LetAgentPlay(seat)) =
+            action.downcast_ref::<game_hud::hud::waiting::Message>()
+        {
+            self.features.room.hand(seat);
+            (self.commands).push_back(super::SessionCommand::LetAgentPlay(seat));
+            self.show_screen();
+            self.wake = kit_frame::frame::Wake::Now;
         } else if let Some(&press) = action.downcast_ref::<app_screens::failure::Press>() {
             self.press_failure(press);
         } else if action.downcast_ref::<DismissMenu>().is_some() {
