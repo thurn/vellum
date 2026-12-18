@@ -60,8 +60,7 @@ def abilities(value: object, build: Build | None = None) -> list[Ability]:
         constraint_key(constraint, build.description)
     condition = node.take("condition")
     if condition is not None and tag(condition) not in GATES:
-        # An intervening "if" ([CR 603.4]): "a triggered ability may read 'When/Whenever/At
-        # [trigger event], if [condition], [effect]'", which is `Ability::only_if`.
+        # An intervening "if" is `Ability::only_if`.
         CONDITIONS.reader(tag(condition))
     elif condition is not None:
         gate(condition, "trigger")

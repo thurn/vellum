@@ -158,13 +158,16 @@ def subject(value: object, build: Build, leaving: bool = False) -> str:
     if len(others) > 1:
         raise Unsupported("valid_card: mixed Another alternatives", "valid_card:Or")
     variant = "Another" if True in others else "A"
-    code = filters[0] if len(filters) == 1 else f"Filter::AnyOf(&[{', '.join(filters)}])"
+    code = (
+        filters[0] if len(filters) == 1 else f"Filter::AnyOf(&[{', '.join(filters)}])"
+    )
     return f"vellum_card::Subject::{variant}({code})"
 
 
 def wording(node: Node, build: Build, event: str, batched: bool) -> re.Match[str]:
     """The first clause of the description: "Whenever [subject] <event>, ". The subject
-    is anything without a comma, "or", "and" or "if", so a qualified event is rejected."""
+    is anything without a comma, "or", "and" or "if", so a qualified event is rejected.
+    """
     words = EVENT_WORDS[event]
     # The subject may hold a comma ("Ao, the Dawn Sky") and "or" ("this creature or another
     # creature you control"), but never another event, so a compound trigger is rejected.
@@ -207,7 +210,9 @@ def finish(node: Node, build: Build, head: str, *, after: str = "") -> list[Abil
     body = dict(execute)
     effect_optional = body.pop("optional", False)
     if effect_optional != optional:
-        raise Unsupported("trigger.optional: differs from its effect", "trigger.optional")
+        raise Unsupported(
+            "trigger.optional: differs from its effect", "trigger.optional"
+        )
     drafted = ability(body, build, head + after)
     if optional:
         if len(drafted.effects) != 1 or not YOU_MAY.search(build.description):
@@ -236,9 +241,7 @@ def event_trigger(event: str, zones_of: dict[str, list[str]]) -> TriggerReader:
         if not isinstance(batched, bool):
             raise Unsupported("trigger.batched: expected a boolean", "trigger.batched")
         if batched and event not in ("Dies", "Leaves"):
-            raise Unsupported(
-                f"trigger.{event}: batched", f"trigger:{event}.batched"
-            )
+            raise Unsupported(f"trigger.{event}: batched", f"trigger:{event}.batched")
         key = "Self" if valid_card == SELF else "Other"
         mode_zones = zones_of[key]
         if event == "Enters":
@@ -254,7 +257,9 @@ def event_trigger(event: str, zones_of: dict[str, list[str]]) -> TriggerReader:
         wording(node, build, event, batched)
         who = subject(valid_card, build, event in ("Dies", "Leaves"))
         if who == "vellum_card::Subject::This" and not batched:
-            return finish(node, build, f"Ability::triggered(&Trigger::{CONSTANTS[event]})")
+            return finish(
+                node, build, f"Ability::triggered(&Trigger::{CONSTANTS[event]})"
+            )
         return finish(node, build, constructed(event, who, batched))
 
     return read
@@ -293,18 +298,25 @@ def combat_trigger(event: str) -> TriggerReader:
             )
         who = subject(valid_card, build)
         if who == "vellum_card::Subject::This":
-            return finish(node, build, f"Ability::triggered(&Trigger::{CONSTANTS[event]})")
+            return finish(
+                node, build, f"Ability::triggered(&Trigger::{CONSTANTS[event]})"
+            )
         return finish(node, build, constructed(event, who, False))
 
     return read
 
 
-def both(node: Node, build: Build, valid_card: object, batched: object) -> list[Ability]:
-    """"Whenever [this creature] blocks or becomes blocked", with no restriction on the
-    other creature: Phase's `Blocks` mode, which a `by` filter would need to say more of."""
+def both(
+    node: Node, build: Build, valid_card: object, batched: object
+) -> list[Ability]:
+    """ "Whenever [this creature] blocks or becomes blocked", with no restriction on the
+    other creature: Phase's `Blocks` mode, which a `by` filter would need to say more of.
+    """
     event = "BlocksOrBecomesBlocked"
     if batched or valid_card != SELF:
-        raise Unsupported(f"trigger.{event}: unsupported", f"trigger:{event}.valid_card")
+        raise Unsupported(
+            f"trigger.{event}: unsupported", f"trigger:{event}.valid_card"
+        )
     expect_plain(node, zones=BATTLEFIELD)
     node.expect("destination", None)
     wording(node, build, event, False)
@@ -312,7 +324,7 @@ def both(node: Node, build: Build, valid_card: object, batched: object) -> list[
 
 
 def you_attack(node: Node, build: Build) -> list[Ability]:
-    """"Whenever you attack": a declaration of attackers by the ability's controller."""
+    """ "Whenever you attack": a declaration of attackers by the ability's controller."""
     node.expect("valid_card", None)
     node.expect("batched", False)
     node.expect("destination", None)
@@ -326,12 +338,14 @@ def you_attack(node: Node, build: Build) -> list[Ability]:
 
 
 def phase(node: Node, build: Build) -> list[Ability]:
-    """"At the beginning of [whose] [step]": the player is the constraint's, or "each
+    """ "At the beginning of [whose] [step]": the player is the constraint's, or "each
     player" with none, and the description must say the same."""
     step = node.take("phase")
     constraint = node.take("constraint")
     key = tag(constraint)
-    if key not in CONSTRAINT_WHOSE or (isinstance(constraint, dict) and len(constraint) != 1):
+    if key not in CONSTRAINT_WHOSE or (
+        isinstance(constraint, dict) and len(constraint) != 1
+    ):
         raise Unsupported(
             f"trigger.constraint: unsupported value {constraint!r}",
             "trigger.constraint",
@@ -352,7 +366,13 @@ def phase(node: Node, build: Build) -> list[Ability]:
             "trigger.Phase: wording that does not say the step and player",
             "trigger:Phase.wording",
         )
-    for field in ("valid_card", "origin", "destination", "valid_target", "valid_source"):
+    for field in (
+        "valid_card",
+        "origin",
+        "destination",
+        "valid_target",
+        "valid_source",
+    ):
         node.expect(field, None)
     node.expect("batched", False)
     node.expect("damage_kind", "Any")
@@ -363,10 +383,10 @@ def phase(node: Node, build: Build) -> list[Ability]:
             f"trigger.trigger_zones: unsupported value {zones!r}",
             "trigger.trigger_zones",
         )
-    head = (
-        f"Ability::triggered(&Trigger::step(TurnStep::{STEPS[str(step)]}, Players::{whose}))"
+    head = f"Ability::triggered(&Trigger::step(TurnStep::{STEPS[str(step)]}, Players::{whose}))"
+    result = finish(
+        node, build, head, after=".in_graveyard()" if zones == GRAVEYARD else ""
     )
-    result = finish(node, build, head, after=".in_graveyard()" if zones == GRAVEYARD else "")
     if (
         whose != "You"
         and "that player" in build.description
@@ -398,7 +418,9 @@ TRIGGERS.register("Blocks", combat_trigger("Blocks"))
 TRIGGERS.register("BecomesBlocked", combat_trigger("BecomesBlocked"))
 TRIGGERS.register("YouAttack", you_attack)
 
-ENTERS: TriggerReader = event_trigger("Enters", {"Self": BATTLEFIELD, "Other": BATTLEFIELD})
+ENTERS: TriggerReader = event_trigger(
+    "Enters", {"Self": BATTLEFIELD, "Other": BATTLEFIELD}
+)
 DIES: TriggerReader = event_trigger("Dies", {"Self": GRAVEYARD, "Other": BATTLEFIELD})
 
 
