@@ -120,7 +120,11 @@ def counter_name(value: object) -> str:
     # The bridge module is imported when a translation runs, as it imports this package.
     from .bridge.b7_amounts_refs import counter_variants
 
-    if isinstance(value, str) and value.isupper() and value.lower() in counter_variants():
+    if (
+        isinstance(value, str)
+        and value.isupper()
+        and value.lower() in counter_variants()
+    ):
         value = value.lower()
     if not isinstance(value, str) or value not in counter_variants():
         raise reject("PutCounter", "counter_type", f"unsupported value {value!r}")
@@ -173,8 +177,10 @@ def damage_all(code: Node, build: Build) -> str:
         raise reject("DamageAll", "target", "a targeted object")
     count = amount(code.take("amount"), build)
     players = player_filter(code.take("player_filter"), "DamageAll")
-    to = f"Recipients::Both({players}, {objects})" if players else (
-        f"Recipients::Permanents({objects})"
+    to = (
+        f"Recipients::Both({players}, {objects})"
+        if players
+        else (f"Recipients::Permanents({objects})")
     )
     return f"Effect::DealDamage {{ to: {to}, amount: {count} }}"
 
@@ -200,7 +206,9 @@ def damage_each_player(code: Node, build: Build) -> str:
     players = player_filter(code.take("player_filter"), "DamageEachPlayer")
     if not players:
         raise reject("DamageEachPlayer", "player_filter", "missing")
-    return f"Effect::DealDamage {{ to: Recipients::Players({players}), amount: {count} }}"
+    return (
+        f"Effect::DealDamage {{ to: Recipients::Players({players}), amount: {count} }}"
+    )
 
 
 def pump_all(code: Node, build: Build) -> str:
@@ -266,7 +274,7 @@ def gain_control(code: Node, build: Build) -> str:
 
 
 def mana(code: Node, build: Build) -> str:
-    """"Add [mana]." as an effect, for the controller: one color, colorless or one
+    """ "Add [mana]." as an effect, for the controller: one color, colorless or one
     mana of any one color."""
     if build.scope.duration is not None or build.scope.all_players:
         raise unsupported("Mana")
