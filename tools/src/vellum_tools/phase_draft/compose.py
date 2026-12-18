@@ -14,13 +14,17 @@ from .costs import cost, restrictions
 from .effects import effect
 from .node import COLORS, Json, Node, Unsupported, fixed, items, node_kind, tag
 from .registry import EFFECTS, FOLDS, GATES, PRODUCED, REPLACEMENTS, Fold
-from .targets import filter_of
+from .targets import filter_of, target as read_target
 
 # "Target" naming one of an ability's targets, and not "the target of" or "can't be the
 # target" about targets in general.
 TARGET_WORD: re.Pattern[str] = re.compile(
     r"(?<!\bthe )(?<!\ba )(?<!\bsingle )(?<!\bnew )(?<!\bits )\btarget\b(?! of\b)",
     re.IGNORECASE,
+)
+# The opening of a sentence whose first link only names its target, after an activation cost.
+CHOOSE_TARGET: re.Pattern[str] = re.compile(
+    r"^(?:[^:]*: )?Choose target [^.,;:]+\.\s", re.IGNORECASE
 )
 PLURAL_TARGETS: re.Pattern[str] = re.compile(r"\btargets\b", re.IGNORECASE)
 MAY: re.Pattern[str] = re.compile(r"\bmay\b", re.IGNORECASE)
@@ -265,6 +269,15 @@ def ability(
         timed = delayed.dropped(raw, body, duration, child, trigger, build, effect)
         if timed is not None:
             return Ability(builder, (timed,), tuple(build.targets))
+    if body.fields.get("type") == "TargetOnly" and not parent:
+        drafted = target_head(
+            body, build, child, duration, up_to, optional or optional_targeting, test
+        )
+        drafted = Ability(builder, drafted.effects, drafted.targets)
+        if follows is not None:
+            drafted = follow(follows, original, drafted, build, outer)
+        named_targets(drafted, description)
+        return drafted
     folded = fold(body, duration, child, build) if not parent else None
     if optional_targeting and folded is not None:
         raise Unsupported("ability.optional_targeting on a folded chain")
@@ -334,6 +347,54 @@ def ability(
     if not parent:
         named_targets(drafted, description)
     return drafted
+
+
+def target_head(
+    body: Node,
+    build: Build,
+    child: object,
+    duration: object,
+    up_to: int,
+    optional: bool,
+    test: str,
+) -> Ability:
+    """A `TargetOnly` head, Phase's reading of "Choose target creature. ..." or of a chain
+    whose first sentence only names its target: the head adds the ability's target spec and
+    has no effect of its own, and the links after it name that target by `ParentTarget`.
+    Phase drops clauses from these chains ("Target opponent chooses a creature", "Choose
+    two target creatures", "who has more life than you"), so only a sentence that opens
+    "Choose target ..." whose later link reads `ParentTarget`, with no tracked set, is
+    accepted. "Choose up to two creatures" (no target word) and Phase's placeholder `Any`
+    target stay rejected."""
+    body.take("type")
+    if (
+        child is None
+        or duration is not None
+        or up_to
+        or optional
+        or test
+        or not CHOOSE_TARGET.match(build.description)
+        or '"ParentTarget"' not in json.dumps(child)
+        or '"Tracked' in json.dumps(child)
+    ):
+        raise Unsupported(
+            "effect: TargetOnly without a chain or a target word",
+            "effect:TargetOnly",
+        )
+    raw = body.fields.get("target")
+    if tag(raw) not in ("Typed", "Player", "Opponent"):
+        raise Unsupported(
+            "effect.target: TargetOnly of a placeholder target", "effect:TargetOnly"
+        )
+    chosen = read_target(body.take("target"), build)
+    body.finish()
+    if not chosen.spec:
+        raise Unsupported(
+            "effect.target: TargetOnly that nothing targets", "effect:TargetOnly"
+        )
+    build.add_target(chosen.spec)
+    following = ability(child, build, parent=True)
+    return Ability("", following.effects, tuple(build.targets))
 
 
 def follow(

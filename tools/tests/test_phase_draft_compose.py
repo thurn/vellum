@@ -165,3 +165,23 @@ def test_a_search_whose_words_differ_is_rejected() -> None:
     with pytest.raises(Unsupported) as raised:
         phase_draft.ability(value, Build())
     assert raised.value.node_kind == "SearchLibrary.wording"
+
+
+def test_a_choose_target_head_adds_its_target_and_no_effect() -> None:
+    """Phase reads "Choose target creature. Put four +1/+1 counters ..." as a `TargetOnly`
+    head and a chain acting on `ParentTarget`: the head becomes the ability's target."""
+    expression, build = read("scavenged brawler")
+    assert expression.startswith(
+        "Ability::activated(Cost::of(mana(\"{5}\"), &[CostPart::This(CostAction::Exile)]))"
+        ".as_a_sorcery().target(&TargetSpec::creature())"
+        ".effect(&sequence(&[add_counters(target(), CounterKind::PlusOne, 4), "
+    )
+    assert build.targets == ["TargetSpec::creature()"]
+
+
+def test_a_target_head_that_phase_cut_short_is_rejected() -> None:
+    """"Target opponent chooses a creature they control" is read as a head on a creature
+    you control, which is another card; a head without a `ParentTarget` link
+    drops the rest of its sentence."""
+    assert rejected("imperial edict") == "effect:TargetOnly"
+    assert rejected("predator's rapport") == "effect:TargetOnly"
