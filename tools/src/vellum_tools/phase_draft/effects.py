@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import re
+
 from .amounts import amount
 from .build import Build, Scope, Target
+from .costs import mana_cost
 from .node import Node, Unsupported, fixed
 from .registry import DURATIONS, EFFECTS, Reader, Registry, duration_key
 from .targets import target
@@ -12,9 +15,6 @@ __all__ = ["EFFECTS", "Reader", "Registry", "effect"]
 
 PLAYER_COUNTS = {
     "Draw": ("draw", "count"),
-    "Discard": ("discard", "count"),
-    "Mill": ("mill", "count"),
-    "Scry": ("scry", "count"),
     "GainLife": ("gain_life", "amount"),
     "LoseLife": ("lose_life", "amount"),
 }
@@ -96,8 +96,6 @@ def player_count(kind: str) -> Reader:
         subject = affected(code, build, kind)
         if not subject.players:
             raise unsupported(kind)
-        if kind == "Mill":
-            code.expect("destination", "Graveyard")
         if kind in ("GainLife", "LoseLife") and not (
             subject.spec or build.scope.all_players
         ):
@@ -125,12 +123,31 @@ def object_effect(kind: str) -> Reader:
             if subject.kind != "Spell":
                 raise Unsupported("effect.target: expected a spell")
             code.expect("source_static", None)
-            code.expect("unless_payment", None)
+            unless = code.take("unless_payment")
+            if unless is not None:
+                return targeted(
+                    build, subject, unless_its_controller_pays(unless, subject, build)
+                )
         if kind == "Bounce":
             code.expect("destination", None)
         return targeted(build, subject, f"{builder}({subject.objects})")
 
     return read
+
+
+def unless_its_controller_pays(value: object, subject: Target, build: Build) -> str:
+    """ "Counter target spell unless its controller pays {N}": a fixed mana cost. A cost that
+    depends on a quantity, or a payer other than the spell's controller, is not read."""
+    if not re.search(r"\bunless its controller pays \{", build.description):
+        raise Unsupported(
+            "effect.unless_payment: the text does not name the spell's controller",
+            "effect.unless_payment",
+        )
+    cost = Node(value, "unless_payment")
+    cost.expect("type", "Fixed", required=True)
+    mana = mana_cost(cost.take("cost"))
+    cost.finish()
+    return f"unless_its_controller_pays(&counter({subject.objects}), {mana})"
 
 
 def deal_damage(code: Node, build: Build) -> str:
@@ -194,7 +211,11 @@ def change_zone(code: Node, build: Build) -> str:
     if not subject.objects:
         raise unsupported("ChangeZone")
     duration = build.scope.duration
-    code.expect("origin", None)
+    origin = code.take("origin")
+    if origin not in (None, "Battlefield"):
+        raise Unsupported(
+            f"effect.origin: unsupported value {origin!r}", code.field_kind("origin")
+        )
     for flag in (
         "owner_library",
         "enter_transformed",
@@ -204,6 +225,8 @@ def change_zone(code: Node, build: Build) -> str:
     ):
         code.expect(flag, False)
     destination = code.take("destination")
+    if duration is None and destination == "Hand":
+        return targeted(build, subject, f"return_to_hand({subject.objects})")
     if destination == "Exile" and duration == "UntilHostLeavesPlay":
         return targeted(build, subject, f"exile_until_this_leaves({subject.objects})")
     if destination == "Exile" and duration is None:

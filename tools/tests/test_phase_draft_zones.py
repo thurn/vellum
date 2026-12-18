@@ -1,0 +1,140 @@
+"""The readers for zone and object effects, on the Phase JSON of real cards."""
+
+import copy
+import json
+from pathlib import Path
+from typing import Any, cast
+
+import pytest
+
+from vellum_tools import phase_draft
+
+FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-draft-zones.json"
+
+
+def node(key: str) -> dict[str, Any]:
+    data = cast(dict[str, dict[str, Any]], json.loads(FIXTURE.read_text()))
+    return copy.deepcopy(data[key])
+
+
+@pytest.mark.parametrize(
+    ("key", "expected"),
+    [
+        (
+            "sacrifice_self",
+            'Ability::activated(Cost::mana(mana("{1}{R}"))).effect(&sacrifice(this()))',
+        ),
+        (
+            "sacrifice_chosen",
+            "Ability::spell().effect(&sacrifice_chosen(you(), Filter::All(&[Filter::Types("
+            "Types::CREATURE), Filter::Colors(Colors::BLACK)]), 3))",
+        ),
+        (
+            "tap",
+            "Ability::activated(Cost::TAP).target(&TargetSpec::creature())"
+            ".effect(&Effect::Tap(target()))",
+        ),
+        (
+            "untap",
+            "Ability::activated(Cost::TAP).target(&TargetSpec::creature())"
+            ".effect(&Effect::Untap(target()))",
+        ),
+        (
+            "shuffle",
+            'Ability::activated(Cost::mana(mana("{3}{U}{U}"))).effect(&shuffle(you()))',
+        ),
+        (
+            "shuffle_target",
+            'Ability::activated(Cost::of(mana("{R}"), &[CostPart::SACRIFICE]))'
+            ".target(&TargetSpec::player()).effect(&shuffle(target_player()))",
+        ),
+        ("surveil", "Ability::activated(Cost::TAP).effect(&surveil(you(), 1))"),
+        ("scry", "Ability::activated(Cost::TAP).effect(&scry(you(), 1))"),
+        (
+            "mill",
+            "Ability::activated(Cost::TAP).target(&TargetSpec::player())"
+            ".effect(&mill(target_player(), 1))",
+        ),
+        (
+            "discard",
+            "Ability::activated(Cost::TAP).during_your_turn().target(&TargetSpec::player())"
+            ".effect(&discard(target_player(), 1))",
+        ),
+        (
+            "discard_random",
+            "Ability::activated(Cost::TAP).during_your_turn().target(&TargetSpec::player())"
+            ".effect(&discard_at_random(target_player(), Amount::Fixed(1)))",
+        ),
+        ("discard_up_to", "Ability::spell().effect(&discard_up_to(you(), 2))"),
+        (
+            "put_at_library",
+            'Ability::activated(Cost::mana(mana("{5}{B}{B}")))'
+            ".effect(&put_into_library(this(), LibraryPosition::Top))",
+        ),
+        (
+            "counter_unless",
+            "Ability::activated(Cost::TAP).target(&TargetSpec::spell()).effect("
+            '&unless_its_controller_pays(&counter(target()), mana("{1}")))',
+        ),
+    ],
+)
+def test_translates_zone_and_object_effects(key: str, expected: str) -> None:
+    assert phase_draft.ability(node(key)).expression() == expected
+
+
+def test_translates_an_equipment_that_attaches_itself_when_it_enters() -> None:
+    assert phase_draft.triggered(node("attach_trigger")).expression() == (
+        "Ability::triggered(&Trigger::ENTERS).target(&TargetSpec::one(TargetKind::Permanent, "
+        "Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)])))"
+        ".effect(&attach(this(), target()))"
+    )
+
+
+def test_rejects_an_attach_whose_attached_object_the_text_does_not_name() -> None:
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.ability(node("attach_equip"))
+    assert raised.value.node_kind == "effect.attached"
+
+
+def test_rejects_a_sacrifice_that_names_the_opponents_permanents() -> None:
+    ability = node("sacrifice_chosen")
+    ability["effect"]["target"]["controller"] = "Opponent"
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.ability(ability)
+    assert raised.value.node_kind == "effect:Sacrifice.controller"
+
+
+def test_rejects_a_counter_whose_payment_the_text_does_not_describe() -> None:
+    ability = node("counter_unless")
+    ability["description"] = "Counter target spell unless you pay {1}."
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.ability(ability)
+    assert raised.value.node_kind == "effect.unless_payment"
+
+
+def test_rejects_a_discard_with_a_filter() -> None:
+    ability = node("discard")
+    ability["effect"]["filter"] = {"type": "Any"}
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.ability(ability)
+    assert raised.value.node_kind == "effect.filter"
+
+
+def test_rejects_a_library_position_it_cannot_say() -> None:
+    ability = node("put_at_library")
+    ability["effect"]["position"] = {"type": "Random"}
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.ability(ability)
+    assert raised.value.node_kind == "position:Random"
+
+
+def test_translates_a_move_to_hand_and_rejects_one_from_the_graveyard() -> None:
+    ability = node("change_zone_hand")
+    assert phase_draft.ability(ability).expression() == (
+        "Ability::spell().target(&TargetSpec::one(TargetKind::Permanent, "
+        "Filter::Not(&Filter::Types(Types::LAND)))).effect(&return_to_hand(target()))"
+    )
+    ability["effect"]["origin"] = "Graveyard"
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.ability(ability)
+    assert raised.value.node_kind == "effect.origin"

@@ -1,0 +1,602 @@
+{
+ "attach_equip": {
+  "condition": null,
+  "cost": {
+   "cost": {
+    "generic": 3,
+    "shards": [],
+    "type": "Cost"
+   },
+   "type": "Mana"
+  },
+  "description": null,
+  "duration": null,
+  "effect": {
+   "target": {
+    "controller": "You",
+    "properties": [],
+    "type": "Typed",
+    "type_filters": [
+     "Creature"
+    ]
+   },
+   "type": "Attach"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "attach_trigger": {
+  "batched": false,
+  "condition": null,
+  "constraint": null,
+  "damage_kind": "Any",
+  "description": "When this Equipment enters, attach it to target creature you control.",
+  "destination": "Battlefield",
+  "execute": {
+   "condition": null,
+   "cost": null,
+   "description": null,
+   "duration": null,
+   "effect": {
+    "target": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "type": "Attach"
+   },
+   "forward_result": false,
+   "kind": "Spell",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "mode": "ChangesZone",
+  "optional": false,
+  "origin": null,
+  "phase": null,
+  "secondary": false,
+  "trigger_zones": [
+   "Battlefield"
+  ],
+  "valid_card": {
+   "type": "SelfRef"
+  },
+  "valid_source": null,
+  "valid_target": null
+ },
+ "change_zone_hand": {
+  "condition": null,
+  "cost": null,
+  "description": "Put target nonland permanent into your hand. You may spend mana as though it were mana of any color the next time you cast that card.",
+  "duration": null,
+  "effect": {
+   "destination": "Hand",
+   "enter_tapped": false,
+   "enter_transformed": false,
+   "enters_attacking": false,
+   "origin": null,
+   "owner_library": false,
+   "target": {
+    "controller": null,
+    "properties": [],
+    "type": "Typed",
+    "type_filters": [
+     "Permanent",
+     {
+      "Non": "Land"
+     }
+    ]
+   },
+   "type": "ChangeZone",
+   "under_your_control": false
+  },
+  "forward_result": false,
+  "kind": "Spell",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "counter_unless": {
+  "condition": null,
+  "cost": {
+   "type": "Tap"
+  },
+  "description": "{T}: Counter target spell unless its controller pays {1}.",
+  "duration": null,
+  "effect": {
+   "source_static": null,
+   "target": {
+    "controller": null,
+    "properties": [
+     {
+      "type": "InZone",
+      "zone": "Stack"
+     }
+    ],
+    "type": "Typed",
+    "type_filters": [
+     "Card"
+    ]
+   },
+   "type": "Counter",
+   "unless_payment": {
+    "cost": {
+     "generic": 1,
+     "shards": [],
+     "type": "Cost"
+    },
+    "type": "Fixed"
+   }
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "discard": {
+  "activation_restrictions": [
+   {
+    "type": "DuringYourTurn"
+   }
+  ],
+  "condition": null,
+  "cost": {
+   "type": "Tap"
+  },
+  "description": "{T}: Target player discards a card. Activate only during your turn.",
+  "duration": null,
+  "effect": {
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "target": {
+    "type": "Player"
+   },
+   "type": "Discard"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "discard_random": {
+  "activation_restrictions": [
+   {
+    "type": "DuringYourTurn"
+   }
+  ],
+  "condition": null,
+  "cost": {
+   "type": "Tap"
+  },
+  "description": "{T}: Target player discards a card at random. Activate only during your turn.",
+  "duration": null,
+  "effect": {
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "random": true,
+   "target": {
+    "type": "Player"
+   },
+   "type": "Discard"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "discard_up_to": {
+  "condition": null,
+  "cost": null,
+  "description": null,
+  "duration": null,
+  "effect": {
+   "count": {
+    "type": "Fixed",
+    "value": 2
+   },
+   "target": {
+    "type": "Controller"
+   },
+   "type": "Discard",
+   "up_to": true
+  },
+  "forward_result": false,
+  "kind": "Spell",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "mill": {
+  "condition": null,
+  "cost": {
+   "type": "Tap"
+  },
+  "description": "{T}: Target player mills a card.",
+  "duration": null,
+  "effect": {
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "destination": "Graveyard",
+   "target": {
+    "type": "Player"
+   },
+   "type": "Mill"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "put_at_library": {
+  "condition": null,
+  "cost": {
+   "cost": {
+    "generic": 5,
+    "shards": [
+     "Black",
+     "Black"
+    ],
+    "type": "Cost"
+   },
+   "type": "Mana"
+  },
+  "description": "{5}{B}{B}: Put this card from your graveyard on top of your library.",
+  "duration": null,
+  "effect": {
+   "position": {
+    "type": "Top"
+   },
+   "target": {
+    "type": "SelfRef"
+   },
+   "type": "PutAtLibraryPosition"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "sacrifice_chosen": {
+  "condition": null,
+  "cost": null,
+  "description": null,
+  "duration": null,
+  "effect": {
+   "count": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "target": {
+    "controller": null,
+    "properties": [
+     {
+      "color": "Black",
+      "type": "HasColor"
+     }
+    ],
+    "type": "Typed",
+    "type_filters": [
+     "Creature"
+    ]
+   },
+   "type": "Sacrifice"
+  },
+  "forward_result": false,
+  "kind": "Spell",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "sacrifice_self": {
+  "condition": null,
+  "cost": {
+   "cost": {
+    "generic": 1,
+    "shards": [
+     "Red"
+    ],
+    "type": "Cost"
+   },
+   "type": "Mana"
+  },
+  "description": "{1}{R}: Sacrifice this enchantment.",
+  "duration": null,
+  "effect": {
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "target": {
+    "type": "SelfRef"
+   },
+   "type": "Sacrifice"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "scry": {
+  "condition": null,
+  "cost": {
+   "type": "Tap"
+  },
+  "description": "{T}: Scry 1.",
+  "duration": null,
+  "effect": {
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "type": "Scry"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "search": {
+  "condition": null,
+  "cost": {
+   "costs": [
+    {
+     "cost": {
+      "generic": 1,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    {
+     "type": "Tap"
+    },
+    {
+     "count": 1,
+     "target": {
+      "type": "SelfRef"
+     },
+     "type": "Sacrifice"
+    }
+   ],
+   "type": "Composite"
+  },
+  "description": "{1}, {T}, Sacrifice Navigation Orb: Search your library for up to two basic land cards and/or Gate cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+  "duration": null,
+  "effect": {
+   "count": {
+    "type": "Fixed",
+    "value": 2
+   },
+   "filter": {
+    "filters": [
+     {
+      "controller": null,
+      "properties": [
+       {
+        "type": "HasSupertype",
+        "value": "Basic"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Land"
+      ]
+     },
+     {
+      "controller": null,
+      "properties": [
+       {
+        "type": "HasSupertype",
+        "value": "Basic"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Land",
+       {
+        "Subtype": "Gate"
+       }
+      ]
+     }
+    ],
+    "type": "Or"
+   },
+   "reveal": true,
+   "type": "SearchLibrary"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "shuffle": {
+  "condition": null,
+  "cost": {
+   "cost": {
+    "generic": 3,
+    "shards": [
+     "Blue",
+     "Blue"
+    ],
+    "type": "Cost"
+   },
+   "type": "Mana"
+  },
+  "description": "{3}{U}{U}: Shuffle your library.",
+  "duration": null,
+  "effect": {
+   "target": {
+    "type": "Controller"
+   },
+   "type": "Shuffle"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "shuffle_target": {
+  "condition": null,
+  "cost": {
+   "costs": [
+    {
+     "cost": {
+      "generic": 0,
+      "shards": [
+       "Red"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    {
+     "count": 1,
+     "target": {
+      "type": "SelfRef"
+     },
+     "type": "Sacrifice"
+    }
+   ],
+   "type": "Composite"
+  },
+  "description": "{R}, Sacrifice this creature: Target player shuffles their library.",
+  "duration": null,
+  "effect": {
+   "target": {
+    "type": "Player"
+   },
+   "type": "Shuffle"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "surveil": {
+  "condition": null,
+  "cost": {
+   "type": "Tap"
+  },
+  "description": "{T}: Surveil 1.",
+  "duration": null,
+  "effect": {
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "type": "Surveil"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "tap": {
+  "condition": null,
+  "cost": {
+   "type": "Tap"
+  },
+  "description": "{T}: Tap target creature.",
+  "duration": null,
+  "effect": {
+   "target": {
+    "controller": null,
+    "properties": [],
+    "type": "Typed",
+    "type_filters": [
+     "Creature"
+    ]
+   },
+   "type": "Tap"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "untap": {
+  "condition": null,
+  "cost": {
+   "type": "Tap"
+  },
+  "description": "{T}: Untap target creature.",
+  "duration": null,
+  "effect": {
+   "target": {
+    "controller": null,
+    "properties": [],
+    "type": "Typed",
+    "type_filters": [
+     "Creature"
+    ]
+   },
+   "type": "Untap"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ }
+}
