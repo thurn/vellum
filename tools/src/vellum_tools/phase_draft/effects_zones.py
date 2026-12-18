@@ -10,11 +10,11 @@ from __future__ import annotations
 import re
 
 from .amounts import amount
-from .build import Build
+from .build import Build, Target
 from .effects import affected, targeted
 from .node import Node, Unsupported, fixed, items, node_kind, number
-from .registry import EFFECTS, Reader
-from .targets import STACK, filter_of, typed_filters
+from .registry import DURATIONS, EFFECTS, Reader, duration_key
+from .targets import STACK, filter_of, target, typed_filters
 
 # The "this Equipment" an attach effect moves is not a field of the Phase node, so the
 # reader accepts only the wordings that name it.
@@ -263,6 +263,88 @@ def put_at_library_position(code: Node, build: Build) -> str:
     return targeted(build, subject, f"put_into_library({subject.objects}, {where})")
 
 
+# The players of a `RevealTop`, by Phase's tag of the player. `Player` is "target player"; a
+# typed opponent is "each opponent" or "target opponent", which the tag does not tell apart.
+REVEAL_PLAYERS = ("Controller", "Player", "TriggeringPlayer", "DefendingPlayer")
+
+
+def reveal_top(code: Node, build: Build) -> str:
+    """ "[Player] reveals the top [N] card(s) of their library." The revealed cards are what
+    a later `ParentTarget` names (`those()`, see `b1_damage_trigger.untargeted_parent`).
+    """
+    node = Node(code.take("player"), "player")
+    kind = node.take("type")
+    if kind not in REVEAL_PLAYERS:
+        raise Unsupported(
+            f"effect.player: unsupported value {kind!r} for RevealTop",
+            f"RevealTop.player:{kind}",
+        )
+    if kind == "DefendingPlayer":
+        # Vellum's `defending_player()` is the defender of the attack that triggered.
+        if build.trigger_mode != "Attacks":
+            raise Unsupported(
+                "effect.player: a defending player outside an attack trigger",
+                "RevealTop.player:DefendingPlayer",
+            )
+        subject = Target(players="defending_player()")
+    else:
+        subject = target({"type": kind}, build)
+        if not subject.players:
+            raise Unsupported(
+                "effect.player: RevealTop needs a player", "RevealTop.player"
+            )
+    node.finish()
+    number_, expression = count_of(code.take("count"), build)
+    if number_ is not None and number_ <= 20:
+        cards = f"top_of_library(&{subject.players}, {number_})"
+    elif number_ is None:
+        cards = f"top_of_library_amount(&{subject.players}, &{expression})"
+    else:
+        raise Unsupported("effect.count: more than 20 cards", "RevealTop.count")
+    return targeted(build, subject, f"reveal({cards})")
+
+
+def cast_from_zone(code: Node, build: Build) -> str:
+    """ "You may play those cards this turn", after an effect that exiled cards. Phase writes
+    the cards as `ParentTarget`. Every other target is Phase's `Any` or a typed filter that
+    drops the zone and the card filter of the text, so it is rejected."""
+    chosen = Node(code.take("target"), "target")
+    kind = chosen.take("type")
+    chosen.finish()
+    if kind != "ParentTarget":
+        raise Unsupported(
+            f"effect.target: CastFromZone of {kind!r}", f"effect:CastFromZone@{kind}"
+        )
+    if not build.links or build.links[-1][0] != "ExileTop":
+        raise Unsupported(
+            "effect.target: ParentTarget that no exile before it names",
+            "effect:CastFromZone@ParentTarget",
+        )
+    mode = code.take("mode")
+    free = code.take("without_paying_mana_cost")
+    if mode not in ("Cast", "Play") or type(free) is not bool:
+        raise Unsupported(
+            f"effect.mode: unsupported value {mode!r}", "CastFromZone.mode"
+        )
+    duration = build.scope.duration
+    if duration is None or duration_key(duration) not in DURATIONS:
+        raise Unsupported(
+            "ability.duration: CastFromZone needs an end of turn permission",
+            "CastFromZone.duration",
+        )
+    until = DURATIONS.reader(duration_key(duration))(duration, build)
+    terms = "CastTerms::PLAIN"
+    if mode == "Play":
+        terms += ".played()"
+    if free:
+        terms += ".free()"
+    if mode == "Play":
+        terms += ".worded_this_turn()"
+    return f"permit_cast(you(), those(), {until}, {terms})"
+
+
+EFFECTS.register("RevealTop", reveal_top)
+EFFECTS.register("CastFromZone", cast_from_zone)
 for _kind in PLAYER_COUNTS:
     EFFECTS.register(_kind, player_count(_kind))
 for _kind, _reader in (

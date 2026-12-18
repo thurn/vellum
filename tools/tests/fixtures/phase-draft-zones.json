@@ -75,6 +75,57 @@
   "valid_source": null,
   "valid_target": null
  },
+ "cast_from_zone_any": {
+  "condition": null,
+  "cost": null,
+  "description": "Counter target spell. You may cast a spell that shares a card type with it from your hand without paying its mana cost.",
+  "duration": null,
+  "effect": {
+   "source_static": null,
+   "target": {
+    "controller": null,
+    "properties": [
+     {
+      "type": "InZone",
+      "zone": "Stack"
+     }
+    ],
+    "type": "Typed",
+    "type_filters": [
+     "Card"
+    ]
+   },
+   "type": "Counter",
+   "unless_payment": null
+  },
+  "forward_result": false,
+  "kind": "Spell",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": {
+   "condition": null,
+   "cost": null,
+   "description": null,
+   "duration": null,
+   "effect": {
+    "mode": "Cast",
+    "target": {
+     "type": "Any"
+    },
+    "type": "CastFromZone",
+    "without_paying_mana_cost": true
+   },
+   "forward_result": false,
+   "kind": "Spell",
+   "optional": true,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "target_prompt": null
+ },
  "change_zone_hand": {
   "condition": null,
   "cost": null,
@@ -265,6 +316,121 @@
   "sub_ability": null,
   "target_prompt": null
  },
+ "exile_then_play": {
+  "batched": false,
+  "condition": null,
+  "constraint": null,
+  "damage_kind": "Any",
+  "description": "Whenever this creature attacks, you may put an instant or sorcery card from your graveyard on the bottom of your library. If you do, exile the top two cards of your library. You may play those cards this turn.",
+  "destination": null,
+  "execute": {
+   "condition": null,
+   "cost": null,
+   "description": null,
+   "duration": null,
+   "effect": {
+    "position": {
+     "type": "Bottom"
+    },
+    "target": {
+     "filters": [
+      {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "InZone",
+         "zone": "Graveyard"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Instant"
+       ]
+      },
+      {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "InZone",
+         "zone": "Graveyard"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Sorcery"
+       ]
+      }
+     ],
+     "type": "Or"
+    },
+    "type": "PutAtLibraryPosition"
+   },
+   "forward_result": false,
+   "kind": "Spell",
+   "optional": true,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": {
+    "condition": {
+     "type": "IfYouDo"
+    },
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "player": {
+      "type": "Controller"
+     },
+     "type": "ExileTop"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "mode": "Play",
+      "target": {
+       "type": "ParentTarget"
+      },
+      "type": "CastFromZone",
+      "without_paying_mana_cost": false
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   },
+   "target_prompt": null
+  },
+  "mode": "Attacks",
+  "optional": true,
+  "origin": null,
+  "phase": null,
+  "secondary": false,
+  "trigger_zones": [
+   "Battlefield"
+  ],
+  "valid_card": {
+   "type": "SelfRef"
+  },
+  "valid_source": null,
+  "valid_target": null
+ },
  "hand_to_battlefield": {
   "condition": null,
   "cost": {
@@ -402,6 +568,195 @@
   "sorcery_speed": false,
   "sub_ability": null,
   "target_prompt": null
+ },
+ "reveal_top_defending": {
+  "batched": false,
+  "condition": null,
+  "constraint": null,
+  "damage_kind": "Any",
+  "description": "Whenever this creature attacks, defending player reveals the top card of their library. If it's a land card, that player puts it into their hand.",
+  "destination": null,
+  "execute": {
+   "condition": null,
+   "cost": null,
+   "description": null,
+   "duration": null,
+   "effect": {
+    "count": 1,
+    "player": {
+     "type": "DefendingPlayer"
+    },
+    "type": "RevealTop"
+   },
+   "forward_result": false,
+   "kind": "Spell",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": {
+    "condition": {
+     "card_type": "Land",
+     "negated": false,
+     "type": "RevealedHasCardType"
+    },
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+     "destination": "Hand",
+     "enter_tapped": false,
+     "enter_transformed": false,
+     "enters_attacking": false,
+     "origin": null,
+     "owner_library": false,
+     "target": {
+      "type": "ParentTarget"
+     },
+     "type": "ChangeZone",
+     "under_your_control": false
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   "target_prompt": null
+  },
+  "mode": "Attacks",
+  "optional": false,
+  "origin": null,
+  "phase": null,
+  "secondary": false,
+  "trigger_zones": [
+   "Battlefield"
+  ],
+  "valid_card": {
+   "type": "SelfRef"
+  },
+  "valid_source": null,
+  "valid_target": null
+ },
+ "reveal_top_target_player": {
+  "condition": null,
+  "cost": {
+   "cost": {
+    "generic": 1,
+    "shards": [
+     "Blue"
+    ],
+    "type": "Cost"
+   },
+   "type": "Mana"
+  },
+  "description": "{1}{U}: Target player reveals the top card of their library.",
+  "duration": null,
+  "effect": {
+   "count": 1,
+   "player": {
+    "type": "Player"
+   },
+   "type": "RevealTop"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sorcery_speed": false,
+  "sub_ability": null,
+  "target_prompt": null
+ },
+ "reveal_top_then_hand": {
+  "batched": false,
+  "condition": null,
+  "constraint": null,
+  "damage_kind": "CombatOnly",
+  "description": "Whenever this creature deals combat damage to a player, reveal the top card of your library and put that card into your hand. You gain life equal to its mana value.",
+  "destination": null,
+  "execute": {
+   "condition": null,
+   "cost": null,
+   "description": null,
+   "duration": null,
+   "effect": {
+    "count": 1,
+    "player": {
+     "type": "Controller"
+    },
+    "type": "RevealTop"
+   },
+   "forward_result": false,
+   "kind": "Spell",
+   "optional": false,
+   "optional_targeting": false,
+   "sorcery_speed": false,
+   "sub_ability": {
+    "condition": null,
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+     "destination": "Hand",
+     "enter_tapped": false,
+     "enter_transformed": false,
+     "enters_attacking": false,
+     "origin": null,
+     "owner_library": false,
+     "target": {
+      "type": "ParentTarget"
+     },
+     "type": "ChangeZone",
+     "under_your_control": false
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "type": "EventContextSourceManaValue"
+       },
+       "type": "Ref"
+      },
+      "player": "controller",
+      "type": "GainLife"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   },
+   "target_prompt": null
+  },
+  "mode": "DamageDone",
+  "optional": false,
+  "origin": null,
+  "phase": null,
+  "secondary": false,
+  "trigger_zones": [
+   "Battlefield"
+  ],
+  "valid_card": null,
+  "valid_source": {
+   "type": "SelfRef"
+  },
+  "valid_target": {
+   "type": "Player"
+  }
  },
  "sacrifice_chosen": {
   "condition": null,

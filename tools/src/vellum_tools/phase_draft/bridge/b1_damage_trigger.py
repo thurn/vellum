@@ -208,6 +208,11 @@ def parent_target(node: Node, build: Build, up_to: int) -> Target:
     once it has, the object is a new one (CR 400.7), so the effect reads the player behind
     it by last known information (CR 608.2h) or, after an exile, the card by `those()`.
     Every other use is rejected as `target:ParentTarget@<what is missing>`."""
+    if build.links and build.links[-1][0] == "RevealTop":
+        # "Reveal the top card of your library and put that card into your hand": "that
+        # card" is what the reveal showed, whether or not the ability has a target (the
+        # target of "target player reveals" is the player, never the card).
+        return Target(objects="those()", kind="Parent")
     text = build.description
     if TO_A_CREATURE.match(text):
         return Target(objects="that_card()")

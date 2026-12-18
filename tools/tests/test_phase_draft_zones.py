@@ -188,3 +188,66 @@ def test_translates_a_dig_of_x_cards_and_rejects_x_without_a_cost() -> None:
     with pytest.raises(phase_draft.Unsupported) as error:
         phase_draft.ability(node("dig_x"), phase_draft.Build(is_spell=True))
     assert error.value.node_kind == "qty:Variable"
+||||||| parent of ba25e7adab (feat: Phase readers for RevealTop and CastFromZone)
+
+
+
+def test_translates_a_reveal_of_a_target_players_library() -> None:
+    assert phase_draft.ability(node("reveal_top_target_player")).expression() == (
+        'Ability::activated(Cost::mana(mana("{1}{U}"))).target(&TargetSpec::player())'
+        ".effect(&reveal(top_of_library(&target_player(), 1)))"
+    )
+
+
+def test_a_reveal_names_the_card_for_the_move_that_follows_it() -> None:
+    trigger = node("reveal_top_then_hand")
+    # The life gain ("equal to its mana value") is a separate gap, so this reads the first
+    # two links only.
+    trigger["execute"]["sub_ability"]["sub_ability"] = None
+    assert (
+        phase_draft.triggered(trigger)
+        .expression()
+        .endswith(
+            ".effect(&sequence(&[reveal(top_of_library(&you(), 1)), return_to_hand(those())]))"
+        )
+    )
+
+
+def test_translates_a_reveal_of_the_defending_players_library() -> None:
+    assert (
+        phase_draft.triggered(node("reveal_top_defending"))
+        .expression()
+        .startswith(
+            "whenever_attacks(&sequence(&[reveal(top_of_library(&defending_player(), 1)), "
+        )
+    )
+
+
+def test_rejects_a_reveal_of_each_opponents_library() -> None:
+    ability = node("reveal_top_target_player")
+    ability["effect"]["player"] = {
+        "type": "Typed",
+        "type_filters": [],
+        "controller": "Opponent",
+        "properties": [],
+    }
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.ability(ability)
+    assert raised.value.node_kind == "RevealTop.player:Typed"
+
+
+def test_translates_playing_the_cards_an_effect_exiled() -> None:
+    drafted = phase_draft.triggered(node("exile_then_play")).expression()
+    assert (
+        "exile(top_of_library(&you(), 2)), may(you(), &permit_cast(you(), those(), "
+        in drafted
+    )
+    assert (
+        "Duration::EndOfTurn, CastTerms::PLAIN.played().worded_this_turn())" in drafted
+    )
+
+
+def test_rejects_a_cast_from_zone_whose_target_phase_dropped() -> None:
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.ability(node("cast_from_zone_any"))
+    assert raised.value.node_kind == "effect:CastFromZone@Any"
