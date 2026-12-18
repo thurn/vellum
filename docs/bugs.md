@@ -12,9 +12,10 @@ fixed in the same session. Newest first.
   the agent who then withdrew the proposal got back a human priority that no
   human was to answer. The session now answers for a handed seat when its turn
   to answer comes, and a handed proposer's priority goes back to the agent.
-  Prevention: `a_seat_handed_to_the_agent_while_a_proposal_waits_is_answered_for`
-  in the session's shortcut tests; no type stops a waiting state from naming a
-  seat whose player changed.
+  Prevention:
+  `a_seat_handed_to_the_agent_while_a_proposal_waits_is_answered_for` in the
+  session's shortcut tests; no type stops a waiting state from naming a seat
+  whose player changed.
 
 - **The payability check said {U}{U} was unpayable for a player with two Plains,
   a tapped Pili-Pala and Phyrexian Altar, and a fuzz game failed with "the
