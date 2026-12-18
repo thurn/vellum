@@ -339,6 +339,7 @@ impl Page {
     pub fn faults(&mut self) -> Vec<Fault> {
         let context = self.context();
         let mut faults = game_probe::agent::check(self.frame(), &context);
+        self.check_pointer_route(&context, &mut faults);
         self.check_navigation(&context, &mut faults);
         faults
     }

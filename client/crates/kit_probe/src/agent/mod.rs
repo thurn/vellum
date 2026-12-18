@@ -12,6 +12,7 @@ pub mod line;
 pub mod locate;
 pub mod motion;
 pub mod navigable;
+pub mod pointer_route;
 pub mod press;
 pub mod reachable;
 pub mod seen;

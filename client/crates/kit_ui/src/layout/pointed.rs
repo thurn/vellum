@@ -162,8 +162,11 @@ impl Layer {
         open: bool,
         wheel: Option<(Vec2, f32)>,
     ) -> Option<PointerTarget> {
-        // Context menus own presses within their bounds, including over HUD floats.
-        let menu_only = open && self.input_modal(open).is_none() && self.menu_open();
+        // Context menus and dropdown lists own presses within their bounds, including over HUD
+        // floats and over the rows after their field. The pick asks the last row first, so
+        // without this the row under an open list's lower items would take them. Inside a modal,
+        // such as the Settings sheet over a game, a list in the modal owns them in the same way.
+        let menu_only = open && self.menu_open_in_input(open);
         self.pick(point, open, wheel, |node, rect, branch| {
             if menu_only && !branch.menu {
                 return None;

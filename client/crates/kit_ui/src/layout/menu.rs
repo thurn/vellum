@@ -154,6 +154,14 @@ impl Layer {
         self.screen.as_ref().and_then(menu_in).is_some()
     }
 
+    /// Whether a context menu or a dropdown's list is shown inside the part of the screen that
+    /// takes input: the modal overlay that owns input, such as the Settings sheet over a game,
+    /// or else the whole screen. A list on the screen behind a modal does not count, since the
+    /// modal holds every press.
+    pub(super) fn menu_open_in_input(&self, open: bool) -> bool {
+        self.keyboard_root(open).and_then(menu_in).is_some()
+    }
+
     /// The owner controls which field is expanded. Pressing outside an
     /// open card list runs the same toggle as pressing its field again.
     #[must_use]

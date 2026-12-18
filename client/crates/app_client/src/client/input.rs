@@ -216,6 +216,15 @@ impl PointerScene<'_> {
 }
 
 impl Client {
+    /// The screen-layer element the pointer at `at` would hover and press, as `point` routes
+    /// it, or `None` when it would reach the table or nothing. The interface checks compare it
+    /// with the frame's own hit test (`kit_probe::agent::pointer_route`).
+    #[must_use]
+    pub fn pointer_control(&self, at: Vec2) -> Option<ElementId> {
+        let (_, _, flat) = self.pointer_scene().pick(at, None, None);
+        flat.map(|flat| flat.id)
+    }
+
     pub(super) fn pointer_scene(&self) -> PointerScene<'_> {
         PointerScene {
             layer: &self.layer,

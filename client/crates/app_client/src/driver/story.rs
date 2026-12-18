@@ -7,6 +7,21 @@ use kit_probe::agent::{TreeOptions, tree};
 use super::Page;
 
 impl Page {
+    /// Checks that the live pointer reaches each screen-layer control where the last drawn
+    /// frame's hit test does (`kit_probe::agent::pointer_route`, part of "reachable").
+    pub(super) fn check_pointer_route(
+        &self,
+        context: &kit_probe::agent::Context,
+        faults: &mut Vec<kit_probe::agent::Fault>,
+    ) {
+        let frame = self.client.last_frame();
+        faults.extend(kit_probe::agent::pointer_route::pointer_route(
+            frame,
+            context,
+            |at| self.client.pointer_control(at),
+        ));
+    }
+
     /// The stories its host makes available to the gallery and testing screens.
     #[must_use]
     pub fn with_stories(mut self, stories: Arc<[crate::stories::Source]>) -> Self {
@@ -144,6 +159,7 @@ mod playback {
             judged.frame(frame, &context);
             game_probe::agent::count_frame(&mut judged, frame);
             let mut faults = game_probe::agent::check(frame, &context);
+            self.check_pointer_route(&context, &mut faults);
             judged.add(
                 kit_probe::agent::Rule::Navigable,
                 self.check_navigation(&context, &mut faults),

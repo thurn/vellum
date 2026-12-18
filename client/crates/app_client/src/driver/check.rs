@@ -401,6 +401,7 @@ impl Page {
                     };
                     faults.extend(game_probe::agent::check_with(frame, &context, &mut reuse));
                     if !skip_reachable {
+                        self.check_pointer_route(&context, &mut faults);
                         let had = faults[before_len..]
                             .iter()
                             .any(|f| f.rule == Rule::Reachable);
@@ -524,6 +525,7 @@ impl Page {
         self.frame();
         let frame = self.client.last_frame();
         let mut faults = game_probe::agent::check(frame, &context);
+        self.check_pointer_route(&context, &mut faults);
         self.check_navigation(&context, &mut faults);
         let held = arrows_held(kept, frame) > 0;
         if held {
