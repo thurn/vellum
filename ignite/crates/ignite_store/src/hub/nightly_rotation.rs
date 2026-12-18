@@ -146,6 +146,7 @@ pub(crate) fn promoted(conn: &Connection, pin: &Commit, now: Timestamp) -> Resul
                 hours: 24,
                 cloud: false,
                 reserved: false,
+                cpu_minutes: None,
             },
             now,
         );
@@ -209,6 +210,7 @@ fn weekly_evidence_requires_real_contiguous_runs_and_resets_on_failure() {
             hours: 24,
             cloud: false,
             reserved: false,
+            cpu_minutes: None,
         },
         start,
     );

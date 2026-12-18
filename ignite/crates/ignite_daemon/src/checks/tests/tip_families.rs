@@ -478,6 +478,7 @@ inputs=["src"]
             hours: 6,
             cloud: false,
             reserved: false,
+            cpu_minutes: None,
         }],
         due,
     )

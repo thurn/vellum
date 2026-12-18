@@ -666,17 +666,20 @@ fn incomplete(check: &CheckName, error: &Error) -> Failure {
 }
 
 /// What an incomplete check's failure says: why it gave up, with what the command said.
+/// `wall_s` is how long the command ran before it ended.
 fn incomplete_message(
     reason: IncompleteReason,
     said: Option<String>,
     machine: &ignite_core::ids::MachineId,
+    wall_s: f64,
 ) -> String {
     let why = match reason {
         IncompleteReason::Unreported => format!("not reported after {TRIES} tries"),
         IncompleteReason::CannotRun => format!("cannot run on {machine}"),
-        IncompleteReason::Hung => {
-            "hung: ended at its hang limit; its output lists the processes it left".to_owned()
-        }
+        IncompleteReason::Hung => format!(
+            "hung: ended at its hang limit after {wall_s:.0} s; its output lists the processes \
+             it left"
+        ),
         IncompleteReason::BuildFailed => BUILD_FAILED.to_owned(),
         IncompleteReason::InvalidEntry => "its manifest entry is invalid".to_owned(),
         IncompleteReason::NotListed => "not listed by its family".to_owned(),

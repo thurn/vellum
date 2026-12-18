@@ -11,8 +11,9 @@ use ignite_core::protocol::machine_state::{MachineSnapshot, PROVIDER_WAIT, Start
 use ignite_core::protocol::tickets::{BatchRequest, Operation, Status};
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::format_age;
+use ignite_core::tipround::native::STALL_GRACE_S;
 use ignite_store::Result;
-use ignite_store::hub::{batch, fleet, machine_snapshots, rows, shed, tickets};
+use ignite_store::hub::{batch, fleet, fleet_settings, machine_snapshots, rows, shed, tickets};
 use rusqlite::Connection;
 
 use super::clearing::HOLD_SECONDS;
@@ -98,39 +99,7 @@ pub(super) const NATIVE_SWEEP_PREFIX: &str = "native-sweep/";
 
 pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
     let mut filed = Vec::new();
-    let rows = ignite_store::hub::tip_coverage::native::active(conn)?;
-    super::native_rescue::withdraw(conn, &rows, now)?;
-    for row in rows {
-        if !row.repair(now) {
-            continue;
-        }
-        let rescue = match super::native_rescue::offer(conn, &row, now)? {
-            Some(id) => format!(
-                " No fleet machine of the platform is active, so {id} offers the sweep to the cloud."
-            ),
-            None => String::new(),
-        };
-        if row.schedule.cloud && !ignite_store::hub::audits::nightly::cloud_available(conn, now)? {
-            continue;
-        }
-        let family = &row.schedule.family;
-        let platform = row.schedule.platform.as_str();
-        let host = row.schedule.host.as_deref().unwrap_or("no eligible host");
-        let age = format_age(row.overdue(now));
-        filed.push(justiciar::file_resource_stall(
-            conn,
-            &format!("{NATIVE_SWEEP_PREFIX}{platform}/{family}"),
-            row.due.millis().to_string(),
-            format!("Restore {family} coverage on {platform}"),
-            format!(
-                "The scheduled checks of `{family}` on {platform} are {age} overdue. The assigned host is {host}. {} of {} checks passed. The last report was {}. Restore the host or its capacity and verify a full sweep on master. If the required platform remains offline, record an explicit operator waiver before closing this ticket.{rescue}",
-                row.passed,
-                row.total,
-                row.failure.as_deref().unwrap_or("unavailable")
-            ),
-            now,
-        )?);
-    }
+    file_native_sweeps(conn, &mut filed, now)?;
     for machine in fleet::machines(conn)? {
         let samples = samples(conn, &machine.id, now)?;
         let Some(latest) = fresh_latest(&samples, now) else {
@@ -183,6 +152,77 @@ pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
     }
     filed.extend(super::regressions::native::reconcile(conn, now)?);
     Ok(filed)
+}
+
+/// Files a stall ticket for each native sweep past its repair deadline, saying why its latest
+/// attempt did not finish and whether its host is online.
+fn file_native_sweeps(conn: &mut Connection, filed: &mut Vec<Filed>, now: Timestamp) -> Result<()> {
+    let rows = ignite_store::hub::tip_coverage::native::active(conn)?;
+    super::native_rescue::withdraw(conn, &rows, now)?;
+    for row in rows {
+        if !row.repair(now) {
+            continue;
+        }
+        let rescue = match super::native_rescue::offer(conn, &row, now)? {
+            Some(id) => format!(
+                " No fleet machine of the platform is active, so {id} offers the sweep to the cloud."
+            ),
+            None => String::new(),
+        };
+        if row.schedule.cloud && !ignite_store::hub::audits::nightly::cloud_available(conn, now)? {
+            continue;
+        }
+        let family = &row.schedule.family;
+        let platform = row.schedule.platform.as_str();
+        let subject = format!("{NATIVE_SWEEP_PREFIX}{platform}/{family}");
+        // The deadline stays the same until the sweep passes, so a ticket a worker closes on a
+        // fix that did not work is filed again once the fix has had a turn and two hours.
+        let Some(evidence) = justiciar::lasting_stall_evidence(
+            conn,
+            &subject,
+            &row.due.millis().to_string(),
+            STALL_GRACE_S,
+            now,
+        )?
+        else {
+            continue;
+        };
+        let host = row.schedule.host.as_deref();
+        let online = match host {
+            Some(name) => fleet_settings::host_active(conn, name, now)?,
+            None => false,
+        };
+        let host = host.unwrap_or("no eligible host");
+        let age = format_age(row.overdue(now));
+        let why = row.why_unfinished(now);
+        let task = if online {
+            format!(
+                "The host {host} is online, so find out why the sweep cannot finish there, fix \
+                 that, and keep this ticket open until a full sweep passes on master. Closing \
+                 it on a fix alone does not end it: if the sweep is still overdue a turn and \
+                 two hours after the close, Ignite reopens it."
+            )
+        } else {
+            "Restore the host or its capacity and verify a full sweep on master. If the \
+             required platform remains offline, record an explicit operator waiver before \
+             closing this ticket."
+                .to_owned()
+        };
+        filed.push(justiciar::file_resource_stall(
+            conn,
+            &subject,
+            evidence,
+            format!("Restore {family} coverage on {platform}"),
+            format!(
+                "The scheduled checks of `{family}` on {platform} are {age} overdue. The assigned host is {host}. {} of {} checks passed. The last report was {}. {why}\n\n{task}{rescue}",
+                row.passed,
+                row.total,
+                row.failure.as_deref().unwrap_or("unavailable")
+            ),
+            now,
+        )?);
+    }
+    Ok(())
 }
 
 pub(super) fn recovered(
@@ -565,6 +605,7 @@ fn one_overdue_native_family_creates_one_host_repair_until_recovered() {
             platform: Os::Macos,
             host: None,
             hours: 6,
+            cpu_minutes: None,
         }],
         now,
     )
@@ -585,3 +626,7 @@ fn one_overdue_native_family_creates_one_host_repair_until_recovered() {
             .is_empty()
     );
 }
+
+#[cfg(test)]
+#[path = "resource_stalls_native_tests.rs"]
+mod native_tests;

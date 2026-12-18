@@ -28,6 +28,7 @@ fn host() -> (Connection, MachineId) {
             hours: 6,
             cloud: false,
             reserved: false,
+            cpu_minutes: None,
         })
         .collect();
     publish(&conn, &schedules, now(0.)).unwrap();
@@ -73,6 +74,7 @@ fn report(job: &Coverage, passed: u32, total: u32) -> Request {
         failures: Vec::new(),
         incomplete: (passed < total || total == 0).then(|| "the run ended with no outcome".into()),
         missing_manifest: false,
+        stopped: false,
     }
 }
 

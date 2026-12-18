@@ -263,6 +263,7 @@ fn native_sweep_alert_skips_cloud_during_quota_hold_and_auto_closes_when_recover
         hours: 24,
         cloud: true,
         reserved: false,
+        cpu_minutes: None,
     };
     let coverage = Coverage::new(schedule, start);
     conn.execute(
@@ -317,6 +318,7 @@ fn native_sweep_alert_skips_cloud_during_quota_hold_and_auto_closes_when_recover
             incomplete: None,
             failures: Vec::new(),
             missing_manifest: false,
+            stopped: false,
         },
         overdue.plus_seconds(60.0),
     )

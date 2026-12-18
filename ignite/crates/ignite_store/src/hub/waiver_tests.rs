@@ -136,6 +136,7 @@ fn an_online_host_or_a_scheduled_family_cannot_excuse_a_candidate_contract() {
         hours: 6,
         cloud: false,
         reserved: false,
+        cpu_minutes: None,
     };
     publish_schedules(&conn, &config, &[schedule], now).unwrap();
     let scheduled = waiver::change(

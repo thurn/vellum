@@ -293,6 +293,25 @@ pub(super) fn file_resource_stall(
     filing::file(conn, UPKEEP, &filing, now)
 }
 
+/// The evidence for a lasting stall of `subject` whose own evidence, `base`, stays the same
+/// while the stall lasts, or `None` while a ticket a worker closed for it is within `grace_s`
+/// of its close (see [`filing::lasting_evidence`]).
+pub(super) fn lasting_stall_evidence(
+    conn: &Connection,
+    subject: &str,
+    base: &str,
+    grace_s: f64,
+    now: Timestamp,
+) -> Result<Option<String>> {
+    filing::lasting_evidence(
+        conn,
+        &Signature::of_subject(subject, LABEL).key(),
+        base,
+        grace_s,
+        now,
+    )
+}
+
 /// Whether a regression-stall ticket for the same regression and stall reason was closed by a
 /// worker less than [`MASTER_LAG_SECONDS`] before `now`. A justiciar that confirms the holder
 /// is making progress (for example on an `Old` regression delayed by an unrelated outage) closes

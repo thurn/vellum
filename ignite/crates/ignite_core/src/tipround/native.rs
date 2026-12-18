@@ -12,6 +12,11 @@ pub const REPAIR_AFTER_S: f64 = 24.0 * 3600.0;
 /// A daemon lease lasts as long: a sweep past its turn asks for the next family, and a
 /// stopped matrix resumes on its pin from the checks that already passed there.
 pub const TURN_S: f64 = 1800.0;
+/// How long a native-sweep stall ticket that a worker closed may stay closed while the sweep
+/// is still overdue: one turn for the fix to be tried, plus two hours for the sweep to finish.
+pub const STALL_GRACE_S: f64 = TURN_S + 2.0 * 3600.0;
+/// The window over which [`Coverage::native_s`] counts the native time a sweep got.
+const NATIVE_WINDOW_S: f64 = 86_400.0;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Schedule {
@@ -24,6 +29,26 @@ pub struct Schedule {
     /// The family's `schedule_reserved`: a due sweep claims its reserved core at once.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub reserved: bool,
+    /// The family's `cpu_minutes` share, which a starved sweep's native time is compared with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cpu_minutes: Option<crate::manifest::CpuMinutes>,
+}
+
+impl Schedule {
+    /// Whether `other` is the same sweep: everything but the CPU share, which only describes it.
+    pub fn same_sweep(&self, other: &Self) -> bool {
+        Self {
+            cpu_minutes: other.cpu_minutes,
+            ..self.clone()
+        } == *other
+    }
+}
+
+/// One turn a host spent on a sweep, from its claim to its report.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Turn {
+    pub start: Timestamp,
+    pub end: Timestamp,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -54,6 +79,15 @@ pub struct Coverage {
     pub passed: u32,
     pub total: u32,
     pub failure: Option<String>,
+    /// Why the latest attempt that was not stopped at the end of its turn did not finish: the
+    /// check killed as hung and after how long, the command's setup error, or the check that
+    /// failed. `None` once a sweep passes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unfinished: Option<String>,
+    /// The turns of the last day, oldest first, so a starved sweep can say how little time
+    /// it got.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub turns: Vec<Turn>,
 }
 
 impl Coverage {
@@ -75,6 +109,8 @@ impl Coverage {
             passed: 0,
             total: 0,
             failure: None,
+            unfinished: None,
+            turns: Vec::new(),
         }
     }
     pub fn overdue(&self, now: Timestamp) -> f64 {
@@ -97,6 +133,44 @@ impl Coverage {
     /// finish takes ordinary turns, so it cannot make every other sweep on its host overdue.
     pub fn urgent(&self, now: Timestamp) -> bool {
         self.repair(now) && !self.stalled
+    }
+    /// Records a turn that ended `now`, dropping turns that ended over a day ago.
+    pub fn end_turn(&mut self, now: Timestamp) {
+        if let Some(start) = self.claimed {
+            self.turns.push(Turn { start, end: now });
+        }
+        self.turns
+            .retain(|turn| now.seconds_since(turn.end) < NATIVE_WINDOW_S);
+    }
+    /// Seconds of native time the sweep got in the day before `now`, counting the running turn.
+    pub fn native_s(&self, now: Timestamp) -> f64 {
+        let since = now.plus_seconds(-NATIVE_WINDOW_S);
+        let running = self
+            .claimed
+            .filter(|_| self.target.is_some() && self.attempt != 0)
+            .map(|start| Turn { start, end: now });
+        self.turns
+            .iter()
+            .chain(&running)
+            .map(|turn| turn.end.seconds_since(turn.start.max(since)).max(0.0))
+            // An empty `sum` of floats is -0.0, which prints as "-0".
+            .fold(0.0, |total, s| total + s)
+    }
+    /// Why the sweep has not finished, in a sentence: what stopped its latest attempt, or how
+    /// much native time it got against its CPU share.
+    pub fn why_unfinished(&self, now: Timestamp) -> String {
+        let minutes = self.native_s(now) / 60.0;
+        let share = self.schedule.cpu_minutes.map_or_else(String::new, |share| {
+            format!(", against its share of {:.0} CPU minutes", f64::from(share))
+        });
+        let time =
+            format!("It got {minutes:.0} minutes of native time in the last 24 hours{share}.");
+        match &self.unfinished {
+            Some(reason) => format!("The latest attempt did not finish: {reason}. {time}"),
+            None => format!(
+                "No attempt hung, failed or failed to start, so the sweep is short of native time. {time}"
+            ),
+        }
     }
     /// Whether a running sweep has had its turn and should yield to another due family.
     pub fn turn_over(&self, now: Timestamp) -> bool {
@@ -140,6 +214,10 @@ pub enum Request {
         /// Master may not yet include a new declaration on staging.
         #[serde(default)]
         missing_manifest: bool,
+        /// The sweep was stopped, at the end of its turn or by a landing, rather than ending
+        /// on its own, so `incomplete` says nothing about why it cannot finish.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        stopped: bool,
     },
 }
 
@@ -172,6 +250,7 @@ pub fn schedules(
                 hours: 24,
                 cloud: true,
                 reserved: false,
+                cpu_minutes: family.cpu_minutes,
             });
             continue;
         }
@@ -202,6 +281,7 @@ pub fn schedules(
                 cloud: false,
                 hours: family.schedule_hours.get(),
                 reserved: family.schedule_reserved,
+                cpu_minutes: family.cpu_minutes,
             });
             continue;
         }
@@ -219,6 +299,7 @@ pub fn schedules(
                 cloud: false,
                 hours: family.schedule_hours.get(),
                 reserved: family.schedule_reserved,
+                cpu_minutes: family.cpu_minutes,
             });
         }
     }

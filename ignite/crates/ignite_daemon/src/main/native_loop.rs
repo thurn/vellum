@@ -184,7 +184,10 @@ impl NativeSweep {
             }
             // No listing means no measurement. The hub keeps the pin's
             // earlier counts and their timestamp without renewing evidence.
+            // A sweep that found no spare tree was kept from running, as a stopped one is: the
+            // hub counts the native time it got instead of blaming the sweep.
             fault => Ok(native::Request::Report {
+                stopped: fault.is_ok(),
                 family: job.schedule.family.clone(),
                 platform: job.schedule.platform,
                 target: target.clone(),

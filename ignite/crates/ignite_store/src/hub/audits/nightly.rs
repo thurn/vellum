@@ -585,6 +585,7 @@ pub(super) fn settle_matrix(
             incomplete: Some("nightly job interrupted before a result".into()),
             failures: Vec::new(),
             missing_manifest: false,
+            stopped: false,
         },
     };
     native_coverage::report_lease(conn, &held.schedule, &report, now)

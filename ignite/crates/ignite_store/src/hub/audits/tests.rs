@@ -436,6 +436,7 @@ fn matrix_pass(job: &Assignment, target: Commit) -> AuditRequest {
             incomplete: None,
             failures: Vec::new(),
             missing_manifest: false,
+            stopped: false,
         }),
         stopped: false,
     })
@@ -463,6 +464,7 @@ fn setup_matrix() -> Connection {
             hours: 24,
             cloud: true,
             reserved: false,
+            cpu_minutes: None,
         }],
         start(),
     )
@@ -717,6 +719,7 @@ fn native_and_cloud_reports_survive_a_returning_hosts_debt_and_repayment() {
             hours: 6,
             cloud: false,
             reserved: false,
+            cpu_minutes: None,
         },
         Schedule {
             family: "full".into(),
@@ -725,6 +728,7 @@ fn native_and_cloud_reports_survive_a_returning_hosts_debt_and_repayment() {
             hours: 24,
             cloud: true,
             reserved: false,
+            cpu_minutes: None,
         },
     ];
     candidate_round::publish_schedules(&db, &policy, &schedules, start()).unwrap();
@@ -753,6 +757,7 @@ fn native_and_cloud_reports_survive_a_returning_hosts_debt_and_repayment() {
         incomplete: None,
         failures: Vec::new(),
         missing_manifest: false,
+        stopped: false,
     };
     native::apply(&mut db, &host, &pass, now).unwrap();
     let offers = nightly::offers(&db, now, -480, &BTreeSet::new()).unwrap();

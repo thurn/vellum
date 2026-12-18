@@ -55,6 +55,7 @@ fn night_with_cloud_on_hold(now: Timestamp, pin: &str) -> rusqlite::Connection {
             hours: 24,
             cloud: true,
             reserved: false,
+            cpu_minutes: None,
         }
     });
     candidate_round::publish_schedules(&db, &policy, &schedules, now).unwrap();
@@ -128,6 +129,7 @@ fn held_cloud_providers_leave_the_fleet_one_ticket_per_matrix_and_report_the_mis
             incomplete: None,
             failures: Vec::new(),
             missing_manifest: false,
+            stopped: false,
         }),
     });
     assert_eq!(send(&mut db, "m-2", &done).status, 403);

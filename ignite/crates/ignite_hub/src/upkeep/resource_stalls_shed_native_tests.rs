@@ -19,6 +19,7 @@ fn setup() -> Connection {
         hours: 6,
         cloud: false,
         reserved: false,
+        cpu_minutes: None,
     };
     conn.execute(
         "INSERT INTO native_coverage VALUES('frames','macos',1,?1)",
@@ -61,6 +62,7 @@ fn report(conn: &mut Connection, master: &str, minute: u32, outcome: Option<bool
         failures: failure.into_iter().collect(),
         incomplete: outcome.is_none().then(|| "transport unavailable".into()),
         missing_manifest: false,
+        stopped: false,
     }
 }
 
@@ -317,6 +319,7 @@ fn sweep(conn: &mut Connection, master: &str, minute: u32, names: &[String]) -> 
         failures,
         incomplete: None,
         missing_manifest: false,
+        stopped: false,
     }
 }
 

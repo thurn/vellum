@@ -96,34 +96,46 @@ pub(super) fn lines(
     Ok(lines)
 }
 
-/// A card for each coverage schedule whose host repair is overdue: its platform stays
-/// unverified until someone restores the host or records an operator waiver. Coverage that is
-/// merely in progress or owed is status, shown only on the `tips` page.
+/// A card for each coverage schedule whose host repair is overdue, with why its latest attempt
+/// did not finish. Its platform stays unverified until the sweep passes or someone records an
+/// operator waiver. Only an offline host needs restoring; a sweep that cannot finish on an
+/// online host is a fault for its stall ticket. Coverage that is merely in progress or owed is
+/// status, shown only on the `tips` page.
 pub(super) fn overdue_items(
     conn: &Connection,
     root: &str,
     now: Timestamp,
 ) -> Result<Vec<(Tone, String)>, ReadError> {
     let link = c::link(&format!("{root}tips#coverage"), "Tips", None, "");
-    Ok(ignite_store::hub::tip_coverage::native::active(conn)?
+    let mut items = Vec::new();
+    for row in ignite_store::hub::tip_coverage::native::active(conn)?
         .iter()
         .filter(|row| row.repair(now))
-        .map(|row| {
-            let schedule = &row.schedule;
-            let host = schedule.host.as_deref().unwrap_or("no eligible host");
-            (
-                Tone::Red,
-                format!(
-                    "{} coverage on {} is {} overdue on {}: restore the host or record an \
-                     operator waiver ({link})",
-                    esc(&schedule.family),
-                    schedule.platform.as_str(),
-                    esc(&age(now, Some(&row.due.to_string()))),
-                    esc(host),
-                ),
-            )
-        })
-        .collect())
+    {
+        let schedule = &row.schedule;
+        let online = match schedule.host.as_deref() {
+            Some(name) => ignite_store::hub::fleet_settings::host_active(conn, name, now)?,
+            None => false,
+        };
+        let host = schedule.host.as_deref().unwrap_or("no eligible host");
+        let action = if online {
+            "the host is online, so fix the sweep or record an operator waiver"
+        } else {
+            "restore the host or record an operator waiver"
+        };
+        items.push((
+            Tone::Red,
+            format!(
+                "{} coverage on {} is {} overdue on {}: {action}. {} ({link})",
+                esc(&schedule.family),
+                schedule.platform.as_str(),
+                esc(&age(now, Some(&row.due.to_string()))),
+                esc(host),
+                esc(&row.why_unfinished(now)),
+            ),
+        ));
+    }
+    Ok(items)
 }
 
 /// While a release train runs, the legacy candidate fields stay empty, so the section reports the

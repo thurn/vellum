@@ -483,6 +483,7 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
         hours,
         host: Some("jarvis".into()),
         platform: Os::Macos,
+        cpu_minutes: None,
     };
     let at = now.plus_seconds(-600.0);
     candidate_round::publish_schedules(&conn, &policy, &[schedule("a-smoke", 6)], at).unwrap();
@@ -537,6 +538,7 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
                 failures: Vec::new(),
                 missing_manifest: false,
                 incomplete: (passed < 4).then(|| "<offline>".into()),
+                stopped: false,
             },
             at,
         )
@@ -563,16 +565,24 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
     assert!(!page(&conn, "/tips").contains("Platform Smoke"));
 }
 
-/// Coverage whose host repair is overdue needs a person to restore the host or record a waiver,
-/// so the home page shows it as a card; coverage that is on schedule shows only on the tips page.
+/// Coverage whose host repair is overdue needs a person to fix the sweep, restore the host or
+/// record a waiver, so the home page shows it as a card that says why the latest attempt did
+/// not finish; coverage that is on schedule shows only on the tips page. The card asks to
+/// restore the host only when the host is offline: on Dec 18 it said so for three sweeps whose
+/// hosts were online and running them every 30 minutes.
 #[test]
 fn overdue_native_coverage_is_a_card_that_needs_a_person() {
-    use ignite_core::tipround::{native::Schedule, shared::Policy};
-    use ignite_store::hub::candidate_round;
+    use ignite_core::ids::Commit;
+    use ignite_core::tipround::{
+        native::{Request as Sweep, Schedule},
+        shared::Policy,
+    };
+    use ignite_store::hub::{candidate_round, tip_coverage::native};
     let now = Timestamp::parse(NOW).unwrap();
-    // The home page of a hub whose one schedule was published `ago` seconds before now.
-    let home_after = |ago: f64| {
-        let conn = seeded();
+    // The home page of a hub whose one schedule was published `ago` seconds before now, after
+    // `prepare` has run against it.
+    let home_after = |ago: f64, prepare: &dyn Fn(&mut Connection)| {
+        let mut conn = seeded();
         let mut policy = Policy::default();
         policy.candidate.enabled = true;
         let schedule = Schedule {
@@ -582,21 +592,85 @@ fn overdue_native_coverage_is_a_card_that_needs_a_person() {
             hours: 6,
             host: Some("jarvis".into()),
             platform: Os::Macos,
+            cpu_minutes: None,
         };
         candidate_round::publish_schedules(&conn, &policy, &[schedule], now.plus_seconds(-ago))
             .unwrap();
+        prepare(&mut conn);
         page(&conn, "/")
     };
-    let home = home_after(600.0);
+    let home = home_after(600.0, &|_| ());
     assert!(!home.contains("a-smoke"), "{home}");
-    let home = home_after(3.0 * 86_400.0);
+
+    // `jarvis` is online, and its latest attempt was killed by the hang limit.
+    let hung = |conn: &mut Connection| {
+        let machine = MachineId::new("m-j").unwrap();
+        let master = Commit::new("a".repeat(40)).unwrap();
+        let start = now.plus_seconds(-3600.0);
+        let job = native::apply(
+            conn,
+            &machine,
+            &Sweep::Claim {
+                master: master.clone(),
+                yielding: None,
+            },
+            start,
+        )
+        .unwrap()
+        .job
+        .unwrap();
+        native::apply(
+            conn,
+            &machine,
+            &Sweep::Report {
+                family: "a-smoke".into(),
+                platform: Os::Macos,
+                target: master,
+                attempt: job.attempt,
+                passed: 1,
+                total: 2,
+                failed: None,
+                failures: Vec::new(),
+                incomplete: Some(
+                    "`a-smoke:frames` was killed: hung: ended at its hang limit after 900 s".into(),
+                ),
+                missing_manifest: false,
+                stopped: false,
+            },
+            start.plus_seconds(900.0),
+        )
+        .unwrap();
+    };
+    let home = home_after(3.0 * 86_400.0, &hung);
     let attention = home.find("Needs a person").expect("an attention section");
     let card = home
         .find("a-smoke coverage on macos is")
         .expect("an overdue card");
     assert!(attention < card, "{home}");
-    assert!(home.contains("on jarvis: restore the host or record an operator waiver"));
+    for text in [
+        "on jarvis: the host is online, so fix the sweep or record an operator waiver.",
+        "The latest attempt did not finish: `a-smoke:frames` was killed: hung: ended at its \
+         hang limit after 900 s.",
+        "It got 15 minutes of native time in the last 24 hours.",
+    ] {
+        assert!(home.contains(text), "missing {text} in {home}");
+    }
+    assert!(!home.contains("restore the host"), "{home}");
     assert!(!home.contains("Candidate and master coverage"));
+
+    // An offline host is the one case that asks for the host to be restored.
+    let offline = |conn: &mut Connection| {
+        conn.execute(
+            "UPDATE machines SET last_seen = '2026-11-16T00:00:00.000Z' WHERE id = 'm-j'",
+            [],
+        )
+        .unwrap();
+    };
+    let home = home_after(3.0 * 86_400.0, &offline);
+    assert!(
+        home.contains("on jarvis: restore the host or record an operator waiver."),
+        "{home}"
+    );
 }
 
 /// While a release train is configured, the legacy candidate fields stay empty, so the coverage
@@ -635,6 +709,7 @@ fn coverage_reports_the_release_train_instead_of_the_idle_candidate() {
         hours: 6,
         host: Some("jarvis".into()),
         platform: Os::Macos,
+        cpu_minutes: None,
     };
     // A train needs its canonical verifier to report the train protocol.
     conn.execute("UPDATE machines SET train_version=?1", [VERSION])
@@ -694,6 +769,7 @@ fn a_daily_sweep_that_draws_on_the_reserve_is_a_platform_smoke_not_a_matrix() {
         hours: 24,
         host: Some("jarvis".into()),
         platform: Os::Macos,
+        cpu_minutes: None,
     };
     let at = Timestamp::parse(NOW).unwrap();
     let schedules = [schedule("matrix", false), schedule("windows", true)];

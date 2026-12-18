@@ -47,19 +47,25 @@ pub(crate) fn publish(conn: &Connection, schedules: &[Schedule], now: Timestamp)
     conn.execute("UPDATE native_coverage SET active=0 WHERE active=1", [])?;
     let added: Vec<&Schedule> = schedules
         .iter()
-        .filter(|s| !prior.iter().any(|r| r.schedule == **s))
+        .filter(|s| !prior.iter().any(|r| r.schedule.same_sweep(s)))
         .collect();
     for schedule in schedules {
+        // A changed CPU share keeps the sweep's progress and deadline.
         let row = prior
             .iter()
-            .find(|r| r.schedule == *schedule)
-            .cloned()
-            .unwrap_or_else(|| {
-                let mut row = Coverage::new(schedule.clone(), now);
-                row.due = staggered(&added, schedule, now);
-                row.next_try = row.due;
-                row
-            });
+            .find(|r| r.schedule.same_sweep(schedule))
+            .map_or_else(
+                || {
+                    let mut row = Coverage::new(schedule.clone(), now);
+                    row.due = staggered(&added, schedule, now);
+                    row.next_try = row.due;
+                    row
+                },
+                |row| Coverage {
+                    schedule: schedule.clone(),
+                    ..row.clone()
+                },
+            );
         save(conn, &row)?;
     }
     Ok(())
@@ -188,7 +194,7 @@ pub fn report_lease(
     request: &Request,
     now: Timestamp,
 ) -> Result<()> {
-    report_leased(conn, |r| r.schedule == *schedule, request, now)
+    report_leased(conn, |r| r.schedule.same_sweep(schedule), request, now)
 }
 
 fn report_leased(
@@ -254,6 +260,7 @@ fn accept(
         failures,
         incomplete,
         missing_manifest,
+        stopped,
     } = request
     else {
         unreachable!("only reports reach acceptance");
@@ -297,6 +304,7 @@ fn accept(
     // A verdict or more passed checks on this assignment is progress. A repair sweep that
     // reports neither loses its place ahead of the host's other due sweeps.
     row.stalled = !(complete || failed.is_some() || (*total > 0 && *passed > row.passed));
+    row.end_turn(now);
     // A report without a listing (no tree was free, or the manifest was unreadable) measured
     // nothing, and a stopped attempt may have checked fewer exact keys than an earlier one on
     // the same pin. Keep the best count observed for this assignment and its time, never the
@@ -318,6 +326,13 @@ fn accept(
         // A retry that found no verdict cannot clear the last confirmed failing check, even
         // on a potential repair commit, so the failure keeps its owner until a verdict.
         row.failure = incomplete.as_deref().map(|s| s.chars().take(512).collect());
+    }
+    if complete {
+        row.unfinished = None;
+    } else if let Some(check) = failed {
+        row.unfinished = Some(format!("`{check}` failed"));
+    } else if !stopped && let Some(reason) = incomplete {
+        row.unfinished = Some(reason.chars().take(512).collect());
     }
     if complete || !failures.is_empty() {
         native_repairs::record(conn, &mut row, target, failures, complete)?;
@@ -433,6 +448,7 @@ mod tests {
             host: Some("primary".into()),
             platform: Os::Macos,
             hours: 6,
+            cpu_minutes: None,
         }
     }
     fn claim(master: &str) -> Request {
@@ -453,6 +469,7 @@ mod tests {
             incomplete: None,
             failures: Vec::new(),
             missing_manifest: false,
+            stopped: false,
         }
     }
     fn setup() -> (Connection, MachineId, MachineId) {

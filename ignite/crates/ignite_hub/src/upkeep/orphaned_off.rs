@@ -135,9 +135,22 @@ pub(crate) fn alert_unowned(conn: &mut Connection, now: Timestamp) -> Result<Vec
     if more > 0 {
         let _ = write!(body, "\n\nand {more} more.");
     }
+    let signature = Signature::of_subject("switched-off checks", UNOWNED_CATEGORY);
+    // `since` stays the same while restoration keeps failing, so a ticket a worker closes on a
+    // fix that did not work is filed again an alert period after the close.
+    let Some(evidence) = filing::lasting_evidence(
+        conn,
+        &signature.key(),
+        &since.to_string(),
+        UNOWNED_ALERT_SECONDS,
+        now,
+    )?
+    else {
+        return Ok(Vec::new());
+    };
     let filing = Filing {
-        signature: Signature::of_subject("switched-off checks", UNOWNED_CATEGORY),
-        evidence: since.to_string(),
+        signature,
+        evidence,
         fields: TicketFields {
             title: Some("Switched-off checks have had no owner for an hour".to_owned()),
             body: Some(body),

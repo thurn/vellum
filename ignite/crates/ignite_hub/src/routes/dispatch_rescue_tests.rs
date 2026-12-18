@@ -101,6 +101,7 @@ fn cygnus_gone_silent() -> rusqlite::Connection {
         hours: 24,
         cloud: false,
         reserved: false,
+        cpu_minutes: None,
     });
     candidate_round::publish_schedules(&db, &policy, &schedules, start).unwrap();
     db
@@ -181,6 +182,7 @@ fn an_overdue_linux_sweep_goes_to_the_cloud_in_the_daytime_unless_it_needs_a_hos
             incomplete: None,
             failures: Vec::new(),
             missing_manifest: false,
+            stopped: false,
         }),
     });
     let finished = leased.plus_seconds(1800.);

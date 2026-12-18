@@ -98,6 +98,58 @@ pub(in crate::upkeep) fn open_match(conn: &Connection, key: &str) -> Result<Opti
         .find(|ticket| !ticket.closed))
 }
 
+/// The evidence to file for a fault that lasts, such as an overdue sweep, whose own evidence
+/// (`base`) stays the same until the fault ends. `None` means file nothing yet.
+///
+/// [`known`] treats evidence that a ticket closed by a worker or person already holds as known,
+/// so a fault that outlives a fix claimed by a worker would otherwise go silent for good. Once
+/// the newest ticket under `key` has been closed for `grace_s` while it holds this fault,
+/// the evidence gains a return count (`<base> (returned <n>)`) that no ticket holds yet, so filing reopens it or files a new one. Until then nothing is filed, which gives the
+/// worker's fix time to work. While the ticket is open, the evidence is the one it holds, so
+/// a lasting fault adds no comment on each pass. A ticket upkeep closed as cleared reopens
+/// with the evidence it holds, as before.
+pub(in crate::upkeep) fn lasting_evidence(
+    conn: &Connection,
+    key: &str,
+    base: &str,
+    grace_s: f64,
+    now: Timestamp,
+) -> Result<Option<String>> {
+    let returned = format!("{base} (returned ");
+    let ours = |seen: &&String| *seen == base || seen.starts_with(&returned);
+    let tickets = matching(conn, key)?;
+    let Some(newest) = tickets.first() else {
+        return Ok(Some(base.to_owned()));
+    };
+    let held = newest.sightings.iter().rev().find(ours).cloned();
+    let Some(held) = held else {
+        return Ok(Some(base.to_owned()));
+    };
+    if !newest.closed || newest.metadata.contains_key(AUTO_CLOSED_KEY) {
+        return Ok(Some(held));
+    }
+    if newest
+        .closed_at
+        .is_some_and(|at| now.seconds_since(at) < grace_s)
+    {
+        return Ok(None);
+    }
+    // Every ticket under `key`, open or closed, counts toward the number, since evidence any
+    // of them holds is known.
+    let returns = tickets
+        .iter()
+        .flat_map(|ticket| &ticket.sightings)
+        .filter_map(|seen| {
+            seen.strip_prefix(&returned)?
+                .strip_suffix(')')?
+                .parse()
+                .ok()
+        })
+        .max()
+        .unwrap_or(0_u64);
+    Ok(Some(format!("{base} (returned {})", returns + 1)))
+}
+
 /// Released tickets only participate in retry detection. Their scope stays fixed after approval.
 pub(super) fn exploration_matches(conn: &Connection) -> Result<Vec<Match>> {
     load_matches(

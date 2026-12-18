@@ -393,7 +393,12 @@ impl Checks {
                         check: check.clone(),
                         outcome: Outcome::Incomplete,
                         at: None,
-                        message: Some(incomplete_message(gave_up, said, &ctx.machine)),
+                        message: Some(incomplete_message(
+                            gave_up,
+                            said,
+                            &ctx.machine,
+                            output.usage.wall_s,
+                        )),
                         output: Some(output.output.display().to_string()),
                         reason: Some(gave_up),
                     };

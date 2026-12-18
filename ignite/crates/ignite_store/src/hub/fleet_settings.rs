@@ -133,6 +133,16 @@ pub fn machine_online_and_active(
         && !storage_stuck_active(stuck, machine)
 }
 
+/// Whether a fleet machine named `name` is available at `now` (see
+/// [`machine_online_and_active`]).
+pub fn host_active(conn: &Connection, name: &str, now: Timestamp) -> Result<bool> {
+    let settings = settings(conn)?;
+    let stuck = storage_stuck_map(conn)?;
+    Ok(fleet::machines(conn)?.iter().any(|machine| {
+        machine.name == name && machine_online_and_active(machine, &settings, &stuck, now)
+    }))
+}
+
 /// Whether a fleet machine of `os` is available at `now` (see [`machine_online_and_active`]).
 /// A cloud session registers as a Linux machine of its own, `cloud-<session>`, and is no fleet
 /// machine, so it never counts.

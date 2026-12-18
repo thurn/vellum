@@ -93,6 +93,7 @@ impl Checks {
                 incomplete
             },
             missing_manifest,
+            stopped,
         })
     }
 
@@ -254,9 +255,10 @@ impl Sweep {
             || !run.passed()
             || passed != total
             || total == 0)
-            .then(|| match incomplete_cause(run, family) {
-                Some(cause) => format!("{INCOMPLETE}: {cause}"),
-                None => INCOMPLETE.to_string(),
+            .then(|| {
+                unfinished(run, family).unwrap_or_else(|| {
+                    "the native suite has missing, disabled or incomplete checks".to_owned()
+                })
             });
         Self {
             passed: passed as u32,
@@ -269,25 +271,48 @@ impl Sweep {
     }
 }
 
-const INCOMPLETE: &str = "the native suite has missing, disabled or incomplete checks";
-
-/// Why a sweep's run left checks without a verdict, for the hub's coverage row. The run's log
-/// stays on the host, so without this a run that ended with no outcome showed no cause.
-fn incomplete_cause(run: &CheckRun, family: &str) -> Option<String> {
-    if let Some((product, _)) = run.build_failures.first() {
-        return Some(format!("the build of {product} failed"));
+/// Why a sweep that gave no verdict on every check did not finish, in the order an operator
+/// would fix it: checks killed as hung, then a failed listing or build, then any other check
+/// left without a verdict, with the last line its command wrote. `None` when every check has a
+/// verdict and only a failure or a disabled check is missing.
+fn unfinished(run: &CheckRun, family: &str) -> Option<String> {
+    let incomplete = || {
+        run.failures
+            .iter()
+            .filter(|f| f.outcome == Outcome::Incomplete)
+    };
+    let hung: Vec<&Failure> = incomplete()
+        .filter(|f| f.reason == Some(IncompleteReason::Hung))
+        .collect();
+    if let Some(first) = hung.first() {
+        let how = first.message.as_deref().unwrap_or("hung");
+        return Some(if hung.len() == 1 {
+            format!("`{}` was killed: {how}", first.check)
+        } else {
+            format!(
+                "{} checks were killed as hung, first `{}`: {how}",
+                hung.len(),
+                first.check
+            )
+        });
+    }
+    if let Some((_, output)) = run.incomplete_families.iter().find(|(f, _)| f == family) {
+        return Some(format!(
+            "its `list` command failed{}",
+            said(Some(output.as_path()))
+        ));
     }
     if let Some((_, product)) = run.listing_build_failures.iter().find(|(f, _)| f == family) {
-        return Some(format!("the listing's build of {product} failed"));
+        return Some(format!("the listing's build of `{product}` failed"));
     }
-    if run.incomplete_families.iter().any(|(f, _)| f == family) {
-        return Some("the listing failed every try".into());
+    if let Some((product, output)) = run.build_failures.first() {
+        return Some(format!(
+            "the build of `{product}` failed{}",
+            said(Some(output.as_path()))
+        ));
     }
-    let unreported = run
-        .failures
-        .iter()
-        .find(|f| f.outcome == Outcome::Incomplete)?;
-    let why = match unreported.reason {
+    let first = incomplete().next()?;
+    let why = match first.reason {
         Some(IncompleteReason::CannotRun) => "said it cannot run on this machine",
         Some(IncompleteReason::Hung) => "ran past its hang limit",
         Some(IncompleteReason::BuildFailed) => "lost a build it needs",
@@ -296,13 +321,27 @@ fn incomplete_cause(run: &CheckRun, family: &str) -> Option<String> {
         Some(IncompleteReason::Unreported) | None => "ended with no outcome",
     };
     // The last line of the output usually names what stopped the command.
-    let last = diagnostic(unreported)
+    let last = diagnostic(first)
         .lines()
         .rev()
-        .find(|line| !line.trim().is_empty())
-        .map(|line| format!(": {}", line.trim()))
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .map(|line| format!(": {}", line.chars().take(300).collect::<String>()))
         .unwrap_or_default();
-    Some(format!("{} {why}{last}", unreported.check))
+    Some(format!("`{}` {why}{last}", first.check))
+}
+
+/// `: <the last line>` of the output at `path`, or nothing when it has none.
+fn said(path: Option<&Path>) -> String {
+    path.and_then(|path| std::fs::read_to_string(path).ok())
+        .and_then(|text| {
+            text.lines()
+                .rev()
+                .map(str::trim)
+                .find(|line| !line.is_empty())
+                .map(|line| format!(": {}", line.chars().take(300).collect::<String>()))
+        })
+        .unwrap_or_default()
 }
 
 fn diagnostic(failure: &Failure) -> String {
@@ -363,14 +402,30 @@ mod tests {
             ..CheckRun::default()
         };
         assert_eq!(
-            incomplete_cause(&run, "sweeps").as_deref(),
-            Some("sweeps:specs::every_moment ended with no outcome: error: linker `cc` was killed")
+            unfinished(&run, "sweeps").as_deref(),
+            Some(
+                "`sweeps:specs::every_moment` ended with no outcome: error: linker `cc` was killed"
+            )
         );
         run.build_failures = vec![("client-tests".into(), "build.log".into())];
         assert_eq!(
-            incomplete_cause(&run, "sweeps").as_deref(),
-            Some("the build of client-tests failed")
+            unfinished(&run, "sweeps").as_deref(),
+            Some("the build of `client-tests` failed")
         );
-        assert_eq!(incomplete_cause(&CheckRun::default(), "sweeps"), None);
+        // A hang kill comes first: on jarvis, every frame-limits run was killed by its hang
+        // limit, and the hub said only that the suite had incomplete checks.
+        run.failures.push(Failure {
+            check: CheckName::new("sweeps:frames").unwrap(),
+            outcome: Outcome::Incomplete,
+            at: None,
+            message: Some("hung: ended at its hang limit after 900 s".into()),
+            output: None,
+            reason: Some(IncompleteReason::Hung),
+        });
+        assert_eq!(
+            unfinished(&run, "sweeps").as_deref(),
+            Some("`sweeps:frames` was killed: hung: ended at its hang limit after 900 s")
+        );
+        assert_eq!(unfinished(&CheckRun::default(), "sweeps"), None);
     }
 }

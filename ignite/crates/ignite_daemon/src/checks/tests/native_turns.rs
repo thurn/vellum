@@ -26,6 +26,7 @@ fn schedule(family: &str) -> Schedule {
         hours: 24,
         cloud: false,
         reserved: false,
+        cpu_minutes: None,
     }
 }
 
