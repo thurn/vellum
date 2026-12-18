@@ -183,7 +183,8 @@ count-gate *args:
 # rendered text, render <name>...|--all diffs rendered text against Oracle text, path <name> its file,
 # header <name>|--all rewrites its file's generated header from the card store, diverge <name> <scenario>
 # <xmage|forge> --cr <rule> --reason <text> records an oracle's own fault when the other oracle agrees,
-# rulings <name> [--add] shows rulings and their ledger entries and can add drafts
+# rulings <name> [--add] shows rulings and their ledger entries and can add drafts, ingest --crate <crate>
+# writes the cards Phase drafts completely and keeps those the landing rule passes
 [group('data')]
 card command *args:
     {{ vl }} card "$@"

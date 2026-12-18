@@ -1,0 +1,217 @@
+"""`just card ingest`: writes the card files that Phase's parse drafts completely and keeps only
+those that pass every step of the landing rule, with no agent reading them.
+
+It selects the store cards first printed in the crates named with `--crate` that have no card
+file, are not complete from the store, have no entry in `data/card-escalations.json`, have
+layout `normal`, and have a complete draft (`draft.Drafter`). It writes each as `just card new`
+does, with no `scenarios` module, and adds the marker line (`marker.py`) that says nobody has
+read it. `verify` then runs `STEPS` in the landing rule's order:
+
+1. `build`: the file compiles.
+2. `render`: its rendered rules text equals its Oracle text exactly.
+3. `agree`: no ability differs from an audited card's ability with the same text.
+4. `unmutated`: every node of the definition a game can read has a mutant.
+5. `generated`: it has generated scenarios, and they kill every mutant where an oracle can see.
+6. `oracles`: every scenario passes in XMage or Forge and fails in neither.
+7. `ui`: its spec moments and recordings pass the interface rules.
+8. `fuzz`: random games that include it raise no invariant.
+
+A card that fails a step is not written: its file is deleted. One that passes them all stays
+in the tree as outcome `kept`. `--measure` runs every step on every card (a card stops only
+at `build` or `render`, after which nothing can run), so the report holds every reason each
+card fails, and then deletes every file the run wrote. `--dry-run` drafts and reports which
+cards have a complete draft and writes no card file. The report goes to
+`$VELLUM_CACHE/phase/ingest-<crates>.json` unless `--report` names another path.
+
+Ingest never edits a file it did not write, and never adds an entry to an allowlist,
+`data/card-escalations.json` or any other list that would let a card through.
+"""
+
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol, cast
+
+from .. import (
+    card,
+    card_check,
+    card_header,
+    card_new,
+    card_store,
+    draft,
+    paths,
+    phase_coverage,
+    set_groups,
+    set_plan,
+    store_cards,
+)
+from . import marker
+from .report import Report
+from .steps import agree, build, fuzz, generated, oracles, render, ui, unmutated
+
+Json = card_store.Json
+
+
+@dataclass(eq=False)
+class Card:
+    name: str
+    # The card file ingest wrote.
+    path: Path
+    crate: str
+    draft: draft.Draft
+    # The card's record in the card store, for its Oracle text.
+    record: Json
+
+    def remove(self) -> None:
+        """Deletes the file ingest wrote, and its set's directory if that is left empty."""
+        self.path.unlink(missing_ok=True)
+        if self.path.parent.is_dir() and not any(self.path.parent.iterdir()):
+            self.path.parent.rmdir()
+
+
+class Step(Protocol):
+    name: str
+
+    def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
+        """Returns the cards that pass, calling `report.reject` for each that fails."""
+        ...
+
+
+# The steps of the landing rule, in its order.
+STEPS: tuple[Step, ...] = (
+    build.STEP,
+    render.STEP,
+    agree.STEP,
+    unmutated.STEP,
+    generated.STEP,
+    oracles.STEP,
+    ui.STEP,
+    fuzz.STEP,
+)
+
+# The steps after whose failure nothing later can run, so even `--measure` stops a card there.
+STOPPING: frozenset[str] = frozenset({"build", "render"})
+
+
+def verify(cards: list[Card], report: Report, measure: bool) -> list[Card]:
+    """Runs `STEPS` on `cards` and returns those that passed all of them. Without `measure`
+    a card stops at its first failure."""
+    for found in cards:
+        report.add(found.name)
+    alive = list(cards)
+    for step in STEPS:
+        passed = step.run(alive, report, measure)
+        if not measure or step.name in STOPPING:
+            alive = passed
+    return [c for c in alive if not report.failed(c)]
+
+
+@dataclass
+class Selection:
+    # The selected cards' records and complete drafts, by name order.
+    chosen: list[tuple[Json, draft.Draft]]
+    # Why each other card of the crates was left out, with how many.
+    skipped: Counter[str]
+
+
+def select(
+    crates: Sequence[str],
+    sources: card.Sources,
+    drafter: draft.Drafter,
+    limit: int | None,
+) -> Selection:
+    groups = set_groups.SetGroups()
+    escalations = cast(dict[str, Json], set_plan.read_object(sources.escalations))
+    skipped: Counter[str] = Counter()
+    chosen: list[tuple[Json, draft.Draft]] = []
+    records = sorted(
+        phase_coverage.all_records(sources.store), key=lambda r: str(r["name"])
+    )
+    for record in records:
+        try:
+            crate = groups.group_of(record)
+        except LookupError:
+            continue
+        if crate not in crates:
+            continue
+        name = str(record["name"])
+        if groups.card_path(record, sources.cards).is_file():
+            skipped["has a file"] += 1
+        elif store_cards.complete(record) is not None:
+            skipped["complete from the store"] += 1
+        elif name in escalations:
+            skipped["escalated"] += 1
+        elif record.get("layout") != "normal":
+            skipped[f"layout {record.get('layout')}"] += 1
+        elif limit is not None and len(chosen) >= limit:
+            skipped["past --limit"] += 1
+        elif not (proposal := drafter.draft(record)).complete:
+            skipped["incomplete draft"] += 1
+        else:
+            chosen.append((record, proposal))
+    return Selection(chosen, skipped)
+
+
+def write(record: Json, proposal: draft.Draft, sources: card.Sources) -> Card:
+    """Writes the card's file as `just card new` does, without a `scenarios` module, and adds
+    the marker line."""
+    groups = set_groups.SetGroups()
+    path = groups.card_path(record, sources.cards)
+    path.parent.mkdir(exist_ok=True)
+    text = card_header.header(record) + card_new.definition(
+        record, proposal.expression, proposal.preamble, scenarios=False
+    )
+    with path.open("x", encoding="utf-8") as file:
+        file.write(text)
+    # A long name can take a line past rustfmt's width; formatting is best effort.
+    card_check.command(["rustfmt", "--edition", "2024", str(path)])
+    path.write_text(marker.stamp(path.read_text(encoding="utf-8")), encoding="utf-8")
+    return Card(str(record["name"]), path, groups.group_of(record), proposal, record)
+
+
+def report_path(crates: Sequence[str]) -> Path:
+    return paths.cache_root() / "phase" / f"ingest-{'-'.join(crates)}.json"
+
+
+def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
+    crates = list(args.crate)
+    destination = Path(args.report) if args.report else report_path(crates)
+    report = Report(crates, phase_coverage.release_of(), args.measure)
+    drafter = draft.Drafter(sources)
+    selection = select(crates, sources, drafter, args.limit)
+    report.note("selected", len(selection.chosen))
+    report.note("skipped", dict(selection.skipped))
+    if args.dry_run:
+        for record, _ in selection.chosen:
+            report.add(str(record["name"]))
+        report.settle(report.failures, "drafted")
+        return finish(report, destination)
+    written: list[Card] = []
+    try:
+        for record, proposal in selection.chosen:
+            written.append(write(record, proposal, sources))
+        passed = verify(written, report, args.measure)
+    except BaseException:
+        # A file no step finished with is a draft nobody verified: it never stays.
+        for found in written:
+            found.remove()
+        raise
+    for found in written:
+        if args.measure or found not in passed:
+            found.remove()
+    report.settle(
+        (found.name for found in passed), "passed" if args.measure else "kept"
+    )
+    return finish(report, destination)
+
+
+def finish(report: Report, destination: Path) -> int:
+    report.write(destination)
+    for line in report.lines():
+        print(line)
+    print(f"card ingest: wrote {destination}")
+    return 0

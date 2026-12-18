@@ -2505,5 +2505,10 @@
     "label": "The root AGENTS.md, which every session reads in full, drops its worked example of rewriting a sentence, about 700 bytes of fixed prefix per request.",
     "metric": "bead.dollars",
     "expect": "down"
+  },
+  {
+    "label": "`just card ingest` lands the card files that Phase's parse drafts completely and that pass every step of the landing rule, so those cards take no agent card-writing session.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

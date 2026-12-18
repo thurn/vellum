@@ -33,6 +33,9 @@ Oracle text (render_diff.py).
 
 `card header <name>` (or `--all`) rewrites a card file's generated header (card_header.py).
 
+`card ingest --crate <crate>` writes the card files Phase's parse drafts completely and keeps
+only those that pass every step of the landing rule, unread (card_ingest/).
+
 `card path <name>` prints the card's file, `engine/cards/<crate>/<set>/<card>.rs` by its first
 printing (set_groups.py). A card complete from the store (store_cards.py) needs no file: it
 says so and exits 0. Another card with no file yet is a record in the store alone: it says so,
@@ -379,7 +382,14 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     w.add_argument("name", help="the card's name or slug, e.g. 'Lightning Bolt'")
     w.set_defaults(func=run_path)
     # Imported here: both modules use this one's `find` and `Sources`.
-    from . import card_check, card_diverge, card_new, phase_coverage, render_diff
+    from . import (
+        card_check,
+        card_diverge,
+        card_ingest,
+        card_new,
+        phase_coverage,
+        render_diff,
+    )
 
     card_new.register(commands)
     phase_coverage.register(commands)
@@ -388,3 +398,4 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     render_diff.register(commands)
     card_header.register(commands)
     card_crates.register(commands)
+    card_ingest.register(commands)

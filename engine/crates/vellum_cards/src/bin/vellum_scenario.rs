@@ -24,8 +24,10 @@
 //! `vellum_scenario inventory` lists the runtime card definitions and their face names,
 //! including definitions generated from the store.
 //!
-//! `vellum_scenario generated --card NAME` reports which
-//! definition mutations survive the card's generated scenarios, as JSON for card check.
+//! `vellum_scenario generated --card NAME...` reports which definition mutations survive each
+//! named card's generated scenarios, one line of JSON per card with its name under `"card"`, for
+//! `just card check` and `just card ingest`. A card whose generated runs could not be played gets
+//! a line with `"failures"` instead, and the command then exits 1.
 
 use std::fmt::Write as _;
 use std::process::ExitCode;
@@ -37,7 +39,7 @@ use vellum_scenario::Scenario;
 const SEED: u64 = 1;
 
 const USAGE: &str = "usage: vellum_scenario dump [PATH] [--generated N] [--seed S] [--card NAME]... \
-                     | run --card NAME | generated --card NAME | render [--json] [NAME]... | inventory";
+                     | run --card NAME | generated --card NAME... | render [--json] [NAME]... | inventory";
 
 fn usage() -> ExitCode {
     eprintln!("{USAGE}");
@@ -76,7 +78,7 @@ fn main() -> ExitCode {
     match (args.as_slice(), named.as_slice()) {
         ([command], []) if command == "inventory" => inventory(),
         ([run], [card]) if run == "run" => run_card(card),
-        ([generated], [card]) if generated == "generated" => generated_card(card),
+        ([generated], [_, ..]) if generated == "generated" => generated_cards(&named),
         ([dump], _) if dump == "dump" => {
             println!("{}", dump_json(generated, seed, &named));
             ExitCode::SUCCESS
@@ -196,11 +198,24 @@ fn derive_card(def: &'static vellum_card::CardDef) -> Option<derive::Generated> 
     (!derive::custom().contains(&def.name)).then(|| derive::for_card(def))
 }
 
-fn generated_card(name: &str) -> ExitCode {
-    let Some(def) = find(name) else {
-        eprintln!("vellum_scenario: no card named {name} is built");
-        return ExitCode::from(2);
-    };
+/// Prints the mutation report of each card in `names`, one JSON line each, in one process so
+/// that a batch of cards pays for one start.
+fn generated_cards(names: &[String]) -> ExitCode {
+    let mut code = ExitCode::SUCCESS;
+    for name in names {
+        let Some(def) = find(name) else {
+            eprintln!("vellum_scenario: no card named {name} is built");
+            return ExitCode::from(2);
+        };
+        if !generated_card(def) {
+            code = ExitCode::FAILURE;
+        }
+    }
+    code
+}
+
+/// Prints one card's mutation report; false when its generated runs could not be played.
+fn generated_card(def: &'static vellum_card::CardDef) -> bool {
     let written = vellum_cards::written_scenarios_for(def.name).len()
         + vellum_cards::library::by_card()
             .filter(|&(card, _)| card == def.name)
@@ -210,7 +225,11 @@ fn generated_card(name: &str) -> ExitCode {
     let (scenarios, cut) = if let Some(derived) = &derived {
         if !derived.failures.is_empty() {
             eprintln!("{}", derived.failures.join("\n"));
-            return ExitCode::FAILURE;
+            println!(
+                "{}",
+                serde_json::json!({"card": def.name, "failures": derived.failures})
+            );
+            return false;
         }
         (derived.scenarios.as_slice(), derived.cut)
     } else {
@@ -220,15 +239,17 @@ fn generated_card(name: &str) -> ExitCode {
     println!(
         "{}",
         serde_json::json!({
+            "card": def.name,
             "written": written,
             "generated": scenarios.len(),
             "mutants": report.mutants,
             "survivors": report.survivors,
             "blind": report.blind,
+            "kinds": report.kinds,
             "cut": cut,
         })
     );
-    ExitCode::SUCCESS
+    true
 }
 
 fn inventory() -> ExitCode {

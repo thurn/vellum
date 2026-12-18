@@ -514,6 +514,9 @@ pub struct Report {
     pub survivors: Vec<String>,
     /// Each survivor that [`ORACLE_BLIND`] lists, as "node: neighbour".
     pub blind: Vec<String>,
+    /// The kind of node each survivor changed (`Amount`, `Keyword`), by "node: neighbour",
+    /// which `just card ingest` groups rejected cards by.
+    pub kinds: std::collections::BTreeMap<String, String>,
 }
 
 /// Checks a card against its generated scenarios, counting only the kills the oracles
@@ -641,16 +644,25 @@ fn report_with(
     seen: Seen,
 ) -> Report {
     let all = mutants(def);
-    let survivors = all
+    let survived: Vec<(String, String)> = all
         .iter()
         .filter(|m| !killed_as(m.def, expected, seen))
-        .map(|m| format!("{}: {}", m.node, m.neighbour))
+        .map(|m| {
+            (
+                format!("{}: {}", m.node, m.neighbour),
+                format!("{:?}", m.kind),
+            )
+        })
         .collect();
     Report {
         card: def.name,
         mutants: all.len(),
-        survivors,
+        survivors: survived
+            .iter()
+            .map(|(survivor, _)| survivor.clone())
+            .collect(),
         blind: Vec::new(),
+        kinds: survived.into_iter().collect(),
     }
 }
 

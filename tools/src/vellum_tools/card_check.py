@@ -211,19 +211,24 @@ def oracle_counts(engine: str, result: Json) -> str:
     return f"{engine}: {', '.join(counts) or 'no scenarios'}{why}"
 
 
+def oracle_summary(stdout: str) -> Json | None:
+    """The summary `vl oracle` printed: the JSON object it prints last, from its first line to
+    the end; None when it printed none."""
+    start = stdout.find("\n{")
+    text = stdout[start + 1 :] if start >= 0 else stdout
+    try:
+        return cast(Json, json.loads(text)) if text.startswith("{") else None
+    except json.JSONDecodeError:
+        return None
+
+
 def oracles(target: Card, requires_generated: bool) -> Outcome:
     result = command(
         [sys.executable, "-m", "vellum_tools.cli", "oracle", target.name, "--no-sim"],
         paths.REPO,
     )
     output = result.stdout + result.stderr
-    # The summary is the JSON object the run prints last, from its first line to the end.
-    start = result.stdout.find("\n{")
-    text = result.stdout[start + 1 :] if start >= 0 else result.stdout
-    try:
-        summary = cast(Json, json.loads(text)) if text.startswith("{") else None
-    except json.JSONDecodeError:
-        summary = None
+    summary = oracle_summary(result.stdout)
     if summary is None:
         return Outcome("fail", first_error(output), output)
     said = "; ".join(

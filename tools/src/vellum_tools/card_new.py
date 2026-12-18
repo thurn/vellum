@@ -32,8 +32,11 @@ from . import (
 Json = card_store.Json
 
 
-def definition(record: Json, expression: str = "", preamble: str = "") -> str:
-    """The draft or the card's smallest definition, after its header."""
+def definition(
+    record: Json, expression: str = "", preamble: str = "", scenarios: bool = True
+) -> str:
+    """The draft or the card's smallest definition, after its header, with an empty
+    `scenarios` module unless `scenarios` is false."""
     faces = cast(list[Json], record["faces"])
     if expression:
         card = expression
@@ -44,12 +47,17 @@ def definition(record: Json, expression: str = "", preamble: str = "") -> str:
             f"Printed::{set_groups.camel(str(f['name']))}" for f in faces
         )
         card = f"card(\n    Card::{set_groups.camel(str(record['name']))},\n    &[{printed}],\n)"
-    return (
+    text = (
         "\n"
         "use crate::prelude::*;\n"
         f"{preamble}"
         "\n"
         f"pub static CARD: CardDef = {card};\n"
+    )
+    if not scenarios:
+        return text
+    return (
+        f"{text}"
         "\n"
         '#[cfg(feature = "scenarios")]\n'
         "pub mod scenarios {\n"

@@ -1,0 +1,37 @@
+"""`card ingest`: card files drafted from Phase's parse that land when every step of the
+landing rule passes, with no agent reading them (driver.py)."""
+
+from __future__ import annotations
+
+import argparse
+
+from . import driver
+
+
+def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    p = commands.add_parser(
+        "ingest",
+        help="write the cards Phase drafts completely and keep those the landing rule passes",
+    )
+    p.add_argument(
+        "--crate",
+        action="append",
+        required=True,
+        help="a card crate whose cards to ingest, e.g. cards_1993 (repeatable)",
+    )
+    p.add_argument("--limit", type=int, help="at most this many cards")
+    p.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="draft and report which cards have a complete draft; write no card file",
+    )
+    p.add_argument(
+        "--measure",
+        action="store_true",
+        help="run every step on every card, then delete every file the run wrote",
+    )
+    p.add_argument(
+        "--report",
+        help="where to write the JSON report (default $VELLUM_CACHE/phase/ingest-<crates>.json)",
+    )
+    p.set_defaults(func=driver.ingest)

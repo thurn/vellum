@@ -1,0 +1,324 @@
+"""`card ingest` on a small fake store and card tree, with the build, the renderer, the
+generated-scenario report and the oracles replaced: nothing is built and no oracle runs.
+"""
+
+import argparse
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from vellum_tools import card, card_check, card_store, draft, paths
+from vellum_tools.card_ingest import driver, marker
+
+
+def creature(name: str, text: str, layout: str = "normal") -> card_store.Json:
+    return {
+        "name": name,
+        "oracle_id": name,
+        "scryfall_id": name,
+        "first_set": "lea",
+        "layout": layout,
+        "faces": [
+            {
+                "name": name,
+                "mana_cost": "{1}{G}",
+                "type_line": "Creature — Bear",
+                "oracle_text": text,
+                "power": "2",
+                "toughness": "2",
+            }
+        ],
+    }
+
+
+# Every card's Oracle text: more than keywords, so none is complete from the store.
+TEXT = "When this creature enters, draw a card."
+
+# Each card the fake commands treat in its own way, by what happens to it.
+KEPT = "Kept Bear"
+BROKEN = ("Broken Bear", "Cracked Bear")
+WORDY = "Wordy Bear"
+BARE = "Bare Bear"
+WEAK = "Weak Bear"
+FAILING = "Failing Bear"
+OLD = "Old Bear"
+ALL: list[str] = [KEPT, *BROKEN, WORDY, BARE, WEAK, FAILING, OLD]
+
+
+class Commands:
+    """Stands in for `card_check.command`. The build fails while a broken card's file exists,
+    naming the first such file only, as rustc stops at an error. The other commands answer
+    for each card as its name says."""
+
+    def __init__(self, cards: Path, report: Path) -> None:
+        self.cards = cards
+        self.report = report
+        self.ran: list[list[str]] = []
+
+    def path(self, name: str) -> Path:
+        return (
+            self.cards / "cards_1993" / "lea" / f"{name.lower().replace(' ', '_')}.rs"
+        )
+
+    def __call__(
+        self, args: list[str], cwd: Path = paths.ENGINE
+    ) -> subprocess.CompletedProcess[str]:
+        self.ran.append(args)
+        out, err, code = "", "", 0
+        if "build" in args:
+            broken = [n for n in BROKEN if self.path(n).is_file()]
+            if broken:
+                code = 101
+                err = (
+                    "warning: unused import\n  --> cards/cards_1993/lea/kept_bear.rs:2:5\n"
+                    "error[E0425]: cannot find value `x` in this scope\n"
+                    f"  --> cards/cards_1993/lea/{self.path(broken[0]).name}:9:3\n"
+                )
+        elif "render" in args:
+            names = args[args.index("--json") + 1 :]
+            out = "".join(
+                json.dumps(
+                    {
+                        "name": n,
+                        "faces": [
+                            {
+                                "name": n,
+                                "text": (
+                                    TEXT.replace("a card", "two cards")
+                                    if n == WORDY
+                                    else TEXT
+                                ),
+                            }
+                        ],
+                    }
+                )
+                + "\n"
+                for n in names
+            )
+        elif "generated" in args:
+            names = [args[i + 1] for i, a in enumerate(args) if a == "--card"]
+            out = "".join(json.dumps(self.generated(n)) + "\n" for n in names)
+        elif "oracle" in args:
+            names = args[args.index("oracle") + 1 : args.index("--no-sim")]
+            full = {
+                engine: {
+                    "scenarios": [s for n in names for s in self.played(n, engine)]
+                }
+                for engine in ("xmage", "forge")
+            }
+            self.report.write_text(json.dumps(full))
+            summary = {"xmage": {}, "forge": {}, "report": str(self.report)}
+            out = "Built.\n" + json.dumps(summary, indent=2) + "\n"
+            code = 1 if FAILING in names else 0
+        return subprocess.CompletedProcess[str](args, code, out, err)
+
+    @staticmethod
+    def generated(name: str) -> card_store.Json:
+        survivors = ["ability 0, step 0: amount 3"] if name == WEAK else []
+        return {
+            "card": name,
+            "written": 0,
+            "generated": 0 if name == BARE else 2,
+            "mutants": 4,
+            "survivors": survivors,
+            "blind": [],
+            "kinds": {s: "Amount" for s in survivors},
+            "cut": 0,
+        }
+
+    @staticmethod
+    def played(name: str, engine: str) -> list[card_store.Json]:
+        first: card_store.Json = {
+            "card": name,
+            "name": "generated a",
+            "status": "pass",
+            "generated": True,
+        }
+        second: card_store.Json = {
+            "card": name,
+            "name": "generated b",
+            "status": "pass",
+        }
+        if name in (FAILING, WEAK) and engine == "xmage":
+            second = {**second, "status": "fail", "failure": "life 18, not 20"}
+        if name == OLD:
+            second = {**second, "status": "unsupported", "reason": "no exporter"}
+        return [first, second]
+
+
+@pytest.fixture
+def sources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> card.Sources:
+    """A store of the cards above, plus one with a file, one escalated and one whose layout is
+    not normal, none of which ingest may touch."""
+    records = [creature(n, TEXT) for n in ALL]
+    records += [
+        creature("Written Bear", TEXT),
+        creature("Escalated Bear", TEXT),
+        creature("Split Bear", TEXT, layout="split"),
+    ]
+    store = tmp_path / "store.tsv"
+    card_store.write(
+        store, [card_store.line("card", str(r["name"]), r) for r in records]
+    )
+    lea = tmp_path / "cards" / "cards_1993" / "lea"
+    lea.mkdir(parents=True)
+    (lea / "written_bear.rs").write_text("pub static CARD: CardDef = todo!();\n")
+    escalations = tmp_path / "escalations.json"
+    escalations.write_text(json.dumps({"Escalated Bear": {"mechanic": "x"}}))
+    monkeypatch.setattr(
+        draft.Drafter,
+        "draft",
+        lambda self, record, **_: draft.Draft(
+            "Printed::Bear.card().with(when_enters(draw(1)))"
+        ),
+    )
+    return card.Sources(
+        store, tmp_path / "vocabulary", tmp_path / "cards", escalations=escalations
+    )
+
+
+@pytest.fixture
+def commands(
+    sources: card.Sources, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Commands:
+    fake = Commands(sources.cards, tmp_path / "oracle.json")
+    monkeypatch.setattr(card_check, "command", fake)
+    return fake
+
+
+def ingest(sources: card.Sources, tmp_path: Path, **flags: object) -> dict[str, object]:
+    args = argparse.Namespace(
+        crate=["cards_1993"],
+        limit=None,
+        dry_run=False,
+        measure=False,
+        report=str(tmp_path / "report.json"),
+    )
+    for key, value in flags.items():
+        setattr(args, key, value)
+    assert driver.ingest(args, sources) == 0
+    return json.loads((tmp_path / "report.json").read_text())
+
+
+def lea(sources: card.Sources) -> list[str]:
+    return sorted(p.name for p in (sources.cards / "cards_1993" / "lea").iterdir())
+
+
+def test_ingest_keeps_only_the_card_that_passes_every_step(
+    sources: card.Sources, commands: Commands, tmp_path: Path
+) -> None:
+    report = ingest(sources, tmp_path)
+    cards = report["cards"]
+    assert isinstance(cards, dict)
+    outcomes = {name: entry["outcome"] for name, entry in cards.items()}
+    assert outcomes == {
+        KEPT: "kept",
+        BROKEN[0]: "build",
+        BROKEN[1]: "build",
+        WORDY: "render",
+        BARE: "no-scenarios",
+        WEAK: "generated",
+        FAILING: "oracle",
+        OLD: "oracle",
+    }
+    assert report["counts"] == {
+        "kept": 1,
+        "build": 2,
+        "render": 1,
+        "no-scenarios": 1,
+        "generated": 1,
+        "oracle": 2,
+    }
+    # Only the kept card's file is left beside the one ingest did not write.
+    assert lea(sources) == ["kept_bear.rs", "written_bear.rs"]
+    buckets = report["buckets"]
+    assert isinstance(buckets, dict)
+    assert buckets["build:E0425"] == {"cards": 2, "alone": None}
+    assert set(buckets) == {
+        "build:E0425",
+        "render:'a card' -> 'two cards'",
+        "no-scenarios",
+        "generated:Amount",
+        "oracle:xmage:failed",
+        "oracle:xmage:no exporter",
+        "oracle:forge:no exporter",
+    }
+    # One build per broken card, each naming only the first, and the build that passed.
+    assert sum("build" in args for args in commands.ran) == 3
+    # The later steps ran each card in one process.
+    assert sum("generated" in args for args in commands.ran) == 1
+    assert sum("oracle" in args for args in commands.ran) == 1
+
+
+def test_a_card_the_old_rule_passed_is_marked(
+    sources: card.Sources, commands: Commands, tmp_path: Path
+) -> None:
+    report = ingest(sources, tmp_path)
+    cards = report["cards"]
+    assert isinstance(cards, dict)
+    # A generated scenario passed and none failed, but the other passes in neither oracle.
+    assert {f["old_rule"] for f in cards[OLD]["failures"]} == {True}
+    # A scenario failed, so the old rule would have refused it too.
+    assert cards[FAILING]["failures"][0]["old_rule"] is False
+    assert report["old_rule"] == 1
+
+
+def test_the_kept_file_carries_the_marker_line(
+    sources: card.Sources, commands: Commands, tmp_path: Path
+) -> None:
+    ingest(sources, tmp_path)
+    path = sources.cards / "cards_1993" / "lea" / "kept_bear.rs"
+    text = path.read_text()
+    assert "// End of the generated card header.\n// Phase draft " in text
+    assert "Printed::Bear.card().with(when_enters(draw(1)))" in text
+    assert "mod scenarios" not in text
+    assert marker.untouched(path)
+    assert marker.drafts(sources.cards, sources.store) == {KEPT: path}
+    # An edit someone forgets to unmark leaves the line's digits stale.
+    path.write_text(text + "// read by hand\n")
+    assert marker.digits(path) is not None
+    assert not marker.untouched(path)
+    assert marker.stamp(path.read_text()).count("// Phase draft ") == 1
+    assert marker.untouched(path) is False
+    unmarked = sources.cards / "cards_1993" / "lea" / "written_bear.rs"
+    assert marker.digits(unmarked) is None
+    assert not marker.untouched(unmarked)
+
+
+def test_measure_deletes_everything_and_records_every_failure(
+    sources: card.Sources, commands: Commands, tmp_path: Path
+) -> None:
+    report = ingest(sources, tmp_path, measure=True)
+    assert lea(sources) == ["written_bear.rs"]
+    cards = report["cards"]
+    assert isinstance(cards, dict)
+    assert cards[KEPT]["outcome"] == "passed"
+    # The weak card's survivor and its failing scenario are both reported.
+    assert [f["bucket"] for f in cards[WEAK]["failures"]] == [
+        "generated:Amount",
+        "oracle:xmage:failed",
+    ]
+    buckets = report["buckets"]
+    assert isinstance(buckets, dict)
+    assert buckets["oracle:xmage:failed"] == {"cards": 2, "alone": 1}
+    assert buckets["generated:Amount"] == {"cards": 1, "alone": 0}
+    assert report["measure"] is True
+
+
+def test_dry_run_writes_no_card_file(
+    sources: card.Sources, commands: Commands, tmp_path: Path
+) -> None:
+    report = ingest(sources, tmp_path, dry_run=True, limit=3)
+    assert report["counts"] == {"drafted": 3}
+    notes = report["notes"]
+    assert isinstance(notes, dict)
+    assert notes["skipped"] == {
+        "has a file": 1,
+        "escalated": 1,
+        "layout split": 1,
+        "past --limit": len(ALL) - 3,
+    }
+    assert lea(sources) == ["written_bear.rs"]
+    assert commands.ran == []
