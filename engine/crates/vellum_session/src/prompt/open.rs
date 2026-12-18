@@ -53,7 +53,6 @@ pub(crate) fn prompt_view<L: Layout>(
     d: &Decision<L>,
     asker: Option<&str>,
     what: Option<&str>,
-    foreign: bool,
     does: Does,
 ) -> PromptView {
     // The card the question is about, and the first of the cards the prompt shows.
@@ -76,7 +75,6 @@ pub(crate) fn prompt_view<L: Layout>(
             || (d.kind == DecisionKind::TargetCount && d.prompt.most == 1),
         cost: cost.as_deref(),
         source: asker,
-        foreign,
         what,
         from: about.map(|slot| obs.object(slot).zone()),
         does,

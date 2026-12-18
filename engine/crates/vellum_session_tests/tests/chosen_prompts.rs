@@ -27,7 +27,7 @@ fn an_avatar_pick_can_change_until_submit() {
     let prompt = &play.decision().prompt;
     assert!(prompt.is(Purpose::ChoosePlayer));
     assert!(prompt.title.is_empty());
-    assert_eq!(english(&prompt.subtitle), "(Stuffy Doll) Choose a player.");
+    assert_eq!(english(&prompt.subtitle), "Choose a player.");
     assert!(play.prompt().contains("confirm(Submit 0)"));
     let avatar = |player| Click::On {
         on: Subject::Player { player },
@@ -79,16 +79,16 @@ fn catalog_instructions_name_the_source_and_offer_the_types() {
         (
             &MIRAGE,
             "Choose Basic Land Type",
-            "(Convincing Mirage) Choose a basic land type.",
+            "Choose a basic land type.",
             5,
         ),
         (
             &TYPE,
             "Choose Card Type",
-            "(Fertile Imagination) Choose a card type.",
+            "Choose a card type.",
             9,
         ),
-        (&COLOR, "Choose One", "(Coldsteel Heart) Choose a color.", 5),
+        (&COLOR, "Choose One", "Choose a color.", 5),
     ] {
         let mut play = cast(scenario);
         if play.decision().prompt.is(Purpose::Target) {

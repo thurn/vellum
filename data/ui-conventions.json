@@ -275,6 +275,25 @@
       }
     },
     {
+      "kind": "exception",
+      "number": 14,
+      "name": "No source name in prompts",
+      "rule": "No prompt starts with its source's name in parentheses. A choice that Cabal Therapy asks reads \"Choose a card name.\", a fetch land's search reads \"Search for a Forest or Island card.\", and Modular's question reads \"Put +1/+1 counters on target creature?\".",
+      "arena": {
+        "does": "Arena writes the name of the card whose ability asks in front of the instruction, as \"(Cabal Therapy) Choose a card name.\", \"(Marsh Flats) Search for a Plains or Swamp card.\" and \"(Arcbound Ravager) Put +1/+1 counters on target creature?\".",
+        "evidence": [
+          {
+            "recording": "1y3mXeCC8tw",
+            "time": "17:47.0"
+          },
+          {
+            "recording": "fCpA9w_6hI0",
+            "time": "3:40.5"
+          }
+        ]
+      }
+    },
+    {
       "kind": "settled",
       "name": "A batch exile",
       "rule": "Cards exiled together leave one at a time, about 0.3 s apart. A batch from a graveyard, from exile or from a library spreads its starts over at most 1.5 s, however many cards it holds.",
@@ -3441,7 +3460,7 @@
     {
       "kind": "settled",
       "name": "Words: modular's question",
-      "rule": "Modular's dies trigger asks its \"may\" under its source's name: \"(Arcbound Ravager) Put +1/+1 counters on target creature?\", answered Take Action or Decline.",
+      "rule": "Modular's dies trigger asks \"Put +1/+1 counters on target creature?\", answered Take Action or Decline, without its source's name in front (exception 14).",
       "arena": {
         "does": "Arena asks \"(Arcbound Ravager) Put +1/+1 counters on target creature?\" in the opponent's turn, with Decline and Take Action.",
         "evidence": [
@@ -4731,17 +4750,17 @@
     {
       "kind": "not-seen",
       "name": "Words: choosing a basic land type",
-      "rule": "The color chooser shows a mana symbol beside each basic land type. Under \"Choose Basic Land Type\" it asks \"({source}) Choose a basic land type.\" or \"Choose a basic land type.\" without a source."
+      "rule": "The color chooser shows a mana symbol beside each basic land type. Under \"Choose Basic Land Type\" it asks \"Choose a basic land type.\""
     },
     {
       "kind": "not-seen",
       "name": "Words: choosing a card type",
-      "rule": "The color chooser shows an icon beside each card type. Under \"Choose Card Type\" it asks \"({source}) Choose a card type.\" or \"Choose a card type.\" without a source."
+      "rule": "The color chooser shows an icon beside each card type. Under \"Choose Card Type\" it asks \"Choose a card type.\""
     },
     {
       "kind": "not-seen",
       "name": "Words: choosing among opponents",
-      "rule": "With several opponents, the avatar chooser offers only opponents. It asks \"({source}) Choose an opponent.\" or \"Choose an opponent.\" without a source. With one opponent the choice is automatic."
+      "rule": "With several opponents, the avatar chooser offers only opponents. It asks \"Choose an opponent.\" With one opponent the choice is automatic."
     },
     {
       "kind": "not-seen",

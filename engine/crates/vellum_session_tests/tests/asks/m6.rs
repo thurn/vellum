@@ -125,7 +125,7 @@ fn modular_asks_to_put_its_counters_on_a_creature() {
     assert_eq!(
         said(&MODULAR, Purpose::May),
         [(
-            "(Arcbound Ravager) Put +1/+1 counters on target creature?".to_owned(),
+            "Put +1/+1 counters on target creature?".to_owned(),
             String::new()
         )]
     );
@@ -150,7 +150,7 @@ fn landcycling_searches_for_the_land_type() {
         said(&LANDCYCLING, Purpose::Search),
         [(
             "Choose Up To One".to_owned(),
-            "(Generous Ent) Search for a Forest card.".to_owned()
+            "Search for a Forest card.".to_owned()
         )]
     );
 }

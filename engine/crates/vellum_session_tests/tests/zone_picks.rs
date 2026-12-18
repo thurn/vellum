@@ -95,7 +95,7 @@ fn a_search_lays_out_what_it_finds_and_may_find_nothing() {
     let (first, second) = (crypts[0], crypts[1]);
     assert_eq!(
         crate::common::english(&play.decision().prompt.subtitle),
-        "(Trinket Mage) Search for an artifact card with mana value 1 or less."
+        "Search for an artifact card with mana value 1 or less."
     );
     let open = format!(
         "pick search: Choose Up To One\n\

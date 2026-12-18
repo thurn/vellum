@@ -156,13 +156,12 @@ prompt-choose =
 
 # Arena: RwKoGGUmw2k 32:13.5, bJQDi6NIrZA 31:03.5, 42:14.5, 61:07.5.
 # The ability names the eligible exiled cards below Choose One.
-prompt-choose-from-exile = ({ $source }) Choose { $what }.
+prompt-choose-from-exile = Choose { $what }.
 
 # Arena: _IBqPx0gcag 20:12.0, 26:31.0 ("(Mockingbird) Select object to copy.").
 # Composed: the same instruction when the entering card's name is unavailable.
 prompt-enter-as-copy =
-    .title = ({ $source }) Select object to copy.
-    .unnamed = Select object to copy.
+    .title = Select object to copy.
 
 # Arena: GMOLhMTuijg 6:26.0 ("Discard up to one card?", with "Decline").
 prompt-discard-up-to =
@@ -191,7 +190,7 @@ prompt-discard =
         }
     .instead = Discard a basic land card or { prompt-number-word } cards.
     .named = Discard { $what }.
-    .whether = ({ $source }) Discard { $what }?
+    .whether = Discard { $what }?
     .whether-unnamed = Discard a card?
     .connive = Discard a card. (If you discard a nonland card, put a +1/+1 counter on the conniving creature.)
 
@@ -325,11 +324,11 @@ prompt-take-by-type =
 # 1y3mXeCC8tw 17:47.0 and 3SEgIYXJgdQ 29:19.0 show "Choose Up To One" over
 # "(Marsh Flats) Search for a Plains or Swamp card." 4NAmeM3Eoj4 4:14.0 shows the same
 # heading over "(Scalding Tarn) Search for an Island or Mountain card." Both offer Decline.
+# Vellum leaves out the "(Source)" prefix (UI Conventions 14).
 prompt-search =
     .title = Search for { $what }.
     .unnamed = Search for a card.
     .up-to-one = Choose Up To One
-    .with-source = ({ $source }) Search for { $what }.
 
 # Arena: tovCPHl-gOM 40:24.0 ("Exile" over one fan of the cards searched, with "Done" alone:
 # Surgical Extraction's search of a graveyard, a hand and a library).
@@ -466,10 +465,10 @@ prompt-may =
 prompt-may-create-tokens =
     .title = Create { $what }?
 
-# Arena: fCpA9w_6hI0 3:40.5 ("(Arcbound Ravager) Put +1/+1 counters on target creature?", over
+# Arena: fCpA9w_6hI0 3:40.5 (Arena's "(Arcbound Ravager) Put +1/+1 counters on target creature?", over
 # Decline and Take Action): the "may" of modular's dies trigger.
 prompt-may-modular =
-    .title = ({ $source }) Put +1/+1 counters on target creature?
+    .title = Put +1/+1 counters on target creature?
 
 # Arena: AhTcvQ-lQQQ 2:04.0 ("Shuffle?").
 prompt-may-shuffle =
@@ -486,13 +485,12 @@ prompt-may-fight =
     .unnamed = Have your creature fight that creature?
 
 # Arena: MnhyzykajXw 28:13.5, I3Te0m1bBFw 19:13.0 ("Search your library for a basic land
-# card?"). Composed: `.unnamed`. `.with-source` is asked by another player's ability:
+# card?"). Composed: `.unnamed`.
 # gh2t8ZP9wXM 29:28.5 ("(Boseiju, Who Endures) Search your library for a land card with a
-# basic land type?").
+# basic land type?"); Vellum leaves out the prefix, so the words are `.title`.
 prompt-may-search =
     .title = Search your library for { $what }?
     .unnamed = Search your library?
-    .with-source = ({ $source }) Search your library for { $what }?
 
 # Composed: no recording shows a card revealed for miracle.
 prompt-miracle =

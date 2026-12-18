@@ -270,34 +270,29 @@ impl Holes<'_> {
                 ))
             }
             Purpose::Choose => Said {
-                subtitle: match (zone, self.source, what) {
+                subtitle: match (zone, what) {
                     // The search has already found these cards. Name the destination
                     // of the chosen one, so the two lands in the browser are unambiguous.
-                    (Some(Zone::Library), _, _) if to != Place::None && rest != Place::None => {
+                    (Some(Zone::Library), _) if to != Place::None && rest != Place::None => {
                         of_them(to, false, one)
                     }
-                    (Some(Zone::Exile), Some(source), Some(what)) if most <= 1 => {
-                        Msg::prompt_choose_from_exile(source, what)
+                    (Some(Zone::Exile), Some(what)) if most <= 1 => {
+                        Msg::prompt_choose_from_exile(what)
                     }
                     _ => Msg::default(),
                 },
                 ..Said::picks(Msg::prompt_choose_title(one))
             },
-            Purpose::EnterAsCopy => Said::picks(self.source.map_or_else(
-                Msg::prompt_enter_as_copy_unnamed,
-                Msg::prompt_enter_as_copy_title,
-            ))
-            .declining(),
+            Purpose::EnterAsCopy => Said::picks(Msg::prompt_enter_as_copy_title()).declining(),
             Purpose::Discard if count != 0 => {
                 Said::picks(Msg::prompt_discard_up_to_title(most)).declining()
             }
             // Fold the yes-or-no question into a hand pick with Decline and Submit 0.
             // A discard with no filter reads "Discard a card?" (3sEoP_s4DQE 35:54.2,
-            // IEXcjBn3BXk 45:46.0). A cost to enter names the source and its filter.
-            Purpose::Discard if part == Part::Whether => Said::picks(match (self.source, what) {
-                (Some(source), Some(what)) => Msg::prompt_discard_whether(source, what),
-                _ => Msg::prompt_discard_whether_unnamed(),
-            })
+            // IEXcjBn3BXk 45:46.0). A cost to enter names its filter.
+            Purpose::Discard if part == Part::Whether => Said::picks(what.map_or_else(Msg::prompt_discard_whether_unnamed, |what| {
+                Msg::prompt_discard_whether(what)
+            }))
             .declining(),
             // Connive's discard says what a nonland card gets (`_IBqPx0gcag 7:59.5`).
             Purpose::Discard if self.does == Does::Connive => {
@@ -374,14 +369,11 @@ impl Holes<'_> {
                 ..Said::picks(Msg::prompt_search_exile_title())
             },
             Purpose::Search if most == 1 && self.optional && zone == Some(Zone::Library) => Said {
-                subtitle: match (self.source, what) {
-                    (Some(source), Some(what)) => Msg::prompt_search_with_source(source, what),
-                    _ => named(
-                        what,
-                        |what| Msg::prompt_search_title(what),
-                        Msg::prompt_search_unnamed(),
-                    ),
-                },
+                subtitle: named(
+                    what,
+                    |what| Msg::prompt_search_title(what),
+                    Msg::prompt_search_unnamed(),
+                ),
                 ..Said::picks(Msg::prompt_search_up_to_one()).declining()
             },
             Purpose::Search => Said::picks(named(
@@ -504,13 +496,10 @@ impl Holes<'_> {
             Purpose::Arrange => Said::picks(of_them(to, false, most)),
             // Arena asks a "may" in its card's words, which the record does not carry: the
             // title is the asker's name.
-            // Modular's dies trigger names its source and what it moves (`fCpA9w_6hI0 3:40.5`).
-            Purpose::May if self.does == Does::Modular && self.source.is_some() => {
-                Said::may(named(
-                    self.source,
-                    |source| Msg::prompt_may_modular_title(source),
-                    Msg::prompt_may_unnamed(),
-                ))
+            // Modular's dies trigger says what it moves (`fCpA9w_6hI0 3:40.5`), without its source's
+            // name (UI Conventions 14).
+            Purpose::May if self.does == Does::Modular => {
+                Said::may(Msg::prompt_may_modular_title())
             }
             Purpose::May => Said::may(if let Some(what) = what {
                 Msg::prompt_may_create_tokens_title(what)
@@ -528,20 +517,14 @@ impl Holes<'_> {
                 |card| Msg::prompt_may_fight_title(card),
                 Msg::prompt_may_fight_unnamed(),
             )),
-            // Another player's ability that lets the chooser search names itself first, as
-            // "(Boseiju, Who Endures) Search your library for a land card with a basic land
-            // type?" (`gh2t8ZP9wXM 29:28.5`); the chooser's own does not (`gh2t8ZP9wXM
-            // 28:49.0`, "Search your library for a Goblin card?").
-            Purpose::MaySearch => Said::may(match (self.foreign, self.source, what) {
-                (true, Some(source), Some(what)) => {
-                    Msg::prompt_may_search_with_source(source, what)
-                }
-                _ => named(
-                    what,
-                    |what| Msg::prompt_may_search_title(what),
-                    Msg::prompt_may_search_unnamed(),
-                ),
-            }),
+            // Arena puts another player's ability's name first, "(Boseiju, Who Endures)
+            // Search your library for a land card with a basic land type?" (`gh2t8ZP9wXM
+            // 29:28.5`); Vellum drops the name (UI Conventions 14).
+            Purpose::MaySearch => Said::may(named(
+                what,
+                |what| Msg::prompt_may_search_title(what),
+                Msg::prompt_may_search_unnamed(),
+            )),
             Purpose::Miracle => Said::may(Msg::prompt_miracle_title()),
             // Composed. Arena answers an optional untap with Take Action and Decline
             // (`qF4GF-vfc8Y` 1:06:28.5). This is the same choice before combat damage.

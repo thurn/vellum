@@ -47,7 +47,6 @@ fn said_entries(purpose: Purpose) -> impl Iterator<Item = (Said, Said)> {
         optional: false,
         cost: Some("{2}{U}"),
         source: Some("Subtlety"),
-        foreign: true,
         what: Some("an artifact card"),
         from: Some(Zone::Graveyard),
         does: Does::Nothing,
@@ -169,6 +168,18 @@ fn a_title_never_comes_out_empty_for_want_of_a_name() {
                 "{purpose:?}"
             );
             assert_eq!(named.yes.is_empty(), named.no.is_empty(), "{purpose:?}");
+        }
+    }
+}
+
+/// No prompt message starts with a parenthesis, where Arena puts the asking card's name
+/// ("(Cabal Therapy) Choose a card name."). UI Conventions 14 leaves it out.
+#[test]
+fn no_prompt_text_starts_with_its_source_in_parentheses() {
+    for file in prompt_files() {
+        for line in file.lines() {
+            let text = line.split_once('=').map_or("", |(_, text)| text.trim());
+            assert!(!text.starts_with('('), "{line}");
         }
     }
 }
@@ -398,10 +409,10 @@ fn exile_cost_words_follow_whether_the_cost_excludes_its_source() {
     );
 }
 
-/// A "may search" names the ability that asks only when it is another player's, as Arena
-/// asks the controller of the land Boseiju, Who Endures destroyed.
+/// A "may search" never starts with the asking card's name in parentheses, even for another
+/// player's ability such as Boseiju, Who Endures.
 #[test]
-fn another_players_search_question_names_its_source() {
+fn search_question_does_not_name_its_source() {
     let holes = Holes {
         source: Some("Boseiju, Who Endures"),
         what: Some("a land card with a basic land type"),
@@ -411,14 +422,6 @@ fn another_players_search_question_names_its_source() {
     assert_eq!(
         english(&holes.said(&may, Some(Zone::Library)).title),
         "Search your library for a land card with a basic land type?"
-    );
-    let foreign = Holes {
-        foreign: true,
-        ..holes
-    };
-    assert_eq!(
-        english(&foreign.said(&may, Some(Zone::Library)).title),
-        "(Boseiju, Who Endures) Search your library for a land card with a basic land type?"
     );
 }
 
