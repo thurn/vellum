@@ -16,6 +16,7 @@ from typing import cast
 import pytest
 
 from vellum_tools import calibration, paths
+from vellum_tools.system import WINDOWS
 from vellum_tools.client import frame_profiles, gate, pack
 from vellum_tools.ignite import Listed, RESULTS_ENV, Result
 from vellum_tools.ignite import client as adapter
@@ -819,9 +820,7 @@ def test_only_rust_packages_reading_the_pack_prepare_it(
     assert seen == ([command] if packages == ["-p", "kit_ui"] else [recorder, command])
 
 
-@pytest.mark.skipif(
-    sys.platform == "win32", reason="the stub client is a shebang script"
-)
+@pytest.mark.skipif(WINDOWS, reason="the stub client is a shebang script")
 def test_replay_output_forwards_progress_while_running(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
 ) -> None:
