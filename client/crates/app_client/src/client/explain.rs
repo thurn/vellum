@@ -1,5 +1,6 @@
 //! Reads the decisions behind one resolved node. The live app never enables this probe.
 
+use game_hud::prompts::bar;
 use game_probe::explain::{self, Probe};
 use game_table::table::labels::ABILITY_ROLE;
 use game_table::table::{PileShown, Place, Placement, RowDecision, Scroller};
@@ -58,13 +59,13 @@ impl Client {
             };
         let parent = node.parent.map(explain::layout);
         let control = match node.element.name.as_str() {
-            "dock" => Some("dock"),
+            bar::DOCK => Some(bar::DOCK),
             "more" => Some("stacked prompt controls"),
-            game_hud::prompts::bar::OPPONENTS_TURN => Some(game_hud::prompts::bar::OPPONENTS_TURN),
+            bar::OPPONENTS_TURN => Some(bar::OPPONENTS_TURN),
             _ => node.parent.and_then(|parent| match parent.name.as_str() {
-                "dock" => Some("dock"),
+                bar::DOCK => Some(bar::DOCK),
                 "more" => Some("stacked prompt controls"),
-                "prompt" if node.element.role == Role::Text => Some("prompt pill"),
+                bar::NAME if node.element.role == Role::Text => Some("prompt pill"),
                 _ => None,
             }),
         };

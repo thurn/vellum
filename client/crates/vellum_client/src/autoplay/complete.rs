@@ -36,11 +36,6 @@ use game_probe::agent::controls::Control;
 /// must have closed.
 pub const COMPLETER_ACTIONS: u32 = 40;
 
-/// The names of the containers that the prompt's own controls are drawn in: the prompt bar and
-/// its dock, the ways of a mode, the entries of a catalog and its search panel, and the row of
-/// an order (`game_hud::prompts`).
-const PROMPT_PARTS: [&str; 6] = ["prompt", "dock", "ways", "catalog", "search panel", "order"];
-
 /// Drives one decision to its end through the UI alone, with the simplest legal answer.
 pub struct Completer {
     decision: DecisionId,
@@ -111,7 +106,7 @@ impl Completer {
         }
         if covered(tick)
             && let Some(close) = (tick.pressable.iter()).find(|target| {
-                within(tick.frame, target.index, &["viewer", "overlay"])
+                within(tick.frame, target.index, &PILE_VIEWER)
                     && (Control::Done.is_button(&target.locator)
                         || Control::Close.is_button(&target.locator))
             })
@@ -202,7 +197,13 @@ impl Completer {
     fn first(&self, tick: &Tick<'_>, step: &Step, revision: u32) -> Option<Target> {
         // The active zone tab looks primary but only reopens the same zone.
         let fresh = |target: &&Target| {
-            if target.primary && within(tick.frame, target.index, &["zone tabs"]) {
+            if target.primary
+                && within(
+                    tick.frame,
+                    target.index,
+                    &[game_hud::prompts::bar::ZONE_TABS],
+                )
+            {
                 return false;
             }
             !never(&target.locator) && !self.pressed.contains(&key(target))
@@ -305,7 +306,7 @@ fn drag_first_onto_last(tick: &Tick<'_>) -> Option<Action> {
             !target.primary
                 && !never(&target.locator)
                 && target.role != Role::Button
-                && within(tick.frame, target.index, &["order"])
+                && within(tick.frame, target.index, &[game_hud::prompts::order::NAME])
         })
         .collect();
     let items = if items.len() >= 2 {
@@ -391,12 +392,21 @@ fn has(frame: &Frame, index: u32, bits: u32) -> bool {
 
 /// Whether the element at `index` is drawn inside one of the prompt's own containers.
 fn within_prompt(frame: &Frame, index: u32) -> bool {
-    within(frame, index, &PROMPT_PARTS)
+    within(frame, index, &game_hud::prompts::PARTS)
 }
 
+/// The containers of a pile viewer, the overlay that lists a library or graveyard.
+const PILE_VIEWER: [&str; 2] = [kit_scene::browser::VIEWER, kit_scene::browser::OVERLAY];
+
 /// The sheets and viewers that cover the prompt: the settings sheet, the game menu, and a pile
-/// viewer (the overlay that lists a library or graveyard).
-const COVERS: [&str; 4] = ["settings", "game menu", "viewer", "overlay"];
+/// viewer. Each is named by the constant its view names it with, so a renamed sheet is not
+/// silently taken for part of the table.
+const COVERS: [&str; 4] = [
+    kit_ui::widgets::amethyst::preferences::NAME,
+    app_screens::screens::game_menu::NAME,
+    kit_scene::browser::VIEWER,
+    kit_scene::browser::OVERLAY,
+];
 
 /// Whether the settings sheet, the game menu, the game log, a pile viewer or a pinned
 /// information card covers the prompt: one of the frame's pressable targets is drawn inside
@@ -533,7 +543,7 @@ impl Handing {
                     Control::HideLog.is_button(&t.locator)
                         || ((Control::Close.is_button(&t.locator)
                             || Control::Done.is_button(&t.locator))
-                            && within(tick.frame, t.index, &["viewer", "overlay"]))
+                            && within(tick.frame, t.index, &PILE_VIEWER))
                 });
                 return Ok(hide.map_or(Action::Key(KeyCode::Escape), |t| Action::Press(t.clone())));
             }

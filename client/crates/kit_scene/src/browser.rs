@@ -9,6 +9,12 @@ use kit_ui::input::Size;
 
 use crate::grid::grid_element;
 
+/// The name of a viewer's panel: its title, its grid of items and its actions.
+pub const VIEWER: &str = "viewer";
+
+/// The name of the shade that covers the screen behind a viewer and holds it.
+pub const OVERLAY: &str = "overlay";
+
 /// A centered viewer with optional count, close control and footer actions.
 #[must_use]
 pub fn viewer_dialog(
@@ -36,7 +42,7 @@ pub fn viewer_dialog(
         .child(text(count).grow(1.0).color(color::TEXT_DIM))
         .children(close);
     let mut panel = column()
-        .name("viewer")
+        .name(VIEWER)
         .width(width)
         .gap(space::M)
         .background(color::PANEL)
@@ -49,7 +55,7 @@ pub fn viewer_dialog(
     panel.style.padding = [space::M, space::L, space::L, space::L];
     panel.anchor = Some(Anchor::Point(centre, Vec2::splat(0.5)));
     let mut shell = column()
-        .name("overlay")
+        .name(OVERLAY)
         .width(window.width)
         .height(window.height)
         .background(color::BACKDROP)

@@ -64,7 +64,7 @@ pub(super) fn view(prompt: &PromptView, input: &HudIn, bar: Element) -> Element 
             element
         });
     row()
-        .name("order")
+        .name(super::NAME)
         .child(shade)
         .children(row_items)
         .child(ends(prompt, items.len(), tray, input.words))

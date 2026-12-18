@@ -38,6 +38,19 @@ use vellum_protocol::protocol::{ObjectId, PlayerView, Side, ZoneName};
 use vellum_protocol::script::{Arrow, Mark, OwnStep, OwnTimings, StepTiming, Subject, Verb};
 
 pub use bar::title as prompt_title;
+
+/// The names of the containers that a prompt's own controls are drawn in: the prompt bar and
+/// its dock, the ways of a mode, the entries of a catalog and its search panel, and the row of
+/// an order. A probe that tells the prompt's controls from the rest of the screen reads these,
+/// so a renamed or new container changes what it reads too.
+pub const PARTS: [&str; 6] = [
+    bar::NAME,
+    bar::DOCK,
+    mode::WAYS,
+    catalog::NAME,
+    catalog::SEARCH_PANEL,
+    order::NAME,
+];
 pub use tray::{Piles, ordered_cards};
 
 use crate::hud::HudIn;

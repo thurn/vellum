@@ -82,7 +82,7 @@ pub(super) fn battlefield(prompt: &PromptView, input: &HudIn<'_>) -> Element {
     let instruction = (prompt.is(Purpose::ExileCost) || prompt.is(Purpose::ExileOtherCost))
         .then(|| instruction(prompt, input));
     holder()
-        .name("prompt")
+        .name(super::NAME)
         .children(toggle(prompt, input))
         .children(instruction)
 }

@@ -240,7 +240,7 @@ pub fn seen_cards(
         .min_height(profile.data().checks.target_points)
         .on_press(Message::AcknowledgeSeenCards);
     let mut overlay = column()
-        .name("overlay")
+        .name(kit_scene::browser::OVERLAY)
         .width(window.size.width)
         .height(window.size.height)
         .background(color::TRAY_SHADE)

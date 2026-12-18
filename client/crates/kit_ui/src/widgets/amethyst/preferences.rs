@@ -2,6 +2,9 @@
 //! Row labels, headings and the space between them share one glass surface.
 
 use super::Card;
+
+/// The name of the settings card.
+pub const NAME: &str = "settings";
 use super::controls::{chevron, label, setting};
 use crate::element::{
     Action, Align, Anchor, Element, Justify, Position, Presence, Shown, Timing, column, row, text,
@@ -353,6 +356,6 @@ impl Card {
             first.style.min_height = Some(size::AMETHYST_ROW - space::L);
             first.style.margin[2] = 2.0 * space::S;
         }
-        self.assemble_named("settings", header, body, Some(self.scroll_hint()))
+        self.assemble_named(NAME, header, body, Some(self.scroll_hint()))
     }
 }

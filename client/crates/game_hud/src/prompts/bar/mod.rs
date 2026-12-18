@@ -18,6 +18,7 @@ use vellum_protocol::prompt::ButtonId;
 
 use super::feature::{Command, Details, Inputs, ViewKey};
 
+pub use graveyards::ZONE_TABS;
 pub use kit_ui::widgets::{captioned, captioned_dock, dock_sized};
 pub use proposal::modal as shortcut_modal;
 pub use title::title;
@@ -26,6 +27,13 @@ pub(super) use {
     heading::{action_button, fit_heading_above_opponent, stops_top},
     question::subtitle,
 };
+
+/// The name of the bar's container, which holds the prompt's pill, title and buttons.
+pub const NAME: &str = "prompt";
+
+/// The name of the dock, the row of the button a prompt puts forward and the one that passes
+/// on beside it.
+pub const DOCK: &str = "dock";
 
 /// The extra controls a prompt adds to the bar and their estimated size in logical points.
 pub(super) struct Controls {

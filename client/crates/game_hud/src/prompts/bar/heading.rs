@@ -66,7 +66,7 @@ pub(super) fn browser(prompt: &PromptView, asks: &str, input: &HudIn) -> Element
     if let Some(bar) = &mut actions {
         bar.anchor = Some(Anchor::Point(Vec2::new(center, bottom), Vec2::splat(0.5)));
     }
-    holder().name("prompt").child(words).children(actions)
+    holder().name(super::NAME).child(words).children(actions)
 }
 
 pub(in crate::prompts) fn action_button(
@@ -223,7 +223,7 @@ pub(super) fn bar(
         }));
     dock.anchor = Some(Anchor::Point(dock_corner(input), Vec2::ONE));
     holder()
-        .name("prompt")
+        .name(super::NAME)
         .children((!asks.is_empty()).then(|| line(asks, prompt, input, heading, None)))
         .child(dock)
 }
@@ -403,7 +403,7 @@ pub(super) fn reveal_bar(prompt: &PromptView, asks: &str, input: &HudIn) -> Elem
     }
     // The prompt inserts its shade into this holder. Leave the shade below the HUD.
     holder()
-        .name("prompt")
+        .name(super::NAME)
         .children([heading, actions].map(|mut section| {
             section.layer_depth = LayerDepth::AboveCards;
             section

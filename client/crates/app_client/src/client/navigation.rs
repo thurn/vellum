@@ -597,7 +597,7 @@ fn first_choice(frame: &Frame, targets: &[Target]) -> Option<usize> {
         let mut index = target.index as usize;
         loop {
             let element = &frame.resolved[index];
-            if frame.name(element.name) == "prompt" {
+            if frame.name(element.name) == game_hud::prompts::bar::NAME {
                 return true;
             }
             let parent = element.parent as usize;

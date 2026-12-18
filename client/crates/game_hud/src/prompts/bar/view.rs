@@ -323,7 +323,7 @@ fn floating_bar(
     let phase = slots.phase_icon(pill.as_ref().map(|(_, bounds)| *bounds));
     // The pill comes first, so that the buttons are drawn over it where they meet.
     holder()
-        .name("prompt")
+        .name(super::NAME)
         .children(pill.map(|(pill, _)| pill))
         .children(more)
         .children(dock)
@@ -743,7 +743,7 @@ fn place_floating_dock(
     );
     let mut dock = if let Some(b) = forward_candidate {
         row()
-            .name("dock")
+            .name(super::DOCK)
             .gap(gap)
             .align_items(Align::Center)
             .child(slots.sized(super::heading::candidate_button(b, true)))
@@ -777,7 +777,7 @@ fn dock(
     slots: &PromptSlots,
 ) -> Element {
     row()
-        .name("dock")
+        .name(super::DOCK)
         .gap(slots.metrics.gap)
         .align_items(Align::Center)
         .children(forward.map(|button| slots.button(button)))

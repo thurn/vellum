@@ -9,6 +9,9 @@ use kit_ui::widgets::{button, primary};
 use vellum_protocol::prompt::{ButtonId, PromptView};
 
 use super::Message;
+
+/// The name of the row of tabs that switches the prompt's browser between graveyards.
+pub const ZONE_TABS: &str = "zone tabs";
 use crate::hud::HudIn;
 
 pub(super) fn tabs(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> {
@@ -39,7 +42,7 @@ pub(super) fn tabs(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> {
     };
     let group = if compact { row() } else { column() };
     let mut tabs = group
-        .name("zone tabs")
+        .name(ZONE_TABS)
         .gap(gap)
         .children(buttons.map(|(tab, selected)| {
             let widget = if selected { primary } else { button };

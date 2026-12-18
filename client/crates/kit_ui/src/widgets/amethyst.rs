@@ -225,7 +225,7 @@ impl Card {
         });
         let mut body = body
             .name(BODY)
-            .scroll_fade(if name == "settings" {
+            .scroll_fade(if name == preferences::NAME {
                 space::L
             } else {
                 space::S

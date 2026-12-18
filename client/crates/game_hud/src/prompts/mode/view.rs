@@ -263,7 +263,7 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
     let choices = row().gap(gap).align_items(Align::Start).children(drawn);
     let vertical = if banded { Align::Start } else { Align::Center };
     let mut element = row()
-        .name("ways")
+        .name(super::WAYS)
         .width(tray.width)
         .height(tray.height)
         .justify_content(Justify::Center)

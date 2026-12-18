@@ -176,7 +176,7 @@ fn searchable_panel(
         .max_height(list_max);
 
     let panel = column()
-        .name("search panel")
+        .name(super::SEARCH_PANEL)
         .width(panel_width)
         .height(space.height)
         .gap(panel_gap)
@@ -189,7 +189,7 @@ fn searchable_panel(
         .child(entries_list);
 
     let mut placed = column()
-        .name("catalog")
+        .name(super::NAME)
         .width(space.width)
         .height(space.height)
         .justify_content(Justify::Center)
@@ -224,7 +224,7 @@ fn entries_column(
         entries.layer_depth = LayerDepth::AboveCards;
     }
     let mut placed = column()
-        .name("catalog")
+        .name(super::NAME)
         .width(space.width)
         .height(space.height)
         .justify_content(Justify::Center)

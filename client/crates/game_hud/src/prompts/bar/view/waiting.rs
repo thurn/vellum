@@ -98,5 +98,8 @@ fn dock(input: &HudIn, words: &str, cancel: bool) -> Element {
         ));
         over
     });
-    holder().name("prompt").children(over).child(label)
+    holder()
+        .name(super::super::NAME)
+        .children(over)
+        .child(label)
 }

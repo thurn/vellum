@@ -2,6 +2,9 @@
 
 mod view;
 
+/// The name of the row that holds the items an order prompt arranges.
+pub const NAME: &str = "order";
+
 use super::{Shown, Steps};
 pub(crate) use view::row_area;
 pub use view::{carried_item, cell_at, cell_of, place_of, slot_at};

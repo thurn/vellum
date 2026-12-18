@@ -8,6 +8,12 @@
 mod view;
 mod wheel;
 
+/// The name of the catalog's container.
+pub const NAME: &str = "catalog";
+
+/// The name of the panel that holds a long catalog's search field and its entries.
+pub const SEARCH_PANEL: &str = "search panel";
+
 use std::convert::Infallible;
 
 use game_table::words::Words;
