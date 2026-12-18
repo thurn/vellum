@@ -240,6 +240,58 @@ fn stale_commit_and_lagging_master_findings_are_filed_and_deduplicated() {
 }
 
 #[test]
+fn a_finding_far_behind_master_files_nothing_once_its_family_has_a_ticket() {
+    use super::STALE_LANDINGS;
+
+    let now = start().now();
+    let mut conn = hub::open_in_memory().unwrap();
+    let old = "1111111111111111111111111111111111111111";
+    let promote = |conn: &rusqlite::Connection, sha: &str, prefix: &str, at: f64| {
+        conn.execute(
+            "INSERT INTO promoted_commits(commit_sha, prefix_sha, promoted_at) VALUES (?1, ?2, ?3)",
+            rusqlite::params![sha, prefix, now.plus_seconds(at).to_string()],
+        )
+        .unwrap();
+    };
+    promote(&conn, old, old, 0.);
+    let tip = format!("{STALE_LANDINGS:040x}");
+    for n in 1..=STALE_LANDINGS {
+        promote(&conn, &format!("{n:040x}"), &tip, 60.);
+    }
+    let mut stale = finding("client-corpus", "cards_1995", "orb jump");
+    stale.commit = Commit::new(old).unwrap();
+
+    // With no earlier ticket in the family, the finding still gets an owner.
+    let first = find(&mut conn, UPKEEP, &stale, now).unwrap();
+    assert_eq!(first.change, Change::Created);
+    conn.execute(
+        "UPDATE tickets SET status = 'closed' WHERE id = ?1",
+        [&first.ticket],
+    )
+    .unwrap();
+
+    // Once the family has a ticket, a finding that far behind master files nothing.
+    let mut again = stale.clone();
+    again.check = CheckName::new("client-corpus:cards_2001").unwrap();
+    again.output = "row overlap".to_owned();
+    let answered = find(&mut conn, UPKEEP, &again, now).unwrap();
+    assert_eq!(answered.change, Change::Unchanged);
+    assert_eq!(answered.ticket, first.ticket);
+    assert_eq!(all_tickets(&conn, now).len(), 1);
+
+    // A finding at the newest master files a ticket.
+    let mut fresh = again.clone();
+    fresh.commit = Commit::new(&tip).unwrap();
+    let filed = find(&mut conn, UPKEEP, &fresh, now).unwrap();
+    assert_eq!(filed.change, Change::Created);
+    assert!(
+        ticket(&conn, &filed.ticket)
+            .acceptance
+            .contains("check out the finding's commit")
+    );
+}
+
+#[test]
 fn nightly_dispatch_creates_one_bound_ticket_per_active_family_only_when_funded() {
     use ignite_core::explore::Audits;
     use ignite_core::fleet::{CloudPolicy, FleetSettings};

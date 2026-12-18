@@ -5539,11 +5539,19 @@ work.
   covers. The description and comments record the individual findings and replay
   steps. Approving a ticket makes room for another pending ticket and fixes the
   set of findings for its worker.
-- A finding files nothing when a worker already holds its fault at the same
-  commit, on a ticket that is in progress or closed. That worker replays on a
-  newer commit, and a fault that survives is found again on the next night's
-  pin. A finding's fault is its output without the lines that name the family's
-  checks and with every number replaced, so seeds of one fault match.
+- A finding files nothing when a worker already holds a ticket of its family
+  with a finding at the same commit, in progress or closed, whatever the fault.
+  That worker replays on a newer commit, and a fault that survives is found
+  again by a later batch, which runs at a newer commit.
+- A finding at a commit that `master` has since moved 100 or more landed
+  commits past also files nothing once its family has a ticket. A native sweep
+  keeps its `master` commit through its retries, so its report can arrive many
+  hours late, when the fault has usually been fixed. A fault that survives is
+  found again by the next sweep, which runs at the newest `master`.
+- A seeded random run takes another path once the code changes, so a replay
+  that passes on a newer commit is no evidence of a fix. The ticket asks the
+  worker to replay a passing finding at its own commit and to fix a cause that
+  the current code still has.
 - No exploration failure blocks a landing, holds `master` or starts a culprit
   search.
 

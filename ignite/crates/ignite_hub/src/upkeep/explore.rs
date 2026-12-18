@@ -3,7 +3,16 @@
 //! Findings reported after `master` advances or while `master` lags behind `staging` are
 //! still filed with their original commit and replay so confirmed failures keep an owner;
 //! each ticket requires reproducing the finding on the current commit before changing
-//! product behavior.
+//! product behavior. A finding [`STALE_LANDINGS`] or more landed commits behind `master` files
+//! nothing once its family has a ticket.
+//!
+//! Not every close with nothing to land means the alert was wrong. On 2026-12-17 a
+//! `client-autoplay-explore` seed at f7f42f85, then the newest `master`, ended in a soft lock
+//! with only a settings dropdown's items pressable. The worker replayed it 77 commits later,
+//! where the seed's random walk took another path and passed, and closed the ticket though it
+//! named a likely cause in the autoplay completer. The alert was right and the worker was
+//! wrong, so the acceptance text now says that a passing replay on a newer commit is no
+//! evidence of a fix, and asks for a replay at the finding's commit.
 //!
 //! A finding at a commit where a worker already holds a ticket of the same family, one that is
 //! in progress or closed and has a sighting at that commit, files nothing, whatever its fault.
@@ -49,6 +58,19 @@ use super::regressions::OUTPUT_LINES;
 use super::signature::Signature;
 use super::tail;
 
+/// A finding at a commit that `master` has since moved this many landed commits past files no
+/// new ticket while the family has an earlier one to answer with. About 280 commits land on a
+/// working day, so this is most of a working day of changes.
+///
+/// On 2026-12-17 a native sweep of `client-corpus` stayed assigned to 85f116aa, the `master`
+/// commit when it was scheduled, through its retries, and reported an orb jump about ten hours
+/// later, when `master` had moved 205 landed commits past it. Its worker started 286 commits
+/// past it, saw the check pass, and closed the ticket with nothing to land: several landed
+/// fixes to orb placement had removed the fault. The report was right about its commit, but a
+/// fault that old has usually been fixed, and one that survives is found again: a sweep that
+/// reports is next assigned the newest `master`, and every exploration batch runs at it.
+pub(super) const STALE_LANDINGS: u32 = 100;
+
 pub fn find(
     conn: &mut Connection,
     author: Author,
@@ -70,7 +92,14 @@ pub fn find(
         tail(&find.output, OUTPUT_LINES)
     );
     let signature = Signature::of_finding(family, &find.output, &find.host);
-    if let Some(ticket) = claimed_at_commit(conn, &family_label, &find.commit)? {
+    let held = match claimed_at_commit(conn, &family_label, &find.commit)? {
+        Some(ticket) => Some(ticket),
+        None if landings_since(conn, &find.commit)? >= STALE_LANDINGS => {
+            newest_for_family(conn, &family_label)?
+        }
+        None => None,
+    };
+    if let Some(ticket) = held {
         return Ok(Filed {
             ticket,
             change: filing::Change::Unchanged,
@@ -97,6 +126,12 @@ pub fn find(
                 "Review the finding in the description and each report in the comments. \
                  Reproduce each finding on the current commit before changing product behavior, \
                  and record which findings reproduce, what was fixed, and any follow-up needed. \
+                 A seeded random run takes another path once the code changes, so a replay that \
+                 passes on the current commit does not show that its fault was fixed. When one \
+                 passes, check out the finding's commit, build and replay it there. If it fails \
+                 there, find its cause and, while the current code still has that cause, fix it \
+                 with a regression case. Close a finding as fixed only by naming the commit that \
+                 removed its cause. \
                  When a product defect is confirmed, add its smallest regression case and put \
                  that case's full check name in ticket metadata under minimized_reproducer. \
                  The replay line runs the family's command and builds nothing, so first build \
@@ -178,6 +213,33 @@ fn claimed_at_commit(
         .query_row(rusqlite::params![family_label, commit.as_str()], |row| {
             row.get(0)
         })
+        .optional()?)
+}
+
+/// How many landed commits `master` gained after it was promoted to `commit`: zero for the
+/// newest promoted commit, and for a commit the hub never promoted.
+fn landings_since(conn: &Connection, commit: &Commit) -> Result<u32> {
+    Ok(conn
+        .prepare_cached(
+            "SELECT count(*) FROM promoted_commits
+             WHERE promoted_at > (SELECT max(promoted_at) FROM promoted_commits
+                                  WHERE prefix_sha = ?1)",
+        )?
+        .query_row([commit.as_str()], |row| row.get(0))?)
+}
+
+/// The newest exploration ticket of the family, whatever its status. A stale finding files
+/// nothing and is answered with it, since `/finds` replies with a ticket.
+fn newest_for_family(conn: &Connection, family_label: &str) -> Result<Option<String>> {
+    Ok(conn
+        .prepare_cached(
+            "SELECT id FROM tickets
+             WHERE json_extract(metadata, '$.ignite_fault.category') = 'found'
+               AND EXISTS (SELECT 1 FROM json_each(labels) WHERE value = ?1)
+             ORDER BY created_at DESC, id DESC
+             LIMIT 1",
+        )?
+        .query_row([family_label], |row| row.get(0))
         .optional()?)
 }
 
