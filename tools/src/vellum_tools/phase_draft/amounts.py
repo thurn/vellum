@@ -200,12 +200,13 @@ def event_amount(node: Node, build: Build) -> str:
     raise reject("qty:EventContextAmount", "the amount's source is not certain")
 
 
-def object_targets(build: Build) -> list[int]:
+def object_targets(build: Build, *, pending_counts: bool = True) -> list[int]:
     """The `SpecIx` of each target that is an object, counting the target of the effect
-    being read, which `effects.targeted` has not added yet."""
+    being read, which `effects.targeted` has not added yet, unless `pending_counts` is
+    false."""
     specs = list(build.targets)
     pending = build.subject
-    if pending is not None and pending.spec and pending.spec not in specs:
+    if pending_counts and pending is not None and pending.spec and pending.spec not in specs:
         specs.append(pending.spec)
     if "TargetSpec::any_target()" in specs:
         raise reject("qty:EventContextSource", "a target may be a player or an object")
@@ -228,7 +229,9 @@ def source_object(name: str, build: Build) -> str:
     mode = build.trigger_mode
     if mode and mode not in OBJECT_EVENTS and mode not in NO_OBJECT_EVENTS:
         raise reject(kind, f"unknown trigger event {mode!r}")
-    targets = object_targets(build)
+    # With a paid cost ("Sacrifice this creature: It deals damage equal to its power to
+    # target creature"), the effect's own target is the recipient, not the stat's source.
+    targets = object_targets(build, pending_counts=not paid)
     if mode in OBJECT_EVENTS:
         candidates.append("Objects::TriggeredOn")
         if targets:

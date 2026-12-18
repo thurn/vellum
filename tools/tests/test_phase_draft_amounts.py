@@ -121,7 +121,8 @@ def test_the_stat_of_the_one_object_target() -> None:
 def test_a_spell_whose_source_object_was_dropped_is_refused() -> None:
     with pytest.raises(phase_draft.Unsupported) as error:
         spell("aggressive_instinct")
-    assert error.value.node_kind == "qty:EventContextSourcePower"
+    # The sentence names two targets and Phase kept one, so the draft stops there.
+    assert error.value.node_kind == "ability.target@count"
 
 
 def test_the_size_of_your_hand() -> None:
