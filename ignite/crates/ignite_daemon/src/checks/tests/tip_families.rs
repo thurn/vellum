@@ -666,7 +666,8 @@ fn nightly_explorations() -> World {
         })
         .collect::<Vec<_>>();
     let mut manifest = Manifest::from_files(&files).unwrap();
-    assert!(manifest.share_errors(&config).is_empty());
+    let errors = manifest.share_errors(&config);
+    assert!(errors.is_empty(), "{errors:?}");
     manifest
         .families
         .retain(|_, d| d.family.kind == ignite_core::manifest::Kind::Exploration);
