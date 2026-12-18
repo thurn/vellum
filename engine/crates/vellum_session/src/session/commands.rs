@@ -143,7 +143,10 @@ impl GameSession {
     }
 
     /// [`GameSession::cancel_proposal_as`] the local human.
-    pub(crate) fn cancel_proposal(&self, request: CancelProposalRequest) -> Result<(), SessionError> {
+    pub(crate) fn cancel_proposal(
+        &self,
+        request: CancelProposalRequest,
+    ) -> Result<(), SessionError> {
         self.cancel_proposal_as(self.local, request)
     }
 

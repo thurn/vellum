@@ -233,10 +233,8 @@ mod tests {
 
     #[test]
     fn options_with_distinct_labels_and_answered_alternatives_pass() {
-        static OPTIONS: &[ShortcutOption] = &[
-            option("Target", ALTERNATIVES),
-            option("Mode", ALTERNATIVES),
-        ];
+        static OPTIONS: &[ShortcutOption] =
+            &[option("Target", ALTERNATIVES), option("Mode", ALTERNATIVES)];
         assert_eq!(with(&[]).problem(), None);
         assert_eq!(with(OPTIONS).problem(), None);
     }
