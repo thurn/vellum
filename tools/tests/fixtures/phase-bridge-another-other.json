@@ -1,0 +1,485 @@
+{
+ "Ashenmoor Cohort": {
+  "abilities": [],
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "filter": {
+      "controller": "You",
+      "properties": [
+       {
+        "type": "Another"
+       },
+       {
+        "color": "Black",
+        "type": "HasColor"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "IsPresent"
+    },
+    "description": "~ gets +1/+1 as long as you control another black creature.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 1
+     }
+    ]
+   }
+  ],
+  "triggers": []
+ },
+ "Bravado": {
+  "abilities": [],
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Enchanted creature gets +1/+1 for each other creature you control.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddDynamicPower",
+      "value": {
+       "qty": {
+        "filter": {
+         "controller": "You",
+         "properties": [
+          {
+           "type": "Another"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        "type": "ObjectCount"
+       },
+       "type": "Ref"
+      }
+     },
+     {
+      "type": "AddDynamicToughness",
+      "value": {
+       "qty": {
+        "filter": {
+         "controller": "You",
+         "properties": [
+          {
+           "type": "Another"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        "type": "ObjectCount"
+       },
+       "type": "Ref"
+      }
+     }
+    ]
+   }
+  ],
+  "triggers": []
+ },
+ "Chaos Maw": {
+  "abilities": [],
+  "static_abilities": [],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When this creature enters, it deals 3 damage to each other creature.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "target": {
+       "controller": null,
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "DamageAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Elspeth Tirel": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "amount": 2,
+     "type": "Loyalty"
+    },
+    "description": "[+2]: You gain 1 life for each creature you control.",
+    "duration": null,
+    "effect": {
+     "amount": {
+      "qty": {
+       "filter": {
+        "controller": "You",
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "type": "ObjectCount"
+      },
+      "type": "Ref"
+     },
+     "player": "controller",
+     "type": "GainLife"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "condition": null,
+    "cost": {
+     "amount": -2,
+     "type": "Loyalty"
+    },
+    "description": "[\u22122]: Create three 1/1 white Soldier creature tokens.",
+    "duration": null,
+    "effect": {
+     "colors": [
+      "White"
+     ],
+     "count": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "enters_attacking": false,
+     "keywords": [],
+     "name": "Soldier",
+     "owner": {
+      "type": "Controller"
+     },
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "tapped": false,
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "Token",
+     "types": [
+      "Creature",
+      "Soldier"
+     ]
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "condition": null,
+    "cost": {
+     "amount": -5,
+     "type": "Loyalty"
+    },
+    "description": "[\u22125]: Destroy all other permanents except for lands and tokens.",
+    "duration": null,
+    "effect": {
+     "cant_regenerate": false,
+     "target": {
+      "controller": null,
+      "properties": [
+       {
+        "type": "Another"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Permanent"
+      ]
+     },
+     "type": "DestroyAll"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "Fall of the Hammer": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Target creature you control deals damage equal to its power to another target creature.",
+    "duration": null,
+    "effect": {
+     "amount": {
+      "qty": {
+       "type": "EventContextSourcePower"
+      },
+      "type": "Ref"
+     },
+     "target": {
+      "controller": null,
+      "properties": [
+       {
+        "type": "Another"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "DealDamage"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "static_abilities": [],
+  "triggers": []
+ },
+ "Mobile Garrison": {
+  "abilities": [],
+  "static_abilities": [],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever this Vehicle attacks, untap another target artifact or creature you control.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "target": {
+       "filters": [
+        {
+         "controller": "You",
+         "properties": [
+          {
+           "type": "Another"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Artifact"
+         ]
+        },
+        {
+         "controller": "You",
+         "properties": [
+          {
+           "type": "Another"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "type": "Untap"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Mogg Squad": {
+  "abilities": [],
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "~ gets -1/-1 for each other creature on the battlefield.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddDynamicPower",
+      "value": {
+       "factor": -1,
+       "inner": {
+        "qty": {
+         "filter": {
+          "controller": null,
+          "properties": [
+           {
+            "type": "Another"
+           },
+           {
+            "type": "InZone",
+            "zone": "Battlefield"
+           }
+          ],
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ]
+         },
+         "type": "ObjectCount"
+        },
+        "type": "Ref"
+       },
+       "type": "Multiply"
+      }
+     },
+     {
+      "type": "AddDynamicToughness",
+      "value": {
+       "factor": -1,
+       "inner": {
+        "qty": {
+         "filter": {
+          "controller": null,
+          "properties": [
+           {
+            "type": "Another"
+           },
+           {
+            "type": "InZone",
+            "zone": "Battlefield"
+           }
+          ],
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ]
+         },
+         "type": "ObjectCount"
+        },
+        "type": "Ref"
+       },
+       "type": "Multiply"
+      }
+     }
+    ]
+   }
+  ],
+  "triggers": []
+ }
+}

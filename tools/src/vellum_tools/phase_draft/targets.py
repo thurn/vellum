@@ -310,6 +310,17 @@ def typed_filters(
     return kind, filters
 
 
+def take_another(node: Node) -> bool:
+    """Take `Another` off a `Typed` node's properties and say whether it was there: "another
+    Dinosaur" is every Dinosaur but the object the ability belongs to, which the caller
+    wraps in `Objects::Other`."""
+    properties = items(node.fields.get("properties", []))
+    if ANOTHER not in properties:
+        return False
+    node.fields["properties"] = [p for p in properties if p != ANOTHER]
+    return True
+
+
 def filter_of(node: Node, build: Build) -> str:
     """The `Filter` expression of a `Typed` node's `type_filters`, `controller` and
     `properties`."""
@@ -377,6 +388,18 @@ def or_target(node: Node, build: Build, up_to: int) -> Target:
     special = player_or_planeswalker(members) or spell_or_permanent(members)
     if special:
         return special
+    # "Another target artifact or creature" of a permanent's first target: every member
+    # says `Another`, and the source can't be chosen. Otherwise `Another` is left for the
+    # property reader to reject.
+    other = (
+        bool(members)
+        and permanent_ability(build)
+        and not build.targets
+        and all(
+            isinstance(m, dict) and ANOTHER in items(m.get("properties", []))
+            for m in members
+        )
+    )
     for member in members:
         part = Node(member, "target")
         tag = part.take("type")
@@ -384,6 +407,8 @@ def or_target(node: Node, build: Build, up_to: int) -> Target:
             raise Unsupported(
                 f"target:Or member {tag!r}", node_kind("target:Or.filters", tag)
             )
+        if other:
+            take_another(part)
         kind, filters, typed = read_typed(part, build, targeted=True)
         part.finish()
         if not typed and kind != "Spell":
@@ -398,9 +423,8 @@ def or_target(node: Node, build: Build, up_to: int) -> Target:
         raise Unsupported("target:Or of different kinds", "target:Or.kinds")
     (kind,) = kinds
     filter_code = f"Filter::AnyOf(&[{', '.join(options)}])"
-    return Target(
-        f"TargetSpec::one(TargetKind::{kind}, {filter_code})", "target()", kind=kind
-    )
+    spec = f"TargetSpec::one(TargetKind::{kind}, {filter_code})"
+    return Target(spec + ".other()" if other else spec, "target()", kind=kind)
 
 
 def controller_of_parent(node: Node, build: Build, up_to: int) -> Target:

@@ -13,7 +13,7 @@ from .. import amounts
 from ..build import Ability, Build
 from ..node import Node, Unsupported, items, node_kind
 from ..registry import CONDITIONS, EFFECTS, GATES, GENERIC_EFFECT_MODES, STATIC_MODES
-from ..targets import filter_of
+from ..targets import filter_of, take_another
 
 CREATURE = "Filter::Types(Types::CREATURE)"
 
@@ -63,11 +63,14 @@ def is_present(node: Node, build: Build) -> str:
         raise Unsupported(
             "condition.filter: expected controller You", "condition:IsPresent"
         )
+    other = take_another(filter_node)
     filter_expression = filter_of(filter_node, build)
     filter_node.finish()
+    objects = f"Objects::All {{ zone: Zone::Battlefield, filter: {filter_expression} }}"
+    if other:
+        objects = f"Objects::Other(&{objects})"
     return (
-        "Condition::Compare("
-        f"Amount::Count(&Objects::All {{ zone: Zone::Battlefield, filter: {filter_expression} }}), "
+        f"Condition::Compare(Amount::Count(&{objects}), "
         "Comparison::AtLeast, Amount::Fixed(1))"
     )
 

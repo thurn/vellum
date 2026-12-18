@@ -16,7 +16,7 @@ from typing import cast
 from .build import Build, Target
 from .node import Json, Node, Unsupported, items, number
 from .registry import CONDITIONS, QUANTITIES, TARGETS, Reader
-from .targets import filter_of
+from .targets import filter_of, take_another
 
 # Effects whose result a later "that many" reads: the cards drawn, discarded or milled, the
 # life gained or lost, and the counters put or removed (the `Amount::ThatMany` rule).
@@ -139,8 +139,9 @@ def cost_facts(value: object) -> tuple[list[str], bool]:
     return types, has_x
 
 
-def object_filter(value: object, build: Build) -> str:
-    """The `Filter` of a counted object: a `Typed` filter, or an `Or` of them."""
+def object_filter(value: object, build: Build, others: list[bool]) -> str:
+    """The `Filter` of a counted object: a `Typed` filter, or an `Or` of them. `others`
+    collects, for each `Typed` filter read, whether it said `Another`."""
     node = Node(value, "qty:ObjectCount.filter")
     kind = node.take("type")
     if kind == "Or":
@@ -148,19 +149,27 @@ def object_filter(value: object, build: Build) -> str:
         node.finish()
         if len(branches) < 2:
             raise reject(node.field_kind("filters"), "expected alternatives")
-        return (
-            f"Filter::AnyOf(&[{', '.join(object_filter(b, build) for b in branches)}])"
-        )
+        parts = ", ".join(object_filter(b, build, others) for b in branches)
+        return f"Filter::AnyOf(&[{parts}])"
     if kind != "Typed":
         raise reject(f"qty:ObjectCount.filter:{kind}", "expected a typed filter")
+    others.append(take_another(node))
     result = filter_of(node, build)
     node.finish()
     return result
 
 
 def object_count(node: Node, build: Build) -> str:
-    """`qty:ObjectCount`: "the number of [permanents]" or "for each [permanent]"."""
-    return f"Amount::Count(&permanents({object_filter(node.take('filter'), build)}))"
+    """`qty:ObjectCount`: "the number of [permanents]" or "for each [permanent]". "Each other
+    creature" is `Objects::Other`. When only some alternatives of an `Or` say `Another`, the
+    words are not certain, so it is rejected."""
+    others: list[bool] = []
+    objects = f"permanents({object_filter(node.take('filter'), build, others)})"
+    if any(others):
+        if not all(others):
+            raise reject("qty:ObjectCount.filter:Or", "Another on some alternatives")
+        objects = f"Objects::Other(&{objects})"
+    return f"Amount::Count(&{objects})"
 
 
 def variable(node: Node, build: Build) -> str:

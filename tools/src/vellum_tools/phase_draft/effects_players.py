@@ -26,7 +26,7 @@ from .build import Build, Target
 from .effects import PLAYER_COUNTS, affected, targeted, unsupported
 from .node import COLORS, Node, Unsupported, fixed, items, tag
 from .registry import DURATIONS, EFFECTS, Reader, duration_key
-from .targets import filter_of, target
+from .targets import filter_of, take_another, target
 
 # Wording that says a control change ends, which Phase may leave out of `duration`.
 ENDS: re.Pattern[str] = re.compile(
@@ -163,9 +163,15 @@ def permanents_of(code: Node, build: Build, kind: str) -> tuple[str, str]:
         # control" in Phase's own words, which no reader here tells apart.
         if not items(node.fields.get("type_filters")):
             raise reject(kind, "target.type_filters", "no type")
+        other = take_another(node)
+        # Phase drops an exception after "other" ("all other permanents except for lands
+        # and tokens"), so the Oracle text is checked for the words it dropped.
+        if other and re.search(r"\bexcept\b", build.description):
+            raise reject(kind, "target.properties", "Another with an exception")
         filters = filter_of(node, build)
         node.finish()
-        return "", f"permanents({filters})"
+        objects = f"permanents({filters})"
+        return "", f"Objects::Other(&{objects})" if other else objects
     subject = target(raw, build)
     if not subject.objects:
         raise reject(kind, "target", "expected objects")
