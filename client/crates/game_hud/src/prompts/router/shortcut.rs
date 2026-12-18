@@ -160,7 +160,10 @@ impl Router {
                     offer: offer.offer,
                     count: proposing.count,
                     picks: proposing.picks.clone(),
-                    opponent: (!offer.opponents.is_empty()).then_some(proposing.opponent),
+                    // The first opponent is the default, which the request leaves out.
+                    opponent: (proposing.opponent > 0)
+                        .then(|| offer.opponents.get(usize::from(proposing.opponent)).copied())
+                        .flatten(),
                 };
                 if self.begin_decision_action(decision).is_none() {
                     return (false, None);
