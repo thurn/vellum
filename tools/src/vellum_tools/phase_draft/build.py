@@ -83,6 +83,9 @@ class Build:
     # The store's records of the tokens the card makes, read on demand by a `Token`
     # reader that must find the record of the token it creates.
     made_tokens: Callable[[], list[Json]] = field(default=lambda: [])
+    # The card's name, which a token line in the file names so the build script picks the
+    # printing of the token that this card links, where the store has several of that name.
+    card_name: str = ""
     # Whole `use` lines emitted after the prelude import.
     uses: set[str] = field(default_factory=set)
     # Card-local `static` declarations emitted above `pub static CARD`.

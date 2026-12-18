@@ -201,3 +201,12 @@ def test_a_blood_token_is_rejected() -> None:
     with pytest.raises(Unsupported) as error:
         read_made(name, sub["effect"], "Create a Blood token.")
     assert error.value.node_kind == "effect:Token.name"
+
+
+def test_a_named_card_makes_its_token_choice_a_line_of_the_file() -> None:
+    name = "Abhorrent Overlord"
+    description = trigger(name)["description"]
+    assert isinstance(description, str)
+    build = Build(made_tokens=lambda: made(name), card_name=name)
+    _, build = read(execute(name)["effect"], description, build)
+    assert f"// Token printings as made by: {name}" in build.uses

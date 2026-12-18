@@ -284,6 +284,10 @@ def named_static(code: Node, name: str, build: Build) -> str:
         raise reject_record("two different tokens with one name")
     if not other:
         build.statics.append(declaration)
+    if build.card_name:
+        # The store can have several printings of one token name (Bat Token), and the build
+        # script refuses to choose between them unless a line names a card that links one.
+        build.uses.add(f"// Token printings as made by: {build.card_name}")
     if f"&{static}" not in build.creating:
         build.creating.append(f"&{static}")
     return static

@@ -104,6 +104,7 @@ def phase_candidates(
     context: render_diff.Context,
     land_types: set[str],
     made_tokens: Callable[[], list[Json]] | None = None,
+    card_name: str = "",
 ) -> PhaseCandidates:
     if entry is None:
         return PhaseCandidates(note="Phase has no parse for this card.")
@@ -120,6 +121,7 @@ def phase_candidates(
         card_type=entry.get("card_type"),
         is_spell=context.spell,
         additional_cost=entry.get("additional_cost"),
+        card_name=card_name,
     )
     if made_tokens is not None:
         build.made_tokens = made_tokens
@@ -430,7 +432,12 @@ def compose_face(
     land_types = set(subtypes.split()) if "Land" in types.split() else set()
     try:
         phase = phase_candidates(
-            entry, oracle, context, land_types, lambda: made_tokens(record)
+            entry,
+            oracle,
+            context,
+            land_types,
+            lambda: made_tokens(record),
+            name,
         )
     except Unsupported as error:
         phase = PhaseCandidates(note=str(error))
