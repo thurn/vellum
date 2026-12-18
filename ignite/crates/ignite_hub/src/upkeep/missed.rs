@@ -162,7 +162,7 @@ fn explain(
             .and_then(|budget| budget.ended_by.as_ref())
             .map_or_else(
                 || {
-                    "The round stopped at a failure or left work for after `master` moved."
+                    "The round stopped at a failure, left work for after `master` moved, or, with family shares on, left the checks past the family's share of the candidate budget to the nightly stage, which no tip round runs."
                         .to_owned()
                 },
                 |newer| format!("The newer tip {} ended the round.", short(newer.as_str())),
