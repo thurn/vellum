@@ -331,7 +331,7 @@ def phase(node: Node, build: Build) -> list[Ability]:
     step = node.take("phase")
     constraint = node.take("constraint")
     key = tag(constraint)
-    if key not in CONSTRAINT_WHOSE or (constraint is not None and len(constraint) != 1):
+    if key not in CONSTRAINT_WHOSE or (isinstance(constraint, dict) and len(constraint) != 1):
         raise Unsupported(
             f"trigger.constraint: unsupported value {constraint!r}",
             "trigger.constraint",
