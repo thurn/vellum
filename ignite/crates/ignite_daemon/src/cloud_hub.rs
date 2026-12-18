@@ -28,9 +28,10 @@ use ignite_core::protocol::cloud::{
 };
 use ignite_core::protocol::hub::{
     AuditReport, BaselineFailure, BaselineResolution, CachedResult, CheckFix, CheckStatsReply,
-    Claim, ExplorationFind, FlakyReport, Landed, LandedReply, LookupReply, LookupRequest,
-    MachineFree, MetricsImport, NewResult, Record, RecordBatch, RegressionFiled, RegressionReport,
-    ReportFiled, Reservation, ResultKey, TicketBrief, TipClaim, TipClaimReply, TipVerified,
+    Claim, ExplorationFind, FindFiled, FlakyReport, Landed, LandedReply, LookupReply,
+    LookupRequest, MachineFree, MetricsImport, NewResult, Record, RecordBatch, RegressionFiled,
+    RegressionReport, ReportFiled, Reservation, ResultKey, TicketBrief, TipClaim, TipClaimReply,
+    TipVerified,
 };
 use ignite_core::protocol::tell::{CloudTell, CloudTold};
 use ignite_core::protocol::tickets::{
@@ -563,7 +564,7 @@ impl Hub for CloudHub {
         Err(local_only("audit the result cache"))
     }
 
-    fn find(&self, _find: &ExplorationFind) -> Result<ReportFiled> {
+    fn find(&self, _find: &ExplorationFind) -> Result<FindFiled> {
         Err(local_only("explore"))
     }
 

@@ -13,7 +13,7 @@ use crate::ids::{CheckName, Commit, RecordId, Seq, TicketId};
 use crate::protocol::cli::TranscriptAppend;
 use crate::protocol::cli::TranscriptLine;
 use crate::protocol::hub::{
-    AuditReport, CachedResult, Claim, CulpritSearcher, ExplorationFind, FlakyReport,
+    AuditReport, CachedResult, Claim, CulpritSearcher, ExplorationFind, FindFiled, FlakyReport,
     IncompleteReport, JusticiarCleared, JusticiarReport, Landed, LandedCommit, LandedReply,
     LandingRegression, ListingKey, MachineFree, MetricsImport, NewResult, OpenRegression, Pause,
     Record, RegressionFiled, RegressionReport, RegressionRetire, RegressionRetired, ReportFiled,
@@ -891,11 +891,13 @@ impl Hub for FakeHub {
         Ok(Self::filed(reports.len()))
     }
 
-    fn find(&self, find: &ExplorationFind) -> Result<ReportFiled> {
+    fn find(&self, find: &ExplorationFind) -> Result<FindFiled> {
         self.reachable()?;
         let mut finds = lock(&self.finds);
         finds.push(find.clone());
-        Ok(Self::filed(finds.len()))
+        Ok(FindFiled {
+            ticket: Some(Self::filed(finds.len()).ticket),
+        })
     }
 
     fn justiciar(&self, report: &JusticiarReport) -> Result<ReportFiled> {

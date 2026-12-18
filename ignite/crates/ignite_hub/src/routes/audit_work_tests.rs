@@ -81,6 +81,7 @@ fn nightly_finish_after_promotion_files_repair_and_records_discovery() {
         commit: Commit::new(pinned).unwrap(),
         replay: "ignite test fuzz:42".to_owned(),
         output: "assertion failed".to_owned(),
+        recheck: None,
     };
     let done = AuditRequest::Finish(Completion {
         id: 7,
@@ -213,6 +214,7 @@ fn cloud_nightly_finish_files_repair_and_records_discovery() {
         commit: Commit::new(pinned).unwrap(),
         replay: "oracle run oracle-generated:99/xmage".to_owned(),
         output: "state divergence on turn 3".to_owned(),
+        recheck: None,
     };
     let done = AuditRequest::Finish(Completion {
         id: 9,
@@ -290,6 +292,7 @@ fn invalid_second_finding_rejects_whole_completion_without_partial_filing() {
         commit: Commit::new(pinned).unwrap(),
         replay: "fuzz run fuzz:1".to_owned(),
         output: "panic".to_owned(),
+        recheck: None,
     };
     let wrong_family = ExplorationFind {
         check: CheckName::new("other:1").unwrap(),
@@ -298,6 +301,7 @@ fn invalid_second_finding_rejects_whole_completion_without_partial_filing() {
         commit: Commit::new(pinned).unwrap(),
         replay: "other run other:1".to_owned(),
         output: "panic".to_owned(),
+        recheck: None,
     };
     let done = AuditRequest::Finish(Completion {
         id: 10,

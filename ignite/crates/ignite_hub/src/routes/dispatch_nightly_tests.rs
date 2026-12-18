@@ -369,6 +369,7 @@ fn failed_nightly_exploration_batch_on_fleet_records_discovery_and_files_finding
             commit: Commit::new(&pin).unwrap(),
             replay: "random run random:seed-42".into(),
             output: "assertion failed on seed 42".into(),
+            recheck: None,
         }],
         stopped: false,
         report: None,

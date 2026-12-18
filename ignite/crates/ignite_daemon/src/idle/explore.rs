@@ -163,6 +163,7 @@ impl Idle {
                         commit: commit.clone(),
                         replay: adapters::jsonl_run(run_command, &[&check.check]).join(" "),
                         output: failure_text(reported, &output),
+                        recheck: None,
                     })
                 })
             })

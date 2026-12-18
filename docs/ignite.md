@@ -5591,6 +5591,14 @@ work.
   covers. The description and comments record the individual findings and replay
   steps. Approving a ticket makes room for another pending ticket and fixes the
   set of findings for its worker.
+- When `master` has moved past a nightly exploration batch's commit, the batch
+  plays each of its failures again at the remote `master` before it reports
+  them, in the same checkout after building the family there. A finding that
+  passes there files nothing, and the hub records it in `dropped_finds` with its
+  reason, so the drops of each family can be counted. A finding that fails again
+  is filed, and its ticket says that it still fails at the newer commit. A
+  finding that could not be played again (no free tree, a failed build) is filed
+  as before.
 - A finding files nothing when a worker already holds a ticket of its family
   with a finding at the same commit, in progress or closed, whatever the fault.
   That worker replays on a newer commit, and a fault that survives is found

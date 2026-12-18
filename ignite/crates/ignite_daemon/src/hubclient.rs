@@ -15,14 +15,15 @@ use ignite_core::ids::{CheckName, Commit, RecordId, Seq, TicketId};
 use ignite_core::protocol::cli::{TranscriptAppend, TranscriptPage};
 use ignite_core::protocol::hub::{
     AuditReport, CachedResult, Claim, ClosedRegressions, CulpritSearcher, ExplorationFind,
-    FlakyReport, IncompleteReport, JusticiarCleared, JusticiarReport, Landed, LandedCommit,
-    LandedReply, LandingAttribution, LandingRegression, LandingsReply, LandingsRequest, ListingKey,
-    ListingLookup, ListingReply, LookupReply, LookupRequest, MAX_BODY_BYTES, MachineFree,
-    MetricsImport, NewResult, OpenRegression, OpenRegressions, Pause, Record, RecordBatch,
-    RegressionAttribution, RegressionFiled, RegressionReport, RegressionRetire, RegressionRetired,
-    ReportFiled, Reservation, ResultKey, RevertFiled, Reverted, SessionTitle, StoreRequest,
-    StoredListing, TicketBrief, TipCheckFailures, TipClaim, TipClaimReply, TipUnclaimed,
-    TipUnclaimedReply, TipVerified, TipWaiting, TipWaitingFiled, Verdict, VerdictKey,
+    FindFiled, FlakyReport, IncompleteReport, JusticiarCleared, JusticiarReport, Landed,
+    LandedCommit, LandedReply, LandingAttribution, LandingRegression, LandingsReply,
+    LandingsRequest, ListingKey, ListingLookup, ListingReply, LookupReply, LookupRequest,
+    MAX_BODY_BYTES, MachineFree, MetricsImport, NewResult, OpenRegression, OpenRegressions, Pause,
+    Record, RecordBatch, RegressionAttribution, RegressionFiled, RegressionReport,
+    RegressionRetire, RegressionRetired, ReportFiled, Reservation, ResultKey, RevertFiled,
+    Reverted, SessionTitle, StoreRequest, StoredListing, TicketBrief, TipCheckFailures, TipClaim,
+    TipClaimReply, TipUnclaimed, TipUnclaimedReply, TipVerified, TipWaiting, TipWaitingFiled,
+    Verdict, VerdictKey,
     landing_move::{LandingMove, LandingMoveReply},
 };
 use ignite_core::protocol::tickets::{
@@ -563,7 +564,7 @@ impl Hub for HubClient {
         self.post("/audits", report)
     }
 
-    fn find(&self, find: &ExplorationFind) -> Result<ReportFiled> {
+    fn find(&self, find: &ExplorationFind) -> Result<FindFiled> {
         self.post("/finds", find)
     }
 

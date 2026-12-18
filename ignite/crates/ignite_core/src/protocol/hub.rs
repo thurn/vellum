@@ -662,9 +662,29 @@ pub struct ExplorationFind {
     pub replay: String,
     /// The last lines of the failure's output.
     pub output: String,
+    /// The check played again at the newest verified commit before it was reported, when
+    /// `commit` was behind it. `None` when it was not played again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recheck: Option<Recheck>,
 }
 
-/// The reply to `/incomplete`, `/audits` and `/finds`: the ticket that holds the report.
+/// A failing exploration check played again at a newer verified commit than the one it failed
+/// at. The hub files no ticket for a finding that passed there (`upkeep::explore::report`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Recheck {
+    pub commit: Commit,
+    pub outcome: Outcome,
+}
+
+/// The reply to `/finds`: the ticket that holds the finding, or `None` when the hub filed
+/// nothing because the finding passed when it was played again at a newer commit.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FindFiled {
+    #[serde(default)]
+    pub ticket: Option<TicketId>,
+}
+
+/// The reply to `/incomplete` and `/audits`: the ticket that holds the report.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReportFiled {
     pub ticket: TicketId,

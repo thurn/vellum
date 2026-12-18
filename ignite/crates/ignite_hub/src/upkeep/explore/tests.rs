@@ -1,11 +1,13 @@
 use std::collections::BTreeMap;
 
 use ignite_core::ids::{CheckName, Commit, MachineId};
+use ignite_core::protocol::Outcome;
+use ignite_core::protocol::hub::Recheck;
 use ignite_core::protocol::tickets::{Operation, Status, TicketFields};
 use ignite_core::traits::Clock;
 use ignite_store::hub::{self, tickets};
 
-use super::{ExplorationFind, find};
+use super::{ExplorationFind, find, report};
 use crate::upkeep::filing::{Change, UPKEEP};
 use crate::upkeep::tests::{all_tickets, apply, start, ticket};
 
@@ -18,6 +20,7 @@ fn finding(family: &str, scenario: &str, output: &str) -> ExplorationFind {
         commit: Commit::new("abcd").unwrap(),
         replay: format!("ignite test {check}"),
         output: output.to_owned(),
+        recheck: None,
     }
 }
 
@@ -658,4 +661,52 @@ fn a_finding_at_a_commit_a_worker_holds_files_no_new_ticket() {
     let joined = find(&mut conn, UPKEEP, &panic, now).unwrap();
     assert_eq!(joined.ticket, filed.ticket);
     assert_eq!(joined.change, Change::Commented);
+}
+
+/// A cloud batch's failure that a later landing fixed: the machine played it again at the newer
+/// `master`, where it passed, so the hub files nothing and records the drop with its reason. One
+/// that failed again there is filed, and its ticket says it still fails at the newer commit.
+#[test]
+fn a_finding_that_passes_at_the_newer_commit_files_nothing_and_is_recorded() {
+    let now = start().now();
+    let mut conn = hub::open_in_memory().unwrap();
+    let family = "client-autoplay-explore";
+    let rechecked = |scenario: &str, outcome| ExplorationFind {
+        recheck: Some(Recheck {
+            commit: Commit::new("beef").unwrap(),
+            outcome,
+        }),
+        ..finding(family, scenario, "soft lock at decision 118")
+    };
+
+    let passes = rechecked("17/legacy-lands/0", Outcome::Pass);
+    assert_eq!(report(&mut conn, UPKEEP, &passes, now).unwrap(), None);
+    assert!(all_tickets(&conn, now).is_empty());
+    let dropped = hub::findings::dropped_finds(&conn, family, "").unwrap();
+    assert_eq!(dropped.len(), 1);
+    assert_eq!(dropped[0].check_name, passes.check.as_str());
+    assert_eq!(dropped[0].commit_sha, "abcd");
+    assert_eq!(dropped[0].recheck_commit, "beef");
+    assert_eq!(
+        dropped[0].reason,
+        "failed at abcd and passed when played again at beef"
+    );
+
+    let kept = rechecked("18/legacy-lands/1", Outcome::Fail);
+    let filed = report(&mut conn, UPKEEP, &kept, now).unwrap().unwrap();
+    assert_eq!(filed.change, Change::Created);
+    assert!(
+        ticket(&conn, &filed.ticket)
+            .body
+            .contains("It failed again when played at the newer commit beef.")
+    );
+    let unchecked = finding(family, "19/legacy-lands/0", "stall");
+    let again = report(&mut conn, UPKEEP, &unchecked, now).unwrap().unwrap();
+    assert_eq!(again.ticket, filed.ticket);
+    assert_eq!(
+        hub::findings::dropped_finds(&conn, family, "")
+            .unwrap()
+            .len(),
+        1
+    );
 }

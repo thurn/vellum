@@ -15,7 +15,7 @@ use crate::protocol::Usage;
 use crate::protocol::cli::{TranscriptAppend, TranscriptPage};
 use crate::protocol::hub::{
     AuditReport, BaselineFailure, BaselineResolution, CachedResult, Claim, CompileUnit,
-    CulpritSearcher, ExplorationFind, FlakyReport, IncompleteReport, JusticiarCleared,
+    CulpritSearcher, ExplorationFind, FindFiled, FlakyReport, IncompleteReport, JusticiarCleared,
     JusticiarReport, Landed, LandedCommit, LandedReply, LandingAttribution, LandingRegression,
     ListingKey, MachineFree, MetricsImport, NewResult, OpenRegression, Pause, Record,
     RegressionAttribution, RegressionFiled, RegressionReport, RegressionRetire, RegressionRetired,
@@ -384,7 +384,7 @@ pub trait Hub: Send + Sync {
     /// Reports a cache audit whose rerun disagreed with the cached result (`POST /audits`).
     fn audit(&self, report: &AuditReport) -> Result<ReportFiled>;
     /// Reports a failed exploration check (`POST /finds`).
-    fn find(&self, find: &ExplorationFind) -> Result<ReportFiled>;
+    fn find(&self, find: &ExplorationFind) -> Result<FindFiled>;
 
     /// Which ticket landed each of `commits`, leaving out commits no landing recorded
     /// (`POST /landings/lookup`).

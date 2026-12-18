@@ -829,6 +829,13 @@ crate::tables! {
         prior_gate: Option<i64>, prior_candidate: Option<i64>, prior_seconds: Option<f64>,
     }
 
+    /// An exploration finding filed as nothing because it passed at a newer commit (see
+    /// `findings::drop_find`).
+    DroppedFind = "dropped_finds" {
+        check_name: String, family: String, commit_sha: String, recheck_commit: String,
+        machine: String, reason: String, dropped_at: String,
+    }
+
     CheckRunDay = "check_run_days" {
         day: String, check_name: String, stage: String, runs: i64, failures: i64, cpu_s: f64,
     }

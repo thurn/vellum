@@ -112,6 +112,7 @@ impl Checks {
             commit: target.clone(),
             replay,
             output,
+            recheck: None,
         }
     }
 

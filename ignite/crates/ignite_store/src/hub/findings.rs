@@ -204,6 +204,52 @@ pub(super) fn confirm(
     Ok(())
 }
 
+/// Records an exploration finding that files no ticket, with the reason, so that the drops of a
+/// family can be counted.
+pub fn drop_find(conn: &Connection, dropped: &rows::DroppedFind) -> Result<()> {
+    conn.execute(
+        "INSERT INTO dropped_finds
+           (check_name, family, commit_sha, recheck_commit, machine, reason, dropped_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![
+            dropped.check_name,
+            dropped.family,
+            dropped.commit_sha,
+            dropped.recheck_commit,
+            dropped.machine,
+            dropped.reason,
+            dropped.dropped_at,
+        ],
+    )?;
+    Ok(())
+}
+
+/// The findings of `family` dropped at or after `since` (RFC 3339), oldest first.
+pub fn dropped_finds(
+    conn: &Connection,
+    family: &str,
+    since: &str,
+) -> Result<Vec<rows::DroppedFind>> {
+    let mut select = conn.prepare_cached(
+        "SELECT check_name, family, commit_sha, recheck_commit, machine, reason, dropped_at
+         FROM dropped_finds WHERE family = ?1 AND dropped_at >= ?2 ORDER BY dropped_at, rowid",
+    )?;
+    let rows = select
+        .query_map(params![family, since], |row| {
+            Ok(rows::DroppedFind {
+                check_name: row.get(0)?,
+                family: row.get(1)?,
+                commit_sha: row.get(2)?,
+                recheck_commit: row.get(3)?,
+                machine: row.get(4)?,
+                reason: row.get(5)?,
+                dropped_at: row.get(6)?,
+            })
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(rows)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

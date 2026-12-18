@@ -19,6 +19,7 @@ use crate::server::Context;
 
 mod fresh;
 mod meter;
+mod recheck;
 
 /// How long the idle loop waits to ask for another scheduled audit after one found no free
 /// landing tree, or was stopped so that a landing could take its tree.
@@ -253,7 +254,7 @@ impl Idle {
         &self,
         ctx: &Context,
         job: &Assignment,
-        checkout: Option<&mut NightlyCheckout<'_>>,
+        mut checkout: Option<&mut NightlyCheckout<'_>>,
     ) -> Result<Ran> {
         let mut result = Completion {
             id: job.id,
@@ -264,7 +265,13 @@ impl Idle {
             stopped: false,
         };
         let (measured, meter) = meter::measure(ctx, job, self.parallel(job));
-        let ran = self.run_pinned(&measured, job, checkout, &meter, &mut result);
+        let ran = self.run_pinned(&measured, job, checkout.as_deref_mut(), &meter, &mut result);
+        if matches!(ran, Ok(None))
+            && let Err(error) = self.recheck(&measured, job, checkout, &meter, &mut result.finds)
+        {
+            // The finds are reported without a recheck, and the hub files them as before.
+            eprintln!("ignite: the batch's failures were not played again: {error}");
+        }
         result.cpu_s = meter.seconds();
         let mut why = match &ran {
             Ok(why) => why.clone(),
@@ -375,6 +382,7 @@ impl Idle {
                         commit: job.commit.clone(),
                         replay: format!("ignite test --rerun {}", key.check),
                         output,
+                        recheck: None,
                     });
                 }
                 Ok(None)
@@ -636,6 +644,7 @@ impl Idle {
                     commit: job.commit.clone(),
                     replay: adapters::jsonl_run(command, &[&item.check]).join(" "),
                     output,
+                    recheck: None,
                 });
             }
             played.push(item.clone());

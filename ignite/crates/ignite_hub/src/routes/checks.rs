@@ -25,7 +25,7 @@ use ignite_core::fleet::ProviderSample;
 use ignite_core::ids::CheckName;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{
-    AuditReport, ClosedRegressions, ExplorationFind, FlakyReport, IncompleteReport,
+    AuditReport, ClosedRegressions, ExplorationFind, FindFiled, FlakyReport, IncompleteReport,
     JusticiarCleared, JusticiarReport, LandingsReply, LandingsRequest, LookupReply, LookupRequest,
     MetricsImport, NewResult, RecordBatch, RegressionMove, RegressionMoved, RegressionRetire,
     RegressionRetired, ReportFiled, RevertFiled, Reverted, StoreRequest, TipCheckFailures,
@@ -645,8 +645,19 @@ fn tip_waiting(
 fn report(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Response, Response> {
     let writer = request.writer.as_ref().expect("checked in handle");
     let author = author(writer);
+    if request.path == "/finds" {
+        let found = body::<ExplorationFind>(request)?;
+        let filed = explore::report(conn, author, &found, now).map_err(|e| store_failure(&e))?;
+        let ticket = filed
+            .map(|filed| {
+                filed.ticket.parse().map_err(|error| {
+                    failure(500, &format!("ticket ID {:?}: {error}", filed.ticket))
+                })
+            })
+            .transpose()?;
+        return Ok(Response::json(200, &json!(FindFiled { ticket })));
+    }
     let filed = match request.path.as_str() {
-        "/finds" => explore::find(conn, author, &body::<ExplorationFind>(request)?, now),
         "/incomplete" => stuck::incomplete(conn, author, &body::<IncompleteReport>(request)?, now),
         "/audits" => stuck::audit(conn, author, &body::<AuditReport>(request)?, now),
         "/justiciar" => justiciar::report(conn, author, &body::<JusticiarReport>(request)?, now),

@@ -2545,5 +2545,10 @@
     "label": "A landing that compares its failing checks at the tip leases the landing tree that already built the products those checks' families need, instead of any free one. A comparison in the wrong tree built `client-tests` nearly from scratch, about half an hour of CPU each; landing builds at the unchanged tip cost 17 core-hours in the four days to 2026-12-18.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
+  },
+  {
+    "label": "A nightly exploration batch plays its failing checks again at the newer master before it reports them, and the hub files no ticket for a finding that passes there. In the week to Dec 18, 23 of 42 client-autoplay-explore tickets closed with nothing landed, most because the seed passed at the newest commit, and each cost a worker a claim, a build and a replay.",
+    "metric": "bead.dollars",
+    "expect": "down"
   }
 ]

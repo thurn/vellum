@@ -10,6 +10,7 @@ use crate::trees::tests::git;
 use ignite_core::explore::{Assignment, AuditReply, AuditRequest, Lane};
 use ignite_core::fakes::{FakeClock, FakeHub};
 use ignite_core::ids::{Commit, TicketId};
+use ignite_core::protocol::hub::Recheck;
 use ignite_core::protocol::{Outcome, Usage};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Clock as _, CommandSpec, Launcher, RunResult};
@@ -486,5 +487,117 @@ fn a_nightly_batch_builds_its_products_before_its_checks_without_the_command_sha
     let (build, run) = (&specs[0], &specs[2]);
     assert!(build.hang_limit_s.is_none_or(|s| s > 1800), "{build:?}");
     assert!(run.hang_limit_s.is_some_and(|s| s <= 1800), "{run:?}");
+    assert_restored(&lease);
+}
+
+/// Passes every command to the fake checks, except that the checks in `fixed` pass when they
+/// run at `fix`, as a fault that a later landing removed.
+struct FixedAt {
+    seeds: Arc<dyn Launcher>,
+    fix: Commit,
+    fixed: Vec<String>,
+}
+
+impl Launcher for FixedAt {
+    fn run(&self, spec: &CommandSpec) -> RunResult {
+        let at_fix = refs::head(&spec.cwd).unwrap() == self.fix;
+        if spec.args.get(1).map(String::as_str) != Some("run") || !at_fix {
+            return self.seeds.run(spec);
+        }
+        let mut rest = spec.clone();
+        rest.args.retain(|arg| !self.fixed.contains(arg));
+        let result = self.seeds.run(&rest);
+        let (_, file) = spec
+            .env
+            .iter()
+            .find(|(k, _)| k == "IGNITE_RESULTS")
+            .unwrap();
+        let text = std::fs::read_to_string(file).unwrap_or_default();
+        let passes = self
+            .fixed
+            .iter()
+            .map(|name| format!(r#"{{"check": "{name}", "outcome": "pass"}}"#));
+        let text = std::iter::once(text)
+            .chain(passes)
+            .collect::<Vec<_>>()
+            .join("\n");
+        std::fs::write(file, text).unwrap();
+        result
+    }
+}
+
+/// On 2026-12-18 a cloud batch's soft lock reached the hub 77 commits behind `master`, and its
+/// worker closed the ticket with nothing to land when the seed passed at the newest commit. The
+/// batch now plays its failures again at the remote `master` before it reports them.
+#[test]
+fn a_nightly_batch_plays_its_failures_again_at_the_newer_master() {
+    let f = Fixture::new();
+    let trees = TreeFixture::with_landing(1, 0, 2);
+    let (verb, lease, pin) = nightly(&f, &trees);
+    let green = trees.tip();
+    assert_ne!(pin, green);
+    script_nightly_jobs(&f.hub, &pin, f.clock.now(), 1..=1);
+    *f.seeds.next.lock().unwrap() = ["s1", "s2", "s3"]
+        .map(|s| format!(r#"{{"check": "seeds:{s}", "inputs": ["src/**"]}}"#))
+        .to_vec();
+    for failing in ["seeds:s2", "seeds:s3"] {
+        f.seeds
+            .outcomes
+            .lock()
+            .unwrap()
+            .insert(failing.to_owned(), Outcome::Fail);
+    }
+    let git = ignite_core::fakes::FakeGit::default();
+    git.set_tip("master", green.clone());
+    let mut ctx = f.ctx.clone();
+    ctx.tree = Some(lease.tree.clone());
+    ctx.git = Arc::new(git);
+    ctx.launcher = Arc::new(FixedAt {
+        seeds: f.seeds.clone(),
+        fix: green.clone(),
+        fixed: vec!["seeds:s2".to_owned()],
+    });
+    let reply = verb.run(&ctx, &request("audit", &["--nightly", "T.1"]));
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+
+    let requests = f.hub.audit_work_requests();
+    let Some(AuditRequest::Finish(done)) = requests
+        .iter()
+        .find(|r| matches!(r, AuditRequest::Finish(_)))
+    else {
+        panic!("unexpected nightly requests: {requests:?}");
+    };
+    let mut rechecks: Vec<_> = done
+        .finds
+        .iter()
+        .map(|find| {
+            (
+                find.check.as_str(),
+                find.commit.clone(),
+                find.recheck.clone(),
+            )
+        })
+        .collect();
+    rechecks.sort_by_key(|(check, ..)| *check);
+    let at = |outcome| {
+        Some(Recheck {
+            commit: green.clone(),
+            outcome,
+        })
+    };
+    assert_eq!(
+        rechecks,
+        [
+            ("seeds:s2", pin.clone(), at(Outcome::Pass)),
+            ("seeds:s3", pin.clone(), at(Outcome::Fail)),
+        ]
+    );
+    let replays: Vec<_> = f
+        .seed_runs()
+        .into_iter()
+        .filter(|args| args[1] == "run")
+        .map(|args| args[2..].to_vec())
+        .collect();
+    assert_eq!(replays.last().unwrap(), &["seeds:s3"], "{replays:?}");
     assert_restored(&lease);
 }

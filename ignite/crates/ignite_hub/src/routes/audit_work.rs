@@ -83,7 +83,7 @@ pub(super) fn handle(
                         actor: &writer.actor,
                         machine,
                     };
-                    if let Err(error) = explore::find(conn, author, find, now) {
+                    if let Err(error) = explore::report(conn, author, find, now) {
                         return store_failure(&error);
                     }
                 }

@@ -528,11 +528,11 @@ impl Idle {
                 return;
             };
             let sent = match &report {
-                Report::Audit(audit) => ctx.hub.audit(audit),
-                Report::Find(find) => ctx.hub.find(find),
+                Report::Audit(audit) => ctx.hub.audit(audit).map(|_| ()),
+                Report::Find(find) => ctx.hub.find(find).map(|_| ()),
             };
             match sent {
-                Ok(_) => {}
+                Ok(()) => {}
                 Err(Error::Invalid(reason)) => {
                     // The hub will never take this report as it is, and every later report
                     // waits behind it, so it goes.

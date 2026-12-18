@@ -169,7 +169,7 @@ impl Hub for LeaseHub {
     fn find(
         &self,
         find: &ignite_core::protocol::hub::ExplorationFind,
-    ) -> Result<ignite_core::protocol::hub::ReportFiled> {
+    ) -> Result<ignite_core::protocol::hub::FindFiled> {
         self.hub.find(find)
     }
     fn lookup(&self, keys: &[ResultKey]) -> Result<Vec<Option<CachedResult>>> {

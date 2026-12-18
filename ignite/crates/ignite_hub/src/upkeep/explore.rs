@@ -34,6 +34,18 @@
 //! first. Between 3 PM on 2026-12-16 and 1 AM on 2026-12-17, nightly runs pinned to one commit
 //! filed eight tickets, and four of them were closed with nothing to land for the same reason.
 //!
+//! A finding the reporting machine played again at a newer verified commit, where it passed,
+//! files nothing ([`report`]). In the 24 hours to 2:30 PM on 2026-12-18, 7 of the 8
+//! `client-autoplay-explore` tickets closed with nothing landed, and 23 of 42 in the week before.
+//! Each was claimed within minutes of filing, but its finding came from a cloud batch that had
+//! run at a commit 77 to 141 commits behind `master`. The workers replayed the seed at the newest
+//! commit, saw it pass, and closed the ticket. So a nightly batch now replays each failing check
+//! at the remote `master` before it reports, when `master` has moved past the batch's commit
+//! (`ignite_daemon`'s `idle::scheduled::recheck`), and the hub records each finding it drops in
+//! `dropped_finds`, so the drops can be counted. A seeded random run can take another path at a
+//! newer commit and pass while its fault remains. Such a fault is found again by a later batch at
+//! a newer commit, which the same argument accepts for [`STALE_LANDINGS`].
+//!
 //! Most stale findings came from nightly batches that all ran at the commit the night was
 //! filed with, hours behind `master`: workers rebuilt the current commit, saw the failure was
 //! already fixed and closed the ticket with nothing to do. The hub now gives each nightly
@@ -45,7 +57,8 @@ use rusqlite::{Connection, OptionalExtension};
 use ignite_core::config::Os;
 use ignite_core::ids::Commit;
 use ignite_core::needs::NEEDS_PREFIX;
-use ignite_core::protocol::hub::ExplorationFind;
+use ignite_core::protocol::Outcome;
+use ignite_core::protocol::hub::{ExplorationFind, Recheck};
 use ignite_core::protocol::tickets::{Dependency, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
@@ -71,6 +84,41 @@ use super::tail;
 /// reports is next assigned the newest `master`, and every exploration batch runs at it.
 pub(super) const STALE_LANDINGS: u32 = 100;
 
+/// Files `find` as [`find`] does, unless the reporting machine played it again at a newer commit
+/// and it passed there. Such a finding files nothing: it is recorded in `dropped_finds` with its
+/// reason, and `None` is returned.
+pub fn report(
+    conn: &mut Connection,
+    author: Author,
+    found: &ExplorationFind,
+    now: Timestamp,
+) -> Result<Option<Filed>> {
+    if let Some(Recheck {
+        commit,
+        outcome: Outcome::Pass,
+    }) = &found.recheck
+    {
+        ignite_store::hub::findings::drop_find(
+            conn,
+            &ignite_store::hub::rows::DroppedFind {
+                check_name: found.check.as_str().to_owned(),
+                family: found.check.family().to_owned(),
+                commit_sha: found.commit.as_str().to_owned(),
+                recheck_commit: commit.as_str().to_owned(),
+                machine: found.machine.as_str().to_owned(),
+                reason: format!(
+                    "failed at {} and passed when played again at {commit}",
+                    found.commit
+                ),
+                dropped_at: now.to_string(),
+            },
+        )?;
+        return Ok(None);
+    }
+    find(conn, author, found, now).map(Some)
+}
+
+/// Files `find` in its family's ticket, whatever its recheck says.
 pub fn find(
     conn: &mut Connection,
     author: Author,
@@ -80,7 +128,14 @@ pub fn find(
     let check = find.check.as_str();
     let family = find.check.family();
     let family_label = format!("found-by:{family}");
-    let note = stale_note(conn, &find.commit, now)?.unwrap_or_default();
+    let mut note = stale_note(conn, &find.commit, now)?.unwrap_or_default();
+    if let Some(Recheck {
+        commit,
+        outcome: Outcome::Fail,
+    }) = &find.recheck
+    {
+        note = format!("{note}It failed again when played at the newer commit {commit}.\n\n");
+    }
     let body = format!(
         "The exploration check {check} failed at commit {} on {}.\n\n\
          {note}\

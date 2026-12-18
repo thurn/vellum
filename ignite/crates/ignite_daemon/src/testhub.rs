@@ -6,11 +6,11 @@ use std::sync::Arc;
 use ignite_core::fakes::FakeHub;
 use ignite_core::ids::{Commit, RecordId, Seq, TicketId};
 use ignite_core::protocol::hub::{
-    AuditReport, CachedResult, Claim, ExplorationFind, FlakyReport, IncompleteReport, Landed,
-    LandedCommit, LandedReply, MachineFree, MetricsImport, NewResult, OpenRegression, Pause,
-    Record, RegressionFiled, RegressionReport, ReportFiled, Reservation, ResultKey, RevertFiled,
-    Reverted, TicketBrief, TipClaim, TipClaimReply, TipUnclaimed, TipUnclaimedReply, TipVerified,
-    TipWaiting, TipWaitingFiled,
+    AuditReport, CachedResult, Claim, ExplorationFind, FindFiled, FlakyReport, IncompleteReport,
+    Landed, LandedCommit, LandedReply, MachineFree, MetricsImport, NewResult, OpenRegression,
+    Pause, Record, RegressionFiled, RegressionReport, ReportFiled, Reservation, ResultKey,
+    RevertFiled, Reverted, TicketBrief, TipClaim, TipClaimReply, TipUnclaimed, TipUnclaimedReply,
+    TipVerified, TipWaiting, TipWaitingFiled,
 };
 use ignite_core::protocol::tickets::{
     BatchReply, BatchRequest, FeedBatch, LeaseOp, LeaseReply, Ticket, TicketDetail, TicketQuery,
@@ -341,7 +341,7 @@ impl Hub for SpyHub {
         self.gate("incomplete")?;
         self.inner.incomplete(report)
     }
-    fn find(&self, find: &ExplorationFind) -> Result<ReportFiled> {
+    fn find(&self, find: &ExplorationFind) -> Result<FindFiled> {
         self.gate("find")?;
         self.inner.find(find)
     }
