@@ -717,18 +717,22 @@ impl Client {
         let status = self.show.latest().map(|update| update.view.status.clone());
         match (message, status) {
             (
-                ShortcutMessage::Accept | ShortcutMessage::RespondAt | ShortcutMessage::Iteration(_),
+                ShortcutMessage::Accept
+                | ShortcutMessage::RespondAt
+                | ShortcutMessage::Iteration(_),
                 Some(Status::Proposed { proposal }),
             ) => {
                 let (changed, request) = self.features.prompts.respond(message, &proposal);
                 if let Some(request) = request {
-                    self.commands.push_back(SessionCommand::RespondShortcut(request));
+                    self.commands
+                        .push_back(SessionCommand::RespondShortcut(request));
                 }
                 return changed;
             }
             (ShortcutMessage::CancelProposal, Some(Status::AwaitingResponses { proposal })) => {
                 let request = Router::cancel_proposal(&proposal);
-                self.commands.push_back(SessionCommand::CancelProposal(request));
+                self.commands
+                    .push_back(SessionCommand::CancelProposal(request));
                 return false;
             }
             (

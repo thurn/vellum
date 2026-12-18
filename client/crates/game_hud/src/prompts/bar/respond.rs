@@ -52,29 +52,29 @@ pub(super) fn modal(proposal: &ProposalView, input: &HudIn) -> Element {
         }))
         .child(heading(&count))
         .children(proposal.picks.iter().map(|pick| heading(pick)));
-    let body = card
-        .body()
-        .gap(space::M)
-        .child(summary)
-        .child(
-            column()
-                .gap(space::S)
-                .align_items(Align::Center)
-                .child(heading(&words.format(&Msg::hud_shortcut_respond_at_label())))
-                .child(stepper(
-                    at,
-                    proposal.count.unwrap_or(UNBOUNDED).max(1),
-                    input,
-                    ShortcutMessage::Iteration,
-                )),
-        );
+    let body = card.body().gap(space::M).child(summary).child(
+        column()
+            .gap(space::S)
+            .align_items(Align::Center)
+            .child(heading(
+                &words.format(&Msg::hud_shortcut_respond_at_label()),
+            ))
+            .child(stepper(
+                at,
+                proposal.count.unwrap_or(UNBOUNDED).max(1),
+                input,
+                ShortcutMessage::Iteration,
+            )),
+    );
     let footer = card.footer([
         card.button(&words.format(&Msg::hud_shortcut_accept()))
             .on_press(press(ShortcutMessage::Accept)),
         card.button(&words.format(&Msg::hud_shortcut_respond_at()))
             .on_press(press(ShortcutMessage::RespondAt)),
     ]);
-    let title = words.format(&Msg::hud_shortcut_responder_title(&*proposer(proposal, input)));
+    let title = words.format(&Msg::hud_shortcut_responder_title(&*proposer(
+        proposal, input,
+    )));
     let mut root = card
         .assemble_named(NAME, card.header_titled(&title), body, Some(footer))
         .background(color::BACKDROP)

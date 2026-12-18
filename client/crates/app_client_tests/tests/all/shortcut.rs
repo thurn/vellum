@@ -3,8 +3,8 @@
 //! "Respond at" with a stepper for the iteration; while the viewer's own proposal waits
 //! (`Status::AwaitingResponses`), the bar says "Waiting for opponents" over "Cancel".
 
-use app_client::{Client, Input};
 use app_client::command::SessionCommand;
+use app_client::{Client, Input};
 use kit_frame::frame::{Frame, Role};
 use kit_ui::input::PointerPhase;
 use vellum_protocol::ipc::{CancelProposalRequest, RespondRequest};
@@ -83,7 +83,11 @@ fn stepping_to_three_and_responding_sends_respond_at_three() {
     });
     press(&mut client, 2_000, "More");
     press(&mut client, 4_000, "More");
-    assert_eq!(client.next_command(), None, "the stepper is the client's own");
+    assert_eq!(
+        client.next_command(),
+        None,
+        "the stepper is the client's own"
+    );
     press(&mut client, 6_000, "Respond at");
     assert_eq!(
         client.next_command(),
