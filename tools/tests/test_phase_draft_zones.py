@@ -188,8 +188,6 @@ def test_translates_a_dig_of_x_cards_and_rejects_x_without_a_cost() -> None:
     with pytest.raises(phase_draft.Unsupported) as error:
         phase_draft.ability(node("dig_x"), phase_draft.Build(is_spell=True))
     assert error.value.node_kind == "qty:Variable"
-||||||| parent of ba25e7adab (feat: Phase readers for RevealTop and CastFromZone)
-
 
 
 def test_translates_a_reveal_of_a_target_players_library() -> None:
