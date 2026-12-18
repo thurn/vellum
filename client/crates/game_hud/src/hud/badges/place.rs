@@ -58,8 +58,12 @@ pub(super) fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<
             .profile
             .slot(SlotName::PromptBrowser)
             .is_some_and(|slot| kit_scene::hit::intersection(area, slot.rect).is_some());
-    let beside_browser =
-        shares_browser_spot && input.prompt.is_some_and(crate::prompts::has_browser);
+    // A prompt with no card browser can stand a lands row's button in the toggle's slot instead.
+    let beside_browser = shares_browser_spot
+        && input.prompt.is_some_and(|prompt| {
+            crate::prompts::has_browser(prompt)
+                || crate::prompts::bar::stands_in_toggle_slot(prompt, input)
+        });
     if beside_browser {
         let life = super::super::players::face_centre(side, input.profile);
         area.x = life.x - size::ICON_BUTTON / 2.0 - space::M - area.width - step;

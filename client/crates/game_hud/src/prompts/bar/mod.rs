@@ -4,6 +4,7 @@ mod browser;
 mod graveyards;
 mod heading;
 mod lands;
+pub(crate) use lands::stands_in_toggle_slot;
 mod question;
 mod shortcut;
 mod title;

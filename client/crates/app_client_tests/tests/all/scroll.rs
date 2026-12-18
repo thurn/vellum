@@ -368,28 +368,35 @@ fn attach(view: &mut ViewBuilder, host: ObjectId, name: &str) {
 }
 
 #[test]
-fn an_oversized_pile_stays_out_of_the_battlefield_window() {
+fn a_huge_pile_leaves_the_following_land_in_the_battlefield_window() {
     let mut view = ViewBuilder::new();
     for _ in 0..300 {
-        view.card(ZoneName::Battlefield, Side::YOU, "Oversized pile")
+        view.card(ZoneName::Battlefield, Side::YOU, "Huge pile")
             .types = vec![CardType::Land];
     }
     view.card(ZoneName::Battlefield, Side::YOU, "Land 0").types = vec![CardType::Land];
     view.script(ScriptBuilder::reset().build());
 
-    // Phone rows collapse crowded rows into a pile viewer; desktop rows scroll and must keep an
-    // oversized pile out of the battlefield window so following lands remain reachable.
-    let mut page = page_in(&view, WINDOW);
-    let frame = page.frame();
-    assert!(
-        !frame.resolved.iter().any(|element| {
-            element.opacity > 0.0 && frame.name(element.name) == "Oversized pile"
-        }),
-        "{WINDOW:?}"
-    );
-    assert_eq!(first(&mut page), 0, "{WINDOW:?}");
-    assert_eq!(count(&mut page, "left"), Some(300), "{WINDOW:?}");
-    assert_eq!(count(&mut page, "right"), None, "{WINDOW:?}");
+    // A pile of equal cards spreads its copies over at most the edge of a pile of five, however
+    // many it holds, so it never grows wider than the window. The land after it must still be
+    // drawn inside the window with nothing scrolled off either end.
+    for size in row_windows() {
+        let mut page = page_in(&view, size);
+        let frame = page.frame();
+        let land = frame
+            .resolved
+            .iter()
+            .find(|element| element.opacity > 0.0 && frame.name(element.name) == "Land 0")
+            .unwrap_or_else(|| panic!("Land 0 is drawn in {size:?}"));
+        for corner in land.corners {
+            assert!(
+                (0.0..=size.width).contains(&corner.x) && (0.0..=size.height).contains(&corner.y),
+                "Land 0 is inside {size:?}: {corner:?}"
+            );
+        }
+        assert_eq!(count(&mut page, "left"), None, "{size:?}");
+        assert_eq!(count(&mut page, "right"), None, "{size:?}");
+    }
 }
 
 #[test]

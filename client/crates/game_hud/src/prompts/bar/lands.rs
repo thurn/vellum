@@ -22,13 +22,7 @@ use crate::prompts::has_browser;
 
 /// One button for each lands row the prompt marks a land in, the viewer's own first.
 pub(super) fn buttons(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> {
-    if has_browser(prompt) || input.profile.bands().is_none() {
-        return None;
-    }
-    let sides = marked_rows(prompt, input.view?);
-    if sides.is_empty() {
-        return None;
-    }
+    let sides = shown_rows(prompt, input)?;
     let (slot, y, height) = place(input)?;
     let gap = space::S;
     let count = sides.len() as f32;
@@ -48,6 +42,21 @@ pub(super) fn buttons(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element>
     group.anchor = Some(Anchor::Point(Vec2::new(slot.x, y), Vec2::ZERO));
     group.layer_depth = LayerDepth::AboveCards;
     Some(group)
+}
+
+/// The rows whose buttons stand in the chooser toggle's slot, if any do.
+fn shown_rows(prompt: &PromptView, input: &HudIn<'_>) -> Option<Vec<Side>> {
+    if has_browser(prompt) || input.profile.bands().is_none() {
+        return None;
+    }
+    let sides = marked_rows(prompt, input.view?);
+    (!sides.is_empty()).then_some(sides)
+}
+
+/// Whether a lands row's button stands in the chooser toggle's slot while `prompt` is open, so
+/// that the opponents' badges keep clear of it as they do of the toggle.
+pub(crate) fn stands_in_toggle_slot(prompt: &PromptView, input: &HudIn<'_>) -> bool {
+    shown_rows(prompt, input).is_some()
 }
 
 /// The sides whose lands row holds a land the prompt marks for the player to pick or target,

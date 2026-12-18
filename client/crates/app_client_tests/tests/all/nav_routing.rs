@@ -181,7 +181,7 @@ fn a_focused_slider_keeps_left_and_right() {
 }
 
 #[test]
-fn escape_closes_the_sheet_and_then_hides_the_focus() {
+fn escape_closes_the_sheet_and_then_opens_it_again_with_the_focus_kept() {
     let mut client = client();
     client.handle(deciding(prompt("Pay {1}{U}")));
     tick(&mut client, 0);
@@ -209,9 +209,14 @@ fn escape_closes_the_sheet_and_then_hides_the_focus() {
         client.focus_shown(),
         "closing the sheet keeps the focus shown"
     );
+    // With nothing left to close and no Cancel button on the decision, Escape opens the game menu
+    // instead of hiding the focus.
     press(&mut client, KeyCode::Escape);
-    assert!(!client.focus_shown(), "the second Escape hides the focus");
-    assert!(client.focus().is_some(), "the hidden focus is kept");
+    assert!(
+        open(&mut client, now + 2 * MS),
+        "the second Escape opens the game menu"
+    );
+    assert!(client.focus().is_some(), "the focus is kept");
 }
 
 /// A card-name prompt, whose catalog has a search field that takes the focus when it opens.

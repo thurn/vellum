@@ -119,7 +119,7 @@ fn analytics_precedes_the_opening_hand_and_saves_either_answer() {
             scale: 2.0,
             safe_area: Insets::default(),
         };
-        for (answer, collect) in [("Yes", true), ("No", false)] {
+        for (answer, collect) in [("Sure", true), ("No Thanks", false)] {
             let mut client = on_start(Settings::default());
             client.handle(Input::Device(surface.clone()));
             start_match(&mut client);
@@ -130,8 +130,8 @@ fn analytics_precedes_the_opening_hand_and_saves_either_answer() {
             }
             let (texts, buttons) = shown(client.last_frame()).expect("Analytics opens");
             assert!(texts.iter().any(|text| text == BODY), "{texts:?}");
-            assert!(buttons.contains(&"Yes".to_owned()), "{buttons:?}");
-            assert!(buttons.contains(&"No".to_owned()), "{buttons:?}");
+            assert!(buttons.contains(&"Sure".to_owned()), "{buttons:?}");
+            assert!(buttons.contains(&"No Thanks".to_owned()), "{buttons:?}");
 
             saved(&mut client);
             press(&mut client, answer);
@@ -196,7 +196,7 @@ fn the_menu_waits_for_an_explicit_answer_before_showing_the_hand() {
                 .iter()
                 .all(|item| item.role != Role::Player && frame.name(item.name) != "corner")
         );
-        assert_eq!(client.handoff()["focus"], "No");
+        assert_eq!(client.handoff()["focus"], "Sure");
         saved(&mut client);
         let nav = |client: &mut Client, action| {
             for phase in [NavPhase::Down, NavPhase::Up] {
@@ -206,8 +206,8 @@ fn the_menu_waits_for_an_explicit_answer_before_showing_the_hand() {
         nav(&mut client, Nav::Cancel);
         assert!(saved(&mut client).is_empty());
         assert!(shown(client.frame(550_000_000)).is_some());
-        // The two answers sit side by side, No first.
-        if collect {
+        // The two answers sit side by side, Sure first.
+        if !collect {
             nav(&mut client, Nav::Right);
         }
         nav(&mut client, Nav::Confirm);
